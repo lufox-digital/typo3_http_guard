@@ -58,7 +58,7 @@ export const DE = {
  'Test case':'Testfall','Expected':'Erwartet','Observed reason':'Ermittelter Regelcode','Result':'Ergebnis','Action':'Aktion','No cases match this filter.':'Keine Fälle passen zu diesem Filter.',
  'These are prototype policy checks. They do not verify PHP, TYPO3 integration, cURL, live DNS, redirects, cache isolation or wire behavior.':'Diese Prüfungen testen das Browser-Regelmodell. Sie prüfen weder PHP und die TYPO3-Integration noch cURL, echte DNS-Auflösung, Redirects, Cache-Isolation oder Netzwerkverkehr.',
  'DESIGN BOUNDARIES':'GELTUNGSBEREICH','One extension. Explicit trust.':'Eine Extension. Gezielte Freigaben.',
- 'Browser policy simulation for netresearch/typo3_http_guard. Address rules come from the repository’s versioned corpus.':'Browser-Simulation für netresearch/typo3_http_guard. Die Adressregeln stammen aus dem versionierten Korpus des Repositories.',
+ 'Browser policy simulation for lufox-digital/typo3_http_guard. Address rules come from the repository’s versioned corpus.':'Browser-Simulation für lufox-digital/typo3_http_guard. Die Adressregeln stammen aus dem versionierten Korpus des Repositories.',
  'Policy simulation':'Regelsimulation','Normalize before deciding':'Vor der Entscheidung normalisieren',
  'HTTP(S), an exact authority and a valid port. Reject userinfo, fragments, zone IDs, Unicode hosts, numeric shortcuts and ambiguous syntax. A single final DNS dot is normalized.':'HTTP(S), eine eindeutige Authority und ein gültiger Port sind Pflicht. Zugangsdaten in der URL, Fragmente, Zone-IDs, Unicode-Hosts, verkürzte IP-Schreibweisen und mehrdeutige Syntax werden abgelehnt. Ein einzelner abschließender DNS-Punkt wird entfernt.',
  'Deny rules have priority':'Sperrregeln haben Vorrang',
