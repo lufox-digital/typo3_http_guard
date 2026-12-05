@@ -135,8 +135,10 @@ Dokumentationspunkte und externe Dienste
         mit Credits ergänzt; externe Badge-Lücken bleiben sichtbar.
 
 NB-20 ist separat an den tatsächlichen Repositorymetadaten geprüft: Die
-Beschreibung endet mit :literal:`- by Lufox`; die Änderung hat ihren
-eigenen Metadatennachweis.
+Beschreibung endet mit :literal:`- by Netresearch`; die Änderung hat ihren
+eigenen Metadatennachweis. Am 5. Dezember 2026, nach der Umbenennung in
+Lufox, endet die Beschreibung mit :literal:`- by Lufox`. Das festgehaltene
+NB-20-Kriterium und sein Nachweis behalten den früheren Wortlaut.
 
 Die öffentliche Codecov-API meldet am 9. Oktober 2026 für Main
 :literal:`27a958a8e7549a9154deb11a1c85bef29c568fa2` den Zustand
