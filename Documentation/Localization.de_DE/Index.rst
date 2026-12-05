@@ -6,7 +6,7 @@
 HTTP Guard
 ==========
 
-.. image:: /Images/netresearch-underline.svg
+.. image:: /Images/lufox-underline.svg
     :alt:
     :width: 200px
     :class: no-border
@@ -146,7 +146,7 @@ unter :ref:`api-vault`. Für Installation und Betrieb genügt dieses Handbuch.
 
     .. card:: [n] Eine Extension von Lufox
 
-        .. image:: /Images/netresearch-underline.svg
+        .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border

@@ -6,7 +6,7 @@
 HTTP Guard
 ==========
 
-.. image:: /Images/netresearch-underline.svg
+.. image:: /Images/lufox-underline.svg
     :alt:
     :width: 200px
     :class: no-border
@@ -142,7 +142,7 @@ This manual is sufficient to install and operate the extension.
 
     .. card:: [n] A Lufox extension
 
-        .. image:: /Images/netresearch-underline.svg
+        .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border
