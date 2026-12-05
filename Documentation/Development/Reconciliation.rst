@@ -148,7 +148,7 @@ Documentation and external evidence
       - Implemented for the verified badges; external badge gaps explicit.
 
 NB-20 is verified against the live repository metadata: its description
-ends with :literal:`- by Netresearch`; the metadata update has its own receipt.
+ends with :literal:`- by Lufox`; the metadata update has its own receipt.
 
 The corrected public Codecov report on 9 October 2026 is bound to main
 :literal:`27a958a8e7549a9154deb11a1c85bef29c568fa2` and state

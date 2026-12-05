@@ -135,7 +135,7 @@ Dokumentationspunkte und externe Dienste
         mit Credits ergänzt; externe Badge-Lücken bleiben sichtbar.
 
 NB-20 ist separat an den tatsächlichen Repositorymetadaten geprüft: Die
-Beschreibung endet mit :literal:`- by Netresearch`; die Änderung hat ihren
+Beschreibung endet mit :literal:`- by Lufox`; die Änderung hat ihren
 eigenen Metadatennachweis.
 
 Die öffentliche Codecov-API meldet am 9. Oktober 2026 für Main
