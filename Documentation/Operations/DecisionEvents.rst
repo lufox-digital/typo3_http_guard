@@ -120,8 +120,11 @@ Decisions and log levels
     * - :literal:`deny`
       - warning
       - The request was denied and not sent to the denied target. With
-        :literal:`redirect_forbidden` the preceding request had already
-        been sent and answered; only the redirect was not followed.
+        :literal:`redirect_forbidden`, either a redirect was received and
+        not followed, so the preceding request had been sent and
+        answered, or the request was refused before it was sent because
+        its :literal:`allow_redirects` option is invalid or exceeds
+        :literal:`redirects.max`. The event does not show which.
         :literal:`transport_unsupported` can follow a response when the
         connected address does not match the checked addresses.
     * - :literal:`would_deny`

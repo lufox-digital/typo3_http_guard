@@ -159,7 +159,10 @@ How do I follow redirects?
     * - :php:`RequestFactory`
       - Followed within the same scheme, host and port, up to the
         configured limit. A redirect to another origin fails with
-        :literal:`redirect_forbidden`.
+        :literal:`redirect_forbidden`. An :literal:`allow_redirects`
+        option above :literal:`redirects.max` fails the same way before
+        the request is sent; :literal:`true` and an array without
+        :literal:`max` count as five.
     * - Bound PSR-18 client
       - Never followed. The 3xx response is returned; the application
         decides. A target on another origin needs its own profile and

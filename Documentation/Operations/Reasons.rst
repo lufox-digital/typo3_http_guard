@@ -76,7 +76,9 @@ investigation; it does not permit an automatic replacement transport.
     * - :literal:`redirect_forbidden`
       - Forbidden redirect origin, downgrade or invalid redirect option;
         a redirect limit above :literal:`redirects.max`.
-      - Inspect the actual Location and profile rules.
+      - Inspect the actual Location and profile rules. For the option,
+        omit :literal:`allow_redirects` or set :literal:`max` to at most
+        :literal:`redirects.max`; :literal:`true` counts as five.
     * - :literal:`configuration_invalid`
       - Schema error, inconsistent registry or middleware position; a
         competing RequestFactory replacement.

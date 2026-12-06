@@ -52,7 +52,9 @@ oder anstelle einer Verbindung abgelehnt.
         verwendet, als sein Profil erlaubt.
     * - :literal:`redirect_forbidden`
       - Das Ziel hat mit einem Redirect auf einen anderen Origin
-        geantwortet.
+        geantwortet, oder die Option :literal:`allow_redirects` der
+        Anfrage ist ungültig oder erlaubt mehr Redirects als
+        :literal:`redirects.max`; dann wurde nichts gesendet.
     * - :literal:`invalid_target`
       - Die URL enthält Zugangsdaten, ein Fragment, Leerraum, einen
         Unterstrich im Hostnamen oder eine nicht kanonische IP-Adresse.
@@ -149,6 +151,14 @@ Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas,
 Hosts und Ports. Die endgültige URL direkt anfragen oder für öffentliche
 Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
 jeden Client abgelehnt. Siehe :ref:`developer-howto-redirects`.
+
+Derselbe Code entsteht vor dem Senden, wenn die Option
+:literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects
+erlaubt als :literal:`redirects.max`. :literal:`true` und ein Array ohne
+:literal:`max`, etwa :php:`['strict' => true]`, zählen als fünf
+Redirects. Die Option weglassen oder :literal:`max` höchstens auf den
+konfigurierten Wert von :literal:`redirects.max` setzen; siehe
+:ref:`configuration-redirect-tls`.
 
 Ein Hostname endet mit resolution_unverified
 --------------------------------------------

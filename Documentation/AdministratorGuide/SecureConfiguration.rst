@@ -43,7 +43,11 @@ Policy options
     * - :literal:`redirects.max`
       - As low as the integrations allow, for example :literal:`3`
       - Every hop is another connection to a host that the target
-        chose.
+        chose. Below 5, calls that pass :literal:`allow_redirects` as
+        :literal:`true` or without :literal:`max` fail in
+        :literal:`enforce` mode, for example in the TYPO3 extension
+        :literal:`linkvalidator`; test them before lowering the value,
+        see :ref:`configuration-redirect-tls`.
     * - :literal:`resolver.staticHosts`
       - For internal names of bound endpoints
       - The decision then does not depend on a DNS answer. The entry

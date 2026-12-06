@@ -12,6 +12,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
         // Optional: pin an internal name instead of trusting DNS for it.
         'staticHosts' => ['erp.internal.example' => ['10.23.4.12']],
     ],
+    // Below 5, calls with allow_redirects true or without 'max' fail; test them first.
     'redirects' => ['max' => 3],
     // Callers may not switch off TLS certificate verification.
     'tls' => ['requireVerification' => true],

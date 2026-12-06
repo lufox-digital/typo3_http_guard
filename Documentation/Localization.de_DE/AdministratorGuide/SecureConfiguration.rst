@@ -27,6 +27,7 @@ Punkte, die die Standardwerte dem Betreiber überlassen.
             // Optional: einen internen Namen fest zuordnen, statt dafür DNS zu vertrauen.
             'staticHosts' => ['erp.internal.example' => ['10.23.4.12']],
         ],
+        // Unter 5 scheitern Aufrufe mit allow_redirects true oder ohne 'max'; vorher testen.
         'redirects' => ['max' => 3],
         // Aufrufer dürfen die TLS-Zertifikatsprüfung nicht abschalten.
         'tls' => ['requireVerification' => true],
@@ -85,7 +86,12 @@ Optionen der Policy
       - So niedrig, wie die Integrationen es zulassen, zum Beispiel
         :literal:`3`
       - Jeder Schritt ist eine weitere Verbindung zu einem Host, den das
-        Ziel bestimmt hat.
+        Ziel bestimmt hat. Unter 5 scheitern Aufrufe, die
+        :literal:`allow_redirects` als :literal:`true` oder ohne
+        :literal:`max` übergeben, im Modus :literal:`enforce`, zum
+        Beispiel in der TYPO3-Extension :literal:`linkvalidator`; sie vor
+        dem Senken des Werts testen, siehe
+        :ref:`configuration-redirect-tls`.
     * - :literal:`resolver.staticHosts`
       - Für interne Namen gebundener Endpunkte
       - Die Entscheidung hängt dann nicht von einer DNS-Antwort ab. Der

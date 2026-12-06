@@ -257,7 +257,10 @@ auf enforce eine Entscheidung:
         Im Durchsetzungsmodus verschwindet es, weil der Guard dort den
         TYPO3-Standard senkt. Ein projekteigener Wert in
         :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb
-        des Limits schlägt dort fehl.
+        des Limits schlägt dort fehl; die Option :literal:`true` und ein
+        Array ohne :literal:`max` zählen als fünf. Solche Aufrufe erzeugen
+        hier dasselbe Ereignis und mit dem Standardwert von
+        :literal:`redirects.max` gar keines; siehe Schritt 5.
 
 .. warning::
     Der Beobachtungsmodus zeigt keine Redirects, die der
@@ -308,7 +311,12 @@ Schritt 5: Auf enforce umstellen
 ================================
 
 1.  :literal:`'mode' => 'enforce'` setzen oder den Schlüssel entfernen,
-    zuerst auf dem Staging-System.
+    zuerst auf dem Staging-System. Dort auch die übrigen Werte der
+    Produktionspolicy verwenden: Ein :literal:`redirects.max` unter 5
+    lässt Aufrufe scheitern, die :literal:`allow_redirects` als
+    :literal:`true` oder ohne :literal:`max` übergeben, und die
+    Beobachtungsphase zeigt sie nicht; siehe
+    :ref:`configuration-redirect-tls`.
 2.  Ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle
     langlebigen Worker neu starten.
 3.  :literal:`http-guard:doctor` ausführen. Erwartet werden

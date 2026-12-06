@@ -150,20 +150,29 @@ Die Abfrage findet nicht jeden Versuch:
     Adresse einer anderen Klasse folgt, und mit der Klasse einer
     früheren Adresse, wenn bereits diese abgelehnt wurde.
 *   Im Modus :literal:`enforce` wird ein Redirect, der von einer
-    RequestFactory-Anfrage oder einem gebundenen Client zu einer
-    Metadatenadresse führt, wie jeder Redirect auf einen anderen Origin
-    mit :literal:`redirect_forbidden` verweigert, bevor das Ziel
-    bewertet wird. Das Ereignis trägt keinen Host und die Adressklasse
+    RequestFactory-Anfrage zu einer Metadatenadresse führt, wie jeder
+    Redirect auf einen anderen Origin mit :literal:`redirect_forbidden`
+    verweigert, bevor das Ziel bewertet wird. Das Ereignis trägt keinen
+    Host und die Adressklasse :literal:`unknown`.
+*   Ein gebundener Client folgt keinen Redirects: Er gibt die
+    Redirect-Antwort an den aufrufenden Code zurück. Sendet der Code das
+    Redirect-Ziel über denselben Client, wird die Anfrage mit
+    :literal:`endpoint_mismatch` abgelehnt, bevor das Ziel aufgelöst
+    wird. Das Ereignis trägt den Host und die Adressklasse
     :literal:`unknown`.
 
-Die folgende Abfrage listet diese Ereignisse auf. Ob eine
-Metadatenadresse beteiligt war, zeigt das Log nicht; sie sind gesondert
-zu prüfen.
+Die folgende Abfrage listet diese Ereignisse auf. Bei
+:literal:`redirect_forbidden` zeigt das Log nicht, ob eine
+Metadatenadresse beteiligt war; bei :literal:`endpoint_mismatch` den Host
+mit den Metadatenadressen vergleichen, gehasht wie unter
+:ref:`admin-auditing-hosts` beschrieben. Die Ereignisse sind gesondert zu
+prüfen.
 
 .. code-block:: bash
-    :caption: Ablehnungen mit gemischten Adressklassen und verweigerte Redirects
+    :caption: Ablehnungen mit gemischten Adressklassen, verweigerte Redirects und Profilabweichungen
 
-    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden")
+    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden"
+            or .reasonCode == "endpoint_mismatch")
         | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
 
 .. code-block:: bash
@@ -190,8 +199,8 @@ Für die Alarmierung im Logsystem die Ereignisse mit
 Schwellwert alarmieren, der zur Installation passt. Ereignisse mit
 :literal:`metadata_hard_deny` oder :literal:`platform_hard_deny`
 verdienen einen eigenen Alarm: Keine legitime TYPO3-Funktion ruft diese
-Adressen auf. Ein solcher Alarm erfasst die beiden oben beschriebenen
-Fälle nicht; sie gehen nur in die Zählung der Ablehnungen ein.
+Adressen auf. Ein solcher Alarm erfasst die oben beschriebenen Fälle
+nicht; sie gehen nur in die Zählung der Ablehnungen ein.
 
 .. _admin-auditing-revision:
 

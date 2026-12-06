@@ -213,7 +213,10 @@ switch to enforce:
         RequestFactory request produces this event in observe mode. It
         disappears in enforce mode, where the guard lowers TYPO3's
         default. A project-specific :literal:`HTTP.allow_redirects`
-        value or a request option above the limit fails there.
+        value or a request option above the limit fails there; the
+        option :literal:`true` and an array without :literal:`max` count
+        as five. Such calls produce the same event here, and none at all
+        with the default :literal:`redirects.max`; see step 5.
 
 .. warning::
     Observe mode does not show redirects that enforce mode would refuse.
@@ -262,7 +265,11 @@ Step 5: switch to enforce
 =========================
 
 1.  Set :literal:`'mode' => 'enforce'` or remove the key, first on the
-    staging system.
+    staging system. Use the remaining values of the production policy
+    there as well: a :literal:`redirects.max` below 5 makes calls fail
+    that pass :literal:`allow_redirects` as :literal:`true` or without
+    :literal:`max`, and the observation phase does not show them; see
+    :ref:`configuration-redirect-tls`.
 2.  Deploy, rebuild the caches and restart PHP-FPM and all long-running
     workers.
 3.  Run :literal:`http-guard:doctor`. The expected result is

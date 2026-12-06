@@ -121,9 +121,12 @@ Schritt 3a: Einen vermuteten Angriff eindämmen
 ==============================================
 
 Die abgelehnten Anfragen wurden nicht an das abgelehnte Ziel gesendet.
-Zwei Codes verdienen einen genaueren Blick: Bei
-:literal:`redirect_forbidden` wurde die ursprüngliche Anfrage gesendet
-und beantwortet, nur dem Redirect wurde nicht gefolgt;
+Zwei Codes verdienen einen genaueren Blick. Bei
+:literal:`redirect_forbidden` wurde entweder die ursprüngliche Anfrage
+gesendet und beantwortet und nur dem Redirect nicht gefolgt, oder die
+Anfrage wurde vor dem Senden abgelehnt, weil ihre Option
+:literal:`allow_redirects` ungültig ist oder :literal:`redirects.max`
+überschreitet; das Ereignis zeigt nicht, welcher Fall vorliegt.
 :literal:`transport_unsupported` kann nach einer Antwort entstehen, wenn
 die verbundene Adresse nicht zu den geprüften Adressen passt. Die Aufgabe
 ist, die Funktion zu finden, die die Eingabe des Angreifers annimmt, denn

@@ -88,7 +88,10 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`redirect_forbidden`
       - Verbotener Redirect-Origin, Downgrade oder ungültige
         Redirectoption; ein Redirect-Limit über :literal:`redirects.max`.
-      - Die tatsächliche Location und die Profilregeln prüfen.
+      - Die tatsächliche Location und die Profilregeln prüfen. Bei der
+        Option :literal:`allow_redirects` weglassen oder :literal:`max`
+        höchstens auf :literal:`redirects.max` setzen; :literal:`true`
+        zählt als fünf.
     * - :literal:`configuration_invalid`
       - Schemafehler, inkonsistente Registry oder Middleware-Position;
         eine konkurrierende Ersetzung der RequestFactory.

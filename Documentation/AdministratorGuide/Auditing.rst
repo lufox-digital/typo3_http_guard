@@ -130,18 +130,27 @@ The query does not find every attempt:
     another class, and with the class of an earlier address when that
     address was already denied.
 *   In :literal:`enforce` mode a redirect that leads from a
-    RequestFactory request or a bound client to a metadata address is
-    refused with :literal:`redirect_forbidden`, like every redirect to
-    another origin, before the target is evaluated. The event carries no
-    host and the address class :literal:`unknown`.
+    RequestFactory request to a metadata address is refused with
+    :literal:`redirect_forbidden`, like every redirect to another
+    origin, before the target is evaluated. The event carries no host
+    and the address class :literal:`unknown`.
+*   A bound client does not follow redirects: it returns the redirect
+    response to the calling code. If the code sends the redirect target
+    through the same client, the request is denied with
+    :literal:`endpoint_mismatch` before the target is resolved. The
+    event carries the host and the address class :literal:`unknown`.
 
-The following query lists these events. The log does not show whether a
-metadata address was involved; review them separately.
+The following query lists these events. For
+:literal:`redirect_forbidden` the log does not show whether a metadata
+address was involved; for :literal:`endpoint_mismatch` compare the host
+with the metadata addresses, hashed as described in
+:ref:`admin-auditing-hosts`. Review the events separately.
 
 .. code-block:: bash
-    :caption: Denials with mixed address classes and refused redirects
+    :caption: Denials with mixed address classes, refused redirects and profile mismatches
 
-    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden")
+    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden"
+            or .reasonCode == "endpoint_mismatch")
         | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
 
 .. code-block:: bash
@@ -167,8 +176,8 @@ interval in the log system and alert on a threshold that fits the
 installation. Events with :literal:`metadata_hard_deny` or
 :literal:`platform_hard_deny` deserve an alert of their own: no
 legitimate TYPO3 function requests these addresses. Such an alert does
-not cover the two cases described above; they are only part of the
-count of denials.
+not cover the cases described above; they are only part of the count of
+denials.
 
 .. _admin-auditing-revision:
 

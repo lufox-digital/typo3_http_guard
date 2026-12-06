@@ -253,7 +253,11 @@ Wie folge ich Redirects?
     * - :php:`RequestFactory`
       - Werden innerhalb desselben Schemas, Hosts und Ports bis zum
         konfigurierten Limit verfolgt. Ein Redirect auf einen anderen
-        Origin schlägt mit :literal:`redirect_forbidden` fehl.
+        Origin schlägt mit :literal:`redirect_forbidden` fehl. Eine
+        Option :literal:`allow_redirects` oberhalb von
+        :literal:`redirects.max` schlägt ebenso fehl, bevor die Anfrage
+        gesendet wird; :literal:`true` und ein Array ohne :literal:`max`
+        zählen als fünf.
     * - Gebundener PSR-18-Client
       - Werden nie verfolgt. Die 3xx-Antwort wird zurückgegeben; die
         Anwendung entscheidet. Ein Ziel auf einem anderen Origin braucht

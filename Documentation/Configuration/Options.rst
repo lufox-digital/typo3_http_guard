@@ -197,18 +197,29 @@ Redirects and TLS
     :php:`sendRequest()` never follows redirects, regardless of this value.
 
     The value limits the :literal:`allow_redirects` request option: a
-    larger :literal:`max` is rejected with :literal:`redirect_forbidden`.
-    In :literal:`enforce` mode, TYPO3's default
-    :literal:`HTTP.allow_redirects` setting is replaced by a limit of the
-    smaller of 5 and this value; zero disables redirects for ordinary
-    RequestFactory calls. A project-specific :literal:`HTTP.allow_redirects`
-    array is kept and must respect the limit. Public Fetch follows at most
-    this number of redirects.
+    larger :literal:`max` is rejected with :literal:`redirect_forbidden`
+    before the request is sent. :literal:`true` and an array without
+    :literal:`max` count as five redirects; the TYPO3 extension
+    :literal:`linkvalidator`, for example, passes
+    :php:`['strict' => true]`. With a value below 5, such calls therefore
+    fail in :literal:`enforce` mode. In :literal:`enforce` mode, TYPO3's
+    default :literal:`HTTP.allow_redirects` setting is replaced by a limit
+    of the smaller of 5 and this value; zero disables redirects for
+    ordinary RequestFactory calls. A project-specific
+    :literal:`HTTP.allow_redirects` array is kept and must respect the
+    limit. Public Fetch follows at most this number of redirects.
 
     In :literal:`observe` mode the default is not replaced. With TYPO3's
     default of five redirects and a smaller value here, every
     RequestFactory request additionally produces an
     :literal:`unverifiable` event with :literal:`redirect_forbidden`.
+    Calls that pass :literal:`true` or an array without :literal:`max`
+    produce no event with the default value and the same event as every
+    other request with a smaller value, so the observation phase does not
+    reveal them. Before lowering the value below 5, search the installed
+    code, including :file:`vendor/`, for :literal:`allow_redirects` and
+    test the affected functions in :literal:`enforce` mode on a staging
+    system.
 
     Example: :php:`'redirects' => ['max' => 3]`.
 

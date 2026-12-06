@@ -121,11 +121,15 @@ Entscheidungen und Logstufen
     * - :literal:`deny`
       - warning
       - Die Anfrage wurde abgelehnt und nicht an das abgelehnte Ziel
-        gesendet. Bei :literal:`redirect_forbidden` war die
-        vorangehende Anfrage bereits gesendet und beantwortet; nur dem
-        Redirect wurde nicht gefolgt. :literal:`transport_unsupported`
-        kann auf eine Antwort folgen, wenn die verbundene Adresse nicht
-        zu den geprüften Adressen passt.
+        gesendet. Bei :literal:`redirect_forbidden` wurde entweder ein
+        Redirect empfangen und ihm nicht gefolgt, dann war die
+        vorangehende Anfrage gesendet und beantwortet, oder die Anfrage
+        wurde vor dem Senden abgelehnt, weil ihre Option
+        :literal:`allow_redirects` ungültig ist oder
+        :literal:`redirects.max` überschreitet. Das Ereignis zeigt nicht,
+        welcher Fall vorliegt. :literal:`transport_unsupported` kann auf
+        eine Antwort folgen, wenn die verbundene Adresse nicht zu den
+        geprüften Adressen passt.
     * - :literal:`would_deny`
       - warning
       - Modus :literal:`observe`: Die Anfrage würde im Modus

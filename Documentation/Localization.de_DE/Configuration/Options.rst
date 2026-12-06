@@ -235,18 +235,30 @@ Redirects und TLS
 
     Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
     größeres :literal:`max` wird mit :literal:`redirect_forbidden`
-    abgelehnt. Im Modus :literal:`enforce` wird die
-    TYPO3-Standardeinstellung :literal:`HTTP.allow_redirects` durch ein
-    Limit ersetzt, das dem kleineren Wert aus 5 und diesem Wert
-    entspricht; null schaltet Redirects für gewöhnliche
-    RequestFactory-Aufrufe ab. Ein projekteigenes Array in
-    :literal:`HTTP.allow_redirects` bleibt erhalten und muss das Limit
-    einhalten. Public Fetch folgt höchstens dieser Anzahl von Redirects.
+    abgelehnt, bevor die Anfrage gesendet wird. :literal:`true` und ein
+    Array ohne :literal:`max` zählen als fünf Redirects; die
+    TYPO3-Extension :literal:`linkvalidator` übergibt zum Beispiel
+    :php:`['strict' => true]`. Mit einem Wert unter 5 scheitern solche
+    Aufrufe deshalb im Modus :literal:`enforce`. Im Modus
+    :literal:`enforce` wird die TYPO3-Standardeinstellung
+    :literal:`HTTP.allow_redirects` durch ein Limit ersetzt, das dem
+    kleineren Wert aus 5 und diesem Wert entspricht; null schaltet
+    Redirects für gewöhnliche RequestFactory-Aufrufe ab. Ein
+    projekteigenes Array in :literal:`HTTP.allow_redirects` bleibt
+    erhalten und muss das Limit einhalten. Public Fetch folgt höchstens
+    dieser Anzahl von Redirects.
 
     Im Modus :literal:`observe` wird der Standard nicht ersetzt. Mit dem
     TYPO3-Standard von fünf Redirects und einem kleineren Wert hier
     erzeugt jede RequestFactory-Anfrage zusätzlich ein Ereignis
-    :literal:`unverifiable` mit :literal:`redirect_forbidden`.
+    :literal:`unverifiable` mit :literal:`redirect_forbidden`. Aufrufe,
+    die :literal:`true` oder ein Array ohne :literal:`max` übergeben,
+    erzeugen mit dem Standardwert kein Ereignis und mit einem kleineren
+    Wert dasselbe Ereignis wie jede andere Anfrage; die Beobachtungsphase
+    deckt sie deshalb nicht auf. Bevor der Wert unter 5 gesenkt wird, den
+    installierten Code einschließlich :file:`vendor/` nach
+    :literal:`allow_redirects` durchsuchen und die betroffenen Funktionen
+    auf einem Staging-System im Modus :literal:`enforce` testen.
 
     Beispiel: :php:`'redirects' => ['max' => 3]`.
 

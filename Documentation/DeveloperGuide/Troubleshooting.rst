@@ -50,7 +50,10 @@ before or instead of a connection.
       - The bound client was used for another origin, port, method or
         address than its profile permits.
     * - :literal:`redirect_forbidden`
-      - The target answered with a redirect to another origin.
+      - The target answered with a redirect to another origin, or the
+        request's :literal:`allow_redirects` option is invalid or permits
+        more redirects than :literal:`redirects.max`; then nothing was
+        sent.
     * - :literal:`invalid_target`
       - The URL contains credentials, a fragment, whitespace, an
         underscore in the host name or a non-canonical IP address.
@@ -145,6 +148,14 @@ Ordinary requests follow redirects only within the same scheme, host and
 port. Request the final URL directly, or use Public Fetch for public
 documents. A redirect from HTTPS to HTTP is denied for every client. See
 :ref:`developer-howto-redirects`.
+
+The same code is raised before the request is sent when its
+:literal:`allow_redirects` option is invalid or permits more redirects
+than :literal:`redirects.max`. :literal:`true` and an array without
+:literal:`max`, such as :php:`['strict' => true]`, count as five
+redirects. Omit the option or set :literal:`max` to at most the
+configured :literal:`redirects.max`; see
+:ref:`configuration-redirect-tls`.
 
 A host name ends with resolution_unverified
 -------------------------------------------
