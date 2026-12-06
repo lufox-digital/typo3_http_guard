@@ -271,17 +271,20 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     public function testCancellationInsideNativeCallbackDefersCleanupUntilTickReturns(): void
     {
+        $seen             = [];
         [$lease, $driver] = $this->lease(
             new LifecyclePolicy(),
             [
-                'on_headers' => static function () use (&$lease): void {
+                'on_headers' => static function () use (&$lease, &$seen): void {
                     $lease->promise()->cancel();
-                    self::assertFalse($lease->settled());
-                    self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->closes);
+                    // Asserted below: once the promise is cancelled, a failure here no longer reaches the caller.
+                    $handler = OfflineCurlMultiHandler::$instances[0];
+                    $seen    = ['settled' => $lease->settled(), 'cleanups' => $handler->closes + $handler->destructors];
                 },
             ],
         );
         $driver->tick();
+        self::assertSame(['settled' => false, 'cleanups' => 0], $seen, 'The native frame still owns the handler');
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
         $this->assertReleased($lease, $driver);
     }
@@ -366,22 +369,34 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     {
         [$lease, $driver]                    = $this->lease(new LifecyclePolicy());
         $nested                              = 0;
-        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, $driver, $lease): void {
+        $seen                                = [];
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
             if ($nested++ === 0) {
                 // A promise callback that sends another guarded request ticks the shared driver.
                 self::assertFalse($lease->busy(), 'The native handler supports a tick from its promise queue');
                 $driver->tick();
-                self::assertSame(2, $handler->ticks);
-                self::assertSame(PromiseInterface::FULFILLED, $lease->promise()->getState());
-                self::assertFalse($lease->pending());
-                self::assertFalse($lease->settled(), 'The outer native frame still owns the handler');
-                self::assertSame(0, $handler->closes);
+                // Asserted below: once the nested tick has fulfilled the promise, a failure here no longer reaches the caller.
+                $seen[] = [
+                    'ticks'    => $handler->ticks,
+                    'state'    => $lease->promise()->getState(),
+                    'pending'  => $lease->pending(),
+                    'settled'  => $lease->settled(),
+                    'cleanups' => $handler->closes + $handler->destructors,
+                ];
                 $driver->tick();
-                self::assertSame(2, $handler->ticks, 'A completed attempt is not driven again');
+                $seen[] = ['ticks' => $handler->ticks];
             }
         };
         $response = $this->complete($lease, $driver);
         $handler  = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(
+            [
+                ['ticks' => 2, 'state' => PromiseInterface::FULFILLED, 'pending' => false, 'settled' => false, 'cleanups' => 0],
+                ['ticks' => 2],
+            ],
+            $seen,
+            'The nested tick drives the attempt once and leaves its handler to the outer native frame',
+        );
         self::assertSame(2, $nested);
         self::assertSame($handler->response, $response);
         self::assertSame(2, $handler->ticks);
@@ -437,7 +452,8 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             ],
         );
         $nested                              = 0;
-        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, $driver, $lease): void {
+        $seen                                = [];
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
             if ($nested++ === 0) {
                 try {
                     // An earlier native callback of this attempt has run and returned.
@@ -446,10 +462,12 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 }
                 self::assertFalse($lease->busy(), 'Only a running callback blocks the attempt');
                 $driver->tick();
-                self::assertSame(2, $handler->ticks);
+                // Asserted below: once the nested tick has fulfilled the promise, a failure here no longer reaches the caller.
+                $seen = ['ticks' => $handler->ticks, 'state' => $lease->promise()->getState()];
             }
         };
         $response = $this->complete($lease, $driver);
+        self::assertSame(['ticks' => 2, 'state' => PromiseInterface::FULFILLED], $seen, 'The nested tick drove the attempt');
         self::assertSame(OfflineCurlMultiHandler::$instances[0]->response, $response);
         self::assertSame(2, OfflineCurlMultiHandler::$instances[0]->ticks);
         $this->assertReleased($lease, $driver);
