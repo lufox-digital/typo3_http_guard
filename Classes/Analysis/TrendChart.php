@@ -117,31 +117,34 @@ final class TrendChart
     /** @return list<Segment> non-empty segments from the baseline upwards */
     private static function segments(TrendPoint $point, int $scale, int $x, int $baseline): array
     {
-        $values = [];
-        foreach ([self::SERIES_ALLOWED => $point->allowed, self::SERIES_BLOCKED => $point->blocked, self::SERIES_NOT_BLOCKED => $point->notBlocked] as $series => $value) {
+        $stack = [];
+        foreach ([[self::SERIES_ALLOWED, $point->allowed], [self::SERIES_BLOCKED, $point->blocked], [self::SERIES_NOT_BLOCKED, $point->notBlocked]] as [$series, $value]) {
             if ($value > 0) {
-                $values[$series] = $value;
+                $stack[] = [$series, $value];
             }
         }
-        if ($values === []) {
+        if ($stack === []) {
             return [];
         }
-        $total = array_sum($values);
-        $gaps  = (count($values) - 1) * self::GAP;
+        $total = $point->total();
+        $gaps  = (count($stack) - 1) * self::GAP;
         // A value above zero stays visible, however small its share is: the column then stands higher than its total.
-        $column  = max((int) round($total * self::PLOT_HEIGHT / $scale), count($values) * self::MIN_SEGMENT + $gaps);
-        $room    = $column - $gaps;
+        $room    = max((int) round($total * self::PLOT_HEIGHT / $scale), count($stack) * self::MIN_SEGMENT + $gaps) - $gaps;
         $heights = [];
-        foreach ($values as $series => $value) {
-            $heights[$series] = max(self::MIN_SEGMENT, (int) round($value * $room / $total));
+        $largest = 0;
+        foreach ($stack as $index => [, $value]) {
+            $heights[] = max(self::MIN_SEGMENT, (int) round($value * $room / $total));
+            if ($value > $stack[$largest][1]) {
+                $largest = $index;
+            }
         }
         // Rounding and the minimum height change the sum: the largest segment takes up the difference.
-        $largest           = (string) array_search(max($values), $values, true);
-        $heights[$largest] = max(self::MIN_SEGMENT, $room - array_sum($heights) + $heights[$largest]);
-        $segments          = [];
-        $y                 = $baseline;
-        $last              = array_key_last($values);
-        foreach ($heights as $series => $height) {
+        $excess   = $room - array_sum($heights);
+        $segments = [];
+        $y        = $baseline;
+        $last     = count($stack) - 1;
+        foreach ($stack as $index => [$series]) {
+            $height = $index === $largest ? max(self::MIN_SEGMENT, $heights[$index] + $excess) : $heights[$index];
             $y -= $height;
             $segments[] = [
                 'series' => $series,
@@ -149,7 +152,7 @@ final class TrendChart
                 'y'      => $y,
                 'width'  => self::BAR,
                 'height' => $height,
-                'path'   => $series === $last ? self::roundedTop($x, $y, self::BAR, $height) : '',
+                'path'   => $index === $last ? self::roundedTop($x, $y, self::BAR, $height) : '',
             ];
             $y -= self::GAP;
         }

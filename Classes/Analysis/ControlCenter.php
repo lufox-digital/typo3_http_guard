@@ -34,7 +34,7 @@ final class ControlCenter
 
     private const NO_DECISIONS = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
 
-    /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool,observed:int}> */
+    /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool}> */
     private array $datasets = [];
 
     /** @var array<int,array<string,int>>|null */
@@ -131,7 +131,7 @@ final class ControlCenter
             $start = max($group['first'], $kept);
             $until = min($group['last'] + 3600, $now);
             // A day is whole when the hours before its first and after its last bucket belong to other days.
-            $whole    = !$daily || (date('Y-m-d', $group['first'] - 3600) !== (string) $key && date('Y-m-d', $group['last'] + 3600) !== (string) $key);
+            $whole    = !$daily || (date('Y-m-d', $group['first'] - 3600) !== $key && date('Y-m-d', $group['last'] + 3600) !== $key);
             $coverage = match (true) {
                 $group['last'] < $kept                                                   => TrendPoint::COVERAGE_EXPIRED,
                 $whole && $start === $group['first'] && $until === $group['last'] + 3600 => TrendPoint::COVERAGE_FULL,
