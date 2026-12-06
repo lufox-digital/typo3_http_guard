@@ -229,6 +229,8 @@ final class CallerResolverTest extends TestCase
             self::assertSame('site_package', $resolver->attribute($frame($base . '/vendor/acme/site-package/Classes/Api.php')));
             self::assertSame('outer', $resolver->attribute($frame($base . '/Classes/Other.php')));
         } finally {
+            // Remove exactly the symlink this test created in its own random temporary directory; no input names the path.
+            // nosemgrep: php.lang.security.unlink-use.unlink-use
             unlink($base . '/vendor/acme/site-package');
             rmdir($base . '/vendor/acme');
             rmdir($base . '/vendor');
