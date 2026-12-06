@@ -50,6 +50,8 @@ Record status
 * :ref:`adr-0016`: accepted.
 * :ref:`adr-0017`: accepted.
 * :ref:`adr-0018`: accepted.
+* ADR-0019: number reserved for the open proposal on bound non-HTTP
+  connections; that record is not part of this manual yet.
 * :ref:`adr-0020`: proposed; not accepted.
 
 .. toctree::

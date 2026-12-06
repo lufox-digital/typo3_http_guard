@@ -9,8 +9,10 @@
  * Status values: 0 success, 1 truncated DNS response, -1 invalid argument,
  * -2 invalid_target, -3 resolution_unverified, -4 resolution_limit,
  * -5 output buffer too small (the required length is reported), -6 wrong
- * classifier state, -128 internal failure. Callers treat every negative
- * value as a denial.
+ * classifier state, -128 internal failure (a caught panic, a refused memory
+ * reservation or a result that does not fit this ABI). Callers treat every
+ * negative value as a denial. A panic invalidates the classifier it happened
+ * in.
  *
  * Input buffers are declared as const char pointers so that PHP can pass
  * strings without copying them. They are byte buffers with explicit lengths
@@ -41,7 +43,9 @@ int32_t hg_classify_text(uint64_t handle, const char *text, size_t text_len, hg_
 int32_t hg_classify_packed(uint64_t handle, const char *address, size_t address_len, hg_classification *out);
 
 /* Per address: class identifier (uint16, little endian), flags (bit 0 public,
- * bit 1 endpoint exceptable, bit 2 hard denied), family. */
+ * bit 1 endpoint exceptable, bit 2 hard denied), family. The handle and
+ * out_capacity are checked before the addresses are read: an unknown handle
+ * is -1, and out_capacity below 4 * count is -5 with the required length. */
 int32_t hg_classify_packed_batch(uint64_t handle, const char *addresses, size_t address_len, size_t count,
                                  char *out, size_t out_capacity, size_t *out_len);
 

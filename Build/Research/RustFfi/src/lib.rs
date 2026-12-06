@@ -10,8 +10,14 @@
 //!
 //! Boundary rules of this prototype:
 //!
-//! * Every function is total: it returns a status and never unwinds into the
-//!   caller. A caught panic becomes [`HG_ERR_INTERNAL`].
+//! * Every function returns a status and never unwinds into the caller. A
+//!   caught panic becomes [`HG_ERR_INTERNAL`] and invalidates the classifier
+//!   it happened in.
+//! * No function reserves memory for a size that a caller merely states:
+//!   the batch call checks the handle and the caller's buffer first and
+//!   reports a refused reservation as [`HG_ERR_INTERNAL`]. Allocations for
+//!   data that was actually passed in use Rust's default allocator, which
+//!   ends the process when the system has no memory left.
 //! * The library owns no memory that the caller frees. Callers pass buffers
 //!   with explicit lengths; classifiers are named by checked integer handles
 //!   instead of pointers, so a stale or forged handle is an error and not a
@@ -48,7 +54,8 @@ pub const HG_ERR_RESOLUTION_LIMIT: i32 = -4;
 pub const HG_ERR_BUFFER_TOO_SMALL: i32 = -5;
 /// A classifier was used before sealing or changed after sealing.
 pub const HG_ERR_STATE: i32 = -6;
-/// A caught panic or a poisoned lock. Callers must treat it as a denial.
+/// A caught panic, a poisoned lock, a refused memory reservation or a result
+/// that does not fit the ABI. Callers must treat it as a denial.
 pub const HG_ERR_INTERNAL: i32 = -128;
 
 const MAX_CLASSIFIERS: usize = 16;
@@ -86,6 +93,13 @@ fn status(error: ClassifierError) -> i32 {
     }
 }
 
+/// Runs `operation` on the classifier that `handle` names.
+///
+/// A panic inside `operation` is caught while the lock is held, so the lock
+/// is not poisoned. The classifier may be half-changed at that point; it is
+/// dropped and its handle becomes invalid. Other classifiers stay usable.
+/// A lock that is poisoned nevertheless stays poisoned: every later call
+/// then fails with [`HG_ERR_INTERNAL`] until the process ends.
 fn with_classifier(handle: u64, operation: impl FnOnce(&mut Classifier) -> i32) -> i32 {
     let Ok(mut slots) = CLASSIFIERS.lock() else {
         return HG_ERR_INTERNAL;
@@ -93,13 +107,21 @@ fn with_classifier(handle: u64, operation: impl FnOnce(&mut Classifier) -> i32) 
     let Ok(index) = usize::try_from(handle & 0xFFFF_FFFF) else {
         return HG_ERR_INVALID_ARGUMENT;
     };
-    let generation = handle >> 32;
-    match slots.get_mut(index) {
-        Some(Slot {
-            generation: current,
-            classifier: Some(classifier),
-        }) if u64::from(*current) == generation => operation(classifier),
-        _ => HG_ERR_INVALID_ARGUMENT,
+    let Some(slot) = slots.get_mut(index) else {
+        return HG_ERR_INVALID_ARGUMENT;
+    };
+    if u64::from(slot.generation) != handle >> 32 {
+        return HG_ERR_INVALID_ARGUMENT;
+    }
+    let Some(classifier) = slot.classifier.as_mut() else {
+        return HG_ERR_INVALID_ARGUMENT;
+    };
+    match catch_unwind(AssertUnwindSafe(|| operation(classifier))) {
+        Ok(code) => code,
+        Err(_) => {
+            slot.classifier = None;
+            HG_ERR_INTERNAL
+        }
     }
 }
 
@@ -300,17 +322,24 @@ fn classify(
             Err(error) => return status(error),
         };
         let text = address.canonical();
+        let text = text.as_bytes();
         let mut canonical = [0u8; 47];
-        for (target, source) in canonical.iter_mut().zip(text.as_bytes()) {
-            *target = *source;
-        }
+        // The longest canonical text has 39 bytes. A longer one would not
+        // fit the ABI and is refused instead of being cut off.
+        let Ok(canonical_len) = u8::try_from(text.len()) else {
+            return HG_ERR_INTERNAL;
+        };
+        let Some(target) = canonical.get_mut(..text.len()) else {
+            return HG_ERR_INTERNAL;
+        };
+        target.copy_from_slice(text);
         let result = HgClassification {
             class_id: classification.class_id,
             family: classification.family,
             is_public: u8::from(classification.is_public),
             endpoint_exceptable: u8::from(classification.endpoint_exceptable),
             hard_denied: u8::from(classification.hard_denied),
-            canonical_len: u8::try_from(text.as_bytes().len()).unwrap_or(0),
+            canonical_len,
             canonical,
         };
         // SAFETY: `out` is non-null and aligned (checked above) and valid for
@@ -368,10 +397,17 @@ pub unsafe extern "C" fn hg_classify_packed(
 /// the flags (bit 0 public, bit 1 endpoint exceptable, bit 2 hard denied) and
 /// the family.
 ///
+/// The handle and the output capacity are checked before the addresses are
+/// read and before memory is reserved. An unknown handle is an invalid
+/// argument whatever `count` says; a buffer that is too small reports the
+/// required length; a reservation that the allocator refuses is an internal
+/// failure.
+///
 /// # Safety
 ///
-/// `addresses` must be valid for reads of `address_len * count` bytes and
-/// `out` for writes of `out_capacity` bytes; `out_len` for one write.
+/// `out_len` must be valid for one write. For a known handle and a
+/// sufficient `out_capacity`, `addresses` must be valid for reads of
+/// `address_len * count` bytes and `out` for writes of `out_capacity` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn hg_classify_packed_batch(
     handle: u64,
@@ -386,15 +422,29 @@ pub unsafe extern "C" fn hg_classify_packed_batch(
         if address_len != 4 && address_len != 16 {
             return HG_ERR_INVALID_ARGUMENT;
         }
-        let Some(total) = address_len.checked_mul(count) else {
+        let (Some(total), Some(needed)) = (address_len.checked_mul(count), count.checked_mul(4))
+        else {
             return HG_ERR_INVALID_ARGUMENT;
         };
-        // SAFETY: forwarded from this function's contract.
-        let Some(addresses) = (unsafe { input(addresses, total) }) else {
+        if out_len.is_null() || !out_len.is_aligned() {
             return HG_ERR_INVALID_ARGUMENT;
-        };
-        let mut result: Vec<u8> = Vec::with_capacity(count.saturating_mul(4));
-        let code = with_classifier(handle, |classifier| {
+        }
+        with_classifier(handle, |classifier| {
+            if needed > out_capacity {
+                // SAFETY: non-null and aligned (checked above) and valid for
+                // one write per this function's contract.
+                unsafe { out_len.write(needed) };
+                return HG_ERR_BUFFER_TOO_SMALL;
+            }
+            // SAFETY: forwarded from this function's contract; the handle is
+            // known and the caller's buffer holds `needed` bytes.
+            let Some(addresses) = (unsafe { input(addresses, total) }) else {
+                return HG_ERR_INVALID_ARGUMENT;
+            };
+            let mut result: Vec<u8> = Vec::new();
+            if result.try_reserve_exact(needed).is_err() {
+                return HG_ERR_INTERNAL;
+            }
             for packed in addresses.chunks_exact(address_len) {
                 let classification = match Address::from_packed(packed)
                     .and_then(|address| classifier.classify(&address))
@@ -409,14 +459,10 @@ pub unsafe extern "C" fn hg_classify_packed_batch(
                 result.push(u8::try_from(flags(&classification)).unwrap_or(u8::MAX));
                 result.push(classification.family);
             }
-            HG_OK
-        });
-        if code != HG_OK {
-            return code;
-        }
-        // SAFETY: forwarded from this function's contract; `result` is a
-        // private allocation and cannot overlap the caller's buffer.
-        unsafe { output(&result, out, out_capacity, out_len) }
+            // SAFETY: forwarded from this function's contract; `result` is a
+            // private allocation and cannot overlap the caller's buffer.
+            unsafe { output(&result, out, out_capacity, out_len) }
+        })
     })
 }
 
@@ -568,6 +614,85 @@ mod tests {
             );
         }
         assert_eq!(hg_classifier_free(handle), HG_OK);
+    }
+
+    fn sealed_classifier() -> u64 {
+        let handle = hg_classifier_new();
+        assert_ne!(handle, 0);
+        assert_eq!(hg_classifier_seal(handle), HG_OK);
+        handle
+    }
+
+    #[test]
+    fn batch_checks_the_handle_before_it_reserves_memory() {
+        let addresses = [192u8, 0, 2, 1];
+        let mut buffer = [0u8; 4];
+        let mut length = usize::MAX;
+        // SAFETY: the handle is unknown, so the call must return before it
+        // reads `addresses`; the output buffers outlive the call.
+        let code = unsafe {
+            hg_classify_packed_batch(
+                u64::MAX,
+                addresses.as_ptr(),
+                4,
+                1 << 60,
+                buffer.as_mut_ptr(),
+                buffer.len(),
+                &mut length,
+            )
+        };
+        assert_eq!(code, HG_ERR_INVALID_ARGUMENT);
+    }
+
+    #[test]
+    fn batch_reports_the_required_length_before_it_reserves_memory() {
+        let handle = sealed_classifier();
+        let addresses = [192u8, 0, 2, 1];
+        let mut buffer = [0u8; 4];
+        let mut length = 0usize;
+        // SAFETY: the output buffer is too small for the stated count, so the
+        // call must return before it reads `addresses`.
+        let code = unsafe {
+            hg_classify_packed_batch(
+                handle,
+                addresses.as_ptr(),
+                4,
+                1 << 60,
+                buffer.as_mut_ptr(),
+                buffer.len(),
+                &mut length,
+            )
+        };
+        assert_eq!((code, length), (HG_ERR_BUFFER_TOO_SMALL, 1 << 62));
+        // SAFETY: one address of four bytes and a buffer of four bytes.
+        let code = unsafe {
+            hg_classify_packed_batch(
+                handle,
+                addresses.as_ptr(),
+                4,
+                1,
+                buffer.as_mut_ptr(),
+                buffer.len(),
+                &mut length,
+            )
+        };
+        // Class 0, public and endpoint exceptable, family 4.
+        assert_eq!((code, length, buffer), (HG_OK, 4, [0, 0, 3, 4]));
+        assert_eq!(hg_classifier_free(handle), HG_OK);
+    }
+
+    #[test]
+    fn a_panic_invalidates_its_classifier_and_nothing_else() {
+        let other = sealed_classifier();
+        let handle = sealed_classifier();
+        let code = with_classifier(handle, |_| panic!("deliberate panic of this test"));
+        assert_eq!(code, HG_ERR_INTERNAL);
+        assert_eq!(hg_classifier_seal(handle), HG_ERR_INVALID_ARGUMENT);
+        assert_eq!(hg_classifier_seal(other), HG_ERR_STATE);
+        let next = hg_classifier_new();
+        assert_ne!(next, 0);
+        assert_eq!(hg_classifier_free(next), HG_OK);
+        assert_eq!(hg_classifier_free(other), HG_OK);
     }
 
     #[test]

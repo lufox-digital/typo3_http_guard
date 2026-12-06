@@ -36,6 +36,8 @@ final class NativeKernel
     private const STATUS_RESOLUTION_LIMIT      = -4;
     private const STATUS_BUFFER_TOO_SMALL      = -5;
     private const BUFFER_SIZE                  = 65536;
+    /** Size of `hg_classification.canonical` in `http_guard_native.h`. */
+    private const CANONICAL_CAPACITY = 47;
 
     private int $handle = 0;
     /** @var array<int,string> */
@@ -175,6 +177,9 @@ final class NativeKernel
         }
         $this->expectSuccess($status);
         $result = $this->classification;
+        if ($result->canonical_len > self::CANONICAL_CAPACITY) {
+            throw new RuntimeException('The native library returned an impossible text length.');
+        }
 
         return new AddressClassification(
             FFI::string($result->canonical, $result->canonical_len),
@@ -237,6 +242,26 @@ final class NativeKernel
                 $this->lengthPointer,
             ),
         );
+    }
+
+    /**
+     * Batch calls that state a count the caller does not own. The library
+     * must answer them with a status before it reads addresses or reserves
+     * memory: an unknown handle is an invalid argument, and a buffer that is
+     * too small reports the required length.
+     *
+     * @return array<string,array{status: int, length: int}>
+     */
+    public function hostileBatchCalls(): array
+    {
+        $result = [];
+        foreach (['unknown handle' => 0, 'buffer too small' => $this->handle] as $name => $handle) {
+            $this->length->cdata = 0;
+            $status              = $this->ffi->hg_classify_packed_batch($handle, "\xC0\x00\x02\x01", 4, 1 << 60, $this->buffer, 4, $this->lengthPointer);
+            $result[$name]       = ['status' => $status, 'length' => self::integer($this->length)];
+        }
+
+        return $result;
     }
 
     /**

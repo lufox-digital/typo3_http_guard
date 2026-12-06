@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Research\RustFfi;
 
 use FFI;
+use FFI\CData;
 use RuntimeException;
 
 /*
@@ -19,13 +20,22 @@ use RuntimeException;
  * below. Used by web-sapi-probe.php only; the extension never preloads
  * native code.
  *
- * FFI::load() needs the scope and the library as `#define` lines in the
- * header, so a header with the absolute library path is written to a
- * temporary file that PHP removes again when it is closed.
+ * The scope can be bound in two ways:
+ *
+ * - By this script with FFI::load(). That needs the scope and the library as
+ *   `#define` lines in the header, so a header with the absolute library
+ *   path is written to a temporary file that PHP removes again when it is
+ *   closed. PHP refuses FFI::load() when `opcache.preload_user` names another
+ *   user than the one PHP was started as, because the script then runs in a
+ *   child process.
+ * - By PHP at start-up with the `ffi.preload` directive and a header that
+ *   carries the same two `#define` lines (see README.md). This script then
+ *   only declares the class. This way also works with another preload user.
  */
 
 /**
- * Preloaded code may call the static FFI API; a request script may not.
+ * Preloaded code may use the FFI API; a request script may only call the C
+ * functions of an object it was given and read or write C data it was given.
  */
 final class PreloadedBinding
 {
@@ -33,8 +43,25 @@ final class PreloadedBinding
     {
         return FFI::scope('nr_http_guard_research');
     }
+
+    /**
+     * C data that request code cannot create itself.
+     */
+    public static function buffer(): CData
+    {
+        $buffer = self::scope()->new('char[4]');
+        if (!$buffer instanceof CData) {
+            throw new RuntimeException('Cannot allocate C data.');
+        }
+
+        return $buffer;
+    }
 }
 
+if ((string) ini_get('ffi.preload') !== '') {
+    // PHP bound the scope at start-up.
+    return;
+}
 $library = getenv('HTTP_GUARD_NATIVE_LIBRARY') ?: __DIR__ . '/target/release/libhttp_guard_native.so';
 if (!is_file($library) || preg_match('/["\\\\\r\n]/', $library) === 1) {
     throw new RuntimeException('Native library not found or its path cannot be written into a header.');

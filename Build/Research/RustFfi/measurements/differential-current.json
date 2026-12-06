@@ -1,0 +1,73 @@
+{
+    "schemaVersion": 1,
+    "purpose": "ADR-0020 research: native prototype compared with the PHP kernel; local exploratory run",
+    "environment": {
+        "timestamp": "2026-12-06T02:57:57+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            1.8564453125,
+            2.0712890625,
+            2.1279296875
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 472128,
+            "sha256": "19ab83b667ce0fb0ad064a3c46688c80248090ebe1a080048de3212c4a3d003b"
+        },
+        "headerSha256": "1826d1c566ff44140143fad35cb40ec5f7732cc89c95651101942a133152c490",
+        "inputSeed": 20261206,
+        "scale": 1
+    },
+    "differential": {
+        "differences": 0,
+        "domains": {
+            "classify-text": {
+                "cases": 73002,
+                "distinct": 68869,
+                "accepted": 39356,
+                "rejected": 33646
+            },
+            "classify-packed": {
+                "cases": 33467
+            },
+            "dns-decode": {
+                "cases": 65196,
+                "records": 8670,
+                "truncated": 6,
+                "resolution_unverified": 54824,
+                "resolution_limit": 1696,
+                "other": 0
+            },
+            "aggregate": {
+                "cases": 36,
+                "eventLines": 200000
+            },
+            "boundary": {
+                "cases": 2
+            }
+        },
+        "findings": []
+    },
+    "timings": [],
+    "ratios": []
+}

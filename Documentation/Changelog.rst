@@ -15,10 +15,11 @@ a proposal and not accepted. :ref:`native-code-evaluation` records the
 measurements behind it: a research prototype in Rust behind a C interface was
 compared with the PHP kernel and timed on one machine.
 
-The prototype and its scripts are in :file:`Build/Research/RustFfi/`. No
-package includes them, and CI neither builds the prototype nor runs the
-scripts. The extension neither builds nor loads native code. HTTP protection
-behavior and dependency constraints are unchanged.
+The prototype, its scripts and the reports of the quoted measurement runs are
+in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the PHP
+scripts and checks their coding style; it neither builds the prototype nor
+runs the scripts. The extension neither builds nor loads native code. HTTP
+protection behavior and dependency constraints are unchanged.
 
 .. _changelog-014:
 

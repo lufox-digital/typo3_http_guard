@@ -1,0 +1,328 @@
+{
+    "schemaVersion": 1,
+    "purpose": "ADR-0020 research: native prototype compared with the PHP kernel; local exploratory run",
+    "environment": {
+        "timestamp": "2026-12-06T01:17:42+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            3.0419921875,
+            2.42041015625,
+            2.37060546875
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 469792,
+            "sha256": "b8c088360ef979d6162d247fcca788d811403058b7b3118ced882f1acd4eef43"
+        },
+        "headerSha256": "d4ab96104292591566213ac998328877b1176ed74bf8e3c74a9dea9eb56e3e99",
+        "inputSeed": 20261206,
+        "scale": 1
+    },
+    "differential": {
+        "differences": 0,
+        "domains": {
+            "classify-text": {
+                "cases": 73002,
+                "distinct": 68869,
+                "accepted": 39356,
+                "rejected": 33646
+            },
+            "classify-packed": {
+                "cases": 33467
+            },
+            "dns-decode": {
+                "cases": 65196,
+                "records": 8670,
+                "truncated": 6,
+                "resolution_unverified": 54824,
+                "resolution_limit": 1696,
+                "other": 0
+            },
+            "aggregate": {
+                "cases": 36,
+                "eventLines": 200000
+            }
+        },
+        "findings": []
+    },
+    "timings": {
+        "cdef": {
+            "median_ns": 47790.775,
+            "min_ns": 46638.645,
+            "max_ns": 64721.915,
+            "iterations": 200,
+            "rounds": 7
+        },
+        "cdef+abi": {
+            "median_ns": 55312.14,
+            "min_ns": 54208.015,
+            "max_ns": 58340.805,
+            "iterations": 200,
+            "rounds": 7
+        },
+        "loop": {
+            "median_ns": 2.48504,
+            "min_ns": 2.3509965,
+            "max_ns": 2.629812,
+            "iterations": 2000000,
+            "rounds": 7
+        },
+        "php-call": {
+            "median_ns": 17.2953835,
+            "min_ns": 14.6245365,
+            "max_ns": 22.4028705,
+            "iterations": 2000000,
+            "rounds": 7
+        },
+        "php-builtin": {
+            "median_ns": 8.4438955,
+            "min_ns": 8.344313,
+            "max_ns": 10.464796,
+            "iterations": 2000000,
+            "rounds": 7
+        },
+        "ffi-noop": {
+            "median_ns": 55.551398,
+            "min_ns": 54.9204005,
+            "max_ns": 57.380745,
+            "iterations": 2000000,
+            "rounds": 7
+        },
+        "classify/v4-public/php": {
+            "median_ns": 3240.02255,
+            "min_ns": 2924.1859,
+            "max_ns": 3496.36619,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v4-public/native-call": {
+            "median_ns": 263.83358,
+            "min_ns": 262.14559,
+            "max_ns": 331.73699,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v4-public/native-drop-in": {
+            "median_ns": 538.40487,
+            "min_ns": 534.62058,
+            "max_ns": 570.12999,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v4-private/php": {
+            "median_ns": 2875.50837,
+            "min_ns": 2782.28214,
+            "max_ns": 3296.14129,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v4-private/native-call": {
+            "median_ns": 371.17764,
+            "min_ns": 259.85122,
+            "max_ns": 512.25932,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v4-private/native-drop-in": {
+            "median_ns": 884.60296,
+            "min_ns": 668.67531,
+            "max_ns": 923.95966,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-public/php": {
+            "median_ns": 6072.22267,
+            "min_ns": 5419.28174,
+            "max_ns": 7914.84945,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-public/native-call": {
+            "median_ns": 408.12357,
+            "min_ns": 406.10078,
+            "max_ns": 607.69423,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-public/native-drop-in": {
+            "median_ns": 733.15786,
+            "min_ns": 693.86684,
+            "max_ns": 1041.43996,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-mapped/php": {
+            "median_ns": 3773.93801,
+            "min_ns": 3076.92038,
+            "max_ns": 5793.48881,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-mapped/native-call": {
+            "median_ns": 294.87028,
+            "min_ns": 288.53803,
+            "max_ns": 304.26726,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "classify/v6-mapped/native-drop-in": {
+            "median_ns": 562.38513,
+            "min_ns": 560.49216,
+            "max_ns": 591.62594,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "batch64/php": {
+            "median_ns": 289371.953,
+            "min_ns": 254467.659,
+            "max_ns": 344775.925,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "batch64/native-per-address": {
+            "median_ns": 59477.344,
+            "min_ns": 42989.5575,
+            "max_ns": 86822.7975,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "batch64/native-batch-from-text": {
+            "median_ns": 20174.957,
+            "min_ns": 20099.2225,
+            "max_ns": 39776.392,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "batch64/native-batch-call": {
+            "median_ns": 7456.218,
+            "min_ns": 7348.8085,
+            "max_ns": 8818.815,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "bulk10k/php": {
+            "median_ns": 37446074.4,
+            "min_ns": 30031893.8,
+            "max_ns": 55718436.2,
+            "iterations": 5,
+            "rounds": 7
+        },
+        "bulk10k/native-batch": {
+            "median_ns": 1961954.8,
+            "min_ns": 1946158,
+            "max_ns": 2069194.8,
+            "iterations": 5,
+            "rounds": 7
+        },
+        "bulk10k/native-batch-call": {
+            "median_ns": 615559.8,
+            "min_ns": 611529,
+            "max_ns": 626212.6,
+            "iterations": 5,
+            "rounds": 7
+        },
+        "dns/cname+2a/php": {
+            "median_ns": 11365.0413,
+            "min_ns": 10064.702,
+            "max_ns": 13743.80495,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "dns/cname+2a/native-call": {
+            "median_ns": 1458.6024,
+            "min_ns": 1430.0241,
+            "max_ns": 1644.66635,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "dns/cname+2a/native-drop-in": {
+            "median_ns": 2877.5228,
+            "min_ns": 2851.7425,
+            "max_ns": 4170.24655,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "dns/64aaaa/php": {
+            "median_ns": 165772.83745,
+            "min_ns": 146246.62305,
+            "max_ns": 189143.8851,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "dns/64aaaa/native-call": {
+            "median_ns": 9960.19455,
+            "min_ns": 9829.4999,
+            "max_ns": 10394.3882,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "dns/64aaaa/native-drop-in": {
+            "median_ns": 36027.9506,
+            "min_ns": 35391.24895,
+            "max_ns": 40806.15245,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "aggregate/php": {
+            "median_ns": 325168942.3333333,
+            "min_ns": 316956388.3333333,
+            "max_ns": 402459384,
+            "iterations": 3,
+            "rounds": 7
+        },
+        "aggregate/native": {
+            "median_ns": 90419372.33333333,
+            "min_ns": 87174417,
+            "max_ns": 90895682.66666667,
+            "iterations": 3,
+            "rounds": 7
+        },
+        "tables/php": {
+            "median_ns": 388152.1766666667,
+            "min_ns": 386111.70666666667,
+            "max_ns": 395551.7233333333,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "tables/native": {
+            "median_ns": 351303.99666666664,
+            "min_ns": 349318.8233333333,
+            "max_ns": 363898.1533333333,
+            "iterations": 300,
+            "rounds": 7
+        }
+    },
+    "ratios": {
+        "classify/v4-public": 6.01781805948375,
+        "classify/v4-private": 3.2506203347996934,
+        "classify/v6-public": 8.282285441228169,
+        "classify/v6-mapped": 6.710593521560572,
+        "batch64 per address": 4.865246723189253,
+        "batch64 one call": 14.343126134048266,
+        "bulk10k one call": 19.086104532071786,
+        "dns/cname+2a": 3.9495920935882767,
+        "dns/64aaaa": 4.601228620814196,
+        "aggregate": 3.596230917580247,
+        "tables": 1.1048897261335837
+    }
+}
