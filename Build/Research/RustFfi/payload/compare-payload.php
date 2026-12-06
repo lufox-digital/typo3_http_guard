@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Research\RustFfi\Payload;
 
 use FFI;
+use GuzzleHttp\Psr7\MultipartStream;
 use Throwable;
 
 use function Netresearch\NrHttpGuard\Research\RustFfi\environment;
@@ -27,8 +28,8 @@ use function Netresearch\NrHttpGuard\Research\RustFfi\writeReport;
  * implementations can disagree and lists every difference.
  *
  * Usage: php compare-payload.php [--library=PATH] [--report=PATH] [--series=NAME]
- *            [--only=json,project,ter,xliff,csv,rowsxml,html,call,edge] [--quick]
- *            [--skip-timings] [--rounds=N] [--wait-seconds=N] [size options]
+ *            [--only=json,project,ter,xliff,csv,rowsxml,form,html,call,edge] [--quick]
+ *            [--skip-timings] [--keep-memory] [--rounds=N] [--wait-seconds=N] [size options]
  *
  * With `-d extension=…` for the PHP extension variant or simdjson, the
  * functions they provide are measured as well.
@@ -48,7 +49,7 @@ $options = options($argv, [
     'library'         => __DIR__ . '/target/release/libhttp_guard_payload.so',
     'report'          => $root . '/.Build/reports/payload-research.json',
     'series'          => 'adhoc',
-    'only'            => 'json,project,ter,xliff,csv,rowsxml,html,call,edge',
+    'only'            => 'json,project,ter,xliff,csv,rowsxml,form,html,call,edge',
     'rounds'          => '7',
     'wait-seconds'    => '120',
     'json-objects'    => '15,1500,15000',
@@ -57,11 +58,14 @@ $options = options($argv, [
     'xliff-units'     => '10000,419428',
     'csv-rows'        => '10000,200000',
     'xml-rows'        => '10000,100000',
+    'form-items'      => '0,1000',
+    'multipart-bytes' => '1048576,10485760',
     'html-bytes'      => '100000,1000000',
     'call-bytes'      => '0,1024,1048576',
     'work-dir'        => sys_get_temp_dir(),
     'quick'           => false,
     'skip-timings'    => false,
+    'keep-memory'     => false,
 ]);
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This research script runs on the command line only.\n");
@@ -74,7 +78,7 @@ if (!extension_loaded('ffi') || !is_file($library)) {
     exit(2);
 }
 if ($options['quick'] === true) {
-    $options = ['json-objects' => '15,150', 'project-objects' => '500', 'ter-versions' => '300', 'xliff-units' => '1000', 'csv-rows' => '1000', 'xml-rows' => '1000', 'html-bytes' => '100000', 'call-bytes' => '0,1024'] + $options;
+    $options = ['json-objects' => '15,150', 'project-objects' => '500', 'ter-versions' => '300', 'xliff-units' => '1000', 'csv-rows' => '1000', 'xml-rows' => '1000', 'form-items' => '0,100', 'multipart-bytes' => '65536', 'html-bytes' => '100000', 'call-bytes' => '0,1024'] + $options;
 }
 $only        = explode(',', (string) $options['only']);
 $timed       = $options['skip-timings'] === false;
@@ -95,6 +99,8 @@ $environment = environment($root) + [
     'payloadExtension'  => $hasExtRows,
     'simdjson'          => $hasSimdjson ? (string) phpversion('simdjson') : null,
     'quietBeforeSeries' => $quiet,
+    'memorySettled'     => $options['keep-memory'] === false,
+    'mallocTrim'        => settleMemory($options['keep-memory'] === false),
 ];
 printf(
     "PHP %s (%s), opcache %s, JIT %s, libxml2 %s, series %s\n%s, load average %s%s\n\n",
@@ -198,11 +204,12 @@ $run = static function (string $name, int $size, string $unit, int $inputBytes, 
         foreach (measureInterleaved($measured, $effectiveRounds) as $label => $timing) {
             $variants[$label] += $timing;
             printf(
-                "  %-62s %12s  (min %s, max %s)%s\n",
+                "  %-62s cpu %10s (min %s, max %s)  elapsed %s%s\n",
                 $label,
+                formatDuration($timing['cpu_median_ns']),
+                formatDuration($timing['cpu_min_ns']),
+                formatDuration($timing['cpu_max_ns']),
                 formatDuration($timing['median_ns']),
-                formatDuration($timing['min_ns']),
-                formatDuration($timing['max_ns']),
                 $variants[$label]['equal'] === false ? '  [result differs]' : '',
             );
         }
@@ -417,8 +424,9 @@ if (in_array('csv', $only, true)) {
         ]);
         $source = $directory . '/input.csv';
         file_put_contents($source, $csv);
+        $bytes = strlen($csv);
         unset($csv);
-        $run('csv.file-to-ndjson', $records, 'records', (int) filesize($source), [
+        $run('csv.file-to-ndjson', $records, 'records', $bytes, [
             'ffi: csv file to NDJSON file' => ['ffi', static function () use ($native, $source, $directory): array {
                 $native->csvFileToNdjson($source, $directory . '/native.ndjson');
 
@@ -463,6 +471,46 @@ if (in_array('rowsxml', $only, true)) {
         ]);
         unset($rows, $json);
     }
+}
+
+/*
+ * Form bodies of requests: application/x-www-form-urlencoded and
+ * multipart/form-data. PHP builds the first with http_build_query(), which
+ * is C, and the second by copying the parts; the library has neither, and
+ * an FFI path would first have to pass the data in. The FFI rows are that
+ * floor: the data passed in and a result of about the same size copied out,
+ * with no encoding at all.
+ */
+if (in_array('form', $only, true)) {
+    foreach (sizeList((string) $options['form-items']) as $items) {
+        $fields = formFields($items);
+        $run('form.urlencoded', $items, 'line items', strlen(http_build_query($fields, '', '&')), [
+            'php: http_build_query()'                => ['php', static fn (): string => http_build_query($fields, '', '&'), true],
+            'php: urlencode() per field + implode()' => ['php', static fn (): string => formUrlencodedByHand($fields), true],
+            'ffi floor: json_encode() + echo'        => ['ffi', static fn (): string => $native->echo(json_encode($fields, $plain)), false],
+        ]);
+        unset($fields);
+    }
+    $directory = rtrim((string) $options['work-dir'], '/') . '/hgp-form-' . getmypid();
+    if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
+        fwrite(STDERR, "Cannot create {$directory}\n");
+        exit(2);
+    }
+    foreach (sizeList((string) $options['multipart-bytes']) as $bytes) {
+        $fields     = formFields(0);
+        $attachment = attachment($bytes);
+        $file       = $directory . '/label.pdf';
+        file_put_contents($file, $attachment);
+        $run('form.multipart', $bytes, 'bytes attached', $bytes, [
+            'php: Guzzle MultipartStream with the file, read to a string' => ['php', static fn (): string => (string) new MultipartStream(multipartElements($fields, $file), MULTIPART_BOUNDARY), true],
+            'php: concatenation with file_get_contents()'                 => ['php', static fn (): string => multipartByHand($fields, $file, MULTIPART_BOUNDARY), true],
+            'ffi floor: echo of the attachment'                           => ['ffi', static fn (): string => $native->echo($attachment), false],
+            'floor: one copy of the attachment in PHP'                    => ['floor', static fn (): string => $attachment . "\r\n", false],
+        ]);
+        unset($attachment);
+        unlink($file);
+    }
+    rmdir($directory);
 }
 
 /*
@@ -573,37 +621,37 @@ if ($alive !== 0) {
 
 /*
  * Derived figures: for every workload the fastest PHP implementation with
- * an equal result, and the native implementations against it.
+ * an equal result, and the native implementations against it, in CPU time.
  */
 $summary = [];
 foreach ($workloads as $workload) {
     $best = null;
     foreach ($workload['variants'] as $label => $variant) {
-        if ($variant['path'] === 'php' && $variant['equal'] === true && isset($variant['median_ns']) && ($best === null || $variant['median_ns'] < $workload['variants'][$best]['median_ns'])) {
+        if ($variant['path'] === 'php' && $variant['equal'] === true && isset($variant['cpu_median_ns']) && ($best === null || $variant['cpu_median_ns'] < $workload['variants'][$best]['cpu_median_ns'])) {
             $best = $label;
         }
     }
     if ($best === null) {
         continue;
     }
-    $entry = ['workload' => $workload['name'], 'size' => $workload['size'], 'bestPhp' => $best, 'bestPhp_median_ns' => $workload['variants'][$best]['median_ns'], 'against' => []];
+    $entry = ['workload' => $workload['name'], 'size' => $workload['size'], 'bestPhp' => $best, 'bestPhp_cpu_median_ns' => $workload['variants'][$best]['cpu_median_ns'], 'against' => []];
     foreach ($workload['variants'] as $label => $variant) {
-        if ($variant['path'] !== 'php' && isset($variant['median_ns'])) {
+        if ($variant['path'] !== 'php' && isset($variant['cpu_median_ns'])) {
             $entry['against'][$label] = [
-                'median_ns' => $variant['median_ns'],
-                'speedup'   => $workload['variants'][$best]['median_ns'] / $variant['median_ns'],
-                'equal'     => $variant['equal'],
+                'cpu_median_ns' => $variant['cpu_median_ns'],
+                'speedup'       => $workload['variants'][$best]['cpu_median_ns'] / $variant['cpu_median_ns'],
+                'equal'         => $variant['equal'],
             ];
         }
     }
     $summary[] = $entry;
 }
 if ($summary !== []) {
-    echo "Fastest PHP implementation with an equal result, and the other paths against it (median, factor above 1 = faster than PHP):\n";
+    echo "Fastest PHP implementation with an equal result, and the other paths against it (median CPU time, factor above 1 = faster than PHP):\n";
     foreach ($summary as $entry) {
-        printf("  %s (%s): %s, %s\n", $entry['workload'], number_format($entry['size']), $entry['bestPhp'], formatDuration($entry['bestPhp_median_ns']));
+        printf("  %s (%s): %s, %s\n", $entry['workload'], number_format($entry['size']), $entry['bestPhp'], formatDuration($entry['bestPhp_cpu_median_ns']));
         foreach ($entry['against'] as $label => $against) {
-            printf("      %-58s %12s  x %.2f%s\n", $label, formatDuration($against['median_ns']), $against['speedup'], $against['equal'] === null ? '  (other result shape)' : '');
+            printf("      %-58s %12s  x %.2f%s\n", $label, formatDuration($against['cpu_median_ns']), $against['speedup'], $against['equal'] === null ? '  (other result shape)' : '');
         }
     }
 }

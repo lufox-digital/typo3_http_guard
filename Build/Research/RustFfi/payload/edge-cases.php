@@ -34,8 +34,10 @@ function outcome(callable $run): array
         $text  = shorten($value, 300);
         $hash  = sha1(serialize($value));
     } catch (Throwable $failure) {
-        $text = 'error: ' . trim(shorten(strtok($failure->getMessage(), "\n") ?: $failure::class, 220), '"');
-        $hash = 'error';
+        // Paths in messages are kept relative to the repository root.
+        $message = str_replace(dirname(__DIR__, 4) . '/', '', $failure->getMessage());
+        $text    = 'error: ' . trim(shorten(strtok($message, "\n") ?: $failure::class, 220), '"');
+        $hash    = 'error';
     } finally {
         restore_error_handler();
     }

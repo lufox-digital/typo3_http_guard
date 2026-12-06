@@ -25,6 +25,9 @@ use XMLWriter;
  */
 const JSON_PLAIN = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 
+/** The boundary of the multipart bodies; fixed, so that two bodies can be compared byte by byte. */
+const MULTIPART_BOUNDARY = 'hgp-research-boundary-2026';
+
 /*
  * JSON: projection after json_decode().
  */
@@ -132,12 +135,7 @@ function terRowsWithSax(string $xml): array
     xml_set_character_data_handler($parser, static function ($parser, string $text) use (&$data): void {
         $data .= $text;
     });
-    $parsed = xml_parse($parser, $xml, true);
-    $error  = $parsed === 1 ? '' : xml_error_string(xml_get_error_code($parser)) . ' in line ' . xml_get_current_line_number($parser);
-    xml_parser_free($parser);
-    if ($parsed !== 1) {
-        throw new RuntimeException('XML error: ' . $error);
-    }
+    feedXmlParser($parser, $xml);
 
     return $rows;
 }
@@ -372,12 +370,7 @@ function xliffRowsWithSax(string $xml): array
     xml_set_character_data_handler($parser, static function ($parser, string $text) use (&$data): void {
         $data .= $text;
     });
-    $parsed = xml_parse($parser, $xml, true);
-    $error  = $parsed === 1 ? '' : xml_error_string(xml_get_error_code($parser)) . ' in line ' . xml_get_current_line_number($parser);
-    xml_parser_free($parser);
-    if ($parsed !== 1) {
-        throw new RuntimeException('XML error: ' . $error);
-    }
+    feedXmlParser($parser, $xml);
 
     return $rows;
 }
@@ -790,4 +783,94 @@ function htmlExtractWithRegex(string $html): array
         'links'      => $links,
         'textLength' => strlen(str_replace([' ', "\t", "\n", "\r", "\f"], '', $text)),
     ];
+}
+
+/*
+ * Form bodies.
+ */
+
+/**
+ * The fields of a form as pairs of name and value; nested arrays get the
+ * bracket names that PHP reads and http_build_query() writes, such as
+ * `items[0][sku]`.
+ *
+ * @param array<array-key, mixed> $fields
+ *
+ * @return list<array{0: string, 1: string}>
+ */
+function formPairs(array $fields, string $prefix = ''): array
+{
+    $pairs = [];
+    foreach ($fields as $key => $value) {
+        $name = $prefix === '' ? (string) $key : $prefix . '[' . $key . ']';
+        if (is_array($value)) {
+            array_push($pairs, ...formPairs($value, $name));
+        } else {
+            $pairs[] = [$name, (string) $value];
+        }
+    }
+
+    return $pairs;
+}
+
+/**
+ * application/x-www-form-urlencoded by hand, as http_build_query() writes it.
+ *
+ * @param array<array-key, mixed> $fields
+ */
+function formUrlencodedByHand(array $fields): string
+{
+    $parts = [];
+    foreach (formPairs($fields) as [$name, $value]) {
+        $parts[] = urlencode($name) . '=' . urlencode($value);
+    }
+
+    return implode('&', $parts);
+}
+
+/**
+ * The elements of a multipart body for Guzzle's MultipartStream: one per
+ * field and the file, opened as a stream as an upload of a file does.
+ *
+ * @param array<array-key, mixed> $fields
+ *
+ * @return list<array<string, mixed>>
+ */
+function multipartElements(array $fields, string $file): array
+{
+    $elements = [];
+    foreach (formPairs($fields) as [$name, $value]) {
+        $elements[] = ['name' => $name, 'contents' => $value];
+    }
+    $stream = fopen($file, 'rb');
+    if ($stream === false) {
+        throw new RuntimeException('Cannot open ' . $file);
+    }
+    $elements[] = ['name' => 'attachment', 'contents' => $stream, 'filename' => basename($file)];
+
+    return $elements;
+}
+
+/**
+ * The multipart body that guzzlehttp/psr7 3.x writes for the same elements,
+ * built by string concatenation with the file read by file_get_contents().
+ * guzzlehttp/psr7 2.x also writes a Content-Length header for every part
+ * whose size is known and not zero.
+ *
+ * @param array<array-key, mixed> $fields
+ */
+function multipartByHand(array $fields, string $file, string $boundary): string
+{
+    $quote = static fn (string $value): string => str_replace(["\r", "\n", '"'], ['%0D', '%0A', '%22'], $value);
+    $body  = '';
+    foreach (formPairs($fields) as [$name, $value]) {
+        $body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"" . $quote($name) . "\"\r\n\r\n" . $value . "\r\n";
+    }
+    $contents = file_get_contents($file);
+    if ($contents === false) {
+        throw new RuntimeException('Cannot read ' . $file);
+    }
+
+    return $body . "--{$boundary}\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"" . $quote(basename($file)) . "\"\r\n"
+        . "Content-Type: application/pdf\r\n\r\n" . $contents . "\r\n--{$boundary}--\r\n";
 }

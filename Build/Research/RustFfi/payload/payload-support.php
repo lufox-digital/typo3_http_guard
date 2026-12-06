@@ -9,7 +9,10 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Research\RustFfi\Payload;
 
+use FFI;
+use FFI\Exception as FfiException;
 use RuntimeException;
+use XMLParser;
 
 /**
  * Helpers of the payload measurements; the conventions follow
@@ -26,9 +29,14 @@ use RuntimeException;
  * that the fastest one runs for about 20 ms per round, but never so high
  * that the slowest one needs more than about half a second.
  *
+ * Every sample is taken twice: as elapsed time and as CPU time of the
+ * process. CPU time leaves out the time in which the process waits for a
+ * core, so it is the steadier figure on a machine that other jobs share;
+ * elapsed time also holds waits for the disk.
+ *
  * @param array<string, callable(int): void> $loops
  *
- * @return array<string, array{median_ns: float, min_ns: float, max_ns: float, iterations: int, rounds: int}>
+ * @return array<string, array{median_ns: float, min_ns: float, max_ns: float, cpu_median_ns: float, cpu_min_ns: float, cpu_max_ns: float, iterations: int, rounds: int}>
  */
 function measureInterleaved(array $loops, int $rounds): array
 {
@@ -37,32 +45,58 @@ function measureInterleaved(array $loops, int $rounds): array
     }
     $single = [];
     foreach ($loops as $name => $loop) {
+        settleMemory();
         $started = hrtime(true);
         $loop(1);
         $single[$name] = max(1, hrtime(true) - $started);
     }
     $iterations = (int) max(1, min(ceil(2.0e7 / min($single)), floor(5.0e8 / max($single)), 200000));
     $samples    = [];
+    $cpuSamples = [];
     for ($round = 0; $round < $rounds; ++$round) {
         foreach ($loops as $name => $loop) {
+            settleMemory();
+            $cpu     = cpuTimeNs();
             $started = hrtime(true);
             $loop($iterations);
-            $samples[$name][] = (hrtime(true) - $started) / $iterations;
+            $elapsed             = hrtime(true) - $started;
+            $cpuSamples[$name][] = (cpuTimeNs() - $cpu) / $iterations;
+            $samples[$name][]    = $elapsed / $iterations;
         }
     }
     $results = [];
     foreach ($samples as $name => $values) {
+        $cpuValues = $cpuSamples[$name];
         sort($values, SORT_NUMERIC);
+        sort($cpuValues, SORT_NUMERIC);
         $results[$name] = [
-            'median_ns'  => $values[intdiv($rounds, 2)],
-            'min_ns'     => $values[0],
-            'max_ns'     => $values[$rounds - 1],
-            'iterations' => $iterations,
-            'rounds'     => $rounds,
+            'median_ns'     => $values[intdiv($rounds, 2)],
+            'min_ns'        => $values[0],
+            'max_ns'        => $values[$rounds - 1],
+            'cpu_median_ns' => $cpuValues[intdiv($rounds, 2)],
+            'cpu_min_ns'    => $cpuValues[0],
+            'cpu_max_ns'    => $cpuValues[$rounds - 1],
+            'iterations'    => $iterations,
+            'rounds'        => $rounds,
         ];
     }
 
     return $results;
+}
+
+/**
+ * CPU time of this process, user and system time together, in nanoseconds
+ * (resolution one microsecond). On Linux the sum follows the scheduler's
+ * exact run time of the process.
+ */
+function cpuTimeNs(): int
+{
+    $usage = getrusage();
+
+    return 1000 * (
+        1_000_000 * ((int) $usage['ru_utime.tv_sec'] + (int) $usage['ru_stime.tv_sec'])
+        + (int) $usage['ru_utime.tv_usec'] + (int) $usage['ru_stime.tv_usec']
+    );
 }
 
 /**
@@ -186,4 +220,67 @@ function sizeList(string $option): array
     }
 
     return $sizes;
+}
+
+/**
+ * Feeds a document to an ext/xml parser in chunks, as code that reads from
+ * a stream does (TYPO3 Core reads the extension index 4096 bytes at a
+ * time), and frees the parser.
+ *
+ * One xml_parse() call with the whole document fails once the document is
+ * longer than 10,000,000 bytes: after each call, libxml2's push parser
+ * (2.9.14 here) checks whether its input buffer holds more than
+ * XML_MAX_LOOKUP_LIMIT (10,000,000) bytes before or after the parse
+ * position, and then stops with "Huge input lookup", unless XML_PARSE_HUGE
+ * is set. ext/xml offers that option only from PHP 8.4 on
+ * (XML_OPTION_PARSE_HUGE), and PHP's compatibility layer names libxml2's
+ * error code 1 "No memory". The handlers have seen the whole document by
+ * then; xml_parse() returns 0 all the same.
+ */
+function feedXmlParser(XMLParser $parser, string $xml, int $chunk = 8192): void
+{
+    $length = strlen($xml);
+    $offset = 0;
+    do {
+        $parsed = xml_parse($parser, substr($xml, $offset, $chunk), $offset + $chunk >= $length);
+        $offset += $chunk;
+    } while ($parsed === 1 && $offset < $length);
+    $error = $parsed === 1 ? '' : xml_error_string(xml_get_error_code($parser)) . ' in line ' . xml_get_current_line_number($parser);
+    xml_parser_free($parser);
+    if ($parsed !== 1) {
+        throw new RuntimeException('XML error: ' . $error);
+    }
+}
+
+/**
+ * Returns the cached memory of PHP's allocator and of the C allocator to
+ * the system. The timing loops call it before every implementation, so that
+ * none inherits warm memory from the one that ran before it; with large
+ * inputs that inheritance moved medians by tens of percent, depending on
+ * the order. `settleMemory(false)` switches it off for the process.
+ *
+ * @return bool whether the C allocator could be trimmed
+ */
+function settleMemory(?bool $enable = null): bool
+{
+    /** @var array{enabled: bool, libc: FFI|false|null} $state */
+    static $state = ['enabled' => true, 'libc' => false];
+    if ($enable !== null) {
+        $state['enabled'] = $enable;
+    }
+    if (!$state['enabled']) {
+        return false;
+    }
+    if ($state['libc'] === false) {
+        try {
+            $state['libc'] = FFI::cdef('int malloc_trim(size_t pad);', 'libc.so.6');
+        } catch (FfiException) {
+            $state['libc'] = null;
+        }
+    }
+    gc_collect_cycles();
+    gc_mem_caches();
+    $state['libc']?->malloc_trim(0);
+
+    return $state['libc'] !== null;
 }

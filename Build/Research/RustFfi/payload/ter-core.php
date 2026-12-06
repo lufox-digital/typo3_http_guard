@@ -9,8 +9,6 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Research\RustFfi\Payload;
 
-use RuntimeException;
-
 /**
  * The rows TYPO3 Core writes when it imports the extension index, rebuilt
  * for the measurements from TYPO3 main at commit 9da8f0d (2026-12-05):
@@ -21,8 +19,8 @@ use RuntimeException;
  * filter, the version number check, the column order. Left out: the
  * observer dispatch and the 25 getter calls per imported version (the row
  * is built from the properties directly, which favours this PHP path), and
- * the 4096-byte reads from a compressed stream (the document is parsed from
- * memory in one call).
+ * the compressed stream: the parser is fed in chunks of 4096 bytes as in
+ * Core, but from a string in memory.
  */
 final class CoreIndexReader
 {
@@ -102,12 +100,7 @@ final class CoreIndexReader
             },
         );
         xml_set_character_data_handler($parser, $this->characterData(...));
-        $parsed = xml_parse($parser, $xml, true);
-        $error  = $parsed === 1 ? '' : xml_error_string(xml_get_error_code($parser)) . ' in line ' . xml_get_current_line_number($parser);
-        xml_parser_free($parser);
-        if ($parsed !== 1) {
-            throw new RuntimeException('XML error: ' . $error);
-        }
+        feedXmlParser($parser, $xml, 4096);
     }
 
     /**
