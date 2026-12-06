@@ -251,8 +251,7 @@ Logging
     :default: 0
 
     A finite number from 0 to 1. Fraction of allowed decisions to log;
-    the default is zero percent. Denial counters remain available even
-    when log events are rate limited.
+    the default is zero percent.
 
     :literal:`1` logs every allowed decision, :literal:`0.01` about one
     in a hundred. Allowed decisions are written with the log level
@@ -303,5 +302,9 @@ Logging
     With PHP-FPM a new instance is created for every web request, so the
     limit bounds the events of a single request or long-running worker
     rather than the whole server.
+
+    Events that the limit drops are still counted in the memory of the
+    PHP process, but version 0.1.4 does not expose these counters; see
+    :ref:`operations-events-counters`.
 
     Example: :php:`'denyRateLimitPerMinute' => 120`.

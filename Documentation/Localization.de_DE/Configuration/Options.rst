@@ -291,9 +291,7 @@ Logging
     :default: 0
 
     Eine endliche Zahl von 0 bis 1. Anteil der erlaubten Entscheidungen,
-    die protokolliert werden; der Standard ist null Prozent. Zähler für
-    Ablehnungen bleiben auch dann verfügbar, wenn Logereignisse
-    ratenbegrenzt werden.
+    die protokolliert werden; der Standard ist null Prozent.
 
     :literal:`1` protokolliert jede erlaubte Entscheidung,
     :literal:`0.01` etwa eine von hundert. Erlaubte Entscheidungen werden
@@ -348,5 +346,9 @@ Logging
     Instanz; das Limit begrenzt deshalb die Ereignisse einer einzelnen
     Anfrage oder eines langlebigen Workers und nicht die des gesamten
     Servers.
+
+    Ereignisse, die das Limit verwirft, werden im Speicher des
+    PHP-Prozesses weiterhin gezählt, Version 0.1.4 stellt diese Zähler
+    aber nicht bereit; siehe :ref:`operations-events-counters`.
 
     Beispiel: :php:`'denyRateLimitPerMinute' => 120`.
