@@ -166,6 +166,10 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['.unknown'], $keys(new ViewQuery(level: RiskAssessor::LEVEL_CRITICAL)));
         self::assertSame(['shop'], $keys(new ViewQuery(search: 'SHO')));
         self::assertSame(['core'], $keys(new ViewQuery(search: 'typo3')));
+        // Callers without a package title are found by their label.
+        self::assertSame(['vendor/importer'], $keys(new ViewQuery(search: 'IMPORTER')));
+        self::assertSame(['.unknown'], $keys(new ViewQuery(search: '.unknown')));
+        self::assertSame([], $keys(new ViewQuery(search: 'shopshop')));
         self::assertSame([], $keys(new ViewQuery(search: 'shop', level: RiskAssessor::LEVEL_HIGH)));
     }
 
@@ -207,7 +211,7 @@ final class ControlCenterTest extends TestCase
 
     public function testDestinationsAreReportedPerHostWithTheProfilesThatNameThem(): void
     {
-        $center = $this->center(['endpoints' => ['erp' => self::endpoint(), 'erp-write' => self::endpoint()]]);
+        $center = $this->center(['endpoints' => ['erp' => self::endpoint(), 'erp-write' => self::endpoint(), 'pay' => self::endpoint(['origin' => 'https://pay.example'])]]);
         $this->standardData();
         $this->seed(
             $this->at(0, ['caller' => 'shop', 'host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'scheme' => '', 'port' => 0, 'decision' => 'deny', 'reasonCode' => 'option_forbidden', 'addressClass' => 'unknown']),
@@ -222,7 +226,7 @@ final class ControlCenterTest extends TestCase
                 ['plain:erp.test', 'erp.test', SubjectReport::KIND_HOST, ['erp', 'erp-write']],
                 ['plain:get.typo3.org', 'get.typo3.org', SubjectReport::KIND_HOST, []],
                 ['plain:intranet.test', 'intranet.test', SubjectReport::KIND_HOST, []],
-                ['plain:pay.example', 'pay.example', SubjectReport::KIND_HOST, []],
+                ['plain:pay.example', 'pay.example', SubjectReport::KIND_HOST, ['pay']],
             ],
             array_map(static fn (SubjectReport $row): array => [$row->key, $row->label, $row->kind, $row->aliases], $page->rows),
         );
@@ -312,6 +316,100 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['address_forbidden', 'endpoint_mismatch'], array_column($center->denials(new ViewQuery(sort: 'notBlocked'))->rows, 'reason'));
     }
 
+    public function testDenialsCanBeSortedByEveryColumnInBothDirections(): void
+    {
+        $center  = $this->center();
+        $failure = fn (string $reason, string $decision, int $hits, int $lastSeen): StatisticsEntry => $this->at(
+            0,
+            [
+                'decision'     => $decision,
+                'guardMode'    => $decision === 'deny' ? 'enforce' : 'observe',
+                'reasonCode'   => $reason,
+                'addressClass' => 'unknown',
+                'hits'         => $hits,
+                'lastSeen'     => $lastSeen,
+            ],
+        );
+        $this->seed(
+            $failure('endpoint_mismatch', 'deny', 5, self::NOW - 300),
+            $failure('scheme_forbidden', 'deny', 1, self::NOW - 900),
+            $failure('scheme_forbidden', 'would_deny', 4, self::NOW - 200),
+            $failure('option_forbidden', 'would_deny', 2, self::NOW - 100),
+            $failure('resolution_unverified', 'deny', 6, self::NOW - 400),
+        );
+        $reasons = static fn (string $sort, bool $descending = true): array => array_column(
+            $center->denials(new ViewQuery(sort: $sort, descending: $descending))->rows,
+            'reason',
+        );
+        // Points of the risk factor: 25 and 20 where a request was sent, 15 and 10 where all were blocked.
+        self::assertSame(['scheme_forbidden', 'option_forbidden', 'endpoint_mismatch', 'resolution_unverified'], $reasons('risk'));
+        self::assertSame(['resolution_unverified', 'endpoint_mismatch', 'option_forbidden', 'scheme_forbidden'], $reasons('risk', false));
+        // Equal totals: the reason code decides, ascending in both directions.
+        self::assertSame(['resolution_unverified', 'endpoint_mismatch', 'scheme_forbidden', 'option_forbidden'], $reasons('total'));
+        self::assertSame(['option_forbidden', 'endpoint_mismatch', 'scheme_forbidden', 'resolution_unverified'], $reasons('total', false));
+        self::assertSame(['resolution_unverified', 'endpoint_mismatch', 'scheme_forbidden', 'option_forbidden'], $reasons('blocked'));
+        self::assertSame(['option_forbidden', 'scheme_forbidden', 'endpoint_mismatch', 'resolution_unverified'], $reasons('blocked', false));
+        // Equal values: the reason with more decisions comes first, and last when ascending.
+        self::assertSame(['scheme_forbidden', 'option_forbidden', 'resolution_unverified', 'endpoint_mismatch'], $reasons('notBlocked'));
+        self::assertSame(['endpoint_mismatch', 'resolution_unverified', 'option_forbidden', 'scheme_forbidden'], $reasons('notBlocked', false));
+        self::assertSame(['option_forbidden', 'scheme_forbidden', 'endpoint_mismatch', 'resolution_unverified'], $reasons('lastSeen'));
+        self::assertSame(['resolution_unverified', 'endpoint_mismatch', 'scheme_forbidden', 'option_forbidden'], $reasons('lastSeen', false));
+        self::assertSame(['scheme_forbidden', 'resolution_unverified', 'option_forbidden', 'endpoint_mismatch'], $reasons('label'));
+        self::assertSame(['endpoint_mismatch', 'option_forbidden', 'resolution_unverified', 'scheme_forbidden'], $reasons('label', false));
+    }
+
+    public function testDenialsListAddressClassesAndCallersByTheirDecisions(): void
+    {
+        $center = $this->center();
+        $denied = fn (string $caller, string $host, string $addressClass, int $hits): StatisticsEntry => $this->at(
+            0,
+            ['caller' => $caller, 'host' => $host, 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => $addressClass, 'hits' => $hits],
+        );
+        $this->seed(
+            $denied('news', 'a.test', 'private_ipv4', 3),
+            $denied('shop', 'b.test', 'loopback', 2),
+            $denied('shop', 'c.test', 'loopback', 2),
+            $denied('shop', 'd.test', '', 1),
+        );
+        $row = $center->denials(new ViewQuery())->rows[0];
+        self::assertSame(['loopback' => 4, 'private_ipv4' => 3], $row->addressClasses);
+        self::assertSame(['shop' => 5, 'news' => 3], $row->callers);
+        self::assertSame([8, 4], [$row->blocked, $row->destinations]);
+    }
+
+    public function testProfilesCanBeSortedByObservedUseInBothDirections(): void
+    {
+        $center = $this->center(['endpoints' => ['a' => self::endpoint(), 'b' => self::endpoint(), 'c' => self::endpoint()]]);
+        $this->seed(
+            $this->at(0, ['profileId' => 'a', 'hits' => 5]),
+            $this->at(0, ['profileId' => 'b', 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'redirect_forbidden', 'addressClass' => 'unknown', 'hits' => 3]),
+            $this->at(0, ['profileId' => 'b', 'decision' => 'deny', 'reasonCode' => 'redirect_forbidden', 'addressClass' => 'unknown', 'hits' => 1]),
+            $this->at(0, ['profileId' => 'c', 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'redirect_forbidden', 'addressClass' => 'unknown', 'hits' => 1]),
+            $this->at(0, ['profileId' => 'c', 'hits' => 9]),
+        );
+        $ids = static fn (string $sort, bool $descending = true): array => array_column(
+            $center->profiles(new ViewQuery(sort: $sort, descending: $descending))->rows,
+            'id',
+        );
+        self::assertSame(['b', 'c', 'a'], $ids('notBlocked'));
+        self::assertSame(['a', 'c', 'b'], $ids('notBlocked', false));
+        self::assertSame(['c', 'a', 'b'], $ids('total'));
+        self::assertSame(['b', 'a', 'c'], $ids('total', false));
+        // Equal values: the identifier decides, ascending in both directions.
+        self::assertSame(['b', 'a', 'c'], $ids('blocked'));
+        self::assertSame(['a', 'c', 'b'], $ids('blocked', false));
+        self::assertSame(['a', 'b', 'c'], $ids('risk'));
+        self::assertSame(['a', 'b', 'c'], $ids('risk', false));
+    }
+
+    public function testADestinationKeepsEverythingAfterItsKindAsTheHost(): void
+    {
+        $center = $this->center();
+        $this->seed($this->at(0, ['host' => '[2001:db8::1]']));
+        $row = $center->destinations(new ViewQuery())->rows[0];
+        self::assertSame(['plain:[2001:db8::1]', '[2001:db8::1]', '[2001:db8::1]'], [$row->key, $row->label, $row->title]);
+    }
+
     public function testProfilesShowReviewStateExpiryAndObservedUse(): void
     {
         $center = $this->center(
@@ -319,7 +417,7 @@ final class ControlCenterTest extends TestCase
                 'endpoints' => [
                     'erp'     => self::endpoint(),
                     'legacy'  => self::endpoint(['reviewAfter' => '2026-10-08', 'owner' => 'Legacy team']),
-                    'today'   => self::endpoint(['reviewAfter' => '2026-10-09']),
+                    'today'   => self::endpoint(['reviewAfter' => '2026-10-09', 'owner' => 'Büro für ärztliche Dienste']),
                     'gone'    => self::endpoint(['expiresAt' => '2026-10-09T12:20:00+00:00']),
                     'soon'    => self::endpoint(['expiresAt' => '2026-11-08T12:20:00Z', 'purpose' => 'Temporary migration']),
                     'later'   => self::endpoint(['expiresAt' => '2026-11-08T12:20:01Z', 'origin' => 'https://later.example:8443']),
@@ -354,11 +452,15 @@ final class ControlCenterTest extends TestCase
             [$erp->origin, $erp->owner, $erp->purpose, $erp->methods, $erp->redirects, $erp->reviewAfter, $erp->expiresAt, $erp->facts->allowed, $erp->facts->blocked, $erp->facts->lastSeen],
         );
         self::assertSame(['2026-10-08', ''], [$page->rows[2]->reviewAfter, $page->rows[2]->expiresAt]);
+        self::assertSame(['', '2026-10-09T12:20:00+00:00'], [$page->rows[1]->reviewAfter, $page->rows[1]->expiresAt]);
         self::assertSame(['', '', []], [$page->rows[3]->origin, $page->rows[3]->owner, $page->rows[3]->methods]);
         self::assertSame(['archive', 'legacy'], $center->overdueProfiles());
 
         $ids = static fn (ViewQuery $query): array => array_column($center->profiles($query)->rows, 'id');
         self::assertSame(['legacy'], $ids(new ViewQuery(search: 'TEAM')));
+        self::assertSame(['today'], $ids(new ViewQuery(search: 'ÄRZTLICHE')));
+        self::assertSame(['archive'], $ids(new ViewQuery(search: 'archive')));
+        self::assertSame([], $ids(new ViewQuery(search: 'erphttps')));
         self::assertSame(['soon'], $ids(new ViewQuery(search: 'migration')));
         self::assertSame(['later'], $ids(new ViewQuery(search: 'later.example:8443')));
         self::assertSame(['erp', 'removed', 'archive', 'gone', 'later', 'legacy', 'soon', 'today'], $ids(new ViewQuery(sort: 'total')));
@@ -430,6 +532,11 @@ final class ControlCenterTest extends TestCase
     {
         $center = $this->center(withTable: false);
         self::assertSame([false, 0, null], [$center->storage()['available'], $center->storage()['rows'], $center->storage()['oldest']]);
+        foreach ([$center->extensions(new ViewQuery()), $center->destinations(new ViewQuery()), $center->denials(new ViewQuery()), $center->profiles(new ViewQuery())] as $page) {
+            self::assertSame([[], 0, 1, false], [$page->rows, $page->total, $page->pages, $page->truncated]);
+        }
+        self::assertSame([], $center->callerLabels(Period::Day));
+        self::assertSame(0, array_sum(array_column($center->totals(), 'total')));
     }
 
     public function testAnInvalidGuardConfigurationLeavesTheReportsUsable(): void

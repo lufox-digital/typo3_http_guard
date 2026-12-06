@@ -117,7 +117,7 @@ final class RiskAssessor
             if ($item['blocked'] + $item['notBlocked'] <= 0) {
                 continue;
             }
-            $points = self::WEIGHTS[$id][$item['notBlocked'] > 0 ? 'sent' : 'blocked'] ?? 0;
+            $points = self::weight($id, $item['notBlocked'] > 0);
             if ($points <= 0) {
                 continue;
             }
@@ -133,6 +133,12 @@ final class RiskAssessor
         $score = min(100, $score);
 
         return new RiskAssessment($score, self::level($score), $factors);
+    }
+
+    /** Points of a factor: the higher value applies when at least one such request was sent. */
+    public static function weight(string $factor, bool $sent): int
+    {
+        return self::WEIGHTS[$factor][$sent ? 'sent' : 'blocked'] ?? 0;
     }
 
     public static function level(int $score): string

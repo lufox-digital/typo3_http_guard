@@ -32,6 +32,8 @@ final class ControlCenter
     /** Counters read for one analysis; more than this marks the result as truncated. */
     public const DATASET_LIMIT = 20000;
 
+    private const NO_DECISIONS = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
+
     /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool}> */
     private array $datasets = [];
 
@@ -87,7 +89,7 @@ final class ControlCenter
         $totals = [];
         foreach (Period::cases() as $period) {
             $from = $period->start($now);
-            $sum  = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
+            $sum  = self::NO_DECISIONS;
             foreach ($this->hours() as $bucket => $decisions) {
                 if ($bucket >= $from) {
                     $sum = $this->sum($sum, $decisions);
@@ -111,9 +113,9 @@ final class ControlCenter
         $hours  = $this->hours();
         $daily  = $period !== Period::Day;
         $groups = [];
-        for ($bucket = $from; $bucket <= $now; $bucket += 3600) {
-            $key = $daily ? date('Y-m-d', $bucket) : (string) $bucket;
-            $groups[$key] ??= ['start' => $bucket, 'sum' => ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0]];
+        foreach (range($from, $now, 3600) as $bucket) {
+            $key = $daily ? date('Y-m-d', $bucket) : $bucket;
+            $groups[$key] ??= ['start' => $bucket, 'sum' => self::NO_DECISIONS];
             $groups[$key]['sum'] = $this->sum($groups[$key]['sum'], $hours[$bucket] ?? []);
         }
         $points = [];
@@ -133,11 +135,7 @@ final class ControlCenter
     /** @return list<string> caller labels recorded in the period, for the filter list */
     public function callerLabels(Period $period): array
     {
-        $labels = [];
-        foreach ($this->dataset($period)['entries'] as $entry) {
-            $labels[$entry->caller] = true;
-        }
-        $labels = array_map(strval(...), array_keys($labels));
+        $labels = array_unique(array_map(static fn (StatisticsEntry $entry): string => $entry->caller, $this->dataset($period)['entries']));
         sort($labels, SORT_STRING);
 
         return $labels;
@@ -158,10 +156,10 @@ final class ControlCenter
         $rows   = array_filter(
             $rows,
             static fn (SubjectReport $row): bool => self::matches($row, $query)
-                && ($needle === '' || str_contains(self::lower($row->label . ' ' . $row->title), $needle)),
+                && ($needle === '' || str_contains(self::lower(implode(' ', [$row->label, $row->title])), $needle)),
         );
 
-        return ResultPage::of($this->sortSubjects(array_values($rows), $query), $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated']);
     }
 
     /** @return ResultPage<SubjectReport> */
@@ -177,7 +175,7 @@ final class ControlCenter
         );
         foreach ($groups as [$key, $entries]) {
             $facts         = UsageFacts::fromEntries($entries);
-            [$mode, $host] = explode(':', $key, 2) + [1 => ''];
+            [$mode, $host] = explode(':', $key, 2) + ['', ''];
             $rows[]        = new SubjectReport(
                 $key,
                 $mode === StatisticsEntry::HOST_HMAC ? substr($host, 0, 12) : $host,
@@ -190,7 +188,7 @@ final class ControlCenter
         }
         $rows = array_filter($rows, fn (SubjectReport $row): bool => self::matches($row, $query) && $this->matchesDestination($row, $query->search));
 
-        return ResultPage::of($this->sortSubjects(array_values($rows), $query), $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated']);
     }
 
     /** @return ResultPage<DenialReport> */
@@ -237,14 +235,13 @@ final class ControlCenter
             'lastSeen'   => $row->lastSeen,
             'label'      => $row->reason,
             'total'      => $row->total(),
-            default      => RiskAssessor::WEIGHTS[$row->factor][$row->notBlocked > 0 ? 'sent' : 'blocked'] ?? 0,
+            default      => RiskAssessor::weight($row->factor, $row->notBlocked > 0),
         };
-        $direction = $query->descending ? -1 : 1;
         usort(
             $rows,
             static fn (DenialReport $left, DenialReport $right): int => self::order(
-                $direction * self::compare($value($left), $value($right)),
-                $direction * ($left->total() <=> $right->total()),
+                self::directed($query, $value($left), $value($right)),
+                self::directed($query, $left->total(), $right->total()),
                 strcmp($left->reason, $right->reason),
             ),
         );
@@ -259,13 +256,13 @@ final class ControlCenter
         $usage = [];
         $bound = array_filter($this->entries($data['entries'], $query), static fn (StatisticsEntry $entry): bool => $entry->profileId !== '');
         foreach ($this->group($bound, static fn (StatisticsEntry $entry): string => $entry->profileId) as [$id, $entries]) {
-            $usage['k' . $id] = [$id, $entries];
+            $usage[$id] = [$id, $entries];
         }
         $now   = $this->clock->now();
         $today = $now->format('Y-m-d');
         $rows  = [];
         foreach ($this->endpoints() as $id => $endpoint) {
-            $facts    = UsageFacts::fromEntries($usage['k' . $id][1] ?? []);
+            $facts    = UsageFacts::fromEntries($usage[$id][1] ?? []);
             $statuses = [];
             if ($endpoint['expiresAt'] !== null) {
                 $expires = $this->instant($endpoint['expiresAt']);
@@ -294,7 +291,7 @@ final class ControlCenter
                 $statuses === [] ? [ProfileReport::STATUS_OK] : $statuses,
                 $facts,
             );
-            unset($usage['k' . $id]);
+            unset($usage[$id]);
         }
         foreach ($usage as [$id, $entries]) {
             $rows[] = new ProfileReport($id, false, '', '', '', [], '', '', '', [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries));
@@ -303,10 +300,9 @@ final class ControlCenter
         if ($needle !== '') {
             $rows = array_filter(
                 $rows,
-                static fn (ProfileReport $row): bool => str_contains(self::lower($row->id . ' ' . $row->origin . ' ' . $row->owner . ' ' . $row->purpose), $needle),
+                static fn (ProfileReport $row): bool => str_contains(self::lower(implode(' ', [$row->id, $row->origin, $row->owner, $row->purpose])), $needle),
             );
         }
-        $rows  = array_values($rows);
         $value = static fn (ProfileReport $row): int|string => match ($query->sort) {
             'total'      => $row->facts->total,
             'blocked'    => $row->facts->blocked,
@@ -315,11 +311,10 @@ final class ControlCenter
             'label'      => $row->id,
             default      => (int) $row->urgent(),
         };
-        $direction = $query->descending ? -1 : 1;
         usort(
             $rows,
             static fn (ProfileReport $left, ProfileReport $right): int => self::order(
-                $direction * self::compare($value($left), $value($right)),
+                self::directed($query, $value($left), $value($right)),
                 strcmp($left->id, $right->id),
             ),
         );
@@ -360,7 +355,7 @@ final class ControlCenter
         $from = $period->start($this->now());
         if (!isset($this->datasets[$from])) {
             try {
-                $this->datasets[$from] = $this->repository->collapsed($from, max(1, $this->datasetLimit));
+                $this->datasets[$from] = $this->repository->collapsed($from, $this->datasetLimit);
             } catch (Throwable) {
                 // A store that cannot be read gives empty reports; storage() tells that it is unavailable.
                 $this->datasets[$from] = ['entries' => [], 'truncated' => false];
@@ -397,7 +392,7 @@ final class ControlCenter
     /**
      * @param list<StatisticsEntry> $entries
      *
-     * @return list<StatisticsEntry> the entries of the selected caller, or all of them
+     * @return array<StatisticsEntry> the entries of the selected caller, or all of them
      */
     private function entries(array $entries, ViewQuery $query): array
     {
@@ -405,12 +400,13 @@ final class ControlCenter
             return $entries;
         }
 
-        return array_values(array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->caller === $query->caller));
+        return array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->caller === $query->caller);
     }
 
     /**
-     * Groups entries by a string key. Pairs instead of an array map: PHP would turn a
-     * numeric key into an integer.
+     * Groups entries by a string key, in the order the keys first appear. The result holds
+     * pairs with the key as a string: as an array key PHP would turn a numeric one into an
+     * integer.
      *
      * @param iterable<StatisticsEntry>        $entries
      * @param callable(StatisticsEntry):string $key
@@ -419,13 +415,11 @@ final class ControlCenter
      */
     private function group(iterable $entries, callable $key): array
     {
-        $index  = [];
         $groups = [];
         foreach ($entries as $entry) {
-            $name     = $key($entry);
-            $position = $index['k' . $name] ??= count($groups);
-            $groups[$position] ??= [$name, []];
-            $groups[$position][1][] = $entry;
+            $name = $key($entry);
+            $groups[$name] ??= [$name, []];
+            $groups[$name][1][] = $entry;
         }
 
         return array_values($groups);
@@ -437,10 +431,7 @@ final class ControlCenter
         $aliases = [];
         foreach ($this->endpoints() as $id => $endpoint) {
             $host = parse_url($endpoint['origin'], PHP_URL_HOST);
-            if (!is_string($host)) {
-                continue;
-            }
-            $key = $this->destinationKeyFor($host);
+            $key  = $this->destinationKeyFor(is_string($host) ? $host : '');
             if ($key !== '') {
                 $aliases[$key][] = $id;
             }
@@ -451,29 +442,19 @@ final class ControlCenter
 
     private function matchesDestination(SubjectReport $row, string $search): bool
     {
-        if ($search === '') {
-            return true;
-        }
         $needle = self::lower($search);
-        if ($row->kind === SubjectReport::KIND_HOST) {
-            return str_contains($row->title, $needle);
-        }
-        if ($row->kind !== SubjectReport::KIND_HMAC) {
-            return false;
-        }
-        if ($row->key === $this->destinationKeyFor($search)) {
+        if ($needle === '') {
             return true;
-        }
-        if (preg_match('/^[0-9a-f]{6,64}$/D', $needle) === 1 && str_starts_with($row->title, $needle)) {
-            return true;
-        }
-        foreach ($row->aliases as $alias) {
-            if (str_contains(self::lower($alias), $needle)) {
-                return true;
-            }
         }
 
-        return false;
+        return match ($row->kind) {
+            SubjectReport::KIND_HOST => str_contains($row->title, $needle),
+            // A pseudonym is found by the exact host, by the start of the identifier or by a profile.
+            SubjectReport::KIND_HMAC => $row->key === $this->destinationKeyFor($search)
+                || (strlen($needle) >= 6 && str_starts_with($row->title, $needle))
+                || array_filter($row->aliases, static fn (string $alias): bool => str_contains(self::lower($alias), $needle)) !== [],
+            default => false,
+        };
     }
 
     private static function destinationKey(StatisticsEntry $entry): string
@@ -499,7 +480,7 @@ final class ControlCenter
     }
 
     /**
-     * @param list<SubjectReport> $rows
+     * @param array<SubjectReport> $rows
      *
      * @return list<SubjectReport>
      */
@@ -516,12 +497,11 @@ final class ControlCenter
             'label'        => $row->key,
             default        => $row->assessment->score,
         };
-        $direction = $query->descending ? -1 : 1;
         usort(
             $rows,
             static fn (SubjectReport $left, SubjectReport $right): int => self::order(
-                $direction * self::compare($value($left), $value($right)),
-                $direction * ($left->facts->total <=> $right->facts->total),
+                self::directed($query, $value($left), $value($right)),
+                self::directed($query, $left->facts->total, $right->facts->total),
                 strcmp($left->key, $right->key),
             ),
         );
@@ -544,6 +524,12 @@ final class ControlCenter
         }
 
         return 0;
+    }
+
+    /** Compares two values of a column in the direction the query asks for. */
+    private static function directed(ViewQuery $query, int|string $left, int|string $right): int
+    {
+        return $query->descending ? self::compare($right, $left) : self::compare($left, $right);
     }
 
     /** Text is compared byte by byte: PHP would compare two numeric strings as numbers. */

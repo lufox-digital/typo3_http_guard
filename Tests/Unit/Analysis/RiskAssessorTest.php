@@ -203,6 +203,13 @@ final class RiskAssessorTest extends TestCase
         }
     }
 
+    public function testTheWeightOfAFactorIsHigherOnceARequestWasSent(): void
+    {
+        self::assertSame([15, 30], [RiskAssessor::weight('policy_violation', false), RiskAssessor::weight('policy_violation', true)]);
+        self::assertSame([0, 20], [RiskAssessor::weight('cleartext', false), RiskAssessor::weight('cleartext', true)]);
+        self::assertSame([0, 0], [RiskAssessor::weight('', false), RiskAssessor::weight('not_a_factor', true)]);
+    }
+
     public function testLevelsAndRanksFollowTheThresholds(): void
     {
         $expected = [0 => 'low', 19 => 'low', 20 => 'medium', 49 => 'medium', 50 => 'high', 79 => 'high', 80 => 'critical', 100 => 'critical'];
