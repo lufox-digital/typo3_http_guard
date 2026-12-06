@@ -1658,9 +1658,10 @@ DNS wire codec or resolver in Rust
 ----------------------------------
 
 * **Benefit:** 3.6–4.6× for decoding, which is 7.16–8.49 µs for an ordinary
-  response and 101–130 µs for 64 AAAA records. For a host resolved to
-  64 addresses that is an estimated 5.8–6.1 % of the request's CPU time, and
-  21.6–22.4 % together with native classification; see
+  response and 113–130 µs for the response with 64 AAAA records of the
+  comparison table. For a host resolved to 64 addresses native decoding saved
+  101–102 µs in the third series, an estimated 5.8–6.1 % of the request's CPU
+  time, and 21.6–22.4 % together with native classification; see
   :ref:`native-code-request-share`. A resolver itself waits for the network;
   its socket calls are C code in PHP already.
 * **Cost and risk:** as above, for a parser of untrusted network input whose

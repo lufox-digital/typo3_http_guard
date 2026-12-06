@@ -161,15 +161,16 @@ of it is implemented.
 Alternatives considered
 =======================
 
-* **Rust policy primitives through FFI in the request path:** would save
-  less than 1 % of a guarded request's CPU time with one address and an
-  estimated 19.5–26.7 % with 64, depending on the addresses, cannot run in
-  web requests with PHP's defaults, and adds a second implementation of
+* **Rust policy primitives through FFI in the request path:** would save less
+  than 1 % of a guarded request's CPU time with one address and, in the third
+  series, an estimated 19.5–26.7 % with 64, depending on the addresses, cannot
+  run in web requests with PHP's defaults, and adds a second implementation of
   security-critical parsing.
-* **Rust DNS codec or resolver:** would save 7.16–8.49 µs per ordinary
-  response and 101–130 µs with 64 records, an estimated 5.8–6.1 % of such a
-  request; the resolver itself waits for the network. Its gain counts only
-  together with the classifier.
+* **Rust DNS codec or resolver:** would save 7.16–8.49 µs per ordinary response
+  and 113–130 µs for a response with 64 records. In the third series it would
+  save 101–102 µs of the resolution of a host with 64 addresses, an estimated
+  5.8–6.1 % of such a request. The resolver itself waits for the network. Its
+  gain counts only together with the classifier.
 * **Rust HTTP or API client through FFI:** the protocol work is native
   already. A second HTTP and TLS implementation needs the transport
   qualification again, and a client that does not implement the policy is an
@@ -183,9 +184,9 @@ Alternatives considered
 * **A sidecar or egress proxy instead of the guard:** infrastructure of the
   operator. It is useful defense in depth, but the guard rejects proxy routes
   today and the extension cannot supply it.
-* **A helper process per request:** starting a process and waiting for it
-  took 732–923 µs of wall time, about as long as a whole guarded request
-  (512–858 µs).
+* **A helper process per request:** starting a process and waiting for it took
+  732–923 µs of wall time in the published runs, about as long as a whole
+  guarded request (512–858 µs).
 * **WebAssembly:** PHP ships no runtime for it, so a native runtime would have
   to be loaded first.
 * **Payload transformations through FFI:** request bodies gain nothing,

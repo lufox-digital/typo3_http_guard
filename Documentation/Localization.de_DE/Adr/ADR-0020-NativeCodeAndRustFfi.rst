@@ -175,14 +175,16 @@ Verworfene Alternativen
 =======================
 
 * **Rust-Policy-Primitive über FFI im Request-Pfad:** würde bei einer Adresse
-  weniger als 1 % der CPU-Zeit eines geschützten Requests sparen und bei 64
-  geschätzt 19,5–26,7 %, je nach Adressen, läuft mit den PHP-Standardwerten
-  nicht in Web-Requests und fügt eine zweite Implementierung
+  weniger als 1 % der CPU-Zeit eines geschützten Requests sparen und bei 64 in
+  der dritten Messreihe geschätzt 19,5–26,7 %, je nach Adressen, läuft mit den
+  PHP-Standardwerten nicht in Web-Requests und fügt eine zweite Implementierung
   sicherheitskritischen Parsings hinzu.
-* **Rust-DNS-Codec oder -Resolver:** würde 7,16–8,49 µs je gewöhnlicher
-  Antwort sparen und 101–130 µs bei 64 Einträgen, geschätzt 5,8–6,1 % eines
-  solchen Requests; der Resolver selbst wartet auf das Netzwerk. Sein Gewinn
-  zählt nur zusammen mit dem Klassifikator.
+* **Rust-DNS-Codec oder -Resolver:** würde 7,16–8,49 µs je gewöhnlicher Antwort
+  sparen und 113–130 µs bei einer Antwort mit 64 Einträgen. In der dritten
+  Messreihe würde er bei der Auflösung eines Hosts mit 64 Adressen 101–102 µs
+  sparen, geschätzt 5,8–6,1 % eines solchen Requests. Der Resolver selbst
+  wartet auf das Netzwerk. Sein Gewinn zählt nur zusammen mit dem
+  Klassifikator.
 * **Rust-HTTP- oder API-Client über FFI:** Die Protokollarbeit ist bereits
   nativ. Eine zweite HTTP- und TLS-Implementierung braucht die
   Transportqualifikation erneut, und ein Client, der die Policy nicht
@@ -198,8 +200,8 @@ Verworfene Alternativen
   Betreibers. Er ist eine nützliche zusätzliche Verteidigungsebene, aber der
   Guard lehnt Proxyrouten heute ab, und die Extension kann ihn nicht liefern.
 * **Ein Hilfsprozess je Request:** Einen Prozess zu starten und auf ihn zu
-  warten, dauerte 732–923 µs Wanduhrzeit, etwa so lange wie ein ganzer
-  geschützter Request (512–858 µs).
+  warten, dauerte in den veröffentlichten Läufen 732–923 µs Wanduhrzeit, etwa
+  so lange wie ein ganzer geschützter Request (512–858 µs).
 * **WebAssembly:** PHP bringt keine Runtime dafür mit; zuerst müsste also eine
   native Runtime geladen werden.
 * **Transformationen von Nutzdaten über FFI:** Request-Bodys gewinnen nichts,
