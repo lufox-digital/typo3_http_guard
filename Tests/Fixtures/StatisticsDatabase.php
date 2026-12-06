@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * The real Core connection pool and query builder on an in-memory SQLite database, composed
  * without the service container. The table is created from the shipped ext_tables.sql.
+ * The connection records the text of its statements, see statements().
  * Record restrictions need the container on Core 14, so the builder gets its own restriction
  * container. It hides every row until the restrictions are removed: the statistics table has
  * no enable fields, and a reader that forgot to remove them would find nothing here.
@@ -68,7 +69,7 @@ final class StatisticsDatabase extends ConnectionPool
         $pool->hadGlobals           = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
         $pool->originalGlobals      = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         $configuration              = is_array($pool->originalGlobals) ? $pool->originalGlobals : [];
-        $configuration['DB']        = ['Connections' => ['Default' => ['driver' => 'pdo_sqlite', 'path' => ':memory:', 'charset' => 'utf8']]];
+        $configuration['DB']        = ['Connections' => ['Default' => ['driver' => 'pdo_sqlite', 'path' => ':memory:', 'charset' => 'utf8', 'wrapperClass' => RecordingConnection::class]]];
         $configuration['SYS']       = (is_array($configuration['SYS'] ?? null) ? $configuration['SYS'] : []) + ['Objects' => []];
         $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
         $pool->resetConnections();
@@ -146,6 +147,22 @@ final class StatisticsDatabase extends ConnectionPool
             ->getConnectionForTable(StatisticsRepository::TABLE)
             ->executeQuery('SELECT * FROM ' . StatisticsRepository::TABLE . ' ORDER BY bucket, caller, host, decision, reason_code')
             ->fetchAllAssociative();
+    }
+
+    /**
+     * The text of every statement sent to the database so far, in the order they were sent.
+     * This includes the statements of the fixture itself, such as the one of rows().
+     *
+     * @return list<string>
+     */
+    public function statements(): array
+    {
+        $connection = $this->getConnectionForTable(StatisticsRepository::TABLE);
+        if (!$connection instanceof RecordingConnection) {
+            throw new RuntimeException('The fixture connection does not record its statements');
+        }
+
+        return $connection->statements;
     }
 
     public function dropTable(): void

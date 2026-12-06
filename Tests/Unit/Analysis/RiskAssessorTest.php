@@ -187,6 +187,28 @@ final class RiskAssessorTest extends TestCase
         );
     }
 
+    public function testAFactorAddsUpTheDecisionsOfAllItsReasonCodes(): void
+    {
+        $assessment = (new RiskAssessor())->assess(
+            UsageFacts::fromEntries(
+                [
+                    Entries::violation('scheme_forbidden', true, 'unknown', 2),
+                    Entries::violation('invalid_target', true, 'unknown', 3),
+                    Entries::violation('scheme_forbidden', false, 'unknown', 4),
+                    Entries::violation('invalid_target', false, 'unknown', 5),
+                ],
+            ),
+        );
+        self::assertEquals(
+            [
+                new RiskFactor('malformed_target', RiskAssessor::WEIGHTS['malformed_target']['sent'], 5, 9, ['invalid_target', 'scheme_forbidden']),
+                // The nine requests that were not blocked went to a destination without an endpoint profile.
+                new RiskFactor('unreviewed_destination', RiskAssessor::WEIGHTS['unreviewed_destination']['sent'], 0, 9),
+            ],
+            $assessment->factors,
+        );
+    }
+
     public function testEveryReasonCodeOfTheGuardIsMappedToAFactorWithAWeight(): void
     {
         foreach (PolicyException::REASONS as $reason) {

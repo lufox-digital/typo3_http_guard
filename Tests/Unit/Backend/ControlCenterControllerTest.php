@@ -267,6 +267,26 @@ final class ControlCenterControllerTest extends TestCase
         self::assertCount(2, explode("\r\n", (string) $export->getBody()));
     }
 
+    public function testOnlyTheOverviewCountsTheRowsOfTheTable(): void
+    {
+        $this->signIn(true);
+        $center = $this->controlCenter();
+        $this->record(
+            $this->decided(0, ['hits' => 4]),
+            $this->decided(1, ['caller' => 'shop', 'host' => 'intranet.test', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'loopback']),
+        );
+        $database = $this->statistics;
+        self::assertNotNull($database);
+        $counting = [];
+        foreach (['overviewAction', 'extensionsAction', 'destinationsAction', 'denialsAction', 'profilesAction'] as $action) {
+            $before = count($database->statements());
+            self::assertSame(200, $this->call($this->controller($center), $action, [])->getStatusCode());
+            $counting[$action] = count(array_filter(array_slice($database->statements(), $before), static fn (string $sql): bool => str_contains($sql, 'COUNT(')));
+        }
+        // Counting reads the whole table. The lists do not show its size and must not pay for it on every page.
+        self::assertSame(['overviewAction' => 1, 'extensionsAction' => 0, 'destinationsAction' => 0, 'denialsAction' => 0, 'profilesAction' => 0], $counting);
+    }
+
     private function controller(ControlCenter $center): ControlCenterController
     {
         $labels = new KeyLabels();

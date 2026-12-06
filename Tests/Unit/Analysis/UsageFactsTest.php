@@ -40,6 +40,45 @@ final class UsageFactsTest extends TestCase
         );
     }
 
+    public function testEveryFigureAddsUpOverSeveralCounters(): void
+    {
+        $unverified = ['decision' => 'unverifiable', 'guardMode' => 'observe', 'reasonCode' => 'resolution_unverified'];
+        $folded     = ['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED, 'port' => 0];
+        $facts      = UsageFacts::fromEntries(
+            [
+                Entries::violation('endpoint_mismatch', false, 'unknown', 2),
+                Entries::violation('endpoint_mismatch', false, 'unknown', 3, 'b.example'),
+                Entries::entry($unverified + ['hits' => 4]),
+                Entries::entry($unverified + ['host' => 'b.example', 'hits' => 5]),
+                Entries::entry($folded + ['hits' => 6]),
+                Entries::entry($folded + ['caller' => 'shop', 'hits' => 7]),
+                Entries::entry(['profileId' => 'erp', 'hits' => 8]),
+                Entries::entry(['profileId' => 'erp', 'host' => 'b.example', 'hits' => 9]),
+            ],
+        );
+        self::assertSame([44, 5, 9, 13], [$facts->total, $facts->wouldDeny, $facts->unverifiable, $facts->folded]);
+        self::assertSame(['erp' => 17], $facts->profiles);
+        self::assertSame(
+            ['endpoint_mismatch' => ['blocked' => 0, 'notBlocked' => 5], 'resolution_unverified' => ['blocked' => 0, 'notBlocked' => 9]],
+            $facts->reasons,
+        );
+    }
+
+    public function testOnlyDecisionsThatFailedThePolicyAndNameAReasonAreListedByReason(): void
+    {
+        $facts = UsageFacts::fromEntries(
+            [
+                // Allowed decisions are not listed, whatever they carry as a reason code.
+                Entries::entry(['reasonCode' => 'endpoint_mismatch', 'hits' => 2]),
+                // A failed decision without a reason code has no entry to be listed under.
+                Entries::entry(['decision' => 'deny', 'reasonCode' => '', 'hits' => 3]),
+                Entries::violation('scheme_forbidden', true, 'unknown', 4),
+            ],
+        );
+        self::assertSame(['scheme_forbidden' => ['blocked' => 4, 'notBlocked' => 0]], $facts->reasons);
+        self::assertSame([9, 2, 7], [$facts->total, $facts->allowed, $facts->blocked]);
+    }
+
     public function testCleartextUnreviewedAndUnusualPortsCountOnlyRequestsThatWereSent(): void
     {
         $facts = UsageFacts::fromEntries(
