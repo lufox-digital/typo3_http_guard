@@ -18,6 +18,20 @@ use RuntimeException;
  */
 
 /**
+ * The CPU time of this process so far, user and system, in nanoseconds, from
+ * getrusage() with a resolution of one microsecond.
+ */
+function cpuTimeNs(): float
+{
+    $usage = getrusage();
+    if ($usage === false) {
+        throw new RuntimeException('Cannot read the resource usage.');
+    }
+
+    return ($usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec']) * 1e9 + ($usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec']) * 1e3;
+}
+
+/**
  * Times a loop in several rounds and reports nanoseconds per iteration.
  *
  * The callable receives the iteration count and runs the loop itself, so that

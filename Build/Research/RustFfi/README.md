@@ -15,11 +15,12 @@ It is research material, not a feature:
 - CI lints the PHP files here and checks their coding style, because both
   checks scan `Build/`. The Security workflow runs its static analysis
   (Opengrep) and its secret scan (Betterleaks) on every pull request, and
-  neither excludes this directory. Eight findings of the analysis are
+  neither excludes this directory. Ten findings of the analysis are
   suppressed inline with a reason: in `measure-php-baseline.php` two process
-  starts and one file deletion, in `payload/` three process starts, one file
-  deletion and one `unserialize()` call that admits no objects, as Core's
-  parser of the extension index makes it. The scripts delete files only in
+  starts and one file deletion, in `measure-like-for-like.php` two process
+  starts, in `payload/` three process starts, one file deletion and one
+  `unserialize()` call that admits no objects, as Core's parser of the
+  extension index makes it. The scripts delete files only in
   work directories they made themselves. CI does not build the Rust crates
   and runs neither their tests nor these scripts.
 - Build output (`target/`) and binaries are never committed.
@@ -40,10 +41,12 @@ TYPO3 Core. Its [results](payload/RESULTS.md) are read on their own page.
 | `Cargo.toml`, `Cargo.lock`, `src/` | Rust `cdylib` without dependencies besides `std`: address classification, DNS response decoding and line grouping behind a C ABI. |
 | `http_guard_native.h` | The C declarations, read by PHP with `FFI::cdef()`. |
 | `NativeKernel.php` | The PHP adapter: what it takes to turn native results into the values the kernel returns. |
-| `inputs.php` | Deterministic inputs of the differential test (fixed seed). |
+| `inputs.php` | Deterministic inputs of the differential test (fixed seed), and the answers of `dns-stub.php`. |
 | `compare-native.php` | Differential test against the PHP kernel, then timings of both. |
 | `measure-php-baseline.php` | Timings of the PHP kernel alone; needs no native code. |
-| `measure-like-for-like.php` | Comparisons in which both sides return the same PHP values, timed in CPU time, and the share of a guarded request that native classification could save. |
+| `measure-like-for-like.php` | Comparisons in which both sides return the same PHP values, timed in CPU time, and the share of a guarded request that native classification and decoding could save: two address forms, a host resolved by DNS, and the first load of the library in a new process. |
+| `dns-stub.php` | DNS server on loopback for `measure-like-for-like.php`: UDP and TCP on one port, fixed answers. |
+| `ffi-first-load.php` | Child process of `measure-like-for-like.php`: times the first load of the library in a process and further loads. |
 | `preload.php`, `web-sapi-probe.php` | Show what a web request may do with FFI, with and without preloading. |
 | `support.php` | Timing, report and option helpers. |
 | `measurements/` | JSON reports of the runs that the documentation quotes, and how its derived figures are computed. |
@@ -151,10 +154,28 @@ values on both sides: 64 IPv6 addresses classified by PHP, by one native call
 per address and by one native call for all with the canonical text, and the
 rule tables built by PHP and natively after PHP's validation of the corpus. It
 also times the variants that `compare-native.php` publishes without these
-values, and `PolicyEngine::evaluate()` with 1, 4, 16 and 64 addresses. It
-checks every result against the PHP kernel first, runs all variants in the
-same rounds in a rotating order and records the CPU time of the process and
-wall time:
+values, and `PolicyEngine::evaluate()` with 1, 4, 16 and 64 addresses.
+
+The addresses come in two forms of the same text shape. The PHP kernel looks
+for an IPv6 address in the allocated prefixes, longest first, and stops at the
+first that contains it. `2001:4860:abcd:1::n`, the form of the repository's
+policy benchmark, lies in `2001:4800::/23` and is found in the first of seven
+passes; `2600:4860:abcd:1::n` lies in `2600::/12`, as most public IPv6
+addresses lie in a `/12` block, and is found only in the seventh. The script
+classifies and evaluates both forms.
+
+It also evaluates a host that the default resolver (`StaticThenDnsResolver`
+with `WireDnsQuery`) resolves to 1 and to 64 AAAA records of the second form.
+The answers come from `dns-stub.php` on loopback with TTL 0, so nothing is
+cached: no records for A and CNAME, and for 64 records first a UDP answer
+with the truncation flag, then the TCP answer, as from a server without EDNS.
+The responses of one such resolution are decoded by the PHP codec and by the
+native one. Once per round `ffi-first-load.php` loads the library in a new
+process and reports the first load and the median of 200 further loads.
+
+The script checks every result against the PHP kernel first, runs all
+variants in the same rounds in a rotating order and records the CPU time of
+the process and wall time:
 
 ```bash
 php Build/Research/RustFfi/measure-like-for-like.php --rounds=21
@@ -162,9 +183,13 @@ php Build/Research/RustFfi/measure-like-for-like.php --rounds=21
 
 With `--baseline=PATH`, the report of a `measure-php-baseline.php
 --end-to-end` run, it adds the estimated share of a guarded request's CPU time
-for 1, 4, 16 and 64 addresses. `measurements/README.md` has the formula. The
-JSON report is written to `.Build/reports/native-like-for-like.json`;
-`--report=PATH` selects another file and `--library=PATH` another build.
+for 1, 4, 16 and 64 addresses of each form and for the host resolved by DNS.
+`measurements/README.md` has the formulas. If the CPU time of the guarded
+request in the baseline report differs by more than a factor of 1.25 between
+its fastest and its slowest round, the report says so and the script ends with
+status 3: the series is too noisy and is repeated. The JSON report is written
+to `.Build/reports/native-like-for-like.json`; `--report=PATH` selects another
+file and `--library=PATH` another build.
 
 The repository's own policy reference stays the gate for the kernel:
 

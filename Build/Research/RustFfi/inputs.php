@@ -333,6 +333,44 @@ function dnsPacket(
 }
 
 /**
+ * The answer of the loopback DNS server of `dns-stub.php` to one query. A
+ * name in `$hosts` has the number of AAAA records given there, the addresses
+ * `$prefix` followed by 1, 2, ... in hexadecimal, owner names compressed to
+ * the question and the TTL 0; it has no A and no CNAME record. Every other
+ * name is answered with NXDOMAIN. Over UDP an answer of more than 512 bytes
+ * becomes an empty answer with the truncation flag, as a server without EDNS
+ * sends it; over TCP it is sent whole. A query that cannot be read gets no
+ * answer (null).
+ *
+ * @param array<string, int> $hosts
+ */
+function dnsStubAnswer(string $query, bool $tcp, array $hosts, string $prefix): ?string
+{
+    $end = strpos($query, "\0", 12);
+    if (strlen($query) < 17 || $end === false || strlen($query) < $end + 5) {
+        return null;
+    }
+    $id       = unpack('n', $query)[1];
+    $question = substr($query, 12, $end - 11);
+    $type     = unpack('ntype/nclass', substr($query, $end + 1, 4));
+    $labels   = [];
+    for ($offset = 0; $offset < strlen($question) - 1; $offset += 1 + ord($question[$offset])) {
+        $labels[] = strtolower(substr($question, $offset + 1, ord($question[$offset])));
+    }
+    $count = $hosts[implode('.', $labels)] ?? null;
+    if ($count === null) {
+        return dnsPacket($id, 0x8183, $question, $type['type'], $type['class']);
+    }
+    $answers = [];
+    for ($index = 1; $type['type'] === 28 && $index <= $count; ++$index) {
+        $answers[] = ["\xC0\x0C", 28, 1, 0, (string) inet_pton($prefix . dechex($index))];
+    }
+    $packet = dnsPacket($id, 0x8180, $question, $type['type'], $type['class'], $answers);
+
+    return !$tcp && strlen($packet) > 512 ? dnsPacket($id, 0x8380, $question, $type['type'], $type['class']) : $packet;
+}
+
+/**
  * Responses with the arguments they are decoded with: hand-built valid and
  * malformed packets, every prefix and systematic byte changes of the valid
  * ones, and random mutations. The first `valid` entries are well-formed
