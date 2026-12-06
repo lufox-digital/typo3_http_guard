@@ -57,7 +57,7 @@ Unterstützte Verbindungsarten
     * - :literal:`ssh`, :literal:`sftp`
       - Socket
       - TCP-Stream zu einer freigegebenen Adresse für eine SSH-Bibliothek,
-        zusammen mit den im Profil festgelegten Host-Schlüsseln des
+        zusammen mit den im Profil gepinnten Host-Schlüsseln des
         Servers. Beide Schemes verhalten sich gleich; gewählt wird das,
         welches die Nutzung benennt.
 

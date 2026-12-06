@@ -33,8 +33,8 @@ Laufzeitvoraussetzungen
     :literal:`tls`-Profil braucht die OpenSSL-Extension.
 
 Eine fehlende Voraussetzung wird als :literal:`transport_unsupported`
-gemeldet. Es gibt keinen Rückfall auf eine Verbindung ohne Adressbindung
-oder ohne Verschlüsselung.
+gemeldet. Es gibt keinen Rückfall auf eine Verbindung ohne Pin oder ohne
+Verschlüsselung.
 
 .. _connections-operations-diagnostics:
 
@@ -70,12 +70,12 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
         :php:`openSshSocket()`.
     * - :literal:`transportSecurity`
       - :literal:`tls`, :literal:`ssh` oder :literal:`none`.
-        :literal:`ssh` bedeutet, dass Host-Schlüssel festgelegt sind; die
+        :literal:`ssh` bedeutet, dass Host-Schlüssel gepinnt sind; die
         SSH-Bibliothek muss sie weiterhin prüfen, siehe
         :ref:`connections-ssh`. :literal:`none` kennzeichnet :literal:`ftp`
         und :literal:`tcp`.
     * - :literal:`hostKeyFingerprints`
-      - SHA-256-Fingerabdrücke der festgelegten SSH-Host-Schlüssel.
+      - SHA-256-Fingerabdrücke der gepinnten SSH-Host-Schlüssel.
     * - :literal:`reviewOverdue`, :literal:`expired`
       - :literal:`reviewAfter` ist überschritten; :literal:`expiresAt` ist
         überschritten.
@@ -266,7 +266,7 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
       - Der Schlüsselaustausch in :php:`openSshSocket()` meldete einen
-        Serverschlüssel, der im Profil nicht festgelegt ist, oder keinen
+        Serverschlüssel, der im Profil nicht gepinnt ist, oder keinen
         Schlüssel. Der Stream ist geschlossen.
     * - :literal:`remote_not_found`
       - Der Server hat die Datei nicht ausgeliefert: Sie existiert nicht,
@@ -317,9 +317,8 @@ Die Clients folgen dem globalen :literal:`mode` aus
     * - :literal:`observe`
       - Dieselbe Bewertung läuft und wird als :literal:`would_deny` oder
         :literal:`unverifiable` gemeldet; die Verbindung wird danach aber
-        über den Hostnamen und den Systemresolver geöffnet, ohne
-        Adressbindung. Eine Proxyvariable wird gemeldet und nicht
-        verwendet.
+        über den Hostnamen und den Systemresolver geöffnet, ohne Pin. Eine
+        Proxyvariable wird gemeldet und nicht verwendet.
     * - :literal:`disabled`
       - Keine Bewertung und kein Ereignis. Die Verbindung wird über den
         Hostnamen geöffnet.
@@ -385,14 +384,13 @@ Einzuplanende Grenzen
 *   Der Guard sieht nur Verbindungen, die mit seinen Clients geöffnet
     werden. Anderen FTP-, SSH- oder Socket-Code der Installation findet
     und blockiert er nicht.
-*   :literal:`caFile` wirkt je Client unterschiedlich und ist keine
-    Festlegung auf genau diese Stellen. Bei einem :literal:`tls`-Socket
-    vertraut PHP nur den Zertifizierungsstellen dieser Datei, sofern
-    :literal:`openssl.capath` in der :file:`php.ini` nicht gesetzt ist.
-    Bei :literal:`ftps` und :literal:`ftpes` ersetzt die Datei die
-    CA-Bündeldatei von libcurl, und das CA-Verzeichnis, mit dem libcurl
-    gebaut wurde, bleibt daneben vertraut; PHP bietet keinen Weg, dieses
-    Verzeichnis abzuschalten. Auf einem solchen Build wird auch ein
+*   :literal:`caFile` wirkt je Client unterschiedlich und ist kein Pin. Bei
+    einem :literal:`tls`-Socket vertraut PHP nur den Zertifizierungsstellen
+    dieser Datei, sofern :literal:`openssl.capath` in der :file:`php.ini`
+    nicht gesetzt ist. Bei :literal:`ftps` und :literal:`ftpes` ersetzt die
+    Datei die CA-Bündeldatei von libcurl, und das CA-Verzeichnis, mit dem
+    libcurl gebaut wurde, bleibt daneben vertraut; PHP bietet keinen Weg,
+    dieses Verzeichnis abzuschalten. Auf einem solchen Build wird auch ein
     Zertifikat einer Stelle des Systemspeichers für den Hostnamen des
     Profils angenommen.
 *   Im passiven Modus nennt der FTP-Server den Port der Datenverbindung.
