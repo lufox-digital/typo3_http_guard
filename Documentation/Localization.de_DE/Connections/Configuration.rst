@@ -183,7 +183,12 @@ Felder
     Zeitstempel mit Zeitzone, beispielsweise
     :literal:`2027-04-01T00:00:00Z`. Im Modus :literal:`enforce` wird jede
     neue Operation nach diesem Zeitpunkt mit :literal:`grant_invalid`
-    abgelehnt. Eine laufende Übertragung wird nicht unterbrochen.
+    abgelehnt. Eine laufende Übertragung wird nicht unterbrochen. Im Modus
+    :literal:`observe` wird ein abgelaufenes Profil als
+    :literal:`would_deny` gemeldet und die Verbindung trotzdem geöffnet; im
+    Modus :literal:`disabled` hat das Datum keine Wirkung. Um eine
+    Verbindung in jedem Modus zu widerrufen, das Profil entfernen; siehe
+    :ref:`connections-operations-changes`.
 
 .. _connections-configuration-validation:
 

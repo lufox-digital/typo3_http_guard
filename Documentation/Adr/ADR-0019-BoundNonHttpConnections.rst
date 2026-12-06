@@ -117,10 +117,11 @@ Two transports consume that plan:
   method runs the key exchange of the caller's SSH library in a callback on
   the connected stream and returns a socket only when the server key the
   callback reports is one of the pinned keys. Any other result closes the
-  stream, is reported as a :literal:`deny` decision with the reason
-  :literal:`endpoint_mismatch` and raises the failure category
-  :literal:`host_key_rejected`, in every mode. :php:`openSocket()` refuses an
-  SSH profile. There is no trust-on-first-use.
+  stream and raises the failure category :literal:`host_key_rejected` in
+  every mode; in :literal:`enforce` and :literal:`observe` mode it is also
+  reported as a :literal:`deny` decision with the reason
+  :literal:`endpoint_mismatch`. :php:`openSocket()` refuses an SSH profile.
+  There is no trust-on-first-use.
 
 The extension ships no SSH implementation. SFTP and remote commands use an
 SSH library that accepts an open stream, such as phpseclib 3, over the
@@ -148,7 +149,9 @@ opened by host name without a pin. In :literal:`disabled` mode it is neither
 evaluated nor reported. The properties of the clients themselves hold in
 every mode: only a configured profile of the matching client type, path and
 credential validation, passive mode without the PASV address, TLS
-verification, no proxy and the capability checks.
+verification, the pinned SSH host keys, no proxy and the capability checks.
+An expired profile is refused in :literal:`enforce` mode only; removing the
+profile revokes it in every mode.
 
 .. _adr-0019-alternatives:
 

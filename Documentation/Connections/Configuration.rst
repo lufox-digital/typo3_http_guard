@@ -143,7 +143,11 @@ Fields
     Timestamp with time zone, for example :literal:`2027-04-01T00:00:00Z`.
     In :literal:`enforce` mode every new operation after that moment is
     denied with :literal:`grant_invalid`. A transfer already in progress is
-    not interrupted.
+    not interrupted. In :literal:`observe` mode an expired profile is
+    reported as :literal:`would_deny` and the connection is still opened;
+    in :literal:`disabled` mode the date has no effect. To revoke a
+    connection in every mode, remove the profile; see
+    :ref:`connections-operations-changes`.
 
 .. _connections-configuration-validation:
 

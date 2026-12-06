@@ -134,19 +134,24 @@ Resolverergebnisse einer anderen Shell sagen nichts über diesen Prozess.
 Entscheidungsereignisse
 =======================
 
-Jede Operation eines Clients für Dateiübertragungen und jeder Aufruf von
-:php:`openSocket()` oder :php:`openSshSocket()` erzeugt eine
-Policyentscheidung. Ein Serverschlüssel, der in einem SSH-Profil nicht
-festgelegt ist, erzeugt ein zweites Ereignis mit der Entscheidung
-:literal:`deny` und dem Grund :literal:`endpoint_mismatch`. Sie wird über
-denselben
-Reporter gemeldet, mit demselben Logkanal, derselben Meldung und denselben
-Feldern wie HTTP-Entscheidungen; siehe :ref:`operations-logging`. Bei einer
-Verbindung ist :literal:`profileId` die ID des Verbindungsprofils,
-:literal:`scheme` das Scheme des Profils und :literal:`port` sein Port. Die
-Protokollierung des Hosts folgt :literal:`logging.hostMode`. Pfade,
-Dateinamen, Benutzernamen, Passwörter und Serverantworten sind nie Teil
-eines Ereignisses.
+In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede
+Operation eines Clients für Dateiübertragungen und jeder Aufruf von
+:php:`openSocket()` oder :php:`openSshSocket()` eine Policyentscheidung.
+Ein Serverschlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein
+zweites Ereignis mit der Entscheidung :literal:`deny` und dem Grund
+:literal:`endpoint_mismatch`. Der Modus :literal:`disabled` meldet kein
+Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus
+ein Ereignis: Die Factory lehnt sie mit :literal:`grant_invalid` ab, bevor
+ein Client existiert, daher zeigt sie nur die Exception im aufrufenden
+Code.
+
+Ereignisse werden über denselben Reporter gemeldet, mit demselben
+Logkanal, derselben Meldung und denselben Feldern wie HTTP-Entscheidungen;
+siehe :ref:`operations-logging`. Bei einer Verbindung ist
+:literal:`profileId` die ID des Verbindungsprofils, :literal:`scheme` das
+Scheme des Profils und :literal:`port` sein Port. Die Protokollierung des
+Hosts folgt :literal:`logging.hostMode`. Pfade, Dateinamen, Benutzernamen,
+Passwörter und Serverantworten sind nie Teil eines Ereignisses.
 
 Wie bei HTTP werden erlaubte Entscheidungen nicht protokolliert, solange
 :literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen durch den
@@ -176,11 +181,10 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - Auslöser
       - Nächster Schritt
     * - :literal:`grant_invalid`
-      - Unbekannte Profil-ID, die ID eines HTTP-Endpoint-Profils, ein
-        abgelaufenes Profil oder ein Client, der eine
-        Konfigurationsänderung überdauert hat.
-      - ID und :literal:`expiresAt` prüfen; Client nach einem Deployment
-        neu erzeugen.
+      - Unbekannte oder entfernte Profil-ID, die ID eines
+        HTTP-Endpoint-Profils oder ein abgelaufenes Profil. Eine unbekannte
+        oder entfernte ID wird ohne Ereignis abgelehnt.
+      - ID und :literal:`expiresAt` prüfen.
     * - :literal:`endpoint_mismatch`
       - Eine aufgelöste Adresse liegt außerhalb von
         :literal:`allowedCidrs`, oder das Profil gehört zur anderen
@@ -312,8 +316,9 @@ Die Clients folgen dem globalen :literal:`mode` aus
 In jedem Modus gilt: Nur konfigurierte Profile sind nutzbar, die Clientart
 muss passen, Pfade und Zugangsdaten werden geprüft, FTP läuft im passiven
 Modus und ignoriert die Adresse aus der Serverantwort, TLS wird geprüft und
-ist Pflicht, wo das Scheme es sagt, und kein Proxy wird verwendet. Diese
-Clients verhalten sich daher nie wie ein ungeschützter Client, aber nur
+ist Pflicht, wo das Scheme es sagt, der Serverschlüssel muss in einem
+SSH-Profil gepinnt sein, und kein Proxy wird verwendet. Diese Clients
+verhalten sich daher nie wie ein ungeschützter Client, aber nur
 :literal:`enforce` bindet die Verbindung an die geprüften Adressen.
 
 .. _connections-operations-rollout:
@@ -345,16 +350,21 @@ Eine Verbindung einführen
 
 Ein geändertes oder entferntes Profil wirkt wie jede
 Konfigurationsänderung: nachdem Caches neu aufgebaut und langlebige Worker
-neu gestartet wurden; siehe :ref:`operations-changes`. Ein Client ist an
-die Policyrevision gebunden, unter der er erzeugt wurde; unter einer
-anderen Revision wird er mit :literal:`grant_invalid` abgelehnt. Eine
-bereits laufende Operation wird nicht unterbrochen.
+neu gestartet wurden; siehe :ref:`operations-changes`. Die Factory und die
+Clients, die sie erzeugt hat, behalten die Konfiguration, unter der sie
+erzeugt wurden. In einem Worker, der weiterläuft, verwenden sie ein Profil,
+das ein Deployment geändert oder entfernt hat, weiter, bis der Worker neu
+gestartet wird. Eine bereits laufende Operation wird nicht unterbrochen.
 
-Um eine Verbindung zu widerrufen, wird ihr Profil entfernt oder
-:literal:`expiresAt` auf einen vergangenen Zeitpunkt gesetzt, ausgerollt,
-und die Worker werden neu gestartet. Das Ändern eines Passworts oder
-Schlüssels auf dem Server ist ein eigener Schritt: Das Profil enthält keine
-Zugangsdaten.
+Um eine Verbindung zu widerrufen, wird ihr Profil entfernt, ausgerollt, die
+Caches werden neu aufgebaut und die Worker neu gestartet. Ein entferntes
+Profil wird in jedem Modus mit :literal:`grant_invalid` abgelehnt. Ein
+:literal:`expiresAt` in der Vergangenheit lehnt neue Operationen nur im
+Modus :literal:`enforce` ab: Im Modus :literal:`observe` wird das
+abgelaufene Profil als :literal:`would_deny` gemeldet und verbindet
+trotzdem, im Modus :literal:`disabled` verbindet es ohne Ereignis. Das
+Ändern eines Passworts oder Schlüssels auf dem Server ist ein eigener
+Schritt: Das Profil enthält keine Zugangsdaten.
 
 .. _connections-operations-limits:
 

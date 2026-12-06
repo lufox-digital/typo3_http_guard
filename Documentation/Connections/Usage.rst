@@ -239,4 +239,6 @@ The global :literal:`mode` applies to these clients as well. In
 :literal:`observe` and :literal:`disabled` mode a connection is opened by
 host name without a pin; see :ref:`connections-operations-modes`. Unknown
 profile IDs, the wrong client type, invalid paths and credentials, missing
-runtime capabilities and failed TLS verification are refused in every mode.
+runtime capabilities, failed TLS verification and an SSH server key that is
+not pinned are refused in every mode. An expired profile is refused in
+:literal:`enforce` mode only.

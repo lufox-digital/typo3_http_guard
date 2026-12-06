@@ -95,7 +95,10 @@ Ein Profil mit :literal:`ssh` oder :literal:`sftp` bedient nur
 :literal:`endpoint_mismatch` ab. Die Methode nimmt einen Callback an und
 erzwingt die Reihenfolge der Schritte:
 
-1.  Der Guard löst den Host auf, prüft jede Adresse und verbindet.
+1.  Im Modus :literal:`enforce` löst der Guard den Host auf, prüft jede
+    Adresse und verbindet zu einer freigegebenen. In den Modi
+    :literal:`observe` und :literal:`disabled` verbindet er über den
+    Hostnamen; siehe :ref:`connections-operations-modes`.
 2.  Der Guard ruft den Callback mit dem verbundenen **Stream** auf. An
     phpseclib wird der Stream übergeben, nie der Hostname: Mit einem
     Hostnamen würde phpseclib eine eigene, ungeschützte Verbindung öffnen.
@@ -105,13 +108,15 @@ erzwingt die Reihenfolge der Schritte:
     phpseclib führt diese Prüfung nur in dieser Methode aus;
     :php:`login()` ruft sie nicht auf.
 3.  Der Guard vergleicht den zurückgegebenen Schlüssel mit den im Profil
-    festgelegten Schlüsseln. Ist er keiner davon oder gibt der Callback
-    etwas zurück, das kein Schlüssel ist, schließt der Guard den Stream,
-    meldet ein Entscheidungsereignis mit der Entscheidung :literal:`deny`
-    und dem Grund :literal:`endpoint_mismatch` und wirft
+    gepinnten Schlüsseln. Ist er keiner davon oder gibt der Callback etwas
+    zurück, das kein Schlüssel ist, schließt der Guard den Stream und wirft
     :php:`OutboundConnectionException` mit der Kategorie
-    :literal:`host_key_rejected`. Das gilt in jedem Modus.
-4.  Nur ein Server mit einem festgelegten Schlüssel ergibt einen Socket.
+    :literal:`host_key_rejected`. Das gilt in jedem Modus. In den Modi
+    :literal:`enforce` und :literal:`observe` meldet der Guard zusätzlich
+    ein Entscheidungsereignis mit der Entscheidung :literal:`deny` und dem
+    Grund :literal:`endpoint_mismatch`; der Modus :literal:`disabled`
+    meldet kein Ereignis.
+4.  Nur ein Server mit einem gepinnten Schlüssel ergibt einen Socket.
     :php:`login()` folgt, nachdem :php:`openSshSocket()` zurückgekehrt ist.
 
 Der Callback darf nur den Schlüsselaustausch ausführen. In ihm wird nicht
@@ -172,19 +177,22 @@ Was der Guard schützt und was nicht
 
 Der Guard schützt das Ziel der Verbindung:
 
-*   Nur Host und Port des Profils sind erreichbar. Der Host wird vom
-    kontrollierten Resolver aufgelöst, und jede Adresse muss in den Netzen
-    des Profils liegen; Betreiber-Sperren und die festen Adresssperren
-    gelten.
+*   Nur Host und Port des Profils sind erreichbar. Im Modus
+    :literal:`enforce` wird der Host vom kontrollierten Resolver aufgelöst,
+    und jede Adresse muss in den Netzen des Profils liegen;
+    Betreiber-Sperren und die festen Adresssperren gelten. Der Modus
+    :literal:`observe` meldet einen Verstoß, ohne ihn abzulehnen; siehe
+    :ref:`connections-operations-modes`.
 *   Im Modus :literal:`enforce` wird der Stream zu einem freigegebenen
     IP-Literal verbunden, und die verbundene Gegenstelle wird geprüft,
     bevor der Stream zurückgegeben wird.
 *   Ablauf, Entscheidungsereignisse und der Diagnosebefehl funktionieren
     wie bei den anderen Verbindungsarten.
-*   Das Profil muss Host-Schlüssel tragen. Ein Socket eines solchen Profils
-    entsteht erst, nachdem der von der Bibliothek gemeldete Schlüssel unter
-    ihnen gefunden wurde, und ein abgelehnter Schlüssel wird als
-    Entscheidungsereignis gemeldet.
+*   Das Profil muss Host-Schlüssel tragen. In jedem Modus entsteht ein
+    Socket eines solchen Profils erst, nachdem der von der Bibliothek
+    gemeldete Schlüssel unter ihnen gefunden wurde. In den Modi
+    :literal:`enforce` und :literal:`observe` wird ein abgelehnter
+    Schlüssel zusätzlich als Entscheidungsereignis gemeldet.
 
 Er schützt nicht, was auf dem Stream geschieht:
 

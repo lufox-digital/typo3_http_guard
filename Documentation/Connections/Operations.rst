@@ -126,17 +126,21 @@ another shell say nothing about that process.
 Decision events
 ===============
 
-Every operation of a file transfer client and every :php:`openSocket()`
-or :php:`openSshSocket()` call produces one policy decision. A server key
-that is not pinned in an SSH profile produces a second event with the
-decision :literal:`deny` and the reason :literal:`endpoint_mismatch`. It is
-reported
-through the same reporter, with the same log channel, message and fields as
-HTTP decisions; see :ref:`operations-logging`. For a connection,
-:literal:`profileId` is the connection profile ID, :literal:`scheme` the
-scheme of the profile and :literal:`port` its port. Host logging follows
-:literal:`logging.hostMode`. Paths, file names, user names, passwords and
-server replies are never part of an event.
+In :literal:`enforce` and :literal:`observe` mode, every operation of a
+file transfer client and every :php:`openSocket()` or :php:`openSshSocket()`
+call produces one policy decision. A server key that is not pinned in an
+SSH profile produces a second event with the decision :literal:`deny` and
+the reason :literal:`endpoint_mismatch`. :literal:`disabled` mode reports
+no event. An unknown or removed profile ID produces no event in any mode:
+the factory refuses it with :literal:`grant_invalid` before a client
+exists, so only the exception in the calling code shows it.
+
+Events are reported through the same reporter, with the same log channel,
+message and fields as HTTP decisions; see :ref:`operations-logging`. For a
+connection, :literal:`profileId` is the connection profile ID,
+:literal:`scheme` the scheme of the profile and :literal:`port` its port.
+Host logging follows :literal:`logging.hostMode`. Paths, file names, user
+names, passwords and server replies are never part of an event.
 
 As for HTTP, permitted decisions are not logged unless
 :literal:`logging.allowedSampleRate` is raised. Refusals by the client
@@ -165,10 +169,10 @@ table lists what triggers them for connection profiles.
       - Trigger
       - Next step
     * - :literal:`grant_invalid`
-      - Unknown profile ID, the ID of an HTTP endpoint profile, an expired
-        profile, or a client that outlived a configuration change.
-      - Check the ID and :literal:`expiresAt`; create the client again
-        after a deployment.
+      - Unknown or removed profile ID, the ID of an HTTP endpoint profile,
+        or an expired profile. An unknown or removed ID is refused without
+        an event.
+      - Check the ID and :literal:`expiresAt`.
     * - :literal:`endpoint_mismatch`
       - A resolved address lies outside :literal:`allowedCidrs`, or the
         profile belongs to the other client type.
@@ -286,12 +290,13 @@ The clients follow the global :literal:`mode` from
     * - :literal:`disabled`
       - No evaluation and no event. The connection is opened by host name.
 
-The following holds in every mode: only configured profiles can be used,
-the client type must match, paths and credentials are validated, FTP runs in
+The following holds in every mode: only configured profiles can be used, the
+client type must match, paths and credentials are validated, FTP runs in
 passive mode and ignores the address in the server's reply, TLS is verified
-and required where the scheme says so, and no proxy is used. These clients
-therefore never behave like an unguarded client, but only
-:literal:`enforce` binds the connection to the checked addresses.
+and required where the scheme says so, an SSH server key must be pinned in
+the profile, and no proxy is used. These clients therefore never behave like
+an unguarded client, but only :literal:`enforce` binds the connection to the
+checked addresses.
 
 .. _connections-operations-rollout:
 
@@ -320,14 +325,20 @@ Changes and revocation
 
 A changed or removed profile takes effect like every configuration change:
 after caches are rebuilt and long-lived workers restarted; see
-:ref:`operations-changes`. A client is bound to the policy revision it was
-created under; under another revision it is refused with
-:literal:`grant_invalid`. An operation that is already running is not
+:ref:`operations-changes`. The factory and the clients it created keep the
+configuration they were created with. In a worker that keeps running, they
+go on using a profile that a deployment changed or removed, until the
+worker is restarted. An operation that is already running is not
 interrupted.
 
-To revoke a connection, remove its profile or set :literal:`expiresAt` to a
-moment in the past, deploy, and restart workers. Changing a password or a
-key on the server is a separate step: the profile holds no credentials.
+To revoke a connection, remove its profile, deploy, rebuild the caches and
+restart workers. A removed profile is refused with :literal:`grant_invalid`
+in every mode. Setting :literal:`expiresAt` to a moment in the past refuses
+new operations in :literal:`enforce` mode only: in :literal:`observe` mode
+the expired profile is reported as :literal:`would_deny` and still
+connects, and in :literal:`disabled` mode it connects without an event.
+Changing a password or a key on the server is a separate step: the profile
+holds no credentials.
 
 .. _connections-operations-limits:
 
