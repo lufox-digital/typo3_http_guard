@@ -1,0 +1,354 @@
+.. _connections-operations:
+
+================================
+Gebundene Verbindungen betreiben
+================================
+
+.. _connections-operations-requirements:
+
+Laufzeitvoraussetzungen
+=======================
+
+*   **Dateiübertragungen** brauchen PHPs cURL-Extension mit libcurl 7.59.0
+    oder neuer und FTP-Unterstützung. :literal:`ftps` und :literal:`ftpes`
+    brauchen zusätzlich FTPS-Unterstützung und ein TLS-Backend in libcurl.
+    :literal:`ftpes` braucht libcurl 7.79.0 oder neuer: In älteren
+    Versionen konnte eine Serverantwort das verlangte TLS-Upgrade
+    aufheben (CVE-2021-22946, CVE-2021-22947). Eine Distribution, die die
+    Korrektur in einer älteren Version trägt, ist nicht erkennbar und wird
+    ebenfalls abgelehnt.
+*   **Sockets** brauchen PHPs Stream-Socket-Funktionen. Ein
+    :literal:`tls`-Profil braucht die OpenSSL-Extension.
+
+Eine fehlende Voraussetzung wird als :literal:`transport_unsupported`
+gemeldet. Es gibt keinen Rückfall auf eine Verbindung ohne Adressbindung
+oder ohne Verschlüsselung.
+
+.. _connections-operations-diagnostics:
+
+Diagnosebefehl
+==============
+
+:literal:`http-guard:connection-check` schreibt JSON, wie die Befehle in
+:ref:`operations-diagnostics`. Der Befehl öffnet nie eine Verbindung zum
+Ziel und sendet keine Zugangsdaten. Mit einer Profil-ID löst er den Host
+auf; mit :literal:`--no-dns` bleibt er offline.
+
+.. code-block:: bash
+    :caption: Composer-Projekt; für klassische Projekte CLI-Pfad ersetzen
+
+    vendor/bin/typo3 http-guard:connection-check
+    vendor/bin/typo3 http-guard:connection-check erp-files
+    vendor/bin/typo3 http-guard:connection-check erp-archive --no-dns
+
+Ohne ID listet der Befehl alle Profile und endet mit 0:
+
+.. list-table:: Felder eines Inventareintrags
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Feld
+      - Bedeutung
+    * - :literal:`id`, :literal:`target`
+      - Profil-ID sowie Scheme, Host und wirksamer Port.
+    * - :literal:`client`
+      - :literal:`fileTransfer` oder :literal:`socket`: die Factory-Methode,
+        die dieses Profil annimmt.
+    * - :literal:`transportSecurity`
+      - :literal:`tls`, :literal:`ssh` oder :literal:`none`.
+        :literal:`ssh` bedeutet, dass Host-Schlüssel festgelegt sind; die
+        SSH-Bibliothek muss sie weiterhin prüfen, siehe
+        :ref:`connections-ssh`. :literal:`none` kennzeichnet :literal:`ftp`
+        und :literal:`tcp`.
+    * - :literal:`hostKeyFingerprints`
+      - SHA-256-Fingerabdrücke der festgelegten SSH-Host-Schlüssel.
+    * - :literal:`reviewOverdue`, :literal:`expired`
+      - :literal:`reviewAfter` ist überschritten; :literal:`expiresAt` ist
+        überschritten.
+
+Mit einer ID bewertet der Befehl das Profil wie ein Client, bis zu dem
+Punkt, an dem eine Verbindung geöffnet würde:
+
+.. code-block:: json
+    :caption: Ausgabe für ein erlaubtes Profil (Policyrevision gekürzt)
+
+    {
+        "mode": "enforce",
+        "decision": "allow",
+        "reasonCode": null,
+        "profileId": "erp-files",
+        "policyRevision": "b1a7332b5133…",
+        "target": "ftpes://files.erp.internal.example:21",
+        "client": "fileTransfer",
+        "transportSecurity": "tls",
+        "hostKeyFingerprints": [],
+        "reviewOverdue": false,
+        "expired": false,
+        "connectionOpened": false,
+        "diagnosticOnly": true
+    }
+
+.. list-table:: Exitcodes von :literal:`http-guard:connection-check`
+    :header-rows: 1
+    :widths: 12 88
+
+    * - Code
+      - Bedeutung
+    * - 0
+      - Inventar, oder die Policy erlaubt das Profil und die Laufzeit kann
+        es durchsetzen.
+    * - 2
+      - Ablehnung: :literal:`deny`, oder :literal:`would_deny` im Modus
+        :literal:`observe`. Dazu gehören eine unbekannte ID und ein
+        abgelaufenes Profil.
+    * - 3
+      - Ungültige Konfiguration, eine fehlende Laufzeitvoraussetzung
+        (:literal:`transport_unsupported`) oder eine Proxyvariable im
+        Prozess (:literal:`proxy_unsupported`).
+    * - 4
+      - Der Host war nicht überprüfbar: DNS ist gescheitert, oder
+        :literal:`--no-dns` wurde für einen DNS-Namen ohne statischen
+        Eintrag verwendet.
+
+:literal:`connectionOpened=false` bedeutet genau das: Der Befehl hat den
+Server nicht kontaktiert. Er prüft weder Erreichbarkeit noch Zugangsdaten,
+Serverzertifikat oder SSH-Host-Schlüssel. Er ist als der Benutzer und in
+der Umgebung des Web- oder Workerprozesses auszuführen; Proxyvariablen und
+Resolverergebnisse einer anderen Shell sagen nichts über diesen Prozess.
+
+.. _connections-operations-events:
+
+Entscheidungsereignisse
+=======================
+
+Jede Operation eines Clients für Dateiübertragungen und jeder Aufruf von
+:php:`openSocket()` erzeugt eine Policyentscheidung. Sie wird über denselben
+Reporter gemeldet, mit demselben Logkanal, derselben Meldung und denselben
+Feldern wie HTTP-Entscheidungen; siehe :ref:`operations-logging`. Bei einer
+Verbindung ist :literal:`profileId` die ID des Verbindungsprofils,
+:literal:`scheme` das Scheme des Profils und :literal:`port` sein Port. Die
+Protokollierung des Hosts folgt :literal:`logging.hostMode`. Pfade,
+Dateinamen, Benutzernamen, Passwörter und Serverantworten sind nie Teil
+eines Ereignisses.
+
+Wie bei HTTP werden erlaubte Entscheidungen nicht protokolliert, solange
+:literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen durch den
+Client selbst, etwa wegen eines ungültigen Pfads, werden als
+:literal:`deny`-Ereignisse mit ihrem Reason-Code gemeldet und unterliegen
+wie alle Ablehnungen :literal:`logging.denyRateLimitPerMinute`.
+
+Eine Verbindung, die erlaubt war, aber gescheitert ist, ist **kein**
+Entscheidungsereignis. Der Client wirft
+:php:`OutboundConnectionException`; deren :php:`category()` ist im eigenen
+Service zu protokollieren, wie es die Beispiele in :ref:`connections-usage`
+tun.
+
+.. _connections-operations-reasons:
+
+Reason-Codes für Verbindungen
+=============================
+
+Die Codes sind die festen Werte aus :ref:`operations-reasons`. Die folgende
+Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
+
+.. list-table:: Reason-Codes einer abgelehnten Verbindung
+    :header-rows: 1
+    :widths: 26 40 34
+
+    * - Code
+      - Auslöser
+      - Nächster Schritt
+    * - :literal:`grant_invalid`
+      - Unbekannte Profil-ID, die ID eines HTTP-Endpoint-Profils, ein
+        abgelaufenes Profil oder ein Client, der eine
+        Konfigurationsänderung überdauert hat.
+      - ID und :literal:`expiresAt` prüfen; Client nach einem Deployment
+        neu erzeugen.
+    * - :literal:`endpoint_mismatch`
+      - Eine aufgelöste Adresse liegt außerhalb von
+        :literal:`allowedCidrs`, oder das Profil gehört zur anderen
+        Clientart.
+      - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die
+        in :literal:`client` genannte Factory-Methode verwenden.
+    * - :literal:`address_forbidden`
+      - Eine Adresse trifft :literal:`deniedCidrs` oder eine feste Sperre
+        oder ist eine Loopback-Adresse ohne :literal:`allowLoopback`.
+      - Adresse mit dem Betreiber klären. Eine feste Sperre lässt sich
+        durch kein Profil aufheben.
+    * - :literal:`resolution_unverified`
+      - DNS hat nichts Verwertbares geliefert oder war nicht erreichbar.
+      - DNS und :literal:`resolver.staticHosts` prüfen.
+    * - :literal:`resolution_limit`
+      - Der Host löst zu mehr Adressen auf, als der Resolver annimmt.
+      - DNS-Daten beheben; Kandidaten werden nie abgeschnitten.
+    * - :literal:`invalid_target`
+      - Ein entfernter Pfad verletzt die Regeln aus
+        :ref:`connections-usage-paths`.
+      - Aufrufenden Code korrigieren; den Pfad nicht aufweichen.
+    * - :literal:`option_forbidden`
+      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs,
+        Zugangsdaten mit Steuerzeichen oder Überlänge oder eine Senke
+        beziehungsweise Quelle, die kein Stream ist.
+      - Aufrufenden Code korrigieren.
+    * - :literal:`transport_unsupported`
+      - Eine Laufzeitvoraussetzung fehlt, die Übertragung ließ sich nicht
+        konfigurieren, oder die verbundene Gegenstelle war keine
+        freigegebene Adresse.
+      - :ref:`connections-operations-requirements` prüfen. Eine
+        abweichende Gegenstelle auf einer unterstützten Laufzeit ist ein
+        Fehler der Extension und zu melden.
+    * - :literal:`proxy_unsupported`
+      - Im Prozess ist eine Proxyvariable gesetzt (Modus
+        :literal:`enforce`).
+      - Variable für diesen Prozess entfernen. Verbindungen über einen
+        Proxy werden nicht unterstützt.
+    * - :literal:`configuration_invalid`
+      - Die Konfiguration, einschließlich eines Verbindungsprofils, ist
+        ungültig.
+      - :literal:`http-guard:config-check` ausführen.
+
+.. _connections-operations-failures:
+
+Fehlerkategorien
+================
+
+:php:`OutboundConnectionException::category()` liefert einen der folgenden
+festen Werte. Die Meldung der Exception enthält nichts weiter.
+
+.. list-table:: Kategorien einer gescheiterten Verbindung
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Kategorie
+      - Bedeutung
+    * - :literal:`connect_failed`
+      - Keine TCP-Verbindung: abgewiesen, nicht erreichbar oder, außerhalb
+        des Modus :literal:`enforce`, ein Hostname, der nicht auflöst.
+    * - :literal:`timeout`
+      - Der Verbindungs-Timeout oder der Timeout der ganzen Operation
+        wurde erreicht.
+    * - :literal:`tls_failed`
+      - Der TLS-Handshake ist gescheitert, das Zertifikat oder sein
+        Hostname wurde nicht akzeptiert, die CA-Datei war nicht
+        verwendbar, oder der Server hat das verlangte TLS-Upgrade
+        verweigert.
+    * - :literal:`authentication_failed`
+      - Der Server hat die Anmeldung abgelehnt.
+    * - :literal:`host_key_rejected`
+      - :php:`assertHostKey()` erhielt einen Schlüssel, der im Profil
+        nicht festgelegt ist.
+    * - :literal:`remote_not_found`
+      - Die Datei oder das Verzeichnis existiert nicht, oder der Server
+        hat die Auslieferung verweigert.
+    * - :literal:`remote_denied`
+      - Der Server hat die Operation verweigert, etwa wegen fehlender
+        Rechte oder eines vollen Datenträgers.
+    * - :literal:`size_limit_exceeded`
+      - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt.
+    * - :literal:`transfer_failed`
+      - Alles andere: eine unterbrochene Übertragung, eine unerwartete
+        Serverantwort oder eine lokale Senke oder Quelle, die versagt hat.
+
+Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
+abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,
+welche Antwort er sendet; aus dem Unterschied zwischen
+:literal:`remote_not_found` und :literal:`remote_denied` dürfen daher keine
+Sicherheitsentscheidungen abgeleitet werden.
+
+.. _connections-operations-modes:
+
+Modi
+====
+
+Die Clients folgen dem globalen :literal:`mode` aus
+:ref:`configuration-mode`. Einen Modus je Verbindung gibt es nicht.
+
+.. list-table:: Verhalten der Verbindungsclients je Modus
+    :header-rows: 1
+    :widths: 16 84
+
+    * - Modus
+      - Verhalten
+    * - :literal:`enforce`
+      - Der Host wird vom kontrollierten Resolver aufgelöst, und jede
+        Adresse wird geprüft. Die Verbindung wird nur zu einer
+        freigegebenen Adresse geöffnet, und die verbundene Gegenstelle
+        wird damit verglichen. Eine Proxyvariable im Prozess führt zu
+        :literal:`proxy_unsupported`.
+    * - :literal:`observe`
+      - Dieselbe Bewertung läuft und wird als :literal:`would_deny` oder
+        :literal:`unverifiable` gemeldet; die Verbindung wird danach aber
+        über den Hostnamen und den Systemresolver geöffnet, ohne
+        Adressbindung. Eine Proxyvariable wird gemeldet und nicht
+        verwendet.
+    * - :literal:`disabled`
+      - Keine Bewertung und kein Ereignis. Die Verbindung wird über den
+        Hostnamen geöffnet.
+
+In jedem Modus gilt: Nur konfigurierte Profile sind nutzbar, die Clientart
+muss passen, Pfade und Zugangsdaten werden geprüft, FTP läuft im passiven
+Modus und ignoriert die Adresse aus der Serverantwort, TLS wird geprüft und
+ist Pflicht, wo das Scheme es sagt, und kein Proxy wird verwendet. Diese
+Clients verhalten sich daher nie wie ein ungeschützter Client, aber nur
+:literal:`enforce` bindet die Verbindung an die geprüften Adressen.
+
+.. _connections-operations-rollout:
+
+Eine Verbindung einführen
+=========================
+
+1.  Zweck, Verantwortliche und die exakten Serveradressen festhalten. Das
+    Profil mit den engsten Netzen, einem :literal:`reviewAfter`-Datum und,
+    bei einer befristeten Integration, :literal:`expiresAt` anlegen.
+2.  Für :literal:`sftp` und :literal:`ssh` den Host-Schlüssel über einen
+    vertrauenswürdigen Kanal beschaffen; siehe
+    :ref:`connections-ssh-host-keys`.
+3.  :literal:`http-guard:config-check` und
+    :literal:`http-guard:connection-check <id>` in der Zielumgebung
+    ausführen.
+4.  Den bisherigen Verbindungscode durch den geschützten Client ersetzen.
+    Ein direkter Aufruf von :php:`ftp_connect()`, :php:`fsockopen()` oder
+    cURL, der im Code bleibt, ist vom Profil nicht betroffen.
+5.  Eine erlaubte Operation und eine Ablehnung testen, beispielsweise mit
+    einem Profil, dessen Netze die Serveradresse nicht enthalten.
+6.  Die Egress-Regeln der Firewall beibehalten. Der Guard ersetzt sie
+    nicht; er ergänzt eine Prüfung innerhalb der Anwendung.
+
+.. _connections-operations-changes:
+
+Änderungen und Widerruf
+=======================
+
+Ein geändertes oder entferntes Profil wirkt wie jede
+Konfigurationsänderung: nachdem Caches neu aufgebaut und langlebige Worker
+neu gestartet wurden; siehe :ref:`operations-changes`. Ein Client ist an
+die Policyrevision gebunden, unter der er erzeugt wurde; unter einer
+anderen Revision wird er mit :literal:`grant_invalid` abgelehnt. Eine
+bereits laufende Operation wird nicht unterbrochen.
+
+Um eine Verbindung zu widerrufen, wird ihr Profil entfernt oder
+:literal:`expiresAt` auf einen vergangenen Zeitpunkt gesetzt, ausgerollt,
+und die Worker werden neu gestartet. Das Ändern eines Passworts oder
+Schlüssels auf dem Server ist ein eigener Schritt: Das Profil enthält keine
+Zugangsdaten.
+
+.. _connections-operations-limits:
+
+Einzuplanende Grenzen
+=====================
+
+*   Der Guard sieht nur Verbindungen, die mit seinen Clients geöffnet
+    werden. Anderen FTP-, SSH- oder Socket-Code der Installation findet
+    und blockiert er nicht.
+*   :literal:`caFile` ergänzt Zertifizierungsstellen für einen Server mit
+    interner CA. Die Datei ist keine Festlegung auf genau diese Stellen:
+    Je nach Bau und Konfiguration von PHP und libcurl können die Stellen
+    des Systemspeichers vertraut bleiben.
+*   Nachdem :php:`openSocket()` zurückgekehrt ist, liegt das Protokoll auf
+    dem Stream außerhalb des Guards, einschließlich der Prüfung des
+    SSH-Host-Schlüssels durch die Bibliothek.
+*   :literal:`ftp` und :literal:`tcp` sind nicht verschlüsselt.
+    Zugangsdaten und Inhalte können auf dem Netzwerkpfad gelesen und
+    verändert werden.
+*   Die Kontrollen wurden nur gegen lokale Testserver geprüft;
+    :ref:`adr-0019` nennt, was ausgeführt wurde und was nicht.

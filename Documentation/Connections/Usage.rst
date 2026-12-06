@@ -1,0 +1,228 @@
+.. _connections-usage:
+
+==================================
+Using file transfers and sockets
+==================================
+
+The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
+are provided through TYPO3 services, like the HTTP clients in :ref:`api`.
+Inject :php:`ConnectionClientFactoryInterface`; do not construct the clients
+yourself.
+
+.. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
+
+    .. php:method:: fileTransfer(string $configuredConnectionId, TransferCredentials $credentials, int $connectTimeoutMs = 10000, int $timeoutMs = 300000)
+        :returntype: Netresearch\HttpGuard\FileTransferClientInterface
+
+        Creates a client for a profile with the scheme :literal:`ftp`,
+        :literal:`ftpes` or :literal:`ftps`. The connect timeout accepts 1
+        to 600000 milliseconds, the timeout of a whole operation 1 to
+        86400000 milliseconds.
+
+    .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
+        :returntype: Netresearch\HttpGuard\GuardedSocket
+
+        Connects to a profile with the scheme :literal:`tcp`, :literal:`tls`,
+        :literal:`ssh` or :literal:`sftp` and returns the connected stream.
+
+The profile ID belongs in trusted service code or dependency injection
+configuration. An unknown ID, including the ID of an HTTP endpoint profile,
+is rejected with :literal:`grant_invalid`. A profile of the other client
+type is rejected with :literal:`endpoint_mismatch`.
+
+.. _connections-usage-files:
+
+File transfers
+==============
+
+The following service uses the profile :literal:`erp-files` from
+:ref:`connections-configuration-example`:
+
+.. literalinclude:: _ErpFileExchange.php
+    :language: php
+    :caption: Classes/Service/ErpFileExchange.php in a sitepackage
+
+.. php:class:: Netresearch\HttpGuard\FileTransferClientInterface
+
+    .. php:method:: download(string $path, int $maxBytes)
+        :returntype: string
+
+        Returns the file. Fails with :literal:`size_limit_exceeded` as soon
+        as more than :php:`$maxBytes` arrive.
+
+    .. php:method:: downloadTo(string $path, $sink, int $maxBytes)
+        :returntype: int
+
+        Writes the file to an open stream and returns the number of bytes
+        written. After a failure, the stream may hold the bytes that arrived
+        before it.
+
+    .. php:method:: upload(string $path, string $contents)
+        :returntype: void
+
+        Creates or replaces the file. Missing directories are not created.
+
+    .. php:method:: uploadFrom(string $path, $source, int $bytes)
+        :returntype: void
+
+        Creates or replaces the file with exactly :php:`$bytes` bytes read
+        from an open stream. A source that ends earlier fails with
+        :literal:`transfer_failed`.
+
+    .. php:method:: listDirectory(string $path, int $maxBytes = 1048576)
+        :returntype: list<string>
+
+        Returns the entry names the server reports for a directory.
+
+    .. php:method:: delete(string $path)
+        :returntype: void
+
+        Deletes one file.
+
+Every call is one policy decision and one connection of its own with a new
+login; no connection is kept or reused. In :literal:`enforce` mode the host
+is resolved again for every call, within the resolver's short memoization.
+There is no rename, no directory creation and no atomic upload: an
+interrupted upload can leave a partial file. If readers must never see a
+partial file, agree on a marker file or a server-side mechanism with the
+operator of the server.
+
+.. _connections-usage-paths:
+
+Paths
+-----
+
+A path is absolute on the server as the account sees it and is taken
+literally. Nothing in it is interpreted: :literal:`%41` stays those three
+characters and :literal:`*` is not a wildcard. The following is rejected with
+:literal:`invalid_target` before any connection is opened:
+
+*   a path that does not start with :literal:`/`, is empty or longer than
+    4096 bytes, or has a segment longer than 255 bytes;
+*   control characters, including CR, LF, NUL and tab, DEL and the backslash;
+*   invalid UTF-8;
+*   empty segments (:literal:`//`) and the segments :literal:`.` and
+    :literal:`..`;
+*   a segment that starts with :literal:`~` or that starts or ends with a
+    space;
+*   a trailing slash on a file path. A directory path may end with one
+    slash; :literal:`/` is the root directory.
+
+These rules prevent a path from ending one protocol command and starting
+another, and from being read by the server in a second way. They do not
+restrict *which* files the account may reach: that is defined by the account
+on the server. Build paths from fixed prefixes and validated names, as in the
+example, and treat names returned by :php:`listDirectory()` as untrusted
+input.
+
+.. _connections-usage-credentials:
+
+Credentials
+-----------
+
+:php:`new TransferCredentials($username, $password)` holds the account of one
+client. The user name has 1 to 255 bytes, the password at most 1024; a
+control character in either is rejected with :literal:`option_forbidden`.
+The object prints as redacted in dumps, cannot be serialized, and its values
+do not appear in stack traces, decision events or exception messages.
+
+Keep credentials out of the policy configuration and out of the repository.
+Read them at run time from your deployment's secret store or environment.
+With the scheme :literal:`ftp` they cross the network unencrypted.
+
+.. _connections-usage-sockets:
+
+Sockets
+=======
+
+:php:`openSocket()` returns a :php:`Netresearch\HttpGuard\GuardedSocket`.
+The guard has chosen and verified the peer address; everything spoken over
+the stream is your protocol.
+
+.. code-block:: php
+    :caption: Sending one line over a verified TLS stream
+
+    $socket = $connections->openSocket('erp-events', 5000);
+    try {
+        $stream = $socket->stream();
+        stream_set_timeout($stream, 10);
+        if (fwrite($stream, $line . "\n") === false) {
+            throw new \RuntimeException('The event could not be written.');
+        }
+    } finally {
+        $socket->close();
+    }
+
+.. php:class:: Netresearch\HttpGuard\GuardedSocket
+
+    .. php:method:: stream()
+        :returntype: resource
+
+        The open, blocking stream. Throws a :php:`LogicException` after
+        :php:`close()`.
+
+    .. php:method:: assertHostKey(string $presentedPublicKey)
+        :returntype: void
+
+        For :literal:`ssh` and :literal:`sftp` profiles: closes the stream
+        and throws :php:`OutboundConnectionException` with the category
+        :literal:`host_key_rejected` unless the presented server key is one
+        of the keys pinned in the profile. :php:`matchesHostKey()` returns
+        the comparison as a boolean; :php:`pinnedHostKeyFingerprints()`
+        lists the SHA-256 fingerprints of the pinned keys.
+
+    .. php:method:: close()
+        :returntype: void
+
+        Closes the stream. The destructor does the same.
+
+The public read-only properties :php:`$connectionId`, :php:`$scheme`,
+:php:`$host`, :php:`$port`, :php:`$peerAddress`, :php:`$pinned` and
+:php:`$encrypted` describe the connection. :php:`$pinned` is true only in
+:literal:`enforce` mode; :php:`$encrypted` is true only for a
+:literal:`tls` profile.
+
+Keep these points in mind:
+
+*   The socket object owns the stream and closes it when it is destroyed.
+    Keep the object for as long as the stream is in use.
+*   The connect timeout covers the TCP connect. For a :literal:`tls`
+    profile, the handshake has the same budget again. Timeouts for later
+    reads and writes are yours: set them with :php:`stream_set_timeout()`.
+*   For :literal:`tls`, the guard has verified the certificate against the
+    profile's host. For :literal:`tcp`, :literal:`ssh` and :literal:`sftp`
+    the stream is unencrypted TCP; encryption and server authentication are
+    the job of the protocol you run on it. :ref:`connections-ssh` shows the
+    required steps for SSH.
+*   Never write untrusted input into a line protocol without the escaping
+    that protocol requires.
+
+.. _connections-usage-errors:
+
+Errors
+======
+
+Two kinds of exception leave these clients:
+
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`
+    (:php:`PolicyException`): the guard refused. :php:`reasonCode()` returns
+    one of the fixed codes; :ref:`connections-operations-reasons` explains
+    them for connections. Do not answer a refusal with an unguarded client.
+*   :php:`Netresearch\HttpGuard\OutboundConnectionException`: the connection
+    was permitted but failed, or the remote side failed a check.
+    :php:`category()` returns a fixed value from
+    :ref:`connections-operations-failures`; :php:`nativeCode()` returns the
+    libcurl error number of a failed transfer, or 0.
+
+Neither message contains a host, a path, a server reply or a credential.
+
+.. _connections-usage-modes:
+
+Modes
+=====
+
+The global :literal:`mode` applies to these clients as well. In
+:literal:`observe` and :literal:`disabled` mode a connection is opened by
+host name without a pin; see :ref:`connections-operations-modes`. Unknown
+profile IDs, the wrong client type, invalid paths and credentials, missing
+runtime capabilities and failed TLS verification are refused in every mode.

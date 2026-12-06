@@ -1,0 +1,187 @@
+.. _connections-configuration:
+
+==================
+Verbindungsprofile
+==================
+
+Ein Verbindungsprofil benennt ein geprüftes Ziel, das kein HTTP spricht:
+Protokoll, Host und Port, die Netze, in denen seine Adressen liegen müssen,
+und wer dafür verantwortlich ist. Ohne Profil gibt es keine Verbindung.
+Profile stehen unter dem Wurzelschlüssel :literal:`connections` von
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, neben den
+Optionen aus :ref:`configuration-options`.
+
+.. confval:: connections
+    :name: connections-root
+    :type: map<string, array>
+    :default: []
+
+    Höchstens 128 benannte Verbindungsprofile. Eine ID hat 1 bis 64
+    ASCII-Zeichen: Buchstaben, Ziffern, Punkte, Unterstriche und
+    Bindestriche, beginnend mit Buchstabe oder Ziffer. Eine ID, die auch
+    unter :literal:`endpoints` vorkommt, macht die Konfiguration ungültig.
+
+.. _connections-configuration-example:
+
+Beispiel
+========
+
+Hosts, Adressen und Host-Schlüssel sind durch die freigegebenen
+Produktionswerte zu ersetzen. Eine Profil-ID darf nie aus Benutzerfeldern,
+Datensätzen, URL-Parametern oder Request-Headern abgeleitet werden.
+
+.. literalinclude:: _ConnectionPolicy.php
+    :language: php
+    :caption: Projektkonfiguration mit drei gebundenen Verbindungen
+
+.. _connections-configuration-fields:
+
+Felder
+======
+
+.. confval:: target
+    :name: connections-target
+    :type: string
+    :default: kein Default; erforderlich
+
+    Scheme, Host und optionaler Port, beispielsweise
+    :literal:`ftpes://files.erp.internal.example` oder
+    :literal:`tls://events.erp.internal.example:6514`. Nichts anderes ist
+    zulässig: kein Benutzername, kein Pfad, keine Query, kein Fragment. Das
+    Scheme ist eines von :literal:`ftp`, :literal:`ftpes`, :literal:`ftps`,
+    :literal:`sftp`, :literal:`ssh`, :literal:`tcp` und :literal:`tls`;
+    siehe :ref:`connections-schemes`. Der Host ist ein DNS-Name in
+    ASCII-Form oder ein IP-Literal; IPv6-Literale benötigen eckige
+    Klammern. Standardports sind 21 für :literal:`ftp` und
+    :literal:`ftpes`, 990 für :literal:`ftps` und 22 für :literal:`sftp`
+    und :literal:`ssh`. :literal:`tcp` und :literal:`tls` haben keinen
+    Standardport und brauchen eine ausdrückliche Angabe.
+
+.. confval:: allowedCidrs
+    :name: connections-allowedCidrs
+    :type: list<string>
+    :default: kein Default; erforderlich
+
+    Nicht leere Liste. IPv4-Netze dürfen nicht breiter als /24 sein,
+    IPv6-Netze nicht breiter als /64. Eine einzelne Adresse wird als /32
+    beziehungsweise /128 angegeben. Jede aufgelöste Adresse des Hosts muss
+    zu einem dieser Netze passen, auch bei einem öffentlich auflösenden
+    Host. Betreiber-Sperren aus :literal:`deniedCidrs` und die festen
+    Sperren für Metadaten- und Sonderadressen bleiben vorrangig.
+
+.. confval:: allowLoopback
+    :name: connections-allowLoopback
+    :type: boolean
+    :default: false
+
+    Eine Loopback-Adresse erfordert :literal:`true` und einen Eintrag für
+    genau diese Adresse: /32 bei IPv4, /128 bei IPv6. Breitere
+    Loopback-Netze sind ungültig.
+
+.. confval:: hostPublicKeys
+    :name: connections-hostPublicKeys
+    :type: list<string>
+    :default: []
+
+    Pflicht für :literal:`sftp` und :literal:`ssh`, mit einem bis acht
+    Einträgen; für jedes andere Scheme verboten. Jeder Eintrag ist ein
+    öffentlicher Schlüssel des Servers in OpenSSH-Schreibweise,
+    :literal:`<Schlüsseltyp> <base64>`, ohne Kommentar. Zulässige
+    Schlüsseltypen sind :literal:`ssh-ed25519`, :literal:`ssh-rsa` mit
+    einem Modulus von 2048 bis 16384 Bit sowie
+    :literal:`ecdsa-sha2-nistp256`, :literal:`ecdsa-sha2-nistp384` und
+    :literal:`ecdsa-sha2-nistp521`. Ein Fingerabdruck, ein Zertifikat oder
+    eine known-hosts-Zeile wird nicht angenommen. Öffentliche Schlüssel
+    sind keine Geheimnisse. Beschaffung und Wechsel beschreibt
+    :ref:`connections-ssh-host-keys`.
+
+.. confval:: caFile
+    :name: connections-caFile
+    :type: string|null
+    :default: null
+
+    Nur für :literal:`ftpes`, :literal:`ftps` und :literal:`tls` zulässig.
+    Absoluter Pfad einer PEM-Datei mit Zertifizierungsstellen, für einen
+    Server, dessen Zertifikat eine interne CA ausgestellt hat. Die Datei
+    ist keine Festlegung auf genau diese Stellen: Je nach Bau und
+    Konfiguration von PHP und libcurl können die Stellen des
+    Systemspeichers zusätzlich vertraut bleiben. Ohne Angabe gilt der
+    Standardspeicher. Der Pfad wird beim Laden der Konfiguration nicht
+    gelesen; eine fehlende oder unlesbare Datei lässt die Verbindung mit
+    :literal:`tls_failed` scheitern. Es gibt keine Option, die Zertifikats-
+    oder Hostnamenprüfung abschaltet.
+
+.. confval:: purpose
+    :name: connections-purpose
+    :type: string
+    :default: kein Default; erforderlich
+
+    Nicht leerer Zweck in UTF-8 mit höchstens 200 Zeichen und ohne
+    Steuerzeichen.
+
+.. confval:: owner
+    :name: connections-owner
+    :type: string
+    :default: kein Default; erforderlich
+
+    Nicht leeres verantwortliches Team oder Rolle, höchstens 120
+    UTF-8-Zeichen, ohne Steuerzeichen. Keine Zugangsdaten eintragen.
+
+.. confval:: reviewAfter
+    :name: connections-reviewAfter
+    :type: string|null
+    :default: null
+
+    Kalenderdatum im Format :literal:`YYYY-MM-DD`. Nach diesem Datum meldet
+    :literal:`http-guard:connection-check` :literal:`reviewOverdue`; das
+    Profil funktioniert weiter.
+
+.. confval:: expiresAt
+    :name: connections-expiresAt
+    :type: string|null
+    :default: null
+
+    Zeitstempel mit Zeitzone, beispielsweise
+    :literal:`2027-04-01T00:00:00Z`. Im Modus :literal:`enforce` wird jede
+    neue Operation nach diesem Zeitpunkt mit :literal:`grant_invalid`
+    abgelehnt. Eine laufende Übertragung wird nicht unterbrochen.
+
+.. _connections-configuration-validation:
+
+Validierung
+===========
+
+Die Konfiguration wird beim Laden als Ganzes geprüft. Ein unbekanntes Feld,
+ein falscher Typ, ein nicht unterstütztes Scheme, ein fehlender Port bei
+:literal:`tcp` oder :literal:`tls`, ein ungültiges Netz, ein fehlender oder
+fehlerhafter Host-Schlüssel oder eine ID, die auch ein Endpoint-Profil
+trägt, führt zu :literal:`configuration_invalid`. Wie bei den HTTP-Optionen
+wird eine ungültige Konfiguration nicht durch eine schwächere ersetzt:
+:literal:`http-guard:config-check` meldet sie, und geschützte Clients stehen
+erst nach der Korrektur zur Verfügung.
+
+Zugangsdaten gehören nicht in ein Profil. Der Code übergibt sie dem Client
+zur Laufzeit; siehe :ref:`connections-usage-credentials`.
+
+Verbindungsprofile gehen in die Policyrevision ein, sobald eines existiert.
+Eine Installation ohne Profile behält ihre bisherige Revision. Wie bei
+Endpoint-Profilen erreicht eine geänderte Konfiguration laufende Worker
+erst, nachdem Caches neu aufgebaut und langlebige Worker neu gestartet
+wurden; siehe :ref:`operations-changes`.
+
+.. _connections-configuration-resolution:
+
+Namensauflösung
+===============
+
+Ein DNS-Name in :literal:`target` wird vom selben kontrollierten Resolver
+aufgelöst wie HTTP-Hosts, einschließlich :literal:`resolver.staticHosts`;
+siehe :ref:`security-dns`. Ein statischer Eintrag gibt allein nichts frei:
+Seine Adressen müssen weiterhin zu :literal:`allowedCidrs` passen. Ein
+IP-Literal als Host braucht keine Auflösung und muss ebenfalls zu
+:literal:`allowedCidrs` passen.
+
+Bei :literal:`ftpes`, :literal:`ftps` und :literal:`tls` wird das Zertifikat
+gegen den Host aus :literal:`target` geprüft. Dort gehört der Name hin, auf
+den das Zertifikat ausgestellt ist; ein IP-Literal funktioniert nur, wenn
+das Zertifikat diese Adresse nennt.

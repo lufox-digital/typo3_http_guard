@@ -4,6 +4,32 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+.. _changelog-unreleased-connections:
+
+Bound non-HTTP connections
+--------------------------
+
+Connection profiles under the new :literal:`connections` configuration key
+bind outbound connections that are not HTTP to the address policy.
+:php:`ConnectionClientFactoryInterface` creates a file transfer client for
+:literal:`ftp`, :literal:`ftpes` and :literal:`ftps` and guarded sockets for
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. The
+clients reuse host normalization, controlled DNS resolution, address
+classification, operator restrictions, address pinning, the three modes and
+decision events. :literal:`http-guard:connection-check` lists the profiles
+and evaluates one without opening a connection.
+
+Installations without connection profiles keep their behavior and policy
+revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Guard ships no SSH implementation, and the documented phpseclib sequence was
+not executed against an SSH server. See :ref:`connections` and
+:ref:`adr-0019`.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

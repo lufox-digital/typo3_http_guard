@@ -1,0 +1,245 @@
+.. _connections-usage:
+
+=====================================
+Dateiübertragungen und Sockets nutzen
+=====================================
+
+Die öffentlichen Schnittstellen liegen im Namespace
+:php:`Netresearch\HttpGuard` und werden als TYPO3-Services bereitgestellt,
+wie die HTTP-Clients in :ref:`api`. Injiziert wird
+:php:`ConnectionClientFactoryInterface`; die Clients werden nicht selbst
+konstruiert.
+
+.. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
+
+    .. php:method:: fileTransfer(string $configuredConnectionId, TransferCredentials $credentials, int $connectTimeoutMs = 10000, int $timeoutMs = 300000)
+        :returntype: Netresearch\HttpGuard\FileTransferClientInterface
+
+        Erzeugt einen Client für ein Profil mit dem Scheme :literal:`ftp`,
+        :literal:`ftpes` oder :literal:`ftps`. Der Verbindungs-Timeout
+        nimmt 1 bis 600000 Millisekunden an, der Timeout einer ganzen
+        Operation 1 bis 86400000 Millisekunden.
+
+    .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
+        :returntype: Netresearch\HttpGuard\GuardedSocket
+
+        Verbindet zu einem Profil mit dem Scheme :literal:`tcp`,
+        :literal:`tls`, :literal:`ssh` oder :literal:`sftp` und liefert den
+        verbundenen Stream.
+
+Die Profil-ID gehört in vertrauenswürdigen Servicecode oder in die
+Dependency-Injection-Konfiguration. Eine unbekannte ID, auch die ID eines
+HTTP-Endpoint-Profils, wird mit :literal:`grant_invalid` abgelehnt. Ein
+Profil der anderen Clientart wird mit :literal:`endpoint_mismatch`
+abgelehnt.
+
+.. _connections-usage-files:
+
+Dateiübertragungen
+==================
+
+Der folgende Service nutzt das Profil :literal:`erp-files` aus
+:ref:`connections-configuration-example`:
+
+.. literalinclude:: _ErpFileExchange.php
+    :language: php
+    :caption: Classes/Service/ErpFileExchange.php in einem Sitepackage
+
+.. php:class:: Netresearch\HttpGuard\FileTransferClientInterface
+
+    .. php:method:: download(string $path, int $maxBytes)
+        :returntype: string
+
+        Liefert die Datei. Scheitert mit :literal:`size_limit_exceeded`,
+        sobald mehr als :php:`$maxBytes` eintreffen.
+
+    .. php:method:: downloadTo(string $path, $sink, int $maxBytes)
+        :returntype: int
+
+        Schreibt die Datei in einen geöffneten Stream und liefert die Zahl
+        der geschriebenen Bytes. Nach einem Fehler kann der Stream die
+        bis dahin eingetroffenen Bytes enthalten.
+
+    .. php:method:: upload(string $path, string $contents)
+        :returntype: void
+
+        Legt die Datei an oder ersetzt sie. Fehlende Verzeichnisse werden
+        nicht angelegt.
+
+    .. php:method:: uploadFrom(string $path, $source, int $bytes)
+        :returntype: void
+
+        Legt die Datei mit genau :php:`$bytes` Bytes aus einem geöffneten
+        Stream an oder ersetzt sie. Eine Quelle, die früher endet,
+        scheitert mit :literal:`transfer_failed`.
+
+    .. php:method:: listDirectory(string $path, int $maxBytes = 1048576)
+        :returntype: list<string>
+
+        Liefert die Eintragsnamen, die der Server für ein Verzeichnis
+        meldet.
+
+    .. php:method:: delete(string $path)
+        :returntype: void
+
+        Löscht eine Datei.
+
+Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung
+mit neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im
+Modus :literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst,
+innerhalb der kurzen Zwischenspeicherung des Resolvers. Es gibt kein
+Umbenennen, kein Anlegen von Verzeichnissen und keinen atomaren Upload: Ein
+unterbrochener Upload kann eine unvollständige Datei hinterlassen. Dürfen
+Leser nie eine unvollständige Datei sehen, ist mit dem Betreiber des Servers
+eine Markerdatei oder ein serverseitiger Mechanismus zu vereinbaren.
+
+.. _connections-usage-paths:
+
+Pfade
+-----
+
+Ein Pfad ist absolut auf dem Server, wie das Konto ihn sieht, und wird
+wörtlich genommen. Nichts darin wird interpretiert: :literal:`%41` bleiben
+diese drei Zeichen, und :literal:`*` ist kein Platzhalter. Folgendes wird
+mit :literal:`invalid_target` abgelehnt, bevor eine Verbindung geöffnet
+wird:
+
+*   ein Pfad, der nicht mit :literal:`/` beginnt, leer oder länger als 4096
+    Bytes ist oder ein Segment mit mehr als 255 Bytes enthält;
+*   Steuerzeichen, einschließlich CR, LF, NUL und Tabulator, DEL und der
+    Backslash;
+*   ungültiges UTF-8;
+*   leere Segmente (:literal:`//`) sowie die Segmente :literal:`.` und
+    :literal:`..`;
+*   ein Segment, das mit :literal:`~` beginnt oder mit einem Leerzeichen
+    beginnt oder endet;
+*   ein abschließender Slash an einem Dateipfad. Ein Verzeichnispfad darf
+    mit einem Slash enden; :literal:`/` ist das Wurzelverzeichnis.
+
+Diese Regeln verhindern, dass ein Pfad einen Protokollbefehl beendet und
+einen weiteren beginnt oder vom Server auf eine zweite Weise gelesen wird.
+Sie beschränken nicht, *welche* Dateien das Konto erreicht: Das legt das
+Konto auf dem Server fest. Pfade werden aus festen Präfixen und geprüften
+Namen gebildet, wie im Beispiel, und Namen aus :php:`listDirectory()` sind
+als nicht vertrauenswürdige Eingabe zu behandeln.
+
+.. _connections-usage-credentials:
+
+Zugangsdaten
+------------
+
+:php:`new TransferCredentials($username, $password)` hält das Konto eines
+Clients. Der Benutzername hat 1 bis 255 Bytes, das Passwort höchstens 1024;
+ein Steuerzeichen in einem von beiden wird mit :literal:`option_forbidden`
+abgelehnt. Das Objekt erscheint in Dumps geschwärzt, lässt sich nicht
+serialisieren, und seine Werte erscheinen weder in Stack-Traces noch in
+Entscheidungsereignissen oder Exception-Meldungen.
+
+Zugangsdaten gehören nicht in die Policy-Konfiguration und nicht ins
+Repository. Sie werden zur Laufzeit aus dem Secret-Speicher oder der
+Umgebung des Deployments gelesen. Mit dem Scheme :literal:`ftp` laufen sie
+unverschlüsselt über das Netz.
+
+.. _connections-usage-sockets:
+
+Sockets
+=======
+
+:php:`openSocket()` liefert ein :php:`Netresearch\HttpGuard\GuardedSocket`.
+Der Guard hat die Gegenstelle gewählt und geprüft; alles, was über den
+Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
+
+.. code-block:: php
+    :caption: Eine Zeile über einen geprüften TLS-Stream senden
+
+    $socket = $connections->openSocket('erp-events', 5000);
+    try {
+        $stream = $socket->stream();
+        stream_set_timeout($stream, 10);
+        if (fwrite($stream, $line . "\n") === false) {
+            throw new \RuntimeException('The event could not be written.');
+        }
+    } finally {
+        $socket->close();
+    }
+
+.. php:class:: Netresearch\HttpGuard\GuardedSocket
+
+    .. php:method:: stream()
+        :returntype: resource
+
+        Der geöffnete, blockierende Stream. Wirft nach :php:`close()` eine
+        :php:`LogicException`.
+
+    .. php:method:: assertHostKey(string $presentedPublicKey)
+        :returntype: void
+
+        Für :literal:`ssh`- und :literal:`sftp`-Profile: schließt den
+        Stream und wirft :php:`OutboundConnectionException` mit der
+        Kategorie :literal:`host_key_rejected`, wenn der vorgelegte
+        Serverschlüssel keiner der im Profil festgelegten Schlüssel ist.
+        :php:`matchesHostKey()` liefert den Vergleich als Wahrheitswert;
+        :php:`pinnedHostKeyFingerprints()` nennt die
+        SHA-256-Fingerabdrücke der festgelegten Schlüssel.
+
+    .. php:method:: close()
+        :returntype: void
+
+        Schließt den Stream. Der Destruktor tut dasselbe.
+
+Die öffentlichen, nur lesbaren Eigenschaften :php:`$connectionId`,
+:php:`$scheme`, :php:`$host`, :php:`$port`, :php:`$peerAddress`,
+:php:`$pinned` und :php:`$encrypted` beschreiben die Verbindung.
+:php:`$pinned` ist nur im Modus :literal:`enforce` wahr; :php:`$encrypted`
+ist nur bei einem :literal:`tls`-Profil wahr.
+
+Zu beachten:
+
+*   Das Socket-Objekt besitzt den Stream und schließt ihn, wenn es zerstört
+    wird. Das Objekt muss so lange gehalten werden, wie der Stream genutzt
+    wird.
+*   Der Verbindungs-Timeout gilt für den TCP-Verbindungsaufbau. Bei einem
+    :literal:`tls`-Profil hat der Handshake noch einmal dasselbe Budget.
+    Timeouts für spätere Lese- und Schreibvorgänge setzt der aufrufende
+    Code mit :php:`stream_set_timeout()`.
+*   Bei :literal:`tls` hat der Guard das Zertifikat gegen den Host des
+    Profils geprüft. Bei :literal:`tcp`, :literal:`ssh` und :literal:`sftp`
+    ist der Stream unverschlüsseltes TCP; Verschlüsselung und
+    Serverauthentifizierung sind Aufgabe des Protokolls darauf.
+    :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
+*   Nicht vertrauenswürdige Eingaben nie ohne die vom Protokoll verlangte
+    Maskierung in ein Zeilenprotokoll schreiben.
+
+.. _connections-usage-errors:
+
+Fehler
+======
+
+Zwei Arten von Exceptions verlassen diese Clients:
+
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`
+    (:php:`PolicyException`): Der Guard hat abgelehnt. :php:`reasonCode()`
+    liefert einen der festen Codes; :ref:`connections-operations-reasons`
+    erklärt sie für Verbindungen. Eine Ablehnung darf nicht mit einem
+    ungeschützten Client beantwortet werden.
+*   :php:`Netresearch\HttpGuard\OutboundConnectionException`: Die
+    Verbindung war erlaubt, ist aber gescheitert, oder die Gegenseite hat
+    eine Prüfung nicht bestanden. :php:`category()` liefert einen festen
+    Wert aus :ref:`connections-operations-failures`; :php:`nativeCode()`
+    liefert die libcurl-Fehlernummer einer gescheiterten Übertragung oder
+    0.
+
+Keine der Meldungen enthält Host, Pfad, Serverantwort oder Zugangsdaten.
+
+.. _connections-usage-modes:
+
+Modi
+====
+
+Der globale :literal:`mode` gilt auch für diese Clients. In den Modi
+:literal:`observe` und :literal:`disabled` wird eine Verbindung über den
+Hostnamen und ohne Adressbindung geöffnet; siehe
+:ref:`connections-operations-modes`. Unbekannte Profil-IDs, die falsche
+Clientart, ungültige Pfade und Zugangsdaten, fehlende
+Laufzeitvoraussetzungen und gescheiterte TLS-Prüfung werden in jedem Modus
+abgelehnt.
