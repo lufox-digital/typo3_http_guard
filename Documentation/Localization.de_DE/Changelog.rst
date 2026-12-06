@@ -4,6 +4,41 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+.. _changelog-unreleased-control-center:
+
+Schaltzentrale
+--------------
+
+Das Backend-Modul :guilabel:`HTTP Guard` zeigt aufgezeichnete
+Policy-Entscheidungen je Extension, Ziel, Reason-Code und Endpunktprofil,
+mit einem dokumentierten Risikoindikator, Filtern, Sortierung,
+Seitennavigation und CSV-Export. Es steht Administratoren unter TYPO3 13.4
+und 14.3 zur Verfügung und benötigt die optionalen Pakete
+:literal:`typo3/cms-backend` und :literal:`typo3/cms-fluid`. Siehe
+:ref:`control-center`.
+
+Jede Policy-Entscheidung wird in stündlichen, aggregierten Zählern in der
+neuen Tabelle :literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL
+noch Pfad, Header, Body oder aufgelöste Adresse werden gespeichert; Ziele
+folgen :literal:`logging.hostMode`. Die Zähler sind je Prozess, je Stunde
+und durch eine Aufbewahrungsfrist begrenzt. **Nach der Installation dieser
+Version das Datenbankschema aktualisieren.**
+
+Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsRetentionDays` und
+:literal:`statisticsMaxRowsPerHour`, der Befehl
+:literal:`http-guard:statistics-prune` und :ref:`adr-0021`.
+
+Policy-Entscheidungen, das Entscheidungslog und der Sicherheitskern sind
+unverändert. Das Modul sieht nur Requests, die durch den Guard laufen;
+Verbindungen am Guard vorbei kann es nicht erkennen.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

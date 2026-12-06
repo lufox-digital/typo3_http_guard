@@ -47,6 +47,7 @@ Record status
 * :ref:`adr-0016`: accepted.
 * :ref:`adr-0017`: accepted.
 * :ref:`adr-0018`: accepted.
+* :ref:`adr-0021`: proposed with the backend control center.
 
 .. toctree::
     :maxdepth: 1
@@ -69,6 +70,7 @@ Record status
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0021-DecisionStatistics
 
 .. _adr-original-sources:
 

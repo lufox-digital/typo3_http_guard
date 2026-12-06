@@ -119,6 +119,7 @@ Handbuch
     Configuration/Index
     Api/Index
     Operations/Index
+    ControlCenter/Index
     Security/Index
     Development/Index
     Adr/Index
