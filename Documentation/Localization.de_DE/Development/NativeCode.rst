@@ -35,15 +35,15 @@ Ergebnisse in Kürze
   geschützter Request über Loopback dauerte 656–715 µs. Seine Policyprüfung
   dauerte 20,5–24,2 µs, die Klassifikation seiner Adresse etwa 3 µs. Eine
   native Klassifikation würde davon bei einer IPv4-Adresse 1,99–2,70 µs
-  einsparen, bei einer IPv6-Adresse 3–5 µs, weniger als 1 % der CPU-Zeit des
-  Requests. Ein Host kann auf bis zu 64 Adressen auflösen. Für 64 öffentliche
-  IPv6-Adressen aus den /12-Blöcken der regionalen Vergabestellen schätzt die
-  dritte Messreihe den Anteil der Klassifikation in PHP auf 28,7–30,9 % der
-  CPU-Zeit und die Einsparung einer nativen Klassifikation auf 24,8–26,7 %;
-  für Adressen, die der PHP-Klassifikator im ersten Durchlauf findet, auf
-  23,6–26,0 % und 19,5–21,5 %. Löst DNS einen solchen Host auf, würden native
-  Klassifikation und natives Dekodieren zusammen geschätzt 21,6–22,4 %
-  einsparen; siehe :ref:`native-code-request-share`.
+  einsparen, bei einer IPv6-Adresse 3,0–5,3 µs, weniger als 1 % der CPU-Zeit
+  des Requests. Ein Host kann auf bis zu 64 Adressen auflösen. Für 64
+  öffentliche IPv6-Adressen aus den /12-Blöcken der regionalen Vergabestellen
+  schätzt die dritte Messreihe den Anteil der Klassifikation in PHP auf
+  28,7–30,9 % der CPU-Zeit und die Einsparung einer nativen Klassifikation auf
+  24,8–26,7 %; für Adressen, die der PHP-Klassifikator im ersten Durchlauf
+  findet, auf 23,6–26,0 % und 19,5–21,5 %. Löst DNS einen solchen Host auf,
+  würden native Klassifikation und natives Dekodieren zusammen geschätzt
+  21,6–22,4 % einsparen; siehe :ref:`native-code-request-share`.
 * **Die Zeit vergeht im PHP-Prozess rund um den Transfer.** Die
   cURL-Erweiterung von PHP brauchte bei direktem Aufruf 45,1–58,6 µs für
   denselben Request. Der Rest entfällt auf Guzzle und die Transfersteuerung
@@ -807,7 +807,7 @@ fragt nach A-, AAAA- und CNAME-Einträgen und dekodiert und prüft jede Antwort
 in PHP. In der dritten Messreihe fragte er einen DNS-Server auf Loopback, der
 mit einem oder 64 AAAA-Einträgen der zweiten Form und einer TTL von 0
 antwortete, sodass nichts zwischengespeichert wurde. Die Antwort mit
-64 Einträgen hat 1.827 Byte. Die Anfrage trägt kein EDNS, deshalb passt diese
+64 Einträgen hat 1.830 Byte. Die Anfrage trägt kein EDNS, deshalb passt diese
 Antwort nicht in eine UDP-Antwort, und der Resolver fragt über TCP erneut.
 Der Request ist dann G + E_dns(n) − E(1), wobei E_dns(n) die Prüfung mit
 diesem Resolver ist und E(1) zur zweiten Form gehört. Die Auflösung ist
@@ -851,18 +851,19 @@ In den ersetzten Läufen der dritten Messreihe sparte beides zusammen bei
 64 Einträgen 21,1 %.
 
 Geschützte Requests an Hosts mit vielen Adressen wurden nicht Ende zu Ende
-gemessen: Der Loopback-Server antwortete unter einer Adresse, und die
-Prüfungen mit :literal:`n` Adressen liefen ohne Request über das Netzwerk. Bei
-einer Adresse ist der Gewinn vernachlässigbar, und bei 16 oder weniger bleibt
-er unter 11 %. Bei 64 Adressen erreichen die Schätzungen die Schwellen von
-Phase 3 in :ref:`native-code-plan`. Die Klassifikation in PHP beansprucht
-mehr als 20 % der CPU-Zeit. Eine native Klassifikation würde diese Zeit für
-öffentliche Adressen in den /12-Blöcken um 24,8–26,7 % senken und für die
-erste Form um 19,5–21,5 %, zusammen mit nativem Dekodieren für einen Host,
-den DNS auflöst, um 21,6–22,4 %. Die Requests liefen über Loopback ohne TLS;
-ein TLS-Handshake fügt jedem Request CPU-Zeit hinzu und senkt jeden Anteil.
-Ob echte Requests auf so viele Adressen auflösen, soll das Profil aus Phase 1
-zeigen; Phase 3 entscheidet mit Messungen solcher Requests.
+gemessen: Der Loopback-Server antwortete unter einer Adresse, und die Prüfungen
+mit :literal:`n` Adressen liefen ohne Request über das Netzwerk. Bei einer
+Adresse ist der Gewinn vernachlässigbar, und bei 16 oder weniger bleibt er
+unter 11 %. Bei 64 Adressen erreichen die Schätzungen die Schwellen von Phase 3
+in :ref:`native-code-plan`. Die Klassifikation in PHP beansprucht mit dem
+festen Resolver mehr als 20 % der CPU-Zeit und 18,3–18,9 %, wenn DNS den Host
+auflöst. Eine native Klassifikation würde diese Zeit für öffentliche Adressen
+in den /12-Blöcken um 24,8–26,7 % senken und für die erste Form um 19,5–21,5 %,
+zusammen mit nativem Dekodieren für einen Host, den DNS auflöst, um
+21,6–22,4 %. Die Requests liefen über Loopback ohne TLS; ein TLS-Handshake fügt
+jedem Request CPU-Zeit hinzu und senkt jeden Anteil. Ob echte Requests auf so
+viele Adressen auflösen, soll das Profil aus Phase 1 zeigen; Phase 3
+entscheidet mit Messungen solcher Requests.
 
 .. _native-code-ffi:
 

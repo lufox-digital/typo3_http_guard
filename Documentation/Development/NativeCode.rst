@@ -34,14 +34,14 @@ Findings in brief
   guarded request over loopback took 656–715 µs. Its policy evaluation took
   20.5–24.2 µs and the classification of its address about 3 µs. Native
   classification would save 1.99–2.70 µs of that for an IPv4 address and
-  3–5 µs for an IPv6 address, less than 1 % of the request's CPU time. A host
-  can resolve to up to 64 addresses. For 64 public IPv6 addresses in the
-  registries' /12 blocks the third series estimates classification in PHP
-  at 28.7–30.9 % of the CPU time and the saving of native classification at
-  24.8–26.7 %; for addresses that the PHP classifier finds in its first
-  pass, at 23.6–26.0 % and 19.5–21.5 %. When DNS resolves such a host, native
-  classification and decoding together would save an estimated
-  21.6–22.4 %; see :ref:`native-code-request-share`.
+  3.0–5.3 µs for an IPv6 address, less than 1 % of the request's CPU time. A
+  host can resolve to up to 64 addresses. For 64 public IPv6 addresses in the
+  registries' /12 blocks the third series estimates classification in PHP at
+  28.7–30.9 % of the CPU time and the saving of native classification at
+  24.8–26.7 %; for addresses that the PHP classifier finds in its first pass,
+  at 23.6–26.0 % and 19.5–21.5 %. When DNS resolves such a host, native
+  classification and decoding together would save an estimated 21.6–22.4 %; see
+  :ref:`native-code-request-share`.
 * **The time goes into the PHP process around the transfer.** PHP's cURL
   extension needed 45.1–58.6 µs for the same request when called directly. The
   rest is Guzzle and the guard's transfer control. Of that, only the two
@@ -768,7 +768,7 @@ A host that DNS resolves costs more. The resolver of the default wiring asks
 for A, AAAA and CNAME records and decodes and checks every answer in PHP. In
 the third series it queried a DNS server on loopback that answered with one
 or 64 AAAA records of the second form and a TTL of 0, so nothing was cached.
-The answer with 64 records has 1,827 bytes. The query carries no EDNS, so
+The answer with 64 records has 1,830 bytes. The query carries no EDNS, so
 that answer does not fit into a UDP response, and the resolver asks again
 over TCP. The request is then G + E_dns(n) − E(1), where E_dns(n) is the
 evaluation with that resolver and E(1) belongs to the second form.
@@ -810,19 +810,19 @@ CNAME, 64 AAAA records and OPT of the comparison table took 150–166 µs in PHP
 in the first series, of which native code saved 113–130 µs. In the replaced
 runs of the third series both together saved 21.1 % for 64 records.
 
-Guarded requests to hosts with many addresses were not measured end to end:
-the loopback server answered under one address, and the evaluations with
-:literal:`n` addresses ran without a request over the network. For one
-address the gain is negligible, and for 16 or fewer it stays below 11 %. For
-64 addresses the estimates reach the thresholds of Phase 3 in
-:ref:`native-code-plan`. Classification in PHP takes more than 20 % of the
-CPU time. Native classification would lower that time by 24.8–26.7 % for
-public addresses in the /12 blocks and by 19.5–21.5 % for the first form,
-and together with native decoding by 21.6–22.4 % for a host resolved through
-DNS. The requests used loopback without TLS; a TLS handshake adds CPU time to
-every request and lowers every share. Whether real requests resolve to that
-many addresses is for the profile of Phase 1 to show; Phase 3 decides with
-measurements of such requests.
+Guarded requests to hosts with many addresses were not measured end to end: the
+loopback server answered under one address, and the evaluations with
+:literal:`n` addresses ran without a request over the network. For one address
+the gain is negligible, and for 16 or fewer it stays below 11 %. For 64
+addresses the estimates reach the thresholds of Phase 3 in
+:ref:`native-code-plan`. Classification in PHP takes more than 20 % of the CPU
+time with the fixed resolver and 18.3–18.9 % when DNS resolves the host. Native
+classification would lower that time by 24.8–26.7 % for public addresses in the
+/12 blocks and by 19.5–21.5 % for the first form, and together with native
+decoding by 21.6–22.4 % for a host resolved through DNS. The requests used
+loopback without TLS; a TLS handshake adds CPU time to every request and lowers
+every share. Whether real requests resolve to that many addresses is for the
+profile of Phase 1 to show; Phase 3 decides with measurements of such requests.
 
 .. _native-code-ffi:
 
