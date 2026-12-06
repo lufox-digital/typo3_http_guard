@@ -15,7 +15,9 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use Netresearch\HttpGuard\Client\GuardedClientBinding;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
+use Netresearch\HttpGuard\Client\PublicFetchClient;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
@@ -153,5 +155,54 @@ final class CoreStackProviderContractTest extends TestCase
         $binding = $factory->createTransport();
         self::assertInstanceOf(Client::class, $binding->client);
         self::assertSame('enforce', $this->fixture->config->mode);
+    }
+
+    /**
+     * PHP-FPM puts a FastCGI parameter of the web server into $_SERVER, where Guzzle reads HTTPS_PROXY and
+     * NO_PROXY for a client whose configuration has no proxy key. TYPO3 passes its HTTP configuration to
+     * each client it creates, and the clients of the context factory take that configuration over.
+     *
+     * @param array<string,mixed> $http
+     */
+    #[DataProvider('coreProxySettings')]
+    public function testCoreBasedClientsDeriveAProxyFromAFastCgiParameterOnlyWithoutTheProxySetting(array $http, mixed $expected): void
+    {
+        $previous               = $_SERVER['HTTPS_PROXY'] ?? null;
+        $_SERVER['HTTPS_PROXY'] = 'http://proxy.invalid:3128';
+        try {
+            $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]], $http);
+            $factory       = new GuardedClientFactory(
+                $this->fixture->engine,
+                $this->fixture->config,
+                $this->fixture->policy,
+                new CoreStackProvider(new GuzzleClientFactory(), $this->fixture->middleware),
+            );
+            $publicFetch = (new ReflectionProperty(PublicFetchClient::class, 'binding'))->getValue($factory->publicFetch());
+            self::assertInstanceOf(GuardedClientBinding::class, $publicFetch);
+            $clients = [
+                'Core'         => (new GuzzleClientFactory())->getClient('fixture-context'),
+                'global'       => $factory->createTransport()->client,
+                'endpoint'     => $factory->createTransport([], 'erp')->client,
+                'Public Fetch' => $publicFetch->client,
+            ];
+            foreach ($clients as $kind => $client) {
+                self::assertInstanceOf(Client::class, $client);
+                self::assertSame($expected, $client->getConfig('proxy'), $kind);
+            }
+        } finally {
+            if ($previous === null) {
+                unset($_SERVER['HTTPS_PROXY']);
+            } else {
+                $_SERVER['HTTPS_PROXY'] = $previous;
+            }
+        }
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,mixed}> */
+    public static function coreProxySettings(): iterable
+    {
+        // DefaultConfiguration.php of TYPO3 13.4 and 14.3 sets HTTP.proxy to null.
+        yield 'HTTP.proxy null as in TYPO3' => [['proxy' => null], null];
+        yield 'HTTP.proxy removed' => [[], ['https' => 'http://proxy.invalid:3128']];
     }
 }
