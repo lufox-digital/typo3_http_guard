@@ -5,9 +5,10 @@ Glossar
 =======
 
 Die Begriffe dieses Handbuchs in alphabetischer Reihenfolge. In Klammern
-steht der Begriff des englischen Handbuchs. Ältere Kapitel verwenden für
-das Endpunktprofil noch die Schreibweise „Endpoint-Profil“ und für den
-Ursachencode „Reason-Code“; gemeint ist jeweils dasselbe.
+steht der Begriff des englischen Handbuchs. Historische Seiten wie die
+Architekturentscheidungen, die Anforderungen und ältere Changelog-Einträge
+verwenden für das Endpunktprofil noch die Schreibweise „Endpoint-Profil“
+und für den Ursachencode „Reason-Code“; gemeint ist jeweils dasselbe.
 
 Adressbindung (Pinning)
     Die Verbindung wird zu genau den IP-Adressen aufgebaut, die bewertet

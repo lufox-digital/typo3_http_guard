@@ -35,7 +35,7 @@ zusätzlich wirksam. Ein gewöhnlicher Aufruf kann beispielsweise so aussehen:
 :php:`$requestFactory` ist ein injizierter
 :php:`TYPO3\CMS\Core\Http\RequestFactory`. Für öffentliche Inhalte aus
 unvertrauenswürdigen URLs ist :ref:`api-public-fetch` die engere API.
-RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpoint-Profil
+RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpunktprofil
 keine internen Rechte.
 
 .. _api-endpoint:
@@ -48,7 +48,7 @@ Gebundene Integrationsclients
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
 
-        Erzeugt einen Client mit einem konfigurierten Endpoint-Profil.
+        Erzeugt einen Client mit einem konfigurierten Endpunktprofil.
         Unbekannte, fremde oder abgelaufene Bindungen werden abgelehnt.
 
 Die Profil-ID steht im vertrauenswürdigen Servicecode oder dessen
@@ -91,9 +91,9 @@ dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
     :language: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
 
-Für einen Benutzerabruf wird keine Endpoint-ID akzeptiert. Private Ziele
+Für einen Benutzerabruf wird keine Endpunkt-ID akzeptiert. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein gleichnamiges internes
-Endpoint-Profil besitzt.
+Endpunktprofil besitzt.
 
 .. _api-raw-uri:
 

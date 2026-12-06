@@ -241,6 +241,7 @@ PSR-18 `ClientExceptionInterface`, but it is not a Guzzle exception.
 ```php
 use GuzzleHttp\Exception\GuzzleException;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use RuntimeException;
 
 try {
     $response = $this->requestFactory->request(

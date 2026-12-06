@@ -256,6 +256,7 @@ aber keine Guzzle-Exception.
 ```php
 use GuzzleHttp\Exception\GuzzleException;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use RuntimeException;
 
 try {
     $response = $this->requestFactory->request(

@@ -100,10 +100,21 @@ und die unveränderten Ziele stehen unter :ref:`verification-integrated-local`.
 
 Wire-Tests benötigen eigene Ziele und TCP-/HTTP-Zähler. Läufe mit denselben
 Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests
-bleiben offline und benötigen keine Datenbank. Feste Fixtures bewahren
-exakte Quellstände; vier frei aufgelöste Core-13/14- und Guzzle-7/8-Zellen
-prüfen kompatible Updates bei Pull Requests und wöchentlich. Die acht
-nativen Zellen und 18 festen PHP-CI-Zellen sind getrennte Matrizen.
+bleiben offline und benötigen keine Datenbank. Eine minimale
+SDK-Installation kann die Policy-Tests mit dem separaten Bootstrap ausführen:
+
+.. code-block:: bash
+    :caption: Isolierte Policy-Tests mit ausdrücklich gewähltem SDK-Loader
+
+    HTTP_GUARD_TEST_AUTOLOAD=/absolute/sdk/vendor/autoload.php \
+        /absolute/sdk/vendor/bin/phpunit \
+        --configuration Build/phpunit-http-guard.xml \
+        Tests/HttpGuard/Unit/Policy
+
+Feste Fixtures bewahren exakte Quellstände; vier frei aufgelöste
+Core-13/14- und Guzzle-7/8-Zellen prüfen kompatible Updates bei Pull
+Requests und wöchentlich. Die acht nativen Zellen und 18 festen
+PHP-CI-Zellen sind getrennte Matrizen.
 
 Ausgeführte Versionen und historische Mengen stehen unter
 :ref:`verification-report`. Die aktuellen Maßnahmen und ihre Nachweise
@@ -189,7 +200,7 @@ diese Entwicklungsnachweise sind keine Runtime-Abhängigkeiten des TER-ZIP.
 
 Die Prüfungen umfassen insbesondere:
 
-* IPv4-/IPv6-CIDR-Grenzen, mapped IPv6, Metadaten und enge Endpoint-Freigaben.
+* IPv4-/IPv6-CIDR-Grenzen, mapped IPv6, Metadaten und enge Endpunktfreigaben.
 * Vollständige DNS-Ketten, TC-Wiederholung über TCP, Limits, NSS-Ausschluss
   und Memo-/Ablaufprüfung.
 * Tatsächliches cURL-Pinning, fehlende Fähigkeiten, Optionen, Proxy-SAPI,
