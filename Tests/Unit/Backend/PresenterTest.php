@@ -140,6 +140,59 @@ final class PresenterTest extends TestCase
         );
     }
 
+    public function testAPeriodLongerThanTheRetentionPeriodIsExplained(): void
+    {
+        $notice = ['state' => -1, 'title' => '[notice.beyondRetention.title]', 'text' => '[notice.beyondRetention.text|#7]'];
+        self::assertSame([$notice], $this->presenter->frame('overview', new ViewQuery(Period::Month), self::storage(['retentionDays' => 7]))['notices']);
+        // Seven days of retention keep the whole week: the period ends with the current hour.
+        self::assertSame([], $this->presenter->frame('overview', new ViewQuery(Period::Week), self::storage(['retentionDays' => 7]))['notices']);
+        self::assertSame([], $this->presenter->frame('overview', new ViewQuery(Period::Day), self::storage(['retentionDays' => 1]))['notices']);
+        self::assertSame(
+            [['state' => -1, 'title' => '[notice.beyondRetention.title]', 'text' => '[notice.beyondRetention.text|#1]']],
+            $this->presenter->frame('extensions', new ViewQuery(Period::Week), self::storage(['retentionDays' => 1]))['notices'],
+        );
+    }
+
+    public function testTheTrendMarksColumnsThatCoverPartOfTheirTimeOrLieBeforeTheRetentionPeriod(): void
+    {
+        $hosts   = new ResultPage([], 0, 1, 1, false);
+        $denials = new ResultPage([], 0, 1, 1, false);
+        $trend   = [
+            new TrendPoint(1000, '09-30', 0, 0, 0, TrendPoint::COVERAGE_EXPIRED, 87400),
+            new TrendPoint(90000, '10-01', 3, 0, 1, TrendPoint::COVERAGE_PARTIAL, 172800),
+            new TrendPoint(172800, '10-02', 5, 1, 0, TrendPoint::COVERAGE_FULL, 259200),
+        ];
+        $model = $this->presenter->overview(new ViewQuery(Period::Week), self::storage(), self::health(), [], $trend, $hosts, $hosts, $denials);
+        $chart = self::map($model['chart']);
+        $bars  = self::list($chart['bars']);
+        self::assertSame(['expired', 'partial', 'full'], array_column($bars, 'coverage'));
+        self::assertSame(
+            [
+                "[trend.tooltip|09-30|#0|#0|#0|#0]\n[trend.expired]",
+                "[trend.tooltip|10-01|#4|#3|#0|#1]\n[trend.partial|@90000|@172800]",
+                '[trend.tooltip|10-02|#6|#5|#1|#0]',
+            ],
+            array_column($bars, 'tooltip'),
+        );
+        // The legend explains the marks the chart uses.
+        self::assertSame(
+            ['allowed', 'blocked', 'not-blocked', 'partial', 'expired'],
+            array_column(self::list($chart['legend']), 'series'),
+        );
+        self::assertSame(['[trend.legend.partial]', '[trend.legend.expired]'], array_slice(array_column(self::list($chart['legend']), 'label'), 3));
+        self::assertSame(
+            [
+                ['type' => 'text', 'text' => '@1000', 'detail' => '[trend.expired]', 'code' => false],
+                ['type' => 'text', 'text' => '@90000', 'detail' => '[trend.partial|@90000|@172800]', 'code' => false],
+                ['type' => 'text', 'text' => '@172800', 'detail' => '', 'code' => false],
+            ],
+            array_column(array_column(self::list(self::map($model['trendTable'])['rows']), 'cells'), 0),
+        );
+        // Without such columns the legend shows the three series only.
+        $full = $this->presenter->overview(new ViewQuery(Period::Week), self::storage(), self::health(), [], [$trend[2]], $hosts, $hosts, $denials);
+        self::assertSame(['allowed', 'blocked', 'not-blocked'], array_column(self::list(self::map($full['chart'])['legend']), 'series'));
+    }
+
     public function testExtensionsAreListedWithRiskFactorsFiguresAndLinks(): void
     {
         $query = new ViewQuery(Period::Day, search: 'n', sort: 'total', page: 2);

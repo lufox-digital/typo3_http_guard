@@ -15,10 +15,12 @@ namespace Netresearch\NrHttpGuard\Analysis;
  *
  * One column per hour or day. Allowed decisions stand on the baseline, blocked ones follow,
  * decisions that were not blocked are on top. Touching segments are separated by a gap and
- * only the upper end of a column is rounded.
+ * only the upper end of a column is rounded. The top of a column stands at its total on the
+ * axis: the gaps are taken from the column, not added to it. Only a column too small for its
+ * segments and their gaps stands higher.
  *
  * @phpstan-type Segment array{series:string,x:int,y:int,width:int,height:int,path:string}
- * @phpstan-type Bar array{slot:int,x:int,center:int,label:string,showLabel:bool,start:int,total:int,allowed:int,blocked:int,notBlocked:int,segments:list<Segment>}
+ * @phpstan-type Bar array{slot:int,x:int,center:int,label:string,showLabel:bool,start:int,total:int,allowed:int,blocked:int,notBlocked:int,segments:list<Segment>,coverage:string,until:int}
  * @phpstan-type Tick array{value:int,y:int}
  * @phpstan-type Chart array{width:int,height:int,left:int,right:int,top:int,baseline:int,labelY:int,max:int,ticks:list<Tick>,bars:list<Bar>}
  */
@@ -70,6 +72,8 @@ final class TrendChart
                 'blocked'    => $point->blocked,
                 'notBlocked' => $point->notBlocked,
                 'segments'   => self::segments($point, $scale, $x, $baseline),
+                'coverage'   => $point->coverage,
+                'until'      => $point->until,
             ];
         }
         $ticks = [];
@@ -113,40 +117,39 @@ final class TrendChart
     /** @return list<Segment> non-empty segments from the baseline upwards */
     private static function segments(TrendPoint $point, int $scale, int $x, int $baseline): array
     {
-        $available = self::PLOT_HEIGHT - 2 * self::GAP;
-        $stack     = [];
-        foreach ([[self::SERIES_ALLOWED, $point->allowed], [self::SERIES_BLOCKED, $point->blocked], [self::SERIES_NOT_BLOCKED, $point->notBlocked]] as [$series, $value]) {
+        $values = [];
+        foreach ([self::SERIES_ALLOWED => $point->allowed, self::SERIES_BLOCKED => $point->blocked, self::SERIES_NOT_BLOCKED => $point->notBlocked] as $series => $value) {
             if ($value > 0) {
-                // A value above zero stays visible, however small its share is.
-                $stack[] = ['series' => $series, 'height' => max(self::MIN_SEGMENT, (int) round($value * $available / $scale))];
+                $values[$series] = $value;
             }
         }
-        if ($stack === []) {
+        if ($values === []) {
             return [];
         }
-        $largest = 0;
-        $used    = (count($stack) - 1) * self::GAP;
-        foreach ($stack as $index => $part) {
-            $used += $part['height'];
-            if ($part['height'] > $stack[$largest]['height']) {
-                $largest = $index;
-            }
+        $total = array_sum($values);
+        $gaps  = (count($values) - 1) * self::GAP;
+        // A value above zero stays visible, however small its share is: the column then stands higher than its total.
+        $column  = max((int) round($total * self::PLOT_HEIGHT / $scale), count($values) * self::MIN_SEGMENT + $gaps);
+        $room    = $column - $gaps;
+        $heights = [];
+        foreach ($values as $series => $value) {
+            $heights[$series] = max(self::MIN_SEGMENT, (int) round($value * $room / $total));
         }
-        // Rounding and the minimum height may exceed the plot: the largest segment gives way.
-        $excess   = max(0, $used - self::PLOT_HEIGHT);
-        $segments = [];
-        $y        = $baseline;
-        $last     = count($stack) - 1;
-        foreach ($stack as $index => $part) {
-            $height = $index === $largest ? max(self::MIN_SEGMENT, $part['height'] - $excess) : $part['height'];
+        // Rounding and the minimum height change the sum: the largest segment takes up the difference.
+        $largest           = (string) array_search(max($values), $values, true);
+        $heights[$largest] = max(self::MIN_SEGMENT, $room - array_sum($heights) + $heights[$largest]);
+        $segments          = [];
+        $y                 = $baseline;
+        $last              = array_key_last($values);
+        foreach ($heights as $series => $height) {
             $y -= $height;
             $segments[] = [
-                'series' => $part['series'],
+                'series' => $series,
                 'x'      => $x,
                 'y'      => $y,
                 'width'  => self::BAR,
                 'height' => $height,
-                'path'   => $index === $last ? self::roundedTop($x, $y, self::BAR, $height) : '',
+                'path'   => $series === $last ? self::roundedTop($x, $y, self::BAR, $height) : '',
             ];
             $y -= self::GAP;
         }

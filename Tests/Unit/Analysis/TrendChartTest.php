@@ -44,9 +44,42 @@ final class TrendChartTest extends TestCase
         self::assertSame([], $chart['bars'][1]['segments']);
         // A single series is its own upper end.
         self::assertSame(
-            [['series' => 'allowed', 'x' => 100, 'y' => 82, 'width' => 16, 'height' => 46, 'path' => 'M100,128 V86 Q100,82 104,82 H112 Q116,82 116,86 V128 Z']],
+            [['series' => 'allowed', 'x' => 100, 'y' => 80, 'width' => 16, 'height' => 48, 'path' => 'M100,128 V84 Q100,80 104,80 H112 Q116,80 116,84 V128 Z']],
             $chart['bars'][2]['segments'],
         );
+    }
+
+    public function testTheTopOfAColumnMeetsTheAxisAtItsTotalWhateverTheNumberOfSegments(): void
+    {
+        $chart = TrendChart::build(
+            [
+                new TrendPoint(1, 'a', 50, 0, 0),
+                new TrendPoint(2, 'b', 17, 17, 16),
+                new TrendPoint(3, 'c', 48, 1, 1),
+                new TrendPoint(4, 'd', 100, 0, 0),
+                new TrendPoint(5, 'e', 99, 1, 0),
+                new TrendPoint(6, 'f', 98, 1, 1),
+                new TrendPoint(7, 'g', 20, 20, 10),
+            ],
+        );
+        self::assertSame(100, $chart['max']);
+        $ticks = array_column($chart['ticks'], 'y', 'value');
+        foreach ($chart['bars'] as $bar) {
+            // The gaps between the segments are part of the column, not added on top of it.
+            self::assertSame($ticks[$bar['total']], min(array_column($bar['segments'], 'y')), $bar['label']);
+        }
+        self::assertSame([19, 19, 18], array_column($chart['bars'][1]['segments'], 'height'));
+        self::assertSame([52, 2, 2], array_column($chart['bars'][2]['segments'], 'height'));
+    }
+
+    public function testATinyColumnIsLiftedOnlyAsFarAsItsSegmentsNeed(): void
+    {
+        $chart = TrendChart::build([new TrendPoint(1, 'a', 997, 0, 0), new TrendPoint(2, 'b', 1, 1, 1), new TrendPoint(3, 'c', 0, 0, 2)]);
+        self::assertSame(1000, $chart['max']);
+        // Three visible segments and their two gaps need ten units, far more than three decisions.
+        self::assertSame([2, 2, 2], array_column($chart['bars'][1]['segments'], 'height'));
+        self::assertSame(118, min(array_column($chart['bars'][1]['segments'], 'y')));
+        self::assertSame([['series' => 'not-blocked', 'x' => 52 + 2 * TrendChart::SLOT, 'y' => 126, 'width' => 16, 'height' => 2, 'path' => 'M100,128 V128 Q100,126 102,126 H114 Q116,126 116,128 V128 Z']], $chart['bars'][2]['segments']);
     }
 
     public function testASmallShareStaysVisibleAndTheStackNeverLeavesThePlot(): void

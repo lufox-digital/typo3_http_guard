@@ -92,7 +92,7 @@ final class ControlCenter
         $now    = $this->now();
         $totals = [];
         foreach (Period::cases() as $period) {
-            $from = $period->start($now);
+            $from = $this->from($period, $now);
             $sum  = self::NO_DECISIONS;
             foreach ($this->hours() as $bucket => $decisions) {
                 if ($bucket >= $from) {
@@ -107,29 +107,44 @@ final class ControlCenter
 
     /**
      * Hourly points for a day, daily points (in the PHP default time zone) for longer periods.
+     * A point says whether it covers its whole hour or day: the first day of a period usually
+     * begins during the day, the current hour and day are still running, and the days before
+     * the retention period count nothing.
      *
      * @return list<TrendPoint>
      */
     public function trend(Period $period): array
     {
         $now    = $this->now();
-        $from   = $period->start($now);
+        $kept   = $this->retainedFrom($now);
         $hours  = $this->hours();
         $daily  = $period !== Period::Day;
         $groups = [];
-        foreach (range($from, $now, 3600) as $bucket) {
-            $key = $daily ? date('Y-m-d', $bucket) : $bucket;
-            $groups[$key] ??= ['start' => $bucket, 'sum' => self::NO_DECISIONS];
-            $groups[$key]['sum'] = $this->sum($groups[$key]['sum'], $hours[$bucket] ?? []);
+        foreach (range($period->start($now), $now, 3600) as $bucket) {
+            $key = $daily ? date('Y-m-d', $bucket) : (string) $bucket;
+            $groups[$key] ??= ['first' => $bucket, 'last' => $bucket, 'sum' => self::NO_DECISIONS];
+            $groups[$key]['last'] = $bucket;
+            $groups[$key]['sum']  = $this->sum($groups[$key]['sum'], $hours[$bucket] ?? []);
         }
         $points = [];
-        foreach ($groups as $group) {
+        foreach ($groups as $key => $group) {
+            $start = max($group['first'], $kept);
+            $until = min($group['last'] + 3600, $now);
+            // A day is whole when the hours before its first and after its last bucket belong to other days.
+            $whole    = !$daily || (date('Y-m-d', $group['first'] - 3600) !== (string) $key && date('Y-m-d', $group['last'] + 3600) !== (string) $key);
+            $coverage = match (true) {
+                $group['last'] < $kept                                                   => TrendPoint::COVERAGE_EXPIRED,
+                $whole && $start === $group['first'] && $until === $group['last'] + 3600 => TrendPoint::COVERAGE_FULL,
+                default                                                                  => TrendPoint::COVERAGE_PARTIAL,
+            };
             $points[] = new TrendPoint(
-                $group['start'],
-                date($daily ? 'm-d' : 'H:i', $group['start']),
+                $coverage === TrendPoint::COVERAGE_EXPIRED ? $group['first'] : $start,
+                date($daily ? 'm-d' : 'H:i', $group['first']),
                 $group['sum']['allowed'],
                 $group['sum']['blocked'],
                 $group['sum']['wouldDeny'] + $group['sum']['unverifiable'],
+                $coverage,
+                $until,
             );
         }
 
@@ -360,6 +375,23 @@ final class ControlCenter
         return $this->clock->now()->getTimestamp();
     }
 
+    /** The first hour of the retention period: the recorder and the prune command remove older hours. */
+    private function retainedFrom(int $now): int
+    {
+        $before = $now - $this->configuration->settings()->retentionDays * 86400;
+
+        return $before - $before % 3600;
+    }
+
+    /**
+     * The first hour a period reports. Hours before the retention period are left out even
+     * while they are still stored, so that every figure covers the same hours.
+     */
+    private function from(Period $period, int $now): int
+    {
+        return max($period->start($now), $this->retainedFrom($now));
+    }
+
     private function guardMode(): string
     {
         try {
@@ -376,7 +408,7 @@ final class ControlCenter
      */
     private function dataset(Period $period): array
     {
-        $from = $period->start($this->now());
+        $from = $this->from($period, $this->now());
         if (!isset($this->datasets[$from])) {
             try {
                 $data = $this->repository->collapsed($from, $this->datasetLimit);
@@ -401,7 +433,7 @@ final class ControlCenter
     {
         if ($this->hours === null) {
             try {
-                $this->hours = $this->repository->decisionsByHour(Period::Month->start($this->now()));
+                $this->hours = $this->repository->decisionsByHour($this->from(Period::Month, $this->now()));
             } catch (Throwable) {
                 $this->hours = [];
             }

@@ -143,6 +143,10 @@ final readonly class Presenter
         if ($observed > 0) {
             $general[] = $this->notice('observeMode', 1, [$this->labels->number($observed)]);
         }
+        // The period ends with the current hour, so a retention period of as many days keeps all of it.
+        if ($query->period->hours() > $storage['retentionDays'] * 24) {
+            $general[] = $this->notice('beyondRetention', -1, [$this->labels->number($storage['retentionDays'])]);
+        }
 
         return [
             'view'     => $view,
@@ -940,9 +944,12 @@ final readonly class Presenter
         $chart = TrendChart::build($trend);
         $bars  = [];
         $total = 0;
+        $marks = [];
         foreach ($chart['bars'] as $bar) {
             $total += $bar['total'];
-            $bars[] = $bar + [
+            $note                    = $this->coverage($bar['coverage'], $bar['start'], $bar['until']);
+            $marks[$bar['coverage']] = true;
+            $bars[]                  = $bar + [
                 'tooltip' => $this->labels->format(
                     'trend.tooltip',
                     [
@@ -952,7 +959,7 @@ final readonly class Presenter
                         $this->labels->number($bar['blocked']),
                         $this->labels->number($bar['notBlocked']),
                     ],
-                ),
+                ) . ($note === '' ? '' : "\n" . $note),
             ];
         }
         $ticks = [];
@@ -962,6 +969,11 @@ final readonly class Presenter
         $legend = [];
         foreach ([TrendChart::SERIES_ALLOWED => 'tile.allowed', TrendChart::SERIES_BLOCKED => 'tile.blocked', TrendChart::SERIES_NOT_BLOCKED => 'tile.notBlocked'] as $series => $label) {
             $legend[] = ['series' => $series, 'label' => $this->labels->get($label)];
+        }
+        foreach ([TrendPoint::COVERAGE_PARTIAL, TrendPoint::COVERAGE_EXPIRED] as $coverage) {
+            if (isset($marks[$coverage])) {
+                $legend[] = ['series' => $coverage, 'label' => $this->labels->get('trend.legend.' . $coverage)];
+            }
         }
 
         return [
@@ -1002,7 +1014,7 @@ final readonly class Presenter
         foreach ($trend as $point) {
             $rows[] = [
                 'cells' => [
-                    $this->text($this->labels->time($point->start)),
+                    $this->text($this->labels->time($point->start), $this->coverage($point->coverage, $point->start, $point->until)),
                     $this->number($point->allowed),
                     $this->number($point->blocked),
                     $this->number($point->notBlocked),
@@ -1012,6 +1024,16 @@ final readonly class Presenter
         }
 
         return $this->table('trend.table', $columns, $rows);
+    }
+
+    /** What a trend column misses, or an empty string when it covers its whole hour or day. */
+    private function coverage(string $coverage, int $start, int $until): string
+    {
+        return match ($coverage) {
+            TrendPoint::COVERAGE_PARTIAL => $this->labels->format('trend.partial', [$this->labels->time($start), $this->labels->time($until)]),
+            TrendPoint::COVERAGE_EXPIRED => $this->labels->get('trend.expired'),
+            default                      => '',
+        };
     }
 
     /**

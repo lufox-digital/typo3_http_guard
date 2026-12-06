@@ -107,8 +107,9 @@ final class ControlCenterTest extends TestCase
         );
         $day = $center->trend(Period::Day);
         self::assertCount(24, $day);
-        self::assertEquals(new TrendPoint(self::HOUR - 23 * 3600, '13:00', 0, 2, 0), $day[0]);
-        self::assertEquals(new TrendPoint(self::HOUR, '12:00', 5, 0, 0), $day[23]);
+        self::assertEquals(new TrendPoint(self::HOUR - 23 * 3600, '13:00', 0, 2, 0, TrendPoint::COVERAGE_FULL, self::HOUR - 22 * 3600), $day[0]);
+        // The current hour is still running.
+        self::assertEquals(new TrendPoint(self::HOUR, '12:00', 5, 0, 0, TrendPoint::COVERAGE_PARTIAL, self::NOW), $day[23]);
         self::assertSame(7, array_sum(array_map(static fn (TrendPoint $point): int => $point->total(), $day)));
 
         $week = $center->trend(Period::Week);
@@ -122,6 +123,50 @@ final class ControlCenterTest extends TestCase
         self::assertCount(31, $month);
         self::assertSame(['09-09', 4], [$month[0]->label, $month[0]->notBlocked]);
         self::assertSame(1114, array_sum(array_map(static fn (TrendPoint $point): int => $point->total(), $month)));
+    }
+
+    public function testTheTrendMarksColumnsThatCoverOnlyPartOfTheirDay(): void
+    {
+        $center = $this->center();
+        $week   = $center->trend(Period::Week);
+        // The period begins at 13:00 on the first day and the current day is still running.
+        self::assertSame(
+            [
+                ['10-02', TrendPoint::COVERAGE_PARTIAL, self::HOUR - 167 * 3600, self::HOUR - 156 * 3600],
+                ['10-03', TrendPoint::COVERAGE_FULL, self::HOUR - 156 * 3600, self::HOUR - 132 * 3600],
+                ['10-08', TrendPoint::COVERAGE_FULL, self::HOUR - 36 * 3600, self::HOUR - 12 * 3600],
+                ['10-09', TrendPoint::COVERAGE_PARTIAL, self::HOUR - 12 * 3600, self::NOW],
+            ],
+            array_map(static fn (TrendPoint $point): array => [$point->label, $point->coverage, $point->start, $point->until], [$week[0], $week[1], $week[6], $week[7]]),
+        );
+        // Where the period begins at midnight, the first day is complete: 12:20 UTC is 23:20 in Noumea.
+        date_default_timezone_set('Pacific/Noumea');
+        $local = $this->center()->trend(Period::Week);
+        self::assertSame(['10-03', '10-04', '10-05', '10-06', '10-07', '10-08', '10-09'], array_column($local, 'label'));
+        self::assertSame(
+            [TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_PARTIAL],
+            array_column($local, 'coverage'),
+        );
+    }
+
+    public function testTheTrendMarksTheDaysBeforeTheRetentionPeriod(): void
+    {
+        $center = $this->center([], new StatisticsSettings(retentionDays: 7));
+        // The hours 200 and 170 lie before the retention period and are not yet removed.
+        $this->seed($this->at(200, ['hits' => 4]), $this->at(170, ['hits' => 2]), $this->at(160, ['hits' => 1]));
+        $month = $center->trend(Period::Month);
+        self::assertCount(31, $month);
+        self::assertSame(array_fill(0, 23, TrendPoint::COVERAGE_EXPIRED), array_column(array_slice($month, 0, 23), 'coverage'));
+        self::assertSame(['10-01', 0], [$month[22]->label, $month[22]->total()]);
+        // The retention period begins at 12:00 on 10-02: that day is only partly kept.
+        self::assertSame(['10-02', TrendPoint::COVERAGE_PARTIAL, self::HOUR - 168 * 3600, self::HOUR - 156 * 3600, 1], [$month[23]->label, $month[23]->coverage, $month[23]->start, $month[23]->until, $month[23]->total()]);
+        self::assertSame(TrendPoint::COVERAGE_FULL, $month[24]->coverage);
+        // The figures of the period leave those hours out as well, whether they are removed yet or not.
+        self::assertSame(1, $center->totals()['30d']['total']);
+        self::assertSame(1, $center->extensions(new ViewQuery(Period::Month))->rows[0]->facts->total);
+        // A week fits into seven days of retention: only the period cuts its first day.
+        $week = $center->trend(Period::Week);
+        self::assertSame([TrendPoint::COVERAGE_PARTIAL, self::HOUR - 167 * 3600, 1], [$week[0]->coverage, $week[0]->start, $week[0]->total()]);
     }
 
     public function testExtensionsAreReportedPerCallerAndOrderedByRiskFirst(): void

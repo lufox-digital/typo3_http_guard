@@ -14,7 +14,7 @@
                         <text class="hg-chart__text" x="{chart.tickX}" y="{tick.labelY}" text-anchor="end">{tick.label}</text>
                     </f:for>
                     <f:for each="{chart.bars}" as="bar">
-                        <g class="hg-chart__bar">
+                        <g class="hg-chart__bar hg-chart__bar--{bar.coverage}">
                             <title>{bar.tooltip}</title>
                             <rect class="hg-chart__hit" x="{bar.slot}" y="{chart.top}" width="{chart.slot}" height="{chart.plotHeight}" />
                             <f:for each="{bar.segments}" as="segment">

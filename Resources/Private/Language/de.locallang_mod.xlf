@@ -103,6 +103,14 @@
                 <source>%s decisions in the selected period were taken in observe mode. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
                 <target>%s Entscheidungen im gewählten Zeitraum wurden im Observe-Modus getroffen. In diesem Modus meldet der Guard seine Entscheidungen, setzt sie aber nicht durch: Ein Request, den er ablehnen würde, wird trotzdem gesendet. Die Zahlen dieses Zeitraums enthalten deshalb Entscheidungen, die nur beobachtet wurden.</target>
             </trans-unit>
+            <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
+                <source>The period reaches back further than the statistics are kept</source>
+                <target>Der Zeitraum reicht weiter zurück, als die Statistik aufbewahrt wird</target>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.text" resname="notice.beyondRetention.text">
+                <source>Hours older than the retention period are removed (retention period in days: %s). The figures of this period cover only the hours within the retention period; the trend marks the days before it.</source>
+                <target>Stunden, die älter als die Aufbewahrungsfrist sind, werden entfernt (Aufbewahrungsfrist in Tagen: %s). Die Zahlen dieses Zeitraums umfassen nur die Stunden innerhalb der Aufbewahrungsfrist; der Verlauf markiert die Tage davor.</target>
+            </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
                 <source>Destinations are not recorded</source>
                 <target>Ziele werden nicht aufgezeichnet</target>
@@ -890,6 +898,22 @@
             <trans-unit id="trend.day" resname="trend.day">
                 <source>day</source>
                 <target>Tag</target>
+            </trans-unit>
+            <trans-unit id="trend.partial" resname="trend.partial">
+                <source>Covers only %1$s to %2$s</source>
+                <target>Umfasst nur %1$s bis %2$s</target>
+            </trans-unit>
+            <trans-unit id="trend.expired" resname="trend.expired">
+                <source>Before the retention period: nothing is counted for these hours</source>
+                <target>Vor der Aufbewahrungsfrist: Für diese Stunden wird nichts gezählt</target>
+            </trans-unit>
+            <trans-unit id="trend.legend.partial" resname="trend.legend.partial">
+                <source>Part of its hour or day</source>
+                <target>Teil der Stunde oder des Tages</target>
+            </trans-unit>
+            <trans-unit id="trend.legend.expired" resname="trend.legend.expired">
+                <source>Before the retention period</source>
+                <target>Vor der Aufbewahrungsfrist</target>
             </trans-unit>
             <trans-unit id="storage.title" resname="storage.title">
                 <source>Statistics store</source>

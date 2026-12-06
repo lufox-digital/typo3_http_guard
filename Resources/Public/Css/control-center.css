@@ -227,6 +227,15 @@
     background: var(--hg-not-blocked);
 }
 
+.hg-swatch--partial {
+    background: var(--hg-allowed);
+    opacity: 0.45;
+}
+
+.hg-swatch--expired {
+    border: 1px dashed var(--hg-muted);
+}
+
 .hg-chart {
     margin: 0 0 0.5rem;
 }
@@ -275,6 +284,17 @@
 
 .hg-series--not-blocked {
     fill: var(--hg-not-blocked);
+}
+
+/* A column that covers only part of its hour or day is drawn lighter; its tooltip and the table say which part. */
+.hg-chart__bar--partial .hg-series {
+    opacity: 0.45;
+}
+
+/* Days before the retention period count nothing: their slot is outlined. */
+.hg-chart__bar--expired .hg-chart__hit {
+    stroke: var(--hg-muted);
+    stroke-dasharray: 2 3;
 }
 
 .hg-details {

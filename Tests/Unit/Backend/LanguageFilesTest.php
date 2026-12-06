@@ -101,7 +101,7 @@ final class LanguageFilesTest extends TestCase
 
     public function testTemplatesUseOnlyTextsThePresenterProvidesAndNeverUnescapedOutput(): void
     {
-        $frame = (new Presenter(new KeyLabels(), new RouteLinks()))->frame('overview', new ViewQuery(), ['available' => true, 'enabled' => true, 'guardMode' => 'enforce']);
+        $frame = (new Presenter(new KeyLabels(), new RouteLinks()))->frame('overview', new ViewQuery(), ['available' => true, 'enabled' => true, 'guardMode' => 'enforce', 'retentionDays' => 30]);
         self::assertIsArray($frame['ui']);
         $used  = [];
         $files = array_merge(

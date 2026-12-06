@@ -78,6 +78,12 @@
             <trans-unit id="notice.observeMode.text" resname="notice.observeMode.text">
                 <source>%s decisions in the selected period were taken in observe mode. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
             </trans-unit>
+            <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
+                <source>The period reaches back further than the statistics are kept</source>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.text" resname="notice.beyondRetention.text">
+                <source>Hours older than the retention period are removed (retention period in days: %s). The figures of this period cover only the hours within the retention period; the trend marks the days before it.</source>
+            </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
                 <source>Destinations are not recorded</source>
             </trans-unit>
@@ -668,6 +674,18 @@
             </trans-unit>
             <trans-unit id="trend.day" resname="trend.day">
                 <source>day</source>
+            </trans-unit>
+            <trans-unit id="trend.partial" resname="trend.partial">
+                <source>Covers only %1$s to %2$s</source>
+            </trans-unit>
+            <trans-unit id="trend.expired" resname="trend.expired">
+                <source>Before the retention period: nothing is counted for these hours</source>
+            </trans-unit>
+            <trans-unit id="trend.legend.partial" resname="trend.legend.partial">
+                <source>Part of its hour or day</source>
+            </trans-unit>
+            <trans-unit id="trend.legend.expired" resname="trend.legend.expired">
+                <source>Before the retention period</source>
             </trans-unit>
             <trans-unit id="storage.title" resname="storage.title">
                 <source>Statistics store</source>
