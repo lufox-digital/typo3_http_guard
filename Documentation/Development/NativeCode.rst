@@ -637,13 +637,14 @@ What the numbers say:
   1.99–2.70 µs, for the public IPv6 address of the table above 4.33–5.34 µs.
   This was not measured inside the engine, because :literal:`PolicyEngine`
   accepts only the final PHP class.
-* Estimate for 64 addresses: native classification would save 204–230 µs of
-  an evaluation that takes 434–473 µs, about half of it. That holds for the
-  form :literal:`2001:4860:abcd:1::n`, which the PHP classifier finds in the
-  first of seven passes over the allocated prefixes. Public IPv6 addresses
-  in the registries' /12 blocks need all seven: with 64 addresses of the form
-  :literal:`2600:4860:abcd:1::n` the evaluation took 488–494 µs in the third
-  series, and native classification would save 269–274 µs of it.
+* Estimate for 64 addresses: by the tables above, native classification would
+  save 204–230 µs of an evaluation that takes 434–473 µs, about half of it.
+  That holds for the form :literal:`2001:4860:abcd:1::n`, which the PHP
+  classifier finds in the first of seven passes over the allocated prefixes.
+  Public IPv6 addresses in the registries' /12 blocks need all seven. In the
+  third series the evaluation of 64 addresses took 415–423 µs for the first
+  form, of which native classification would save 202 µs, and 488–494 µs for
+  the form :literal:`2600:4860:abcd:1::n`, of which it would save 269–274 µs.
 * Without preloading, the library is loaded before its first call. On the
   command line the first load in a new process took 229–248 µs of CPU time in
   the third series, each further load in that process 56–58 µs; the
