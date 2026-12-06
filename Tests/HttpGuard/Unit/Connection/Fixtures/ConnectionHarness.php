@@ -16,6 +16,7 @@ use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\HttpGuard\DecisionReporter;
+use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\DnsAnswer;
 use Netresearch\HttpGuard\DnsQueryInterface;
 use Netresearch\HttpGuard\GuardConfig;
@@ -49,10 +50,11 @@ final class ConnectionHarness
     private array $environment = [];
 
     /**
-     * @param array<string,mixed>    $configuration
-     * @param ResolverInterface|null $resolver      Replaces the static host table, for answers the configuration cannot express
+     * @param array<string,mixed>            $configuration
+     * @param ResolverInterface|null         $resolver       Replaces the static host table, for answers the configuration cannot express
+     * @param DecisionReporterInterface|null $engineReporter Replaces the reporter of the engine; $rows then stays empty
      */
-    public function __construct(array $configuration, ?ResolverInterface $resolver = null)
+    public function __construct(array $configuration, ?ResolverInterface $resolver = null, ?DecisionReporterInterface $engineReporter = null)
     {
         foreach (getenv(null, true) as $name => $value) {
             if (is_string($name) && in_array(strtolower($name), self::PROXY_VARIABLES, true)) {
@@ -101,7 +103,7 @@ final class ConnectionHarness
             ),
             $this->registry,
             $clock,
-            $this->reporter,
+            $engineReporter ?? $this->reporter,
         );
         $this->factory = new GuardedConnectionFactory($this->engine, $this->config, $this->registry);
     }

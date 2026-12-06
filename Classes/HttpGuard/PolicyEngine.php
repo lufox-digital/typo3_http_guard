@@ -200,6 +200,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         try {
             $this->reporter->report($event);
         } catch (Throwable) {
+            // A reporter of the caller that fails loses this event; the decision stands as it is.
         }
     }
 
