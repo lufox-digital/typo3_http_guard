@@ -209,9 +209,14 @@ report the same value.
     vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
 
 More than one revision after a deployment means that a server was not
-updated or that a long-running worker still holds the old policy.
-Restart it. The revision changes with every change of the policy and
-with every change of the address rules that ship with the extension.
+updated, that a long-running worker still holds the old policy, or that
+the servers do not use the same policy file. Restart a server or worker
+that reports an old revision. If two servers still report different
+revisions after a restart, compare their policy files: the order of the
+fields within a profile and the spelling of :literal:`expiresAt` change
+the revision; see :ref:`configuration-schema`. The revision changes with
+every change of the policy and with every change of the address rules
+that ship with the extension.
 
 .. _admin-auditing-retention:
 

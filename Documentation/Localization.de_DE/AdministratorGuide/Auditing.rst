@@ -233,10 +233,15 @@ denselben Wert melden.
     vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
 
 Mehr als eine Revision nach einem Deployment bedeutet, dass ein Server
-nicht aktualisiert wurde oder dass ein langlebiger Worker noch die alte
-Policy hält. Dieser ist neu zu starten. Die Revision ändert sich mit
-jeder Änderung der Policy und mit jeder Änderung der Adressregeln, die
-mit der Extension ausgeliefert werden.
+nicht aktualisiert wurde, dass ein langlebiger Worker noch die alte
+Policy hält oder dass die Server nicht dieselbe Policydatei verwenden.
+Einen Server oder Worker, der eine alte Revision meldet, neu starten.
+Melden zwei Server nach einem Neustart weiterhin verschiedene
+Revisionen, ihre Policydateien vergleichen: Die Reihenfolge der Felder
+innerhalb eines Profils und die Schreibweise von :literal:`expiresAt`
+ändern die Revision; siehe :ref:`configuration-schema`. Die Revision
+ändert sich mit jeder Änderung der Policy und mit jeder Änderung der
+Adressregeln, die mit der Extension ausgeliefert werden.
 
 .. _admin-auditing-retention:
 

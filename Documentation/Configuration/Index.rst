@@ -118,10 +118,17 @@ that PHP stores as an integer array key, such as :literal:`'42'`, is
 rejected as well; see :ref:`configuration-endpoints`.
 
 The normalized policy and the SHA-256 hash of the supplied address rules
-determine the revision. Equivalent forms are normalized. Changing the
-rule file produces a different revision. To use a new revision,
-recreate the registry, engine and clients. This does not automatically
-revoke clients in existing workers.
+determine the revision. The normalization covers the order of the
+sections, options and profiles, the letter case and default port of an
+origin, the order of methods, CIDRs and static addresses, and the letter
+case and trailing dot of a static host name. It does not cover the order
+of the fields within a profile or the spelling of the time in
+:literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` and
+:literal:`2027-04-01T02:00:00+02:00` are the same instant but give
+different revisions. Generate the policy of every server from the same
+file. Changing the rule file produces a different revision. To use a new
+revision, recreate the registry, engine and clients. This does not
+automatically revoke clients in existing workers.
 
 The revision is a 64-character hexadecimal value. It appears as
 :literal:`policyRevision` in the successful output of

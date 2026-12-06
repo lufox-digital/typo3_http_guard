@@ -149,11 +149,20 @@ speichert, etwa :literal:`'42'`, wird ebenfalls abgelehnt; siehe
 :ref:`configuration-endpoints`.
 
 Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
-Adressregeln bestimmen die Revision. Gleichwertige Schreibweisen werden
-normalisiert. Eine Änderung der Regeldatei ergibt eine andere Revision.
-Um eine neue Revision zu verwenden, sind Registry, Engine und Clients neu
-zu erzeugen. Clients in bestehenden Workern werden dadurch nicht
-automatisch widerrufen.
+Adressregeln bestimmen die Revision. Die Normalisierung umfasst die
+Reihenfolge der Abschnitte, Optionen und Profile, die Groß- und
+Kleinschreibung und den Standardport eines Origins, die Reihenfolge von
+Methoden, CIDRs und statischen Adressen sowie die Groß- und
+Kleinschreibung und den abschließenden Punkt eines statischen
+Hostnamens. Sie umfasst nicht die Reihenfolge der Felder innerhalb
+eines Profils und nicht die Schreibweise der Zeit in
+:literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` und
+:literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
+ergeben aber verschiedene Revisionen. Die Policy aller Server aus
+derselben Datei erzeugen. Eine Änderung der Regeldatei ergibt eine
+andere Revision. Um eine neue Revision zu verwenden, sind Registry,
+Engine und Clients neu zu erzeugen. Clients in bestehenden Workern
+werden dadurch nicht automatisch widerrufen.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
 :literal:`policyRevision` in der erfolgreichen Ausgabe von
