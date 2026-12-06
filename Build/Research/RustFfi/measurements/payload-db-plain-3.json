@@ -1,0 +1,2758 @@
+{
+    "environment": {
+        "timestamp": "2026-12-06T11:25:39+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            2.20166015625,
+            2.2900390625,
+            1.87060546875
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "series": "plain-3",
+        "libxml": "2.9.14",
+        "payloadExtension": true,
+        "quietBeforeSeries": {
+            "attempts": 0,
+            "load": 2.20166015625,
+            "quiet": true
+        },
+        "mallocTrim": true,
+        "sqlite": {
+            "version": "3.45.1",
+            "journalMode": "delete",
+            "synchronous": 2,
+            "fileSystem": "ext4"
+        },
+        "loadAverageEnd": [
+            2.54345703125,
+            2.47412109375,
+            2.0263671875
+        ]
+    },
+    "options": {
+        "series": "plain-3",
+        "rounds": "5",
+        "wait-seconds": "60",
+        "ter-versions": "3200,32000",
+        "csv-rows": "10000,200000"
+    },
+    "imports": [
+        {
+            "name": "ter.import",
+            "size": 3200,
+            "unit": "versions",
+            "inputBytes": 5168692,
+            "rounds": 5,
+            "rowsWritten": {
+                "php": 966,
+                "ffi": 966,
+                "extension": 966
+            },
+            "tablesEqual": true,
+            "tableSha256": {
+                "php": "13c535e774e6f9857affbf333f0d02b13f61889ca0247699b055cecaf495e00e",
+                "ffi": "13c535e774e6f9857affbf333f0d02b13f61889ca0247699b055cecaf495e00e",
+                "extension": "13c535e774e6f9857affbf333f0d02b13f61889ca0247699b055cecaf495e00e"
+            },
+            "load": {
+                "start": [
+                    2.20166015625,
+                    2.2900390625,
+                    1.87060546875
+                ],
+                "end": [
+                    2.20166015625,
+                    2.2900390625,
+                    1.87060546875
+                ]
+            },
+            "pipelines": {
+                "none": {
+                    "php": {
+                        "total": {
+                            "median_ns": 45087400,
+                            "min_ns": 45062143,
+                            "max_ns": 45403849
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 45087400,
+                            "min_ns": 45062143,
+                            "max_ns": 45403849
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 45091000,
+                            "min_ns": 45067000,
+                            "max_ns": 45408000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 45091000,
+                            "min_ns": 45067000,
+                            "max_ns": 45408000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 42398712,
+                            "min_ns": 41293096,
+                            "max_ns": 42813983
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 42398712,
+                            "min_ns": 41293096,
+                            "max_ns": 42813983
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 42402000,
+                            "min_ns": 41284000,
+                            "max_ns": 42817000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 42402000,
+                            "min_ns": 41284000,
+                            "max_ns": 42817000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 20258607,
+                            "min_ns": 19793941,
+                            "max_ns": 20531332
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 20258607,
+                            "min_ns": 19793941,
+                            "max_ns": 20531332
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 20263000,
+                            "min_ns": 19799000,
+                            "max_ns": 20536000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 20263000,
+                            "min_ns": 19799000,
+                            "max_ns": 20536000
+                        }
+                    }
+                },
+                "memory": {
+                    "php": {
+                        "total": {
+                            "median_ns": 56189311,
+                            "min_ns": 55661772,
+                            "max_ns": 61119610
+                        },
+                        "database": {
+                            "median_ns": 9365793,
+                            "min_ns": 9235573,
+                            "max_ns": 11060722
+                        },
+                        "rest": {
+                            "median_ns": 46823529,
+                            "min_ns": 46426199,
+                            "max_ns": 50058888
+                        },
+                        "insert": {
+                            "median_ns": 7452605,
+                            "min_ns": 7353484,
+                            "max_ns": 8826254
+                        },
+                        "mark": {
+                            "median_ns": 1887003,
+                            "min_ns": 1822470,
+                            "max_ns": 2200354
+                        },
+                        "commit": {
+                            "median_ns": 17212,
+                            "min_ns": 14137,
+                            "max_ns": 51059
+                        },
+                        "cpuTotal": {
+                            "median_ns": 56192000,
+                            "min_ns": 55665000,
+                            "max_ns": 61041000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 9416000,
+                            "min_ns": 9281000,
+                            "max_ns": 11151000
+                        },
+                        "cpuRest": {
+                            "median_ns": 46782000,
+                            "min_ns": 46384000,
+                            "max_ns": 49890000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 51984006,
+                            "min_ns": 50488883,
+                            "max_ns": 58409076
+                        },
+                        "database": {
+                            "median_ns": 9106986,
+                            "min_ns": 8674337,
+                            "max_ns": 10836217
+                        },
+                        "rest": {
+                            "median_ns": 42971780,
+                            "min_ns": 41814546,
+                            "max_ns": 47572859
+                        },
+                        "insert": {
+                            "median_ns": 7306871,
+                            "min_ns": 7027330,
+                            "max_ns": 8454822
+                        },
+                        "mark": {
+                            "median_ns": 1774148,
+                            "min_ns": 1622763,
+                            "max_ns": 2344574
+                        },
+                        "commit": {
+                            "median_ns": 17702,
+                            "min_ns": 16037,
+                            "max_ns": 27244
+                        },
+                        "cpuTotal": {
+                            "median_ns": 51986000,
+                            "min_ns": 50491000,
+                            "max_ns": 58413000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 9142000,
+                            "min_ns": 8709000,
+                            "max_ns": 10899000
+                        },
+                        "cpuRest": {
+                            "median_ns": 42937000,
+                            "min_ns": 41782000,
+                            "max_ns": 47514000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 31269361,
+                            "min_ns": 29470062,
+                            "max_ns": 34823682
+                        },
+                        "database": {
+                            "median_ns": 9134768,
+                            "min_ns": 8966880,
+                            "max_ns": 10567697
+                        },
+                        "rest": {
+                            "median_ns": 22019666,
+                            "min_ns": 20503182,
+                            "max_ns": 24255985
+                        },
+                        "insert": {
+                            "median_ns": 7201164,
+                            "min_ns": 7097175,
+                            "max_ns": 8372755
+                        },
+                        "mark": {
+                            "median_ns": 1923962,
+                            "min_ns": 1845568,
+                            "max_ns": 2154487
+                        },
+                        "commit": {
+                            "median_ns": 16826,
+                            "min_ns": 15628,
+                            "max_ns": 29702
+                        },
+                        "cpuTotal": {
+                            "median_ns": 31220000,
+                            "min_ns": 29473000,
+                            "max_ns": 34805000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 9169000,
+                            "min_ns": 9005000,
+                            "max_ns": 10632000
+                        },
+                        "cpuRest": {
+                            "median_ns": 21985000,
+                            "min_ns": 20468000,
+                            "max_ns": 24173000
+                        }
+                    }
+                },
+                "file": {
+                    "php": {
+                        "total": {
+                            "median_ns": 62419410,
+                            "min_ns": 59980154,
+                            "max_ns": 84663687
+                        },
+                        "database": {
+                            "median_ns": 14684065,
+                            "min_ns": 13307637,
+                            "max_ns": 18535717
+                        },
+                        "rest": {
+                            "median_ns": 47735345,
+                            "min_ns": 46636925,
+                            "max_ns": 66127970
+                        },
+                        "insert": {
+                            "median_ns": 7676286,
+                            "min_ns": 7380062,
+                            "max_ns": 10728571
+                        },
+                        "mark": {
+                            "median_ns": 1921686,
+                            "min_ns": 1854399,
+                            "max_ns": 2773649
+                        },
+                        "commit": {
+                            "median_ns": 4823199,
+                            "min_ns": 3909066,
+                            "max_ns": 6711213
+                        },
+                        "cpuTotal": {
+                            "median_ns": 58705000,
+                            "min_ns": 56829000,
+                            "max_ns": 80883000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 10743000,
+                            "min_ns": 10237000,
+                            "max_ns": 14884000
+                        },
+                        "cpuRest": {
+                            "median_ns": 47671000,
+                            "min_ns": 46592000,
+                            "max_ns": 65999000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 56499660,
+                            "min_ns": 55967696,
+                            "max_ns": 57807686
+                        },
+                        "database": {
+                            "median_ns": 13668283,
+                            "min_ns": 13120133,
+                            "max_ns": 14090949
+                        },
+                        "rest": {
+                            "median_ns": 42868509,
+                            "min_ns": 42788434,
+                            "max_ns": 43716737
+                        },
+                        "insert": {
+                            "median_ns": 7413895,
+                            "min_ns": 7281667,
+                            "max_ns": 7516447
+                        },
+                        "mark": {
+                            "median_ns": 1840960,
+                            "min_ns": 1800333,
+                            "max_ns": 1846996
+                        },
+                        "commit": {
+                            "median_ns": 4390337,
+                            "min_ns": 3742404,
+                            "max_ns": 4788025
+                        },
+                        "cpuTotal": {
+                            "median_ns": 52990000,
+                            "min_ns": 52850000,
+                            "max_ns": 53923000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 10197000,
+                            "min_ns": 10068000,
+                            "max_ns": 10345000
+                        },
+                        "cpuRest": {
+                            "median_ns": 42827000,
+                            "min_ns": 42735000,
+                            "max_ns": 43676000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 36753817,
+                            "min_ns": 35621212,
+                            "max_ns": 39202775
+                        },
+                        "database": {
+                            "median_ns": 14180305,
+                            "min_ns": 13874067,
+                            "max_ns": 15195925
+                        },
+                        "rest": {
+                            "median_ns": 22648850,
+                            "min_ns": 21105963,
+                            "max_ns": 24163207
+                        },
+                        "insert": {
+                            "median_ns": 7924085,
+                            "min_ns": 7163454,
+                            "max_ns": 8810226
+                        },
+                        "mark": {
+                            "median_ns": 1989977,
+                            "min_ns": 1827612,
+                            "max_ns": 2214474
+                        },
+                        "commit": {
+                            "median_ns": 4095879,
+                            "min_ns": 3960962,
+                            "max_ns": 6189084
+                        },
+                        "cpuTotal": {
+                            "median_ns": 33548000,
+                            "min_ns": 31020000,
+                            "max_ns": 36217000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 10947000,
+                            "min_ns": 9950000,
+                            "max_ns": 12136000
+                        },
+                        "cpuRest": {
+                            "median_ns": 22572000,
+                            "min_ns": 21070000,
+                            "max_ns": 24081000
+                        }
+                    }
+                },
+                "file-autocommit": {
+                    "php": {
+                        "total": {
+                            "median_ns": 92604240,
+                            "min_ns": 86762429,
+                            "max_ns": 102123729
+                        },
+                        "database": {
+                            "median_ns": 44132127,
+                            "min_ns": 39253889,
+                            "max_ns": 50664166
+                        },
+                        "rest": {
+                            "median_ns": 48472113,
+                            "min_ns": 47358326,
+                            "max_ns": 51459563
+                        },
+                        "insert": {
+                            "median_ns": 38305870,
+                            "min_ns": 33285794,
+                            "max_ns": 41738605
+                        },
+                        "mark": {
+                            "median_ns": 6107858,
+                            "min_ns": 5793150,
+                            "max_ns": 8907229
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 66559000,
+                            "min_ns": 64724000,
+                            "max_ns": 71961000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 18174000,
+                            "min_ns": 17286000,
+                            "max_ns": 20611000
+                        },
+                        "cpuRest": {
+                            "median_ns": 48385000,
+                            "min_ns": 47280000,
+                            "max_ns": 51350000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 87699957,
+                            "min_ns": 85430890,
+                            "max_ns": 97363541
+                        },
+                        "database": {
+                            "median_ns": 44181961,
+                            "min_ns": 42216507,
+                            "max_ns": 53573402
+                        },
+                        "rest": {
+                            "median_ns": 43517996,
+                            "min_ns": 43203091,
+                            "max_ns": 45681790
+                        },
+                        "insert": {
+                            "median_ns": 38333150,
+                            "min_ns": 36668071,
+                            "max_ns": 46377940
+                        },
+                        "mark": {
+                            "median_ns": 5832576,
+                            "min_ns": 5531878,
+                            "max_ns": 7174524
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 61914000,
+                            "min_ns": 60102000,
+                            "max_ns": 65014000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 18459000,
+                            "min_ns": 16951000,
+                            "max_ns": 19582000
+                        },
+                        "cpuRest": {
+                            "median_ns": 43455000,
+                            "min_ns": 43144000,
+                            "max_ns": 45432000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 68517049,
+                            "min_ns": 62476105,
+                            "max_ns": 72674039
+                        },
+                        "database": {
+                            "median_ns": 45153672,
+                            "min_ns": 40150103,
+                            "max_ns": 49636545
+                        },
+                        "rest": {
+                            "median_ns": 23030768,
+                            "min_ns": 22138575,
+                            "max_ns": 23363377
+                        },
+                        "insert": {
+                            "median_ns": 39205876,
+                            "min_ns": 34629636,
+                            "max_ns": 41973455
+                        },
+                        "mark": {
+                            "median_ns": 5919730,
+                            "min_ns": 5503067,
+                            "max_ns": 7646495
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 40983000,
+                            "min_ns": 39444000,
+                            "max_ns": 42911000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 18059000,
+                            "min_ns": 17175000,
+                            "max_ns": 19617000
+                        },
+                        "cpuRest": {
+                            "median_ns": 22924000,
+                            "min_ns": 22085000,
+                            "max_ns": 23294000
+                        }
+                    }
+                }
+            },
+            "derived": {
+                "memory": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.8333173724091403,
+                        "speedupOutside": 1.0896343833092323,
+                        "predictedOverall": 1.0735943527518534,
+                        "measuredOverall": 1.0808961317833028,
+                        "boundOverall": 5.999425461750019,
+                        "cpuShareOutsideDatabase": 0.8325384396355353,
+                        "cpuSpeedupOutside": 1.089549805529031,
+                        "cpuMeasuredOverall": 1.0809063978763513
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.8333173724091403,
+                        "speedupOutside": 2.126441381990081,
+                        "predictedOverall": 1.790298198069373,
+                        "measuredOverall": 1.7969446513473684,
+                        "boundOverall": 5.999425461750019,
+                        "cpuShareOutsideDatabase": 0.8325384396355353,
+                        "cpuSpeedupOutside": 2.127905390038663,
+                        "cpuMeasuredOverall": 1.7998718770019217
+                    }
+                },
+                "file": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.7647516213306086,
+                        "speedupOutside": 1.1135293975351463,
+                        "predictedOverall": 1.0845633072814431,
+                        "measuredOverall": 1.1047749667874107,
+                        "boundOverall": 4.250826320913181,
+                        "cpuShareOutsideDatabase": 0.8120432671833745,
+                        "cpuSpeedupOutside": 1.1131062180400215,
+                        "cpuMeasuredOverall": 1.1078505378373278
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.7647516213306086,
+                        "speedupOutside": 2.1076277603498634,
+                        "predictedOverall": 1.6719672171326565,
+                        "measuredOverall": 1.6983109536623093,
+                        "boundOverall": 4.250826320913181,
+                        "cpuShareOutsideDatabase": 0.8120432671833745,
+                        "cpuSpeedupOutside": 2.111952861952862,
+                        "cpuMeasuredOverall": 1.7498807678550137
+                    }
+                },
+                "file-autocommit": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.5234329767189926,
+                        "speedupOutside": 1.113840651118218,
+                        "predictedOverall": 1.0565215065357068,
+                        "measuredOverall": 1.0559211562669295,
+                        "boundOverall": 2.0983407393892435,
+                        "cpuShareOutsideDatabase": 0.7269490226716147,
+                        "cpuSpeedupOutside": 1.1134506961224255,
+                        "cpuMeasuredOverall": 1.0750234195820008
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.5234329767189926,
+                        "speedupOutside": 2.104667677604151,
+                        "predictedOverall": 1.378800601135493,
+                        "measuredOverall": 1.351550327276938,
+                        "boundOverall": 2.0983407393892435,
+                        "cpuShareOutsideDatabase": 0.7269490226716147,
+                        "cpuSpeedupOutside": 2.110670040132612,
+                        "cpuMeasuredOverall": 1.6240636361418148
+                    }
+                }
+            },
+            "rowsPerChunk": 50,
+            "columnsPerRow": 25
+        },
+        {
+            "name": "ter.import",
+            "size": 32000,
+            "unit": "versions",
+            "inputBytes": 51950240,
+            "rounds": 3,
+            "rowsWritten": {
+                "php": 9477,
+                "ffi": 9477,
+                "extension": 9477
+            },
+            "tablesEqual": true,
+            "tableSha256": {
+                "php": "fe7d5ea2bc4193fff704a50796932ac2ddf9a14aba3b3f0d6b48f710895bf885",
+                "ffi": "fe7d5ea2bc4193fff704a50796932ac2ddf9a14aba3b3f0d6b48f710895bf885",
+                "extension": "fe7d5ea2bc4193fff704a50796932ac2ddf9a14aba3b3f0d6b48f710895bf885"
+            },
+            "load": {
+                "start": [
+                    2.10498046875,
+                    2.2685546875,
+                    1.86572265625
+                ],
+                "end": [
+                    2.0732421875,
+                    2.24658203125,
+                    1.8701171875
+                ]
+            },
+            "pipelines": {
+                "none": {
+                    "php": {
+                        "total": {
+                            "median_ns": 476706449,
+                            "min_ns": 455293852,
+                            "max_ns": 508770059
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 476706449,
+                            "min_ns": 455293852,
+                            "max_ns": 508770059
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 475604000,
+                            "min_ns": 455013000,
+                            "max_ns": 508025000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 475604000,
+                            "min_ns": 455013000,
+                            "max_ns": 508025000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 469415388,
+                            "min_ns": 462845588,
+                            "max_ns": 495467217
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 469415388,
+                            "min_ns": 462845588,
+                            "max_ns": 495467217
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 465537000,
+                            "min_ns": 462827000,
+                            "max_ns": 490128000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 465537000,
+                            "min_ns": 462827000,
+                            "max_ns": 490128000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 241815376,
+                            "min_ns": 238249058,
+                            "max_ns": 257643564
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 241815376,
+                            "min_ns": 238249058,
+                            "max_ns": 257643564
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 240581000,
+                            "min_ns": 238247000,
+                            "max_ns": 254952000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 240581000,
+                            "min_ns": 238247000,
+                            "max_ns": 254952000
+                        }
+                    }
+                },
+                "memory": {
+                    "php": {
+                        "total": {
+                            "median_ns": 668768286,
+                            "min_ns": 664230647,
+                            "max_ns": 794882212
+                        },
+                        "database": {
+                            "median_ns": 139575499,
+                            "min_ns": 132260125,
+                            "max_ns": 164816341
+                        },
+                        "rest": {
+                            "median_ns": 536508161,
+                            "min_ns": 524655148,
+                            "max_ns": 630065871
+                        },
+                        "insert": {
+                            "median_ns": 116715662,
+                            "min_ns": 109462687,
+                            "max_ns": 142501764
+                        },
+                        "mark": {
+                            "median_ns": 22335672,
+                            "min_ns": 21913876,
+                            "max_ns": 22415832
+                        },
+                        "commit": {
+                            "median_ns": 427363,
+                            "min_ns": 391373,
+                            "max_ns": 451846
+                        },
+                        "cpuTotal": {
+                            "median_ns": 661820000,
+                            "min_ns": 634567000,
+                            "max_ns": 778867000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 136140000,
+                            "min_ns": 133088000,
+                            "max_ns": 165322000
+                        },
+                        "cpuRest": {
+                            "median_ns": 528732000,
+                            "min_ns": 498427000,
+                            "max_ns": 613545000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 667042269,
+                            "min_ns": 637721283,
+                            "max_ns": 728046487
+                        },
+                        "database": {
+                            "median_ns": 139860233,
+                            "min_ns": 131229706,
+                            "max_ns": 178831259
+                        },
+                        "rest": {
+                            "median_ns": 527182036,
+                            "min_ns": 506491577,
+                            "max_ns": 549215228
+                        },
+                        "insert": {
+                            "median_ns": 110767702,
+                            "min_ns": 109263276,
+                            "max_ns": 146382697
+                        },
+                        "mark": {
+                            "median_ns": 28751732,
+                            "min_ns": 21549565,
+                            "max_ns": 31997849
+                        },
+                        "commit": {
+                            "median_ns": 406885,
+                            "min_ns": 330877,
+                            "max_ns": 438225
+                        },
+                        "cpuTotal": {
+                            "median_ns": 657730000,
+                            "min_ns": 637303000,
+                            "max_ns": 723937000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 132867000,
+                            "min_ns": 131858000,
+                            "max_ns": 179251000
+                        },
+                        "cpuRest": {
+                            "median_ns": 524863000,
+                            "min_ns": 505445000,
+                            "max_ns": 544686000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 451961642,
+                            "min_ns": 369650308,
+                            "max_ns": 453136425
+                        },
+                        "database": {
+                            "median_ns": 130827635,
+                            "min_ns": 116089972,
+                            "max_ns": 159327992
+                        },
+                        "rest": {
+                            "median_ns": 293808433,
+                            "min_ns": 253560336,
+                            "max_ns": 321134007
+                        },
+                        "insert": {
+                            "median_ns": 108125824,
+                            "min_ns": 95498648,
+                            "max_ns": 136517101
+                        },
+                        "mark": {
+                            "median_ns": 22282247,
+                            "min_ns": 20333277,
+                            "max_ns": 22399161
+                        },
+                        "commit": {
+                            "median_ns": 401085,
+                            "min_ns": 248721,
+                            "max_ns": 408152
+                        },
+                        "cpuTotal": {
+                            "median_ns": 449358000,
+                            "min_ns": 368762000,
+                            "max_ns": 451740000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 131371000,
+                            "min_ns": 116283000,
+                            "max_ns": 160455000
+                        },
+                        "cpuRest": {
+                            "median_ns": 288903000,
+                            "min_ns": 252479000,
+                            "max_ns": 320369000
+                        }
+                    }
+                },
+                "file": {
+                    "php": {
+                        "total": {
+                            "median_ns": 646462751,
+                            "min_ns": 638514253,
+                            "max_ns": 723523063
+                        },
+                        "database": {
+                            "median_ns": 146217726,
+                            "min_ns": 142844008,
+                            "max_ns": 172802823
+                        },
+                        "rest": {
+                            "median_ns": 500245025,
+                            "min_ns": 495670245,
+                            "max_ns": 550720240
+                        },
+                        "insert": {
+                            "median_ns": 99262747,
+                            "min_ns": 97964701,
+                            "max_ns": 125118250
+                        },
+                        "mark": {
+                            "median_ns": 23988340,
+                            "min_ns": 23808958,
+                            "max_ns": 26053843
+                        },
+                        "commit": {
+                            "median_ns": 21607677,
+                            "min_ns": 20871597,
+                            "max_ns": 23124270
+                        },
+                        "cpuTotal": {
+                            "median_ns": 624470000,
+                            "min_ns": 618119000,
+                            "max_ns": 700749000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 125314000,
+                            "min_ns": 123653000,
+                            "max_ns": 153438000
+                        },
+                        "cpuRest": {
+                            "median_ns": 499156000,
+                            "min_ns": 494466000,
+                            "max_ns": 547311000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 684051861,
+                            "min_ns": 613865653,
+                            "max_ns": 750926296
+                        },
+                        "database": {
+                            "median_ns": 140546913,
+                            "min_ns": 139536040,
+                            "max_ns": 163572002
+                        },
+                        "rest": {
+                            "median_ns": 520479859,
+                            "min_ns": 474329613,
+                            "max_ns": 610379383
+                        },
+                        "insert": {
+                            "median_ns": 99191638,
+                            "min_ns": 97260098,
+                            "max_ns": 116046007
+                        },
+                        "mark": {
+                            "median_ns": 23475769,
+                            "min_ns": 23071751,
+                            "max_ns": 25870029
+                        },
+                        "commit": {
+                            "median_ns": 18777606,
+                            "min_ns": 18237565,
+                            "max_ns": 21593582
+                        },
+                        "cpuTotal": {
+                            "median_ns": 663582000,
+                            "min_ns": 595454000,
+                            "max_ns": 717519000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 123345000,
+                            "min_ns": 121701000,
+                            "max_ns": 143941000
+                        },
+                        "cpuRest": {
+                            "median_ns": 519641000,
+                            "min_ns": 473753000,
+                            "max_ns": 594174000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 431632129,
+                            "min_ns": 399959472,
+                            "max_ns": 471874502
+                        },
+                        "database": {
+                            "median_ns": 160466920,
+                            "min_ns": 146513126,
+                            "max_ns": 162899906
+                        },
+                        "rest": {
+                            "median_ns": 271165209,
+                            "min_ns": 253446346,
+                            "max_ns": 308974596
+                        },
+                        "insert": {
+                            "median_ns": 114411727,
+                            "min_ns": 101460692,
+                            "max_ns": 116488538
+                        },
+                        "mark": {
+                            "median_ns": 26222424,
+                            "min_ns": 25719176,
+                            "max_ns": 26244203
+                        },
+                        "commit": {
+                            "median_ns": 19764362,
+                            "min_ns": 19309460,
+                            "max_ns": 20162928
+                        },
+                        "cpuTotal": {
+                            "median_ns": 412759000,
+                            "min_ns": 381971000,
+                            "max_ns": 449263000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 142811000,
+                            "min_ns": 129042000,
+                            "max_ns": 143025000
+                        },
+                        "cpuRest": {
+                            "median_ns": 269948000,
+                            "min_ns": 252929000,
+                            "max_ns": 306238000
+                        }
+                    }
+                },
+                "file-autocommit": {
+                    "php": {
+                        "total": {
+                            "median_ns": 1327466408,
+                            "min_ns": 1315504172,
+                            "max_ns": 1440076406
+                        },
+                        "database": {
+                            "median_ns": 767130459,
+                            "min_ns": 754641634,
+                            "max_ns": 791862561
+                        },
+                        "rest": {
+                            "median_ns": 572824774,
+                            "min_ns": 548373713,
+                            "max_ns": 648213845
+                        },
+                        "insert": {
+                            "median_ns": 706483843,
+                            "min_ns": 700077717,
+                            "max_ns": 734900844
+                        },
+                        "mark": {
+                            "median_ns": 56938572,
+                            "min_ns": 54543276,
+                            "max_ns": 60623778
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 858032000,
+                            "min_ns": 832745000,
+                            "max_ns": 943766000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 288841000,
+                            "min_ns": 288340000,
+                            "max_ns": 297673000
+                        },
+                        "cpuRest": {
+                            "median_ns": 569692000,
+                            "min_ns": 543904000,
+                            "max_ns": 646093000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 1229740984,
+                            "min_ns": 1175910261,
+                            "max_ns": 1279025310
+                        },
+                        "database": {
+                            "median_ns": 714236158,
+                            "min_ns": 677955682,
+                            "max_ns": 727821692
+                        },
+                        "rest": {
+                            "median_ns": 501919292,
+                            "min_ns": 497954579,
+                            "max_ns": 564789152
+                        },
+                        "insert": {
+                            "median_ns": 657352236,
+                            "min_ns": 621837156,
+                            "max_ns": 660164039
+                        },
+                        "mark": {
+                            "median_ns": 56866087,
+                            "min_ns": 56097247,
+                            "max_ns": 67611719
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 786933000,
+                            "min_ns": 757537000,
+                            "max_ns": 843462000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 280227000,
+                            "min_ns": 262042000,
+                            "max_ns": 287695000
+                        },
+                        "cpuRest": {
+                            "median_ns": 499238000,
+                            "min_ns": 495495000,
+                            "max_ns": 563235000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 1006912318,
+                            "min_ns": 956689781,
+                            "max_ns": 1100944471
+                        },
+                        "database": {
+                            "median_ns": 725503627,
+                            "min_ns": 692371151,
+                            "max_ns": 827212725
+                        },
+                        "rest": {
+                            "median_ns": 273731746,
+                            "min_ns": 264318630,
+                            "max_ns": 281408691
+                        },
+                        "insert": {
+                            "median_ns": 661107475,
+                            "min_ns": 623830748,
+                            "max_ns": 768045679
+                        },
+                        "mark": {
+                            "median_ns": 64379888,
+                            "min_ns": 59140018,
+                            "max_ns": 68517331
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 555153000,
+                            "min_ns": 539450000,
+                            "max_ns": 592188000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 291890000,
+                            "min_ns": 271632000,
+                            "max_ns": 311646000
+                        },
+                        "cpuRest": {
+                            "median_ns": 267818000,
+                            "min_ns": 263263000,
+                            "max_ns": 280542000
+                        }
+                    }
+                }
+            },
+            "derived": {
+                "memory": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.8022332581123621,
+                        "speedupOutside": 1.0176905212301277,
+                        "predictedOverall": 1.0141424457694024,
+                        "measuredOverall": 1.0025875676553264,
+                        "boundOverall": 5.05646192304748,
+                        "cpuShareOutsideDatabase": 0.7989060469614094,
+                        "cpuSpeedupOutside": 1.0073714474062756,
+                        "cpuMeasuredOverall": 1.006218357076612
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.8022332581123621,
+                        "speedupOutside": 1.8260475219239198,
+                        "predictedOverall": 1.5696259990158672,
+                        "measuredOverall": 1.4797014256355852,
+                        "boundOverall": 5.05646192304748,
+                        "cpuShareOutsideDatabase": 0.7989060469614094,
+                        "cpuSpeedupOutside": 1.8301367587044786,
+                        "cpuMeasuredOverall": 1.4728123233591035
+                    }
+                },
+                "file": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.7738187919198457,
+                        "speedupOutside": 0.9611227338577957,
+                        "predictedOverall": 0.9696491565962398,
+                        "measuredOverall": 0.9450493271883665,
+                        "boundOverall": 4.421233790764877,
+                        "cpuShareOutsideDatabase": 0.799327429660352,
+                        "cpuSpeedupOutside": 0.960578553270431,
+                        "cpuMeasuredOverall": 0.9410592812945499
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.7738187919198457,
+                        "speedupOutside": 1.8447979622636619,
+                        "predictedOverall": 1.5488480644279334,
+                        "measuredOverall": 1.4977169389538192,
+                        "boundOverall": 4.421233790764877,
+                        "cpuShareOutsideDatabase": 0.799327429660352,
+                        "cpuSpeedupOutside": 1.849082045430972,
+                        "cpuMeasuredOverall": 1.5129167383388369
+                    }
+                },
+                "file-autocommit": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.4315173405126196,
+                        "speedupOutside": 1.1412686922581967,
+                        "predictedOverall": 1.0564282085594632,
+                        "measuredOverall": 1.0794682988299917,
+                        "boundOverall": 1.759068607126439,
+                        "cpuShareOutsideDatabase": 0.6639519272008503,
+                        "cpuSpeedupOutside": 1.141123071561059,
+                        "cpuMeasuredOverall": 1.0903494960816231
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.4315173405126196,
+                        "speedupOutside": 2.092650130540577,
+                        "predictedOverall": 1.2908408889386072,
+                        "measuredOverall": 1.318353529169955,
+                        "boundOverall": 1.759068607126439,
+                        "cpuShareOutsideDatabase": 0.6639519272008503,
+                        "cpuSpeedupOutside": 2.1271609824582365,
+                        "cpuMeasuredOverall": 1.545577525474959
+                    }
+                }
+            },
+            "rowsPerChunk": 50,
+            "columnsPerRow": 25
+        },
+        {
+            "name": "csv.import",
+            "size": 10000,
+            "unit": "records",
+            "inputBytes": 2652259,
+            "rounds": 5,
+            "rowsWritten": {
+                "php": 10000,
+                "ffi": 10000,
+                "extension": 10000
+            },
+            "tablesEqual": true,
+            "tableSha256": {
+                "php": "bd38088a97380cb44f941088b341a60a6dc81a2bd3ccaa227447195a68706163",
+                "ffi": "bd38088a97380cb44f941088b341a60a6dc81a2bd3ccaa227447195a68706163",
+                "extension": "bd38088a97380cb44f941088b341a60a6dc81a2bd3ccaa227447195a68706163"
+            },
+            "load": {
+                "start": [
+                    2.0732421875,
+                    2.24658203125,
+                    1.8701171875
+                ],
+                "end": [
+                    2.068359375,
+                    2.23876953125,
+                    1.87158203125
+                ]
+            },
+            "pipelines": {
+                "none": {
+                    "php": {
+                        "total": {
+                            "median_ns": 97205842,
+                            "min_ns": 88497100,
+                            "max_ns": 116730148
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 97205842,
+                            "min_ns": 88497100,
+                            "max_ns": 116730148
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 96711000,
+                            "min_ns": 88476000,
+                            "max_ns": 116740000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 96711000,
+                            "min_ns": 88476000,
+                            "max_ns": 116740000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 31556182,
+                            "min_ns": 30526889,
+                            "max_ns": 45066662
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 31556182,
+                            "min_ns": 30526889,
+                            "max_ns": 45066662
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 31476000,
+                            "min_ns": 30531000,
+                            "max_ns": 45077000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 31476000,
+                            "min_ns": 30531000,
+                            "max_ns": 45077000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 10833843,
+                            "min_ns": 10570575,
+                            "max_ns": 16748600
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 10833843,
+                            "min_ns": 10570575,
+                            "max_ns": 16748600
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 10756000,
+                            "min_ns": 10548000,
+                            "max_ns": 16763000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 10756000,
+                            "min_ns": 10548000,
+                            "max_ns": 16763000
+                        }
+                    }
+                },
+                "memory": {
+                    "php": {
+                        "total": {
+                            "median_ns": 154756948,
+                            "min_ns": 125168715,
+                            "max_ns": 216349139
+                        },
+                        "database": {
+                            "median_ns": 40810805,
+                            "min_ns": 30692646,
+                            "max_ns": 66240035
+                        },
+                        "rest": {
+                            "median_ns": 113805118,
+                            "min_ns": 94476069,
+                            "max_ns": 150109104
+                        },
+                        "insert": {
+                            "median_ns": 40704699,
+                            "min_ns": 30585179,
+                            "max_ns": 66056803
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 108565,
+                            "min_ns": 98689,
+                            "max_ns": 169480
+                        },
+                        "cpuTotal": {
+                            "median_ns": 154369000,
+                            "min_ns": 125122000,
+                            "max_ns": 216303000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 41028000,
+                            "min_ns": 30959000,
+                            "max_ns": 67369000
+                        },
+                        "cpuRest": {
+                            "median_ns": 113109000,
+                            "min_ns": 94163000,
+                            "max_ns": 148934000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 68517474,
+                            "min_ns": 62724221,
+                            "max_ns": 71685884
+                        },
+                        "database": {
+                            "median_ns": 32206998,
+                            "min_ns": 29736124,
+                            "max_ns": 33628314
+                        },
+                        "rest": {
+                            "median_ns": 36310476,
+                            "min_ns": 32988097,
+                            "max_ns": 38057570
+                        },
+                        "insert": {
+                            "median_ns": 32090112,
+                            "min_ns": 29624091,
+                            "max_ns": 33480304
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 124797,
+                            "min_ns": 105000,
+                            "max_ns": 139865
+                        },
+                        "cpuTotal": {
+                            "median_ns": 68521000,
+                            "min_ns": 62614000,
+                            "max_ns": 71082000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 32421000,
+                            "min_ns": 29873000,
+                            "max_ns": 33334000
+                        },
+                        "cpuRest": {
+                            "median_ns": 36100000,
+                            "min_ns": 32741000,
+                            "max_ns": 37748000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 46698604,
+                            "min_ns": 42545841,
+                            "max_ns": 49809838
+                        },
+                        "database": {
+                            "median_ns": 31458245,
+                            "min_ns": 29177944,
+                            "max_ns": 33075083
+                        },
+                        "rest": {
+                            "median_ns": 15240359,
+                            "min_ns": 13367897,
+                            "max_ns": 16734755
+                        },
+                        "insert": {
+                            "median_ns": 31342270,
+                            "min_ns": 29102703,
+                            "max_ns": 32934929
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 108087,
+                            "min_ns": 68256,
+                            "max_ns": 130670
+                        },
+                        "cpuTotal": {
+                            "median_ns": 46625000,
+                            "min_ns": 42522000,
+                            "max_ns": 49746000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 31640000,
+                            "min_ns": 29347000,
+                            "max_ns": 33268000
+                        },
+                        "cpuRest": {
+                            "median_ns": 14985000,
+                            "min_ns": 13175000,
+                            "max_ns": 16478000
+                        }
+                    }
+                },
+                "file": {
+                    "php": {
+                        "total": {
+                            "median_ns": 141212507,
+                            "min_ns": 132451401,
+                            "max_ns": 160143062
+                        },
+                        "database": {
+                            "median_ns": 44507591,
+                            "min_ns": 40060838,
+                            "max_ns": 57328639
+                        },
+                        "rest": {
+                            "median_ns": 96704916,
+                            "min_ns": 92390563,
+                            "max_ns": 109048241
+                        },
+                        "insert": {
+                            "median_ns": 33866867,
+                            "min_ns": 32161219,
+                            "max_ns": 42680964
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 8461765,
+                            "min_ns": 7870597,
+                            "max_ns": 16839053
+                        },
+                        "cpuTotal": {
+                            "median_ns": 131145000,
+                            "min_ns": 125307000,
+                            "max_ns": 152873000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 34714000,
+                            "min_ns": 33204000,
+                            "max_ns": 44403000
+                        },
+                        "cpuRest": {
+                            "median_ns": 96431000,
+                            "min_ns": 92103000,
+                            "max_ns": 108470000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 75936626,
+                            "min_ns": 71704075,
+                            "max_ns": 86033764
+                        },
+                        "database": {
+                            "median_ns": 41375083,
+                            "min_ns": 38733690,
+                            "max_ns": 45733165
+                        },
+                        "rest": {
+                            "median_ns": 34561543,
+                            "min_ns": 32970385,
+                            "max_ns": 40300599
+                        },
+                        "insert": {
+                            "median_ns": 33205224,
+                            "min_ns": 30939518,
+                            "max_ns": 35220968
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 7990260,
+                            "min_ns": 7675455,
+                            "max_ns": 10410773
+                        },
+                        "cpuTotal": {
+                            "median_ns": 68302000,
+                            "min_ns": 64605000,
+                            "max_ns": 78587000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 33942000,
+                            "min_ns": 31850000,
+                            "max_ns": 38687000
+                        },
+                        "cpuRest": {
+                            "median_ns": 34376000,
+                            "min_ns": 32755000,
+                            "max_ns": 39900000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 56324220,
+                            "min_ns": 52760640,
+                            "max_ns": 74354610
+                        },
+                        "database": {
+                            "median_ns": 41527142,
+                            "min_ns": 38686132,
+                            "max_ns": 53159816
+                        },
+                        "rest": {
+                            "median_ns": 14797078,
+                            "min_ns": 13872231,
+                            "max_ns": 21194794
+                        },
+                        "insert": {
+                            "median_ns": 33293746,
+                            "min_ns": 31600650,
+                            "max_ns": 43371759
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 8089290,
+                            "min_ns": 7046692,
+                            "max_ns": 9687636
+                        },
+                        "cpuTotal": {
+                            "median_ns": 48811000,
+                            "min_ns": 46552000,
+                            "max_ns": 65911000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 34197000,
+                            "min_ns": 32657000,
+                            "max_ns": 45025000
+                        },
+                        "cpuRest": {
+                            "median_ns": 14614000,
+                            "min_ns": 13691000,
+                            "max_ns": 20886000
+                        }
+                    }
+                },
+                "file-autocommit": {
+                    "php": {
+                        "total": {
+                            "median_ns": 495024627,
+                            "min_ns": 440987033,
+                            "max_ns": 572034668
+                        },
+                        "database": {
+                            "median_ns": 381980384,
+                            "min_ns": 344955639,
+                            "max_ns": 464231919
+                        },
+                        "rest": {
+                            "median_ns": 108071393,
+                            "min_ns": 96031394,
+                            "max_ns": 119674320
+                        },
+                        "insert": {
+                            "median_ns": 381036111,
+                            "min_ns": 344219404,
+                            "max_ns": 463475200
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 234400000,
+                            "min_ns": 192932000,
+                            "max_ns": 256740000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 129105000,
+                            "min_ns": 97450000,
+                            "max_ns": 137861000
+                        },
+                        "cpuRest": {
+                            "median_ns": 106481000,
+                            "min_ns": 95482000,
+                            "max_ns": 118879000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 368613257,
+                            "min_ns": 350184394,
+                            "max_ns": 444997820
+                        },
+                        "database": {
+                            "median_ns": 329230389,
+                            "min_ns": 314979594,
+                            "max_ns": 405042336
+                        },
+                        "rest": {
+                            "median_ns": 39382868,
+                            "min_ns": 35204800,
+                            "max_ns": 40807426
+                        },
+                        "insert": {
+                            "median_ns": 328335049,
+                            "min_ns": 314276464,
+                            "max_ns": 403962158
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 160849000,
+                            "min_ns": 134471000,
+                            "max_ns": 187000000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 122101000,
+                            "min_ns": 99692000,
+                            "max_ns": 147830000
+                        },
+                        "cpuRest": {
+                            "median_ns": 38748000,
+                            "min_ns": 34779000,
+                            "max_ns": 40044000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 374855868,
+                            "min_ns": 332244250,
+                            "max_ns": 413610414
+                        },
+                        "database": {
+                            "median_ns": 356863750,
+                            "min_ns": 315163013,
+                            "max_ns": 391411460
+                        },
+                        "rest": {
+                            "median_ns": 17992118,
+                            "min_ns": 16813836,
+                            "max_ns": 22198954
+                        },
+                        "insert": {
+                            "median_ns": 356006547,
+                            "min_ns": 314322255,
+                            "max_ns": 390606880
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 130581000,
+                            "min_ns": 116816000,
+                            "max_ns": 153650000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 113053000,
+                            "min_ns": 100413000,
+                            "max_ns": 133336000
+                        },
+                        "cpuRest": {
+                            "median_ns": 17528000,
+                            "min_ns": 16403000,
+                            "max_ns": 20314000
+                        }
+                    }
+                }
+            },
+            "derived": {
+                "memory": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.7353797000442268,
+                        "speedupOutside": 3.1342226965022437,
+                        "predictedOverall": 2.003007106725497,
+                        "measuredOverall": 2.258649348339958,
+                        "boundOverall": 3.778999570959345,
+                        "cpuShareOutsideDatabase": 0.7327183566648744,
+                        "cpuSpeedupOutside": 3.133213296398892,
+                        "cpuMeasuredOverall": 2.252871382495877
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.7353797000442268,
+                        "speedupOutside": 7.467351523674737,
+                        "predictedOverall": 2.754065124602995,
+                        "measuredOverall": 3.3139523399885786,
+                        "boundOverall": 3.778999570959345,
+                        "cpuShareOutsideDatabase": 0.7327183566648744,
+                        "cpuSpeedupOutside": 7.548148148148148,
+                        "cpuMeasuredOverall": 3.31086327077748
+                    }
+                },
+                "file": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.6848183496947619,
+                        "speedupOutside": 2.7980497282774675,
+                        "predictedOverall": 1.7859371901050543,
+                        "measuredOverall": 1.8596099726632573,
+                        "boundOverall": 3.1727735387880243,
+                        "cpuShareOutsideDatabase": 0.7353006214495406,
+                        "cpuSpeedupOutside": 2.8051838491971144,
+                        "cpuMeasuredOverall": 1.9200755468361101
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.6848183496947619,
+                        "speedupOutside": 6.535406247098245,
+                        "predictedOverall": 2.3811364160889257,
+                        "measuredOverall": 2.5071364858670036,
+                        "boundOverall": 3.1727735387880243,
+                        "cpuShareOutsideDatabase": 0.7353006214495406,
+                        "cpuSpeedupOutside": 6.59853565074586,
+                        "cpuMeasuredOverall": 2.6867919116592573
+                    }
+                },
+                "file-autocommit": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.21831518495341445,
+                        "speedupOutside": 2.74412196186423,
+                        "predictedOverall": 1.1611135549576328,
+                        "measuredOverall": 1.3429376659667995,
+                        "boundOverall": 1.279287995303329,
+                        "cpuShareOutsideDatabase": 0.4542704778156997,
+                        "cpuSpeedupOutside": 2.7480386084443067,
+                        "cpuMeasuredOverall": 1.4572673749914515
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.21831518495341445,
+                        "speedupOutside": 6.006596499645012,
+                        "predictedOverall": 1.22244797861021,
+                        "measuredOverall": 1.3205732369647738,
+                        "boundOverall": 1.279287995303329,
+                        "cpuShareOutsideDatabase": 0.4542704778156997,
+                        "cpuSpeedupOutside": 6.074908717480603,
+                        "cpuMeasuredOverall": 1.795054410672303
+                    }
+                }
+            },
+            "rowsPerChunk": 50,
+            "columnsPerRow": 10
+        },
+        {
+            "name": "csv.import",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "rounds": 3,
+            "rowsWritten": {
+                "php": 200000,
+                "ffi": 200000,
+                "extension": 200000
+            },
+            "tablesEqual": true,
+            "tableSha256": {
+                "php": "19ce5b45cca743909d316b8a99ce72d854ff59a607e9f7e0dce8e8e8a76c4688",
+                "ffi": "19ce5b45cca743909d316b8a99ce72d854ff59a607e9f7e0dce8e8e8a76c4688",
+                "extension": "19ce5b45cca743909d316b8a99ce72d854ff59a607e9f7e0dce8e8e8a76c4688"
+            },
+            "load": {
+                "start": [
+                    2.0625,
+                    2.234375,
+                    1.87255859375
+                ],
+                "end": [
+                    2.54345703125,
+                    2.47412109375,
+                    2.0263671875
+                ]
+            },
+            "pipelines": {
+                "none": {
+                    "php": {
+                        "total": {
+                            "median_ns": 1891919378,
+                            "min_ns": 1876903868,
+                            "max_ns": 2016809962
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 1891919378,
+                            "min_ns": 1876903868,
+                            "max_ns": 2016809962
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 1883866000,
+                            "min_ns": 1875382000,
+                            "max_ns": 2008271000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 1883866000,
+                            "min_ns": 1875382000,
+                            "max_ns": 2008271000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 810439540,
+                            "min_ns": 786496917,
+                            "max_ns": 973111492
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 810439540,
+                            "min_ns": 786496917,
+                            "max_ns": 973111492
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 808060000,
+                            "min_ns": 785931000,
+                            "max_ns": 967219000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 808060000,
+                            "min_ns": 785931000,
+                            "max_ns": 967219000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 364194602,
+                            "min_ns": 349339165,
+                            "max_ns": 382022373
+                        },
+                        "database": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "rest": {
+                            "median_ns": 364194602,
+                            "min_ns": 349339165,
+                            "max_ns": 382022373
+                        },
+                        "insert": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 359191000,
+                            "min_ns": 348030000,
+                            "max_ns": 380717000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuRest": {
+                            "median_ns": 359191000,
+                            "min_ns": 348030000,
+                            "max_ns": 380717000
+                        }
+                    }
+                },
+                "memory": {
+                    "php": {
+                        "total": {
+                            "median_ns": 2901171211,
+                            "min_ns": 2827821167,
+                            "max_ns": 2933123953
+                        },
+                        "database": {
+                            "median_ns": 850589372,
+                            "min_ns": 828016904,
+                            "max_ns": 882914409
+                        },
+                        "rest": {
+                            "median_ns": 2018256802,
+                            "min_ns": 1999804263,
+                            "max_ns": 2082534581
+                        },
+                        "insert": {
+                            "median_ns": 848197418,
+                            "min_ns": 825459009,
+                            "max_ns": 879861811
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 2547631,
+                            "min_ns": 2382387,
+                            "max_ns": 3044175
+                        },
+                        "cpuTotal": {
+                            "median_ns": 2893090000,
+                            "min_ns": 2791548000,
+                            "max_ns": 2908336000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 850490000,
+                            "min_ns": 821058000,
+                            "max_ns": 888120000
+                        },
+                        "cpuRest": {
+                            "median_ns": 2004970000,
+                            "min_ns": 1970490000,
+                            "max_ns": 2057846000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 1638282450,
+                            "min_ns": 1569254053,
+                            "max_ns": 1696425599
+                        },
+                        "database": {
+                            "median_ns": 770211308,
+                            "min_ns": 731676069,
+                            "max_ns": 791291777
+                        },
+                        "rest": {
+                            "median_ns": 846990673,
+                            "min_ns": 837577984,
+                            "max_ns": 926214291
+                        },
+                        "insert": {
+                            "median_ns": 767891214,
+                            "min_ns": 728894561,
+                            "max_ns": 788784517
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 2495698,
+                            "min_ns": 2314029,
+                            "max_ns": 2773956
+                        },
+                        "cpuTotal": {
+                            "median_ns": 1617296000,
+                            "min_ns": 1558758000,
+                            "max_ns": 1692792000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 771408000,
+                            "min_ns": 728649000,
+                            "max_ns": 780081000
+                        },
+                        "cpuRest": {
+                            "median_ns": 837215000,
+                            "min_ns": 830109000,
+                            "max_ns": 921384000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 1147105525,
+                            "min_ns": 1084759330,
+                            "max_ns": 1148265566
+                        },
+                        "database": {
+                            "median_ns": 737798243,
+                            "min_ns": 718522487,
+                            "max_ns": 773396371
+                        },
+                        "rest": {
+                            "median_ns": 374869195,
+                            "min_ns": 366236843,
+                            "max_ns": 409307282
+                        },
+                        "insert": {
+                            "median_ns": 735098927,
+                            "min_ns": 716106021,
+                            "max_ns": 770980731
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 2409673,
+                            "min_ns": 2407794,
+                            "max_ns": 2690540
+                        },
+                        "cpuTotal": {
+                            "median_ns": 1145322000,
+                            "min_ns": 1082604000,
+                            "max_ns": 1145609000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 740518000,
+                            "min_ns": 721906000,
+                            "max_ns": 777779000
+                        },
+                        "cpuRest": {
+                            "median_ns": 367543000,
+                            "min_ns": 360698000,
+                            "max_ns": 405091000
+                        }
+                    }
+                },
+                "file": {
+                    "php": {
+                        "total": {
+                            "median_ns": 2834759572,
+                            "min_ns": 2791472480,
+                            "max_ns": 2984722286
+                        },
+                        "database": {
+                            "median_ns": 874056243,
+                            "min_ns": 861094274,
+                            "max_ns": 926577215
+                        },
+                        "rest": {
+                            "median_ns": 1960703329,
+                            "min_ns": 1930378206,
+                            "max_ns": 2058145071
+                        },
+                        "insert": {
+                            "median_ns": 770442575,
+                            "min_ns": 751994634,
+                            "max_ns": 815779237
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 109071586,
+                            "min_ns": 103588011,
+                            "max_ns": 110769211
+                        },
+                        "cpuTotal": {
+                            "median_ns": 2721729000,
+                            "min_ns": 2685298000,
+                            "max_ns": 2877702000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 775763000,
+                            "min_ns": 761551000,
+                            "max_ns": 827951000
+                        },
+                        "cpuRest": {
+                            "median_ns": 1945966000,
+                            "min_ns": 1923747000,
+                            "max_ns": 2049751000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 1623554857,
+                            "min_ns": 1555868698,
+                            "max_ns": 1644872727
+                        },
+                        "database": {
+                            "median_ns": 846649242,
+                            "min_ns": 794581754,
+                            "max_ns": 851052591
+                        },
+                        "rest": {
+                            "median_ns": 772502266,
+                            "min_ns": 761286944,
+                            "max_ns": 798223485
+                        },
+                        "insert": {
+                            "median_ns": 735893724,
+                            "min_ns": 703523414,
+                            "max_ns": 745731963
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 100886170,
+                            "min_ns": 91026035,
+                            "max_ns": 115124671
+                        },
+                        "cpuTotal": {
+                            "median_ns": 1512877000,
+                            "min_ns": 1467299000,
+                            "max_ns": 1537397000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 744590000,
+                            "min_ns": 712440000,
+                            "max_ns": 744952000
+                        },
+                        "cpuRest": {
+                            "median_ns": 768287000,
+                            "min_ns": 754859000,
+                            "max_ns": 792445000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 1198970636,
+                            "min_ns": 1176927638,
+                            "max_ns": 1338024727
+                        },
+                        "database": {
+                            "median_ns": 839750967,
+                            "min_ns": 818286214,
+                            "max_ns": 888909099
+                        },
+                        "rest": {
+                            "median_ns": 359219669,
+                            "min_ns": 358641424,
+                            "max_ns": 449115628
+                        },
+                        "insert": {
+                            "median_ns": 734836251,
+                            "min_ns": 708289144,
+                            "max_ns": 785658522
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 104881440,
+                            "min_ns": 103213140,
+                            "max_ns": 109968014
+                        },
+                        "cpuTotal": {
+                            "median_ns": 1099310000,
+                            "min_ns": 1071885000,
+                            "max_ns": 1236740000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 743698000,
+                            "min_ns": 717185000,
+                            "max_ns": 794307000
+                        },
+                        "cpuRest": {
+                            "median_ns": 355612000,
+                            "min_ns": 354700000,
+                            "max_ns": 442433000
+                        }
+                    }
+                },
+                "file-autocommit": {
+                    "php": {
+                        "total": {
+                            "median_ns": 11574039655,
+                            "min_ns": 11311124713,
+                            "max_ns": 12733525710
+                        },
+                        "database": {
+                            "median_ns": 9301344030,
+                            "min_ns": 9103459351,
+                            "max_ns": 10399047566
+                        },
+                        "rest": {
+                            "median_ns": 2272695625,
+                            "min_ns": 2207665362,
+                            "max_ns": 2334478144
+                        },
+                        "insert": {
+                            "median_ns": 9300582662,
+                            "min_ns": 9102608530,
+                            "max_ns": 10398393506
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 5170054000,
+                            "min_ns": 5084528000,
+                            "max_ns": 5557000000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 2922897000,
+                            "min_ns": 2904886000,
+                            "max_ns": 3258100000
+                        },
+                        "cpuRest": {
+                            "median_ns": 2247157000,
+                            "min_ns": 2179642000,
+                            "max_ns": 2298900000
+                        }
+                    },
+                    "ffi": {
+                        "total": {
+                            "median_ns": 11183669463,
+                            "min_ns": 10725562867,
+                            "max_ns": 11187860445
+                        },
+                        "database": {
+                            "median_ns": 10172163095,
+                            "min_ns": 9814372261,
+                            "max_ns": 10253573910
+                        },
+                        "rest": {
+                            "median_ns": 934286535,
+                            "min_ns": 911190606,
+                            "max_ns": 1011506368
+                        },
+                        "insert": {
+                            "median_ns": 10171213375,
+                            "min_ns": 9813725799,
+                            "max_ns": 10252373364
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 4459189000,
+                            "min_ns": 4247806000,
+                            "max_ns": 4546621000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 3565870000,
+                            "min_ns": 3335411000,
+                            "max_ns": 3570960000
+                        },
+                        "cpuRest": {
+                            "median_ns": 912395000,
+                            "min_ns": 893319000,
+                            "max_ns": 975661000
+                        }
+                    },
+                    "extension": {
+                        "total": {
+                            "median_ns": 10979902201,
+                            "min_ns": 9949592025,
+                            "max_ns": 11230645439
+                        },
+                        "database": {
+                            "median_ns": 10436473463,
+                            "min_ns": 9455120612,
+                            "max_ns": 10571421212
+                        },
+                        "rest": {
+                            "median_ns": 543428738,
+                            "min_ns": 494471413,
+                            "max_ns": 659224227
+                        },
+                        "insert": {
+                            "median_ns": 10434877697,
+                            "min_ns": 9454309995,
+                            "max_ns": 10570477643
+                        },
+                        "mark": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "commit": {
+                            "median_ns": 0,
+                            "min_ns": 0,
+                            "max_ns": 0
+                        },
+                        "cpuTotal": {
+                            "median_ns": 4250308000,
+                            "min_ns": 3552075000,
+                            "max_ns": 4373779000
+                        },
+                        "cpuDatabase": {
+                            "median_ns": 3610870000,
+                            "min_ns": 3073472000,
+                            "max_ns": 3853732000
+                        },
+                        "cpuRest": {
+                            "median_ns": 520047000,
+                            "min_ns": 478603000,
+                            "max_ns": 639438000
+                        }
+                    }
+                }
+            },
+            "derived": {
+                "memory": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.6956696641506829,
+                        "speedupOutside": 2.382855993976217,
+                        "predictedOverall": 1.6770695925384882,
+                        "measuredOverall": 1.7708614354014474,
+                        "boundOverall": 3.2859031197439657,
+                        "cpuShareOutsideDatabase": 0.6930202655292438,
+                        "cpuSpeedupOutside": 2.394808979772221,
+                        "cpuMeasuredOverall": 1.7888438480030866
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.6956696641506829,
+                        "speedupOutside": 5.3838961134163075,
+                        "predictedOverall": 2.3065742006603545,
+                        "measuredOverall": 2.529123212966828,
+                        "boundOverall": 3.2859031197439657,
+                        "cpuShareOutsideDatabase": 0.6930202655292438,
+                        "cpuSpeedupOutside": 5.45506240086194,
+                        "cpuMeasuredOverall": 2.526005787018847
+                    }
+                },
+                "file": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.6916647705740598,
+                        "speedupOutside": 2.5381198415798565,
+                        "predictedOverall": 1.7216269913916555,
+                        "measuredOverall": 1.7460201974561307,
+                        "boundOverall": 3.243223299075504,
+                        "cpuShareOutsideDatabase": 0.7149741947122583,
+                        "cpuSpeedupOutside": 2.5328633700687373,
+                        "cpuMeasuredOverall": 1.7990418256077658
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.6916647705740598,
+                        "speedupOutside": 5.4582293181724415,
+                        "predictedOverall": 2.298560723044431,
+                        "measuredOverall": 2.3643277715768845,
+                        "boundOverall": 3.243223299075504,
+                        "cpuShareOutsideDatabase": 0.7149741947122583,
+                        "cpuSpeedupOutside": 5.472160669493718,
+                        "cpuMeasuredOverall": 2.4758521254241295
+                    }
+                },
+                "file-autocommit": {
+                    "ffi": {
+                        "shareOutsideDatabase": 0.19636148594135777,
+                        "speedupOutside": 2.432546697250646,
+                        "predictedOverall": 1.1307598082502697,
+                        "measuredOverall": 1.0349053763875533,
+                        "boundOverall": 1.244340561715574,
+                        "cpuShareOutsideDatabase": 0.4346486516388417,
+                        "cpuSpeedupOutside": 2.4629212128518896,
+                        "cpuMeasuredOverall": 1.1594157592333494
+                    },
+                    "extension": {
+                        "shareOutsideDatabase": 0.19636148594135777,
+                        "speedupOutside": 4.182141035389998,
+                        "predictedOverall": 1.1756533063536931,
+                        "measuredOverall": 1.0541113612055568,
+                        "boundOverall": 1.244340561715574,
+                        "cpuShareOutsideDatabase": 0.4346486516388417,
+                        "cpuSpeedupOutside": 4.3210652114135835,
+                        "cpuMeasuredOverall": 1.2163951412462344
+                    }
+                }
+            },
+            "rowsPerChunk": 50,
+            "columnsPerRow": 10
+        }
+    ],
+    "failures": 0
+}
