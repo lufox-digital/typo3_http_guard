@@ -85,7 +85,7 @@ final readonly class ControlCenterController
         }
         $query = ViewQuery::fromInput($this->input($request));
 
-        return $this->list($request, $this->presenter->extensions($query, $this->center->storage(), $this->center->extensions($query)));
+        return $this->list($request, $this->presenter->extensions($query, $this->center->storage(false), $this->center->extensions($query)));
     }
 
     public function destinationsAction(ServerRequestInterface $request): ResponseInterface
@@ -97,7 +97,7 @@ final readonly class ControlCenterController
 
         return $this->list(
             $request,
-            $this->presenter->destinations($query, $this->center->storage(), $this->center->destinations($query), $this->center->callerLabels($query->period)),
+            $this->presenter->destinations($query, $this->center->storage(false), $this->center->destinations($query), $this->center->callerLabels($query->period)),
         );
     }
 
@@ -110,7 +110,7 @@ final readonly class ControlCenterController
 
         return $this->list(
             $request,
-            $this->presenter->denials($query, $this->center->storage(), $this->center->denials($query), $this->center->callerLabels($query->period)),
+            $this->presenter->denials($query, $this->center->storage(false), $this->center->denials($query), $this->center->callerLabels($query->period)),
         );
     }
 
@@ -123,7 +123,7 @@ final readonly class ControlCenterController
 
         return $this->list(
             $request,
-            $this->presenter->profiles($query, $this->center->storage(), $this->center->profiles($query), $this->center->callerLabels($query->period)),
+            $this->presenter->profiles($query, $this->center->storage(false), $this->center->profiles($query), $this->center->callerLabels($query->period)),
         );
     }
 

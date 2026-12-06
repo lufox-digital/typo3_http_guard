@@ -16,6 +16,7 @@ use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -121,28 +122,40 @@ final class DecisionRecorderBoundsTest extends TestCase
     }
 
     #[DataProvider('times')]
-    public function testADecisionIsCountedInTheHourItWasTaken(string $time, int $bucket, int $seen): void
+    public function testADecisionIsCountedInTheHourItWasTaken(string $time, int $bucket, int $seen, int $now = self::HOUR + 7 * 3600 + 1234): void
     {
         $harness      = $this->harness();
-        $harness->now = self::HOUR + 7 * 3600 + 1234;
+        $harness->now = $now;
         $harness->recorder->record(RecorderHarness::event(time: $time));
         $harness->recorder->flush();
         $row = $harness->rows()[0];
         self::assertSame([$bucket, $seen, $seen], [(int) $row['bucket'], (int) $row['first_seen'], (int) $row['last_seen']]);
     }
 
-    /** @return iterable<string,array{string,int,int}> */
+    /** @return iterable<string,array{0:string,1:int,2:int,3?:int}> */
     public static function times(): iterable
     {
         $now = self::HOUR + 7 * 3600 + 1234;
         yield 'start of an hour' => ['2026-10-09T12:00:00.000+00:00', self::HOUR, self::HOUR];
         yield 'end of an hour' => ['2026-10-09T12:59:59.999+00:00', self::HOUR, self::HOUR + 3599];
         yield 'another time zone' => ['2026-10-09T14:30:00.000+02:00', self::HOUR, self::HOUR + 1800];
-        yield 'first second after the epoch' => ['1970-01-01T00:00:01+00:00', 0, 1];
+        // With today's clock this hour would have expired and be removed at once, hence the early clock.
+        yield 'first second after the epoch' => ['1970-01-01T00:00:01+00:00', 0, 1, 7 * 3600 + 1234];
         yield 'the epoch itself is no decision time' => ['1970-01-01T00:00:00+00:00', $now - 1234, $now];
         yield 'before the epoch' => ['1969-12-31T23:59:59+00:00', $now - 1234, $now];
         yield 'not a time' => ['yesterday-ish', $now - 1234, $now];
         yield 'empty' => ['', $now - 1234, $now];
+    }
+
+    public function testADecisionStampedBeforeTheRetentionPeriodOpensAnExpiredHourThatIsRemovedAtOnce(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(time: '1970-01-01T00:00:01+00:00'));
+        $harness->recorder->flush();
+        self::assertSame([], $harness->rows());
+        // The decision was stored before its hour was removed: nothing was lost on the way.
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([], $harness->logs);
     }
 
     public function testTheSameDecisionInAnotherHourIsAnotherCounter(): void
@@ -374,8 +387,7 @@ final class DecisionRecorderBoundsTest extends TestCase
 
     public function testAnEmptyBufferCausesNoDatabaseWork(): void
     {
-        $harness        = $this->harness();
-        $harness->prune = true;
+        $harness = $this->harness();
         $harness->recorder->flush();
         self::assertSame(0, $harness->database->queryBuilders);
         $harness->recorder->record(RecorderHarness::event());
@@ -391,13 +403,13 @@ final class DecisionRecorderBoundsTest extends TestCase
     {
         $harness      = $this->harness('news', new StatisticsSettings(retentionDays: 2));
         $harness->now = $now;
+        $stored       = [];
         foreach ([50, 49, 48, 47] as $hoursAgo) {
-            $harness->recorder->record(RecorderHarness::event(time: gmdate('Y-m-d\TH:i:s.000+00:00', self::HOUR - $hoursAgo * 3600 + 5)));
+            $stored[] = Entries::entry(['bucket' => self::HOUR - $hoursAgo * 3600]);
         }
-        $harness->recorder->flush();
-        self::assertCount(4, $harness->rows());
+        $harness->repository->add($stored, 1000);
 
-        $harness->prune = true;
+        // The first counter of the current hour removes what is older than two days.
         $harness->recorder->record(RecorderHarness::event(time: gmdate('Y-m-d\TH:i:s.000+00:00', $now)));
         $harness->recorder->flush();
         $buckets = array_map(static fn (array $row): int => (int) $row['bucket'], $harness->rows());
@@ -412,25 +424,6 @@ final class DecisionRecorderBoundsTest extends TestCase
         // The hour that contains the cut-off is kept completely.
         yield 'on the hour' => [self::HOUR, self::HOUR - 48 * 3600];
         yield 'two seconds before the next hour' => [self::HOUR + 3598, self::HOUR - 48 * 3600];
-    }
-
-    public function testOneFlushInAHundredPrunes(): void
-    {
-        $draws = [];
-        $draw  = static function (int $result) use (&$draws): bool {
-            return DecisionRecorder::pruneLottery(
-                static function (int $min, int $max) use ($result, &$draws): int {
-                    $draws[] = [$min, $max];
-
-                    return $result;
-                },
-            );
-        };
-        self::assertTrue($draw(1));
-        self::assertFalse($draw(2));
-        self::assertFalse($draw(0));
-        self::assertFalse($draw(DecisionRecorder::PRUNE_ODDS));
-        self::assertSame([[1, 100], [1, 100], [1, 100], [1, 100]], $draws);
     }
 
     /**

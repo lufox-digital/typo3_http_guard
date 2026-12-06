@@ -16,8 +16,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 
 /**
- * Storage of the aggregated decision counters. Every statement is built with the TYPO3
- * QueryBuilder and bound parameters; no value is ever concatenated into SQL.
+ * Storage of the aggregated decision counters. Every statement binds its values; no value is
+ * ever concatenated into SQL.
  */
 final readonly class StatisticsRepository
 {
@@ -25,6 +25,15 @@ final readonly class StatisticsRepository
 
     /** Hour and decision pairs decisionsByHour() reads at most; 30 days hold up to 2880. */
     public const MAX_HOURLY_GROUPS = 10000;
+
+    /**
+     * Counters one writing statement carries. A new counter binds 15 values, so a statement
+     * stays below 999 of them, the limit of SQLite before version 3.32.
+     */
+    public const WRITE_CHUNK = 50;
+
+    /** Counters one lookup asks for; each binds one value. */
+    public const LOOKUP_CHUNK = 500;
 
     private const DIMENSIONS = [
         'caller',
@@ -39,10 +48,14 @@ final readonly class StatisticsRepository
         'address_class',
     ];
 
+    private const COLUMNS = ['bucket', 'key_hash', ...self::DIMENSIONS, 'hits', 'first_seen', 'last_seen'];
+
+    private const EMPTY_HOUR = ['allowed' => 0, 'other' => 0];
+
     public function __construct(private ConnectionPool $connectionPool) {}
 
     /**
-     * Adds counters to their hour buckets.
+     * Adds counters to their hour buckets, with as few statements as their number allows.
      *
      * The limit applies twice in every bucket: to the counters of allowed decisions and,
      * separately, to the counters of all other decisions. Each of the two kinds keeps at most
@@ -59,10 +72,11 @@ final readonly class StatisticsRepository
         $tally ??= new StoreTally();
         $hours = [];
         foreach ($entries as $entry) {
-            $hours[$entry->bucket][] = $entry;
+            $key                         = $entry->key();
+            $hours[$entry->bucket][$key] = isset($hours[$entry->bucket][$key]) ? $hours[$entry->bucket][$key]->merged($entry) : $entry;
         }
-        foreach ($hours as $bucket => $hour) {
-            $this->addToHour($bucket, $hour, $maxRowsPerHour, $tally);
+        foreach ($hours as $bucket => $counters) {
+            $this->addToHour($bucket, $counters, $maxRowsPerHour, $tally);
         }
 
         return $tally->dropped;
@@ -83,20 +97,39 @@ final readonly class StatisticsRepository
         }
     }
 
-    /** Removes all buckets that ended before the given time. */
-    public function prune(int $before): int
+    /**
+     * Removes the hours that ended before the given time. With $maxHours only that many hours,
+     * counted from the oldest stored one, are removed: this bounds the work of one call.
+     */
+    public function prune(int $before, ?int $maxHours = null): int
     {
+        $limit = $before - $before % 3600;
+        if ($maxHours !== null) {
+            $oldest = $this->firstHour();
+            if ($oldest === null || $oldest >= $limit) {
+                return 0;
+            }
+            $limit = min($limit, $oldest + $maxHours * 3600);
+        }
         $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
 
         return $query
             ->delete(self::TABLE)
-            ->where(
-                $query->expr()->lt(
-                    'bucket',
-                    $query->createNamedParameter($before - $before % 3600, Connection::PARAM_INT),
-                ),
-            )
+            ->where($query->expr()->lt('bucket', $query->createNamedParameter($limit, Connection::PARAM_INT)))
             ->executeStatement();
+    }
+
+    /** The oldest stored hour, null for an empty table. The primary key answers this. */
+    public function firstHour(): ?int
+    {
+        $query = $this->select();
+        $value = $query
+            ->selectLiteral($query->expr()->min('bucket', 'oldest'))
+            ->from(self::TABLE)
+            ->executeQuery()
+            ->fetchOne();
+
+        return is_numeric($value) ? StoredValue::number($value) : null;
     }
 
     /**
@@ -171,7 +204,11 @@ final readonly class StatisticsRepository
         return ['entries' => array_slice($entries, 0, $limit), 'truncated' => count($entries) > $limit];
     }
 
-    /** @return array{rows:int,oldest:?int,newest:?int} */
+    /**
+     * Size and range of the table. Counting reads every row once.
+     *
+     * @return array{rows:int,oldest:?int,newest:?int}
+     */
     public function summary(): array
     {
         $query = $this->select();
@@ -193,87 +230,210 @@ final readonly class StatisticsRepository
         ];
     }
 
-    private function increment(StatisticsEntry $entry): int
+    /**
+     * Stores the counters of one hour: a lookup tells which of them exist, one UPDATE adds to
+     * those and one INSERT creates the others.
+     *
+     * @param non-empty-array<string,StatisticsEntry> $counters key hash => counter
+     */
+    private function addToHour(int $bucket, array $counters, int $maxRowsPerHour, StoreTally $tally): void
     {
-        $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $hits  = $query->quoteIdentifier('hits');
-        $first = $query->quoteIdentifier('first_seen');
-        $last  = $query->quoteIdentifier('last_seen');
-        $seen  = static fn (int $value): string => $query->createNamedParameter($value, Connection::PARAM_INT);
+        // The usual case of a web request is one counter that exists: that takes one statement.
+        if (count($counters) === 1 && $this->increase($bucket, $counters) > 0) {
+            $tally->stored += $this->hits($counters);
 
-        return $query
-            ->update(self::TABLE)
-            ->set('hits', $hits . ' + ' . $seen($entry->hits), false)
-            ->set('first_seen', $this->either($first . ' > ' . $seen($entry->firstSeen), $seen($entry->firstSeen), $first), false)
-            ->set('last_seen', $this->either($last . ' < ' . $seen($entry->lastSeen), $seen($entry->lastSeen), $last), false)
-            ->where(
-                $query->expr()->eq('bucket', $query->createNamedParameter($entry->bucket, Connection::PARAM_INT)),
-                $query->expr()->eq('key_hash', $query->createNamedParameter($entry->key())),
-            )
-            ->executeStatement();
-    }
-
-    private function insert(StatisticsEntry $entry): void
-    {
-        $query  = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
-        $text   = static fn (string $value): string => $query->createNamedParameter($value);
-        $number = static fn (int $value): string => $query->createNamedParameter($value, Connection::PARAM_INT);
-        $query
-            ->insert(self::TABLE)
-            ->values(
-                [
-                    'bucket'        => $number($entry->bucket),
-                    'key_hash'      => $text($entry->key()),
-                    'caller'        => $text($entry->caller),
-                    'host'          => $text($entry->host),
-                    'host_mode'     => $text($entry->hostMode),
-                    'scheme'        => $text($entry->scheme),
-                    'port'          => $number($entry->port),
-                    'guard_mode'    => $text($entry->guardMode),
-                    'decision'      => $text($entry->decision),
-                    'reason_code'   => $text($entry->reasonCode),
-                    'profile_id'    => $text($entry->profileId),
-                    'address_class' => $text($entry->addressClass),
-                    'hits'          => $number($entry->hits),
-                    'first_seen'    => $number($entry->firstSeen),
-                    'last_seen'     => $number($entry->lastSeen),
-                ],
-                false,
-            )
-            ->executeStatement();
-    }
-
-    /** @param list<StatisticsEntry> $entries counters of one hour */
-    private function addToHour(int $bucket, array $entries, int $maxRowsPerHour, StoreTally $tally): void
-    {
-        $sizes = null;
-        foreach ($entries as $entry) {
-            if ($this->increment($entry) > 0) {
-                $tally->stored += $entry->hits;
-                continue;
-            }
-            $sizes ??= $this->sizes($bucket);
-            $kind = $entry->violation() ? 'other' : 'allowed';
-            if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
-                $entry = $entry->folded();
-                if ($this->increment($entry) > 0) {
-                    $tally->stored += $entry->hits;
+            return;
+        }
+        $known   = $this->known($bucket, $counters);
+        $updates = [];
+        $inserts = [];
+        $sizes   = null;
+        foreach ($counters as $key => $entry) {
+            if (!isset($known[$key])) {
+                if ($sizes === null) {
+                    $sizes         = $this->sizes($bucket);
+                    $tally->opened = $tally->opened || $sizes === self::EMPTY_HOUR;
+                }
+                $kind = $entry->violation() ? 'other' : 'allowed';
+                if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
+                    $entry = $entry->folded();
+                    $key   = $entry->key();
+                }
+                if (!isset($known[$key]) && !isset($inserts[$key])) {
+                    if ($sizes[$kind] >= 2 * $maxRowsPerHour) {
+                        $tally->dropped += $entry->hits;
+                        continue;
+                    }
+                    ++$sizes[$kind];
+                    $inserts[$key] = $entry;
                     continue;
                 }
             }
-            if ($sizes[$kind] >= 2 * $maxRowsPerHour) {
-                $tally->dropped += $entry->hits;
-                continue;
+            if (isset($inserts[$key])) {
+                $inserts[$key] = $inserts[$key]->merged($entry);
+            } else {
+                $updates[$key] = isset($updates[$key]) ? $updates[$key]->merged($entry) : $entry;
             }
-            try {
-                $this->insert($entry);
-                ++$sizes[$kind];
-            } catch (UniqueConstraintViolationException) {
-                // Another process created the same counter in the meantime.
-                $this->increment($entry);
-            }
-            $tally->stored += $entry->hits;
         }
+        foreach (array_chunk($updates, self::WRITE_CHUNK) as $chunk) {
+            $this->increase($bucket, $chunk);
+            $tally->stored += $this->hits($chunk);
+        }
+        // Every process creates its counters in the same order. Two processes that create the same
+        // counters then wait for each other in one direction only and cannot block each other.
+        ksort($inserts, SORT_STRING);
+        foreach (array_chunk($inserts, self::WRITE_CHUNK) as $chunk) {
+            $this->create($chunk);
+            $tally->stored += $this->hits($chunk);
+        }
+    }
+
+    /** @param array<StatisticsEntry> $counters */
+    private function hits(array $counters): int
+    {
+        return array_sum(array_map(static fn (StatisticsEntry $entry): int => $entry->hits, $counters));
+    }
+
+    /**
+     * Which of the counters, and of the counters they would be folded into, the hour has.
+     *
+     * @param array<string,StatisticsEntry> $counters
+     *
+     * @return array<string,true> key hash => true
+     */
+    private function known(int $bucket, array $counters): array
+    {
+        $keys = [];
+        foreach ($counters as $entry) {
+            $keys[] = $entry->key();
+            if ($entry->specific()) {
+                $keys[] = $entry->folded()->key();
+            }
+        }
+        $known = [];
+        foreach (array_chunk(array_values(array_unique($keys)), self::LOOKUP_CHUNK) as $chunk) {
+            $query  = $this->select();
+            $hashes = $query
+                ->select('key_hash')
+                ->from(self::TABLE)
+                ->where(
+                    $query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)),
+                    $query->expr()->in('key_hash', $query->createNamedParameter($chunk, Connection::PARAM_STR_ARRAY)),
+                )
+                ->executeQuery()
+                ->fetchFirstColumn();
+            foreach ($hashes as $hash) {
+                $known[StoredValue::text($hash)] = true;
+            }
+        }
+
+        return $known;
+    }
+
+    /**
+     * Adds to counters of one hour that exist, all of them in one statement.
+     *
+     * @param non-empty-array<StatisticsEntry> $counters
+     *
+     * @return int counters that were found
+     */
+    private function increase(int $bucket, array $counters): int
+    {
+        $query  = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $key    = $query->quoteIdentifier('key_hash');
+        $first  = $query->quoteIdentifier('first_seen');
+        $last   = $query->quoteIdentifier('last_seen');
+        $text   = static fn (string $value): string => $query->createNamedParameter($value);
+        $number = static fn (int $value): string => $query->createNamedParameter($value, Connection::PARAM_INT);
+        $keys   = [];
+        $hits   = '';
+        $firsts = '';
+        $lasts  = '';
+        foreach ($counters as $entry) {
+            $hash   = $entry->key();
+            $keys[] = $hash;
+            $hits .= ' WHEN ' . $text($hash) . ' THEN ' . $number($entry->hits);
+            $firsts .= ' WHEN ' . $text($hash) . ' THEN ' . $this->either($first . ' > ' . $number($entry->firstSeen), $number($entry->firstSeen), $first);
+            $lasts .= ' WHEN ' . $text($hash) . ' THEN ' . $this->either($last . ' < ' . $number($entry->lastSeen), $number($entry->lastSeen), $last);
+        }
+
+        return $query
+            ->update(self::TABLE)
+            ->set('hits', $query->quoteIdentifier('hits') . ' + CASE ' . $key . $hits . ' ELSE 0 END', false)
+            ->set('first_seen', 'CASE ' . $key . $firsts . ' ELSE ' . $first . ' END', false)
+            ->set('last_seen', 'CASE ' . $key . $lasts . ' ELSE ' . $last . ' END', false)
+            ->where(
+                $query->expr()->eq('bucket', $number($bucket)),
+                $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
+            )
+            ->executeStatement();
+    }
+
+    /**
+     * Creates counters with one INSERT.
+     *
+     * @param non-empty-array<StatisticsEntry> $counters
+     */
+    private function create(array $counters): void
+    {
+        try {
+            $this->insert($counters);
+        } catch (UniqueConstraintViolationException) {
+            // Another process created one of these counters in the meantime: take them one by one.
+            foreach ($counters as $entry) {
+                try {
+                    $this->insert([$entry]);
+                } catch (UniqueConstraintViolationException) {
+                    $this->increase($entry->bucket, [$entry]);
+                }
+            }
+        }
+    }
+
+    /**
+     * One INSERT with a row per counter. The statement is written out here: the bulk insert of
+     * the Core connection reads the table schema from a cache first, which a shutdown function
+     * should not depend on.
+     *
+     * @param non-empty-array<StatisticsEntry> $counters
+     */
+    private function insert(array $counters): void
+    {
+        $text       = Connection::PARAM_STR;
+        $number     = Connection::PARAM_INT;
+        $rowTypes   = [$number, $text, $text, $text, $text, $text, $number, $text, $text, $text, $text, $text, $number, $number, $number];
+        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $values     = [];
+        $types      = [];
+        foreach ($counters as $entry) {
+            $values[] = $entry->bucket;
+            $values[] = $entry->key();
+            $values[] = $entry->caller;
+            $values[] = $entry->host;
+            $values[] = $entry->hostMode;
+            $values[] = $entry->scheme;
+            $values[] = $entry->port;
+            $values[] = $entry->guardMode;
+            $values[] = $entry->decision;
+            $values[] = $entry->reasonCode;
+            $values[] = $entry->profileId;
+            $values[] = $entry->addressClass;
+            $values[] = $entry->hits;
+            $values[] = $entry->firstSeen;
+            $values[] = $entry->lastSeen;
+            array_push($types, ...$rowTypes);
+        }
+        $row = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
+        $connection->executeStatement(
+            sprintf(
+                'INSERT INTO %s (%s) VALUES %s',
+                $connection->quoteIdentifier(self::TABLE),
+                implode(', ', array_map($connection->quoteIdentifier(...), self::COLUMNS)),
+                implode(', ', array_fill(0, count($counters), $row)),
+            ),
+            $values,
+            $types,
+        );
     }
 
     /** @return array{allowed:int,other:int} counters of an hour: of allowed decisions and of all others */
@@ -288,7 +448,7 @@ final readonly class StatisticsRepository
             ->groupBy('decision')
             ->executeQuery()
             ->fetchAllAssociative();
-        $sizes = ['allowed' => 0, 'other' => 0];
+        $sizes = self::EMPTY_HOUR;
         foreach ($rows as $row) {
             $sizes[StoredValue::text($row['decision'] ?? null) === 'allow' ? 'allowed' : 'other'] += StoredValue::number($row['counters'] ?? null);
         }

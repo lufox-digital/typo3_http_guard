@@ -20,4 +20,7 @@ final class StoreTally
 
     /** Decisions that were left out because their hour was full. */
     public int $dropped = 0;
+
+    /** True when the call stored the first counter of an hour. */
+    public bool $opened = false;
 }

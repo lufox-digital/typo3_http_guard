@@ -233,8 +233,8 @@ final class StatisticsRepositoryTest extends TestCase
     {
         $entry                          = $this->entry(['hits' => 2]);
         $this->database->onQueryBuilder = function (int $number) use ($entry): void {
-            // After the first UPDATE matched nothing, another process inserts the same counter.
-            if ($number === 2) {
+            // After the lookup found nothing, another process inserts the same counter.
+            if ($number === 3) {
                 $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(
                     'INSERT INTO ' . StatisticsRepository::TABLE . ' (bucket, key_hash, caller, hits, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?)',
                     [$entry->bucket, $entry->key(), 'news', 40, 3601, 3602],
@@ -355,6 +355,8 @@ final class StatisticsRepositoryTest extends TestCase
                 fn () => $this->repository->collapsed(0, 10),
                 fn () => $this->repository->decisionsByHour(0),
                 fn () => $this->repository->prune(7200),
+                fn () => $this->repository->prune(7200, 2),
+                fn () => $this->repository->firstHour(),
             ] as $operation
         ) {
             try {
@@ -408,15 +410,170 @@ final class StatisticsRepositoryTest extends TestCase
         );
     }
 
-    public function testTheSizeOfAnHourIsCountedOncePerCall(): void
+    public function testSeveralCountersOfAnHourTakeOneLookupAndOneStatementOfEachKind(): void
     {
         $entries = [];
         foreach (['a', 'b', 'c', 'd'] as $name) {
             $entries[] = $this->entry(['host' => $name . '.example']);
         }
         self::assertSame(0, $this->repository->add($entries, 1000));
-        // One UPDATE and one INSERT for each new counter, and a single COUNT for the hour.
-        self::assertSame(9, $this->database->queryBuilders);
+        // New counters: one lookup, one count of the hour, and an INSERT that needs no query builder.
+        self::assertSame(2, $this->database->queryBuilders);
+        self::assertCount(4, $this->database->rows());
+
+        self::assertSame(0, $this->repository->add($entries, 1000));
+        // Counters that exist: one lookup and one UPDATE for all of them.
+        self::assertSame(4, $this->database->queryBuilders);
+        self::assertSame([2, 2, 2, 2], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
+
+        // A single counter that exists is the usual case and takes one statement.
+        self::assertSame(0, $this->repository->add([$this->entry(['hits' => 5, 'firstSeen' => 3605, 'lastSeen' => 3700])], 1000));
+        self::assertSame(5, $this->database->queryBuilders);
+        $first = $this->database->rows()[0];
+        self::assertSame([7, 3605, 3700], [(int) $first['hits'], (int) $first['first_seen'], (int) $first['last_seen']]);
+
+        // A single new counter: the attempt, the lookup and the count of the hour.
+        self::assertSame(0, $this->repository->add([$this->entry(['host' => 'e.example'])], 1000));
+        self::assertSame(8, $this->database->queryBuilders);
+        self::assertCount(5, $this->database->rows());
+    }
+
+    public function testOneStatementAddsToEveryCounterItsOwnValues(): void
+    {
+        $this->repository->add(
+            [
+                $this->entry(['host' => 'a.example', 'hits' => 1, 'firstSeen' => 3700, 'lastSeen' => 3800]),
+                $this->entry(['host' => 'b.example', 'hits' => 10, 'firstSeen' => 3700, 'lastSeen' => 3800]),
+                $this->entry(['host' => 'c.example', 'hits' => 100, 'firstSeen' => 3700, 'lastSeen' => 3800]),
+                $this->entry(['bucket' => 7200, 'host' => 'a.example', 'hits' => 1000, 'firstSeen' => 7300, 'lastSeen' => 7400]),
+            ],
+            1000,
+        );
+        $tally = new StoreTally();
+        $this->repository->add(
+            [
+                // Seen earlier than the stored counter, and not later.
+                $this->entry(['host' => 'a.example', 'hits' => 2, 'firstSeen' => 3650, 'lastSeen' => 3750]),
+                // Seen later, and not earlier.
+                $this->entry(['host' => 'b.example', 'hits' => 20, 'firstSeen' => 3750, 'lastSeen' => 3850]),
+                $this->entry(['host' => 'd.example', 'hits' => 7]),
+                // The same counter twice in one call counts twice.
+                $this->entry(['host' => 'b.example', 'hits' => 5, 'firstSeen' => 3760, 'lastSeen' => 3860]),
+            ],
+            1000,
+            $tally,
+        );
+        self::assertSame(
+            [
+                [3600, 'a.example', 3, 3650, 3800],
+                [3600, 'b.example', 35, 3700, 3860],
+                [3600, 'c.example', 100, 3700, 3800],
+                [3600, 'd.example', 7, 3610, 3620],
+                [7200, 'a.example', 1000, 7300, 7400],
+            ],
+            array_map(
+                static fn (array $row): array => [(int) $row['bucket'], $row['host'], (int) $row['hits'], (int) $row['first_seen'], (int) $row['last_seen']],
+                $this->database->rows(),
+            ),
+        );
+        self::assertSame([34, 0, false], [$tally->stored, $tally->dropped, $tally->opened]);
+    }
+
+    public function testManyCountersAreWrittenInChunks(): void
+    {
+        self::assertSame([50, 500], [StatisticsRepository::WRITE_CHUNK, StatisticsRepository::LOOKUP_CHUNK]);
+        $make = fn (int $bucket, int $count, int $hits): array => array_map(
+            fn (int $index): StatisticsEntry => $this->entry(['bucket' => $bucket, 'host' => 'host-' . $index . '.example', 'hits' => $hits]),
+            range(1, $count),
+        );
+        $used = function (callable $work): int {
+            $before = $this->database->queryBuilders;
+            $work();
+
+            return $this->database->queryBuilders - $before;
+        };
+        // Fifty counters fit into one writing statement, fifty-one need two.
+        $this->repository->add($make(3600, 50, 1), 1000);
+        self::assertSame(2, $used(fn () => $this->repository->add($make(3600, 50, 2), 1000)), 'one lookup and one UPDATE');
+        $this->repository->add($make(7200, 51, 1), 1000);
+        self::assertSame(3, $used(fn () => $this->repository->add($make(7200, 51, 2), 1000)), 'one lookup and two UPDATEs');
+        self::assertCount(101, $this->database->rows());
+        self::assertSame([3], array_values(array_unique(array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()))));
+
+        // A lookup asks for 500 counters: 499 hosts and the counter they would be folded into.
+        self::assertSame(2, $used(fn () => $this->repository->add($make(10800, 499, 1), 1000)), 'one lookup and the count of the hour');
+        self::assertSame(3, $used(fn () => $this->repository->add($make(14400, 500, 1), 1000)), 'two lookups and the count of the hour');
+        self::assertSame(1100, $this->repository->summary()['rows']);
+    }
+
+    public function testACounterAmongSeveralCreatedConcurrentlyIsIncrementedAndTheOthersAreCreated(): void
+    {
+        $taken                          = $this->entry(['host' => 'a.example', 'hits' => 2]);
+        $this->database->onQueryBuilder = function (int $number) use ($taken): void {
+            // After the lookup found nothing, another process inserts one of the counters.
+            if ($number === 2) {
+                $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(
+                    'INSERT INTO ' . StatisticsRepository::TABLE . ' (bucket, key_hash, caller, host, hits, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [$taken->bucket, $taken->key(), 'news', 'a.example', 40, 3601, 3602],
+                );
+            }
+        };
+        $tally = new StoreTally();
+        self::assertSame(0, $this->repository->add([$taken, $this->entry(['host' => 'b.example', 'hits' => 3])], 1000, $tally));
+        self::assertSame(
+            [['a.example', 42], ['b.example', 3]],
+            array_map(static fn (array $row): array => [$row['host'], (int) $row['hits']], $this->database->rows()),
+        );
+        self::assertSame(5, $tally->stored);
+    }
+
+    public function testNewCountersAreCreatedInTheOrderOfTheirKeys(): void
+    {
+        $entries = array_map(fn (string $name): StatisticsEntry => $this->entry(['host' => $name . '.example']), ['d', 'a', 'c', 'e', 'b', 'f']);
+        $keys    = array_map(static fn (StatisticsEntry $entry): string => $entry->key(), $entries);
+        $sorted  = $keys;
+        sort($sorted, SORT_STRING);
+        self::assertNotSame($sorted, $keys, 'the counters must not arrive in the order of their keys');
+        $this->repository->add($entries, 1000);
+        // SQLite numbers the rows of one INSERT in the order they were given.
+        self::assertSame(
+            $sorted,
+            $this->database->getConnectionForTable(StatisticsRepository::TABLE)
+                ->executeQuery('SELECT key_hash FROM ' . StatisticsRepository::TABLE . ' ORDER BY rowid')
+                ->fetchFirstColumn(),
+        );
+    }
+
+    public function testATallyTellsWhenAnHourGotItsFirstCounter(): void
+    {
+        $opened = function (StatisticsEntry ...$entries): bool {
+            $tally = new StoreTally();
+            $this->repository->add(array_values($entries), 1000, $tally);
+
+            return $tally->opened;
+        };
+        self::assertTrue($opened($this->entry(), $this->entry(['host' => 'b.example'])));
+        self::assertFalse($opened($this->entry(), $this->entry(['host' => 'c.example'])), 'the hour had counters already');
+        self::assertFalse($opened($this->entry()), 'nothing new was stored');
+        self::assertTrue($opened($this->entry(['bucket' => 7200])), 'a single counter opens its hour as well');
+        self::assertTrue($opened($this->entry(['bucket' => 10800]), $this->entry(['host' => 'd.example'])), 'one new hour is enough');
+    }
+
+    public function testABoundedPruneRemovesOnlyTheOldestHours(): void
+    {
+        self::assertNull($this->repository->firstHour());
+        self::assertSame(0, $this->repository->prune(18000, 2));
+        $this->repository->add(array_map(fn (int $bucket): StatisticsEntry => $this->entry(['bucket' => $bucket]), [3600, 7200, 10800, 14400, 18000]), 1000);
+        self::assertSame(3600, $this->repository->firstHour());
+        $queries = $this->database->queryBuilders;
+        self::assertSame(0, $this->repository->prune(3600, 2));
+        self::assertSame(0, $this->repository->prune(7199, 2));
+        self::assertSame($queries + 2, $this->database->queryBuilders, 'nothing has expired: the oldest hour is looked up and nothing is deleted');
+        self::assertSame(2, $this->repository->prune(18000, 2));
+        self::assertSame(2, $this->repository->prune(18000, 2));
+        self::assertSame(0, $this->repository->prune(18000, 2));
+        self::assertSame(1, $this->repository->prune(21600, 2), 'a bound beyond what has expired removes what has expired');
+        self::assertSame([], $this->database->rows());
     }
 
     public function testCollapsedReadsOneCounterMoreThanTheLimitToKnowThatItIsTruncated(): void

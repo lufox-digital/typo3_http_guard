@@ -40,7 +40,6 @@ final class RecorderHarness
     /** @var list<array{level:mixed,message:string,context:array<array-key,mixed>}> */
     public array $logs      = [];
     public int $now         = 1_791_547_200;
-    public bool $prune      = false;
     public bool $logFailure = false;
 
     public function __construct(CallerResolverInterface $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
@@ -73,7 +72,6 @@ final class RecorderHarness
                 $this->scheduled[] = $flush;
             },
             fn (): int => $this->now,
-            fn (): bool => $this->prune,
         );
     }
 

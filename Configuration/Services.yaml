@@ -54,7 +54,6 @@ services:
     arguments:
       $scheduler: ~
       $now: ~
-      $pruneNow: ~
 
   Netresearch\NrHttpGuard\Statistics\CallerResolver:
     arguments:

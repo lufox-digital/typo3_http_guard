@@ -36,8 +36,11 @@ final class DecisionRecorder
     /** A process that runs longer than this stores its counters on the next decision. */
     public const MAX_AGE_SECONDS = 300;
 
-    /** One flush in this many also removes counters older than the retention period. */
-    public const PRUNE_ODDS = 100;
+    /**
+     * Expired hours a process removes at most when it stores the first counter of an hour.
+     * The command "http-guard:statistics-prune" removes all of them.
+     */
+    public const PRUNE_HOURS = 6;
 
     private const NOTHING_HELD = ['allowed' => 0, 'other' => 0];
 
@@ -61,13 +64,9 @@ final class DecisionRecorder
     /** @var Closure():int */
     private readonly Closure $now;
 
-    /** @var Closure():bool */
-    private readonly Closure $pruneNow;
-
     /**
      * @param (Closure(callable():void):void)|null $scheduler defers the final flush; defaults to a shutdown function
      * @param (Closure():int)|null                 $now       wall clock in seconds; defaults to time()
-     * @param (Closure():bool)|null                $pruneNow  decides whether a flush also prunes
      */
     public function __construct(
         private readonly StatisticsConfiguration $configuration,
@@ -78,23 +77,11 @@ final class DecisionRecorder
         private readonly LoggerInterface $logger,
         ?Closure $scheduler = null,
         ?Closure $now = null,
-        ?Closure $pruneNow = null,
     ) {
         $this->scheduler = $scheduler ?? static function (callable $flush): void {
             register_shutdown_function($flush);
         };
-        $this->now      = $now ?? time(...);
-        $this->pruneNow = $pruneNow ?? static fn (): bool => self::pruneLottery(random_int(...));
-    }
-
-    /**
-     * One flush in PRUNE_ODDS also prunes: true when the draw between 1 and PRUNE_ODDS is 1.
-     *
-     * @param Closure(int,int):int $random
-     */
-    public static function pruneLottery(Closure $random): bool
-    {
-        return $random(1, self::PRUNE_ODDS) === 1;
+        $this->now = $now ?? time(...);
     }
 
     public function record(DecisionEvent $event): void
@@ -141,8 +128,9 @@ final class DecisionRecorder
         try {
             $settings = $this->configuration->settings();
             $this->repository->add($entries, $settings->maxRowsPerHour, $tally);
-            if (($this->pruneNow)()) {
-                $this->repository->prune(($this->now)() - $settings->retentionDays * 86400);
+            if ($tally->opened) {
+                // A new hour began: remove a bounded number of expired hours in passing.
+                $this->repository->prune(($this->now)() - $settings->retentionDays * 86400, self::PRUNE_HOURS);
             }
         } catch (Throwable $error) {
             $failure      = $error;

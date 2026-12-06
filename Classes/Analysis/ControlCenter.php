@@ -54,14 +54,16 @@ final class ControlCenter
     /**
      * State of the statistics store. "available" is false when the table cannot be read.
      * "guardMode" is the configured mode of the guard, empty when the configuration is invalid.
+     * Counting the rows reads the whole table. Without $size the table is only probed: "rows"
+     * and "newest" are then not determined, which is enough for the list views.
      *
      * @return Storage
      */
-    public function storage(): array
+    public function storage(bool $size = true): array
     {
         $settings = $this->configuration->settings();
         try {
-            $summary   = $this->repository->summary();
+            $summary   = $size ? $this->repository->summary() : ['rows' => 0, 'oldest' => $this->repository->firstHour(), 'newest' => null];
             $available = true;
         } catch (Throwable) {
             $summary   = ['rows' => 0, 'oldest' => null, 'newest' => null];

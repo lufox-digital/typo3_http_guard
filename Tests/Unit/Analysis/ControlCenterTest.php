@@ -566,6 +566,19 @@ final class ControlCenterTest extends TestCase
         self::assertSame([['02024', 1], ['2024', 2]], array_map(static fn (ProfileReport $row): array => [$row->id, $row->facts->total], $profiles));
     }
 
+    public function testTheListsOnlyProbeTheStoreInsteadOfCountingItsRows(): void
+    {
+        $center = $this->center();
+        $this->seed($this->at(30), $this->at(0, ['lastSeen' => self::NOW - 7]));
+        self::assertNotNull($this->database);
+        $before  = $this->database->queryBuilders;
+        $storage = $center->storage(false);
+        self::assertSame(1, $this->database->queryBuilders - $before);
+        self::assertSame([true, 0, self::HOUR - 30 * 3600, null], [$storage['available'], $storage['rows'], $storage['oldest'], $storage['newest']]);
+        self::assertSame([2, self::NOW - 7], [$center->storage()['rows'], $center->storage()['newest']]);
+        self::assertFalse($this->center([], null, ControlCenter::DATASET_LIMIT, false)->storage(false)['available']);
+    }
+
     public function testStorageTellsTheConfiguredGuardMode(): void
     {
         self::assertSame('observe', $this->center(['mode' => 'observe'])->storage()['guardMode']);

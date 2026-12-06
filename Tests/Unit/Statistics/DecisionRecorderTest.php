@@ -15,6 +15,7 @@ use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\TestCase;
@@ -219,22 +220,34 @@ final class DecisionRecorderTest extends TestCase
         self::assertCount(1, $harness->scheduled);
     }
 
-    public function testAFlushPrunesExpiredHoursOnlyWhenChosen(): void
+    public function testTheFirstCounterOfAnHourAlsoRemovesSomeExpiredHours(): void
     {
         $harness = $this->harness([], new StatisticsSettings(retentionDays: 2));
-        $old     = gmdate('Y-m-d\TH:i:s.000+00:00', $harness->now - 3 * 86400);
-        $harness->recorder->record(RecorderHarness::event(time: $old));
-        $harness->recorder->flush();
-        $harness->recorder->record(RecorderHarness::event());
-        $harness->recorder->flush();
-        self::assertCount(2, $harness->rows(), 'no pruning unless the flush is chosen for it');
+        $hour    = $harness->now - $harness->now % 3600;
+        $stored  = [];
+        foreach (range(60, 48) as $hoursAgo) {
+            $stored[] = Entries::entry(['bucket' => $hour - $hoursAgo * 3600]);
+        }
+        $harness->repository->add($stored, 1000);
+        $oldest = static fn (): int => min(array_map(static fn (array $row): int => (int) $row['bucket'], $harness->rows()));
 
-        $harness->prune = true;
+        // Twelve of these hours are older than two days. The first counter of an hour removes six.
         $harness->recorder->record(RecorderHarness::event());
         $harness->recorder->flush();
-        $rows = $harness->rows();
-        self::assertCount(1, $rows);
-        self::assertSame(2, (int) $rows[0]['hits']);
+        self::assertSame($hour - 54 * 3600, $oldest());
+        self::assertCount(8, $harness->rows());
+
+        // Further counters of the same hour remove nothing.
+        $harness->recorder->record(RecorderHarness::event(host: 'other.example'));
+        $harness->recorder->flush();
+        self::assertSame($hour - 54 * 3600, $oldest());
+
+        // The first counter of the next hour removes the next six.
+        $harness->now += 3600;
+        $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T13:00:10.000+00:00'));
+        $harness->recorder->flush();
+        self::assertSame($hour - 48 * 3600, $oldest());
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
     }
 
     public function testAnInvalidGuardConfigurationDropsTheDecisionQuietly(): void
