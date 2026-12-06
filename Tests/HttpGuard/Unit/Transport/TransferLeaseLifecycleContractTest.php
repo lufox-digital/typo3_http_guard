@@ -365,12 +365,14 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         }
     }
 
-    public function testDriverTickFromThePromiseQueueOfTheNativeTickDrivesTheAttemptAndDefersCleanup(): void
+    #[DataProvider('completionCallbackRuns')]
+    public function testDriverTickFromThePromiseQueueOfTheNativeTickDrivesTheAttemptAndDefersCleanup(bool $drain): void
     {
-        [$lease, $driver]                    = $this->lease(new LifecyclePolicy());
-        $nested                              = 0;
-        $seen                                = [];
-        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
+        OfflineCurlMultiHandler::$drainAfterCompletion = $drain;
+        [$lease, $driver]                              = $this->lease(new LifecyclePolicy());
+        $nested                                        = 0;
+        $seen                                          = [];
+        OfflineCurlMultiHandler::$duringTick           = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
             if ($nested++ === 0) {
                 // A promise callback that sends another guarded request ticks the shared driver.
                 self::assertFalse($lease->busy(), 'The native handler supports a tick from its promise queue');
@@ -402,6 +404,14 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(2, $handler->ticks);
         self::assertFalse($lease->busy());
         $this->assertReleased($lease, $driver);
+    }
+
+    public static function completionCallbackRuns(): iterable
+    {
+        yield 'completion callbacks run after the native tick' => [false];
+        // Guzzle 7.16.3 and 8.6.2 run the completion callbacks that a native tick surfaces inside that tick,
+        // so the nested frame that completes the attempt returns while the outer native frame still runs.
+        yield 'native tick runs its completion callbacks' => [true];
     }
 
     #[DataProvider('ownNativeCallbacks')]
