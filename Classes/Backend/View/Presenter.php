@@ -100,12 +100,13 @@ final readonly class Presenter
      *
      * @param LinksInterface::VIEW_* $view
      * @param Storage                $storage
-     * @param list<Notice>           $notices  notices of the view, shown after those about the store
-     * @param int                    $observed decisions of the period that were taken in observe mode
+     * @param list<Notice>           $notices    notices of the view, shown after those about the store
+     * @param int                    $observed   decisions of the period that were taken in observe mode
+     * @param bool                   $plainHosts whether counters of the period hold a host name in clear text
      *
      * @return array<string,mixed>
      */
-    public function frame(string $view, ViewQuery $query, array $storage, bool $truncated = false, array $notices = [], int $observed = 0): array
+    public function frame(string $view, ViewQuery $query, array $storage, bool $truncated = false, array $notices = [], int $observed = 0, bool $plainHosts = false): array
     {
         $ui = [];
         foreach (self::UI as $key) {
@@ -147,6 +148,10 @@ final readonly class Presenter
         if ($query->period->hours() > $storage['retentionDays'] * 24) {
             $general[] = $this->notice('beyondRetention', -1, [$this->labels->number($storage['retentionDays'])]);
         }
+        // Host names recorded in plain mode stay in clear text after a switch to hash mode or after destinations were turned off.
+        if ($plainHosts && $storage['destinationSource'] !== DestinationIdentifier::SOURCE_PLAIN) {
+            $general[] = $this->notice('destinationsPlainKept', 1);
+        }
 
         return [
             'view'     => $view,
@@ -179,7 +184,7 @@ final readonly class Presenter
         ResultPage $destinations,
         ResultPage $denials,
     ): array {
-        $frame   = $this->frame(LinksInterface::VIEW_OVERVIEW, $query, $storage, $extensions->truncated, [], $extensions->observed);
+        $frame   = $this->frame(LinksInterface::VIEW_OVERVIEW, $query, $storage, $extensions->truncated, [], $extensions->observed, $extensions->plainHosts);
         $period  = ['period' => $query->period->value];
         $current = $totals[$query->period->value] ?? ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
         $number  = $this->labels->number(...);
@@ -621,7 +626,7 @@ final readonly class Presenter
         $first   = $page->total === 0 ? 0 : ($page->page - 1) * ViewQuery::PAGE_SIZE + 1;
         $sorting = array_intersect_key($query->arguments(), ['period' => true, 'sort' => true, 'direction' => true]);
 
-        return $this->frame($view, $query, $storage, $page->truncated, $notices, $page->observed) + [
+        return $this->frame($view, $query, $storage, $page->truncated, $notices, $page->observed, $page->plainHosts) + [
             'heading'  => $this->labels->get('tab.' . $view),
             'lead'     => $this->labels->get('lead.' . $view),
             'riskNote' => $view === LinksInterface::VIEW_EXTENSIONS || $view === LinksInterface::VIEW_DESTINATIONS,

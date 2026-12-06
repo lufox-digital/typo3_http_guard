@@ -55,6 +55,19 @@ final class StatisticsPruneCommandTest extends TestCase
         self::assertSame([self::HOUR], $this->buckets());
     }
 
+    public function testTheAllOptionRemovesEveryCounterTheCurrentHourIncluded(): void
+    {
+        $tester = $this->tester(new StatisticsSettings(retentionDays: 90));
+        $this->seed(0, 30, 200);
+        // A period with or without a retention period: both make no sense together and remove nothing.
+        self::assertSame(2, $tester->execute(['--all' => true, '--days' => '1']));
+        self::assertSame(['status' => 'error', 'reason' => 'all_with_days'], $this->payload($tester));
+        self::assertCount(3, $this->buckets());
+        self::assertSame(0, $tester->execute(['--all' => true]));
+        self::assertSame(['status' => 'ok', 'removed' => 'all', 'removedCounters' => 3], $this->payload($tester));
+        self::assertSame([], $this->buckets());
+    }
+
     public function testAnInvalidDaysOptionRemovesNothing(): void
     {
         $tester = $this->tester(new StatisticsSettings(retentionDays: 1));

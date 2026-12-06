@@ -140,6 +140,29 @@ final class PresenterTest extends TestCase
         );
     }
 
+    public function testHostNamesKeptInClearTextAreNamedWhileNewDecisionsStoreNone(): void
+    {
+        $kept = ['state' => 1, 'title' => '[notice.destinationsPlainKept.title]', 'text' => '[notice.destinationsPlainKept.text|]'];
+        foreach (['env', 'derived', 'none'] as $source) {
+            self::assertSame([$kept], $this->presenter->frame('overview', new ViewQuery(), self::storage(['destinationSource' => $source]), false, [], 0, true)['notices'], $source);
+        }
+        // In plain mode host names in clear text are expected, and a period without them needs no notice.
+        self::assertSame([], $this->presenter->frame('overview', new ViewQuery(), self::storage(), false, [], 0, true)['notices']);
+        self::assertSame([], $this->presenter->frame('overview', new ViewQuery(), self::storage(['destinationSource' => 'env']), false, [], 0, false)['notices']);
+        // Every list takes it from its page, the overview from the analysis of its short lists.
+        $page = new ResultPage([], 0, 1, 1, false, 0, true);
+        self::assertSame(
+            ['[notice.destinationsPlainKept.title]', '[notice.destinationsPseudonymised.title]'],
+            array_column(self::list($this->presenter->destinations(new ViewQuery(), self::storage(['destinationSource' => 'env']), $page, [])['notices']), 'title'),
+        );
+        self::assertSame([$kept], $this->presenter->denials(new ViewQuery(), self::storage(['destinationSource' => 'none']), $page, [])['notices']);
+        $empty = new ResultPage([], 0, 1, 1, false);
+        self::assertSame(
+            [$kept],
+            $this->presenter->overview(new ViewQuery(), self::storage(['destinationSource' => 'derived']), self::health(), [], [], $page, $empty, $empty)['notices'],
+        );
+    }
+
     public function testAPeriodLongerThanTheRetentionPeriodIsExplained(): void
     {
         $notice = ['state' => -1, 'title' => '[notice.beyondRetention.title]', 'text' => '[notice.beyondRetention.text|#7]'];

@@ -88,13 +88,19 @@
                 <source>Destinations are not recorded</source>
             </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
-                <source>Decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
+                <source>New decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.title" resname="notice.destinationsPseudonymised.title">
                 <source>Destinations are pseudonymised</source>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.text" resname="notice.destinationsPseudonymised.text">
-                <source>logging.hostMode is "hash": host names are stored as keyed HMAC-SHA256 identifiers and cannot be read back. Search for an exact host name, the beginning of an identifier (at least 6 characters) or an endpoint profile.</source>
+                <source>logging.hostMode is "hash": new decisions store host names as keyed HMAC-SHA256 identifiers, which cannot be read back. Search for an exact host name, the beginning of an identifier (at least 6 characters) or an endpoint profile.</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.title" resname="notice.destinationsPlainKept.title">
+                <source>Host names in clear text are still stored</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.text" resname="notice.destinationsPlainKept.text">
+                <source>This period holds host names recorded in clear text, before destinations were pseudonymised or turned off. The lists and the export show them, marked as “Host name”, until the retention period removes them. To remove them at once, delete all statistics with the command http-guard:statistics-prune --all.</source>
             </trans-unit>
             <trans-unit id="note.timeZone" resname="note.timeZone">
                 <source>Times are shown in the server time zone %s.</source>

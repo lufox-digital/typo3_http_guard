@@ -658,6 +658,20 @@ final class ControlCenterTest extends TestCase
         self::assertSame('', $this->center(['unknownKey' => true])->storage()['guardMode'], 'an invalid configuration states no mode');
     }
 
+    public function testEveryReportTellsWhetherThePeriodHoldsHostNamesInClearText(): void
+    {
+        $center = $this->center(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'NO_SUCH_KEY']]);
+        // Recorded in plain mode two days ago, before the switch to hash mode.
+        $this->seed($this->at(48, ['host' => 'customer-42.shop.example']), $this->at(0, ['hostMode' => 'hmac', 'host' => str_repeat('a', 64)]), $this->at(1, ['hostMode' => 'folded', 'host' => '', 'port' => 0]));
+        $query = new ViewQuery(Period::Week);
+        self::assertSame(
+            [true, true, true, true],
+            [$center->extensions($query)->plainHosts, $center->destinations($query)->plainHosts, $center->denials($query)->plainHosts, $center->profiles($query)->plainHosts],
+        );
+        // The last 24 hours hold only a pseudonym and a counter without a destination.
+        self::assertFalse($center->destinations(new ViewQuery())->plainHosts);
+    }
+
     public function testEveryReportTellsHowManyDecisionsOfThePeriodWereOnlyObserved(): void
     {
         $center = $this->center();

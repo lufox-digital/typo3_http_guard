@@ -116,16 +116,24 @@
                 <target>Ziele werden nicht aufgezeichnet</target>
             </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
-                <source>Decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
-                <target>Entscheidungen werden ohne Ziel gezählt. Mögliche Ursachen: Die Extension-Einstellung statisticsRecordDestinations ist aus; logging.hostMode ist „hash“, der in logging.hostHmacKeyEnv benannte Schlüssel ist nicht gesetzt und die Extension-Einstellung statisticsDeriveDestinationKey ist aus; oder die Guard-Konfiguration ist ungültig.</target>
+                <source>New decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
+                <target>Neue Entscheidungen werden ohne Ziel gezählt. Mögliche Ursachen: Die Extension-Einstellung statisticsRecordDestinations ist aus; logging.hostMode ist „hash“, der in logging.hostHmacKeyEnv benannte Schlüssel ist nicht gesetzt und die Extension-Einstellung statisticsDeriveDestinationKey ist aus; oder die Guard-Konfiguration ist ungültig.</target>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.title" resname="notice.destinationsPseudonymised.title">
                 <source>Destinations are pseudonymised</source>
                 <target>Ziele sind pseudonymisiert</target>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.text" resname="notice.destinationsPseudonymised.text">
-                <source>logging.hostMode is "hash": host names are stored as keyed HMAC-SHA256 identifiers and cannot be read back. Search for an exact host name, the beginning of an identifier (at least 6 characters) or an endpoint profile.</source>
-                <target>logging.hostMode ist „hash“: Hostnamen werden als schlüsselbasierte HMAC-SHA256-Kennungen gespeichert und lassen sich nicht zurücklesen. Suche nach einem exakten Hostnamen, dem Anfang einer Kennung (mindestens 6 Zeichen) oder einem Endpunktprofil.</target>
+                <source>logging.hostMode is "hash": new decisions store host names as keyed HMAC-SHA256 identifiers, which cannot be read back. Search for an exact host name, the beginning of an identifier (at least 6 characters) or an endpoint profile.</source>
+                <target>logging.hostMode ist „hash“: Neue Entscheidungen speichern Hostnamen als schlüsselbasierte HMAC-SHA256-Kennungen, die sich nicht zurücklesen lassen. Suche nach einem exakten Hostnamen, dem Anfang einer Kennung (mindestens 6 Zeichen) oder einem Endpunktprofil.</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.title" resname="notice.destinationsPlainKept.title">
+                <source>Host names in clear text are still stored</source>
+                <target>Hostnamen im Klartext sind noch gespeichert</target>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.text" resname="notice.destinationsPlainKept.text">
+                <source>This period holds host names recorded in clear text, before destinations were pseudonymised or turned off. The lists and the export show them, marked as “Host name”, until the retention period removes them. To remove them at once, delete all statistics with the command http-guard:statistics-prune --all.</source>
+                <target>Dieser Zeitraum enthält Hostnamen, die im Klartext aufgezeichnet wurden, bevor Ziele pseudonymisiert oder nicht mehr aufgezeichnet wurden. Die Listen und der Export zeigen sie, gekennzeichnet als „Hostname“, bis die Aufbewahrungsfrist sie entfernt. Um sie sofort zu entfernen, alle Statistiken mit dem Kommando http-guard:statistics-prune --all löschen.</target>
             </trans-unit>
             <trans-unit id="note.timeZone" resname="note.timeZone">
                 <source>Times are shown in the server time zone %s.</source>

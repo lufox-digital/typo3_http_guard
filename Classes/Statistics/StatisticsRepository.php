@@ -120,6 +120,12 @@ final readonly class StatisticsRepository
             ->executeStatement();
     }
 
+    /** Removes every counter, the current hour included. */
+    public function removeAll(): int
+    {
+        return $this->connectionPool->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
+    }
+
     /** The oldest stored hour, null for an empty table. The primary key answers this. */
     public function firstHour(): ?int
     {

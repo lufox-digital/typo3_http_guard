@@ -178,7 +178,7 @@ final class ControlCenter
                 && ($needle === '' || str_contains(self::lower(implode(' ', [$row->label, $row->title])), $needle)),
         );
 
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
     }
 
     /** @return ResultPage<SubjectReport> */
@@ -207,7 +207,7 @@ final class ControlCenter
         }
         $rows = array_filter($rows, fn (SubjectReport $row): bool => self::matches($row, $query) && $this->matchesDestination($row, $query->search));
 
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
     }
 
     /** @return ResultPage<DenialReport> */
@@ -265,7 +265,7 @@ final class ControlCenter
             ),
         );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed']);
+        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
     }
 
     /** @return ResultPage<ProfileReport> */
@@ -345,7 +345,7 @@ final class ControlCenter
             ),
         );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed']);
+        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
     }
 
     /** @return list<string> identifiers of configured profiles whose review date has passed */
@@ -402,9 +402,11 @@ final class ControlCenter
     }
 
     /**
-     * The counters of a period, and how many of its decisions were taken in observe mode.
+     * The counters of a period, how many of its decisions were taken in observe mode, and
+     * whether a counter holds a host name in clear text: one recorded in plain mode stays so
+     * after a switch to hash mode or after destinations were turned off.
      *
-     * @return array{entries:list<StatisticsEntry>,truncated:bool,observed:int}
+     * @return array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool}
      */
     private function dataset(Period $period): array
     {
@@ -417,12 +419,14 @@ final class ControlCenter
                 $data = ['entries' => [], 'truncated' => false];
             }
             $observed = 0;
+            $plain    = false;
             foreach ($data['entries'] as $entry) {
                 if ($entry->guardMode === 'observe') {
                     $observed += $entry->hits;
                 }
+                $plain = $plain || $entry->hostMode === StatisticsEntry::HOST_PLAIN;
             }
-            $this->datasets[$from] = $data + ['observed' => $observed];
+            $this->datasets[$from] = $data + ['observed' => $observed, 'plainHosts' => $plain];
         }
 
         return $this->datasets[$from];
