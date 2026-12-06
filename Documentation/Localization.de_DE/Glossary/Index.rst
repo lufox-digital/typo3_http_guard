@@ -5,16 +5,11 @@ Glossar
 =======
 
 Die Begriffe dieses Handbuchs in alphabetischer Reihenfolge. In Klammern
-steht der Begriff des englischen Handbuchs. Historische Seiten wie die
-Architekturentscheidungen und die Anforderungen verwenden für das
-Endpunktprofil noch die Schreibweisen „Endpoint-Profil“ und
-„Endpointprofil“ und für den Ursachencode „Reason-Code“; gemeint ist
-jeweils dasselbe.
-
-Adressbindung (Pinning)
-    Die Verbindung wird zu genau den IP-Adressen aufgebaut, die bewertet
-    wurden, statt den Hostnamen für die Verbindung ein zweites Mal
-    aufzulösen.
+steht der Begriff des englischen Handbuchs oder, bei einer Abkürzung,
+ihre Langform. Historische Seiten wie die Architekturentscheidungen und
+die Anforderungen verwenden für das Endpunktprofil noch die
+Schreibweisen „Endpoint-Profil“ und „Endpointprofil“ und für den
+Ursachencode „Reason-Code“; gemeint ist jeweils dasselbe.
 
 Adressklasse (address class)
     Die Kategorie, die HTTP Guard einer IP-Adresse anhand der mit der
@@ -82,11 +77,12 @@ Gebundener Client (bound client)
     an genau ein Endpunktprofil gebunden und kann nur Anfragen senden,
     die zu diesem Profil passen. Siehe :ref:`api-endpoint`.
 
-Guard-Middlewares (boundary middleware, terminal middleware)
+Guard-Middlewares (guard middlewares)
     Die beiden Guzzle-Middlewares, die die Extension als ersten und als
     letzten Eintrag im HTTP-Handler-Stack von TYPO3 registriert. Die
-    erste prüft die Anfrage und jeden Redirect; die letzte stellt sicher,
-    dass nur eine geprüfte Anfrage den Transport erreicht.
+    erste, die Boundary, prüft die Anfrage und jeden Redirect; die
+    letzte, das Terminal, stellt sicher, dass nur eine geprüfte Anfrage
+    den Transport erreicht.
 
 Kanonischer Host (canonical host)
     Die normalisierte Form eines Hostnamens: Kleinbuchstaben, ohne
@@ -101,6 +97,11 @@ Kontrollierter Transport (controlled transport)
 Origin
     Die Kombination aus Schema, Host und Port einer URL, zum Beispiel
     :literal:`https://erp.internal.example:8443`.
+
+Pinning
+    Die Verbindung wird zu genau den IP-Adressen aufgebaut, die bewertet
+    wurden, statt den Hostnamen für die Verbindung ein zweites Mal
+    aufzulösen.
 
 Policy
     Die validierte Konfiguration von HTTP Guard unter

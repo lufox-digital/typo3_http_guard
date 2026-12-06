@@ -201,8 +201,9 @@ Gepflegte Runner und Fixtures liegen unter :file:`Tests/` und :file:`Build/`,
 quellgebundene Berichte unter :file:`Build/Reports/Assessment/`.
 :ref:`development-requirements` ordnet die originalen 45 Anforderungen,
 84 Szenarien und acht Invarianten heutigen Tests und unveränderter Historie
-zu. :ref:`verification-report` trennt aktuelle Läufe von alten Messungen;
-diese Entwicklungsnachweise sind keine Runtime-Abhängigkeiten des TER-ZIP.
+zu. Der :ref:`verification-report` trennt aktuelle Läufe von alten
+Messungen; diese Entwicklungsnachweise sind keine Runtime-Abhängigkeiten
+des TER-ZIP.
 
 Die Prüfungen umfassen insbesondere:
 

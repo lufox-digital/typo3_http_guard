@@ -84,7 +84,7 @@ Rollout in an operator project
    Check Core contexts and existing restrictions.
 3. Explicitly select :literal:`observe` if needed. Observations support
    investigation; observed requests do not automatically become permitted
-   profiles. This mode provides no enforced pin binding.
+   profiles. This mode does not enforce pinning.
 4. Justify internal integrations individually. Configure exact origins,
    methods, owners, narrow networks and suitable expiry dates. Bind
    clients to profiles in trusted service code.

@@ -201,11 +201,18 @@ Weitere Schritte
         .. card-footer:: :ref:`Sicherheitsgrenzen nachlesen <security>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: ❓ FAQ und Glossar
+    .. card:: ❓ FAQ
 
-        Kurze Antworten und die Begriffe dieses Handbuchs finden.
+        Kurze Antworten auf die häufigsten Fragen finden.
 
         .. card-footer:: :ref:`Häufige Fragen lesen <faq>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: 📖 Glossar
+
+        Die Begriffe dieses Handbuchs nachschlagen.
+
+        .. card-footer:: :ref:`Einen Begriff nachschlagen <glossary>`
             :button-style: btn btn-secondary stretched-link
 
     .. card:: 💻 Entwicklung

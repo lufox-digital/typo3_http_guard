@@ -1,7 +1,8 @@
 .. _verification-report:
 
-Dokumentierte Prüfstände
-=======================
+===========
+Prüfbericht
+===========
 
 Diese Ergebnisse gehören zu den jeweils genannten Quellständen. Neue
 Produktions- oder Teständerungen benötigen eigene einschlägige Prüfungen.
@@ -11,7 +12,7 @@ Der aktuelle Abgleich steht unter :ref:`assessment-reconciliation`.
 .. _verification-integrated-local:
 
 Integrierte lokale Prüfungen
-===========================
+============================
 
 Die integrierte Offline-Unit-Suite besteht je **1.535 Tests mit 7.199
 Assertions** auf echten Core-13.4.36-/Guzzle-7.15.5- und
@@ -82,7 +83,7 @@ Mengen, Fehler-/Timeout-Bedeutung und Quellgrenzen stehen unter
 .. _verification-current-core:
 
 Gepatchte Core-Prüfstände
-=======================
+=========================
 
 Die festen Framework-Fixtures verwenden Core 13.4.36 und 14.3.8.
 Die folgenden Zahlen gehören zum früheren Prüfstand :literal:`e69ddad`
@@ -101,7 +102,7 @@ neuen Läufen nicht zugerechnet.
 .. _verification-semantic-support:
 
 Semantische Kompatibilität und aufgezeichnete Läufe
-=================================================
+===================================================
 
 Die Produktionsconstraints erlauben PHP :literal:`^8.2`, Core
 :literal:`^13.4.12 || ^14.3` sowie die SDK-Bereiche aus

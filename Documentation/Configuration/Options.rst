@@ -96,10 +96,10 @@ Mode and addresses
     :type: list<string>
     :default: []
 
-    Additional operator restrictions for IPv4 or IPv6. These networks
-    remain denied even with a valid endpoint profile. An empty value does
-    not remove built-in restrictions. IPv4-mapped IPv6 CIDRs are not
-    accepted; configure the corresponding IPv4 CIDR instead.
+    Additional operator restrictions for IPv4 or IPv6 (deny list). These
+    networks remain denied even with a valid endpoint profile. An empty
+    value does not remove built-in restrictions. IPv4-mapped IPv6 CIDRs
+    are not accepted; configure the corresponding IPv4 CIDR instead.
 
     Every entry is a CIDR in canonical notation: the network address with
     a prefix length, without set host bits and, for IPv6, in lower-case

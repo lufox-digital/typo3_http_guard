@@ -223,7 +223,7 @@ policy.
 
 Classic installations use their Core CLI entry point instead. These diagnostic
 commands send no destination HTTP request. Follow the
-[rollout guide](Documentation/Operations/Index.rst) and test both a public
+[rollout guide](Documentation/AdministratorGuide/Setup.rst) and test both a public
 destination and a rejected internal destination through your application's
 actual client path.
 
@@ -543,7 +543,7 @@ See the [reconciliation](Documentation/Development/Reconciliation.rst).
 The TYPO3 adapter is under `Classes/`; its embedded security core is under
 `Classes/HttpGuard/`. Both namespaces belong to this one extension. Unit tests,
 controlled wire fixtures and reproduction runners are documented in the
-[development guide](Documentation/Development/Index.rst).
+chapter [Development and tests](Documentation/Development/Index.rst).
 
 The manual contains [current verification](Documentation/Development/Verification.rst)
 and the [original requirement IDs](Documentation/Development/Requirements.rst).

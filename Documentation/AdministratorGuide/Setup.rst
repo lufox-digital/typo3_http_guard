@@ -126,9 +126,11 @@ example without them; see :ref:`configuration`.
 
 The paths in this guide are those of a Composer project. A classic
 installation reads :file:`typo3conf/system/additional.php` instead of
-:file:`config/system/additional.php` and writes its log files to
-:file:`typo3temp/var/log/` instead of :file:`var/log/`. Use these paths
-in the commands of the following steps.
+:file:`config/system/additional.php`, writes its log files to
+:file:`typo3temp/var/log/` instead of :file:`var/log/` and usually
+starts the commands with :literal:`php typo3/sysext/core/bin/typo3`
+instead of :literal:`vendor/bin/typo3`; see :ref:`installation-classic`.
+Use these paths in the commands of the following steps.
 
 Provide the HMAC key for host names as an environment variable of the
 PHP processes, for example

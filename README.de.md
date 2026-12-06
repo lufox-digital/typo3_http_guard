@@ -236,8 +236,8 @@ gehört zur Standardpolicy der Version 0.1.4; der Wert von `policyRevision`
 ändert sich mit der Policy.
 
 Klassische Installationen verwenden stattdessen den CLI-Einstieg ihres Core.
-Diese Diagnosebefehle senden keine HTTP-Anfrage an ein Ziel. Dem
-[Kapitel zur Einführung](Documentation/Localization.de_DE/Operations/Index.rst)
+Diese Diagnosebefehle senden keine HTTP-Anfrage an ein Ziel. Der
+[Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 folgen und sowohl ein öffentliches Ziel als auch ein abgelehntes internes Ziel
 über den tatsächlichen Client-Pfad der Anwendung testen.
 
@@ -596,7 +596,7 @@ Ergebnisse. Siehe den
 Der TYPO3-Adapter liegt unter `Classes/`, sein eingebetteter Sicherheitskern
 unter `Classes/HttpGuard/`. Beide Namespaces gehören zu dieser einen Extension.
 Unit-Tests, kontrollierte Wire-Fixtures und Reproduktionsläufe beschreibt das
-[Entwicklungskapitel](Documentation/Localization.de_DE/Development/Index.rst).
+Kapitel [Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst).
 
 Das Handbuch enthält die
 [aktuelle Verifikation](Documentation/Localization.de_DE/Development/Verification.rst)

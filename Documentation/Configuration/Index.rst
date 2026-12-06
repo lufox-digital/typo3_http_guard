@@ -59,7 +59,7 @@ Structure of the policy
       - :literal:`enforce`, :literal:`observe` or :literal:`disabled`.
       - :ref:`configuration-mode`
     * - :literal:`deniedCidrs`
-      - Additional networks that are always denied.
+      - Additional networks that are always denied (deny list).
       - :ref:`configuration-mode`
     * - :literal:`endpoints`
       - Named endpoint profiles for internal integrations.

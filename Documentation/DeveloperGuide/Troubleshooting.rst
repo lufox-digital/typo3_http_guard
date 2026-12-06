@@ -31,6 +31,8 @@ server process with the command line.
 Symptoms
 ========
 
+.. _developer-troubleshooting-policy-exception:
+
 A request fails with "Outbound HTTP policy: ..."
 ------------------------------------------------
 
@@ -61,6 +63,8 @@ before or instead of a connection.
       - The request uses an unsupported option such as
         :literal:`stream`, :literal:`curl` or :literal:`debug`.
 
+.. _developer-troubleshooting-all-requests-fail:
+
 Every outbound request fails after the deployment
 -------------------------------------------------
 
@@ -75,6 +79,8 @@ Run :literal:`http-guard:doctor` and read :literal:`reasonCode`.
     :ref:`compatibility-runtime`. An unsupported TYPO3 version stops
     TYPO3 with this reason code when the extension is loaded, before any
     command runs.
+
+.. _developer-troubleshooting-configuration-invalid:
 
 TYPO3 stops with configuration_invalid
 --------------------------------------
@@ -95,6 +101,8 @@ diagnostic commands still run and report the state.
     entry that is not callable, or an entry under one of the keys
     :literal:`nr/http-guard-boundary` and :literal:`nr/http-guard-terminal`.
 
+.. _developer-troubleshooting-address-forbidden:
+
 An internal host is denied with address_forbidden
 -------------------------------------------------
 
@@ -104,6 +112,8 @@ request must be sent with the client from
 :php:`forEndpoint('<profile-id>')`; see
 :ref:`developer-first-integration`. Addresses such as
 :literal:`169.254.169.254` are denied for every client.
+
+.. _developer-troubleshooting-endpoint-mismatch:
 
 The bound client reports endpoint_mismatch
 ------------------------------------------
@@ -124,6 +134,8 @@ Compare the request with the profile field by field:
     :literal:`allowedCidrs`. A host with several A or AAAA records is
     denied when one of them is outside.
 
+.. _developer-troubleshooting-grant-invalid:
+
 The bound client reports grant_invalid
 --------------------------------------
 
@@ -142,6 +154,8 @@ passes one of the request options :literal:`nr_http_guard_context`,
 or :literal:`nr_http_guard_grant`. These names are reserved for the
 extension.
 
+.. _developer-troubleshooting-redirect-forbidden:
+
 A redirect ends with redirect_forbidden
 ---------------------------------------
 
@@ -157,6 +171,8 @@ than :literal:`redirects.max`. :literal:`true` and an array without
 redirects. Omit the option or set :literal:`max` to at most the
 configured :literal:`redirects.max`; see
 :ref:`configuration-redirect-tls`.
+
+.. _developer-troubleshooting-resolution-unverified:
 
 A host name ends with resolution_unverified
 -------------------------------------------
@@ -176,6 +192,8 @@ The guard could not obtain a complete DNS answer.
     :literal:`sortlist`.
 *   The name does not exist or has neither an A nor an AAAA record.
 
+.. _developer-troubleshooting-not-blocked:
+
 Requests are not blocked at all
 -------------------------------
 
@@ -185,6 +203,8 @@ Requests are not blocked at all
 *   The request does not use a guarded path. Clients created with
     :php:`new \GuzzleHttp\Client()`, direct cURL calls and SDKs with
     their own HTTP stack are not covered; see :ref:`security-coverage`.
+
+.. _developer-troubleshooting-no-events:
 
 No decision events appear in the log
 ------------------------------------
@@ -200,6 +220,8 @@ No decision events appear in the log
 *   A denial that is raised before the guard middleware, for example
     :literal:`grant_invalid` from :php:`forEndpoint()` with an unknown
     ID, produces no event; see :ref:`operations-events-missing`.
+
+.. _developer-troubleshooting-slow-requests:
 
 Requests are slow or hang
 -------------------------

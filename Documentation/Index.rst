@@ -190,11 +190,18 @@ Next steps
         .. card-footer:: :ref:`Read the security boundaries <security>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: ❓ FAQ and glossary
+    .. card:: ❓ FAQ
 
-        Find short answers and the terms used in this manual.
+        Find short answers to the questions asked most often.
 
         .. card-footer:: :ref:`Read the frequently asked questions <faq>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: 📖 Glossary
+
+        Look up the terms used in this manual.
+
+        .. card-footer:: :ref:`Look up a term <glossary>`
             :button-style: btn btn-secondary stretched-link
 
     .. card:: 💻 Development

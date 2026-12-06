@@ -85,7 +85,7 @@ Einführung im Betreiberprojekt
    ausführen. Core-Kontexte und vorhandene Restriktionen prüfen.
 3. Bei Bedarf ausdrücklich :literal:`observe` einsetzen. Beobachtungen
    dienen der Untersuchung; beobachtete Anfragen werden nicht automatisch
-   zu erlaubten Profilen. Der Modus bietet keine erzwungene Pin-Bindung.
+   zu erlaubten Profilen. Der Modus erzwingt kein Pinning.
 4. Interne Integrationen einzeln begründen. Exakte Origins, Methoden,
    Verantwortliche, enge Netze und geeignete Ablaufzeiten setzen. Clients
    im vertrauenswürdigen Servicecode fest an Profile binden.

@@ -31,6 +31,8 @@ Umgebung des Webserver-Prozesses mit der Kommandozeile vergleichen.
 Symptome
 ========
 
+.. _developer-troubleshooting-policy-exception:
+
 Eine Anfrage schlägt mit „Outbound HTTP policy: ...“ fehl
 ---------------------------------------------------------
 
@@ -62,6 +64,8 @@ oder anstelle einer Verbindung abgelehnt.
       - Die Anfrage verwendet eine nicht unterstützte Option wie
         :literal:`stream`, :literal:`curl` oder :literal:`debug`.
 
+.. _developer-troubleshooting-all-requests-fail:
+
 Nach dem Deployment schlägt jede ausgehende Anfrage fehl
 --------------------------------------------------------
 
@@ -77,6 +81,8 @@ Nach dem Deployment schlägt jede ausgehende Anfrage fehl
     Bereichs; siehe :ref:`compatibility-runtime`. Eine nicht unterstützte
     TYPO3-Version hält TYPO3 mit diesem Ursachencode an, wenn die
     Extension geladen wird, bevor ein Befehl läuft.
+
+.. _developer-troubleshooting-configuration-invalid:
 
 TYPO3 stoppt mit configuration_invalid
 --------------------------------------
@@ -98,6 +104,8 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
     Schlüssel :literal:`nr/http-guard-boundary` und
     :literal:`nr/http-guard-terminal`.
 
+.. _developer-troubleshooting-address-forbidden:
+
 Ein interner Host wird mit address_forbidden abgelehnt
 ------------------------------------------------------
 
@@ -106,6 +114,8 @@ interne Adressen. Ein Endpunktprofil allein ändert daran nichts. Die
 Anfrage muss mit dem Client aus :php:`forEndpoint('<profil-id>')`
 gesendet werden; siehe :ref:`developer-first-integration`. Adressen wie
 :literal:`169.254.169.254` werden für jeden Client abgelehnt.
+
+.. _developer-troubleshooting-endpoint-mismatch:
 
 Der gebundene Client meldet endpoint_mismatch
 ---------------------------------------------
@@ -125,6 +135,8 @@ Die Anfrage Feld für Feld mit dem Profil vergleichen:
 *   Jede Adresse, auf die der Host auflöst, muss innerhalb von
     :literal:`allowedCidrs` liegen. Ein Host mit mehreren A- oder
     AAAA-Einträgen wird abgelehnt, wenn einer davon außerhalb liegt.
+
+.. _developer-troubleshooting-grant-invalid:
 
 Der gebundene Client meldet grant_invalid
 -----------------------------------------
@@ -146,6 +158,8 @@ eine der Request-Optionen :literal:`nr_http_guard_context`,
 oder :literal:`nr_http_guard_grant` übergibt. Diese Namen sind der
 Extension vorbehalten.
 
+.. _developer-troubleshooting-redirect-forbidden:
+
 Ein Redirect endet mit redirect_forbidden
 -----------------------------------------
 
@@ -161,6 +175,8 @@ erlaubt als :literal:`redirects.max`. :literal:`true` und ein Array ohne
 Redirects. Die Option weglassen oder :literal:`max` höchstens auf den
 konfigurierten Wert von :literal:`redirects.max` setzen; siehe
 :ref:`configuration-redirect-tls`.
+
+.. _developer-troubleshooting-resolution-unverified:
 
 Ein Hostname endet mit resolution_unverified
 --------------------------------------------
@@ -181,6 +197,8 @@ Der Guard konnte keine vollständige DNS-Antwort erhalten.
 *   Der Name existiert nicht oder hat weder einen A- noch einen
     AAAA-Eintrag.
 
+.. _developer-troubleshooting-not-blocked:
+
 Anfragen werden gar nicht blockiert
 -----------------------------------
 
@@ -191,6 +209,8 @@ Anfragen werden gar nicht blockiert
     :php:`new \GuzzleHttp\Client()` erzeugte Clients, direkte
     cURL-Aufrufe und SDKs mit eigenem HTTP-Stack sind nicht abgedeckt;
     siehe :ref:`security-coverage`.
+
+.. _developer-troubleshooting-no-events:
 
 Im Log erscheinen keine Entscheidungsereignisse
 -----------------------------------------------
@@ -209,6 +229,8 @@ Im Log erscheinen keine Entscheidungsereignisse
     :literal:`grant_invalid` aus :php:`forEndpoint()` mit einer
     unbekannten ID, erzeugt kein Ereignis; siehe
     :ref:`operations-events-missing`.
+
+.. _developer-troubleshooting-slow-requests:
 
 Anfragen sind langsam oder hängen
 ---------------------------------

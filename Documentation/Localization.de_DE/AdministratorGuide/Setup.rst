@@ -165,9 +165,11 @@ zweite Beispiel ohne diese Zeilen anfügen; siehe :ref:`configuration`.
 
 Die Pfade dieser Anleitung sind die eines Composer-Projekts. Eine
 klassische Installation liest :file:`typo3conf/system/additional.php`
-statt :file:`config/system/additional.php` und schreibt ihre Logdateien
-nach :file:`typo3temp/var/log/` statt nach :file:`var/log/`. In den
-Befehlen der folgenden Schritte diese Pfade verwenden.
+statt :file:`config/system/additional.php`, schreibt ihre Logdateien
+nach :file:`typo3temp/var/log/` statt nach :file:`var/log/` und startet
+die Befehle meist mit :literal:`php typo3/sysext/core/bin/typo3` statt
+mit :literal:`vendor/bin/typo3`; siehe :ref:`installation-classic`. In
+den Befehlen der folgenden Schritte diese Pfade verwenden.
 
 Den HMAC-Schlüssel für Hostnamen als Umgebungsvariable der PHP-Prozesse
 bereitstellen, zum Beispiel :literal:`HTTP_GUARD_LOG_HMAC_KEY`, mit einem

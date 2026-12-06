@@ -187,7 +187,7 @@ die neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
 
 Eine Workflow-Konfiguration beschreibt, was getestet wird, nicht dass ein
 bestimmter Lauf bestanden wurde. Die Ergebnisse der Pipeline stehen an
-den Pull Requests und Commits des Repositorys.
+den Pull Requests und Commits des Repositorys. Der
 :ref:`verification-report` hält datierte, quellgebundene Testläufe und
 ihre Grenzen fest.
 

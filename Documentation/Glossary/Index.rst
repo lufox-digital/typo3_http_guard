@@ -4,8 +4,8 @@
 Glossary
 ========
 
-The terms of this manual in alphabetical order. The German manual uses
-the German terms in parentheses.
+The terms of this manual in alphabetical order. Parentheses give the
+term of the German manual or, for an abbreviation, its expansion.
 
 Address class (Adressklasse)
     The category that HTTP Guard assigns to an IP address from the
@@ -21,12 +21,6 @@ Bound client (gebundener Client)
     :php:`EndpointClientFactoryInterface::forEndpoint()`. It is bound to
     exactly one endpoint profile and can only send requests that match
     this profile. See :ref:`api-endpoint`.
-
-Boundary middleware and terminal middleware
-    The two Guzzle middlewares that the extension registers as the first
-    and the last entry of TYPO3's HTTP handler stack. The first one
-    checks the request and each redirect; the last one makes sure that
-    only a checked request reaches the transport.
 
 Canonical host (kanonischer Host)
     The normalized form of a host name: lower case, without a trailing
@@ -84,6 +78,13 @@ Grant (Freigabe)
     bound client carries. It is tied to the client and to the policy
     with which the client was created.
 
+Guard middlewares (Guard-Middlewares)
+    The two Guzzle middlewares that the extension registers as the first
+    and the last entry of TYPO3's HTTP handler stack. The first one, the
+    boundary, checks the request and each redirect; the last one, the
+    terminal, makes sure that only a checked request reaches the
+    transport.
+
 Observe mode (Beobachtungsmodus)
     The mode :literal:`observe`. Requests are evaluated and logged with
     the decisions :literal:`would_deny` or :literal:`unverifiable`, but
@@ -94,7 +95,7 @@ Origin (Origin)
     The combination of scheme, host and port of a URL, for example
     :literal:`https://erp.internal.example:8443`.
 
-Pinning (Adressbindung)
+Pinning (Pinning)
     Connecting to exactly the IP addresses that were evaluated, instead
     of resolving the host name a second time for the connection.
 

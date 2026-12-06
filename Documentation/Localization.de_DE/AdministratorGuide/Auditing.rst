@@ -28,8 +28,10 @@ erst ab der Stufe :literal:`warning` schreibt.
 
 Diese Pfade sind die eines Composer-Projekts. Eine klassische Installation
 schreibt ihre Logdateien nach :file:`typo3temp/var/log/` statt nach
-:file:`var/log/`; in den Befehlen dieses Kapitels das Verzeichnis
-ersetzen.
+:file:`var/log/` und startet TYPO3-Befehle meist mit
+:literal:`php typo3/sysext/core/bin/typo3` statt mit
+:literal:`vendor/bin/typo3`; die Befehle dieses Kapitels entsprechend
+anpassen.
 
 Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
 eigene Datei. Sie gehört in :file:`config/system/additional.php`, in

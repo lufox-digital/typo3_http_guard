@@ -27,7 +27,9 @@ at the level :literal:`warning`.
 
 These paths are those of a Composer project. A classic installation
 writes its log files to :file:`typo3temp/var/log/` instead of
-:file:`var/log/`; replace the directory in the commands of this chapter.
+:file:`var/log/` and usually starts TYPO3 commands with
+:literal:`php typo3/sysext/core/bin/typo3` instead of
+:literal:`vendor/bin/typo3`; adapt the commands of this chapter.
 
 The following configuration writes all decision events to their own
 file. Add it to :file:`config/system/additional.php`, in a classic
