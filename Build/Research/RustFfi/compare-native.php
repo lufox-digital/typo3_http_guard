@@ -88,7 +88,7 @@ if ($options['skip-timings'] === false) {
     }, 200);
     $timings['cdef+abi'] = measure(static function (int $iterations) use ($library, $header): void {
         for ($iteration = 0; $iteration < $iterations; ++$iteration) {
-            NativeKernel::load($library, $header);
+            NativeKernel::loadAndRelease($library, $header);
         }
     }, 200);
 }
@@ -126,6 +126,8 @@ $outcome = static function (callable $operation): mixed {
 $summary = [];
 
 // 1. Address text: canonical text, class and the three flags, or invalid_target.
+// The drop-in result has no address family; the record that the library wrote
+// is read a second time with it.
 $addresses = addressInputs($root, $scale);
 $kinds     = ['accepted' => 0, 'rejected' => 0];
 $packed    = [4 => [], 6 => []];
@@ -143,41 +145,72 @@ foreach ($addresses as $address) {
     if ($expected !== $actual) {
         $note('classify-text', $address, $expected, $actual);
     }
-    if (is_array($expected)) {
+    $expectedRecord = is_array($expected) ? [...$expected, str_contains($expected[0], ':') ? 6 : 4] : $expected;
+    $actualRecord   = $outcome(static fn (): array => array_values($native->classifyTextRecord($address)));
+    if ($expectedRecord !== $actualRecord) {
+        $note('classify-text', 'record for ' . $address, $expectedRecord, $actualRecord);
+    }
+    if (is_array($expectedRecord)) {
         ++$kinds['accepted'];
-        $bytes                                        = (string) inet_pton($expected[0]);
-        $packed[strlen($bytes) === 4 ? 4 : 6][$bytes] = [$expected[1], $expected[2], $expected[3], $expected[4]];
+        $bytes                                        = (string) inet_pton($expectedRecord[0]);
+        $packed[strlen($bytes) === 4 ? 4 : 6][$bytes] = $expectedRecord;
     } else {
         ++$kinds['rejected'];
     }
 }
 $summary['classify-text'] = ['cases' => count($addresses), 'distinct' => count(array_unique($addresses))] + $kinds;
 
-// 2. Packed addresses in one call per family: the same classes and flags.
-$batchCases = 0;
-foreach ([4 => 4, 6 => 16] as $family => $length) {
-    $keys    = array_map(strval(...), array_keys($packed[$family]));
-    $results = $native->classifyPacked(implode('', $keys), $length);
-    foreach (array_values($packed[$family]) as $index => $expected) {
+// 2. Packed addresses: every accepted address in one call per length and in a
+// call of its own. Every IPv4 address is also sent as the 16 bytes of its
+// IPv4-mapped IPv6 form, which has to give the IPv4 result with family 4. The
+// keys above come from canonical text, which never has that form.
+$mappedPrefix = str_repeat("\0", 10) . "\xFF\xFF";
+$batches      = [4 => [], 16 => []];
+foreach ($packed[4] as $bytes => $expected) {
+    $batches[4][(string) $bytes]                  = $expected;
+    $batches[16][$mappedPrefix . (string) $bytes] = $expected;
+}
+foreach ($packed[6] as $bytes => $expected) {
+    $batches[16][(string) $bytes] = $expected;
+}
+$batchCases  = 0;
+$singleCases = 0;
+foreach ($batches as $length => $entries) {
+    $keys    = array_map(strval(...), array_keys($entries));
+    $results = $outcome(static fn (): array => $native->classifyPacked(implode('', $keys), $length));
+    if (!is_array($results)) {
+        $note('classify-packed', 'batch of ' . $length . '-byte addresses', count($keys) . ' results', $results);
+        $results = [];
+    }
+    foreach (array_values($entries) as $index => $expected) {
+        $input = $length . ' bytes of ' . inet_ntop($keys[$index]);
         ++$batchCases;
         $actual = $results[$index] ?? null;
-        $actual = $actual === null ? null : [$actual['class'], $actual['public'], $actual['endpointExceptable'], $actual['hardDenied']];
-        if ($actual !== $expected || ($results[$index]['family'] ?? null) !== $family) {
-            $note('classify-packed', (string) inet_ntop($keys[$index]), $expected, $results[$index] ?? null);
+        $actual = $actual === null ? null : [$actual['class'], $actual['public'], $actual['endpointExceptable'], $actual['hardDenied'], $actual['family']];
+        if ($actual !== array_slice($expected, 1)) {
+            $note('classify-packed', $input, array_slice($expected, 1), $actual);
+        }
+        ++$singleCases;
+        $actual = $outcome(static fn (): array => array_values($native->classifyPackedRecord($keys[$index])));
+        if ($actual !== $expected) {
+            $note('classify-single', $input, $expected, $actual);
         }
     }
     if (count($results) !== count($keys)) {
-        $note('classify-packed', 'family ' . $family, count($keys), count($results));
+        $note('classify-packed', 'batch of ' . $length . '-byte addresses', count($keys), count($results));
     }
 }
-$summary['classify-packed'] = ['cases' => $batchCases];
+$summary['classify-packed'] = ['cases' => $batchCases, 'ipv4' => count($packed[4]), 'ipv6' => count($packed[6]), 'mapped' => count($packed[4])];
+$summary['classify-single'] = ['cases' => $singleCases];
 
 // 3. DNS responses: the records, the truncation flag or the reason code.
-$dns   = dnsInputs($scale);
-$kinds = ['records' => 0, 'truncated' => 0, 'resolution_unverified' => 0, 'resolution_limit' => 0, 'other' => 0];
+$dns      = dnsInputs($scale);
+$kinds    = ['records' => 0, 'truncated' => 0, 'resolution_unverified' => 0, 'resolution_limit' => 0, 'other' => 0];
+$distinct = [];
 foreach ($dns['cases'] as $index => $case) {
-    $expected = $outcome(static fn (): array => $codec->decode($case['packet'], $case['id'], $case['fqdn'], $case['qtype']));
-    $actual   = $outcome(static fn (): array => $native->decodeDns($case['packet'], $case['id'], $case['fqdn'], $case['qtype']));
+    $distinct[hash('sha256', $case['packet'] . "\0" . $case['id'] . "\0" . $case['fqdn'] . "\0" . $case['qtype'])] = true;
+    $expected                                                                                                      = $outcome(static fn (): array => $codec->decode($case['packet'], $case['id'], $case['fqdn'], $case['qtype']));
+    $actual                                                                                                        = $outcome(static fn (): array => $native->decodeDns($case['packet'], $case['id'], $case['fqdn'], $case['qtype']));
     if ($expected !== $actual) {
         $note('dns-decode', $case['packet'], is_array($expected) ? count($expected['records']) . ' records' : $expected, is_array($actual) ? count($actual['records']) . ' records' : $actual);
     }
@@ -191,9 +224,10 @@ foreach ($dns['cases'] as $index => $case) {
     };
     ++$kinds[isset($kinds[$kind]) ? $kind : 'other'];
 }
-$summary['dns-decode'] = ['cases' => count($dns['cases'])] + $kinds;
+$summary['dns-decode'] = ['cases' => count($dns['cases']), 'distinct' => count($distinct)] + $kinds;
 
-// 4. Grouping of records.
+// 4. Grouping of records. The reference is phpAggregateLines() in inputs.php,
+// written for this test; the PHP kernel has no such operation.
 $events    = eventLines(200000 * $scale);
 $groupings = [...aggregationEdgeCases(), $events];
 foreach ($groupings as $lines) {
@@ -205,7 +239,7 @@ foreach ($groupings as $lines) {
         }
     }
 }
-$summary['aggregate'] = ['cases' => count($groupings) * 3, 'eventLines' => substr_count($events, "\n")];
+$summary['aggregate'] = ['cases' => count($groupings) * 3, 'inputs' => count($groupings), 'eventLines' => substr_count($events, "\n")];
 
 // 5. Stated sizes: a count of 2^60 addresses must be answered with a status.
 // The first version of the prototype reserved memory for it and ended PHP.
@@ -218,6 +252,50 @@ if ($expectedBoundary !== $actualBoundary) {
     $note('boundary', 'batch call with a stated count of 2^60', $expectedBoundary, $actualBoundary);
 }
 $summary['boundary'] = ['cases' => count($expectedBoundary)];
+
+// 6. Adapters created one after the other in one process, with other
+// allocations in between. PHP caches the lookup of a struct field by the
+// address of the C type; when every adapter had a binding of its own, later
+// adapters read other fields or threw (see NativeKernel::$bindings).
+$probes = [];
+foreach (['10.1.2.3', '93.184.216.34', '127.0.0.1', '2001:4860:4860::8888', 'fe80::1', '169.254.169.254', '::ffff:8.8.8.8', '100.64.0.1'] as $address) {
+    $result           = $classifier->classify($address);
+    $probes[$address] = [$result->canonicalIp, $result->addressClass, $result->public, $result->endpointExceptable, $result->hardDenied];
+}
+$state = INPUT_SEED;
+$next  = static function (int $bound) use (&$state): int {
+    $state = ($state * 1103515245 + 12345) % 2147483648;
+
+    return intdiv($state, 65536) % $bound;
+};
+$garbage  = [];
+$adapters = 256;
+for ($round = 0; $round < $adapters; ++$round) {
+    $adapter = $outcome(static function () use ($library, $header, $rulesPath): NativeKernel {
+        $adapter = NativeKernel::load($library, $header);
+        $adapter->buildClassifier($rulesPath);
+
+        return $adapter;
+    });
+    foreach ($probes as $address => $expected) {
+        $actual = $adapter instanceof NativeKernel ? $outcome(static function () use ($adapter, $address): array {
+            $result = $adapter->classify($address);
+
+            return [$result->canonicalIp, $result->addressClass, $result->public, $result->endpointExceptable, $result->hardDenied];
+        }) : $adapter;
+        if ($expected !== $actual) {
+            $note('adapters', 'adapter ' . ($round + 1) . ', ' . $address, $expected, $actual);
+        }
+    }
+    unset($adapter);
+    for ($count = $next(61); $count > 0; --$count) {
+        $garbage[] = str_repeat('x', 1 + $next(500));
+    }
+    if ($next(3) === 0) {
+        $garbage = array_slice($garbage, $next(count($garbage) + 1));
+    }
+}
+$summary['adapters'] = ['cases' => $adapters * count($probes), 'adapters' => $adapters];
 
 echo "Differential test (PHP kernel is the reference)\n";
 foreach ($summary as $domain => $numbers) {

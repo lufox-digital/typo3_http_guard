@@ -2,16 +2,16 @@
     "schemaVersion": 1,
     "purpose": "ADR-0020 research: native prototype compared with the PHP kernel; local exploratory run",
     "environment": {
-        "timestamp": "2026-12-06T02:57:57+00:00",
+        "timestamp": "2026-12-06T11:21:57+00:00",
         "php": "8.3.6",
         "sapi": "cli",
         "threadSafe": false,
         "os": "Linux 6.18.44-fc-v1252 x86_64",
         "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
         "loadAverage": [
-            1.8564453125,
-            2.0712890625,
-            2.1279296875
+            1.76611328125,
+            1.99609375,
+            1.65771484375
         ],
         "opcacheEnabled": false,
         "jit": false,
@@ -31,10 +31,10 @@
             "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
         },
         "library": {
-            "bytes": 472128,
-            "sha256": "19ab83b667ce0fb0ad064a3c46688c80248090ebe1a080048de3212c4a3d003b"
+            "bytes": 472352,
+            "sha256": "e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420"
         },
-        "headerSha256": "1826d1c566ff44140143fad35cb40ec5f7732cc89c95651101942a133152c490",
+        "headerSha256": "98715c37b1d77da62d86bb6e84d74389905e084f7c354a98b0dbb964b2af15c7",
         "inputSeed": 20261206,
         "scale": 1
     },
@@ -48,10 +48,17 @@
                 "rejected": 33646
             },
             "classify-packed": {
-                "cases": 33467
+                "cases": 41128,
+                "ipv4": 7661,
+                "ipv6": 25806,
+                "mapped": 7661
+            },
+            "classify-single": {
+                "cases": 41128
             },
             "dns-decode": {
                 "cases": 65196,
+                "distinct": 61324,
                 "records": 8670,
                 "truncated": 6,
                 "resolution_unverified": 54824,
@@ -60,10 +67,15 @@
             },
             "aggregate": {
                 "cases": 36,
+                "inputs": 12,
                 "eventLines": 200000
             },
             "boundary": {
                 "cases": 2
+            },
+            "adapters": {
+                "cases": 2048,
+                "adapters": 256
             }
         },
         "findings": []
