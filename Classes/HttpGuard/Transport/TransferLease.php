@@ -151,7 +151,7 @@ final class TransferLease
             [
                 'handle_factory'    => new SingleUseCurlFactory(new CurlFactory(0)),
                 'transport_sharing' => 'none',
-                'select_timeout'    => 0.001,
+                'select_timeout'    => $this->driver->selectTimeout($this),
             ],
         );
         $this->handler = $handler;

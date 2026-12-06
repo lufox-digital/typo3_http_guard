@@ -347,6 +347,112 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
+    public function testOnlyASoleAwaitedAttemptWaitsForSocketActivity(): void
+    {
+        [$lease, $driver] = $this->lease(new LifecyclePolicy());
+        $response         = $lease->promise()->wait();
+        $handler          = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame($handler->response, $response);
+        self::assertSame(0.01, $handler->constructorOptions['select_timeout']);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitedAttemptKeepsTheShortPollWhileAnotherAttemptIsPending(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $second           = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $first->promise()->wait();
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        foreach (OfflineCurlMultiHandler::$instances as $handler) {
+            self::assertSame(0.001, $handler->constructorOptions['select_timeout']);
+        }
+        self::assertTrue($first->settled());
+        self::assertTrue($second->settled());
+        self::assertSame(0, $driver->counters()['active']);
+    }
+
+    public function testAnAttemptWhosePromiseAlreadySettledDoesNotKeepAnAwaitedAttemptPolling(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        $policy                               = new LifecyclePolicy();
+        [$first, $driver]                     = $this->lease($policy);
+        $driver->tick();
+        $firstHandler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'A manually ticked attempt polls');
+        // Settled for its caller while the native frame still owns the registration, as during a retry.
+        $first->promise()->resolve(new Response(204));
+        self::assertFalse($first->settled());
+        self::assertSame(1, $driver->counters()['active']);
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use ($firstHandler): void {
+            OfflineCurlMultiHandler::$autoResolve = $handler !== $firstHandler;
+        };
+        $retry = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/retry'), []);
+        $retry->promise()->wait();
+        self::assertSame(1, $driver->counters()['active'], 'The first attempt is still registered');
+        self::assertSame(0.01, OfflineCurlMultiHandler::$instances[1]->constructorOptions['select_timeout']);
+        $first->promise()->cancel();
+        $firstHandler->inner?->reject(new RuntimeException('late native failure'));
+        Utils::queue()->run();
+        self::assertSame(0, $driver->counters()['active']);
+    }
+
+    public function testNestedAwaitDuringResolutionReturnsTheWaitToTheOuterAttempt(): void
+    {
+        $policy                          = new LifecyclePolicy();
+        [$outer, $driver]                = $this->lease($policy);
+        $nested                          = null;
+        $policy->resolver->duringResolve = static function () use (&$nested, $driver, $policy): void {
+            if ($nested instanceof TransferLease) {
+                return;
+            }
+            $nested = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
+            $nested->promise()->wait();
+        };
+        $outer->promise()->wait();
+        self::assertInstanceOf(TransferLease::class, $nested);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$nestedHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame('/nested', $nestedHandler->request?->getUri()->getPath());
+        self::assertSame('/path', $outerHandler->request?->getUri()->getPath());
+        self::assertSame(0.001, $nestedHandler->constructorOptions['select_timeout'], 'The outer attempt is still pending');
+        self::assertSame(0.01, $outerHandler->constructorOptions['select_timeout'], 'The wait returned to the outer attempt');
+        self::assertSame(['public.example', 'public.example'], $policy->resolver->calls);
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+    }
+
+    public function testFailedNestedAwaitReturnsTheWaitToTheOuterAttempt(): void
+    {
+        $policy                              = new LifecyclePolicy();
+        [$first, $driver]                    = $this->lease($policy);
+        $outer                               = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
+        $nested                              = 0;
+        OfflineCurlMultiHandler::$duringTick = static function () use (&$nested, $first): void {
+            if ($nested++ === 0) {
+                // The first attempt awaits itself from its own native callback while the outer one is awaited.
+                $first->promise()->wait();
+            }
+        };
+        $response = $outer->promise()->wait();
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame($outerHandler->response, $response);
+        $error = $this->rejectReason($first);
+        self::assertInstanceOf(LogicException::class, $error);
+        self::assertSame('A transfer cannot be awaited from its own callback', $error->getMessage());
+        self::assertSame('/path', $firstHandler->request?->getUri()->getPath());
+        self::assertSame('/outer', $outerHandler->request?->getUri()->getPath());
+        self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'Only the outer attempt is awaited');
+        self::assertSame(0.01, $outerHandler->constructorOptions['select_timeout'], 'The failed wait returned to the outer attempt');
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+    }
+
     #[DataProvider('preparationChanges')]
     public function testCallerPreparationCannotIntroduceProxyOrExpireEndpointBeforeFirstTick(
         string $change,

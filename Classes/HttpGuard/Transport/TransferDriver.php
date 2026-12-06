@@ -9,16 +9,21 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use LogicException;
 
 final class TransferDriver implements TransferDriverInterface
 {
+    private const POLL_SELECT_SECONDS    = 0.001;
+    private const AWAITED_SELECT_SECONDS = 0.01;
+
     /** @var array<int,TransferLease> */
-    private array $leases = [];
-    private int $created  = 0;
-    private int $released = 0;
-    private int $peak     = 0;
+    private array $leases           = [];
+    private int $created            = 0;
+    private int $released           = 0;
+    private int $peak               = 0;
+    private ?TransferLease $awaited = null;
 
     public function register(TransferLease $lease): void
     {
@@ -46,14 +51,44 @@ final class TransferDriver implements TransferDriverInterface
 
     public function waitFor(TransferLease $lease): void
     {
-        while (!$lease->settled()) {
-            if ($lease->executing()) {
-                // Its own preparation or native callback frame cannot complete the attempt.
-                throw new LogicException('A transfer cannot be awaited from its own callback');
+        $outer         = $this->awaited;
+        $this->awaited = $lease;
+        try {
+            while (!$lease->settled()) {
+                if ($lease->executing()) {
+                    // Its own preparation or native callback frame cannot complete the attempt.
+                    throw new LogicException('A transfer cannot be awaited from its own callback');
+                }
+                $this->tick();
             }
-            $this->tick();
+        } finally {
+            $this->awaited = $outer;
         }
         Utils::queue()->run();
+    }
+
+    /**
+     * Seconds the native select of an attempt that is being prepared may block while it is idle.
+     *
+     * Each attempt owns its multi handle, so one select cannot watch the sockets of another attempt.
+     * Only an attempt that its caller awaits synchronously while no other attempt is pending waits for
+     * socket activity; the caller cannot do anything else until it settles. Attempts driven by manual
+     * ticks and concurrent attempts keep the short poll. The value is fixed when the handle is built:
+     * an attempt that a callback starts later, while the awaited one already waits, is ticked up to
+     * that wait later in each round.
+     */
+    public function selectTimeout(TransferLease $lease): float
+    {
+        if ($this->awaited !== $lease) {
+            return self::POLL_SELECT_SECONDS;
+        }
+        foreach ($this->leases as $other) {
+            if ($other !== $lease && $other->promise()->getState() === PromiseInterface::PENDING) {
+                return self::POLL_SELECT_SECONDS;
+            }
+        }
+
+        return self::AWAITED_SELECT_SECONDS;
     }
 
     /** @return array{created:int,released:int,active:int,peak:int,nativeConstructed:int} */
