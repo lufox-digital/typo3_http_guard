@@ -83,7 +83,7 @@ IP-Adresse als ihr kanonischer Text. Der Port gehört nicht zum Hash; er
 ist ein eigenes Feld.
 
 *   Wer den Schlüssel kennt, kann vermutete Hostnamen gegen das Log
-    testen. Den Schlüssel wie ein Zugangsdatum schützen.
+    testen. Den Schlüssel wie Zugangsdaten schützen.
 *   Ein neuer Schlüssel erzeugt neue Werte. Den alten Schlüssel
     aufbewahren, solange alte Ereignisse zugeordnet werden müssen.
 *   Ohne lesbaren Schlüssel enthalten die Ereignisse kein Feld

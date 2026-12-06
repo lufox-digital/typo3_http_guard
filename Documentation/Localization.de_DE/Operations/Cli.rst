@@ -24,7 +24,7 @@ ungültigen Konfiguration nicht registrieren konnte; sie melden dann die
 Ursache, statt beim Start fehlzuschlagen. Bei einer nicht unterstützten
 Guzzle- oder cURL-Laufzeit oder einem konfigurierten Proxy registriert
 sich die Extension, und :literal:`doctor` meldet die Ursache mit
-Exit-Code 3. Eine nicht unterstützte TYPO3-Version hält TYPO3 früher an,
+Exitcode 3. Eine nicht unterstützte TYPO3-Version hält TYPO3 früher an,
 beim Laden der Extension; dann läuft kein Befehl.
 
 .. _operations-cli-exit-codes:
