@@ -20,6 +20,7 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
+use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
@@ -642,6 +643,92 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(2, $resolver->calls);
         self::assertSame(2, $binding->driver->counters()['nativeConstructed']);
         self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
+    public function testPromiseCallbackCanAwaitAnotherPendingTransferOfTheSameClient(): void
+    {
+        [$factory] = $this->fixture();
+        $binding   = $factory->createTransport();
+        $before    = $this->counters();
+        $first     = $binding->client->requestAsync('GET', 'http://guard.test:8090/echo?first');
+        $second    = $binding->client->requestAsync('GET', 'http://guard.test:8090/slow?second');
+        // The native handler of one transfer runs the promise callbacks of every transfer.
+        $combined = $first->then(static fn (): mixed => $second->wait());
+        $response = $combined->wait();
+        self::assertInstanceOf(ResponseInterface::class, $response);
+        self::assertSame('first-middle-last', (string) $response->getBody());
+        $after = $this->counters();
+        self::assertSame($before['public-a']['requests'] + 2, $after['public-a']['requests']);
+        self::assertSame(2, $binding->driver->counters()['nativeConstructed']);
+        self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
+    public function testPendingTransferIsDrivenWhileAPromiseCallbackSendsSynchronousRequests(): void
+    {
+        [$factory] = $this->fixture();
+        $binding   = $factory->createTransport();
+        $first     = $binding->client->requestAsync('GET', 'http://guard.test:8090/echo?first');
+        $second    = $binding->client->requestAsync('GET', 'http://guard.test:8090/slow?second');
+        $state     = null;
+        $first
+            ->then(
+                static function () use ($binding, $second, &$state): void {
+                    // Each nested request starts after the pending one and takes as long on the server.
+                    $binding->client->request('GET', 'http://guard.test:8090/slow?nested-1');
+                    $binding->client->request('GET', 'http://guard.test:8090/slow?nested-2');
+                    $state = $second->getState();
+                },
+            )
+            ->wait();
+        self::assertSame(PromiseInterface::FULFILLED, $state, 'The pending transfer completed while the nested requests were awaited');
+        self::assertSame('first-middle-last', (string) $second->wait()->getBody());
+        self::assertSame(4, $binding->driver->counters()['nativeConstructed']);
+        self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
+    public function testAwaitFromAnOwnNativeCallbackFailsAndStopsTheTransfer(): void
+    {
+        // A regression would spin; the CPU limit turns that into a visible failure.
+        set_time_limit(30);
+        try {
+            foreach (['on_headers', 'progress', 'on_stats'] as $callback) {
+                [$factory] = $this->fixture();
+                $binding   = $factory->createTransport();
+                $promise   = null;
+                $caught    = null;
+                $calls     = 0;
+                $promise   = $binding->client->requestAsync(
+                    'GET',
+                    'http://guard.test:8090/echo?' . $callback,
+                    [
+                        $callback => static function () use (&$promise, &$caught, &$calls): void {
+                            if ($calls++ > 0) {
+                                return;
+                            }
+                            try {
+                                $promise->wait();
+                            } catch (LogicException $error) {
+                                $caught = $error;
+                            }
+                        },
+                    ],
+                );
+                // A slower synchronous request drives the pending transfer into its callback.
+                $binding->client->request('GET', 'http://guard.test:8090/slow?driver');
+                self::assertInstanceOf(LogicException::class, $caught, $callback);
+                try {
+                    $promise->wait();
+                    self::fail('A transfer that was awaited from ' . $callback . ' completed');
+                } catch (LogicException $error) {
+                    self::assertSame($caught, $error, $callback);
+                    self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
+                }
+                self::assertSame(2, $binding->driver->counters()['nativeConstructed'], $callback);
+                self::assertSame(0, $binding->driver->counters()['active'], $callback);
+            }
+        } finally {
+            set_time_limit(0);
+        }
     }
 
     public function testPolicyFailureCannotBeRetriedEvenByIndiscriminateMiddleware(): void

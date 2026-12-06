@@ -37,7 +37,9 @@ final class TransferLease
     private readonly PromiseInterface $outer;
     private ?ConnectionPlan $plan = null;
     private bool $done            = false;
-    private bool $executing       = false;
+    private int $frames           = 0;
+    private bool $driving         = false;
+    private int $callbacks        = 0;
     private bool $releasePending  = false;
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
@@ -68,10 +70,21 @@ final class TransferLease
         return $this->done;
     }
 
-    /** True while a preparation or native tick frame of this attempt is on the call stack. */
-    public function executing(): bool
+    /** True while this attempt still has to be driven before its promise can settle. */
+    public function pending(): bool
     {
-        return $this->executing;
+        return !$this->done && !$this->releasePending;
+    }
+
+    /**
+     * True while this attempt cannot be driven from the current call stack: its preparation, its
+     * failure handling or one of its own native callbacks is running and has to return first.
+     * The promise queue that the native handler runs is not such a frame; the handler supports
+     * a tick from there.
+     */
+    public function busy(): bool
+    {
+        return $this->frames > 0 && (!$this->driving || $this->callbacks > 0);
     }
 
     /**
@@ -88,11 +101,12 @@ final class TransferLease
     public function tick(): void
     {
         // A callback that sends its own guarded request ticks the shared driver. Such a nested
-        // tick must neither repeat the preparation nor re-enter the running native tick.
-        if ($this->done || $this->executing) {
+        // tick must not repeat the preparation and cannot drive the attempt from inside one of
+        // its own native callbacks. From the promise queue of the native tick it drives on.
+        if (!$this->pending() || $this->busy()) {
             return;
         }
-        $this->executing = true;
+        ++$this->frames;
         try {
             if (!$this->inner instanceof PromiseInterface) {
                 $this->prepare();
@@ -115,7 +129,7 @@ final class TransferLease
                 }
                 $this->startedNetwork = true;
             }
-            $this->handler?->tick();
+            $this->drive();
         } catch (Throwable $error) {
             if ($error instanceof PolicyException && !$this->policyFailureReported) {
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
@@ -128,11 +142,41 @@ final class TransferLease
             }
             $this->release();
         } finally {
-            $this->executing = false;
-            if ($this->releasePending) {
+            --$this->frames;
+            if ($this->frames === 0 && $this->releasePending) {
                 $this->releaseNow();
             }
         }
+    }
+
+    private function drive(): void
+    {
+        $outer         = $this->driving;
+        $this->driving = true;
+        try {
+            $this->handler?->tick();
+        } finally {
+            $this->driving = $outer;
+        }
+    }
+
+    /**
+     * Marks the frames of a caller callback that the native handler invokes for this attempt.
+     *
+     * @param callable(mixed...):mixed $callback
+     *
+     * @return Closure(mixed...):mixed
+     */
+    private function ownCallback(callable $callback): Closure
+    {
+        return function (mixed ...$arguments) use ($callback): mixed {
+            ++$this->callbacks;
+            try {
+                return $callback(...$arguments);
+            } finally {
+                --$this->callbacks;
+            }
+        };
     }
 
     private function prepare(): void
@@ -171,8 +215,13 @@ final class TransferLease
         if ($plan->target->literalIp === null) {
             $raw[CURLOPT_RESOLVE] = [self::pin($plan)];
         }
-        $leaf['curl']       = $raw;
-        $leaf['proxy']      = '';
+        $leaf['curl']  = $raw;
+        $leaf['proxy'] = '';
+        foreach (['on_headers', 'on_stats', 'on_trailers', 'progress'] as $name) {
+            if (is_callable($leaf[$name] ?? null)) {
+                $leaf[$name] = $this->ownCallback($leaf[$name]);
+            }
+        }
         $userHeaders        = $leaf['on_headers'] ?? null;
         $leaf['on_headers'] = static function (...$arguments) use ($userHeaders): void {
             if ($userHeaders !== null) {
@@ -220,7 +269,7 @@ final class TransferLease
         if ($this->done) {
             return;
         }
-        if ($this->executing) {
+        if ($this->frames > 0) {
             $this->releasePending = true;
 
             return;
