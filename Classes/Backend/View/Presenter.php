@@ -100,11 +100,12 @@ final readonly class Presenter
      *
      * @param LinksInterface::VIEW_* $view
      * @param Storage                $storage
-     * @param list<Notice>           $notices notices of the view, shown after those about the store
+     * @param list<Notice>           $notices  notices of the view, shown after those about the store
+     * @param int                    $observed decisions of the period that were taken in observe mode
      *
      * @return array<string,mixed>
      */
-    public function frame(string $view, ViewQuery $query, array $storage, bool $truncated = false, array $notices = []): array
+    public function frame(string $view, ViewQuery $query, array $storage, bool $truncated = false, array $notices = [], int $observed = 0): array
     {
         $ui = [];
         foreach (self::UI as $key) {
@@ -133,8 +134,14 @@ final readonly class Presenter
         if (!$storage['enabled']) {
             $general[] = $this->notice('recordingDisabled', -1);
         }
+        if ($storage['guardMode'] === 'disabled') {
+            $general[] = $this->notice('guardDisabled', 1);
+        }
         if ($truncated) {
             $general[] = $this->notice('truncated', 1, [$this->labels->number(ControlCenter::DATASET_LIMIT)]);
+        }
+        if ($observed > 0) {
+            $general[] = $this->notice('observeMode', 1, [$this->labels->number($observed)]);
         }
 
         return [
@@ -168,13 +175,7 @@ final readonly class Presenter
         ResultPage $destinations,
         ResultPage $denials,
     ): array {
-        $frame = $this->frame(
-            LinksInterface::VIEW_OVERVIEW,
-            $query,
-            $storage,
-            $extensions->truncated,
-            $health['mode'] === 'disabled' ? [$this->notice('guardDisabled', 1)] : [],
-        );
+        $frame   = $this->frame(LinksInterface::VIEW_OVERVIEW, $query, $storage, $extensions->truncated, [], $extensions->observed);
         $period  = ['period' => $query->period->value];
         $current = $totals[$query->period->value] ?? ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
         $number  = $this->labels->number(...);
@@ -609,7 +610,7 @@ final readonly class Presenter
         $first   = $page->total === 0 ? 0 : ($page->page - 1) * ViewQuery::PAGE_SIZE + 1;
         $sorting = array_intersect_key($query->arguments(), ['period' => true, 'sort' => true, 'direction' => true]);
 
-        return $this->frame($view, $query, $storage, $page->truncated, $notices) + [
+        return $this->frame($view, $query, $storage, $page->truncated, $notices, $page->observed) + [
             'heading'  => $this->labels->get('tab.' . $view),
             'lead'     => $this->labels->get('lead.' . $view),
             'riskNote' => $view === LinksInterface::VIEW_EXTENSIONS || $view === LinksInterface::VIEW_DESTINATIONS,

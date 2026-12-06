@@ -95,6 +95,14 @@
                 <source>Requests are not checked in this mode and no decision is recorded.</source>
                 <target>In diesem Modus werden Requests nicht geprüft und keine Entscheidungen aufgezeichnet.</target>
             </trans-unit>
+            <trans-unit id="notice.observeMode.title" resname="notice.observeMode.title">
+                <source>Observe mode in this period</source>
+                <target>Observe-Modus in diesem Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="notice.observeMode.text" resname="notice.observeMode.text">
+                <source>%s decisions in the selected period were taken in observe mode. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
+                <target>%s Entscheidungen im gewählten Zeitraum wurden im Observe-Modus getroffen. In diesem Modus meldet der Guard seine Entscheidungen, setzt sie aber nicht durch: Ein Request, den er ablehnen würde, wird trotzdem gesendet. Die Zahlen dieses Zeitraums enthalten deshalb Entscheidungen, die nur beobachtet wurden.</target>
+            </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
                 <source>Destinations are not recorded</source>
                 <target>Ziele werden nicht aufgezeichnet</target>

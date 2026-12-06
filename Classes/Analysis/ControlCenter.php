@@ -25,7 +25,7 @@ use Throwable;
  * @phpstan-import-type EndpointConfiguration from \Netresearch\HttpGuard\GuardConfig
  *
  * @phpstan-type Totals array{allowed:int,blocked:int,wouldDeny:int,unverifiable:int,total:int}
- * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string}
+ * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string}
  */
 final class ControlCenter
 {
@@ -34,7 +34,7 @@ final class ControlCenter
 
     private const NO_DECISIONS = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
 
-    /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool}> */
+    /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool,observed:int}> */
     private array $datasets = [];
 
     /** @var array<int,array<string,int>>|null */
@@ -53,6 +53,7 @@ final class ControlCenter
 
     /**
      * State of the statistics store. "available" is false when the table cannot be read.
+     * "guardMode" is the configured mode of the guard, empty when the configuration is invalid.
      *
      * @return Storage
      */
@@ -77,6 +78,7 @@ final class ControlCenter
             'maxRowsPerHour'     => $settings->maxRowsPerHour,
             'recordDestinations' => $settings->recordDestinations,
             'destinationSource'  => $settings->recordDestinations ? $this->destinations->source() : DestinationIdentifier::SOURCE_NONE,
+            'guardMode'          => $this->guardMode(),
         ];
     }
 
@@ -159,7 +161,7 @@ final class ControlCenter
                 && ($needle === '' || str_contains(self::lower(implode(' ', [$row->label, $row->title])), $needle)),
         );
 
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed']);
     }
 
     /** @return ResultPage<SubjectReport> */
@@ -188,7 +190,7 @@ final class ControlCenter
         }
         $rows = array_filter($rows, fn (SubjectReport $row): bool => self::matches($row, $query) && $this->matchesDestination($row, $query->search));
 
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed']);
     }
 
     /** @return ResultPage<DenialReport> */
@@ -246,7 +248,7 @@ final class ControlCenter
             ),
         );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed']);
     }
 
     /** @return ResultPage<ProfileReport> */
@@ -319,7 +321,7 @@ final class ControlCenter
             ),
         );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated']);
+        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed']);
     }
 
     /** @return list<string> identifiers of configured profiles whose review date has passed */
@@ -349,17 +351,37 @@ final class ControlCenter
         return $this->clock->now()->getTimestamp();
     }
 
-    /** @return array{entries:list<StatisticsEntry>,truncated:bool} */
+    private function guardMode(): string
+    {
+        try {
+            return $this->loader->load()->mode;
+        } catch (Throwable) {
+            return '';
+        }
+    }
+
+    /**
+     * The counters of a period, and how many of its decisions were taken in observe mode.
+     *
+     * @return array{entries:list<StatisticsEntry>,truncated:bool,observed:int}
+     */
     private function dataset(Period $period): array
     {
         $from = $period->start($this->now());
         if (!isset($this->datasets[$from])) {
             try {
-                $this->datasets[$from] = $this->repository->collapsed($from, $this->datasetLimit);
+                $data = $this->repository->collapsed($from, $this->datasetLimit);
             } catch (Throwable) {
                 // A store that cannot be read gives empty reports; storage() tells that it is unavailable.
-                $this->datasets[$from] = ['entries' => [], 'truncated' => false];
+                $data = ['entries' => [], 'truncated' => false];
             }
+            $observed = 0;
+            foreach ($data['entries'] as $entry) {
+                if ($entry->guardMode === 'observe') {
+                    $observed += $entry->hits;
+                }
+            }
+            $this->datasets[$from] = $data + ['observed' => $observed];
         }
 
         return $this->datasets[$from];

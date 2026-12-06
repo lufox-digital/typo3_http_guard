@@ -44,43 +44,28 @@ final readonly class StatisticsRepository
     /**
      * Adds counters to their hour buckets.
      *
-     * A bucket keeps at most $maxRowsPerHour counters with a destination. Further new counters
-     * lose destination and port, and beyond twice the limit they are not stored at all.
+     * The limit applies twice in every bucket: to the counters of allowed decisions and,
+     * separately, to the counters of all other decisions. Each of the two kinds keeps at most
+     * $maxRowsPerHour counters with a destination. Further new counters lose destination and
+     * port, and beyond twice the limit they are not stored at all.
      *
      * @param array<StatisticsEntry> $entries
+     * @param StoreTally|null        $tally   receives what was stored, also when the call fails
      *
-     * @return int decisions that were not stored
+     * @return int decisions that were not stored because their hour was full
      */
-    public function add(array $entries, int $maxRowsPerHour): int
+    public function add(array $entries, int $maxRowsPerHour, ?StoreTally $tally = null): int
     {
-        $dropped = 0;
-        $sizes   = [];
+        $tally ??= new StoreTally();
+        $hours = [];
         foreach ($entries as $entry) {
-            if ($this->increment($entry) > 0) {
-                continue;
-            }
-            $sizes[$entry->bucket] ??= $this->size($entry->bucket);
-            $specific = $entry->hostMode !== StatisticsEntry::HOST_FOLDED && ($entry->host !== '' || $entry->port !== 0);
-            if ($specific && $sizes[$entry->bucket] >= $maxRowsPerHour) {
-                $entry = $entry->folded();
-                if ($this->increment($entry) > 0) {
-                    continue;
-                }
-            }
-            if ($sizes[$entry->bucket] >= 2 * $maxRowsPerHour) {
-                $dropped += $entry->hits;
-                continue;
-            }
-            try {
-                $this->insert($entry);
-                ++$sizes[$entry->bucket];
-            } catch (UniqueConstraintViolationException) {
-                // Another process created the same counter in the meantime.
-                $this->increment($entry);
-            }
+            $hours[$entry->bucket][] = $entry;
+        }
+        foreach ($hours as $bucket => $hour) {
+            $this->addToHour($bucket, $hour, $maxRowsPerHour, $tally);
         }
 
-        return $dropped;
+        return $tally->dropped;
     }
 
     /**
@@ -258,16 +243,57 @@ final readonly class StatisticsRepository
             ->executeStatement();
     }
 
-    private function size(int $bucket): int
+    /** @param list<StatisticsEntry> $entries counters of one hour */
+    private function addToHour(int $bucket, array $entries, int $maxRowsPerHour, StoreTally $tally): void
+    {
+        $sizes = null;
+        foreach ($entries as $entry) {
+            if ($this->increment($entry) > 0) {
+                $tally->stored += $entry->hits;
+                continue;
+            }
+            $sizes ??= $this->sizes($bucket);
+            $kind = $entry->violation() ? 'other' : 'allowed';
+            if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
+                $entry = $entry->folded();
+                if ($this->increment($entry) > 0) {
+                    $tally->stored += $entry->hits;
+                    continue;
+                }
+            }
+            if ($sizes[$kind] >= 2 * $maxRowsPerHour) {
+                $tally->dropped += $entry->hits;
+                continue;
+            }
+            try {
+                $this->insert($entry);
+                ++$sizes[$kind];
+            } catch (UniqueConstraintViolationException) {
+                // Another process created the same counter in the meantime.
+                $this->increment($entry);
+            }
+            $tally->stored += $entry->hits;
+        }
+    }
+
+    /** @return array{allowed:int,other:int} counters of an hour: of allowed decisions and of all others */
+    private function sizes(int $bucket): array
     {
         $query = $this->select();
-
-        return StoredValue::number($query
-            ->count('*')
+        $rows  = $query
+            ->select('decision')
+            ->addSelectLiteral('COUNT(*) AS ' . $query->quoteIdentifier('counters'))
             ->from(self::TABLE)
             ->where($query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)))
+            ->groupBy('decision')
             ->executeQuery()
-            ->fetchOne());
+            ->fetchAllAssociative();
+        $sizes = ['allowed' => 0, 'other' => 0];
+        foreach ($rows as $row) {
+            $sizes[StoredValue::text($row['decision'] ?? null) === 'allow' ? 'allowed' : 'other'] += StoredValue::number($row['counters'] ?? null);
+        }
+
+        return $sizes;
     }
 
     /** SQL that yields $then where the condition holds and $else otherwise. */

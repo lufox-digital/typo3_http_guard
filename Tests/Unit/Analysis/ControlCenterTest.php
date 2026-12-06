@@ -515,6 +515,7 @@ final class ControlCenterTest extends TestCase
                 'maxRowsPerHour'     => 500,
                 'recordDestinations' => true,
                 'destinationSource'  => DestinationIdentifier::SOURCE_PLAIN,
+                'guardMode'          => 'enforce',
             ],
             $center->storage(),
         );
@@ -563,6 +564,34 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['plain:10.0.0.1', 'plain:10.0.0.2', 'plain:10.0.0.3'], array_column($center->destinations(new ViewQuery(sort: 'label', descending: false))->rows, 'key'));
         $profiles = $center->profiles(new ViewQuery(sort: 'label', descending: false))->rows;
         self::assertSame([['02024', 1], ['2024', 2]], array_map(static fn (ProfileReport $row): array => [$row->id, $row->facts->total], $profiles));
+    }
+
+    public function testStorageTellsTheConfiguredGuardMode(): void
+    {
+        self::assertSame('observe', $this->center(['mode' => 'observe'])->storage()['guardMode']);
+        self::assertSame('disabled', $this->center(['mode' => 'disabled'])->storage()['guardMode']);
+        self::assertSame('', $this->center(['unknownKey' => true])->storage()['guardMode'], 'an invalid configuration states no mode');
+    }
+
+    public function testEveryReportTellsHowManyDecisionsOfThePeriodWereOnlyObserved(): void
+    {
+        $center = $this->center();
+        $this->seed(
+            $this->at(0, ['hits' => 5]),
+            $this->at(1, ['guardMode' => 'observe', 'hits' => 7]),
+            $this->at(2, ['guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'endpoint_mismatch', 'hits' => 2]),
+            $this->at(30, ['guardMode' => 'observe', 'profileId' => 'erp', 'hits' => 100]),
+        );
+        $day = new ViewQuery();
+        self::assertSame(
+            [9, 9, 9, 9],
+            [$center->extensions($day)->observed, $center->destinations($day)->observed, $center->denials($day)->observed, $center->profiles($day)->observed],
+        );
+        self::assertSame(109, $center->extensions(new ViewQuery(Period::Week))->observed);
+        // A filter narrows the rows, not what is said about the period.
+        $nobody = $center->extensions(new ViewQuery(caller: 'nobody'));
+        self::assertSame([0, 9], [$nobody->total, $nobody->observed]);
+        self::assertSame(0, $this->center([], null, ControlCenter::DATASET_LIMIT, false)->extensions($day)->observed);
     }
 
     /** Five callers with one distinguishing behaviour each. */

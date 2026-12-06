@@ -20,6 +20,7 @@ final readonly class ResultPage
      * @param list<T> $rows      rows of this page
      * @param int     $total     rows over all pages
      * @param bool    $truncated true when the analysis could not read every stored counter
+     * @param int     $observed  decisions of the whole period that were taken in observe mode
      */
     public function __construct(
         public array $rows,
@@ -27,6 +28,7 @@ final readonly class ResultPage
         public int $page,
         public int $pages,
         public bool $truncated,
+        public int $observed = 0,
     ) {}
 
     /**
@@ -36,12 +38,12 @@ final readonly class ResultPage
      *
      * @return self<R>
      */
-    public static function of(array $rows, int $page, int $pageSize, bool $truncated): self
+    public static function of(array $rows, int $page, int $pageSize, bool $truncated, int $observed = 0): self
     {
         $total = count($rows);
         $pages = max(1, (int) ceil($total / max(1, $pageSize)));
         $page  = max(1, min($page, $pages));
 
-        return new self(array_slice($rows, ($page - 1) * $pageSize, $pageSize), $total, $page, $pages, $truncated);
+        return new self(array_slice($rows, ($page - 1) * $pageSize, $pageSize), $total, $page, $pages, $truncated, $observed);
     }
 }

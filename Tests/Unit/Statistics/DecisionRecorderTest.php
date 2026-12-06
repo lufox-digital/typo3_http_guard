@@ -147,13 +147,13 @@ final class DecisionRecorderTest extends TestCase
         self::assertSame(DecisionRecorder::MAX_KEYS + 1, $harness->recorder->metrics()['buffered']);
         // Folded counters differ only in bounded dimensions; twice the limit is the hard stop.
         for ($index = 0; $index < DecisionRecorder::MAX_KEYS + 10; ++$index) {
-            $harness->recorder->record(RecorderHarness::event('deny', 'x.example', 'address_forbidden', addressClass: 'class-' . $index));
+            $harness->recorder->record(RecorderHarness::event(host: 'x.example', addressClass: 'class-' . $index));
         }
         self::assertSame(['buffered' => 2 * DecisionRecorder::MAX_KEYS, 'dropped' => 11, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
 
         $harness->shutdown();
         $rows   = $harness->rows();
-        $folded = array_values(array_filter($rows, static fn (array $row): bool => $row['host_mode'] === 'folded' && $row['decision'] === 'allow'));
+        $folded = array_values(array_filter($rows, static fn (array $row): bool => $row['host_mode'] === 'folded' && $row['address_class'] === 'ordinary_global_unicast'));
         self::assertCount(2 * DecisionRecorder::MAX_KEYS, $rows);
         self::assertCount(1, $folded);
         self::assertSame(['', 0, 25], [$folded[0]['host'], (int) $folded[0]['port'], (int) $folded[0]['hits']]);
@@ -175,7 +175,8 @@ final class DecisionRecorderTest extends TestCase
         self::assertCount(1, $harness->logs);
         self::assertSame('warning', $harness->logs[0]['level']);
         self::assertStringContainsString('recording is paused', $harness->logs[0]['message']);
-        self::assertSame(['exception', 'code'], array_keys($harness->logs[0]['context']));
+        self::assertSame(['exception', 'code', 'decisions'], array_keys($harness->logs[0]['context']));
+        self::assertSame(3, $harness->logs[0]['context']['decisions']);
         self::assertStringNotContainsString('api.example', json_encode($harness->logs, JSON_THROW_ON_ERROR));
 
         $queries = $harness->database->queryBuilders;

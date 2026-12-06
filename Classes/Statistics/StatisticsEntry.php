@@ -111,6 +111,12 @@ final readonly class StatisticsEntry
         return $this->decision !== 'deny';
     }
 
+    /** True while the counter is tied to a destination: it names a host or a port and was not folded. */
+    public function specific(): bool
+    {
+        return $this->hostMode !== self::HOST_FOLDED && ($this->host !== '' || $this->port !== 0);
+    }
+
     /** True for every decision that is not a plain allow. */
     public function violation(): bool
     {

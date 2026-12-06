@@ -97,6 +97,32 @@ final class PresenterTest extends TestCase
         self::assertSame(['[filter.search]', '[pagination.previous]', '[risk.note]'], [$frame['ui']['filter_search'], $frame['ui']['pagination_previous'], $frame['ui']['risk_note']]);
     }
 
+    public function testEveryViewSaysWhenTheGuardIsDisabledOrWasOnlyObserving(): void
+    {
+        $disabled  = ['state' => 1, 'title' => '[notice.guardDisabled.title]', 'text' => '[notice.guardDisabled.text|]'];
+        $truncated = ['state' => 1, 'title' => '[notice.truncated.title]', 'text' => '[notice.truncated.text|#20000]'];
+        $observed  = ['state' => 1, 'title' => '[notice.observeMode.title]', 'text' => '[notice.observeMode.text|#7]'];
+        $storage   = self::storage(['guardMode' => 'disabled']);
+        $page      = new ResultPage([], 0, 1, 1, true, 7);
+        $query     = new ViewQuery();
+        foreach (
+            [
+                $this->presenter->extensions($query, $storage, $page),
+                $this->presenter->destinations($query, $storage, $page, []),
+                $this->presenter->denials($query, $storage, $page, []),
+                $this->presenter->profiles($query, $storage, $page, []),
+            ] as $model
+        ) {
+            self::assertSame([$disabled, $truncated, $observed], $model['notices']);
+        }
+        // "observe" is no reason for the first notice; one observed decision is enough for the last.
+        self::assertSame(
+            [['state' => 1, 'title' => '[notice.observeMode.title]', 'text' => '[notice.observeMode.text|#1]']],
+            $this->presenter->frame('overview', $query, self::storage(['guardMode' => 'observe']), false, [], 1)['notices'],
+        );
+        self::assertSame([], $this->presenter->frame('overview', $query, self::storage(['guardMode' => '']), false, [], 0)['notices']);
+    }
+
     public function testAReadableRecordingStoreNeedsNoNotice(): void
     {
         self::assertSame([], $this->presenter->frame('overview', new ViewQuery(), self::storage())['notices']);
@@ -739,10 +765,7 @@ final class PresenterTest extends TestCase
             self::assertSame(['label', 'value', 'detail', 'code'], array_keys($item));
             self::assertTrue($item['code']);
         }
-        self::assertSame(
-            ($health['mode'] ?? 'enforce') === 'disabled' ? [['state' => 1, 'title' => '[notice.guardDisabled.title]', 'text' => '[notice.guardDisabled.text|]']] : [],
-            $model['notices'],
-        );
+        self::assertSame([], $model['notices'], 'notices come from the store and the period, not from the diagnostic');
     }
 
     public function testTheOverviewCombinesTilesTotalsTrendShortListsAndTheStore(): void
@@ -753,17 +776,21 @@ final class PresenterTest extends TestCase
             '30d' => ['allowed' => 200, 'blocked' => 30, 'wouldDeny' => 50, 'unverifiable' => 20, 'total' => 300],
         ];
         $trend      = [new TrendPoint(100, '10:00', 2, 1, 0), new TrendPoint(3700, '11:00', 0, 0, 0)];
-        $extensions = new ResultPage([self::subject('news', 'news', SubjectReport::KIND_EXTENSION, 'News', [Entries::entry(['hits' => 5])])], 9, 1, 2, true);
+        $extensions = new ResultPage([self::subject('news', 'news', SubjectReport::KIND_EXTENSION, 'News', [Entries::entry(['hits' => 5])])], 9, 1, 2, true, 4);
         $hosts      = new ResultPage([self::subject('plain:erp.test', 'erp.test', SubjectReport::KIND_HOST, 'erp.test', [Entries::violation('address_forbidden', false, 'metadata_hard_deny', 2, 'erp.test')], ['erp'])], 1, 1, 1, false);
         $denials    = new ResultPage([new DenialReport('address_forbidden', 'metadata_target', 4, 2, [], [], 1, 900)], 1, 1, 1, false);
-        $model      = $this->presenter->overview(new ViewQuery(), self::storage(['oldest' => null, 'newest' => 0]), self::health(), $totals, $trend, $extensions, $hosts, $denials);
+        $model      = $this->presenter->overview(new ViewQuery(), self::storage(['oldest' => null, 'newest' => 0, 'guardMode' => 'disabled']), self::health(), $totals, $trend, $extensions, $hosts, $denials);
         self::assertSame(
             ['view', 'ui', 'tabs', 'periods', 'notices', 'timeZone', 'health', 'tiles', 'totals', 'chart', 'trendTable', 'top', 'storage'],
             array_keys($model),
         );
         self::assertSame('overview', $model['view']);
         // The short lists come from the same analysis: when it was cut, the overview says so.
-        self::assertSame(['[notice.truncated.title]'], array_column(self::list($model['notices']), 'title'));
+        // It also says that the guard is disabled and how much of the period was only observed.
+        self::assertSame(
+            ['[notice.guardDisabled.text|]', '[notice.truncated.text|#20000]', '[notice.observeMode.text|#4]'],
+            array_column(self::list($model['notices']), 'text'),
+        );
         self::assertSame(
             [
                 ['label' => '[tile.total]', 'value' => '#3', 'detail' => '[period.24h]', 'series' => ''],
@@ -1171,6 +1198,7 @@ final class PresenterTest extends TestCase
             'maxRowsPerHour'     => 1000,
             'recordDestinations' => true,
             'destinationSource'  => 'plain',
+            'guardMode'          => 'enforce',
         ];
     }
 

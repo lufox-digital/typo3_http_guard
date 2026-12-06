@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Netresearch\NrHttpGuard\Statistics\StoreTally;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
 
@@ -134,13 +135,98 @@ final class StatisticsRepositoryTest extends TestCase
 
     public function testCountersWithoutADestinationAreKeptAsTheyAreInAFullHour(): void
     {
-        $none = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];
-        $this->repository->add([$this->entry(), $this->entry($none), $this->entry(['caller' => 'other'] + $none)], 1);
+        $none    = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['decision' => 'deny', 'reasonCode' => 'address_forbidden']),
+                $this->entry($none),
+                $this->entry(['caller' => 'other', 'hits' => 4] + $none),
+            ],
+            1,
+        );
+        self::assertSame(4, $dropped, 'the second destination-less counter exceeds twice the limit and is dropped');
         self::assertSame(
             [['news', 'none'], ['news', 'plain']],
             array_map(static fn (array $row): array => [$row['caller'], $row['host_mode']], $this->database->rows()),
-            'the second destination-less counter exceeds twice the limit and is dropped',
         );
+    }
+
+    public function testDecisionsThatFailedThePolicyHaveTheirOwnShareOfAnHour(): void
+    {
+        $failed  = ['decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4'];
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['host' => 'a.example']),
+                $this->entry(['host' => 'b.example']),
+                // The hour is full for allowed decisions: this one loses its destination.
+                $this->entry(['host' => 'c.example', 'hits' => 3]),
+                // Decisions that failed the policy are counted on their own and keep theirs.
+                $this->entry(['host' => '10.0.0.5', 'port' => 8080, 'hits' => 2] + $failed),
+                $this->entry(['host' => 'observed.example', 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'endpoint_mismatch']),
+                $this->entry(['host' => 'third.example', 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'hits' => 5]),
+                $this->entry(['host' => 'fourth.example', 'hits' => 6] + $failed),
+                // Their hard stop is their own as well: a fifth counter of this kind is left out.
+                $this->entry(['caller' => 'other', 'host' => 'fifth.example', 'hits' => 7] + $failed),
+                // The allowed share is not used up by them.
+                $this->entry(['caller' => 'other', 'host' => 'd.example', 'hits' => 8]),
+            ],
+            2,
+        );
+        self::assertSame(7, $dropped);
+        self::assertSame(
+            [
+                ['news', '', 'folded', 0, 'allow', 3],
+                ['news', '', 'folded', 0, 'deny', 6],
+                ['news', '', 'folded', 0, 'unverifiable', 5],
+                ['news', '10.0.0.5', 'plain', 8080, 'deny', 2],
+                ['news', 'a.example', 'plain', 443, 'allow', 1],
+                ['news', 'b.example', 'plain', 443, 'allow', 1],
+                ['news', 'observed.example', 'plain', 443, 'would_deny', 1],
+                ['other', '', 'folded', 0, 'allow', 8],
+            ],
+            array_map(
+                static fn (array $row): array => [$row['caller'], $row['host'], $row['host_mode'], (int) $row['port'], $row['decision'], (int) $row['hits']],
+                $this->database->rows(),
+            ),
+        );
+    }
+
+    public function testATallyReceivesWhatWasStoredAndWhatWasLeftOut(): void
+    {
+        $tally   = new StoreTally();
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['hits' => 4]),
+                // Folded: the hour is full.
+                $this->entry(['host' => 'b.example', 'hits' => 2]),
+                // Left out: twice the limit.
+                $this->entry(['caller' => 'other', 'host' => 'c.example', 'hits' => 7]),
+                // A counter that exists.
+                $this->entry(['hits' => 3]),
+            ],
+            1,
+            $tally,
+        );
+        self::assertSame([7, 9, 7], [$dropped, $tally->stored, $tally->dropped]);
+    }
+
+    public function testTheTallyStillTellsWhatWasStoredWhenTheCallFails(): void
+    {
+        $tally                          = new StoreTally();
+        $gone                           = false;
+        $this->database->onQueryBuilder = function () use (&$gone): void {
+            // The table disappears as soon as the counter of the first hour has been stored.
+            if (!$gone && $this->database->rows() !== []) {
+                $gone = true;
+                $this->database->dropTable();
+            }
+        };
+        try {
+            $this->repository->add([$this->entry(['hits' => 2]), $this->entry(['bucket' => 7200, 'hits' => 5])], 1000, $tally);
+            self::fail('The missing table must not be hidden by the repository');
+        } catch (TableNotFoundException) {
+            self::assertSame([2, 0], [$tally->stored, $tally->dropped]);
+        }
     }
 
     public function testACounterCreatedConcurrentlyIsIncrementedInsteadOfFailing(): void

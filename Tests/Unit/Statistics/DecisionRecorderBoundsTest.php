@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
@@ -200,7 +201,7 @@ final class DecisionRecorderBoundsTest extends TestCase
         $connection = $harness->database->getConnectionForTable(StatisticsRepository::TABLE);
         $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
         $connection->beginTransaction();
-        $harness->shutdown();
+        $harness->recorder->flush();
         self::assertSame([], $harness->rows());
         self::assertSame(['buffered' => 1, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
 
@@ -218,26 +219,157 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame([], $harness->logs);
     }
 
+    public function testDenialsKeepTheirDestinationWhenAllowedRequestsUsedUpTheBudgetOfTheProcess(): void
+    {
+        $harness = $this->harness();
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS + 5; ++$index) {
+            $harness->recorder->record(RecorderHarness::event(host: 'throwaway-' . $index . '.example'));
+        }
+        $harness->recorder->record(RecorderHarness::event('deny', 'a-internal.example', 'address_forbidden', scheme: 'http', port: 8080, addressClass: 'private_ipv4'));
+        $harness->recorder->record(RecorderHarness::event('would_deny', 'b-internal.example', 'address_forbidden', 'observe', addressClass: 'loopback'));
+        $harness->recorder->record(RecorderHarness::event('unverifiable', 'c-unknown.example', 'resolution_unverified'));
+        self::assertSame(DecisionRecorder::MAX_KEYS + 4, $harness->recorder->metrics()['buffered']);
+        $harness->shutdown();
+        self::assertSame(
+            [['a-internal.example', 'plain', 8080, 'deny'], ['b-internal.example', 'plain', 443, 'would_deny'], ['c-unknown.example', 'plain', 443, 'unverifiable']],
+            self::pick($harness->rows(), static fn (array $row): bool => $row['decision'] !== 'allow', ['host', 'host_mode', 'port', 'decision']),
+        );
+        self::assertSame(
+            [['', 0, 'allow', 5]],
+            self::pick($harness->rows(), static fn (array $row): bool => $row['host_mode'] === 'folded', ['host', 'port', 'decision', 'hits']),
+        );
+        self::assertSame(0, $harness->recorder->metrics()['dropped']);
+    }
+
+    public function testEveryKindOfDecisionHasItsOwnBudgetAndItsOwnHardStop(): void
+    {
+        $harness = $this->harness();
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS; ++$index) {
+            $harness->recorder->record(RecorderHarness::event('deny', 'blocked-' . $index . '.example', 'address_forbidden'));
+        }
+        // The budget of failed decisions is used up: new destinations are folded into one counter.
+        $harness->recorder->record(RecorderHarness::event('deny', 'one-more.example', 'address_forbidden'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'yet-another.example', 'address_forbidden', port: 8443));
+        self::assertSame(DecisionRecorder::MAX_KEYS + 1, $harness->recorder->metrics()['buffered']);
+        // An allowed decision still keeps its destination.
+        $harness->recorder->record(RecorderHarness::event(host: 'allowed.example'));
+        // Folded counters differ only in bounded dimensions; twice the budget is the hard stop.
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS + 3; ++$index) {
+            $harness->recorder->record(RecorderHarness::event('deny', 'x.example', 'address_forbidden', addressClass: 'class-' . $index));
+        }
+        self::assertSame(['buffered' => 2 * DecisionRecorder::MAX_KEYS + 1, 'dropped' => 4, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        // A counter that exists is still counted after the hard stop.
+        $harness->recorder->record(RecorderHarness::event('deny', 'blocked-0.example', 'address_forbidden'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'x.example', 'address_forbidden', addressClass: 'class-0'));
+        self::assertSame(4, $harness->recorder->metrics()['dropped']);
+
+        $harness->shutdown();
+        $rows = $harness->rows();
+        self::assertCount(2 * DecisionRecorder::MAX_KEYS + 1, $rows);
+        self::assertSame([['allowed.example', 'plain', 443]], self::pick($rows, static fn (array $row): bool => $row['decision'] === 'allow', ['host', 'host_mode', 'port']));
+        self::assertSame(
+            [['', 0, 2]],
+            self::pick($rows, static fn (array $row): bool => $row['host_mode'] === 'folded' && $row['address_class'] === 'ordinary_global_unicast', ['host', 'port', 'hits']),
+        );
+        self::assertSame([['blocked-0.example', 2]], self::pick($rows, static fn (array $row): bool => $row['host'] === 'blocked-0.example', ['host', 'hits']));
+        self::assertSame([[2]], self::pick($rows, static fn (array $row): bool => $row['address_class'] === 'class-0', ['hits']));
+
+        // The budgets start again with an empty buffer.
+        $harness->recorder->record(RecorderHarness::event('deny', 'fresh.example', 'address_forbidden', time: '2026-10-09T13:00:10.000+00:00'));
+        $harness->recorder->flush();
+        self::assertSame([['fresh.example', 'plain']], self::pick($harness->rows(), static fn (array $row): bool => (int) $row['bucket'] === self::HOUR + 3600, ['host', 'host_mode']));
+    }
+
+    public function testADecisionWithoutADestinationIsNeverFolded(): void
+    {
+        $harness = $this->harness();
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS; ++$index) {
+            $harness->recorder->record(RecorderHarness::event('deny', 'blocked-' . $index . '.example', 'address_forbidden'));
+        }
+        // A denial that never had a target has no destination to lose.
+        $harness->recorder->record(RecorderHarness::event('deny', null, 'option_forbidden', scheme: null, port: null, addressClass: null));
+        $harness->recorder->record(RecorderHarness::event('deny', 'one-more.example', 'address_forbidden'));
+        $harness->shutdown();
+        self::assertSame(
+            [['', 'folded', 'address_forbidden'], ['', 'none', 'option_forbidden']],
+            self::pick($harness->rows(), static fn (array $row): bool => $row['host'] === '', ['host', 'host_mode', 'reason_code']),
+        );
+    }
+
+    public function testADecisionTakenAfterTheShutdownFlushIsStoredAtOnce(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $harness->recorder->flush();
+        $harness->recorder->record(RecorderHarness::event(host: 'second.example'));
+        self::assertSame([['first.example']], self::pick($harness->rows(), null, ['host']), 'while the process runs, counters wait in the buffer');
+        $harness->shutdown();
+        // A later shutdown function or a destructor still sends a guarded request.
+        $harness->recorder->record(RecorderHarness::event('deny', 'late.example', 'address_forbidden'));
+        self::assertSame([['first.example'], ['late.example'], ['second.example']], self::pick($harness->rows(), null, ['host']));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertCount(1, $harness->scheduled, 'the shutdown hook is registered once');
+    }
+
+    public function testOnlyDecisionsThatDidNotReachTheTableCountAsLost(): void
+    {
+        $harness = $this->harness();
+        foreach (['12:10', '12:20', '13:10', '13:20', '13:30'] as $time) {
+            $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T' . $time . ':00.000+00:00'));
+        }
+        $stored                            = [];
+        $harness->database->onQueryBuilder = static function () use ($harness, &$stored): void {
+            // The table disappears as soon as the counter of the first hour has been stored.
+            if ($stored === [] && $harness->rows() !== []) {
+                $stored = $harness->rows();
+                $harness->database->dropTable();
+            }
+        };
+        $harness->shutdown();
+        self::assertSame([[self::HOUR, 2]], self::pick($stored, null, ['bucket', 'hits']));
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertCount(1, $harness->logs);
+        self::assertSame(['exception' => TableNotFoundException::class, 'decisions' => 3], array_diff_key($harness->logs[0]['context'], ['code' => true]));
+    }
+
     public function testDecisionsThatCouldNotBeStoredAddUpOverTheWholeProcess(): void
     {
         $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
         $harness->recorder->record(RecorderHarness::event('would_deny', 'c.example', 'address_forbidden', 'observe'));
+        $harness->recorder->record(RecorderHarness::event('unverifiable', 'd.example', 'resolution_unverified'));
         $harness->recorder->flush();
-        self::assertCount(2, $harness->rows(), 'one counter with its destination and one folded counter fit');
+        self::assertCount(3, $harness->rows(), 'the allowed counter, one failed decision with its destination and one folded counter fit');
         self::assertSame(1, $harness->recorder->metrics()['dropped']);
+        self::assertSame([['warning', ['decisions' => 1]]], array_map(static fn (array $log): array => [$log['level'], $log['context']], $harness->logs));
+        self::assertStringContainsString('incomplete', $harness->logs[0]['message']);
 
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event('unverifiable', 'e.example', 'resolution_unverified'));
         $harness->recorder->flush();
-        self::assertSame(1, $harness->recorder->metrics()['dropped'], 'a later flush does not reset the count');
+        self::assertSame(2, $harness->recorder->metrics()['dropped'], 'a later flush adds to the count');
+        self::assertCount(1, $harness->logs, 'a process reports missing decisions once');
 
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
         $harness->database->dropTable();
         $harness->recorder->flush();
-        self::assertSame(['buffered' => 0, 'dropped' => 4, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertSame(['buffered' => 0, 'dropped' => 5, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertCount(2, $harness->logs);
+        self::assertStringContainsString('recording is paused', $harness->logs[1]['message']);
+        self::assertSame(3, $harness->logs[1]['context']['decisions']);
+    }
+
+    public function testACompleteFlushWritesNoLogEntry(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->record(RecorderHarness::event('deny', 'erp.test', 'address_forbidden'));
+        $harness->shutdown();
+        self::assertCount(2, $harness->rows());
+        self::assertSame([], $harness->logs);
     }
 
     public function testAnEmptyBufferCausesNoDatabaseWork(): void

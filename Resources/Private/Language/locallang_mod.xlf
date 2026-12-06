@@ -72,6 +72,12 @@
             <trans-unit id="notice.guardDisabled.text" resname="notice.guardDisabled.text">
                 <source>Requests are not checked in this mode and no decision is recorded.</source>
             </trans-unit>
+            <trans-unit id="notice.observeMode.title" resname="notice.observeMode.title">
+                <source>Observe mode in this period</source>
+            </trans-unit>
+            <trans-unit id="notice.observeMode.text" resname="notice.observeMode.text">
+                <source>%s decisions in the selected period were taken in observe mode. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
+            </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
                 <source>Destinations are not recorded</source>
             </trans-unit>
