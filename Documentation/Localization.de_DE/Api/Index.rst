@@ -145,15 +145,23 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Ein Promise-Callback
-darf auch auf einen anderen ausstehenden Transfer desselben Clients warten.
+darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
+außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
+Callbacks, wie der nächste Absatz beschreibt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
 einer seiner Callbacks :literal:`on_headers`, :literal:`on_trailers`,
 :literal:`progress` oder :literal:`on_stats` läuft. Ein synchrones Warten auf
-diesen Transfer aus einem solchen Aufruf kann nie bedient werden. Der Guard
-beendet es mit einer :php:`LogicException`, weist den Transfer ab und bricht
-ihn wie bei einem Abbruch ab, statt den PHP-Prozess zu blockieren. Zwei Fälle
+diesen Transfer während eines solchen Aufrufs kann nie bedient werden, gleich
+ob es aus dem Aufruf selbst kommt oder aus Code, der darin läuft. Ein
+Promise-Callback eines anderen Transfers läuft zum Beispiel darin, wenn der
+Decision-Reporter oder Log-Writer des erwarteten Transfers einen
+verschachtelten Request sendet; ob das geschieht, hängt vom zeitlichen Ablauf
+ab. Der Guard beendet das Warten mit einer :php:`LogicException`, weist den
+Transfer ab und bricht ihn wie bei einem Abbruch ab, statt den PHP-Prozess zu
+blockieren. Ein Transfer, der so während seiner Vorbereitung scheitert, wird
+nie gesendet. Zwei Fälle
 liegen außerhalb dieser Prüfung. Ein zweites :php:`wait()` auf ein Promise,
 auf das bereits gewartet wird, weist die Promise-Bibliothek ab; der Transfer
 wird dadurch nicht abgebrochen. Ein Warten aus einer Methode eines vom

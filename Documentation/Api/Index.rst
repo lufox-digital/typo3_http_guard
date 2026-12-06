@@ -145,15 +145,21 @@ guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 A promise callback may also wait for another pending transfer of the same
-client.
+client, unless that transfer is being prepared or inside one of its
+callbacks at that moment, as the next paragraph describes.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
 :literal:`on_stats` callbacks runs. A synchronous wait for that transfer
-from such a frame can never be satisfied. The guard fails it with a
-:php:`LogicException`, rejects the transfer and stops it like a
-cancellation instead of blocking the PHP process. Two cases are outside
+during such a frame can never be satisfied, whether it comes from the frame
+itself or from code that runs inside it. A promise callback of another
+transfer, for example, runs inside it when the decision reporter or log
+writer of the awaited transfer sends a nested request; whether it does
+depends on timing. The guard fails the wait with a :php:`LogicException`,
+rejects the transfer and stops it like a cancellation instead of blocking
+the PHP process. A transfer that fails this way while it is being prepared
+is never sent. Two cases are outside
 this check. A second :php:`wait()` on a promise that is already being
 awaited is rejected by the promise library and does not stop the transfer.
 A wait from a method of a caller-supplied body or sink stream is not

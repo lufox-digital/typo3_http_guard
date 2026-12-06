@@ -500,7 +500,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $driver->tick();
         $error = $this->rejectReason($lease);
         self::assertInstanceOf(LogicException::class, $error);
-        self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
         $this->assertReleased($lease, $driver);
@@ -730,7 +730,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame($outerHandler->response, $response);
         $error = $this->rejectReason($first);
         self::assertInstanceOf(LogicException::class, $error);
-        self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
         self::assertSame('/path', $firstHandler->request?->getUri()->getPath());
         self::assertSame('/outer', $outerHandler->request?->getUri()->getPath());
         self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'Only the outer attempt is awaited');
@@ -739,6 +739,39 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
             $driver->counters(),
         );
+    }
+
+    public function testAPromiseCallbackThatAwaitsATransferDuringItsPreparationFailsAndStopsIt(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $first->promise()->wait();
+        $second = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $caught                         = null;
+        $nested                         = 0;
+        $policy->reporter->duringReport = static function () use (&$nested, &$caught, $first, $second, $driver): void {
+            if ($nested++ !== 0) {
+                return;
+            }
+            // A promise callback of the finished transfer waits for the second one, and the decision
+            // reporter of the second transfer drives the shared driver for its own guarded request.
+            $first->promise()->then(static function () use ($second, &$caught): void {
+                try {
+                    $second->promise()->wait();
+                } catch (LogicException $error) {
+                    $caught = $error;
+                }
+            });
+            $driver->tick();
+        };
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $caught->getMessage());
+        self::assertSame($caught, $this->rejectReason($second));
+        self::assertCount(1, OfflineCurlMultiHandler::$instances, 'A transfer that fails in its preparation is never sent');
+        self::assertSame(['allow', 'allow'], array_column($policy->reporter->events, 'decision'));
+        $counters = $driver->counters();
+        self::assertSame([2, 2, 0, 1], [$counters['created'], $counters['released'], $counters['active'], $counters['nativeConstructed']]);
     }
 
     public function testCancellationDuringTheLastPolicyCheckNeverStartsTheNativeTick(): void

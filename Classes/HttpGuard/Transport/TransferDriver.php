@@ -59,7 +59,7 @@ final class TransferDriver implements TransferDriverInterface
                     // The running preparation or native callback has to return before the attempt
                     // can progress. The failure rejects its promise, so nothing may continue behind it.
                     $lease->abandon();
-                    throw new LogicException('A transfer cannot be awaited while one of its own callbacks is running');
+                    throw new LogicException('A transfer cannot be awaited while it is being prepared or one of its callbacks is running');
                 }
                 $this->tick();
             }
