@@ -18,19 +18,33 @@ use Throwable;
  * @phpstan-type ResolverConfiguration array{staticHosts:array<string,list<string>>, cacheTtlSeconds:int, cacheMaxHosts:int, maxAddresses:int, maxCnameHops:int}
  * @phpstan-type LoggingConfiguration array{allowedSampleRate:int|float, hostMode:'hash'|'plain', hostHmacKeyEnv:?string, denyRateLimitPerMinute:int}
  * @phpstan-type ValidatedConfiguration array{schemaVersion:1, mode:'enforce'|'observe'|'disabled', deniedCidrs:list<string>, endpoints:array<string,EndpointConfiguration>, resolver:ResolverConfiguration, redirects:array{max:int}, tls:array{requireVerification:bool}, logging:LoggingConfiguration}
+ * @phpstan-type ConnectionConfiguration array{scheme:'ftp'|'ftpes'|'ftps'|'sftp'|'ssh'|'tcp'|'tls', host:string, port:int, target:string, allowedCidrs:list<string>, allowLoopback:bool, hostPublicKeys:list<string>, caFile:?string, purpose:string, owner:string, reviewAfter:?string, expiresAt:?string}
  */
 final readonly class GuardConfig
 {
-    /** @param ValidatedConfiguration $data */
-    private function __construct(public string $mode, public string $revision, public array $data) {}
+    /** Schemes a connection profile may bind; none of them is ever available without a profile. */
+    public const CONNECTION_SCHEMES = ['ftp', 'ftpes', 'ftps', 'sftp', 'ssh', 'tcp', 'tls'];
+
+    /**
+     * @param ValidatedConfiguration                $data
+     * @param array<string,ConnectionConfiguration> $connections Bound non-HTTP destinations, kept apart from the HTTP document
+     */
+    private function __construct(
+        public string $mode,
+        public string $revision,
+        public array $data,
+        public array $connections = [],
+    ) {}
 
     /** @param array<array-key,mixed> $data */
     public static function fromArray(array $data): self
     {
         self::keys(
             $data,
-            ['schemaVersion', 'mode', 'deniedCidrs', 'endpoints', 'resolver', 'redirects', 'tls', 'logging'],
+            ['schemaVersion', 'mode', 'deniedCidrs', 'endpoints', 'connections', 'resolver', 'redirects', 'tls', 'logging'],
         );
+        $connections = array_key_exists('connections', $data) ? $data['connections'] : [];
+        unset($data['connections']);
         $defaults = [
             'schemaVersion' => 1,
             'mode'          => 'enforce',
@@ -195,9 +209,108 @@ final readonly class GuardConfig
             'tls'           => ['requireVerification' => $result['tls']['requireVerification']],
             'logging'       => $logging,
         ];
-        $revision = self::revision($result);
+        $bound = self::connections($connections, $profiles);
+        // An installation without connection profiles keeps the revision of the HTTP-only document.
+        $revision = self::revision($bound === [] ? $result : $result + ['connections' => $bound]);
 
-        return new self($result['mode'], $revision, $result);
+        return new self($result['mode'], $revision, $result, $bound);
+    }
+
+    /**
+     * @param array<string,mixed> $endpoints Validated HTTP endpoint profiles; identifiers must stay disjoint
+     *
+     * @return array<string,ConnectionConfiguration>
+     */
+    private static function connections(mixed $value, array $endpoints): array
+    {
+        if (!is_array($value) || count($value) > 128) {
+            self::invalid();
+        }
+        $profiles = [];
+        foreach ($value as $id => $connection) {
+            if (!is_string($id) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D', $id) !== 1 || !is_array($connection) || array_key_exists($id, $endpoints)) {
+                self::invalid();
+            }
+            self::keys(
+                $connection,
+                ['target', 'allowedCidrs', 'allowLoopback', 'hostPublicKeys', 'caFile', 'purpose', 'owner', 'reviewAfter', 'expiresAt'],
+            );
+            foreach (['target', 'allowedCidrs', 'purpose', 'owner'] as $required) {
+                if (!array_key_exists($required, $connection)) {
+                    self::invalid();
+                }
+            }
+            $connection = array_replace(
+                ['allowLoopback' => false, 'hostPublicKeys' => [], 'caFile' => null, 'reviewAfter' => null, 'expiresAt' => null],
+                $connection,
+            );
+            if (!is_bool($connection['allowLoopback']) || !is_string($connection['target']) || preg_match('~^([A-Za-z]{1,8})://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::([1-9][0-9]{0,4}))?$~D', $connection['target'], $parts) !== 1) {
+                self::invalid();
+            }
+            $scheme = strtolower($parts[1]);
+            if (!in_array($scheme, self::CONNECTION_SCHEMES, true)) {
+                self::invalid();
+            }
+            try {
+                $host = TargetNormalizer::host($parts[2]);
+            } catch (PolicyException) {
+                self::invalid();
+            }
+            $port = isset($parts[3]) ? (int) $parts[3] : match ($scheme) {
+                'ftp', 'ftpes' => 21,
+                'ftps'         => 990,
+                'sftp', 'ssh'  => 22,
+                default        => self::invalid(),
+            };
+            if ($port > 65535) {
+                self::invalid();
+            }
+            $keys = self::hostPublicKeys($connection['hostPublicKeys']);
+            if (in_array($scheme, ['sftp', 'ssh'], true) === ($keys === [])) {
+                self::invalid();
+            }
+            $caFile = $connection['caFile'];
+            if ($caFile !== null && (!in_array($scheme, ['ftpes', 'ftps', 'tls'], true) || !is_string($caFile) || strlen($caFile) > 4096 || preg_match('/[\x00-\x1f\x7f]/', $caFile) === 1 || preg_match('~^(?:/|[A-Za-z]:[\\\\/])~D', $caFile) !== 1)) {
+                self::invalid();
+            }
+            $profiles[$id] = [
+                'scheme'         => $scheme,
+                'host'           => $host,
+                'port'           => $port,
+                'target'         => $scheme . '://' . (str_contains($host, ':') ? '[' . $host . ']' : $host) . ':' . $port,
+                'allowedCidrs'   => self::cidrs($connection['allowedCidrs'], true, $connection['allowLoopback']),
+                'allowLoopback'  => $connection['allowLoopback'],
+                'hostPublicKeys' => $keys,
+                'caFile'         => $caFile,
+                'purpose'        => self::text($connection['purpose'], 200),
+                'owner'          => self::text($connection['owner'], 120),
+                'reviewAfter'    => $connection['reviewAfter'] === null ? null : self::date($connection['reviewAfter'], false),
+                'expiresAt'      => $connection['expiresAt'] === null ? null : self::date($connection['expiresAt'], true),
+            ];
+        }
+        ksort($profiles, SORT_STRING);
+
+        return $profiles;
+    }
+
+    /** @return list<string> Canonical "<key type> <base64>" entries, unique and sorted */
+    private static function hostPublicKeys(mixed $values): array
+    {
+        if (!is_array($values) || !array_is_list($values) || count($values) > 8) {
+            self::invalid();
+        }
+        $keys = [];
+        foreach ($values as $value) {
+            $key = is_string($value) ? SshHostKey::parse($value) : null;
+            if (!$key instanceof SshHostKey || $key->canonical !== $value) {
+                self::invalid();
+            }
+            $keys[] = $key->canonical;
+        }
+        $keys = array_values(array_unique($keys));
+        sort($keys, SORT_STRING);
+
+        return $keys;
     }
 
     /**
