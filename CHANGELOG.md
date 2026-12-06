@@ -7,16 +7,17 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 ### Security
 
 - Judge every redirect response that the installed Guzzle major follows. Guzzle 7 follows each 3xx response with a `Location` header, including 300, 304, 305 and unassigned codes, while the guard boundary judged only 301, 302, 303, 307 and 308. Such a response could leave the request origin, downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The address policy still applied to the following request. Guzzle 8 follows only those five statuses and was not affected.
-- Prepare and send a transfer exactly once when a resolver, decision reporter, log writer or transfer callback sends its own guarded request through the same client. The nested request re-entered the waiting transfer, which was then resolved and sent twice.
+- Prepare and send a transfer exactly once when code that runs while the transfer is prepared sends its own guarded request through the same client: a resolver, a decision reporter, a log writer or a request body stream that is read during preparation. The nested request re-entered the waiting transfer, which was then resolved and prepared a second time and, while its first send was still running, sent twice. Nested requests from `on_headers`, `progress` and `on_stats` were not affected.
 
 ### Fixed
 
 - Reject and stop a transfer with a `LogicException` when it is awaited synchronously while its own preparation or one of its `on_headers`, `on_trailers`, `progress` or `on_stats` callbacks is running, instead of looping without progress. A wait from a method of a caller-supplied body or sink stream is still not detected.
+- Keep a transfer registered until its cancellation has returned. Previously, when one of its callbacks ran during the cancellation and sent a guarded request, the native handle was released inside the cancellation.
 - Detect a single backslash in a host at the dedicated check. Decisions are unchanged because later validation already rejected such hosts with `invalid_target`.
 
 ### Changed
 
-- Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously and no other transfer of the client is pending at the time the transfer is prepared. Every other transfer keeps the 1 ms poll. The interval is fixed at preparation, so a transfer that a callback starts later is driven up to 10 ms later in each round.
+- Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously and no other transfer of the client is pending at the time the transfer is prepared. Every other transfer keeps the 1 ms poll. The interval is fixed at preparation, so a transfer that a callback starts later is driven up to 10 ms later in each round. While the connection of such an awaited transfer is idle, its `progress` callback runs correspondingly less often.
 - Parse each allocated IPv6 prefix once when the address classifier is built, and create the internal native-warning marker only when a native warning occurs.
 
 ## [0.1.4] - 2026-10-18

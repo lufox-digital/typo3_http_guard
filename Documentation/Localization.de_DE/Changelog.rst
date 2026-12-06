@@ -18,16 +18,23 @@ Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
 Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
 nicht betroffen. Siehe :ref:`security-redirects`.
 
-Ein Resolver, Decision-Reporter, Log-Writer oder Transfer-Callback darf über
-denselben Client einen eigenen geschützten Request senden. Der wartende
-Transfer wird genau einmal vorbereitet und gesendet; bisher trat der
-verschachtelte Request erneut in ihn ein, sodass er zweimal aufgelöst und
-gesendet wurde. Ein Transfer, auf den synchron gewartet wird, während seine
-eigene Vorbereitung oder einer seiner Callbacks :literal:`on_headers`,
+Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
+Client einen eigenen geschützten Request senden: ein Resolver, ein
+Decision-Reporter, ein Log-Writer oder ein Request-Body-Stream, der während
+der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
+vorbereitet und gesendet; bisher trat der verschachtelte Request erneut in ihn
+ein, sodass er ein zweites Mal aufgelöst und vorbereitet und, solange sein
+erster Versand noch lief, zweimal gesendet wurde. Verschachtelte Requests aus
+:literal:`on_headers`, :literal:`progress` und :literal:`on_stats` waren nicht
+betroffen. Ein Transfer, auf den synchron gewartet wird, während seine eigene
+Vorbereitung oder einer seiner Callbacks :literal:`on_headers`,
 :literal:`on_trailers`, :literal:`progress` oder :literal:`on_stats` läuft,
 wird mit einer :php:`LogicException` abgewiesen und abgebrochen, statt ohne
 Fortschritt zu kreisen. Ein Warten aus einer Methode eines vom Aufrufer
-übergebenen Body- oder Sink-Streams wird weiterhin nicht erkannt. Siehe
+übergebenen Body- oder Sink-Streams wird weiterhin nicht erkannt. Ein Transfer
+bleibt registriert, bis sein Abbruch zurückgekehrt ist; lief während des
+Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
+das native Handle bisher innerhalb des Abbruchs freigegeben. Siehe
 :ref:`api-sdk-options`.
 
 Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
@@ -35,12 +42,13 @@ Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner
 Vorbereitung kein anderer Transfer des Clients aussteht. Jeder andere Transfer
 behält die Abfrage im Millisekundentakt. Das Intervall steht mit der
 Vorbereitung fest; ein Transfer, den ein Callback später startet, wird deshalb
-in jeder Runde bis zu 10 ms später bedient. Der Adressklassifizierer liest jedes
-zugewiesene IPv6-Präfix nur einmal ein, und der interne Marker für native
-Warnungen entsteht erst, wenn eine Warnung auftritt. Ein einzelner Backslash
-im Host wird bereits an der dafür vorgesehenen Prüfung erkannt; die
-Entscheidungen bleiben gleich, weil die spätere Validierung solche Hosts schon
-bisher abgelehnt hat.
+in jeder Runde bis zu 10 ms später bedient. Solange die Verbindung eines solchen
+Transfers ruht, läuft sein :literal:`progress`-Callback entsprechend seltener.
+Der Adressklassifizierer liest jedes zugewiesene IPv6-Präfix nur einmal ein,
+und der interne Marker für native Warnungen entsteht erst, wenn eine Warnung
+auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
+vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
+spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
 .. _changelog-014:
 
