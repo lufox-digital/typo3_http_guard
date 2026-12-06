@@ -617,6 +617,33 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(0, $binding->driver->counters()['active']);
     }
 
+    public function testNestedGuardedRequestDuringResolutionSendsEachRequestExactlyOnce(): void
+    {
+        $resolver                        = new TransportResolver();
+        $resolver->answers['other.test'] = [['203.0.115.101']];
+        [$factory]                       = $this->fixture([], $resolver);
+        $binding                         = $factory->createTransport();
+        $nested                          = null;
+        $resolver->after                 = static function () use ($binding, $resolver, &$nested): void {
+            // Only the resolution of the outer request sends the nested request through the same client.
+            $resolver->after = null;
+            $nested          = $binding->client->request('GET', 'http://other.test:8090/echo?nested');
+        };
+        $before   = $this->counters();
+        $response = $binding->client->request('POST', 'http://guard.test:8090/slow?outer', ['body' => 'synthetic-order']);
+        $after    = $this->counters();
+        self::assertSame('first-middle-last', (string) $response->getBody());
+        self::assertInstanceOf(ResponseInterface::class, $nested);
+        self::assertSame('public-b', json_decode((string) $nested->getBody(), true, 512, JSON_THROW_ON_ERROR)['label']);
+        foreach (['public-a', 'public-b'] as $label) {
+            self::assertSame($before[$label]['tcp'] + 1, $after[$label]['tcp'], $label . ' TCP connections');
+            self::assertSame($before[$label]['requests'] + 1, $after[$label]['requests'], $label . ' HTTP requests');
+        }
+        self::assertSame(2, $resolver->calls);
+        self::assertSame(2, $binding->driver->counters()['nativeConstructed']);
+        self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
     public function testPolicyFailureCannotBeRetriedEvenByIndiscriminateMiddleware(): void
     {
         $resolver                        = new TransportResolver();

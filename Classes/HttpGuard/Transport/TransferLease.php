@@ -72,9 +72,17 @@ final class TransferLease
         return $this->done;
     }
 
+    /** True while a preparation or native tick frame of this attempt is on the call stack. */
+    public function executing(): bool
+    {
+        return $this->executing;
+    }
+
     public function tick(): void
     {
-        if ($this->done) {
+        // A callback that sends its own guarded request ticks the shared driver. Such a nested
+        // tick must neither repeat the preparation nor re-enter the running native tick.
+        if ($this->done || $this->executing) {
             return;
         }
         $this->executing = true;
