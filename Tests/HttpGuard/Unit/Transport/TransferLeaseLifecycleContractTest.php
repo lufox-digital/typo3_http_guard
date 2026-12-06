@@ -291,12 +291,13 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $policy           = new LifecyclePolicy();
         [$lease, $driver] = $this->lease($policy);
         $nested           = 0;
-        $callback         = static function () use (&$nested, $driver, $lease): void {
+        $seen             = [];
+        $callback         = static function () use (&$nested, &$seen, $driver, $lease): void {
             if ($nested++ === 0) {
                 // A resolver, reporter, log writer or body stream that sends its own guarded request ticks the shared driver.
                 $driver->tick();
-                self::assertFalse($lease->settled(), 'The outer preparation frame still owns the attempt');
-                self::assertTrue($lease->busy());
+                // Asserted below: the policy engine contains a failure that a reporter raises.
+                $seen = ['settled' => $lease->settled(), 'busy' => $lease->busy()];
             }
         };
         if ($stage === 'resolver') {
@@ -308,6 +309,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         }
         $response = $this->complete($lease, $driver);
         self::assertSame(1, $nested);
+        self::assertSame(['settled' => false, 'busy' => true], $seen, 'The outer preparation frame still owns the attempt');
         self::assertSame(['public.example'], $policy->resolver->calls);
         self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
         self::assertCount(1, OfflineCurlMultiHandler::$instances);
@@ -430,18 +432,20 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $policy                             = new LifecyclePolicy();
         [$lease, $driver]                   = $this->lease($policy);
         $nested                             = 0;
-        $policy->reporter->duringReport     = static function (DecisionEvent $event) use (&$nested, $driver, $lease): void {
+        $seen                               = [];
+        $policy->reporter->duringReport     = static function (DecisionEvent $event) use (&$nested, &$seen, $driver, $lease): void {
             if ($event->decision === 'deny') {
                 // A reporter that sends its own guarded request ticks the shared driver.
                 if ($nested++ === 0) {
                     $driver->tick();
                 }
-                self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
-                self::assertTrue($lease->busy());
+                // Asserted below: the policy engine contains a failure that a reporter raises.
+                $seen[] = ['ticks' => OfflineCurlMultiHandler::$instances[0]->ticks, 'busy' => $lease->busy()];
             }
         };
         $driver->tick();
         self::assertSame(1, $nested);
+        self::assertSame([['ticks' => 1, 'busy' => true]], $seen);
         self::assertSame($error, $this->rejectReason($lease));
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
         $this->assertReleased($lease, $driver);
@@ -555,28 +559,35 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             // The second attempt stays pending until the test lets it complete.
             OfflineCurlMultiHandler::$autoResolve = !$hold || $handler->request?->getUri()->getPath() !== '/second';
         };
-        $nested = null;
-        $first->promise()->then(
+        $nested   = [];
+        $callback = $first->promise()->then(
             static function () use (&$nested, $driver, $policy, $second): void {
-                // This callback runs inside the native tick of the second attempt and sends a
-                // synchronous request of its own. The second attempt must not stand still for it.
+                // This callback runs inside the native tick of the second attempt and sends
+                // synchronous requests of its own. The second attempt must not stand still for them.
                 $secondHandler = OfflineCurlMultiHandler::$instances[1];
                 self::assertTrue($secondHandler->insideTick);
                 self::assertSame(1, $secondHandler->ticks);
-                $nested = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
-                $nested->promise()->wait();
-                self::assertSame(2, $secondHandler->ticks, 'The pending attempt is driven while the nested request is awaited');
-                self::assertTrue($second->pending());
+                foreach ([2, 3] as $ticks) {
+                    $lease    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
+                    $nested[] = $lease;
+                    $lease->promise()->wait();
+                    self::assertSame($ticks, $secondHandler->ticks, 'The pending attempt is driven while each nested request is awaited');
+                    self::assertTrue($second->pending());
+                    self::assertFalse($second->busy(), 'A nested tick hands the attempt back to the native tick that runs this callback');
+                }
             },
         );
         $driver->tick();
-        self::assertInstanceOf(TransferLease::class, $nested);
-        self::assertTrue($nested->settled());
+        // A failed assertion inside a promise callback only rejects the derived promise.
+        $callback->wait();
+        self::assertCount(2, $nested);
+        self::assertTrue($nested[0]->settled());
+        self::assertTrue($nested[1]->settled());
         self::assertSame(PromiseInterface::PENDING, $second->promise()->getState());
         $hold = false;
         self::assertSame(OfflineCurlMultiHandler::$instances[1]->response, $second->promise()->wait());
         self::assertSame(
-            ['created' => 3, 'released' => 3, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 3],
+            ['created' => 4, 'released' => 4, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 4],
             $driver->counters(),
         );
     }
