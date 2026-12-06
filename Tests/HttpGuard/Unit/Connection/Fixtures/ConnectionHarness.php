@@ -148,9 +148,12 @@ final class ConnectionHarness
     /**
      * Writes a fresh self-signed certificate for one DNS name. No key material is committed.
      *
+     * @param string $subject Common name of the subject when it has to differ from the DNS name, so that
+     *                        one CA file can hold two of these certificates for a name under two subjects
+     *
      * @return array{directory:string, server:string, authority:string}
      */
-    public static function certificate(string $name): array
+    public static function certificate(string $name, string $subject = ''): array
     {
         $directory = sys_get_temp_dir() . '/nr-http-guard-tls-' . bin2hex(random_bytes(6));
         if (!mkdir($directory, 0700)) {
@@ -166,7 +169,7 @@ final class ConnectionHarness
         if ($key === false) {
             throw new RuntimeException('Cannot create the fixture key');
         }
-        $request = openssl_csr_new(['commonName' => $name], $key, $options);
+        $request = openssl_csr_new(['commonName' => $subject === '' ? $name : $subject], $key, $options);
         if (!$request instanceof OpenSSLCertificateSigningRequest) {
             throw new RuntimeException('Cannot create the fixture certificate request');
         }

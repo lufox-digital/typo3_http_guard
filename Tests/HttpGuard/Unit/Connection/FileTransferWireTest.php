@@ -122,6 +122,25 @@ final class FileTransferWireTest extends TestCase
         return ['none', null];
     }
 
+    /**
+     * The events of the fixture in one line, for a failure message. The password and stored bytes stay out.
+     *
+     * @param list<array<string,mixed>> $events
+     */
+    private static function transcript(array $events): string
+    {
+        $lines = [];
+        foreach ($events as $event) {
+            unset($event['contents']);
+            if ($event['event'] === 'command' && strtoupper(substr((string) $event['line'], 0, 5)) === 'PASS ') {
+                $event['line'] = 'PASS [redacted]';
+            }
+            $lines[] = json_encode($event, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        }
+
+        return implode(' ', $lines);
+    }
+
     /** @return list<string> */
     private static function essential(FakeFtpProcess $server): array
     {
@@ -682,25 +701,99 @@ final class FileTransferWireTest extends TestCase
         self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
     }
 
-    public function testADataConnectionWithACertificateOfAnotherNameIsNotUsed(): void
+    /**
+     * Control for the refusals below: the data connections present a second certificate, and the
+     * client checks it against the profile like the first one.
+     */
+    public function testADataConnectionWithASecondCertificateForTheNameIsUsed(): void
     {
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
-        $other                = ConnectionHarness::certificate('other.fixture.test');
+        $second               = ConnectionHarness::certificate('files.fixture.test', 'second fixture certificate');
+        $this->certificates[] = $certificate['directory'];
+        $this->certificates[] = $second['directory'];
+        file_put_contents($certificate['authority'], (string) file_get_contents($second['authority']), FILE_APPEND);
+        $server = $this->server(['tls' => 'explicit', 'certificate' => $certificate['server'], 'dataCertificate' => $second['server']]);
+        $client = $this->client($server, 'ftpes', ['caFile' => $certificate['authority']]);
+        self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
+        $client->upload('/export/new.csv', 'for the named server');
+        $events = $server->events();
+        $seen   = self::transcript($events);
+        $data   = array_values(array_filter($events, static fn (array $event): bool => in_array($event['event'], ['data-connection', 'data-tls-handshake-failed'], true)));
+        self::assertSame(array_fill(0, 2, ['event' => 'data-connection', 'protected' => true]), $data, $seen);
+        $stored = array_values(array_filter($events, static fn (array $event): bool => $event['event'] === 'stored'));
+        self::assertCount(1, $stored, $seen);
+        self::assertSame('for the named server', base64_decode((string) $stored[0]['contents'], true), $seen);
+    }
+
+    /**
+     * What the server sees of a refused data connection depends on the TLS library and its version.
+     * libcurl up to 8.16 lets OpenSSL end the handshake for a chain that does not verify, and the
+     * server records a failed handshake. Since 8.17 it completes every handshake and checks chain
+     * and name afterwards, as the older versions do when only the name is wrong. The server then
+     * records a protected data connection that carried nothing and, for the upload, an empty file:
+     * it acts on STOR before the client has seen the certificate.
+     *
+     * @param string $name    DNS name of the certificate the data connections present
+     * @param bool   $trusted The CA file of the profile also holds that certificate
+     */
+    #[DataProvider('refusedDataCertificates')]
+    public function testADataConnectionWithACertificateTheProfileDoesNotAcceptIsNotUsed(string $name, bool $trusted): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $other                = ConnectionHarness::certificate($name);
         $this->certificates[] = $certificate['directory'];
         $this->certificates[] = $other['directory'];
-        $server               = $this->server(['tls' => 'explicit', 'certificate' => $certificate['server'], 'dataCertificate' => $other['server']]);
-        $client               = $this->client($server, 'ftpes', ['caFile' => $certificate['authority']]);
-        // libcurl reports the refused handshake, or the reply of the server that lost its data
-        // connection, whichever it reads first. Either way the operation fails and moves no data.
-        $body = null;
-        self::assertContains(self::outcome(static function () use ($client, &$body): void {
-            $body = $client->download('/export/report.csv', 1024);
-        })[0], ['tls_failed', 'transfer_failed']);
-        self::assertNull($body);
-        self::assertContains(self::outcome(static fn () => $client->upload('/export/new.csv', 'not for another server'))[0], ['tls_failed', 'transfer_failed']);
-        $names = $server->names();
-        self::assertContains('data-tls-handshake-failed', $names);
-        self::assertSame([], array_values(array_intersect(['stored', 'data-connection'], $names)));
+        if ($trusted) {
+            file_put_contents($certificate['authority'], (string) file_get_contents($other['authority']), FILE_APPEND);
+        }
+        $server = $this->server(['tls' => 'explicit', 'certificate' => $certificate['server'], 'dataCertificate' => $other['server']]);
+        $client = $this->client($server, 'ftpes', ['caFile' => $certificate['authority']]);
+        $sink   = fopen('php://memory', 'w+');
+        self::assertIsResource($sink);
+        $download = self::outcome(static fn () => $client->downloadTo('/export/report.csv', $sink, 1024));
+        $upload   = self::outcome(static fn () => $client->upload('/export/new.csv', 'not for another server'));
+        rewind($sink);
+        $received = (string) stream_get_contents($sink);
+        fclose($sink);
+        $events = $server->events();
+        $seen   = sprintf('download %s, upload %s, server: %s', json_encode($download, JSON_THROW_ON_ERROR), json_encode($upload, JSON_THROW_ON_ERROR), self::transcript($events));
+
+        // libcurl reports the certificate (60) when it meets it after the reply to RETR or STOR. When
+        // it meets it before that reply, it takes the data connection for a failed EPSV attempt, sends
+        // PASV and reports the reply it reads then (13). Neither order moves data.
+        self::assertContains($download[0], ['tls_failed', 'transfer_failed'], $seen);
+        self::assertContains($upload[0], ['tls_failed', 'transfer_failed'], $seen);
+        self::assertSame('', $received, $seen);
+
+        $verbs = [];
+        $data  = [];
+        foreach ($events as $event) {
+            if ($event['event'] === 'command') {
+                $verbs[] = strtoupper(explode(' ', (string) $event['line'])[0]);
+            }
+            if (in_array($event['event'], ['data-connection', 'data-tls-handshake-failed'], true)) {
+                $data[] = $event;
+            }
+            if ($event['event'] === 'stored') {
+                self::assertSame(0, $event['bytes'], $seen);
+            }
+        }
+        // Both transfers were asked for, and each one got as far as the handshake of its data connection.
+        self::assertSame(['RETR', 'STOR'], array_values(array_intersect($verbs, ['RETR', 'STOR'])), $seen);
+        self::assertCount(2, $data, $seen);
+        foreach ($data as $event) {
+            // The handshake failed, or it completed for a protected connection and never for a cleartext one.
+            self::assertTrue($event['event'] === 'data-tls-handshake-failed' || $event['protected'] === true, $seen);
+        }
+    }
+
+    public static function refusedDataCertificates(): iterable
+    {
+        yield 'another name, authority not trusted' => ['other.fixture.test', false];
+        // Only the name is wrong.
+        yield 'another name, authority trusted' => ['other.fixture.test', true];
+        // Only the chain is wrong: the certificate copies name and subject of the trusted one under another key.
+        yield 'the name of the profile, authority not trusted' => ['files.fixture.test', false];
     }
 
     public function testAnExtendedPassiveReplyThatNamesAnAddressIsRefused(): void
