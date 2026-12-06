@@ -1,0 +1,396 @@
+.. _connections-operations:
+
+===========================
+Operating bound connections
+===========================
+
+.. _connections-operations-requirements:
+
+Runtime requirements
+====================
+
+*   **File transfers** need PHP's cURL extension with libcurl 7.60.0 or
+    later and FTP support. In 7.59.0, the first release with the pin for
+    several addresses, a server reply could corrupt memory in the FTP code
+    (CVE-2018-1000300). :literal:`ftps` and :literal:`ftpes` also need FTPS
+    support and a TLS backend in libcurl. :literal:`ftpes` needs libcurl
+    7.79.0 or later: in older releases a server reply could cancel the
+    required TLS upgrade (CVE-2021-22946, CVE-2021-22947). A distribution
+    that carries a fix in an older release cannot be recognised and is
+    refused as well.
+*   :literal:`ftps` and :literal:`ftpes` to a profile whose host is an IP
+    address are refused on libcurl 8.5.0 to 8.6.x built with mbedTLS: those
+    releases do not check the certificate of such a host (CVE-2024-2466).
+*   A profile whose approved addresses include an IPv6 address needs a
+    libcurl with IPv6 support for file transfers. Releases before 7.78.0
+    skip a pin they cannot use and resolve the name themselves, so the
+    client refuses instead. :literal:`http-guard:connection-check` applies
+    the same check to the addresses it approves.
+*   **Sockets** need PHP's stream socket functions. A :literal:`tls` profile
+    needs the OpenSSL extension.
+
+A missing capability is reported as :literal:`transport_unsupported`. There
+is no fallback to an unpinned or unencrypted connection.
+
+.. _connections-operations-diagnostics:
+
+Diagnostic command
+==================
+
+:literal:`http-guard:connection-check` writes JSON, like the commands in
+:ref:`operations-diagnostics`. It never opens a connection to the target and
+sends no credentials. With a profile ID it resolves the host; with
+:literal:`--no-dns` it stays offline.
+
+.. code-block:: bash
+    :caption: Composer project; replace the CLI path for classic projects
+
+    vendor/bin/typo3 http-guard:connection-check
+    vendor/bin/typo3 http-guard:connection-check erp-files
+    vendor/bin/typo3 http-guard:connection-check erp-archive --no-dns
+
+Without an ID the command lists all profiles and exits with 0:
+
+.. list-table:: Fields of an inventory entry
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Field
+      - Meaning
+    * - :literal:`id`, :literal:`target`
+      - Profile ID and its scheme, host and effective port.
+    * - :literal:`client`
+      - :literal:`fileTransfer`, :literal:`socket` or :literal:`sshSocket`:
+        the factory method that accepts this profile, :php:`fileTransfer()`,
+        :php:`openSocket()` or :php:`openSshSocket()`.
+    * - :literal:`transportSecurity`
+      - :literal:`tls`, :literal:`ssh` or :literal:`none`. :literal:`ssh`
+        means that pinned host keys exist; the SSH library must still
+        verify them, see :ref:`connections-ssh`. :literal:`none` marks
+        :literal:`ftp` and :literal:`tcp`.
+    * - :literal:`hostKeyFingerprints`
+      - SHA-256 fingerprints of the pinned SSH host keys.
+    * - :literal:`reviewOverdue`, :literal:`expired`
+      - :literal:`reviewAfter` has passed; :literal:`expiresAt` has passed.
+
+With an ID the command evaluates the profile as a client would, up to the
+point where a connection would be opened:
+
+.. code-block:: json
+    :caption: Output for a permitted profile (policy revision shortened)
+
+    {
+        "mode": "enforce",
+        "decision": "allow",
+        "reasonCode": null,
+        "profileId": "erp-files",
+        "policyRevision": "b1a7332b5133…",
+        "target": "ftpes://files.erp.internal.example:21",
+        "client": "fileTransfer",
+        "transportSecurity": "tls",
+        "hostKeyFingerprints": [],
+        "reviewOverdue": false,
+        "expired": false,
+        "connectionOpened": false,
+        "diagnosticOnly": true
+    }
+
+.. list-table:: Exit codes of :literal:`http-guard:connection-check`
+    :header-rows: 1
+    :widths: 12 88
+
+    * - Code
+      - Meaning
+    * - 0
+      - Inventory, or the policy allows the profile and the runtime can
+        enforce it.
+    * - 2
+      - Refusal: :literal:`deny`, or :literal:`would_deny` in
+        :literal:`observe` mode. This includes an unknown ID and an expired
+        profile.
+    * - 3
+      - Invalid configuration, a missing runtime capability
+        (:literal:`transport_unsupported`) or a proxy variable in the
+        process (:literal:`proxy_unsupported`).
+    * - 4
+      - The host could not be verified: DNS failed, or :literal:`--no-dns`
+        was used for a DNS name without a static entry.
+
+:literal:`connectionOpened=false` means what it says: the command did not
+contact the server. It does not test reachability, credentials, the server
+certificate or the SSH host key. Run it as the user and in the environment
+of the web or worker process; proxy variables and resolver results of
+another shell say nothing about that process.
+
+.. _connections-operations-events:
+
+Decision events
+===============
+
+In :literal:`enforce` and :literal:`observe` mode, every operation of a
+file transfer client and every :php:`openSocket()` or :php:`openSshSocket()`
+call produces one policy decision. A server key that is not pinned in an
+SSH profile produces a second event with the decision :literal:`deny` and
+the reason :literal:`endpoint_mismatch`. :literal:`disabled` mode reports
+no event. An unknown or removed profile ID produces no event in any mode:
+the factory refuses it with :literal:`grant_invalid` before a client
+exists, so only the exception in the calling code shows it.
+
+Events are reported through the same reporter, with the same log channel,
+message and fields as HTTP decisions; see :ref:`operations-logging`. For a
+connection, :literal:`profileId` is the connection profile ID,
+:literal:`scheme` the scheme of the profile and :literal:`port` its port.
+Host logging follows :literal:`logging.hostMode`. Paths, file names, user
+names, passwords and server replies are never part of an event.
+
+As for HTTP, permitted decisions are not logged unless
+:literal:`logging.allowedSampleRate` is raised. Refusals by the client
+itself, for example an invalid path, are reported as :literal:`deny` events
+with their reason code and are subject to
+:literal:`logging.denyRateLimitPerMinute` like all refusals.
+
+A connection that was permitted but failed is **not** a decision event. The
+client throws :php:`OutboundConnectionException`; log its
+:php:`category()` in your service, as the examples in
+:ref:`connections-usage` do.
+
+.. _connections-operations-reasons:
+
+Reason codes for connections
+============================
+
+The codes are the fixed values from :ref:`operations-reasons`. The following
+table lists what triggers them for connection profiles.
+
+.. list-table:: Reason codes of a refused connection
+    :header-rows: 1
+    :widths: 26 40 34
+
+    * - Code
+      - Trigger
+      - Next step
+    * - :literal:`grant_invalid`
+      - Unknown or removed profile ID, the ID of an HTTP endpoint profile,
+        or an expired profile. An unknown or removed ID is refused without
+        an event.
+      - Check the ID and :literal:`expiresAt`.
+    * - :literal:`endpoint_mismatch`
+      - A resolved address lies outside :literal:`allowedCidrs`, or the
+        profile belongs to the other client type.
+      - Compare the complete address list of the host with the profile;
+        use the factory method named in :literal:`client`.
+    * - :literal:`address_forbidden`
+      - An address matches :literal:`deniedCidrs` or a fixed restriction,
+        or is a loopback address without :literal:`allowLoopback`.
+      - Review the address with the operator. A fixed restriction cannot
+        be lifted by a profile.
+    * - :literal:`resolution_unverified`
+      - DNS returned nothing usable or could not be reached.
+      - Check DNS and :literal:`resolver.staticHosts`.
+    * - :literal:`resolution_limit`
+      - The host resolves to more addresses than the resolver accepts.
+      - Correct the DNS data; candidates are never cut off.
+    * - :literal:`invalid_target`
+      - A remote path violates the rules in
+        :ref:`connections-usage-paths`.
+      - Correct the calling code; do not relax the path.
+    * - :literal:`option_forbidden`
+      - A timeout or size limit outside its range, credentials with
+        control characters or excess length, or a sink or source that is
+        not a stream.
+      - Correct the calling code.
+    * - :literal:`transport_unsupported`
+      - A runtime requirement is missing, the transfer could not be
+        configured, or the connected peer was not an approved address.
+      - Check :ref:`connections-operations-requirements`. A peer mismatch
+        on a supported runtime is a defect: report it.
+    * - :literal:`proxy_unsupported`
+      - One of :literal:`http_proxy`, :literal:`https_proxy`,
+        :literal:`all_proxy`, :literal:`no_proxy`, :literal:`ftp_proxy` and
+        :literal:`ftps_proxy`, in any letter case, has a value in the
+        environment of the process (:literal:`enforce` mode). This refuses
+        every connection type, sockets included.
+      - Look for these variables in the environment of the web or worker
+        process; neither the refusal nor
+        :literal:`http-guard:connection-check` names them, and
+        :literal:`http-guard:doctor` lists only the first four.
+        Remove the variable for this process. Connections through a proxy
+        are not supported.
+    * - :literal:`configuration_invalid`
+      - The configuration, including a connection profile, is invalid.
+      - Run :literal:`http-guard:config-check`.
+
+.. _connections-operations-failures:
+
+Failure categories
+==================
+
+:php:`OutboundConnectionException::category()` returns one of the following
+fixed values. The message of the exception contains nothing else.
+
+.. list-table:: Categories of a failed connection
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Category
+      - Meaning
+    * - :literal:`connect_failed`
+      - No TCP connection: refused, unreachable or, outside
+        :literal:`enforce` mode, a host name that did not resolve.
+    * - :literal:`timeout`
+      - The connect timeout or the timeout of the whole operation was
+        reached.
+    * - :literal:`tls_failed`
+      - The TLS handshake failed, the certificate was not accepted for the
+        host or address of the profile, the CA file could not be used, or
+        the server refused the required TLS upgrade.
+    * - :literal:`authentication_failed`
+      - The server refused the login.
+    * - :literal:`host_key_rejected`
+      - The key exchange in :php:`openSshSocket()` reported a server key
+        that is not pinned in the profile, or no key. The stream is closed.
+    * - :literal:`remote_not_found`
+      - The server did not send the file: it does not exist, or the server
+        refused to send it.
+    * - :literal:`remote_denied`
+      - The server refused the operation, for example for missing
+        permissions or a full disk. A directory that does not exist is
+        reported here for every operation, and so is every failed delete,
+        including that of a file that does not exist.
+    * - :literal:`size_limit_exceeded`
+      - More bytes arrived than :php:`$maxBytes` allows.
+    * - :literal:`transfer_failed`
+      - Everything else: an interrupted transfer, an unexpected server
+        reply, or a local sink or source that failed.
+
+For file transfers the category is derived from the libcurl error number,
+which :php:`nativeCode()` returns. A server decides freely which reply it sends,
+so do not derive security decisions from the difference between
+:literal:`remote_not_found` and :literal:`remote_denied`. A certificate that
+the client refuses on the data connection of :literal:`ftps` or
+:literal:`ftpes` is reported as :literal:`tls_failed` or, depending on
+timing, as :literal:`transfer_failed`: libcurl may first ask the server for
+another data connection and then reports an unexpected reply to that
+request. The refused connection carries no file data in either case.
+
+.. _connections-operations-modes:
+
+Modes
+=====
+
+The clients follow the global :literal:`mode` from
+:ref:`configuration-mode`. There is no mode per connection.
+
+.. list-table:: Behaviour of the connection clients by mode
+    :header-rows: 1
+    :widths: 16 84
+
+    * - Mode
+      - Behaviour
+    * - :literal:`enforce`
+      - The host is resolved by the controlled resolver and every address
+        is checked. The connection is opened to an approved address only,
+        and the connected peer is compared with it. A proxy variable in the
+        process leads to :literal:`proxy_unsupported`.
+    * - :literal:`observe`
+      - The same evaluation runs and is reported as :literal:`would_deny`
+        or :literal:`unverifiable`, but the connection is then opened by
+        host name through the system resolver, without a pin. A proxy
+        variable is reported and not used.
+    * - :literal:`disabled`
+      - No evaluation and no event. The connection is opened by host name.
+
+The following holds in every mode: only configured profiles can be used, the
+client type must match, paths and credentials are validated, FTP runs in
+passive mode and ignores the address in the server's reply, TLS is verified
+and required where the scheme says so, an SSH server key must be pinned in
+the profile, and no proxy is used. These clients therefore never behave like
+an unguarded client, but only :literal:`enforce` binds the connection to the
+checked addresses.
+
+.. _connections-operations-rollout:
+
+Introducing a connection
+========================
+
+1.  Record purpose, owner and the exact server addresses. Add the profile
+    with the narrowest networks, a :literal:`reviewAfter` date and, for a
+    temporary integration, :literal:`expiresAt`.
+2.  For :literal:`sftp` and :literal:`ssh`, obtain the host key through a
+    trusted channel; see :ref:`connections-ssh-host-keys`.
+3.  Run :literal:`http-guard:config-check` and
+    :literal:`http-guard:connection-check <id>` in the target environment.
+4.  Replace the existing connection code by the guarded client. A direct
+    :php:`ftp_connect()`, :php:`fsockopen()` or cURL call that stays in the
+    code is not affected by the profile.
+5.  Test one permitted operation and one refusal, for example with a
+    profile whose networks do not contain the server address.
+6.  Keep the egress rules of the firewall. The guard does not replace
+    them; it adds a check inside the application.
+
+.. _connections-operations-changes:
+
+Changes and revocation
+======================
+
+A changed or removed profile takes effect like every configuration change:
+after caches are rebuilt and long-lived workers restarted; see
+:ref:`operations-changes`. The factory and the clients it created keep the
+configuration they were created with. In a worker that keeps running, they
+go on using a profile that a deployment changed or removed, until the
+worker is restarted. An operation that is already running is not
+interrupted.
+
+To revoke a connection, remove its profile, deploy, rebuild the caches and
+restart workers. A removed profile is refused with :literal:`grant_invalid`
+in every mode. Setting :literal:`expiresAt` to a moment in the past refuses
+new operations in :literal:`enforce` mode only: in :literal:`observe` mode
+the expired profile is reported as :literal:`would_deny` and still
+connects, and in :literal:`disabled` mode it connects without an event.
+Changing a password or a key on the server is a separate step: the profile
+holds no credentials.
+
+.. _connections-operations-limits:
+
+Limits to plan for
+==================
+
+*   The guard sees only connections made with its clients. It does not find
+    or block other FTP, SSH or socket code in the installation.
+*   :literal:`caFile` works differently per client and is not a pin. For a
+    :literal:`tls` socket, PHP trusts only the authorities in that file,
+    unless :literal:`openssl.capath` is set in :file:`php.ini`. For
+    :literal:`ftps` and :literal:`ftpes`, the file replaces the CA bundle
+    file of libcurl, and the CA directory that libcurl was built with stays
+    trusted beside it; PHP offers no way to switch that directory off. On
+    such a build, a certificate issued by an authority of the system store is
+    accepted for the profile's host name as well.
+*   In passive mode the FTP server names the port of the data connection.
+    The client fixes the address, which is the address of the control
+    connection, and not the port. This holds for :literal:`ftp`,
+    :literal:`ftpes` and :literal:`ftps`. A server, or with :literal:`ftp`
+    anyone on the network path, can direct the data connection to another
+    port of that address. With :literal:`ftp`, the bytes of an upload reach
+    the service on that port. With :literal:`ftps` and :literal:`ftpes`,
+    that service receives a TLS handshake and no file data, unless it
+    presents a certificate that is valid for the profile's host name. Give
+    FTP servers an address that carries no other services.
+*   The proxy check reads the environment of the PHP process. Under plain
+    CGI the web server places request headers in that environment, so a
+    request header :literal:`Proxy` becomes :literal:`HTTP_PROXY`; the check
+    then refuses in :literal:`enforce` mode. Let the web server remove that
+    header.
+*   libcurl 8.10.0 to 8.22.0 can loop without end when an FTP server never
+    completes a reply; the timeout of the operation does not end that loop
+    (CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). The client
+    does not refuse these releases, because a fixed distribution package
+    cannot be told from an affected one. Keep libcurl patched, and give
+    command-line jobs that transfer files an outer run-time limit.
+*   After :php:`openSocket()` or :php:`openSshSocket()` returns, the
+    protocol on the stream is outside the guard. For SSH the guard compares
+    the server key your callback returned; the verification of the server's
+    signature is the library's.
+*   :literal:`ftp` and :literal:`tcp` are not encrypted. Credentials and
+    content can be read and changed on the network path.
+*   The controls were tested against local test servers only; see
+    :ref:`adr-0019` for what was and was not exercised.

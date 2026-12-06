@@ -23,6 +23,10 @@ address-set and connection-pinning principles remain applicable. The other
 proposals are not superseded merely by the packaging change. Historical
 alternatives remain part of the record and are not current API guidance.
 
+ADR-0019 records the bound clients for outbound connections that are not
+HTTP, accepted on 6 December 2026. It extends the scope of ADR-0001 to
+these explicitly integrated clients and leaves the HTTP decisions unchanged.
+
 .. _adr-status:
 
 Record status
@@ -47,6 +51,7 @@ Record status
 * :ref:`adr-0016`: accepted.
 * :ref:`adr-0017`: accepted.
 * :ref:`adr-0018`: accepted.
+* :ref:`adr-0019`: accepted.
 
 .. toctree::
     :maxdepth: 1
@@ -69,6 +74,7 @@ Record status
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0019-BoundNonHttpConnections
 
 .. _adr-original-sources:
 
