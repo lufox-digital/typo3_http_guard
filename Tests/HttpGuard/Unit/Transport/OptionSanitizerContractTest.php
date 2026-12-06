@@ -363,6 +363,32 @@ final class OptionSanitizerContractTest extends TestCase
 
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
+    public function testTheRequestListAnswersLikePhpForEveryPrefixOfHttpProxy(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        // PHP-FPM answers a lookup that is not local from the request first, except for a name that is a
+        // prefix of HTTP_PROXY in any letter case; such a name is looked up in the process only.
+        RequestEnvironmentProbe::$requestVariables = [
+            'HTTP_PROXY'  => 'http://header.invalid:1',
+            'http_proxy'  => 'http://lower.invalid:1',
+            'Http'        => 'prefix',
+            'HTTP_PROXYS' => 'longer',
+            'ALL_PROXY'   => 'socks5://param.invalid:1',
+        ];
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('HTTP_PROXY'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('Http'));
+        self::assertSame('longer', \Netresearch\HttpGuard\Transport\getenv('HTTP_PROXYS'));
+        self::assertSame('socks5://param.invalid:1', \Netresearch\HttpGuard\Transport\getenv('ALL_PROXY'));
+        foreach (array_keys(RequestEnvironmentProbe::$requestVariables) as $name) {
+            self::assertFalse(\Netresearch\HttpGuard\Transport\getenv($name, true));
+        }
+        putenv('http_proxy=http://process.invalid:1');
+        self::assertSame('http://process.invalid:1', \Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testAProxyVariableOfTheProcessCountsWhateverTheListSays(): void
     {
         require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
