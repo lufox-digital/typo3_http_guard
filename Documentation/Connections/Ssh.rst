@@ -1,8 +1,8 @@
 .. _connections-ssh:
 
-=========================================
+===========================================
 SFTP and SSH commands over a guarded socket
-=========================================
+===========================================
 
 HTTP Guard ships no SSH implementation. For SFTP and remote commands it
 provides the connection: a TCP stream to an approved address of an

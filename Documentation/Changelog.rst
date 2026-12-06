@@ -21,11 +21,10 @@ bind outbound connections that are not HTTP to the address policy.
 :literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. A socket
 of an :literal:`ssh` or :literal:`sftp` profile is returned only after the
 server key reported by the caller's SSH library matched a key pinned in the
-profile. The
-clients reuse host normalization, controlled DNS resolution, address
-classification, operator restrictions, address pinning, the three modes and
-decision events. :literal:`http-guard:connection-check` lists the profiles
-and evaluates one without opening a connection.
+profile. The clients reuse host normalization, controlled DNS resolution,
+address classification, operator restrictions, address pinning, the three
+modes and decision events. :literal:`http-guard:connection-check` lists the
+profiles and evaluates one without opening a connection.
 
 Installations without connection profiles keep their behavior and policy
 revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
