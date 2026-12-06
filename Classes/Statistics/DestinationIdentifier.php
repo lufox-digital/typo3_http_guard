@@ -18,9 +18,10 @@ use Throwable;
  * Turns a destination host into the value the statistics may keep.
  *
  * `logging.hostMode = plain` keeps the canonical host. `hash` keeps only an HMAC-SHA256
- * identifier: with the key named by `logging.hostHmacKeyEnv` (the identifier then equals the
- * one in the decision log), otherwise with a key derived from the TYPO3 encryption key.
- * Without any key no destination is kept.
+ * identifier, made with the key named by `logging.hostHmacKeyEnv`; the identifier then equals
+ * the one in the decision log. Without that key the decision log keeps no destination, and
+ * neither do the statistics, unless the extension setting `statisticsDeriveDestinationKey`
+ * asks for a key derived from the TYPO3 encryption key.
  */
 final class DestinationIdentifier
 {
@@ -32,7 +33,10 @@ final class DestinationIdentifier
     private ?string $source     = null;
     private ?string $key        = null;
 
-    public function __construct(private readonly ConfigurationLoader $loader) {}
+    public function __construct(
+        private readonly ConfigurationLoader $loader,
+        private readonly StatisticsConfiguration $statistics,
+    ) {}
 
     /** One of the SOURCE_* constants; SOURCE_NONE also when the guard configuration is invalid. */
     public function source(): string
@@ -54,6 +58,9 @@ final class DestinationIdentifier
             $this->key = $value;
 
             return $this->source = self::SOURCE_ENV;
+        }
+        if (!$this->statistics->settings()->deriveDestinationKey) {
+            return $this->source = self::SOURCE_NONE;
         }
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         $system        = is_array($configuration) ? ($configuration['SYS'] ?? null) : null;

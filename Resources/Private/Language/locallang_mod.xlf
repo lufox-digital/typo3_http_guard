@@ -82,7 +82,7 @@
                 <source>Destinations are not recorded</source>
             </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
-                <source>The extension setting statisticsRecordDestinations is off, or logging.hostMode is "hash" and no key is available, or the guard configuration is invalid. Decisions are counted without a destination.</source>
+                <source>Decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.title" resname="notice.destinationsPseudonymised.title">
                 <source>Destinations are pseudonymised</source>
@@ -442,7 +442,7 @@
                 <source>Further destinations</source>
             </trans-unit>
             <trans-unit id="destination.folded.detail" resname="destination.folded.detail">
-                <source>Decisions counted without destination because the hourly limit of counters was reached (statisticsMaxRowsPerHour).</source>
+                <source>Decisions counted without destination because a limit of counters was reached: the limit of a process or the hourly limit (statisticsMaxRowsPerHour).</source>
             </trans-unit>
             <trans-unit id="level.low" resname="level.low">
                 <source>Low</source>

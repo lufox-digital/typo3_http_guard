@@ -99,7 +99,7 @@ final class DecisionRecorderTest extends TestCase
 
     public function testHashModeStoresOnlyAKeyedIdentifier(): void
     {
-        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: 'installation secret');
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true), encryptionKey: 'installation secret');
         $harness->recorder->record(RecorderHarness::event(host: 'Secret-Partner.example'));
         $harness->shutdown();
         $row = $harness->rows()[0];
@@ -109,9 +109,19 @@ final class DecisionRecorderTest extends TestCase
         self::assertStringNotContainsStringIgnoringCase('partner', json_encode($harness->rows(), JSON_THROW_ON_ERROR));
     }
 
+    public function testHashModeWithoutAConfiguredKeyStoresNoDestinationUnlessAKeyIsDerivedOnRequest(): void
+    {
+        // The default: the decision log keeps no destination here, so the statistics keep none either.
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: 'installation secret');
+        $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
+        $harness->shutdown();
+        self::assertSame(['', 'none', 443], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode'], (int) $harness->rows()[0]['port']]);
+        $harness->close();
+    }
+
     public function testHashModeWithoutAnyKeyAndDisabledDestinationsStoreNoDestination(): void
     {
-        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: '');
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true), encryptionKey: '');
         $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
         $harness->shutdown();
         self::assertSame(['', 'none', 443], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode'], (int) $harness->rows()[0]['port']]);

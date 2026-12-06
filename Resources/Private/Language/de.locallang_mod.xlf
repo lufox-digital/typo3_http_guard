@@ -108,8 +108,8 @@
                 <target>Ziele werden nicht aufgezeichnet</target>
             </trans-unit>
             <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
-                <source>The extension setting statisticsRecordDestinations is off, or logging.hostMode is "hash" and no key is available, or the guard configuration is invalid. Decisions are counted without a destination.</source>
-                <target>Die Extension-Einstellung statisticsRecordDestinations ist aus, oder logging.hostMode ist „hash“ und es ist kein Schlüssel verfügbar, oder die Guard-Konfiguration ist ungültig. Entscheidungen werden ohne Ziel gezählt.</target>
+                <source>Decisions are counted without a destination. Possible causes: the extension setting statisticsRecordDestinations is off; logging.hostMode is "hash", the key named by logging.hostHmacKeyEnv is not set and the extension setting statisticsDeriveDestinationKey is off; or the guard configuration is invalid.</source>
+                <target>Entscheidungen werden ohne Ziel gezählt. Mögliche Ursachen: Die Extension-Einstellung statisticsRecordDestinations ist aus; logging.hostMode ist „hash“, der in logging.hostHmacKeyEnv benannte Schlüssel ist nicht gesetzt und die Extension-Einstellung statisticsDeriveDestinationKey ist aus; oder die Guard-Konfiguration ist ungültig.</target>
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.title" resname="notice.destinationsPseudonymised.title">
                 <source>Destinations are pseudonymised</source>
@@ -588,8 +588,8 @@
                 <target>Weitere Ziele</target>
             </trans-unit>
             <trans-unit id="destination.folded.detail" resname="destination.folded.detail">
-                <source>Decisions counted without destination because the hourly limit of counters was reached (statisticsMaxRowsPerHour).</source>
-                <target>Entscheidungen, die ohne Ziel gezählt wurden, weil das stündliche Zählerlimit erreicht war (statisticsMaxRowsPerHour).</target>
+                <source>Decisions counted without destination because a limit of counters was reached: the limit of a process or the hourly limit (statisticsMaxRowsPerHour).</source>
+                <target>Entscheidungen, die ohne Ziel gezählt wurden, weil ein Zählerlimit erreicht war: das Limit eines Prozesses oder das stündliche Limit (statisticsMaxRowsPerHour).</target>
             </trans-unit>
             <trans-unit id="level.low" resname="level.low">
                 <source>Low</source>

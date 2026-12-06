@@ -15,7 +15,9 @@ use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\SystemClock;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use PHPUnit\Framework\TestCase;
 
 final class DestinationIdentifierTest extends TestCase
@@ -75,32 +77,52 @@ final class DestinationIdentifierTest extends TestCase
         self::assertSame($value, $logged[0]['host'] ?? null);
     }
 
-    public function testHashModeWithoutAConfiguredKeyDerivesOneFromTheEncryptionKey(): void
+    public function testHashModeWithoutAConfiguredKeyKeepsNoDestinationLikeTheDecisionLog(): void
     {
         putenv(self::ENV);
         foreach ([[], ['hostHmacKeyEnv' => self::ENV]] as $logging) {
-            $identifier     = $this->identifier($logging, 'installation secret');
+            $identifier = $this->identifier($logging, 'installation secret');
+            self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
+            self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
+            self::assertSame(['source' => 'none', 'keyAvailable' => false], $identifier->__debugInfo());
+        }
+    }
+
+    public function testHashModeWithoutAConfiguredKeyDerivesOneFromTheEncryptionKeyWhenAskedTo(): void
+    {
+        putenv(self::ENV);
+        foreach ([[], ['hostHmacKeyEnv' => self::ENV]] as $logging) {
+            $identifier     = $this->identifier($logging, 'installation secret', true);
             [$value, $mode] = $identifier->identify('api.example.org');
             self::assertSame(DestinationIdentifier::SOURCE_DERIVED, $identifier->source());
             self::assertSame(StatisticsEntry::HOST_HMAC, $mode);
             self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $value);
             self::assertNotSame(hash_hmac('sha256', 'api.example.org', 'installation secret'), $value, 'the encryption key itself is never the HMAC key');
-            self::assertSame($value, $this->identifier($logging, 'installation secret')->identify('API.EXAMPLE.ORG')[0]);
-            self::assertNotSame($value, $this->identifier($logging, 'another secret')->identify('api.example.org')[0]);
+            self::assertSame($value, $this->identifier($logging, 'installation secret', true)->identify('API.EXAMPLE.ORG')[0]);
+            self::assertNotSame($value, $this->identifier($logging, 'another secret', true)->identify('api.example.org')[0]);
         }
     }
 
-    public function testAnEmptyConfiguredKeyFallsBackLikeAMissingOne(): void
+    public function testAnEmptyConfiguredKeyCountsLikeAMissingOne(): void
     {
         putenv(self::ENV . '=');
-        self::assertSame(DestinationIdentifier::SOURCE_DERIVED, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret')->source());
+        self::assertSame(DestinationIdentifier::SOURCE_NONE, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret')->source());
+        self::assertSame(DestinationIdentifier::SOURCE_DERIVED, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret', true)->source());
+    }
+
+    public function testAConfiguredKeyAndPlainModeDoNotNeedTheSwitch(): void
+    {
+        putenv(self::ENV . '=operator key');
+        self::assertSame(DestinationIdentifier::SOURCE_ENV, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret', true)->source());
+        self::assertSame(DestinationIdentifier::SOURCE_PLAIN, $this->identifier(['hostMode' => 'plain'], 'installation secret', true)->source());
+        self::assertSame(DestinationIdentifier::SOURCE_PLAIN, $this->identifier(['hostMode' => 'plain'], '')->source());
     }
 
     public function testNothingIsKeptWithoutAnyKeyOrForUnusableHosts(): void
     {
         putenv(self::ENV);
         foreach ([null, '', 17] as $secret) {
-            $identifier = $this->identifier([], $secret);
+            $identifier = $this->identifier([], $secret, true);
             self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
             self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
         }
@@ -113,7 +135,7 @@ final class DestinationIdentifierTest extends TestCase
     public function testAnInvalidGuardConfigurationYieldsNoIdentifierAndNoException(): void
     {
         $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['unknownKey' => true]], 'SYS' => ['encryptionKey' => 'installation secret']];
-        $identifier                 = new DestinationIdentifier(new ConfigurationLoader());
+        $identifier                 = new DestinationIdentifier(new ConfigurationLoader(), StatisticsConfiguration::fixed(new StatisticsSettings(deriveDestinationKey: true)));
         self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
         self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
     }
@@ -129,14 +151,14 @@ final class DestinationIdentifierTest extends TestCase
     }
 
     /** @param array<string,mixed> $logging */
-    private function identifier(array $logging, mixed $encryptionKey): DestinationIdentifier
+    private function identifier(array $logging, mixed $encryptionKey, bool $derive = false): DestinationIdentifier
     {
         $GLOBALS['TYPO3_CONF_VARS'] = [
             'EXTCONF' => ['nr_http_guard' => ['logging' => $logging]],
             'SYS'     => ['encryptionKey' => $encryptionKey],
         ];
 
-        return new DestinationIdentifier(new ConfigurationLoader());
+        return new DestinationIdentifier(new ConfigurationLoader(), StatisticsConfiguration::fixed(new StatisticsSettings(deriveDestinationKey: $derive)));
     }
 
     public function testTheKeyIsChosenOnceAndKeptForTheProcess(): void

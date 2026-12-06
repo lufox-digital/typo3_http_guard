@@ -55,12 +55,13 @@ trait ControlCenters
         $this->statistics           = StatisticsDatabase::create($withTable);
         $this->statisticsRepository = new StatisticsRepository($this->statistics);
         $loader                     = new ConfigurationLoader();
+        $configuration              = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
 
         return new ControlCenter(
             $this->statisticsRepository,
-            StatisticsConfiguration::fixed($settings ?? new StatisticsSettings()),
+            $configuration,
             $loader,
-            new DestinationIdentifier($loader),
+            new DestinationIdentifier($loader, $configuration),
             new CallerCatalog($this->packageManager(['news' => ['path' => '/app/ext/news', 'title' => 'News']])),
             new RiskAssessor(),
             new class implements ClockInterface {

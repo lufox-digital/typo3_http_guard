@@ -34,42 +34,43 @@ final class StatisticsSettingsTest extends TestCase
         }
     }
 
-    /** @param array{bool,int,int,bool} $expected */
+    /** @param array{bool,int,int,bool,bool} $expected */
     #[DataProvider('inputs')]
     public function testInvalidValuesFallBackAndNumbersAreClamped(mixed $raw, array $expected): void
     {
         $settings = StatisticsSettings::fromArray($raw);
         self::assertSame(
             $expected,
-            [$settings->enabled, $settings->retentionDays, $settings->maxRowsPerHour, $settings->recordDestinations],
+            [$settings->enabled, $settings->retentionDays, $settings->maxRowsPerHour, $settings->recordDestinations, $settings->deriveDestinationKey],
         );
     }
 
-    /** @return iterable<string,array{mixed,array{bool,int,int,bool}}> */
+    /** @return iterable<string,array{mixed,array{bool,int,int,bool,bool}}> */
     public static function inputs(): iterable
     {
-        $defaults = [true, 90, 1000, true];
+        // The module shows at most 30 days, and nothing is derived from the encryption key unasked.
+        $defaults = [true, 30, 500, true, false];
         yield 'no configuration' => [null, $defaults];
         yield 'not an array' => ['1', $defaults];
         yield 'empty array' => [[], $defaults];
         yield 'extension configuration strings' => [
-            ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '30', 'statisticsMaxRowsPerHour' => '250', 'statisticsRecordDestinations' => '0'],
-            [false, 30, 250, false],
+            ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '45', 'statisticsMaxRowsPerHour' => '250', 'statisticsRecordDestinations' => '0', 'statisticsDeriveDestinationKey' => '1'],
+            [false, 45, 250, false, true],
         ];
         yield 'native types' => [
-            ['statisticsEnabled' => false, 'statisticsRetentionDays' => 7, 'statisticsMaxRowsPerHour' => 5000, 'statisticsRecordDestinations' => true],
-            [false, 7, 5000, true],
+            ['statisticsEnabled' => false, 'statisticsRetentionDays' => 7, 'statisticsMaxRowsPerHour' => 5000, 'statisticsRecordDestinations' => true, 'statisticsDeriveDestinationKey' => true],
+            [false, 7, 5000, true, true],
         ];
         yield 'numbers are clamped to their bounds' => [
             ['statisticsRetentionDays' => '0', 'statisticsMaxRowsPerHour' => '999999999'],
-            [true, 1, 20000, true],
+            [true, 1, 20000, true, false],
         ];
         yield 'upper retention bound and lower row bound' => [
             ['statisticsRetentionDays' => 100000, 'statisticsMaxRowsPerHour' => 1],
-            [true, 730, 50, true],
+            [true, 730, 50, true, false],
         ];
         yield 'garbage keeps the defaults' => [
-            ['statisticsEnabled' => 'maybe', 'statisticsRetentionDays' => '-5', 'statisticsMaxRowsPerHour' => [1], 'statisticsRecordDestinations' => 2],
+            ['statisticsEnabled' => 'maybe', 'statisticsRetentionDays' => '-5', 'statisticsMaxRowsPerHour' => [1], 'statisticsRecordDestinations' => 2, 'statisticsDeriveDestinationKey' => 'maybe'],
             $defaults,
         ];
         yield 'numbers with signs, spaces or fractions are not numbers' => [
@@ -95,7 +96,7 @@ final class StatisticsSettingsTest extends TestCase
         unset($GLOBALS['TYPO3_CONF_VARS']);
         self::assertEquals(new StatisticsSettings(), (new StatisticsConfiguration())->settings());
 
-        $fixed = new StatisticsSettings(false, 3, 77, false);
+        $fixed = new StatisticsSettings(false, 3, 77, false, true);
         self::assertSame($fixed, StatisticsConfiguration::fixed($fixed)->settings());
     }
 
@@ -117,12 +118,36 @@ final class StatisticsSettingsTest extends TestCase
         }
     }
 
+    /** The derived key stores more than the decision log does, so only an explicit "on" value enables it. */
+    #[DataProvider('optIns')]
+    public function testOnlyAnExplicitOnValueTurnsTheDerivedDestinationKeyOn(mixed $value, bool $expected): void
+    {
+        self::assertSame($expected, StatisticsSettings::fromArray(['statisticsDeriveDestinationKey' => $value])->deriveDestinationKey);
+    }
+
+    /** @return iterable<string,array{mixed,bool}> */
+    public static function optIns(): iterable
+    {
+        foreach ([true, 1, '1', 'true', 'on', 'yes'] as $on) {
+            yield 'on: ' . var_export($on, true) => [$on, true];
+        }
+        foreach ([false, 0, '0', 'false', 'off', 'no', null, '', 'maybe', 2, '2', 1.0, '1.0', '01', ' 1', 'TRUE', 'On', [1], [true]] as $off) {
+            yield 'off: ' . json_encode($off) . ' (' . gettype($off) . ')' => [$off, false];
+        }
+    }
+
+    public function testTheSwitchesOfASettingsObjectDefaultToWhatTheParserYields(): void
+    {
+        self::assertEquals(StatisticsSettings::fromArray([]), new StatisticsSettings());
+        self::assertSame([30, 500], [StatisticsSettings::DEFAULT_RETENTION_DAYS, StatisticsSettings::DEFAULT_MAX_ROWS_PER_HOUR]);
+    }
+
     public function testANumberFollowedByALineBreakIsNotANumber(): void
     {
-        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => "30\n", 'statisticsMaxRowsPerHour' => "250\n"]);
-        self::assertSame([90, 1000], [$settings->retentionDays, $settings->maxRowsPerHour]);
-        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => '0030', 'statisticsMaxRowsPerHour' => '1000000000']);
-        self::assertSame([30, 1000], [$settings->retentionDays, $settings->maxRowsPerHour], 'nine digits are read, ten are not');
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => "45\n", 'statisticsMaxRowsPerHour' => "250\n"]);
+        self::assertSame([30, 500], [$settings->retentionDays, $settings->maxRowsPerHour]);
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => '0045', 'statisticsMaxRowsPerHour' => '1000000000']);
+        self::assertSame([45, 500], [$settings->retentionDays, $settings->maxRowsPerHour], 'nine digits are read, ten are not');
         $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => 730, 'statisticsMaxRowsPerHour' => 50]);
         self::assertSame([730, 50], [$settings->retentionDays, $settings->maxRowsPerHour]);
         $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => 1, 'statisticsMaxRowsPerHour' => 20000]);

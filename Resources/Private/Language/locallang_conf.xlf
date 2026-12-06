@@ -7,13 +7,16 @@
                 <source>Record decision statistics: Counts every policy decision per hour for the backend module "HTTP Guard". Switching it off stops recording; policy decisions are not affected.</source>
             </trans-unit>
             <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
-                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes (plain text or keyed pseudonym). Off: decisions are counted without a destination.</source>
+                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes: plain text, or a keyed pseudonym when a key is available. Off: decisions are counted without a destination.</source>
+            </trans-unit>
+            <trans-unit id="statisticsDeriveDestinationKey" resname="statisticsDeriveDestinationKey">
+                <source>Derive a key for destinations: Applies when logging.hostMode is "hash" and the key named by logging.hostHmacKeyEnv is not set. The decision log then keeps no destination. On: the statistics keep a keyed pseudonym whose key is derived from the TYPO3 encryption key. Off: the statistics keep no destination either.</source>
             </trans-unit>
             <trans-unit id="statisticsRetentionDays" resname="statisticsRetentionDays">
-                <source>Retention in days (1 to 730): Older hour buckets are removed while recording and by the command "http-guard:statistics-prune".</source>
+                <source>Retention in days (1 to 730): Older hours are removed a few at a time while decisions are recorded, and all at once by the command "http-guard:statistics-prune".</source>
             </trans-unit>
             <trans-unit id="statisticsMaxRowsPerHour" resname="statisticsMaxRowsPerHour">
-                <source>Counters per hour (50 to 20000): Above this number new counters of an hour lose destination and port; above twice the number they are not stored.</source>
+                <source>Counters with a destination per hour (50 to 20000), counted separately for allowed decisions and for all other decisions: Above this number new counters of an hour lose destination and port; above twice the number they are not stored.</source>
             </trans-unit>
         </body>
     </file>

@@ -47,7 +47,8 @@ final class RecorderHarness
         $this->database     = StatisticsDatabase::create();
         $this->repository   = new StatisticsRepository($this->database);
         $this->loader       = $loader ?? new ConfigurationLoader();
-        $this->destinations = new DestinationIdentifier($this->loader);
+        $configuration      = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
+        $this->destinations = new DestinationIdentifier($this->loader, $configuration);
         $harness            = $this;
         $logger             = new class ($harness) extends AbstractLogger {
             public function __construct(private readonly RecorderHarness $harness) {}
@@ -62,7 +63,7 @@ final class RecorderHarness
             }
         };
         $this->recorder = new DecisionRecorder(
-            StatisticsConfiguration::fixed($settings ?? new StatisticsSettings()),
+            $configuration,
             $this->loader,
             $callers,
             $this->destinations,

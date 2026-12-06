@@ -8,16 +8,20 @@
                 <target>Entscheidungsstatistik aufzeichnen: Zählt jede Policy-Entscheidung je Stunde für das Backend-Modul „HTTP Guard“. Ausschalten beendet die Aufzeichnung; Policy-Entscheidungen bleiben unberührt.</target>
             </trans-unit>
             <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
-                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes (plain text or keyed pseudonym). Off: decisions are counted without a destination.</source>
-                <target>Ziele aufzeichnen: Speichert zu jedem Zähler den Ziel-Host in der von logging.hostMode vorgegebenen Form (Klartext oder schlüsselbasiertes Pseudonym). Aus: Entscheidungen werden ohne Ziel gezählt.</target>
+                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes: plain text, or a keyed pseudonym when a key is available. Off: decisions are counted without a destination.</source>
+                <target>Ziele aufzeichnen: Speichert zu jedem Zähler den Ziel-Host in der von logging.hostMode vorgegebenen Form: als Klartext oder, wenn ein Schlüssel verfügbar ist, als schlüsselbasiertes Pseudonym. Aus: Entscheidungen werden ohne Ziel gezählt.</target>
+            </trans-unit>
+            <trans-unit id="statisticsDeriveDestinationKey" resname="statisticsDeriveDestinationKey">
+                <source>Derive a key for destinations: Applies when logging.hostMode is "hash" and the key named by logging.hostHmacKeyEnv is not set. The decision log then keeps no destination. On: the statistics keep a keyed pseudonym whose key is derived from the TYPO3 encryption key. Off: the statistics keep no destination either.</source>
+                <target>Schlüssel für Ziele ableiten: Gilt, wenn logging.hostMode „hash“ ist und der in logging.hostHmacKeyEnv benannte Schlüssel nicht gesetzt ist. Das Entscheidungslog speichert dann kein Ziel. Ein: Die Statistik speichert ein schlüsselbasiertes Pseudonym, dessen Schlüssel aus dem TYPO3-Encryption-Key abgeleitet wird. Aus: Auch die Statistik speichert kein Ziel.</target>
             </trans-unit>
             <trans-unit id="statisticsRetentionDays" resname="statisticsRetentionDays">
-                <source>Retention in days (1 to 730): Older hour buckets are removed while recording and by the command "http-guard:statistics-prune".</source>
-                <target>Aufbewahrung in Tagen (1 bis 730): Ältere Stunden-Buckets werden während der Aufzeichnung und durch das Kommando „http-guard:statistics-prune“ entfernt.</target>
+                <source>Retention in days (1 to 730): Older hours are removed a few at a time while decisions are recorded, and all at once by the command "http-guard:statistics-prune".</source>
+                <target>Aufbewahrung in Tagen (1 bis 730): Ältere Stunden werden während der Aufzeichnung in kleinen Schritten entfernt, durch das Kommando „http-guard:statistics-prune“ alle auf einmal.</target>
             </trans-unit>
             <trans-unit id="statisticsMaxRowsPerHour" resname="statisticsMaxRowsPerHour">
-                <source>Counters per hour (50 to 20000): Above this number new counters of an hour lose destination and port; above twice the number they are not stored.</source>
-                <target>Zähler je Stunde (50 bis 20000): Oberhalb dieser Zahl verlieren neue Zähler einer Stunde Ziel und Port; oberhalb des Doppelten werden sie nicht gespeichert.</target>
+                <source>Counters with a destination per hour (50 to 20000), counted separately for allowed decisions and for all other decisions: Above this number new counters of an hour lose destination and port; above twice the number they are not stored.</source>
+                <target>Zähler mit Ziel je Stunde (50 bis 20000), getrennt gezählt für erlaubte und für alle anderen Entscheidungen: Oberhalb dieser Zahl verlieren neue Zähler einer Stunde Ziel und Port; oberhalb des Doppelten werden sie nicht gespeichert.</target>
             </trans-unit>
         </body>
     </file>

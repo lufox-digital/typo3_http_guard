@@ -61,11 +61,11 @@ final class LanguageFilesTest extends TestCase
     public function testEveryConfigurationOptionHasALabelInBothLanguages(): void
     {
         $template = (string) file_get_contents(self::ROOT . '/ext_conf_template.txt');
-        self::assertSame(4, preg_match_all('/^# cat=[^;]+; type=[^;]+; label=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:(\w+)\R(\w+) = /m', $template, $matches));
+        self::assertSame(5, preg_match_all('/^# cat=[^;]+; type=[^;]+; label=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:(\w+)\R(\w+) = /m', $template, $matches));
         self::assertSame($matches[1], $matches[2], 'the label of an option is named like the option');
         self::assertSame($matches[1], array_keys(self::units('locallang_conf.xlf')));
         self::assertSame(
-            ['statisticsEnabled', 'statisticsRecordDestinations', 'statisticsRetentionDays', 'statisticsMaxRowsPerHour'],
+            ['statisticsEnabled', 'statisticsRecordDestinations', 'statisticsDeriveDestinationKey', 'statisticsRetentionDays', 'statisticsMaxRowsPerHour'],
             $matches[1],
         );
     }

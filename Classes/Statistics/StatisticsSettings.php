@@ -16,10 +16,11 @@ namespace Netresearch\NrHttpGuard\Statistics;
  */
 final readonly class StatisticsSettings
 {
-    public const DEFAULT_RETENTION_DAYS    = 90;
+    /** The longest period the module shows; older hours only add rows. */
+    public const DEFAULT_RETENTION_DAYS    = 30;
     public const MIN_RETENTION_DAYS        = 1;
     public const MAX_RETENTION_DAYS        = 730;
-    public const DEFAULT_MAX_ROWS_PER_HOUR = 1000;
+    public const DEFAULT_MAX_ROWS_PER_HOUR = 500;
     public const MIN_MAX_ROWS_PER_HOUR     = 50;
     public const MAX_MAX_ROWS_PER_HOUR     = 20000;
 
@@ -28,6 +29,7 @@ final readonly class StatisticsSettings
         public int $retentionDays = self::DEFAULT_RETENTION_DAYS,
         public int $maxRowsPerHour = self::DEFAULT_MAX_ROWS_PER_HOUR,
         public bool $recordDestinations = true,
+        public bool $deriveDestinationKey = false,
     ) {}
 
     public static function fromArray(mixed $raw): self
@@ -49,13 +51,20 @@ final readonly class StatisticsSettings
                 self::MAX_MAX_ROWS_PER_HOUR,
             ),
             self::enabled($raw['statisticsRecordDestinations'] ?? null),
+            self::requested($raw['statisticsDeriveDestinationKey'] ?? null),
         );
     }
 
-    /** Both switches default to on: only an explicit "off" value turns one off. */
+    /** These switches default to on: only an explicit "off" value turns one off. */
     private static function enabled(mixed $value): bool
     {
         return !in_array($value, [false, 0, '0', 'false', 'off', 'no'], true);
+    }
+
+    /** This switch defaults to off: only an explicit "on" value turns it on. */
+    private static function requested(mixed $value): bool
+    {
+        return in_array($value, [true, 1, '1', 'true', 'on', 'yes'], true);
     }
 
     private static function integer(mixed $value, int $default, int $min, int $max): int

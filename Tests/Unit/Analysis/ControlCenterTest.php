@@ -249,7 +249,7 @@ final class ControlCenterTest extends TestCase
 
     public function testPseudonymisedDestinationsAreFoundByExactHostIdentifierPrefixOrProfile(): void
     {
-        $center = $this->center(['logging' => ['hostMode' => 'hash'], 'endpoints' => ['billing' => self::endpoint()]]);
+        $center = $this->center(['logging' => ['hostMode' => 'hash'], 'endpoints' => ['billing' => self::endpoint()]], new StatisticsSettings(deriveDestinationKey: true));
         $erp    = $this->identify('erp.test');
         $other  = $this->identify('partner.example');
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $erp);
@@ -503,7 +503,7 @@ final class ControlCenterTest extends TestCase
 
     public function testStorageReportsSettingsSizeAndAvailability(): void
     {
-        $center = $this->center([], new StatisticsSettings(retentionDays: 30, maxRowsPerHour: 500));
+        $center = $this->center([], new StatisticsSettings(retentionDays: 45, maxRowsPerHour: 700));
         self::assertSame(
             [
                 'enabled'            => true,
@@ -511,8 +511,8 @@ final class ControlCenterTest extends TestCase
                 'rows'               => 0,
                 'oldest'             => null,
                 'newest'             => null,
-                'retentionDays'      => 30,
-                'maxRowsPerHour'     => 500,
+                'retentionDays'      => 45,
+                'maxRowsPerHour'     => 700,
                 'recordDestinations' => true,
                 'destinationSource'  => DestinationIdentifier::SOURCE_PLAIN,
                 'guardMode'          => 'enforce',
@@ -523,8 +523,13 @@ final class ControlCenterTest extends TestCase
         $storage = $center->storage();
         self::assertSame([2, self::HOUR - 30 * 3600, self::NOW - 7], [$storage['rows'], $storage['oldest'], $storage['newest']]);
 
+        // In hash mode without a configured key the decision log keeps no destination, and so do the statistics.
         $hashed = $this->center(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(enabled: false))->storage();
-        self::assertSame([false, DestinationIdentifier::SOURCE_DERIVED], [$hashed['enabled'], $hashed['destinationSource']]);
+        self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$hashed['enabled'], $hashed['destinationSource']]);
+        $derived = $this->center(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true))->storage();
+        self::assertSame([true, DestinationIdentifier::SOURCE_DERIVED], [$derived['recordDestinations'], $derived['destinationSource']]);
+        $neither = $this->center(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(recordDestinations: false, deriveDestinationKey: true))->storage();
+        self::assertSame(DestinationIdentifier::SOURCE_NONE, $neither['destinationSource']);
         $without = $this->center([], new StatisticsSettings(recordDestinations: false))->storage();
         self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$without['recordDestinations'], $without['destinationSource']]);
     }
@@ -650,11 +655,12 @@ final class ControlCenterTest extends TestCase
         $this->database   = StatisticsDatabase::create($withTable);
         $this->repository = new StatisticsRepository($this->database);
         $loader           = new ConfigurationLoader();
-        $this->identifier = new DestinationIdentifier($loader);
+        $configuration    = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
+        $this->identifier = new DestinationIdentifier($loader, $configuration);
 
         return new ControlCenter(
             $this->repository,
-            StatisticsConfiguration::fixed($settings ?? new StatisticsSettings()),
+            $configuration,
             $loader,
             $this->identifier,
             new CallerCatalog(
