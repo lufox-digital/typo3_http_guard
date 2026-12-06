@@ -287,6 +287,13 @@ Logging
     :literal:`host` field. See :ref:`admin-auditing-hosts` for the
     correlation of hashed hosts.
 
+    HTTP Guard reads the variable with :php:`getenv($name, true)`, that
+    is only from the environment of the PHP process. PHP-FPM passes it
+    to the processes of a pool only with an :literal:`env[…]` line or
+    :literal:`clear_env = no` in the pool configuration; values that the
+    web server passes with each request are not read. See
+    :ref:`admin-setup-observe`.
+
     Example: :php:`'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY'`.
 
 .. confval:: logging.denyRateLimitPerMinute

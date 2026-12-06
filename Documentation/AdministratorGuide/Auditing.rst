@@ -79,9 +79,10 @@ The port is not part of the hash; it is a separate field.
 *   A new key produces new values. Keep the old key as long as old
     events must be correlated.
 *   Without a readable key the events contain no :literal:`host` field.
-    The key is read from the environment of the PHP process. Check an
-    event from a real web request after every change of the web server
-    or PHP-FPM configuration.
+    The key is read from the environment of the PHP process, not from
+    values that the web server passes with each request; see
+    :ref:`admin-setup-observe`. Check an event from a real web request
+    after every change of the web server or PHP-FPM configuration.
 
 .. _admin-auditing-analysis:
 

@@ -216,7 +216,10 @@ Umgebung
     Organisation kontrolliert.
 *   **HMAC-Schlüssel.** Den in :literal:`logging.hostHmacKeyEnv`
     benannten Schlüssel als echte Umgebungsvariable jedes PHP-Prozesses
-    bereitstellen, der Anfragen sendet. Das Ergebnis prüfen: Ereignisse
+    bereitstellen, der Anfragen sendet. Unter PHP-FPM muss der Pool ihn
+    weitergeben, zum Beispiel mit einer Zeile :literal:`env[…]`. Werte,
+    die der Webserver mit jeder Anfrage übergibt, werden nicht gelesen;
+    siehe :ref:`admin-setup-observe`. Das Ergebnis prüfen: Ereignisse
     aus Webanfragen müssen ein Feld :literal:`host` enthalten. Den
     Schlüssel nie in die Policy oder in das Repository schreiben.
 *   **Uhrzeit.** :literal:`expiresAt` und :literal:`reviewAfter`

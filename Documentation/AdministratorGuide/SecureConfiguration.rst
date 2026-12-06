@@ -163,9 +163,12 @@ Environment
     resolvers that the organization controls.
 *   **HMAC key.** Provide the key named in
     :literal:`logging.hostHmacKeyEnv` as a real environment variable of
-    every PHP process that sends requests. Verify the result: events of
-    web requests must contain a :literal:`host` field. Never write the
-    key into the policy or the repository.
+    every PHP process that sends requests. Under PHP-FPM the pool must
+    pass it on, for example with an :literal:`env[…]` line. Values that
+    the web server passes with each request are not read; see
+    :ref:`admin-setup-observe`. Verify the result: events of web
+    requests must contain a :literal:`host` field. Never write the key
+    into the policy or the repository.
 *   **Clock.** :literal:`expiresAt` and :literal:`reviewAfter` use the
     server's clock. Keep it synchronized.
 *   **Configuration as code.** Keep the policy in version control,

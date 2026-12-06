@@ -330,6 +330,13 @@ Logging
     tragen dann kein Feld :literal:`host`. Die Zuordnung gehashter Hosts
     beschreibt :ref:`admin-auditing-hosts`.
 
+    HTTP Guard liest die Variable mit :php:`getenv($name, true)`, also
+    nur aus der Umgebung des PHP-Prozesses. PHP-FPM gibt sie an die
+    Prozesse eines Pools nur mit einer Zeile :literal:`env[…]` oder mit
+    :literal:`clear_env = no` in der Poolkonfiguration weiter; Werte, die
+    der Webserver mit jeder Anfrage übergibt, werden nicht gelesen. Siehe
+    :ref:`admin-setup-observe`.
+
     Beispiel: :php:`'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY'`.
 
 .. confval:: logging.denyRateLimitPerMinute

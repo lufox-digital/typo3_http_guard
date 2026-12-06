@@ -135,8 +135,10 @@ after PHP-FPM was reloaded.
 **The command line is not the web server.** The diagnostic commands
 describe the process in which they run. Proxy variables, the HMAC key,
 :file:`/etc/resolv.conf` and the installed cURL can differ between the
-command line and PHP-FPM, especially in containers. Verify the web
-context with a real request through the application.
+command line and PHP-FPM, especially in containers. PHP-FPM, for
+example, removes the variables of its service from the processes of a
+pool unless the pool passes them on; see :ref:`admin-setup-observe`.
+Verify the web context with a real request through the application.
 
 .. _admin-pitfalls-profiles:
 

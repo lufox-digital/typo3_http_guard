@@ -140,8 +140,10 @@ Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
 beschreiben den Prozess, in dem sie laufen. Proxyvariablen, der
 HMAC-Schlüssel, :file:`/etc/resolv.conf` und das installierte cURL können
 sich zwischen Kommandozeile und PHP-FPM unterscheiden, besonders in
-Containern. Den Webkontext mit einer echten Anfrage über die Anwendung
-überprüfen.
+Containern. PHP-FPM entfernt zum Beispiel die Variablen seines Dienstes
+aus den Prozessen eines Pools, wenn der Pool sie nicht weitergibt; siehe
+:ref:`admin-setup-observe`. Den Webkontext mit einer echten Anfrage über
+die Anwendung überprüfen.
 
 .. _admin-pitfalls-profiles:
 

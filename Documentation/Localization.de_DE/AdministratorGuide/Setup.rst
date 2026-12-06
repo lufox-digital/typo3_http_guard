@@ -174,7 +174,28 @@ den Befehlen der folgenden Schritte diese Pfade verwenden.
 Den HMAC-Schlüssel für Hostnamen als Umgebungsvariable der PHP-Prozesse
 bereitstellen, zum Beispiel :literal:`HTTP_GUARD_LOG_HMAC_KEY`, mit einem
 Zufallswert von mindestens 32 Byte aus der Geheimnisverwaltung der
-Plattform. Danach die Caches neu aufbauen und den Zustand prüfen:
+Plattform. HTTP Guard liest den Schlüssel nur aus der Umgebung des
+PHP-Prozesses selbst:
+
+*   **PHP-FPM.** PHP-FPM entfernt die Variablen seines Dienstes aus den
+    Prozessen eines Pools, wenn der Pool sie nicht weitergibt;
+    :literal:`clear_env = yes` ist die Voreinstellung. Die Zeile
+    :literal:`env[HTTP_GUARD_LOG_HMAC_KEY] = $HTTP_GUARD_LOG_HMAC_KEY`
+    in die Poolkonfiguration aufnehmen. Sie übernimmt die Variable aus
+    der Umgebung des PHP-FPM-Dienstes, zum Beispiel aus der systemd-Unit
+    oder dem Container. :literal:`clear_env = no` funktioniert ebenfalls,
+    gibt aber jede Variable des Dienstes an den Pool weiter, auch
+    Proxyvariablen. Danach PHP-FPM neu starten.
+*   **Webserver.** Werte, die der Webserver mit jeder Anfrage übergibt,
+    etwa :literal:`fastcgi_param` in nginx oder :literal:`SetEnv` in
+    Apache, werden nicht gelesen. Ebenso wenig werden Werte gelesen, die
+    ein :file:`.env`-Loader nur in :php:`$_ENV` oder :php:`$_SERVER`
+    schreibt.
+*   **Kommandozeile.** Die Befehle und der Scheduler lesen den Schlüssel
+    aus der Umgebung der Shell, des Cronjobs oder der systemd-Unit, die
+    sie startet.
+
+Danach die Caches neu aufbauen und den Zustand prüfen:
 
 .. code-block:: bash
     :caption: Beobachtungsaufbau prüfen
@@ -186,6 +207,11 @@ Plattform. Danach die Caches neu aufbauen und den Zustand prüfen:
 :literal:`doctor` meldet in dieser Phase :literal:`"mode":"observe"`,
 :literal:`"protected":false` und den Exitcode 2. Das ist richtig: Der
 Beobachtungsmodus schützt nicht.
+
+Keiner der Befehle zeigt, ob die PHP-FPM-Prozesse den HMAC-Schlüssel
+lesen können. Eine ausgehende Anfrage über die Website oder das Backend
+auslösen und prüfen, dass ihr Ereignis in der Logdatei ein Feld
+:literal:`host` enthält.
 
 .. warning::
     Im Modus :literal:`observe` wird eine abgelehnte Anfrage trotzdem

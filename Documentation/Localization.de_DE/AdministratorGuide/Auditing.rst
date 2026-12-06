@@ -99,8 +99,10 @@ ist ein eigenes Feld.
     aufbewahren, solange alte Ereignisse zugeordnet werden müssen.
 *   Ohne lesbaren Schlüssel enthalten die Ereignisse kein Feld
     :literal:`host`. Der Schlüssel wird aus der Umgebung des PHP-Prozesses
-    gelesen. Nach jeder Änderung an der Konfiguration des Webservers oder
-    von PHP-FPM ein Ereignis aus einer echten Webanfrage prüfen.
+    gelesen, nicht aus Werten, die der Webserver mit jeder Anfrage
+    übergibt; siehe :ref:`admin-setup-observe`. Nach jeder Änderung an
+    der Konfiguration des Webservers oder von PHP-FPM ein Ereignis aus
+    einer echten Webanfrage prüfen.
 
 .. _admin-auditing-analysis:
 

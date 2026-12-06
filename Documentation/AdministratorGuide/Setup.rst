@@ -135,8 +135,28 @@ Use these paths in the commands of the following steps.
 Provide the HMAC key for host names as an environment variable of the
 PHP processes, for example
 :literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a random value of at least 32
-bytes from the secret store of the platform. Then rebuild the caches and
-check the state:
+bytes from the secret store of the platform. HTTP Guard reads the key
+only from the environment of the PHP process itself:
+
+*   **PHP-FPM.** PHP-FPM removes the variables of its service from the
+    processes of a pool unless the pool passes them on;
+    :literal:`clear_env = yes` is the default. Add the line
+    :literal:`env[HTTP_GUARD_LOG_HMAC_KEY] = $HTTP_GUARD_LOG_HMAC_KEY`
+    to the pool configuration. It copies the variable from the
+    environment of the PHP-FPM service, for example from the systemd
+    unit or the container. :literal:`clear_env = no` works as well, but
+    passes every variable of the service to the pool, proxy variables
+    included. Restart PHP-FPM afterwards.
+*   **Web server.** Values that the web server passes with each
+    request, such as :literal:`fastcgi_param` in nginx or
+    :literal:`SetEnv` in Apache, are not read. Neither are values that
+    a :file:`.env` loader writes only into :php:`$_ENV` or
+    :php:`$_SERVER`.
+*   **Command line.** The commands and the scheduler read the key from
+    the environment of the shell, cron job or systemd unit that starts
+    them.
+
+Then rebuild the caches and check the state:
 
 .. code-block:: bash
     :caption: Verify the observation setup
@@ -148,6 +168,11 @@ check the state:
 :literal:`doctor` reports :literal:`"mode":"observe"`,
 :literal:`"protected":false` and exit code 2 in this phase. That is
 correct: the observation mode does not protect.
+
+None of these commands shows whether the PHP-FPM processes can read the
+HMAC key. Trigger an outgoing request through the website or the backend
+and check that its event in the log file contains a :literal:`host`
+field.
 
 .. warning::
     In :literal:`observe` mode a denied request is sent anyway,
