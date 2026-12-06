@@ -4,6 +4,45 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+.. _changelog-unreleased-control-center:
+
+Control center
+--------------
+
+The backend module :guilabel:`HTTP Guard` shows recorded policy decisions
+per extension, destination, reason code and endpoint profile, with a
+documented risk indicator, filters, sorting, paging and CSV export. It is
+available to administrators on TYPO3 13.4 and 14.3 and needs the optional
+packages :literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+:ref:`control-center`.
+
+Every policy decision is counted in hourly, aggregated counters in the new
+table :literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body
+or resolved address is stored; destinations follow
+:literal:`logging.hostMode`. In the default configuration, the mode
+:literal:`hash` without a key, no destination is recorded, as in the
+decision log. The counters are bounded per process, per hour and by a
+retention period of 30 days, separately for allowed decisions and for all
+other decisions. **Update the database schema after installing this
+version**, and run :literal:`http-guard:statistics-prune` regularly.
+
+New are the extension settings :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
+:literal:`statisticsRetentionDays` and
+:literal:`statisticsMaxRowsPerHour`, the command
+:literal:`http-guard:statistics-prune`, which removes expired counters or,
+with :literal:`--all`, all of them, and :ref:`adr-0021`.
+
+Policy decisions, the decision log and the security core are unchanged.
+The module only sees requests that pass through the guard; it cannot detect
+connections that bypass it.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

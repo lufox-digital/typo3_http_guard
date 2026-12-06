@@ -1,0 +1,46 @@
+<div class="table-fit hg-table-wrap">
+    <table class="table table-striped table-hover hg-table">
+        <caption class="visually-hidden">{table.caption}</caption>
+        <thead>
+            <tr>
+                <f:for each="{table.columns}" as="column">
+                    <f:switch expression="{column.sorted}">
+                        <f:case value="ascending">
+                            <th scope="col" aria-sort="ascending" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:case>
+                        <f:case value="descending">
+                            <th scope="col" aria-sort="descending" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:case>
+                        <f:defaultCase>
+                            <th scope="col" class="{f:if(condition: column.numeric, then: 'hg-num')}"><f:render section="ColumnHead" arguments="{column: column, ui: ui}" /></th>
+                        </f:defaultCase>
+                    </f:switch>
+                </f:for>
+            </tr>
+        </thead>
+        <tbody>
+            <f:for each="{table.rows}" as="row">
+                <tr>
+                    <f:for each="{row.cells}" as="cell" iteration="position">
+                        <f:if condition="{position.isFirst}">
+                            <f:then><th scope="row"><f:render partial="ControlCenter/Cell" arguments="{cell: cell, ui: ui}" /></th></f:then>
+                            <f:else><td class="{f:if(condition: cell.numeric, then: 'hg-num')}"><f:render partial="ControlCenter/Cell" arguments="{cell: cell, ui: ui}" /></td></f:else>
+                        </f:if>
+                    </f:for>
+                </tr>
+            </f:for>
+            <f:if condition="{table.rows}">
+                <f:else>
+                    <tr><td colspan="{table.columnCount}" class="hg-empty">{table.empty}</td></tr>
+                </f:else>
+            </f:if>
+        </tbody>
+    </table>
+</div>
+
+<f:section name="ColumnHead">
+    <f:if condition="{column.sortUrl}">
+        <f:then><a href="{column.sortUrl}" title="{ui.sort_by}">{column.label}<f:if condition="{column.indicator}"> <span aria-hidden="true">{column.indicator}</span></f:if></a></f:then>
+        <f:else>{column.label}</f:else>
+    </f:if>
+</f:section>

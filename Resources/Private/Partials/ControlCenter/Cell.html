@@ -1,0 +1,63 @@
+<f:switch expression="{cell.type}">
+    <f:case value="number">{cell.text}</f:case>
+    <f:case value="subject">
+        <f:if condition="{cell.code}">
+            <f:then><code class="hg-name">{cell.label}</code></f:then>
+            <f:else><span class="hg-name">{cell.label}</span></f:else>
+        </f:if>
+        <span class="badge badge-{cell.badgeClass}">{cell.badge}</span>
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+        <f:if condition="{cell.links}">
+            <div class="hg-links">
+                <f:for each="{cell.links}" as="link"><a href="{link.url}">{link.label}</a> </f:for>
+            </div>
+        </f:if>
+    </f:case>
+    <f:case value="risk">
+        <span class="hg-risk hg-risk--{cell.level}">
+            <svg class="hg-meter" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true" focusable="false">
+                <f:for each="{cell.bars}" as="bar">
+                    <f:if condition="{bar.on}">
+                        <f:then><rect class="hg-meter__bar hg-meter__bar--on" x="{bar.x}" y="{bar.y}" width="4" height="{bar.height}" rx="1" /></f:then>
+                        <f:else><rect class="hg-meter__bar" x="{bar.x}" y="{bar.y}" width="4" height="{bar.height}" rx="1" /></f:else>
+                    </f:if>
+                </f:for>
+            </svg>
+            <span class="hg-risk__label">{cell.label}</span>
+            <span class="hg-detail">{cell.score}</span>
+        </span>
+    </f:case>
+    <f:case value="factors">
+        <f:if condition="{cell.factors}">
+            <f:then>
+                <ul class="hg-factors">
+                    <f:for each="{cell.factors}" as="factor">
+                        <li><span class="hg-points">{factor.points}</span> {factor.label} <span class="hg-detail">{factor.evidence}</span></li>
+                    </f:for>
+                </ul>
+            </f:then>
+            <f:else><span class="hg-detail">{cell.none}</span></f:else>
+        </f:if>
+    </f:case>
+    <f:case value="badges">
+        <f:for each="{cell.badges}" as="badge"><span class="badge badge-{badge.class}">{badge.label}</span> </f:for>
+    </f:case>
+    <f:case value="list">
+        <ul class="hg-list">
+            <f:for each="{cell.items}" as="item"><li>{item}</li></f:for>
+        </ul>
+    </f:case>
+    <f:case value="reason">
+        <code class="hg-name">{cell.code}</code>
+        <div>{cell.trigger}</div>
+        <div class="hg-detail">{cell.next}</div>
+        <div class="hg-links"><a href="{cell.manualUrl}" target="_blank" rel="noopener noreferrer">{ui.manual_reasons} <span class="hg-detail">{ui.manual_opens}</span></a></div>
+    </f:case>
+    <f:defaultCase>
+        <f:if condition="{cell.code}">
+            <f:then><code class="hg-name">{cell.text}</code></f:then>
+            <f:else>{cell.text}</f:else>
+        </f:if>
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+    </f:defaultCase>
+</f:switch>

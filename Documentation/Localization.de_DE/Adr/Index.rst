@@ -49,6 +49,7 @@ Status der Entscheidungen
 * :ref:`adr-0016`: angenommen.
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
+* :ref:`adr-0021`: vorgeschlagen mit der Backend-Schaltzentrale.
 
 .. toctree::
     :maxdepth: 1
@@ -71,6 +72,7 @@ Status der Entscheidungen
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0021-DecisionStatistics
 
 .. _adr-original-sources:
 

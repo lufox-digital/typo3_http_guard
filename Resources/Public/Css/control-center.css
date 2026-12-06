@@ -1,0 +1,306 @@
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ *
+ * HTTP Guard control center. Text keeps the colours of the TYPO3 backend; only marks are
+ * coloured. A status is never shown by colour alone: a label or figure stands next to it.
+ */
+.hg {
+    --hg-allowed: #8c8c8c;
+    --hg-blocked: #fbb315;
+    --hg-not-blocked: #dc3c3d;
+    --hg-low: #8c8c8c;
+    --hg-medium: #fbb315;
+    --hg-high: #f18a59;
+    --hg-critical: #dc3c3d;
+    --hg-muted: color-mix(in srgb, currentColor 68%, transparent);
+    --hg-line: color-mix(in srgb, currentColor 18%, transparent);
+    --hg-track: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.hg-intro,
+.hg-note,
+.hg-detail {
+    color: var(--hg-muted);
+}
+
+.hg-detail {
+    font-size: 0.875em;
+    font-weight: normal;
+}
+
+.hg-note {
+    max-width: 60rem;
+}
+
+.hg-tabs {
+    margin-block: 1rem;
+}
+
+.hg-periods {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block-end: 1rem;
+}
+
+.hg-section {
+    margin-block: 1.5rem;
+}
+
+.hg-filter {
+    margin-block: 1rem;
+}
+
+.hg-filter__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.hg-filter__field--search {
+    flex: 1 1 16rem;
+    max-width: 28rem;
+}
+
+.hg-table th,
+.hg-table td {
+    vertical-align: top;
+}
+
+.hg-table th[scope="row"] {
+    font-weight: normal;
+}
+
+.hg-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hg-name {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.hg-links a {
+    margin-inline-end: 0.75rem;
+}
+
+.hg-empty {
+    padding-block: 1rem;
+    color: var(--hg-muted);
+}
+
+.hg-factors,
+.hg-list,
+.hg-legend,
+.hg-warnings {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hg-warnings li {
+    margin-block-end: 0.25rem;
+}
+
+.hg-points {
+    display: inline-block;
+    min-width: 2.25rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+}
+
+.hg-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 1rem;
+}
+
+.hg-pagination__summary {
+    margin-inline-end: 0.5rem;
+}
+
+.hg-risk {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+.hg-risk__label {
+    font-weight: bold;
+}
+
+.hg-meter {
+    align-self: center;
+    flex: none;
+}
+
+.hg-meter__bar {
+    fill: var(--hg-track);
+}
+
+.hg-meter__bar--on {
+    fill: var(--hg-low);
+}
+
+.hg-risk--medium .hg-meter__bar--on {
+    fill: var(--hg-medium);
+}
+
+.hg-risk--high .hg-meter__bar--on {
+    fill: var(--hg-high);
+}
+
+.hg-risk--critical .hg-meter__bar--on {
+    fill: var(--hg-critical);
+}
+
+.hg-facts {
+    display: grid;
+    grid-template-columns: minmax(10rem, max-content) 1fr;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+}
+
+.hg-facts dt {
+    color: var(--hg-muted);
+    font-weight: normal;
+}
+
+.hg-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.hg-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    margin-block-end: 1rem;
+}
+
+.hg-tile {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--hg-line);
+    border-radius: 4px;
+}
+
+.hg-tile__label,
+.hg-tile__detail {
+    color: var(--hg-muted);
+}
+
+.hg-tile__value {
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+.hg-tile__detail {
+    min-height: 1.4em;
+    font-size: 0.875em;
+}
+
+.hg-swatch {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-inline-end: 0.4rem;
+    border-radius: 2px;
+}
+
+.hg-swatch--allowed {
+    background: var(--hg-allowed);
+}
+
+.hg-swatch--blocked {
+    background: var(--hg-blocked);
+}
+
+.hg-swatch--not-blocked {
+    background: var(--hg-not-blocked);
+}
+
+.hg-swatch--partial {
+    background: var(--hg-allowed);
+    opacity: 0.45;
+}
+
+.hg-swatch--expired {
+    border: 1px dashed var(--hg-muted);
+}
+
+.hg-chart {
+    margin: 0 0 0.5rem;
+}
+
+.hg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-block-end: 0.5rem;
+}
+
+.hg-chart__scroll {
+    overflow-x: auto;
+}
+
+.hg-chart__svg {
+    display: block;
+}
+
+.hg-chart__grid {
+    stroke: var(--hg-line);
+    stroke-width: 1;
+}
+
+.hg-chart__text {
+    fill: currentColor;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hg-chart__hit {
+    fill: transparent;
+}
+
+.hg-chart__bar:hover .hg-chart__hit {
+    fill: var(--hg-track);
+}
+
+.hg-series--allowed {
+    fill: var(--hg-allowed);
+}
+
+.hg-series--blocked {
+    fill: var(--hg-blocked);
+}
+
+.hg-series--not-blocked {
+    fill: var(--hg-not-blocked);
+}
+
+/* A column that covers only part of its hour or day is drawn lighter; its tooltip and the table say which part. */
+.hg-chart__bar--partial .hg-series {
+    opacity: 0.45;
+}
+
+/* Days before the retention period count nothing: their slot is outlined. */
+.hg-chart__bar--expired .hg-chart__hit {
+    stroke: var(--hg-muted);
+    stroke-dasharray: 2 3;
+}
+
+.hg-details {
+    margin-block: 0.5rem 1rem;
+}
+
+.hg-details summary {
+    cursor: pointer;
+}

@@ -1,0 +1,216 @@
+.. _adr-0021:
+
+=======================================================================
+ADR-0021: Aggregated decision statistics for the backend control center
+=======================================================================
+
+:Status: Proposed
+:Date: 2026-12-06
+:Relation: Supplements ADR-0012 and ADR-0015.
+
+.. _adr-0021-context:
+
+Context
+=======
+
+Operators want to see which extensions cause outbound requests, where the
+requests go and which of them fail the policy. The decision log from
+:ref:`adr-0012` does not answer this: allowed decisions are sampled,
+denials are rate limited, an event does not name the calling extension and
+a log is not queryable from the backend.
+
+Whatever answers the question runs on the path of every outbound request.
+It must not change a policy decision, must not make a request fail, must
+not grow without bound and must not store more about a request than the
+decision log is allowed to. The security core in
+:file:`Classes/HttpGuard` stays free of TYPO3 code (:ref:`adr-0015`).
+
+.. _adr-0021-decision:
+
+Decision
+========
+
+The TYPO3 adapter counts decisions; the security core is not changed.
+
+*   :php:`RecordingDecisionReporter` implements the core's
+    :php:`DecisionReporterInterface`, passes every event unchanged to the
+    existing decision log and then hands it to the recorder.
+*   :php:`DecisionRecorder` counts in memory and writes once per
+    process, which is one web request or one command-line run, in a
+    shutdown function that it registers when it is created, or with the
+    first decision after five minutes in a long-running process. A
+    decision that is taken after the shutdown function ran is written at
+    once, and decisions that the final write itself causes are written by
+    up to two further writes. The recorder never throws. After the first
+    storage failure it stops for the rest of the process and logs one
+    warning. It logs the number of decisions it could not count: the first
+    loss with the next write, later ones when the process ends.
+*   The store is one table of hourly counters. A counter is identified by
+    caller, destination identifier, scheme, port, guard mode, decision,
+    reason code, endpoint profile and address class. URLs, paths, headers,
+    bodies, resolved addresses and correlation identifiers are not stored.
+*   The destination identifier follows :literal:`logging.hostMode`. In
+    :literal:`hash` mode without a configured key the decision log keeps
+    no destination, and neither do the statistics. The extension setting
+    :literal:`statisticsDeriveDestinationKey`, off by default, derives a
+    key from the TYPO3 encryption key instead; the statistics then hold a
+    pseudonym that the log does not hold. The statistics keep the
+    destination of every decision, also of the allowed decisions that the
+    log does not sample and of the denials beyond its rate limit. A
+    counter keeps the form it was recorded in: host names recorded in
+    clear text stay after a switch to :literal:`hash` until the retention
+    period removes them. The module says so in a notice, and the prune
+    command removes all counters with :literal:`--all`.
+*   Every dimension is bounded. Allowed decisions are bounded separately from
+    all other decisions, so that allowed requests cannot use up the room of
+    decisions that failed the policy. Each of the two kinds has 200 counters
+    with a destination per process and 400 in total between two writes, and a
+    configurable number of rows with a destination per hour and twice that
+    number in total. Counters without a destination do not use up the room of
+    the counters with one. All counters share a retention period and the limit
+    of 20000 counters per analysis. Beyond a bound, destination and port are
+    dropped first, then the counter.
+*   The caller is derived from the call stack at decision time. This is a
+    heuristic with documented limits.
+*   The risk indicator is computed when a view is rendered, from fixed,
+    documented weights. It is not stored.
+*   The backend module is read-only, restricted to administrators, rendered
+    on the server with Fluid, and loads neither JavaScript of its own nor
+    external assets. The backend and Fluid packages stay optional.
+
+.. _adr-0021-alternatives:
+
+Alternatives considered
+=======================
+
+*   **Evaluate the decision log:** sampled and rate limited by design, not
+    queryable, and without the caller.
+*   **Store one row per decision:** grows with traffic, needs a write for
+    each decision and keeps more detail than an overview needs.
+*   **Write to the database with every decision:** puts database I/O and
+    its failures on the request path.
+*   **Add the caller to the core's decision event:** the package lookup is
+    TYPO3-specific, and the event is a public contract of the core.
+*   **Count in a cache backend:** not durable, cleared with the caches, and
+    not available in every installation in a form that can be queried.
+*   **Detect unguarded connections:** code that bypasses the guarded
+    clients produces no decision. Finding it needs static analysis or
+    network monitoring, which this extension does not do.
+*   **Dashboard widgets:** left for a follow-up; they would add a
+    dependency on :literal:`typo3/cms-dashboard`.
+
+.. _adr-0021-consequences:
+
+Consequences
+============
+
+The figures count decisions, not requests, and are a lower bound: a killed
+process loses its counters and counters beyond a bound are summarised or
+dropped. The TYPO3 log states how many decisions a process lost, except
+for a killed process, for decisions taken after a storage failure and for
+a process whose recorder is only created after PHP ran its shutdown
+functions. Requests that bypass the guard and requests in
+:literal:`disabled` mode do not appear. The attribution can name the wrong
+extension. The manual states these limits under
+:ref:`control-center-scope`.
+
+Installations need a database schema update for the new table. Until then
+recording pauses for each process after one logged warning, so every web
+request that causes a policy decision adds one warning to the TYPO3 log.
+
+Each process that caused policy decisions ends with a few statements. One
+counter that exists, the usual case of a web request, takes one
+:literal:`UPDATE`. Otherwise each hour takes one lookup of the counters that
+exist, one :literal:`UPDATE` for up to 50 of them, one :literal:`COUNT` if a
+counter is new, and one :literal:`INSERT` for up to 50 new counters; a single
+counter that turns out to be new costs the first :literal:`UPDATE` as well.
+The process that stores the first counter of an hour then reads the oldest
+stored hour and deletes at most six expired hours. New counters are inserted
+in the order of their keys. A counter that another process created in the
+meantime is added to instead. The statements are not wrapped in a transaction,
+and nothing is written while the calling code has a transaction open on that
+connection: the counters wait in memory, so that they neither hold locks until
+that transaction ends nor can a failing statement abort it.
+
+A statement that changes several rows can deadlock with another one if
+the database locks the rows in a different order; the earlier form, one
+statement per counter, could not. The database then ends one of the two
+statements, and the recorder treats that like any storage failure: one
+warning, and recording pauses for that process. The trial described
+below did not produce a deadlock. A lock on the table still delays the
+write and with it the end of the request or, in a long-running process,
+the outbound request that triggered the write. Output that PHP still
+buffers reaches the client only after the write, so a client or proxy
+with a shorter timeout gives up on the request. The write sets no lock
+timeout of its own, because that setting differs between databases and
+would change the connection that the application shares.
+
+Expired hours are removed by the command
+:literal:`http-guard:statistics-prune` and, at most six at a time, by the
+process that stores the first counter of an hour. A request no longer
+runs a :literal:`DELETE` without a bound. With :literal:`--all` the
+command removes every counter, for example host names that were recorded
+in clear text before a switch to :literal:`hash`.
+
+.. _adr-0021-verification:
+
+Sources and evidence
+====================
+
+The implementation is in :file:`Classes/Statistics/`,
+:file:`Classes/Analysis/`, :file:`Classes/Backend/` and
+:file:`Classes/Command/StatisticsPruneCommand.php`, the table in
+:file:`ext_tables.sql`.
+
+Unit tests are in :file:`Tests/Unit/Statistics/`,
+:file:`Tests/Unit/Analysis/` and :file:`Tests/Unit/Backend/`. They use the
+Core query builder on an in-memory SQLite database created from
+:file:`ext_tables.sql`. :file:`Tests/Functional/Backend/` boots a TYPO3
+instance and exercises the service wiring, module registration, access
+control, route token, rendering and export. This suite has its own
+configuration, :file:`Build/phpunit-backend.xml`, and is not part of the CI
+workflows: the PHPUnit job there is a shared workflow that runs one
+command, the unit suite. CI therefore covers access control and rendering
+only through unit tests with a substitute view and a static check of the
+templates. The suite was run in the development container on TYPO3 14.3
+and 13.4 with SQLite.
+
+The unit tests of the statistics, the analysis and the backend module
+were also run against a local PostgreSQL 16.15. All passed except two
+test probes that use SQLite syntax. In a trial on that server, six
+processes wrote 9000 batches of 1 to 120 counters into two hours at the
+same time, once creating 38004 rows and once against a limit of 300 rows
+per hour and kind. Every decision was accounted for, no write failed, and
+the server recorded no deadlock. In the first run the database rejected
+310 :literal:`INSERT` statements because another process had just
+created one of their counters; those counters were added to instead.
+Under the limit the two kinds ended with 300 and 303 rows with a
+destination, in an earlier run with 302 and 316, because concurrent
+processes check the limit without a lock. No test ran against MySQL or
+MariaDB, none against a database cluster and none under production load.
+The PostgreSQL runs and the trial were made on an earlier state of this
+change, in which the limit per hour also counted rows without a
+destination, and were not repeated after it.
+
+A micro-benchmark in the development container (PHP 8.3.6, 81 packages)
+measured 5 to 7 microseconds for recording one decision at call stack
+depths of 9 and 44 frames. Writing 200 new counters took about 2
+milliseconds on SQLite in memory and about 9 on the local PostgreSQL;
+with one statement per counter it took about 17 and 60. Adding to 200
+existing counters took about 7 milliseconds on SQLite, as long as with
+single statements, and about 10 instead of 27 on PostgreSQL. Adding to
+one existing counter, the usual case of a web request, became slower,
+because it uses the statement that also serves several counters: about
+0.09 milliseconds instead of 0.04 on SQLite and about 0.4 instead of 0.14
+on PostgreSQL. The PostgreSQL server ran on the same machine without
+synchronous disk writes. These are not production figures.
+
+.. _adr-0021-reassessment-trigger:
+
+Reconsideration trigger
+=======================
+
+Reconsider this decision when single requests must be traceable in the
+backend, when a second consumer needs the caller in the core's decision
+event, or when the write batch at the end of a process becomes measurable
+in production.
