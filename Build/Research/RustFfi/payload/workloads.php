@@ -332,3 +332,57 @@ function htmlPage(int $bytes): string
 
     return $html . "</main>\n<footer><p>&copy; 2026 Beispiel GmbH &middot; <a href=\"/impressum\">Impressum</a> &middot; <a href=\"/datenschutz\">Datenschutz</a></p></footer>\n</body>\n</html>\n";
 }
+
+/**
+ * The fields of a contact or order form as an application receives them:
+ * fourteen text fields and `$items` line items of five fields each. All
+ * values are strings, as PHP reads them from a request.
+ *
+ * @return array<string, string|list<array<string, string>>>
+ */
+function formFields(int $items): array
+{
+    mt_srand(PAYLOAD_SEED + 8);
+    $fields = [
+        'salutation' => 'Frau',
+        'first_name' => words(1),
+        'last_name'  => words(2),
+        'email'      => 'kundin.' . hex(6) . '@example.test',
+        'phone'      => '+49 341 ' . mt_rand(1000000, 9999999),
+        'company'    => text(3, 4),
+        'street'     => words(2) . ' ' . mt_rand(1, 200),
+        'zip'        => (string) mt_rand(10000, 99999),
+        'city'       => words(1),
+        'country'    => 'DE',
+        'subject'    => text(6, 3),
+        'message'    => text(120, 2),
+        'privacy'    => '1',
+        'newsletter' => '0',
+    ];
+    for ($item = 0; $item < $items; ++$item) {
+        $fields['items'][] = [
+            'sku'      => 'SKU-' . hex(8),
+            'title'    => text(4, 6),
+            'quantity' => (string) mt_rand(1, 20),
+            'price'    => number_format(mt_rand(100, 99999) / 100, 2, '.', ''),
+            'note'     => mt_rand(0, 3) === 0 ? text(8, 2) : '',
+        ];
+    }
+
+    return $fields;
+}
+
+/**
+ * `$bytes` bytes of a file attachment, such as a PDF or an image: a block of
+ * 64 kB from the seeded generator, repeated.
+ */
+function attachment(int $bytes): string
+{
+    mt_srand(PAYLOAD_SEED + 9);
+    $block = '';
+    while (strlen($block) < 65536) {
+        $block .= pack('N', mt_rand());
+    }
+
+    return substr(str_repeat($block, intdiv($bytes, 65536) + 1), 0, $bytes);
+}

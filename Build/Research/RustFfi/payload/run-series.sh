@@ -8,8 +8,10 @@
 # Usage: bash run-series.sh [series ...]
 #
 # A series name that starts with "jit" runs with OPcache and the tracing JIT;
-# "memory" runs the peak memory script; every other name is a plain series.
-# Without arguments: plain-1 jit plain-2 plain-3 memory.
+# one that starts with "unsettled" runs the workloads without returning memory
+# to the system between implementations; "memory" runs the peak memory script;
+# every other name is a plain series.
+# Without arguments: plain-1 jit plain-2 plain-3 unsettled memory.
 #
 # Environment:
 #   HGP_EXTENSION  path of the PHP extension variant (payload/ext), optional
@@ -30,7 +32,7 @@ if [[ -n "${HGP_SIMDJSON:-}" ]]; then
     extensions+=(-d "extension=${HGP_SIMDJSON}")
 fi
 if [[ $# -eq 0 ]]; then
-    set -- plain-1 jit plain-2 plain-3 memory
+    set -- plain-1 jit plain-2 plain-3 unsettled memory
 fi
 # shellcheck disable=SC2206 # the options are split on purpose
 options=(${HGP_OPTIONS:-})
@@ -44,12 +46,19 @@ for series in "$@"; do
         continue
     fi
     flags=()
+    keep=()
     if [[ "$series" == jit* ]]; then
         flags=(-d opcache.enable_cli=1 -d opcache.jit_buffer_size=64M -d opcache.jit=tracing)
     fi
+    if [[ "$series" == unsettled* ]]; then
+        keep=(--keep-memory)
+    fi
     echo "=== series $series: workloads ($(date -u +%H:%M:%S), load $(cut -d' ' -f1-3 /proc/loadavg))"
     timeout 7200 php "${extensions[@]}" "${flags[@]}" "$here/compare-payload.php" --series="$series" \
-        --report="$output/payload-$series.json" "${options[@]}" || status=1
+        --report="$output/payload-$series.json" "${keep[@]}" "${options[@]}" || status=1
+    if [[ "$series" == unsettled* ]]; then
+        continue
+    fi
     echo "=== series $series: database share ($(date -u +%H:%M:%S), load $(cut -d' ' -f1-3 /proc/loadavg))"
     timeout 3600 php "${extensions[@]}" "${flags[@]}" "$here/measure-db-share.php" --series="$series" \
         --report="$output/payload-db-$series.json" "${database_options[@]}" || status=1

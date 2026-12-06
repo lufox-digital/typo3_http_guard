@@ -64,6 +64,8 @@ final class ChunkWriter
 {
     public int $databaseNs = 0;
 
+    public int $databaseCpuNs = 0;
+
     public int $rows = 0;
 
     /** @var list<int|string|null> */
@@ -105,10 +107,12 @@ final class ChunkWriter
         if ($this->database === null || $this->pending === 0) {
             return;
         }
+        $cpu       = cpuTimeNs();
         $started   = hrtime(true);
         $statement = $this->database->prepare($this->head . implode(', ', array_fill(0, $this->pending, $this->tuple)));
         $statement->execute($this->parameters);
         $this->databaseNs += hrtime(true) - $started;
+        $this->databaseCpuNs += cpuTimeNs() - $cpu;
         $this->rows += $this->pending;
         $this->parameters = [];
         $this->pending    = 0;
@@ -262,6 +266,7 @@ $environment = environment($root) + [
     'libxml'            => LIBXML_DOTTED_VERSION,
     'payloadExtension'  => $hasExt,
     'quietBeforeSeries' => $quiet,
+    'mallocTrim'        => settleMemory(),
     'sqlite'            => [
         'version'     => $probe->query('SELECT sqlite_version()')->fetchColumn(),
         'journalMode' => $probe->query('PRAGMA journal_mode')->fetchColumn(),
@@ -291,7 +296,11 @@ printf(
  * @param callable(ChunkWriter): void              $feed
  * @param list<string>                             $columns
  *
- * @return array{total: int, database: int, rest: int, insert: int, mark: int, commit: int, rows: int, digest: string|null}
+ * Elapsed time and CPU time are taken for the whole import and for the
+ * time inside PDO calls. Elapsed time holds the waits of SQLite for the
+ * disk, which CPU time does not.
+ *
+ * @return array{total: int, database: int, rest: int, insert: int, mark: int, commit: int, cpuTotal: int, cpuDatabase: int, cpuRest: int, rows: int, digest: string|null}
  */
 $import = static function (string $target, callable $feed, string $table, array $columns, bool $mark, bool $digest) use ($databaseFile): array {
     $database = null;
@@ -309,6 +318,8 @@ $import = static function (string $target, callable $feed, string $table, array 
     $other       = 0;
     $markNs      = 0;
     $commitNs    = 0;
+    $otherCpu    = 0;
+    $cpuStarted  = cpuTimeNs();
     $started     = hrtime(true);
     if ($database !== null) {
         if ($transaction) {
@@ -316,28 +327,39 @@ $import = static function (string $target, callable $feed, string $table, array 
         }
         // Core removes the rows of the remote before it imports.
         $database->exec("DELETE FROM {$table}" . ($mark ? " WHERE remote = 'ter'" : ''));
-        $other = hrtime(true) - $started;
+        $other    = hrtime(true) - $started;
+        $otherCpu = cpuTimeNs() - $cpuStarted;
     }
     $feed($writer);
     $writer->flush();
     if ($database !== null) {
         if ($mark) {
+            $markCpu     = cpuTimeNs();
             $markStarted = hrtime(true);
             markCurrentVersions($database);
             $markNs = hrtime(true) - $markStarted;
+            $otherCpu += cpuTimeNs() - $markCpu;
         }
         if ($transaction) {
+            $commitCpu     = cpuTimeNs();
             $commitStarted = hrtime(true);
             $database->commit();
             $commitNs = hrtime(true) - $commitStarted;
+            $otherCpu += cpuTimeNs() - $commitCpu;
         }
     }
-    $total    = hrtime(true) - $started;
-    $inside   = $writer->databaseNs + $other + $markNs + $commitNs;
-    $summary  = $digest && $database !== null ? tableDigest($database, $table, $mark ? 'uid' : 'id') : null;
-    $database = null;
+    $total     = hrtime(true) - $started;
+    $cpuTotal  = cpuTimeNs() - $cpuStarted;
+    $inside    = $writer->databaseNs + $other + $markNs + $commitNs;
+    $cpuInside = $writer->databaseCpuNs + $otherCpu;
+    $summary   = $digest && $database !== null ? tableDigest($database, $table, $mark ? 'uid' : 'id') : null;
+    $database  = null;
 
-    return ['total' => $total, 'database' => $inside, 'rest' => $total - $inside, 'insert' => $writer->databaseNs, 'mark' => $markNs, 'commit' => $commitNs, 'rows' => $writer->rows, 'digest' => $summary];
+    return [
+        'total'    => $total, 'database' => $inside, 'rest' => $total - $inside, 'insert' => $writer->databaseNs, 'mark' => $markNs, 'commit' => $commitNs,
+        'cpuTotal' => $cpuTotal, 'cpuDatabase' => $cpuInside, 'cpuRest' => $cpuTotal - $cpuInside,
+        'rows'     => $writer->rows, 'digest' => $summary,
+    ];
 };
 
 /**
@@ -364,9 +386,9 @@ $series = static function (string $name, int $size, string $unit, int $inputByte
     for ($round = 0; $round < $effective; ++$round) {
         foreach ($targets as $target) {
             foreach ($feeds as $path => $feed) {
-                gc_collect_cycles();
+                settleMemory();
                 $outcome = $import($target, $feed, $table, $columns, $mark, false);
-                foreach (['total', 'database', 'rest', 'insert', 'mark', 'commit'] as $part) {
+                foreach (['total', 'database', 'rest', 'insert', 'mark', 'commit', 'cpuTotal', 'cpuDatabase', 'cpuRest'] as $part) {
                     $samples[$target][$path][$part][] = $outcome[$part];
                 }
             }
@@ -379,7 +401,7 @@ $series = static function (string $name, int $size, string $unit, int $inputByte
             $pipelines[$target][$path] = array_map(spread(...), $parts);
             $entry                     = $pipelines[$target][$path];
             printf(
-                "  %-16s %-10s total %10s (min %s, max %s)   database %10s   rest %10s (%4.1f %%)\n",
+                "  %-16s %-10s elapsed %10s (min %s, max %s)   database %10s   rest %10s (%4.1f %%)   cpu %10s, rest %10s\n",
                 $target,
                 $path,
                 formatDuration($entry['total']['median_ns']),
@@ -388,6 +410,8 @@ $series = static function (string $name, int $size, string $unit, int $inputByte
                 formatDuration($entry['database']['median_ns']),
                 formatDuration($entry['rest']['median_ns']),
                 100 * $entry['rest']['median_ns'] / $entry['total']['median_ns'],
+                formatDuration($entry['cpuTotal']['median_ns']),
+                formatDuration($entry['cpuRest']['median_ns']),
             );
         }
     }
@@ -406,11 +430,14 @@ $series = static function (string $name, int $size, string $unit, int $inputByte
             $other                   = $pipelines[$target][$path];
             $factor                  = $php['rest']['median_ns'] / $other['rest']['median_ns'];
             $derived[$target][$path] = [
-                'shareOutsideDatabase' => $share,
-                'speedupOutside'       => $factor,
-                'predictedOverall'     => 1 / ((1 - $share) + $share / $factor),
-                'measuredOverall'      => $php['total']['median_ns'] / $other['total']['median_ns'],
-                'boundOverall'         => 1 / (1 - $share),
+                'shareOutsideDatabase'    => $share,
+                'speedupOutside'          => $factor,
+                'predictedOverall'        => 1 / ((1 - $share) + $share / $factor),
+                'measuredOverall'         => $php['total']['median_ns'] / $other['total']['median_ns'],
+                'boundOverall'            => 1 / (1 - $share),
+                'cpuShareOutsideDatabase' => $php['cpuRest']['median_ns'] / $php['cpuTotal']['median_ns'],
+                'cpuSpeedupOutside'       => $php['cpuRest']['median_ns'] / $other['cpuRest']['median_ns'],
+                'cpuMeasuredOverall'      => $php['cpuTotal']['median_ns'] / $other['cpuTotal']['median_ns'],
             ];
             printf(
                 "  %-16s %-10s outside the database %4.1f %% of the PHP import; that part x %.2f; whole import x %.2f measured, x %.2f by Amdahl, at most x %.2f\n",
@@ -509,6 +536,7 @@ foreach (sizeList((string) $options['csv-rows']) as $records) {
             }
         };
     }
+    clearstatcache();
     $entry = $series('csv.import', $records, 'records', (int) filesize($source), $feeds, PRODUCT_TABLE, PRODUCT_COLUMNS, false);
     $failures += $entry['tablesEqual'] ? 0 : 1;
     $imports[] = $entry;
