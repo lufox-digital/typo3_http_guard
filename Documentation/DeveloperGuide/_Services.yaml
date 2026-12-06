@@ -1,0 +1,18 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Vendor\SitePackage\:
+    resource: '../Classes/*'
+
+  # A PSR-18 client that is permanently bound to the endpoint profile "erp-orders".
+  vendor.site_package.erp_client:
+    class: Psr\Http\Client\ClientInterface
+    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    arguments: ['erp-orders']
+
+  Vendor\SitePackage\Service\ErpOrderService:
+    arguments:
+      $erpClient: '@vendor.site_package.erp_client'

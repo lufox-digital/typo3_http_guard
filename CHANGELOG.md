@@ -2,6 +2,12 @@
 
 All notable changes to HTTP Guard for TYPO3 are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- Restructure and extend the manual, the README and the contribution documents in English and German: developer guide, administrator guide, command, decision event and reason code references, compatibility page, FAQ and glossary. HTTP protection behavior is unchanged.
+
 ## [0.1.4] - 2026-10-18
 
 Alpha maintenance release with documentation updates and expanded regression coverage.
@@ -85,8 +91,9 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
-[0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4
-[0.1.3]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/netresearch/typo3_http_guard/tree/v0.1.0
+[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/lufox-digital/typo3_http_guard/tree/v0.1.0

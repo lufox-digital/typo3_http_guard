@@ -11,6 +11,18 @@ special-purpose destinations, including URLs supplied by users, imports
 or external payloads. No application rewrite or endpoint configuration
 is required to enable this default protection.
 
+.. important::
+    Protection starts in :literal:`enforce` mode as soon as the extension
+    is active. Existing integrations that call internal hosts, follow
+    redirects to another origin, need an HTTP proxy or use unsupported
+    request options are then denied. Install on a staging system first and
+    follow :ref:`admin-setup` when an observation phase is required.
+
+This chapter covers the installation itself. :ref:`compatibility` lists the
+supported versions, :ref:`developer-guide` explains the concepts for
+developers and :ref:`admin-guide` describes rollout, secure configuration
+and auditing.
+
 .. _installation-composer:
 
 With Composer
@@ -146,11 +158,36 @@ Verify the installation
 
 :literal:`config-check` validates the schema and reports the policy
 revision. :literal:`doctor` checks the mode, registry, Core and SDK
-versions, cURL capabilities and proxy variables. Neither command sends
+versions, cURL capabilities and proxy settings. Neither command sends
 HTTP to a target. Exit code 0 from :literal:`doctor` confirms the
 supported protected mode. Exit code 2 identifies an explicitly
-unprotected mode; exit code 3 indicates invalid configuration or an
-unsupported capability. See :ref:`operations-diagnostics` for details.
+unprotected mode; exit code 3 indicates invalid configuration, a
+configured proxy or an unsupported capability. See :ref:`operations-cli`
+for every command, argument and exit code.
+
+A healthy default installation reports :literal:`"protected":true` and
+no reason code. The following output is shortened; the version numbers
+depend on the installation:
+
+.. code-block:: json
+    :caption: Shortened output of http-guard:doctor on a protected system
+
+    {
+        "eventVersion": 1,
+        "versions": {"php": "8.3.6", "curl": "8.5.0", "guzzlehttp/guzzle": "8.6.2", "typo3/cms-core": "14.3.12"},
+        "proxy": {"processVariablesPresent": [], "serverHttpProxyPresent": false, "valuesRedacted": true},
+        "mode": "enforce",
+        "registryValid": true,
+        "warnings": {"overdueEndpointReviews": [], "tlsVerificationPolicyNotRequired": true},
+        "protected": true,
+        "reasonCode": null
+    }
+
+The warning :literal:`tlsVerificationPolicyNotRequired` is expected with
+the default policy. When :literal:`tls.requireVerification` is set to
+:literal:`true`, the key stays in the output and its value becomes
+:literal:`false`; see :ref:`configuration-redirect-tls` and
+:ref:`admin-configuration`.
 
 After activation, test a controlled public target followed by a forbidden
 internal target. The latter must leave the target's TCP and HTTP counters
@@ -165,6 +202,30 @@ Updates and removal
 Update the project dependency lock within the supported ranges. A compatible
 dependency patch or minor does not require updating the extension. Review
 extension and address-rule updates separately when those components change.
+
+Update the extension in a Composer project with:
+
+.. code-block:: bash
+    :caption: Update within the installed release series
+
+    composer update netresearch/nr-http-guard
+    vendor/bin/typo3 cache:flush
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:doctor
+
+The constraint :literal:`^0.1` from :ref:`installation-composer` permits
+0.1.x releases only: with it, Composer does not install 0.2.0 or a
+later version and does not report one during the update.
+:literal:`composer outdated netresearch/nr-http-guard` shows whether a
+later version exists. To change to another release series, read its
+changelog first and then change the constraint with
+:literal:`composer require`.
+
+In a classic installation, update the extension in the Extension Manager,
+from the TER or by uploading the new archive with the option
+*Overwrite*. Then rebuild the caches and run the diagnostics as shown in
+:ref:`installation-classic`.
+
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
@@ -173,3 +234,8 @@ Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
 TYPO3 HTTP path. Deployment and rollback steps are described in
 :ref:`operations-rollout` and :ref:`operations-rollback`.
+
+.. toctree::
+    :maxdepth: 1
+
+    Compatibility

@@ -4,11 +4,41 @@
 Endpoint profiles
 =================
 
-A profile binds an approved integration to its origin, methods and narrow
-networks. The client obtains its binding through
+An endpoint profile is a named permission for exactly one internal
+integration. It binds an approved integration to its origin, methods and
+narrow networks. Without a profile, HTTP Guard denies every destination
+that is not a public internet address.
+
+The client obtains its binding through
 :php:`EndpointClientFactoryInterface::forEndpoint()` when the trusted
 service is constructed. Never derive the profile ID from user fields,
 URL parameters or request headers.
+
+.. list-table:: What a profile does and does not do
+    :header-rows: 1
+    :widths: 50 50
+
+    * - A profile does
+      - A profile does not
+    * - Permit one origin, that is one scheme, host and port.
+      - Restrict paths or query parameters below that origin.
+    * - Permit the listed HTTP methods.
+      - Add credentials, headers or certificates to the request.
+    * - Permit the listed narrow networks for the resolved addresses.
+      - Permit ordinary RequestFactory calls or Public Fetch to reach the
+        internal destination.
+    * - Apply to clients created with :php:`forEndpoint()` for its ID.
+      - Apply to other profiles, other clients or redirect targets on
+        another origin.
+
+Profiles are entries of the :literal:`endpoints` map. The key is the
+profile ID: at most 64 ASCII characters from letters, digits, dots,
+underscores and hyphens, starting with a letter or digit. PHP stores an
+array key that consists of a decimal integer, such as :literal:`'42'`,
+:literal:`'2027'` or :literal:`'0'`, as an integer. Such an ID is
+rejected with :literal:`configuration_invalid`; use an ID that contains
+at least one letter. A policy holds at most 128 profiles. A complete
+example is shown in :ref:`configuration-example`.
 
 .. _configuration-endpoint-fields:
 
@@ -24,6 +54,10 @@ Fields
     For example: :literal:`https://erp.internal.example:8443`.
     IPv6 literals require square brackets. Default ports are canonicalized.
 
+    A request of the bound client must match the origin exactly. Another
+    port, another scheme or another host name is denied with
+    :literal:`endpoint_mismatch`.
+
 .. confval:: allowedCidrs
     :type: list<string>
     :default: no default; required
@@ -34,6 +68,12 @@ Fields
     for an endpoint resolving publicly. Operator restrictions and hard
     metadata restrictions take precedence.
 
+    The notation follows the same canonical form as
+    :literal:`deniedCidrs`. A resolved address outside these networks is
+    denied with :literal:`endpoint_mismatch`.
+
+    Example: :php:`'allowedCidrs' => ['10.23.4.12/32']`.
+
 .. confval:: methods
     :type: list<string>
     :default: no default; required
@@ -42,38 +82,56 @@ Fields
     case sensitive. Standard names such as :literal:`GET` and
     :literal:`POST` are uppercase. :literal:`CONNECT` is always excluded.
 
+    A method that is not listed is denied with
+    :literal:`endpoint_mismatch`. Each token contains at most 64
+    characters.
+
+    Example: :php:`'methods' => ['GET', 'POST']`.
+
 .. confval:: redirects
     :type: string
     :default: 'none'
+
+    Permitted values: :literal:`none` and :literal:`same-origin`.
 
     :literal:`none` forbids redirects. :literal:`same-origin` permits them
     within the same origin, subject to the general redirect limit.
     A redirect does not grant permission to access another endpoint.
 
+    The client returned by :php:`forEndpoint()` is a PSR-18 client. It
+    never follows redirects itself and returns a 3xx response to the
+    caller, whatever this field says. The field only matters for code
+    that follows redirects through the guard's internal Guzzle client,
+    which is not part of the public API.
+
 .. confval:: allowLoopback
     :type: boolean
     :default: false
 
-    Loopback requires both :literal:`true` and exactly one permitted
-    /32 IPv4 or /128 IPv6 address. The entire :literal:`127.0.0.0/8`
+    Loopback requires both :literal:`true` and loopback entries that are
+    single addresses: /32 for IPv4 or /128 for IPv6. A profile may list
+    several such entries. The entire :literal:`127.0.0.0/8`
     network remains invalid. This setting does not permit other special
     or metadata addresses.
+
+    Example: :php:`'allowLoopback' => true` together with
+    :php:`'allowedCidrs' => ['127.0.0.1/32']`.
 
 .. confval:: purpose
     :type: string
     :default: no default; required
 
-    Non-empty UTF-8 purpose with at most 200 characters and no control
-    characters. Describe the actual connection, such as ERP order
-    synchronization.
+    Non-empty UTF-8 purpose with at most 200 characters and no ASCII
+    control characters (U+0000 to U+001F, U+007F). Describe the actual
+    connection, such as ERP order synchronization.
 
 .. confval:: owner
     :type: string
     :default: no default; required
 
     Non-empty responsible team or role, at most 120 UTF-8 characters,
-    without control characters. Do not include credentials or personal
-    secrets.
+    without ASCII control characters (U+0000 to U+001F, U+007F). Do not
+    include credentials or personal secrets.
 
 .. confval:: reviewAfter
     :type: string|null
@@ -82,6 +140,12 @@ Fields
     Actual calendar date in :literal:`YYYY-MM-DD` format. After that date,
     :literal:`config-check` and :literal:`doctor` report an overdue review;
     the profile is not disabled automatically.
+
+    The profile ID appears under
+    :literal:`warnings.overdueEndpointReviews` from the day after the
+    stated date. The exit code of the commands does not change.
+
+    Example: :php:`'reviewAfter' => '2027-01-15'`.
 
 .. confval:: expiresAt
     :type: string|null
@@ -94,15 +158,51 @@ Fields
     redirects, retries and sends after secret or body preparation.
     Transfers already in progress are not immediately revoked.
 
+    From the stated instant on, requests of the bound client are denied
+    with :literal:`grant_invalid`. In :literal:`enforce` mode,
+    :php:`forEndpoint()` also fails with that reason code when it is
+    called for an expired profile.
+
+    Example: :php:`'expiresAt' => '2027-04-01T00:00:00+02:00'`.
+
 .. _configuration-endpoint-networks:
 
 Address classes and revocation
 ==============================
 
 A bound permission can allow narrow RFC1918, ULA and CGNAT networks.
-Loopback has the additional single-address rule. Link-local, multicast,
+Loopback entries must additionally be single addresses. Link-local, multicast,
 documentation networks, special reserved ranges and known metadata
 addresses do not receive a general exception.
+
+.. list-table:: Which addresses a profile can permit
+    :header-rows: 1
+    :widths: 40 60
+
+    * - Address class
+      - Treatment
+    * - Public internet addresses
+      - Permitted for every client; a bound client additionally requires
+        a match in :literal:`allowedCidrs`.
+    * - Private IPv4 (:literal:`10.0.0.0/8`, :literal:`172.16.0.0/12`,
+        :literal:`192.168.0.0/16`), shared address space
+        (:literal:`100.64.0.0/10`) and unique local IPv6
+        (:literal:`fc00::/7`)
+      - Only for a bound client whose profile lists a matching narrow
+        network.
+    * - Loopback (:literal:`127.0.0.0/8`, :literal:`::1`)
+      - Only for a bound client with :literal:`allowLoopback` and
+        permitted single addresses (/32 or /128).
+    * - Link-local, multicast, documentation, benchmark, reserved,
+        translation and other special-purpose ranges, and IPv6 addresses
+        outside the allocated global unicast prefixes
+      - Always denied.
+    * - Cloud metadata and platform addresses
+        (:literal:`169.254.169.254`, :literal:`fd00:ec2::254`,
+        :literal:`100.100.100.200`, :literal:`168.63.129.16`)
+      - Always denied.
+    * - Networks in :literal:`deniedCidrs`
+      - Always denied.
 
 IPv4-mapped IPv6 targets are classified as their embedded IPv4 address
 and compared with IPv4 networks. A configuration such as

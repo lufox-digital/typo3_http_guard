@@ -1,0 +1,283 @@
+.. _admin-auditing:
+
+=============================
+Auditing with decision events
+=============================
+
+HTTP Guard reports every evaluated outbound request as a decision event.
+This chapter shows how to collect these events, how to correlate hashed
+host names, how to answer typical audit questions with standard tools
+and what the data cannot prove. The field reference is
+:ref:`operations-events`. All commands were executed against log files
+written by HTTP Guard 0.1.4.
+
+.. _admin-auditing-routing:
+
+Collecting the events
+=====================
+
+Events go to TYPO3's logging framework under the component
+:literal:`Netresearch.HttpGuard`. Denials have the level
+:literal:`warning`, allowed decisions the level :literal:`info`.
+
+With TYPO3's default log configuration, warnings are written to
+:file:`var/log/typo3_<hash>.log` together with all other TYPO3 messages.
+Allowed decisions are discarded there, because the default writer starts
+at the level :literal:`warning`.
+
+These paths are those of a Composer project. A classic installation
+writes its log files to :file:`typo3temp/var/log/` instead of
+:file:`var/log/` and usually starts TYPO3 commands with
+:literal:`php typo3/sysext/core/bin/typo3` instead of
+:literal:`vendor/bin/typo3`; adapt the commands of this chapter.
+
+The following configuration writes all decision events to their own
+file. Add it to :file:`config/system/additional.php`, in a classic
+installation to :file:`typo3conf/system/additional.php`. If the file
+already exists, add it without the lines :literal:`<?php` and
+:php:`declare(strict_types=1);`; see :ref:`configuration`.
+
+.. literalinclude:: _LogRouting.php
+    :language: php
+    :caption: Route decision events to var/log/typo3_http_guard_<hash>.log
+
+Allowed decisions appear only when
+:literal:`logging.allowedSampleRate` is greater than zero. Any other
+TYPO3 log writer can be used in the same way, for example a syslog
+writer that feeds a central log system. On installations with several
+servers, collect the events centrally: each server only knows its own
+requests.
+
+.. _admin-auditing-hosts:
+
+Correlating hashed host names
+=============================
+
+With :literal:`logging.hostMode` :literal:`hash`, the :literal:`host`
+field contains the HMAC-SHA256 of the canonical host name, keyed with
+the value of the environment variable from
+:literal:`logging.hostHmacKeyEnv`. The same host always yields the same
+value, so events can be grouped without storing the name.
+
+To find out whether an event belongs to a known host, compute the value
+for that host with the same key. Load the key from the secret store into
+the shell first and export it. :literal:`read -rs` waits for the key and
+neither shows it nor writes it to the shell history:
+
+.. code-block:: bash
+    :caption: Load the key into the shell
+
+    read -rs HTTP_GUARD_LOG_HMAC_KEY && export HTTP_GUARD_LOG_HMAC_KEY
+
+Then compute the hash:
+
+.. code-block:: bash
+    :caption: Compute the hash of a known host name
+
+    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "${HTTP_GUARD_LOG_HMAC_KEY:?is not set}"
+
+    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY") ?: throw new RuntimeException("HTTP_GUARD_LOG_HMAC_KEY is not set")), PHP_EOL;'
+
+Both hash commands stop with an error if the variable is empty or not
+set. Without this check they would print the hash of an empty key. The
+extension never logs such a value, because without a key it writes no
+:literal:`host` field, so the result would match no event. The
+:literal:`openssl` variant passes the key as a command-line argument,
+which other users of the machine can see in the process list while it
+runs; on a shared machine use the PHP variant.
+
+Use the canonical form of the host: lower case, without a trailing dot
+and, for IPv6, without square brackets. :literal:`EXAMPLE.org.` is
+hashed as :literal:`example.org`, an IP address as its canonical text.
+The port is not part of the hash; it is a separate field.
+
+*   Anyone who knows the key can test guesses of host names against the
+    log. Protect the key like a credential.
+*   A new key produces new values. Keep the old key as long as old
+    events must be correlated.
+*   Without a readable key the events contain no :literal:`host` field.
+    The key is read from the environment of the PHP process, not from
+    values that the web server passes with each request; see
+    :ref:`admin-setup-observe`. Check an event from a real web request
+    after every change of the web server or PHP-FPM configuration.
+
+.. _admin-auditing-analysis:
+
+Answering audit questions
+=========================
+
+The examples read the file from the routing example. The first command
+extracts the JSON data of each event; the others reuse it.
+
+.. code-block:: bash
+    :caption: Extract the event data as JSON lines
+
+    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_http_guard_*.log > events.jsonl
+
+.. code-block:: bash
+    :caption: How many decisions of each kind were made?
+
+    jq -r '[.decision, (.reasonCode // "-"), (.profileId // "-")] | @tsv' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+.. code-block:: bash
+    :caption: Which hosts were denied most often?
+
+    jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
+        | sort | uniq -c | sort -rn | head
+
+Events about redirects, request options, a proxy and the transport carry
+no host and are missing from this list; see
+:ref:`operations-events-missing`.
+
+.. code-block:: bash
+    :caption: How many denials occurred per hour?
+
+    jq -r 'select(.decision == "deny") | .time[0:13]' events.jsonl | sort | uniq -c
+
+.. code-block:: bash
+    :caption: Did anything try to reach a cloud metadata address?
+
+    jq -c 'select(.addressClass == "metadata_hard_deny" or .addressClass == "platform_hard_deny")
+        | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
+
+The two address classes cover the metadata addresses
+:literal:`169.254.169.254`, :literal:`fd00:ec2::254` and
+:literal:`100.100.100.200` and the platform address
+:literal:`168.63.129.16`; see :ref:`operations-events-address-classes`.
+The query does not find every attempt:
+
+*   A host name with several addresses is logged with the address class
+    :literal:`mixed` when a metadata address follows an address of
+    another class, and with the class of an earlier address when that
+    address was already denied.
+*   In :literal:`enforce` mode a redirect that leads from a
+    RequestFactory request to a metadata address is refused with
+    :literal:`redirect_forbidden`, like every redirect to another
+    origin, before the target is evaluated. The event carries no host
+    and the address class :literal:`unknown`.
+*   A bound client does not follow redirects: it returns the redirect
+    response to the calling code. If the code sends the redirect target
+    through the same client, the request is denied with
+    :literal:`endpoint_mismatch` before the target is resolved. The
+    event carries the host and the address class :literal:`unknown`.
+
+The following query lists these events. For
+:literal:`redirect_forbidden` the log does not show whether a metadata
+address was involved; for :literal:`endpoint_mismatch` compare the host
+with the metadata addresses, hashed as described in
+:ref:`admin-auditing-hosts`. Review the events separately.
+
+.. code-block:: bash
+    :caption: Denials with mixed address classes, refused redirects and profile mismatches
+
+    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden"
+            or .reasonCode == "endpoint_mismatch")
+        | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
+
+.. code-block:: bash
+    :caption: Which endpoint profiles are in use?
+
+    jq -r 'select(.decision == "allow" and .profileId != null) | .profileId' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+Without :literal:`jq`, simple counts work on the log file directly:
+
+.. code-block:: bash
+    :caption: Counts with grep and awk
+
+    grep -c '"decision":"deny"' var/log/typo3_http_guard_*.log
+
+    grep -o '"reasonCode":"[a-z_]*"' var/log/typo3_http_guard_*.log | sort | uniq -c | sort -rn
+
+    awk -F'[][]' '/Netresearch.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
+        var/log/typo3_http_guard_*.log
+
+For alerting, count events with :literal:`"decision":"deny"` per time
+interval in the log system and alert on a threshold that fits the
+installation. Events with :literal:`metadata_hard_deny` or
+:literal:`platform_hard_deny` deserve an alert of their own: no
+legitimate TYPO3 function requests these addresses. Such an alert does
+not cover the cases described above; they are only part of the count of
+denials.
+
+Each run of :literal:`http-guard:policy-check` that reaches the
+evaluation reports the same decision event as a real request, without a
+marker; a run that fails earlier reports none, see
+:ref:`operations-cli-policy-check`. The metadata check of the release
+pipeline in :ref:`developer-testing-pipeline` therefore logs
+:literal:`metadata_hard_deny` at every deployment if the pipeline writes
+to the monitored log. Exclude these runs from the alerts by the time of
+the deployment, or run the checks where their log does not feed the
+alerts.
+
+.. _admin-auditing-revision:
+
+Verifying the active policy
+===========================
+
+Every event and the successful output of :literal:`doctor`,
+:literal:`config-check` and :literal:`policy-check` carry the
+:literal:`policyRevision`. All servers and workers of one release must
+report the same value.
+
+.. code-block:: bash
+    :caption: Revisions seen in the events and on this server
+
+    jq -r '.policyRevision' events.jsonl | sort | uniq -c
+
+    vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
+
+More than one revision after a deployment means that a server was not
+updated, that a long-running worker still holds the old policy, or that
+the servers do not use the same policy file. Restart a server or worker
+that reports an old revision. If two servers still report different
+revisions after a restart, compare their policy files: the order of the
+fields within a profile and the spelling of :literal:`expiresAt` change
+the revision; see :ref:`configuration-schema`. The revision changes with
+every change of the policy and with every change of the address rules
+that ship with the extension.
+
+.. _admin-auditing-retention:
+
+Retention and data protection
+=============================
+
+A decision event contains the time, the decision, the reason, the
+profile ID, the policy revision, the address class, the scheme, the port
+and, depending on the configuration, a hashed or clear host name. It
+contains no URL path, no query, no headers, no body, no credentials, no
+resolved IP address and no information about the visitor or backend
+user who triggered the request.
+
+*   TYPO3's file writer adds its own request ID to each line. It groups
+    the events of one PHP request, but is not linked to a person by
+    HTTP Guard.
+*   Host names can be sensitive, for example names of internal systems
+    or of business partners. This is the reason for the default
+    :literal:`hash`.
+*   Define the retention period with the organization's logging policy.
+    HTTP Guard neither rotates nor deletes log files; configure rotation
+    in the log system or the operating system.
+*   Restrict read access to the log files and the HMAC key.
+
+.. _admin-auditing-limits:
+
+What the data cannot prove
+==========================
+
+*   **Not every request appears.** Allowed decisions are sampled, other
+    events are rate limited per PHP process, and a failing log writer
+    loses events without affecting the decision.
+*   **Only guarded paths appear.** Connections that bypass TYPO3's HTTP
+    client leave no event; see :ref:`security-coverage`.
+*   :literal:`allow` **is not success.** It states that the policy
+    permitted the attempt, not that the target answered.
+*   **No caller.** An event does not name the extension, class or user
+    that sent the request.
+*   **No statistics in the product.** The in-memory counters of a PHP
+    process are neither persisted nor exposed; see
+    :ref:`operations-events-counters`.
+*   **No tamper protection.** The events are ordinary log entries.
+    Forward them to a system with its own integrity protection if audit
+    requirements demand it.

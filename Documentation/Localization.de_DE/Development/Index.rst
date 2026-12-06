@@ -4,10 +4,16 @@
 Entwicklung und Tests
 =====================
 
+Dieses Kapitel richtet sich an alle, die an HTTP Guard selbst
+mitarbeiten. Es beschreibt den Aufbau des Quellcodes, die lokalen
+Prüfungen, die Functional-Routen mit Fixtures, den Mutationsumfang in
+CI, die Nachweise und das Rendern dieses Handbuchs. Wer die Extension
+in einem Projekt einsetzt, liest stattdessen :ref:`developer-guide`.
+
 .. _development-layout:
 
 Eine Extension, zwei interne Namespaces
-======================================
+=======================================
 
 .. list-table:: Layout des Extension-Quellverzeichnisses
     :header-rows: 1
@@ -42,7 +48,7 @@ Lokale Prüfungen
 
 Die Entwicklungswerkzeuge werden mit :literal:`composer install` unter
 :file:`.Build/vendor/` installiert. PHPUnit :literal:`^11.5`, PHPStan
-:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12` stellen
+:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` stellen
 die gemeinsam gepflegten Werkzeuge bereit. Sie gehören nicht zur
 klassischen Extension-Runtime.
 
@@ -100,10 +106,21 @@ und die unveränderten Ziele stehen unter :ref:`verification-integrated-local`.
 
 Wire-Tests benötigen eigene Ziele und TCP-/HTTP-Zähler. Läufe mit denselben
 Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests
-bleiben offline und benötigen keine Datenbank. Feste Fixtures bewahren
-exakte Quellstände; vier frei aufgelöste Core-13/14- und Guzzle-7/8-Zellen
-prüfen kompatible Updates bei Pull Requests und wöchentlich. Die acht
-nativen Zellen und 14 festen PHP-CI-Zellen sind getrennte Matrizen.
+bleiben offline und benötigen keine Datenbank. Eine minimale
+SDK-Installation kann die Policy-Tests mit dem separaten Bootstrap ausführen:
+
+.. code-block:: bash
+    :caption: Isolierte Policy-Tests mit ausdrücklich gewähltem SDK-Loader
+
+    HTTP_GUARD_TEST_AUTOLOAD=/absolute/sdk/vendor/autoload.php \
+        /absolute/sdk/vendor/bin/phpunit \
+        --configuration Build/phpunit-http-guard.xml \
+        Tests/HttpGuard/Unit/Policy
+
+Feste Fixtures bewahren exakte Quellstände; vier frei aufgelöste
+Core-13/14- und Guzzle-7/8-Zellen prüfen kompatible Updates bei Pull
+Requests und wöchentlich. Die acht nativen Zellen und 18 festen
+PHP-CI-Zellen sind getrennte Matrizen.
 
 Ausgeführte Versionen und historische Mengen stehen unter
 :ref:`verification-report`. Die aktuellen Maßnahmen und ihre Nachweise
@@ -151,7 +168,7 @@ ausgeführten Quellen und Graphen gebunden. Einzelheiten stehen unter
 .. _development-mutation-scope:
 
 Mutationsumfang in CI
-====================
+=====================
 
 Bei Pull Requests werden seit dem validierten Basiscommit hinzugefügte,
 geänderte oder umbenannte produktive PHP-Dateien ausgewählt. Die mit NUL
@@ -172,7 +189,7 @@ gemessenen Wert. Eine konfigurierte Grenze belegt keinen bestandenen Lauf.
 .. _development-evidence:
 
 Nachweise und Wiederholung
-=========================
+==========================
 
 Die technische Prüfung unterscheidet Policyergebnisse, native
 Transferkonstruktion sowie tatsächlich neue TCP- und HTTP-Kontakte.
@@ -184,12 +201,13 @@ Gepflegte Runner und Fixtures liegen unter :file:`Tests/` und :file:`Build/`,
 quellgebundene Berichte unter :file:`Build/Reports/Assessment/`.
 :ref:`development-requirements` ordnet die originalen 45 Anforderungen,
 84 Szenarien und acht Invarianten heutigen Tests und unveränderter Historie
-zu. :ref:`verification-report` trennt aktuelle Läufe von alten Messungen;
-diese Entwicklungsnachweise sind keine Runtime-Abhängigkeiten des TER-ZIP.
+zu. Der :ref:`verification-report` trennt aktuelle Läufe von alten
+Messungen; diese Entwicklungsnachweise sind keine Runtime-Abhängigkeiten
+des TER-ZIP.
 
 Die Prüfungen umfassen insbesondere:
 
-* IPv4-/IPv6-CIDR-Grenzen, mapped IPv6, Metadaten und enge Endpoint-Freigaben.
+* IPv4-/IPv6-CIDR-Grenzen, mapped IPv6, Metadaten und enge Endpunktfreigaben.
 * Vollständige DNS-Ketten, TC-Wiederholung über TCP, Limits, NSS-Ausschluss
   und Memo-/Ablaufprüfung.
 * Tatsächliches cURL-Pinning, fehlende Fähigkeiten, Optionen, Proxy-SAPI,
@@ -214,7 +232,7 @@ Quell-/Laufzeitgrenzen unter :ref:`assessment-reconciliation`.
 .. _development-docs:
 
 Handbuch rendern
-===============
+================
 
 Die Quellen unter :file:`Documentation/` verwenden die aktuelle
 phpDocumentor-Guides-Konfiguration. :file:`Settings.cfg` wird nicht benötigt.

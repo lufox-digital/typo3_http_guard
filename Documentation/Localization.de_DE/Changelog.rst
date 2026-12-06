@@ -4,6 +4,23 @@
 Changelog
 =========
 
+Die Änderungen von HTTP Guard nach Version, die neueste zuerst.
+Änderungen, die noch nicht veröffentlicht sind, stehen unter
+:ref:`changelog-unreleased`.
+
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
+neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
+Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer
+Konfiguration, Auditing, Stolperfallen und Vorfallsbehandlung, Referenzen zu
+Befehlen, Entscheidungsereignissen und Kompatibilität sowie eine FAQ und ein
+Glossar. Die Referenzen der Optionen, Endpunktprofile und Ursachencodes wurden
+anhand des Codes neu geschrieben. Das HTTP-Schutzverhalten bleibt unverändert.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)
@@ -89,7 +106,7 @@ Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
 blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
 Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
 belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine

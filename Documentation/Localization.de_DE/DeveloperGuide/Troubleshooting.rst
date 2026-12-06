@@ -1,0 +1,254 @@
+.. _developer-troubleshooting:
+
+========================
+Fehlersuche nach Symptom
+========================
+
+Diese Seite ordnet typischen Symptomen von HTTP Guard ihre Ursachen und
+die Prüfung zu, die die Ursache bestätigt. Ausgangspunkt ist das
+beobachtete Symptom. Die Ursachencodes erklärt :ref:`operations-reasons`,
+die Befehle :ref:`operations-cli`.
+
+.. _developer-troubleshooting-first:
+
+Erste Prüfungen
+===============
+
+.. code-block:: bash
+    :caption: Drei Befehle, die die meisten Fragen beantworten
+
+    vendor/bin/typo3 http-guard:doctor
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:policy-check <url> [--endpoint <profil-id>]
+
+:literal:`doctor` beschreibt den Prozess, in dem der Befehl läuft. Ein
+Kommandozeilenprozess und PHP-FPM können unterschiedliche
+Umgebungsvariablen haben. Tritt ein Problem nur bei Webanfragen auf, die
+Umgebung des Webserver-Prozesses mit der Kommandozeile vergleichen.
+
+.. _developer-troubleshooting-symptoms:
+
+Symptome
+========
+
+.. _developer-troubleshooting-policy-exception:
+
+Eine Anfrage schlägt mit „Outbound HTTP policy: ...“ fehl
+---------------------------------------------------------
+
+Der Text nach dem Doppelpunkt ist der Ursachencode. Die Anfrage wurde vor
+oder anstelle einer Verbindung abgelehnt.
+
+.. list-table:: Häufigste Ursachencodes im Anwendungscode
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Ursachencode
+      - Typische Ursache
+    * - :literal:`address_forbidden`
+      - Der Host löst auf eine interne oder besondere Adresse auf, und
+        die Anfrage wurde nicht über einen gebundenen Client gesendet.
+    * - :literal:`endpoint_mismatch`
+      - Der gebundene Client wurde für einen anderen Origin, einen
+        anderen Port, eine andere Methode oder eine andere Adresse
+        verwendet, als sein Profil erlaubt.
+    * - :literal:`redirect_forbidden`
+      - Das Ziel hat mit einem Redirect auf einen anderen Origin
+        geantwortet, oder die Option :literal:`allow_redirects` der
+        Anfrage ist ungültig oder erlaubt mehr Redirects als
+        :literal:`redirects.max`; dann wurde nichts gesendet.
+    * - :literal:`invalid_target`
+      - Die URL enthält Zugangsdaten, ein Fragment, Leerraum, einen
+        Unterstrich im Hostnamen oder eine nicht kanonische IP-Adresse.
+    * - :literal:`option_forbidden`
+      - Die Anfrage verwendet eine nicht unterstützte Option wie
+        :literal:`stream`, :literal:`curl` oder :literal:`debug`.
+
+.. _developer-troubleshooting-all-requests-fail:
+
+Nach dem Deployment schlägt jede ausgehende Anfrage fehl
+--------------------------------------------------------
+
+:literal:`http-guard:doctor` ausführen und :literal:`reasonCode` lesen.
+
+*   :literal:`proxy_unsupported`: Die Prozessumgebung enthält eine
+    Proxyvariable, die unter :literal:`proxy.processVariablesPresent`
+    namentlich aufgeführt wird, oder die TYPO3-Einstellung
+    :literal:`HTTP.proxy` ist gesetzt. HTTP Guard unterstützt keine
+    Proxys.
+*   :literal:`transport_unsupported`: :literal:`ext-curl`, libcurl oder
+    die installierte Version von Guzzle liegt außerhalb des unterstützten
+    Bereichs; siehe :ref:`compatibility-runtime`. Eine nicht unterstützte
+    TYPO3-Version hält TYPO3 mit diesem Ursachencode an, wenn die
+    Extension geladen wird, bevor ein Befehl läuft.
+
+.. _developer-troubleshooting-configuration-invalid:
+
+TYPO3 stoppt mit configuration_invalid
+--------------------------------------
+
+Die Extension verhält sich ablehnend (fail closed), wenn ihre
+Registrierung nicht gültig ist. Webanfragen und Befehle enden dann mit
+:literal:`Outbound HTTP policy: configuration_invalid`. Die vier
+Diagnosebefehle laufen weiterhin und melden den Zustand.
+
+*   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
+    unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
+    seines Bereichs. Mit :ref:`configuration-options` vergleichen.
+*   Eine andere Extension ersetzt
+    :php:`TYPO3\CMS\Core\Http\RequestFactory` über
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard
+    überschreibt eine fremde Zuordnung nicht und läuft nicht neben ihr.
+*   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` enthält einen
+    Eintrag, der nicht aufrufbar ist, oder einen Eintrag unter einem der
+    Schlüssel :literal:`nr/http-guard-boundary` und
+    :literal:`nr/http-guard-terminal`.
+
+.. _developer-troubleshooting-address-forbidden:
+
+Ein interner Host wird mit address_forbidden abgelehnt
+------------------------------------------------------
+
+Gewöhnliche :php:`RequestFactory`-Aufrufe und Public Fetch erreichen nie
+interne Adressen. Ein Endpunktprofil allein ändert daran nichts. Die
+Anfrage muss mit dem Client aus :php:`forEndpoint('<profil-id>')`
+gesendet werden; siehe :ref:`developer-first-integration`. Adressen wie
+:literal:`169.254.169.254` werden für jeden Client abgelehnt.
+
+.. _developer-troubleshooting-endpoint-mismatch:
+
+Der gebundene Client meldet endpoint_mismatch
+---------------------------------------------
+
+Die Anfrage Feld für Feld mit dem Profil vergleichen:
+
+.. code-block:: bash
+    :caption: Dieselbe URL mit und ohne Profil
+
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders
+
+*   Schema, Host und Port müssen :literal:`origin` entsprechen. Ein
+    fehlender Port bedeutet 443 bei HTTPS und 80 bei HTTP.
+*   Die Methode muss in :literal:`methods` in derselben Groß- und
+    Kleinschreibung aufgeführt sein.
+*   Jede Adresse, auf die der Host auflöst, muss innerhalb von
+    :literal:`allowedCidrs` liegen. Ein Host mit mehreren A- oder
+    AAAA-Einträgen wird abgelehnt, wenn einer davon außerhalb liegt.
+
+.. _developer-troubleshooting-grant-invalid:
+
+Der gebundene Client meldet grant_invalid
+-----------------------------------------
+
+*   Die Profil-ID existiert nicht. Die Schreibweise in
+    :file:`Configuration/Services.yaml` und in der Policy prüfen.
+*   Das Profil hat seinen Zeitstempel in :literal:`expiresAt`
+    überschritten.
+
+Ein Worker behält die geladene Policy, bis er neu gestartet wird. Er
+wendet entfernte Profile weiter an und meldet nach einer Verlängerung
+diesen Fehler weiter für ein Profil, das in seiner Policy abgelaufen
+ist. Nach jeder Policyänderung PHP-FPM und alle langlebigen Worker neu
+starten.
+
+Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn ein Request
+eine der Request-Optionen :literal:`nr_http_guard_context`,
+:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation`
+oder :literal:`nr_http_guard_grant` übergibt. Diese Namen sind der
+Extension vorbehalten.
+
+.. _developer-troubleshooting-redirect-forbidden:
+
+Ein Redirect endet mit redirect_forbidden
+-----------------------------------------
+
+Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas,
+Hosts und Ports. Die endgültige URL direkt anfragen oder für öffentliche
+Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
+jeden Client abgelehnt. Siehe :ref:`developer-howto-redirects`.
+
+Derselbe Code entsteht vor dem Senden, wenn die Option
+:literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects
+erlaubt als :literal:`redirects.max`. :literal:`true` und ein Array ohne
+:literal:`max`, etwa :php:`['strict' => true]`, zählen als fünf
+Redirects. Die Option weglassen oder :literal:`max` höchstens auf den
+konfigurierten Wert von :literal:`redirects.max` setzen; siehe
+:ref:`configuration-redirect-tls`.
+
+.. _developer-troubleshooting-resolution-unverified:
+
+Ein Hostname endet mit resolution_unverified
+--------------------------------------------
+
+Der Guard konnte keine vollständige DNS-Antwort erhalten.
+
+*   Der Name existiert nur in :file:`/etc/hosts` oder wird durch eine
+    Suchdomäne ergänzt. Ihn in :literal:`resolver.staticHosts` eintragen.
+*   Der PHP-Prozess erreicht die Nameserver aus :file:`/etc/resolv.conf`
+    nicht über UDP und TCP auf Port 53.
+*   :file:`/etc/resolv.conf` fehlt, ist nicht lesbar oder größer als
+    64 KiB, nennt keinen oder mehr als drei Nameserver, nennt einen
+    Server, der keine reine IP-Adresse ist, zum Beispiel einen mit
+    Zonen-ID, enthält eine Zeile :literal:`nameserver` mit etwas anderem
+    als genau einer Adresse oder enthält eine andere Direktive als
+    :literal:`nameserver`, :literal:`search`, :literal:`domain`,
+    :literal:`options` und :literal:`sortlist`.
+*   Der Name existiert nicht oder hat weder einen A- noch einen
+    AAAA-Eintrag.
+
+.. _developer-troubleshooting-not-blocked:
+
+Anfragen werden gar nicht blockiert
+-----------------------------------
+
+*   Der Modus ist :literal:`observe` oder :literal:`disabled`.
+    :literal:`http-guard:doctor` meldet dann :literal:`"protected":false`
+    mit dem Exitcode 2.
+*   Die Anfrage verwendet keinen geschützten Pfad. Mit
+    :php:`new \GuzzleHttp\Client()` erzeugte Clients, direkte
+    cURL-Aufrufe und SDKs mit eigenem HTTP-Stack sind nicht abgedeckt;
+    siehe :ref:`security-coverage`.
+
+.. _developer-troubleshooting-no-events:
+
+Im Log erscheinen keine Entscheidungsereignisse
+-----------------------------------------------
+
+*   Erlaubte Entscheidungen werden nur protokolliert, wenn
+    :literal:`logging.allowedSampleRate` größer als null ist, und zwar
+    mit der Stufe :literal:`info`. Die Standardkonfiguration von TYPO3
+    schreibt Warnungen und höhere Stufen. Siehe
+    :ref:`admin-auditing-routing`.
+*   Ablehnungen werden als Warnungen in das Log von TYPO3 geschrieben,
+    standardmäßig nach :file:`var/log/typo3_<hash>.log` (in einer
+    klassischen Installation nach
+    :file:`typo3temp/var/log/typo3_<hash>.log`), mit der
+    Komponente :literal:`Netresearch.HttpGuard`.
+*   Eine Ablehnung, die vor der Guard-Middleware entsteht, zum Beispiel
+    :literal:`grant_invalid` aus :php:`forEndpoint()` mit einer
+    unbekannten ID, erzeugt kein Ereignis; siehe
+    :ref:`operations-events-missing`.
+
+.. _developer-troubleshooting-slow-requests:
+
+Anfragen sind langsam oder hängen
+---------------------------------
+
+*   Jede DNS-Abfrage wartet je Nameserver bis zu einer Sekunde. Nicht
+    erreichbare Nameserver summieren sich; siehe :ref:`security-dns`.
+*   Der Standardwert von TYPO3 für :literal:`HTTP.timeout` ist
+    :literal:`0` und bedeutet: keine Begrenzung. :literal:`timeout` und
+    :literal:`connect_timeout` setzen.
+
+.. _developer-troubleshooting-report:
+
+Ein Problem melden
+==================
+
+Einer Meldung die Ausgabe von :literal:`http-guard:doctor`, den
+Ursachencode und das Entscheidungsereignis beifügen. Diese enthalten
+keine URLs, Zugangsdaten oder Request-Bodys. Hostnamen entfernen, wenn
+:literal:`logging.hostMode` :literal:`plain` ist. Vermutete
+Schwachstellen vertraulich melden, wie in der Datei :file:`SECURITY.md`
+des Repositorys beschrieben.

@@ -4,6 +4,13 @@
 Understanding denials
 =======================
 
+Every denial of HTTP Guard carries one of thirteen stable reason codes.
+The code appears in the exception message
+(:literal:`Outbound HTTP policy: <code>`), in
+:php:`OutboundPolicyExceptionInterface::reasonCode()`, in decision events
+and in the output of the diagnostic commands. This reference lists the
+cause and the remedy for each code.
+
 Reason codes are fixed technical values. This mapping guides
 investigation; it does not permit an automatic replacement transport.
 
@@ -15,18 +22,25 @@ investigation; it does not permit an automatic replacement transport.
       - Trigger
       - Next check
     * - :literal:`invalid_target`
-      - Invalid URI, forbidden raw syntax, userinfo or fragment.
-      - Inspect the original string before PSR-7 construction.
+      - Invalid URI, forbidden raw syntax, userinfo or fragment; a host
+        name with an underscore or non-ASCII characters; a non-canonical
+        IP notation; an invalid port or method token; the method
+        :literal:`CONNECT`.
+      - Inspect the original string before PSR-7 construction. Write
+        internationalized names in their :literal:`xn--` form.
     * - :literal:`scheme_forbidden`
       - Scheme other than HTTP or HTTPS.
       - Correct the actual application path.
     * - :literal:`authority_mismatch`
-      - Host header does not match the canonical URI authority.
+      - Host header does not match the canonical URI authority, or a
+        middleware changed the origin of a request after its check.
       - Remove host or port overrides from the calling code.
     * - :literal:`address_forbidden`
-      - Forbidden address class, operator restriction or candidate outside
-        a bound network.
-      - Check the complete IP list and exact profile.
+      - Forbidden address class, operator restriction in
+        :literal:`deniedCidrs`, or a non-public address without a bound
+        client. Loopback without :literal:`allowLoopback`.
+      - Check the complete IP list. Internal targets need an endpoint
+        profile and its bound client.
     * - :literal:`resolution_unverified`
       - DNS incomplete, invalid, empty, unreachable or unverifiable;
         no static entry during offline diagnostics.
@@ -35,26 +49,40 @@ investigation; it does not permit an automatic replacement transport.
       - Address or CNAME limit exceeded, or a cycle.
       - Fix the DNS chain; do not truncate candidates.
     * - :literal:`endpoint_mismatch`
-      - Origin or method differs from the bound profile.
-      - Compare service binding, target port and method.
+      - Origin or method differs from the bound profile, or a resolved
+        address is outside the profile's :literal:`allowedCidrs`.
+      - Compare service binding, target port, method and resolved
+        addresses with the profile.
     * - :literal:`grant_invalid`
       - Unknown, foreign or expired binding.
-      - Check profile validity and recreate the client correctly.
+      - Check profile ID and validity and recreate the client correctly.
+        A worker keeps the policy that it loaded until it is restarted:
+        it keeps applying removed profiles, and after a renewal it keeps
+        reporting this code for a profile that has expired in its
+        policy.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         incompatible Core/SDK API, or a second native attempt in one lease.
       - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
     * - :literal:`proxy_unsupported`
-      - Explicit proxy option or actual proxy process variable.
+      - Explicit proxy option, TYPO3 :literal:`HTTP.proxy` or actual
+        proxy process variable.
       - Review the deployment environment and proxy needs with the operator.
     * - :literal:`option_forbidden`
-      - Unknown or uncontrolled SDK or transport option.
+      - Unknown or uncontrolled SDK or transport option;
+        :literal:`verify=false` while the policy requires verification;
+        an unreadable certificate, key or CA file; Public Fetch with a
+        method other than GET or HEAD.
       - Check RequestFactory defaults and request options.
     * - :literal:`redirect_forbidden`
-      - Forbidden redirect origin, downgrade or invalid redirect option.
-      - Inspect the actual Location and profile rules.
+      - Forbidden redirect origin, downgrade or invalid redirect option;
+        a redirect limit above :literal:`redirects.max`.
+      - Inspect the actual Location and profile rules. For the option,
+        omit :literal:`allow_redirects` or set :literal:`max` to at most
+        :literal:`redirects.max`; :literal:`true` counts as five.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position.
+      - Schema error, inconsistent registry or middleware position; a
+        competing RequestFactory replacement.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration.
 
@@ -62,3 +90,50 @@ Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason
 code is not a complete network diagnostic report and deliberately
 contains no secrets.
+
+.. _operations-reasons-exit:
+
+Reason codes and exit codes
+===========================
+
+:literal:`http-guard:policy-check` maps the reason code to its exit
+code: :literal:`configuration_invalid` and
+:literal:`transport_unsupported` yield exit code 3,
+:literal:`resolution_unverified` yields exit code 4 and every other
+denial yields exit code 2. The command does not evaluate proxy settings
+and never reports :literal:`proxy_unsupported`;
+:literal:`http-guard:doctor` reports a proxy with exit code 3. See
+:ref:`operations-cli-exit-codes`.
+
+.. _operations-reasons-first-step:
+
+Where to start
+==============
+
+.. list-table:: First step by group of reason codes
+    :header-rows: 1
+    :widths: 40 60
+
+    * - Reason codes
+      - First step
+    * - :literal:`configuration_invalid`,
+        :literal:`transport_unsupported`, :literal:`proxy_unsupported`
+      - Run :literal:`http-guard:doctor`. If it reports the code, the
+        fault lies in the installation. If it reports no fault, the code
+        belongs to a single request or to another process:
+        :literal:`proxy_unsupported` to a request with its own
+        :literal:`proxy` option, :literal:`transport_unsupported` for
+        example to a transfer whose connected address did not match the
+        checked addresses. :literal:`doctor` describes the process that
+        runs it, not the web server; see :ref:`operations-cli-doctor`.
+    * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
+        :literal:`grant_invalid`
+      - Run :literal:`http-guard:policy-check` with and without
+        :literal:`--endpoint` and compare with the profile.
+    * - :literal:`resolution_unverified`, :literal:`resolution_limit`
+      - Check DNS from the PHP host; see :ref:`security-dns`.
+    * - :literal:`invalid_target`, :literal:`scheme_forbidden`,
+        :literal:`authority_mismatch`, :literal:`option_forbidden`,
+        :literal:`redirect_forbidden`
+      - Inspect the calling code and the request options; see
+        :ref:`developer-troubleshooting`.

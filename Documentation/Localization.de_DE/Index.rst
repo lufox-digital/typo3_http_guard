@@ -11,22 +11,99 @@ HTTP Guard
     :width: 200px
     :class: no-border
 
-Nach Installation und Aktivierung schützt HTTP Guard den standardmäßigen
-HTTP-Client von TYPO3, :php:`RequestFactory`, vor Server-Side Request Forgery
-(SSRF). Bestehende Aufrufe über die registrierte Factory werden automatisch
-geprüft. Dafür sind weder Änderungen an der Anwendung noch eine eigene
-Policy-Konfiguration erforderlich.
+HTTP Guard (Extension-Schlüssel :literal:`nr_http_guard`, Composer-Paket
+:literal:`netresearch/nr-http-guard`) ist eine TYPO3-Extension, die
+ausgehende HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt.
+Nach Installation und Aktivierung sichert sie den Standard-HTTP-Client von
+TYPO3, :php:`RequestFactory`: Bestehende Aufrufe über die registrierte
+Factory werden automatisch geprüft, ohne Änderungen an der Anwendung und
+ohne eigene Policy.
 
-Wenn die Anwendung URLs aus Benutzereingaben, Importen oder externen Daten
-abruft, sperrt der Standardmodus :literal:`enforce` private Adressen,
-Loopback, Cloud-Metadatenziele und besondere Netze vor dem Verbindungsaufbau.
-Auch DNS-Ergebnisse und Redirects werden geprüft. Erlaubte Verbindungen
-werden an die geprüften IP-Adressen gebunden.
+Wenn eine Anwendung URLs aus Benutzereingaben, Importen oder externen
+Daten abruft, sperrt der Standardmodus :literal:`enforce` private
+Adressen, Loopback, Cloud-Metadatenziele und besondere Netze, bevor eine
+Verbindung aufgebaut wird. Auch DNS-Ergebnisse und Redirects werden
+geprüft. Erlaubte Verbindungen werden an die geprüften IP-Adressen
+gebunden. Das schließt die Lücke für DNS-Rebinding zwischen Prüfung und
+Verbindungsaufbau.
 
-Die Version 0.1.4 ist eine Alpha-Version. Sie enthält den Sicherheitskern,
-den TYPO3-Adapter, die Adressregeln und dieses Handbuch in **einer** Extension
-mit dem Schlüssel :literal:`nr_http_guard`. Für eine klassische Installation
-ist kein Composer-Aufruf und kein zusätzliches HTTP-Guard-Paket erforderlich.
+Die Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Sie enthält
+den Sicherheitskern, den TYPO3-Adapter, die Adressregeln und dieses
+Handbuch in **einer** Extension. Für eine klassische Installation ist
+weder ein Composer-Aufruf noch ein zusätzliches HTTP-Guard-Paket
+erforderlich.
+
+.. _http-guard-facts:
+
+Auf einen Blick
+===============
+
+.. list-table:: Die wichtigsten Fakten zu HTTP Guard 0.1.4
+    :header-rows: 1
+    :widths: 30 70
+
+    * - Thema
+      - Fakt
+    * - Zweck
+      - Kontrolle ausgehender Verbindungen und SSRF-Schutz für
+        ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation.
+    * - Geschützte Pfade
+      - TYPO3-:php:`RequestFactory` nach der Registrierung, gebundene
+        PSR-18-Clients und Public Fetch. Was **nicht** abgedeckt ist,
+        steht unter :ref:`security-coverage`.
+    * - Unterstützte Versionen
+      - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Einzelheiten:
+        :ref:`compatibility`.
+    * - Modi
+      - :literal:`enforce` (Standard), :literal:`observe` und
+        :literal:`disabled`; siehe :ref:`configuration-mode`.
+    * - Konfiguration
+      - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
+        für öffentliche Anfragen optional, für interne Endpunkte
+        erforderlich.
+    * - Öffentliche PHP-API
+      - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
+        :php:`Netresearch\HttpGuard\PublicFetchClientInterface` und
+        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
+        für Roh-URLs
+        :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`,
+        siehe :ref:`api-raw-uri`.
+    * - Kommandozeile
+      - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
+        :literal:`http-guard:policy-check` und
+        :literal:`http-guard:legacy-report`; siehe :ref:`operations-cli`.
+    * - Nicht unterstützt
+      - HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle
+        als HTTP und HTTPS.
+    * - Lizenz
+      - GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter
+        der MIT-Lizenz. Siehe :ref:`licenses`.
+
+.. _http-guard-how:
+
+Funktionsweise in fünf Schritten
+================================
+
+1.  **Registrieren.** Nach dem Start von TYPO3 setzt die Extension je
+    eine Guard-Middleware vor und hinter die Guzzle-Middlewares des
+    Projekts und dekoriert :php:`RequestFactory`.
+2.  **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP
+    und HTTPS werden akzeptiert; Zugangsdaten in der URL, Fragmente,
+    Backslashes, Steuerzeichen und nicht kanonische IP-Schreibweisen
+    werden abgelehnt.
+3.  **Auflösen und klassifizieren.** Der Hostname wird vom eigenen
+    DNS-Resolver des Guards oder aus statischen Policy-Einträgen
+    aufgelöst. Jede ermittelte Adresse wird anhand versionierter
+    Adressregeln klassifiziert. Eine einzige verbotene Adresse führt zur
+    Ablehnung der gesamten Anfrage.
+4.  **Binden und senden.** Eine erlaubte Anfrage wird mit cURL gesendet
+    und an die geprüften Adressen gebunden. Es gibt keinen Rückfall auf
+    einen anderen Transport.
+5.  **Erneut prüfen und melden.** Redirect-Schritte und neue Versuche
+    durchlaufen dieselben Prüfungen erneut. Entscheidungen werden als
+    bereinigte Ereignisse mit einem stabilen Ursachencode gemeldet;
+    siehe :ref:`operations-events`.
 
 .. _http-guard-start:
 
@@ -44,13 +121,20 @@ Caches neu aufbauen:
 
 Composer registriert die Extension automatisch. Bei einer klassischen
 Installation :literal:`nr_http_guard` aus dem
-`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren.
-Anschließend die Extension im Extension
-Manager aktivieren und die Caches neu aufbauen. Der Schutz ist ohne
-Endpoint-Konfiguration aktiv. Voraussetzungen und Diagnose stehen unter
-:ref:`installation`.
+`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
+anschließend im Extension Manager aktivieren und die Caches neu aufbauen.
+Der Schutz ist ohne Endpunktkonfiguration aktiv. Voraussetzungen und
+Diagnose stehen unter :ref:`installation`.
 
-Interne Integrationen benötigen ein Endpoint-Profil und einen Client, der
+.. important::
+    Der Standardmodus nach der Aktivierung ist :literal:`enforce`.
+    Anfragen, die die Policy ablehnt, schlagen mit einer Exception fehl.
+    Das betrifft auch bestehende Integrationen, die interne Hosts
+    aufrufen, Redirects auf einen anderen Origin folgen, hinter einem
+    HTTP-Proxy laufen oder nicht unterstützte Anfrageoptionen verwenden.
+    Die Einführung mit :ref:`admin-setup` planen.
+
+Interne Integrationen benötigen ein Endpunktprofil und einen Client, der
 ausdrücklich an dieses Profil gebunden ist. Ein Profil allein erlaubt
 gewöhnlichen RequestFactory-Aufrufen keinen Zugriff auf interne Ziele.
 
@@ -74,9 +158,17 @@ Weitere Schritte
 
     .. card:: ⚙️ Konfiguration
 
-        Policyfelder kennenlernen und Profile für interne Endpoints einrichten.
+        Policyfelder kennenlernen und Profile für interne Endpunkte einrichten.
 
         .. card-footer:: :ref:`Policies konfigurieren <configuration>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: 🧑‍💻 Entwicklerleitfaden
+
+        Das Modell verstehen, eine erste Integration bauen, testen und
+        typische Fehler beheben.
+
+        .. card-footer:: :ref:`Als Entwickler einsteigen <developer-guide>`
             :button-style: btn btn-secondary stretched-link
 
     .. card:: 🚀 Client-APIs
@@ -86,9 +178,18 @@ Weitere Schritte
         .. card-footer:: :ref:`APIs kennenlernen <api>`
             :button-style: btn btn-secondary stretched-link
 
+    .. card:: 🧭 Administrationsleitfaden
+
+        Bis zum Durchsetzungsmodus einführen, sicher konfigurieren, die
+        Entscheidungsdaten auswerten und Vorfälle behandeln.
+
+        .. card-footer:: :ref:`HTTP Guard administrieren <admin-guide>`
+            :button-style: btn btn-secondary stretched-link
+
     .. card:: 🛠️ Betrieb
 
-        Anfragen diagnostizieren und Einführung, Änderungen und Rollback planen.
+        Diagnosebefehle ausführen, Entscheidungsereignisse und
+        Ursachencodes lesen.
 
         .. card-footer:: :ref:`HTTP Guard betreiben <operations>`
             :button-style: btn btn-secondary stretched-link
@@ -98,6 +199,20 @@ Weitere Schritte
         DNS-, Transport- und Redirectprüfungen sowie die Grenzen der Abdeckung verstehen.
 
         .. card-footer:: :ref:`Sicherheitsgrenzen nachlesen <security>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: ❓ FAQ
+
+        Kurze Antworten auf die häufigsten Fragen finden.
+
+        .. card-footer:: :ref:`Häufige Fragen lesen <faq>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: 📖 Glossar
+
+        Die Begriffe dieses Handbuchs nachschlagen.
+
+        .. card-footer:: :ref:`Einen Begriff nachschlagen <glossary>`
             :button-style: btn btn-secondary stretched-link
 
     .. card:: 💻 Entwicklung
@@ -117,9 +232,13 @@ Handbuch
 
     Installation/Index
     Configuration/Index
+    DeveloperGuide/Index
     Api/Index
+    AdministratorGuide/Index
     Operations/Index
     Security/Index
+    Faq/Index
+    Glossary/Index
     Development/Index
     Adr/Index
     Changelog
