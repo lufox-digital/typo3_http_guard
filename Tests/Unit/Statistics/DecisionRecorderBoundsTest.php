@@ -20,6 +20,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /** Limits and edge values of the recorder, with a caller that is given instead of derived. */
 final class DecisionRecorderBoundsTest extends TestCase
@@ -42,9 +43,11 @@ final class DecisionRecorderBoundsTest extends TestCase
         $harness->recorder->record(RecorderHarness::event());
         $harness->recorder->record(RecorderHarness::event('deny', reason: 'address_forbidden'));
         self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
-        self::assertSame([], $harness->scheduled);
+        $harness->shutdown();
         $harness->recorder->flush();
+        self::assertSame(0, $harness->database->queryBuilders);
         self::assertSame([], $harness->rows());
+        self::assertSame([], $harness->logs);
     }
 
     #[DataProvider('callerLabels')]
@@ -232,6 +235,29 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame([], $harness->logs);
     }
 
+    public function testCountersHeldInATransactionWhenTheProcessEndsAreCountedAsLostAndLogged(): void
+    {
+        $harness    = $this->harness();
+        $connection = $harness->database->getConnectionForTable(StatisticsRepository::TABLE);
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $connection->beginTransaction();
+        // The process ends inside a transaction of the calling code, for example after a fatal error.
+        $harness->shutdown();
+        self::assertSame([], $harness->rows(), 'nothing is written into the transaction');
+        self::assertSame(['buffered' => 0, 'dropped' => 2, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([['warning', ['decisions' => 2]]], array_map(static fn (array $log): array => [$log['level'], $log['context']], $harness->logs));
+        self::assertStringContainsString('incomplete', $harness->logs[0]['message']);
+
+        // A shutdown function that runs later inside the same transaction loses its decision as well.
+        $harness->recorder->record(RecorderHarness::event('deny', 'late.example', 'address_forbidden'));
+        self::assertSame([], $harness->rows());
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([2, 1], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs));
+        $connection->rollBack();
+        self::assertSame([], $harness->rows());
+    }
+
     public function testDecisionsWithoutADestinationDoNotUseTheRoomOfThoseWithOne(): void
     {
         $harness = $this->harness();
@@ -339,6 +365,105 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame([['first.example'], ['late.example'], ['second.example']], self::pick($harness->rows(), null, ['host']));
         self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
         self::assertCount(1, $harness->scheduled, 'the shutdown hook is registered once');
+    }
+
+    public function testTheShutdownHookIsRegisteredBeforeTheFirstDecision(): void
+    {
+        $harness = $this->harness();
+        self::assertCount(1, $harness->scheduled, 'the recorder registers its hook when it is created');
+        // PHP runs its shutdown functions. Nothing was recorded, so nothing is written.
+        $harness->shutdown();
+        self::assertSame(0, $harness->database->queryBuilders);
+        self::assertSame([], $harness->logs);
+        // A destructor sends a guarded request afterwards: a hook registered now would never run.
+        $harness->recorder->record(RecorderHarness::event('deny', 'late.example', 'address_forbidden'));
+        self::assertSame([['late.example', 1]], self::pick($harness->rows(), null, ['host', 'hits']));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertCount(1, $harness->scheduled);
+    }
+
+    public function testDecisionsTakenWhileTheFinalWriteRunsAreStoredRightAfterIt(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $nested                            = 0;
+        $harness->database->onQueryBuilder = static function () use ($harness, &$nested): void {
+            if ($nested++ === 0) {
+                // A log writer or a database middleware sends a guarded request while the counters are stored.
+                $harness->recorder->record(RecorderHarness::event('deny', 'during.example', 'address_forbidden'));
+            }
+        };
+        $harness->shutdown();
+        self::assertSame([['during.example'], ['first.example']], self::pick($harness->rows(), null, ['host']));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([], $harness->logs);
+    }
+
+    public function testTheFinalWriteGivesUpOnDecisionsThatEveryWriteCausesAgain(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $taken                             = 0;
+        $harness->database->onQueryBuilder = static function () use ($harness, &$taken): void {
+            // Every statement of the write causes another guarded request to a new destination.
+            $harness->recorder->record(RecorderHarness::event('deny', 'echo-' . ++$taken . '.example', 'address_forbidden'));
+        };
+        $harness->shutdown();
+        $metrics = $harness->recorder->metrics();
+        self::assertSame(0, $metrics['buffered']);
+        self::assertGreaterThan(0, $metrics['dropped']);
+        self::assertSame(1 + $taken, count($harness->rows()) + $metrics['dropped'], 'every decision is stored or counted as lost');
+        self::assertSame([$metrics['dropped']], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs));
+    }
+
+    public function testAFailedRemovalOfExpiredHoursIsReportedOnItsOwnAndRecordingGoesOn(): void
+    {
+        $harness                           = $this->harness();
+        $failed                            = false;
+        $harness->database->onQueryBuilder = static function () use ($harness, &$failed): void {
+            // The counter is stored. Removing expired hours fails, for example on a lock wait timeout.
+            if (!$failed && $harness->rows() !== []) {
+                $failed = true;
+
+                throw new RuntimeException('Lock wait timeout exceeded', 1205);
+            }
+        };
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $harness->recorder->flush();
+        self::assertTrue($failed);
+        self::assertSame([['first.example', 1]], self::pick($harness->rows(), null, ['host', 'hits']));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([['warning', ['exception' => RuntimeException::class, 'code' => 1205]]], array_map(static fn (array $log): array => [$log['level'], $log['context']], $harness->logs));
+        self::assertStringContainsString('expired', $harness->logs[0]['message']);
+        self::assertStringNotContainsString('could not be stored', $harness->logs[0]['message']);
+
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $harness->recorder->flush();
+        self::assertSame([['first.example', 2]], self::pick($harness->rows(), null, ['host', 'hits']));
+        self::assertCount(1, $harness->logs);
+    }
+
+    public function testTheEndOfTheProcessReportsTheLossesTheLogDoesNotHaveYet(): void
+    {
+        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event(host: 'b.example'));
+        // Folded with its scheme into a third counter, which an hour with a limit of one does not take.
+        $harness->recorder->record(RecorderHarness::event(host: 'c.example', scheme: 'http', port: 80));
+        $harness->recorder->flush();
+        self::assertSame(['decisions' => 1], $harness->logs[0]['context'] ?? null, 'the first loss of a process is logged at once');
+
+        // A long-running process loses more; the log learns about it when the process ends.
+        $harness->recorder->record(RecorderHarness::event(host: 'd.example', scheme: 'http', port: 80));
+        $harness->recorder->record(RecorderHarness::event(host: 'e.example', scheme: 'http', port: 80));
+        $harness->recorder->flush();
+        self::assertCount(1, $harness->logs);
+        self::assertSame(3, $harness->recorder->metrics()['dropped']);
+        $harness->shutdown();
+        self::assertSame([1, 2], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs), 'the numbers add up to every lost decision');
+        self::assertStringContainsString('incomplete', $harness->logs[1]['message']);
+        $harness->shutdown();
+        self::assertCount(2, $harness->logs, 'nothing new, nothing logged');
     }
 
     public function testOnlyDecisionsThatDidNotReachTheTableCountAsLost(): void

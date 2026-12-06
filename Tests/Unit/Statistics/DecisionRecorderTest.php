@@ -141,8 +141,9 @@ final class DecisionRecorderTest extends TestCase
         $harness->shutdown();
         $harness->recorder->flush();
         self::assertSame([], $harness->rows());
-        self::assertSame([], $harness->scheduled);
+        self::assertCount(1, $harness->scheduled, 'the hook is registered and finds nothing to do');
         self::assertSame(0, $harness->database->queryBuilders);
+        self::assertSame([], $harness->logs);
         self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
     }
 
@@ -260,7 +261,7 @@ final class DecisionRecorderTest extends TestCase
         self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
     }
 
-    public function testAnInvalidGuardConfigurationDropsTheDecisionQuietly(): void
+    public function testAnInvalidGuardConfigurationCountsTheDecisionAsLostWithoutAnError(): void
     {
         $this->fixture                                          = new AdapterRuntimeFixture([], [], false);
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['unknownKey' => true];
@@ -268,8 +269,8 @@ final class DecisionRecorderTest extends TestCase
         $harness->recorder->record(RecorderHarness::event(profile: 'erp'));
         $harness->shutdown();
         self::assertSame([], $harness->rows());
-        self::assertSame([], $harness->scheduled);
         self::assertSame(['buffered' => 0, 'dropped' => 1, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([['warning', ['decisions' => 1]]], array_map(static fn (array $log): array => [$log['level'], $log['context']], $harness->logs), 'the end of the process reports the loss');
     }
 
     public function testTheCallerIsTheAttributedPackage(): void

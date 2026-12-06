@@ -233,7 +233,7 @@ final class RecordingDecisionReporterTest extends TestCase
         self::assertSame('allow', $diagnostics->policyCheck('https://api.example/')->payload['decision'] ?? null);
         self::assertSame('deny', $diagnostics->policyCheck('https://erp.test/')->payload['decision'] ?? null);
         self::assertSame(0, $harness->recorder->metrics()['buffered']);
-        self::assertSame([], $harness->scheduled);
+        self::assertSame(0, $harness->database->queryBuilders);
 
         // The same engine still records a real evaluation.
         $engine->evaluate(new Request('GET', 'https://api.example/'), $fixture->policy->newContext(null));
