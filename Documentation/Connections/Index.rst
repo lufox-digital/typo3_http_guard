@@ -105,8 +105,11 @@ Not covered
 *   Ready-made clients for SMTP, IMAP, LDAP, databases or Redis. You can run
     such a protocol yourself over a :literal:`tcp` or :literal:`tls` socket;
     its commands, upgrades and authentication are then your responsibility.
-*   Proxies. A proxy variable of the process leads to a denial in
-    :literal:`enforce` mode.
+*   Proxies. In :literal:`enforce` mode every connection type is refused
+    while one of :literal:`http_proxy`, :literal:`https_proxy`,
+    :literal:`all_proxy`, :literal:`no_proxy`, :literal:`ftp_proxy` or
+    :literal:`ftps_proxy`, in any letter case, has a value in the
+    environment of the process.
 *   Renaming, creating directories and atomic uploads on FTP servers.
 
 IPv6 literals and addresses are handled by the configuration, the option
