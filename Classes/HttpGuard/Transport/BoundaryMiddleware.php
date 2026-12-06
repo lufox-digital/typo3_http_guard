@@ -170,9 +170,12 @@ final class BoundaryMiddleware
 
     /**
      * Reports a redirect response that enforce mode would refuse. Observation never changes the
-     * outcome: the caller keeps the promise of the handler below, the judgement runs on a branch
-     * of that promise before the redirect middleware follows the response, and nothing raised
-     * here escapes. The request that follows is evaluated on its own when it reaches the terminal.
+     * outcome: the caller keeps the promise of the handler below, and the judgement runs on a
+     * branch of that promise before the redirect middleware follows the response. When the
+     * judgement fails for a reason other than a refusal, the failure rejects only the promise that
+     * then() returns, which nothing holds: every supported release of guzzlehttp/promises catches
+     * each Throwable of a callback and rejects that promise with it. The request that follows is
+     * evaluated on its own when it reaches the terminal.
      *
      * @param array<array-key,mixed> $options
      */
@@ -193,7 +196,6 @@ final class BoundaryMiddleware
                     $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
                 } catch (PolicyException $error) {
                     $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
-                } catch (Throwable) {
                 }
             },
         );
