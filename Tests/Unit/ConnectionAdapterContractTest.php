@@ -321,7 +321,15 @@ final class ConnectionAdapterContractTest extends TestCase
     public function testAnAllowedDestinationIsUnverifiableOnARuntimeThatCannotEnforceIt(string $identifier, array $overrides, int $exit, string $decision, ?string $reason): void
     {
         require_once dirname(__DIR__) . '/HttpGuard/Unit/Transport/Fixtures/RuntimeCapabilities.php';
-        $fixture                           = $this->fixture(['connections' => ['erp-explicit' => self::profile('ftpes://erp.test', ['10.23.5.0/24'])]]);
+        $fixture = $this->fixture([
+            'resolver'    => ['staticHosts' => ['erp6.test' => ['fd12:3456:789a:1::10'], 'erp46.test' => ['10.23.5.12', 'fd12:3456:789a:1::10']]],
+            'connections' => [
+                'erp-explicit' => self::profile('ftpes://erp.test', ['10.23.5.0/24']),
+                'erp-v6'       => self::profile('ftps://erp6.test', ['fd12:3456:789a:1::/64']),
+                'erp-dual'     => self::profile('ftp://erp46.test', ['10.23.5.0/24', 'fd12:3456:789a:1::/64']),
+                'erp-v6-shell' => self::profile('tcp://erp6.test:4000', ['fd12:3456:789a:1::/64']),
+            ],
+        ]);
         RuntimeCapabilityProbe::$overrides = $overrides;
         $result                            = $fixture->diagnostics->connectionCheck($identifier, true);
         self::assertSame([$exit, $decision, $reason], [$result->exitCode, $result->payload['decision'], $result->payload['reasonCode']]);
@@ -335,6 +343,14 @@ final class ConnectionAdapterContractTest extends TestCase
         yield 'implicit TLS on the same libcurl' => ['erp-files', $old, 0, 'allow', null];
         yield 'socket without the stream functions' => ['erp-shell', ['function:stream_socket_client' => false], 3, 'unverifiable', 'transport_unsupported'];
         yield 'socket does not need the curl extension' => ['erp-shell', ['extension:curl' => false], 0, 'allow', null];
+        // A file transfer pins the approved addresses; one of them is IPv6 here.
+        $noIpv6 = ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL]];
+        $ipv6   = ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL | CURL_VERSION_IPV6]];
+        yield 'IPv6 pin on a libcurl without IPv6' => ['erp-v6', $noIpv6, 3, 'unverifiable', 'transport_unsupported'];
+        yield 'dual-stack pin on a libcurl without IPv6' => ['erp-dual', $noIpv6, 3, 'unverifiable', 'transport_unsupported'];
+        yield 'IPv6 pin on a libcurl with IPv6' => ['erp-v6', $ipv6, 0, 'allow', null];
+        yield 'IPv4 pin on a libcurl without IPv6' => ['erp-files', $noIpv6, 0, 'allow', null];
+        yield 'IPv6 socket does not use libcurl' => ['erp-v6-shell', $noIpv6, 0, 'allow', null];
     }
 
     /** @param list<string> $arguments */
