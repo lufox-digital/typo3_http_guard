@@ -12,7 +12,9 @@
  * classifier state, -128 internal failure (a caught panic, a refused memory
  * reservation or a result that does not fit this ABI). Callers treat every
  * negative value as a denial. A panic invalidates the classifier it happened
- * in.
+ * in. Every function that returns int32_t returns such a status, except
+ * hg_noop, which returns its argument. hg_classifier_new returns a handle,
+ * or 0 when it fails. hg_abi_version and hg_noop cannot fail.
  *
  * Input buffers are declared as const char pointers so that PHP can pass
  * strings without copying them. They are byte buffers with explicit lengths
@@ -20,7 +22,7 @@
  */
 
 typedef struct hg_classification {
-    uint32_t class_id;            /* 0 ordinary_global_unicast, 1 unallocated_or_non_global_ipv6, >= 2 caller-assigned */
+    uint32_t class_id;            /* 0 ordinary_global_unicast, 1 unallocated_or_non_global_ipv6, 2 to 65535 caller-assigned */
     uint8_t family;               /* 4 or 6 after normalization of IPv4-mapped IPv6 */
     uint8_t is_public;
     uint8_t endpoint_exceptable;
@@ -32,20 +34,36 @@ typedef struct hg_classification {
 uint32_t hg_abi_version(void);
 int32_t hg_noop(int32_t value);
 
-/* Classifier handles are checked integers, never pointers. 0 is invalid. */
+/* Classifier handles are checked integers, never pointers. 0 is invalid. A
+ * released or unknown handle is -1 for as long as the library stays loaded.
+ * The table of classifiers belongs to the loaded library: after an unload
+ * and a second load the handle values start again, so a handle of the first
+ * load can name a classifier of the second, and what was not released before
+ * the unload stays allocated. A caller keeps the library loaded while it
+ * holds a handle. */
 uint64_t hg_classifier_new(void);
 int32_t hg_classifier_free(uint64_t handle);
+
+/* A network has 4 or 16 bytes and no host bits. class_id is 2 to 65535. A
+ * 16-byte network inside ::ffff:0:0/96 is -1: addresses in that prefix are
+ * classified as IPv4, so the caller passes the four IPv4 bytes instead. */
 int32_t hg_classifier_add_rule(uint64_t handle, const char *network, size_t network_len, uint32_t prefix,
                                uint32_t class_id, uint32_t endpoint_exceptable);
 int32_t hg_classifier_add_allocated(uint64_t handle, const char *network, size_t network_len, uint32_t prefix);
 int32_t hg_classifier_seal(uint64_t handle);
 int32_t hg_classify_text(uint64_t handle, const char *text, size_t text_len, hg_classification *out);
+
+/* A packed address has 4 or 16 bytes; the 16 bytes of an IPv4-mapped IPv6
+ * address give the result of the IPv4 address, with family 4. */
 int32_t hg_classify_packed(uint64_t handle, const char *address, size_t address_len, hg_classification *out);
 
 /* Per address: class identifier (uint16, little endian), flags (bit 0 public,
  * bit 1 endpoint exceptable, bit 2 hard denied), family. The handle and
  * out_capacity are checked before the addresses are read: an unknown handle
- * is -1, and out_capacity below 4 * count is -5 with the required length. */
+ * is -1, and out_capacity below 4 * count is -5 with the required length.
+ * With a sufficient out_capacity the call reserves 4 * count bytes for its
+ * result (-128 when that is refused) and reads address_len * count bytes;
+ * count and out_capacity must describe memory that the caller owns. */
 int32_t hg_classify_packed_batch(uint64_t handle, const char *addresses, size_t address_len, size_t count,
                                  char *out, size_t out_capacity, size_t *out_len);
 

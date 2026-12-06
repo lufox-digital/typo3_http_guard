@@ -36,8 +36,23 @@ final class NativeKernel
     private const STATUS_RESOLUTION_LIMIT      = -4;
     private const STATUS_BUFFER_TOO_SMALL      = -5;
     private const BUFFER_SIZE                  = 65536;
+    /** Largest result that a call may ask a second buffer for: 64 MiB. */
+    private const MAX_RESULT_SIZE = 67108864;
     /** Size of `hg_classification.canonical` in `http_guard_native.h`. */
     private const CANONICAL_CAPACITY = 47;
+
+    /**
+     * One binding per library and declarations for the lifetime of the
+     * process. PHP caches the lookup of a struct field in the opcode that
+     * reads it and compares only the address of the C type. A binding that
+     * is created after an earlier one was released can get its type at that
+     * address; the field reads of this class then return other fields or
+     * throw. With PHP 8.3.6 that happened to 1,096 of 6,000 adapters created
+     * one after the other, each with a binding of its own.
+     *
+     * @var array<string,FFI>
+     */
+    private static array $bindings = [];
 
     private int $handle = 0;
     /** @var array<int,string> */
@@ -66,10 +81,36 @@ final class NativeKernel
     }
 
     /**
-     * Loads the library. Fails when FFI is unavailable or the binary does not
-     * implement the expected ABI; there is no fallback.
+     * Returns an adapter for the library. Fails when FFI is unavailable or
+     * the binary does not implement the expected ABI; there is no fallback.
+     *
+     * Every adapter for the same library and declarations shares one binding,
+     * which stays loaded until the process ends (see `$bindings`). The
+     * library allows 16 classifiers at a time; each adapter that has built
+     * its tables holds one until it is destroyed.
      */
     public static function load(string $library, string $header): self
+    {
+        $declarations = self::declarations($header);
+        $key          = $library . "\0" . hash('sha256', $declarations);
+
+        return new self(self::$bindings[$key] ??= self::bind($declarations, $library));
+    }
+
+    /**
+     * What a process pays that cannot share a binding, as a web request
+     * without preloading: reads and parses the declarations, loads the
+     * library, checks the ABI version, allocates the buffers of an adapter
+     * and releases all of it again. For timings only; the adapter does not
+     * leave this method, so nothing reads a struct field through it.
+     */
+    public static function loadAndRelease(string $library, string $header): void
+    {
+        $adapter = new self(self::bind(self::declarations($header), $library));
+        unset($adapter);
+    }
+
+    private static function declarations(string $header): string
     {
         if (!extension_loaded('ffi')) {
             throw new RuntimeException('The FFI extension is not loaded.');
@@ -78,13 +119,19 @@ final class NativeKernel
         if ($declarations === false) {
             throw new RuntimeException('Cannot read the C declarations.');
         }
+
+        return $declarations;
+    }
+
+    private static function bind(string $declarations, string $library): FFI
+    {
         $ffi     = FFI::cdef($declarations, $library);
         $version = $ffi->hg_abi_version();
         if ($version !== self::ABI_VERSION) {
             throw new RuntimeException('The native library implements another ABI version.');
         }
 
-        return new self($ffi);
+        return $ffi;
     }
 
     public function __destruct()
@@ -106,7 +153,8 @@ final class NativeKernel
      * PHP stays the only reader of the corpus: the rules are parsed with the
      * kernel's `Cidr` and pushed through the C ABI one by one, in the order
      * and with the exclusions of `AddressClassifier::__construct()`. The
-     * schema validation of the PHP constructor is not repeated here.
+     * schema validation of the PHP constructor is not repeated here, so this
+     * build does less work than `new AddressClassifier()`.
      */
     public function buildClassifier(string $rulesPath): void
     {
@@ -122,6 +170,19 @@ final class NativeKernel
         if (!is_array($data)) {
             throw new RuntimeException('The address rules have an unexpected shape.');
         }
+        $this->buildClassifierFromRules($data);
+    }
+
+    /**
+     * Builds the native rule tables from rules that PHP has already read, in
+     * the shape of the corpus file. `measure-like-for-like.php` passes what
+     * `AddressClassifier::loadRules()` read and validated, so that the build
+     * does the work of the PHP constructor.
+     *
+     * @param array<mixed> $data
+     */
+    public function buildClassifierFromRules(array $data): void
+    {
         if ($this->handle !== 0) {
             $this->ffi->hg_classifier_free($this->handle);
         }
@@ -191,6 +252,27 @@ final class NativeKernel
     }
 
     /**
+     * The whole record that `hg_classify_text` wrote. `AddressClassification`
+     * has no address family, so `classify()` cannot show a wrong one.
+     *
+     * @return array{canonical: string, class: string, public: bool, endpointExceptable: bool, hardDenied: bool, family: int}
+     */
+    public function classifyTextRecord(string $ip): array
+    {
+        return $this->record($this->ffi->hg_classify_text($this->handle, $ip, strlen($ip), $this->classificationPointer));
+    }
+
+    /**
+     * One packed address of 4 or 16 bytes through `hg_classify_packed`.
+     *
+     * @return array{canonical: string, class: string, public: bool, endpointExceptable: bool, hardDenied: bool, family: int}
+     */
+    public function classifyPackedRecord(string $packedAddress): array
+    {
+        return $this->record($this->ffi->hg_classify_packed($this->handle, $packedAddress, strlen($packedAddress), $this->classificationPointer));
+    }
+
+    /**
      * Only the call, without building a PHP value from the result.
      */
     public function classifyStatus(string $ip): int
@@ -230,8 +312,7 @@ final class NativeKernel
             throw new RuntimeException('Packed addresses must all have 4 or all have 16 bytes.');
         }
         $count = intdiv(strlen($packedAddresses), $addressLength);
-
-        return $this->withBuffer(
+        $bytes = $this->withBuffer(
             fn (CData $buffer, int $capacity): int => $this->ffi->hg_classify_packed_batch(
                 $this->handle,
                 $packedAddresses,
@@ -242,6 +323,11 @@ final class NativeKernel
                 $this->lengthPointer,
             ),
         );
+        if (strlen($bytes) !== 4 * $count) {
+            throw new RuntimeException('The native library returned a batch result of the wrong size.');
+        }
+
+        return $bytes;
     }
 
     /**
@@ -291,9 +377,11 @@ final class NativeKernel
             } elseif ($type === 1) {
                 $records[] = ['host' => $owner, 'type' => 'A', 'ttl' => $ttl, 'ip' => (string) inet_ntop(substr($bytes, $offset, 4))];
                 $offset += 4;
-            } else {
+            } elseif ($type === 28) {
                 $records[] = ['host' => $owner, 'type' => 'AAAA', 'ttl' => $ttl, 'ipv6' => (string) inet_ntop(substr($bytes, $offset, 16))];
                 $offset += 16;
+            } else {
+                throw new RuntimeException('The native library returned a record of an unknown type.');
             }
         }
         if ($offset !== strlen($bytes)) {
@@ -390,10 +478,39 @@ final class NativeKernel
             throw new RuntimeException('Native call failed with status ' . $status . '.');
         }
         $required = self::integer($this->length);
-        $buffer   = self::allocate($this->ffi, 'char[' . $required . ']');
+        if ($required <= self::BUFFER_SIZE || $required > self::MAX_RESULT_SIZE) {
+            throw new RuntimeException('The native library asked for a result buffer of an impossible size.');
+        }
+        $buffer = self::allocate($this->ffi, 'char[' . $required . ']');
         $this->expectSuccess($call($buffer, $required));
 
         return FFI::string($buffer, self::integer($this->length));
+    }
+
+    /**
+     * Reads the classification that the last call wrote.
+     *
+     * @return array{canonical: string, class: string, public: bool, endpointExceptable: bool, hardDenied: bool, family: int}
+     */
+    private function record(int $status): array
+    {
+        if ($status === self::STATUS_INVALID_TARGET) {
+            throw new PolicyException('invalid_target');
+        }
+        $this->expectSuccess($status);
+        $result = $this->classification;
+        if ($result->canonical_len > self::CANONICAL_CAPACITY) {
+            throw new RuntimeException('The native library returned an impossible text length.');
+        }
+
+        return [
+            'canonical'          => FFI::string($result->canonical, $result->canonical_len),
+            'class'              => $this->classNames[$result->class_id] ?? throw new RuntimeException('The native library returned an unknown class.'),
+            'public'             => $result->is_public === 1,
+            'endpointExceptable' => $result->endpoint_exceptable === 1,
+            'hardDenied'         => $result->hard_denied === 1,
+            'family'             => $result->family,
+        ];
     }
 
     private function expectSuccess(int $status): void
@@ -413,10 +530,14 @@ final class NativeKernel
         return $data;
     }
 
+    /**
+     * PHP FFI hands `size_t` and `uint64_t` over as signed integers: a value
+     * of 2^63 or more arrives as a negative number.
+     */
     private static function integer(CData $number): int
     {
         $value = $number->cdata;
-        if (!is_int($value)) {
+        if (!is_int($value) || $value < 0) {
             throw new RuntimeException('The native library returned a number outside the PHP integer range.');
         }
 

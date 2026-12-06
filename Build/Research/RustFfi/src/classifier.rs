@@ -17,9 +17,12 @@ pub const CLASS_ORDINARY_GLOBAL_UNICAST: u32 = 0;
 pub const CLASS_UNALLOCATED_OR_NON_GLOBAL_IPV6: u32 = 1;
 /// First identifier a caller may assign to a class of the rule corpus.
 pub const FIRST_CORPUS_CLASS_ID: u32 = 2;
+/// Last identifier a caller may assign: the batch record has two bytes for it.
+pub const MAX_CLASS_ID: u32 = 0xFFFF;
 /// Upper bound for the rules of one table; the corpus has fewer than 100.
 pub const MAX_RULES: usize = 4096;
-/// Longest canonical text: eight groups of four hexadecimal digits.
+/// Capacity of [`CanonicalText`]. The longest canonical text, eight groups of
+/// four hexadecimal digits with seven colons, has 39 bytes.
 pub const MAX_TEXT: usize = 45;
 
 const IPV4_MAPPED_PREFIX: [u8; 12] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF];
@@ -73,6 +76,12 @@ impl Rule {
         }
         let prefix = u8::try_from(prefix).map_err(|_| ClassifierError::InvalidArgument)?;
         if usize::from(prefix) > length * 8 || !host_bits_clear(network, prefix) {
+            return Err(ClassifierError::InvalidArgument);
+        }
+        // Addresses in ::ffff:0:0/96 are looked up as IPv4. A 16-byte network
+        // inside that prefix could never match and is refused, so that the
+        // caller learns that its rule would have no effect.
+        if length == 16 && prefix >= 96 && network.starts_with(&IPV4_MAPPED_PREFIX) {
             return Err(ClassifierError::InvalidArgument);
         }
         let mut stored = [0u8; 16];
@@ -148,7 +157,7 @@ impl Classifier {
         if self.sealed {
             return Err(ClassifierError::State);
         }
-        if class_id < FIRST_CORPUS_CLASS_ID {
+        if !(FIRST_CORPUS_CLASS_ID..=MAX_CLASS_ID).contains(&class_id) {
             return Err(ClassifierError::InvalidArgument);
         }
         let rule = Rule::new(network, prefix, class_id, endpoint_exceptable)?;
@@ -356,11 +365,13 @@ fn parse_ipv4(text: &[u8]) -> Option<[u8; 4]> {
     Some(octets)
 }
 
-/// Fixed-size text buffer; canonical address text never exceeds it.
+/// Fixed-size text buffer. Canonical address text never exceeds it; a byte
+/// that does not fit is not stored and makes the text incomplete.
 #[derive(Debug, Clone, Copy)]
 pub struct CanonicalText {
     bytes: [u8; MAX_TEXT],
     length: usize,
+    complete: bool,
 }
 
 impl Default for CanonicalText {
@@ -368,6 +379,7 @@ impl Default for CanonicalText {
         Self {
             bytes: [0; MAX_TEXT],
             length: 0,
+            complete: true,
         }
     }
 }
@@ -377,10 +389,18 @@ impl CanonicalText {
         self.bytes.get(..self.length).unwrap_or(&[])
     }
 
+    /// False when more bytes were written than the buffer holds.
+    pub fn is_complete(&self) -> bool {
+        self.complete
+    }
+
     fn push(&mut self, byte: u8) {
-        if let Some(slot) = self.bytes.get_mut(self.length) {
-            *slot = byte;
-            self.length += 1;
+        match self.bytes.get_mut(self.length) {
+            Some(slot) => {
+                *slot = byte;
+                self.length += 1;
+            }
+            None => self.complete = false,
         }
     }
 
@@ -453,6 +473,73 @@ mod tests {
     }
 
     #[test]
+    fn packed_ipv4_mapped_ipv6_is_classified_as_ipv4() {
+        let classifier = classifier();
+        let mut packed = [0u8; 16];
+        packed[10] = 0xFF;
+        packed[11] = 0xFF;
+        packed[12..].copy_from_slice(&[10, 1, 2, 3]);
+        let mapped = Address::from_packed(&packed).unwrap();
+        assert_eq!(mapped, Address::V4([10, 1, 2, 3]));
+        assert_eq!(mapped.canonical().as_bytes(), b"10.1.2.3");
+        let classification = classifier.classify(&mapped).unwrap();
+        assert_eq!((classification.class_id, classification.family), (3, 4));
+        // One bit outside the mapped prefix makes it an IPv6 address.
+        packed[9] = 1;
+        assert_eq!(Address::from_packed(&packed).unwrap(), Address::V6(packed));
+        assert_eq!(
+            Address::from_packed(&[10, 1, 2, 3]).unwrap(),
+            Address::V4([10, 1, 2, 3])
+        );
+        assert_eq!(
+            Address::from_packed(&[0u8; 5]),
+            Err(ClassifierError::InvalidArgument)
+        );
+    }
+
+    #[test]
+    fn a_rule_inside_the_ipv4_mapped_prefix_is_refused() {
+        // ::ffff:10.0.0.0/104. Addresses in ::ffff:0:0/96 are looked up as
+        // IPv4, so a 16-byte rule inside that prefix could never match.
+        let mut network = [0u8; 16];
+        network[10] = 0xFF;
+        network[11] = 0xFF;
+        let mut classifier = Classifier::default();
+        assert_eq!(
+            classifier.add_rule(&network, 96, 2, false),
+            Err(ClassifierError::InvalidArgument)
+        );
+        assert_eq!(
+            classifier.add_allocated(&network, 96),
+            Err(ClassifierError::InvalidArgument)
+        );
+        network[12] = 10;
+        assert_eq!(
+            classifier.add_rule(&network, 104, 2, false),
+            Err(ClassifierError::InvalidArgument)
+        );
+        // A shorter prefix that merely contains the mapped block still
+        // matches the IPv6 addresses around it.
+        assert_eq!(classifier.add_rule(&[0u8; 16], 8, 2, false), Ok(()));
+        assert_eq!(classifier.add_rule(&[10, 0, 0, 0], 8, 3, false), Ok(()));
+        classifier.seal().unwrap();
+        let mapped = Address::parse(b"::ffff:10.1.2.3").unwrap();
+        assert_eq!(classifier.classify(&mapped).unwrap().class_id, 3);
+    }
+
+    #[test]
+    fn class_identifiers_fit_the_batch_record() {
+        let mut classifier = Classifier::default();
+        for class_id in [65_536, u32::MAX] {
+            assert_eq!(
+                classifier.add_rule(&[10, 0, 0, 0], 8, class_id, true),
+                Err(ClassifierError::InvalidArgument)
+            );
+        }
+        assert_eq!(classifier.add_rule(&[10, 0, 0, 0], 8, 65_535, true), Ok(()));
+    }
+
+    #[test]
     fn ipv6_must_be_allocated_to_be_public() {
         let classifier = classifier();
         let allocated = classifier
@@ -502,6 +589,21 @@ mod tests {
                 "{input:?}"
             );
         }
+    }
+
+    #[test]
+    fn canonical_text_reports_bytes_that_do_not_fit() {
+        let longest = Address::V6([0xFF; 16]).canonical();
+        assert!(longest.is_complete());
+        assert_eq!(longest.as_bytes().len(), 39);
+        let mut text = CanonicalText::default();
+        for _ in 0..MAX_TEXT {
+            text.push(b'f');
+        }
+        assert!(text.is_complete());
+        text.push(b'f');
+        assert!(!text.is_complete());
+        assert_eq!(text.as_bytes().len(), MAX_TEXT);
     }
 
     #[test]

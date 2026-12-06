@@ -221,13 +221,19 @@ mod tests {
     use super::*;
 
     fn response(flags: u16, answers: &[&[u8]]) -> Vec<u8> {
+        response_for(TYPE_A, flags, answers)
+    }
+
+    fn response_for(query_type: u16, flags: u16, answers: &[&[u8]]) -> Vec<u8> {
         let mut packet = Vec::new();
         packet.extend_from_slice(&0x1234u16.to_be_bytes());
         packet.extend_from_slice(&flags.to_be_bytes());
         packet.extend_from_slice(&1u16.to_be_bytes());
         packet.extend_from_slice(&u16::try_from(answers.len()).unwrap().to_be_bytes());
         packet.extend_from_slice(&[0, 0, 0, 0]);
-        packet.extend_from_slice(b"\x07example\x04test\x00\x00\x01\x00\x01");
+        packet.extend_from_slice(b"\x07example\x04test\x00");
+        packet.extend_from_slice(&query_type.to_be_bytes());
+        packet.extend_from_slice(&CLASS_IN.to_be_bytes());
         for answer in answers {
             packet.extend_from_slice(answer);
         }
@@ -245,6 +251,21 @@ mod tests {
         assert_eq!(
             records,
             b"\x00\x01\x01\x00\x00\x00\x3C\x0Cexample.test\xC0\x00\x02\x01"
+        );
+    }
+
+    #[test]
+    fn writes_the_record_type_of_an_aaaa_answer() {
+        // The PHP adapter reads the type byte: 1 is A, 5 CNAME, 28 AAAA.
+        let address = b"\xC0\x0C\x00\x1C\x00\x01\x00\x00\x00\x3C\x00\x10\x20\x01\x0D\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01";
+        let packet = response_for(TYPE_AAAA, 0x8180, &[address]);
+        let Decoded::Records(records) = decode(&packet, 0x1234, b"example.test.", 28).unwrap()
+        else {
+            panic!("records expected");
+        };
+        assert_eq!(
+            records,
+            b"\x00\x01\x1C\x00\x00\x00\x3C\x0Cexample.test\x20\x01\x0D\xB8\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"
         );
     }
 

@@ -10,18 +10,28 @@
 //!
 //! Boundary rules of this prototype:
 //!
-//! * Every function returns a status and never unwinds into the caller. A
-//!   caught panic becomes [`HG_ERR_INTERNAL`] and invalidates the classifier
-//!   it happened in.
-//! * No function reserves memory for a size that a caller merely states:
-//!   the batch call checks the handle and the caller's buffer first and
-//!   reports a refused reservation as [`HG_ERR_INTERNAL`]. Allocations for
-//!   data that was actually passed in use Rust's default allocator, which
-//!   ends the process when the system has no memory left.
+//! * No function unwinds into the caller. Nine of the twelve functions
+//!   return a status; a caught panic becomes [`HG_ERR_INTERNAL`] and
+//!   invalidates the classifier it happened in. `hg_classifier_new` returns
+//!   a handle, or 0 when it fails. `hg_abi_version` and `hg_noop` cannot
+//!   fail and are not guarded.
+//! * The batch call reserves four bytes per stated address for its result.
+//!   It does so only for a known handle and after the caller has stated an
+//!   output buffer of at least that size, and it reports a refused
+//!   reservation as [`HG_ERR_INTERNAL`]. A caller that states a count and a
+//!   capacity it does not own breaks the contract of the call: the library
+//!   cannot detect that, reserves the memory and reads past the caller's
+//!   input. Allocations for data that was actually passed in use Rust's
+//!   default allocator, which ends the process when the system has no
+//!   memory left.
 //! * The library owns no memory that the caller frees. Callers pass buffers
 //!   with explicit lengths; classifiers are named by checked integer handles
 //!   instead of pointers, so a stale or forged handle is an error and not a
-//!   use-after-free.
+//!   use-after-free while the library stays loaded. The table of classifiers
+//!   is a static of the library. After an unload and a second load the
+//!   handle values start again, so a handle of the first load can name a
+//!   classifier of the second; the table itself, and every classifier that
+//!   was not released before the unload, stays allocated.
 //! * Only this file contains `unsafe`; the logic modules forbid it.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
@@ -238,8 +248,12 @@ pub extern "C" fn hg_classifier_free(handle: u64) -> i32 {
 }
 
 /// Adds one rule: a packed network of 4 or 16 bytes without host bits, its
-/// prefix length, a caller-assigned class identifier of at least 2, and
+/// prefix length, a caller-assigned class identifier from 2 to 65535, and
 /// whether a bound endpoint may ever reach the class.
+///
+/// A 16-byte network inside ::ffff:0:0/96 is an invalid argument: addresses
+/// in that prefix are classified as IPv4, so the rule could never match.
+/// The caller passes such a network with its four IPv4 bytes instead.
 ///
 /// # Safety
 ///
@@ -322,10 +336,13 @@ fn classify(
             Err(error) => return status(error),
         };
         let text = address.canonical();
+        // The longest canonical text has 39 bytes. A text that did not fit
+        // its buffer is refused instead of being returned cut off.
+        if !text.is_complete() {
+            return HG_ERR_INTERNAL;
+        }
         let text = text.as_bytes();
         let mut canonical = [0u8; 47];
-        // The longest canonical text has 39 bytes. A longer one would not
-        // fit the ABI and is refused instead of being cut off.
         let Ok(canonical_len) = u8::try_from(text.len()) else {
             return HG_ERR_INTERNAL;
         };
@@ -400,8 +417,9 @@ pub unsafe extern "C" fn hg_classify_packed(
 /// The handle and the output capacity are checked before the addresses are
 /// read and before memory is reserved. An unknown handle is an invalid
 /// argument whatever `count` says; a buffer that is too small reports the
-/// required length; a reservation that the allocator refuses is an internal
-/// failure.
+/// required length. With a sufficient `out_capacity` the call reserves
+/// `4 * count` bytes for its result; a reservation that the allocator
+/// refuses is an internal failure.
 ///
 /// # Safety
 ///
@@ -452,8 +470,9 @@ pub unsafe extern "C" fn hg_classify_packed_batch(
                     Ok(classification) => classification,
                     Err(error) => return status(error),
                 };
+                // `hg_classifier_add_rule` refuses larger identifiers.
                 let Ok(class_id) = u16::try_from(classification.class_id) else {
-                    return HG_ERR_INVALID_ARGUMENT;
+                    return HG_ERR_INTERNAL;
                 };
                 result.extend_from_slice(&class_id.to_le_bytes());
                 result.push(u8::try_from(flags(&classification)).unwrap_or(u8::MAX));
@@ -613,6 +632,104 @@ mod tests {
                 HG_ERR_INVALID_ARGUMENT
             );
         }
+        assert_eq!(hg_classifier_free(handle), HG_OK);
+    }
+
+    #[test]
+    fn exported_packed_classification_normalizes_mapped_addresses() {
+        let handle = hg_classifier_new();
+        let network = [10u8, 0, 0, 0];
+        let mut mapped = [0u8; 16];
+        mapped[10] = 0xFF;
+        mapped[11] = 0xFF;
+        mapped[12..].copy_from_slice(&[10, 9, 8, 7]);
+        let mut global = [0u8; 16];
+        global[..4].copy_from_slice(&[0x20, 0x01, 0x0d, 0xb8]);
+        global[15] = 1;
+        // SAFETY: the buffers outlive the calls and have the stated lengths.
+        unsafe {
+            assert_eq!(
+                hg_classifier_add_rule(handle, network.as_ptr(), 4, 8, 2, 1),
+                HG_OK
+            );
+            assert_eq!(hg_classifier_seal(handle), HG_OK);
+            let mut out = std::mem::MaybeUninit::<HgClassification>::zeroed();
+            assert_eq!(
+                hg_classify_packed(handle, mapped.as_ptr(), mapped.len(), out.as_mut_ptr()),
+                HG_OK
+            );
+            let result = out.assume_init_read();
+            assert_eq!(
+                (result.class_id, result.family, result.is_public),
+                (2, 4, 0)
+            );
+            assert_eq!(
+                &result.canonical[..usize::from(result.canonical_len)],
+                b"10.9.8.7"
+            );
+            assert_eq!(
+                hg_classify_packed(handle, global.as_ptr(), global.len(), out.as_mut_ptr()),
+                HG_OK
+            );
+            let result = out.assume_init_read();
+            // No prefix was added as allocated, so the address is not public.
+            assert_eq!(
+                (result.class_id, result.family, result.hard_denied),
+                (1, 6, 1)
+            );
+            assert_eq!(
+                &result.canonical[..usize::from(result.canonical_len)],
+                b"2001:db8::1"
+            );
+            assert_eq!(
+                hg_classify_packed(handle, mapped.as_ptr(), 5, out.as_mut_ptr()),
+                HG_ERR_INVALID_ARGUMENT
+            );
+        }
+        assert_eq!(hg_classifier_free(handle), HG_OK);
+    }
+
+    #[test]
+    fn rules_that_could_never_work_are_refused() {
+        let handle = hg_classifier_new();
+        let network = [10u8, 0, 0, 0];
+        let mut mapped_network = [0u8; 16];
+        mapped_network[10] = 0xFF;
+        mapped_network[11] = 0xFF;
+        mapped_network[12] = 10;
+        let addresses = [10u8, 1, 2, 3];
+        let mut buffer = [0u8; 4];
+        let mut length = 0usize;
+        // SAFETY: the buffers outlive the calls and have the stated lengths.
+        unsafe {
+            assert_eq!(
+                hg_classifier_add_rule(handle, mapped_network.as_ptr(), 16, 104, 2, 0),
+                HG_ERR_INVALID_ARGUMENT
+            );
+            assert_eq!(
+                hg_classifier_add_rule(handle, network.as_ptr(), 4, 8, 65_536, 0),
+                HG_ERR_INVALID_ARGUMENT
+            );
+            assert_eq!(
+                hg_classifier_add_rule(handle, network.as_ptr(), 4, 8, 65_535, 0),
+                HG_OK
+            );
+            assert_eq!(hg_classifier_seal(handle), HG_OK);
+            assert_eq!(
+                hg_classify_packed_batch(
+                    handle,
+                    addresses.as_ptr(),
+                    4,
+                    1,
+                    buffer.as_mut_ptr(),
+                    buffer.len(),
+                    &mut length,
+                ),
+                HG_OK
+            );
+        }
+        // Class 65535 in little-endian order, hard denied, family 4.
+        assert_eq!((length, buffer), (4, [0xFF, 0xFF, 4, 4]));
         assert_eq!(hg_classifier_free(handle), HG_OK);
     }
 
