@@ -19,7 +19,7 @@ use ValueError;
  * on their own: a peer address that differs from the connected one, a libcurl handle that cannot
  * be created or configured, an inconsistent transfer result, and the variables a FastCGI request
  * adds to the list of environment names. It also takes the network away from a test that must
- * not dial.
+ * not dial, and records the crypto method of a TLS handshake.
  */
 final class NativeProbe
 {
@@ -58,6 +58,24 @@ final class NativeProbe
      * @var list<string>
      */
     public static array $unlistedNames = [];
+
+    /**
+     * Crypto method of every TLS handshake the transport started.
+     *
+     * @var list<int|null>
+     */
+    public static array $cryptoMethods = [];
+}
+
+/**
+ * @param resource      $stream
+ * @param resource|null $session_stream
+ */
+function stream_socket_enable_crypto($stream, bool $enable, ?int $crypto_method = null, $session_stream = null): int|bool
+{
+    NativeProbe::$cryptoMethods[] = $crypto_method;
+
+    return \stream_socket_enable_crypto($stream, $enable, $crypto_method, $session_stream);
 }
 
 /** @param resource $socket */
