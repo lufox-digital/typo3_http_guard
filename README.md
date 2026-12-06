@@ -111,7 +111,7 @@ in this one extension.
 | Release status | Version 0.1.4, an alpha for evaluation |
 | Supported versions | TYPO3 `^13.4.12` or `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` or `^8.2`, `ext-curl` |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients and Public Fetch |
-| Modes | `enforce` (default, blocks), `observe` (reports, does not block) and `disabled` |
+| Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
 | Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
 | Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface` |
 | Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |

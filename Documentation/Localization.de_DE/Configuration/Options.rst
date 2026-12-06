@@ -71,6 +71,12 @@ Modus und Adressen
     Bestehende Prüfungen von Core oder Vault bleiben in ihrem jeweiligen
     Adapter wirksam.
 
+    Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
+    gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
+    aktive Policy nicht enthält, wirft :literal:`grant_invalid`, und
+    Public Fetch mit einer anderen Methode als :literal:`GET` oder
+    :literal:`HEAD` wirft :literal:`option_forbidden`.
+
     .. list-table:: Wirkung der drei Modi
         :header-rows: 1
         :widths: 25 25 25 25
@@ -83,6 +89,12 @@ Modus und Adressen
           - Schlägt mit :php:`PolicyException` fehl.
           - Wird trotzdem gesendet.
           - Wird trotzdem gesendet.
+        * - Unbekannte Profil-ID in :php:`forEndpoint()`; Public Fetch
+            mit einer anderen Methode als :literal:`GET` oder
+            :literal:`HEAD`
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Schlägt mit :php:`PolicyException` fehl.
         * - Verbindung an geprüfte Adressen gebunden
           - Ja
           - Nein

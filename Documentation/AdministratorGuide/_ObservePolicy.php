@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Observation phase: evaluate and log, but do not block and do not pin.
+// Observation phase: evaluate and log, send denied requests anyway, do not pin.
 // Deploy this together with the extension if you do not want to start in enforce mode.
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
     'schemaVersion' => 1,

@@ -65,9 +65,9 @@ Step 2: classify
         :literal:`redirect_forbidden`.
     * - The target is a known internal system.
       - Address classes :literal:`metadata_hard_deny`,
-        :literal:`loopback`, :literal:`link_local` or
-        :literal:`private_ipv4`; :literal:`resolverSource` is
-        :literal:`literal`.
+        :literal:`platform_hard_deny`, :literal:`loopback`,
+        :literal:`link_local` or :literal:`private_ipv4`;
+        :literal:`resolverSource` is :literal:`literal`.
     * - The rate follows the normal use of a function.
       - The rate follows requests of single clients in the web server
         log.

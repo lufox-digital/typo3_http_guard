@@ -87,8 +87,8 @@ Grant (Freigabe)
 Observe mode (Beobachtungsmodus)
     The mode :literal:`observe`. Requests are evaluated and logged with
     the decisions :literal:`would_deny` or :literal:`unverifiable`, but
-    nothing is blocked and the redirect rules are not applied. This mode
-    does not protect.
+    a denied request is sent anyway and the redirect rules are not
+    applied. This mode does not protect.
 
 Origin (Origin)
     The combination of scheme, host and port of a URL, for example

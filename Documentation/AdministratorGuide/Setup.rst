@@ -29,7 +29,8 @@ in :literal:`enforce` mode on a staging system.
       - List of outbound connections and their owners.
     * - 2
       - :ref:`Install in observe mode <admin-setup-observe>`
-      - Decisions are logged, nothing is blocked.
+      - Decisions are logged. A denied request is sent anyway, apart
+        from two calls that fail in every mode.
     * - 3
       - :ref:`Evaluate the decisions <admin-setup-evaluate>`
       - List of the targets and options that enforce mode would deny.
@@ -60,15 +61,40 @@ and creates no permissions:
 
     vendor/bin/typo3 http-guard:legacy-report
 
-**Source code.** Search the project's own extensions for HTTP clients.
-Hits for :php:`RequestFactory` are guarded paths. Hits for the other
-patterns are connections that HTTP Guard does **not** cover:
+**Source code.** Search the project's own extensions for HTTP clients:
 
 .. code-block:: bash
     :caption: Find HTTP clients in project code; adjust the directory
 
-    grep -rnE 'RequestFactory|GuzzleHttp.Client|curl_init|fsockopen|stream_socket_client|SoapClient' \
-        --include='*.php' packages/
+    grep -rnE --include='*.php' \
+        -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
+        -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        packages/
+
+Hits for :php:`RequestFactory`, :php:`GeneralUtility::getUrl()` and
+TYPO3's :php:`GuzzleClientFactory` are guarded paths. So is a client
+that the container injects as :php:`GuzzleHttp\ClientInterface` or
+:php:`Psr\Http\Client\ClientInterface`, unless the service configuration
+of the project assigns another client to these interfaces. A client
+created with :php:`new \GuzzleHttp\Client()`, cURL functions, sockets
+and :php:`SoapClient` are connections that HTTP Guard does **not**
+cover.
+
+PHP stream functions open HTTP URLs as well and are not covered either.
+A second search lists the common ones:
+
+.. code-block:: bash
+    :caption: Find PHP stream functions in project code; adjust the directory
+
+    grep -rnE --include='*.php' \
+        -e '(^|[^A-Za-z0-9_>:$])(file_get_contents|fopen|readfile|file|copy)[[:space:]]*\(' \
+        -e '(^|[^A-Za-z0-9_>:$])(get_headers|getimagesize|simplexml_load_file)[[:space:]]*\(' \
+        packages/
+
+A hit matters only where the argument can be a URL. The pattern names
+common functions, not all of them: the PHP setting
+:literal:`allow_url_fopen`, enabled by default, lets many more file
+functions open a URL.
 
 **Knowledge of the teams.** Ask for scheduler tasks, imports, webhooks,
 payment, search, e-mail and single sign-on integrations. Record for each
@@ -112,11 +138,19 @@ check the state:
 correct: the observation mode does not protect.
 
 .. warning::
-    In :literal:`observe` mode no request is blocked, connections are
-    not bound to verified addresses and
+    In :literal:`observe` mode a denied request is sent anyway,
+    connections are not bound to verified addresses and
     :literal:`resolver.staticHosts` entries are not used for the
     connection. Do not run the observation phase longer than necessary
     and never treat it as a protected state.
+
+Two calls fail in every mode, also in :literal:`observe` and
+:literal:`disabled`, and write no decision event: :php:`forEndpoint()`
+with a profile ID that the active policy does not contain throws
+:literal:`grant_invalid`, and Public Fetch with a method other than
+:literal:`GET` or :literal:`HEAD` throws :literal:`option_forbidden`.
+Deploy a profile no later than the code that binds a client to it, and
+remove the profile only after that code.
 
 .. _admin-setup-evaluate:
 

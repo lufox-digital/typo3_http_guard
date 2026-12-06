@@ -111,7 +111,33 @@ no host and are missing from this list; see
 .. code-block:: bash
     :caption: Did anything try to reach a cloud metadata address?
 
-    jq -c 'select(.addressClass == "metadata_hard_deny") | {time, decision, reasonCode, host, port}' events.jsonl
+    jq -c 'select(.addressClass == "metadata_hard_deny" or .addressClass == "platform_hard_deny")
+        | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
+
+The two address classes cover the metadata addresses
+:literal:`169.254.169.254`, :literal:`fd00:ec2::254` and
+:literal:`100.100.100.200` and the platform address
+:literal:`168.63.129.16`; see :ref:`operations-events-address-classes`.
+The query does not find every attempt:
+
+*   A host name with several addresses is logged with the address class
+    :literal:`mixed` when a metadata address follows an address of
+    another class, and with the class of an earlier address when that
+    address was already denied.
+*   In :literal:`enforce` mode a redirect that leads from a
+    RequestFactory request or a bound client to a metadata address is
+    refused with :literal:`redirect_forbidden`, like every redirect to
+    another origin, before the target is evaluated. The event carries no
+    host and the address class :literal:`unknown`.
+
+The following query lists these events. The log does not show whether a
+metadata address was involved; review them separately.
+
+.. code-block:: bash
+    :caption: Denials with mixed address classes and refused redirects
+
+    jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden")
+        | {time, decision, reasonCode, addressClass, host, port}' events.jsonl
 
 .. code-block:: bash
     :caption: Which endpoint profiles are in use?
@@ -133,8 +159,11 @@ Without :literal:`jq`, simple counts work on the log file directly:
 
 For alerting, count events with :literal:`"decision":"deny"` per time
 interval in the log system and alert on a threshold that fits the
-installation. Events with :literal:`metadata_hard_deny` deserve an alert
-of their own: no legitimate TYPO3 function requests these addresses.
+installation. Events with :literal:`metadata_hard_deny` or
+:literal:`platform_hard_deny` deserve an alert of their own: no
+legitimate TYPO3 function requests these addresses. Such an alert does
+not cover the two cases described above; they are only part of the
+count of denials.
 
 .. _admin-auditing-revision:
 

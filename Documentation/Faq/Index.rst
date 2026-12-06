@@ -198,10 +198,11 @@ Can I test without blocking anything?
 
 Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates
 the target and the options of every request, logs what it would deny and
-blocks nothing. It does not show redirects that enforce mode would
-refuse; see :ref:`admin-setup-evaluate`. This mode does not protect and must be
-deployed together with the extension, because the default is
-:literal:`enforce`; see :ref:`admin-setup`.
+sends the request anyway. Two calls fail in every mode; see
+:ref:`admin-setup-observe`. It does not show redirects that enforce mode
+would refuse; see :ref:`admin-setup-evaluate`. This mode does not
+protect and must be deployed together with the extension, because the
+default is :literal:`enforce`; see :ref:`admin-setup`.
 
 How do I switch the protection off?
 -----------------------------------

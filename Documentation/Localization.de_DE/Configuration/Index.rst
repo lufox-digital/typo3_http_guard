@@ -16,10 +16,16 @@ konfiguriert. Sie wird als unveränderlicher Stand geladen. Änderungen an
 :literal:`HTTP.allowed_hosts` oder an den bisherigen Hostlisten von Vault
 erzeugen keine Endpunktfreigabe in HTTP Guard.
 
-Die Beispiele gehören in die Projektkonfiguration, zum Beispiel in
-:file:`config/system/additional.php` oder, bei entsprechendem klassischem
-Projektaufbau, in :file:`typo3conf/AdditionalConfiguration.php`. HTTP
-Guard stellt keinen Backend-Editor für Sicherheitsfreigaben bereit.
+Die Beispiele gehören in die Projektkonfiguration. TYPO3 liest in einem
+Composer-Projekt mit eigenem öffentlichem Verzeichnis
+:file:`config/system/additional.php`, sonst, zum Beispiel in einer
+klassischen Installation, :file:`typo3conf/system/additional.php`. Die
+frühere Datei :file:`typo3conf/AdditionalConfiguration.php` liest TYPO3
+nicht mehr, sobald :file:`typo3conf/system/additional.php` existiert. Ob
+die Policy geladen wurde, zeigt :literal:`http-guard:config-check`: Der
+Befehl gibt den Modus und die Anzahl der Profile aus; siehe
+:ref:`operations-cli-config-check`. HTTP Guard stellt keinen
+Backend-Editor für Sicherheitsfreigaben bereit.
 
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
@@ -130,7 +136,9 @@ oder :literal:`"true"` ersetzen keine Ganzzahlen oder booleschen Werte.
 :literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen
 aus höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten,
 Unterstrichen und Bindestrichen, beginnend mit einem Buchstaben oder
-einer Ziffer.
+einer Ziffer. Eine ID, die PHP als ganzzahligen Array-Schlüssel
+speichert, etwa :literal:`'42'`, wird ebenfalls abgelehnt; siehe
+:ref:`configuration-endpoints`.
 
 Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
 Adressregeln bestimmen die Revision. Gleichwertige Schreibweisen werden

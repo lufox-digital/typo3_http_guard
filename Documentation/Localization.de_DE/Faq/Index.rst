@@ -208,10 +208,12 @@ Kann ich testen, ohne etwas zu blockieren?
 
 Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
 und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
-blockiert nichts. Redirects, die der Durchsetzungsmodus verweigern
-würde, zeigt sie nicht; siehe :ref:`admin-setup-evaluate`. Dieser Modus schützt
-nicht und muss zusammen mit der Extension ausgerollt werden, weil der
-Standard :literal:`enforce` ist; siehe :ref:`admin-setup`.
+sendet die Anfrage trotzdem. Zwei Aufrufe schlagen in jedem Modus fehl;
+siehe :ref:`admin-setup-observe`. Redirects, die der Durchsetzungsmodus
+verweigern würde, zeigt sie nicht; siehe :ref:`admin-setup-evaluate`.
+Dieser Modus schützt nicht und muss zusammen mit der Extension
+ausgerollt werden, weil der Standard :literal:`enforce` ist; siehe
+:ref:`admin-setup`.
 
 Wie schalte ich den Schutz ab?
 ------------------------------

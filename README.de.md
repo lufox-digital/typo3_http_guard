@@ -113,7 +113,7 @@ dieser einen Extension enthalten.
 | Release-Status | Version 0.1.4, eine Alpha-Version zur Evaluierung |
 | Unterstützte Versionen | TYPO3 `^13.4.12` oder `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl` |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
-| Modi | `enforce` (Standard, blockiert), `observe` (meldet, blockiert nicht) und `disabled` |
+| Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
 | Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface` |
 | Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |

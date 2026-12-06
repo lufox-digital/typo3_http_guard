@@ -15,10 +15,15 @@ It is loaded as an immutable snapshot. Changes to
 :literal:`HTTP.allowed_hosts` or Vault's legacy host lists do not
 create an HTTP Guard endpoint permission.
 
-Add the examples to the project configuration, for example
-:file:`config/system/additional.php` or, in a matching classic project
-layout, :file:`typo3conf/AdditionalConfiguration.php`. HTTP Guard does
-not provide a backend editor for security permissions.
+Add the examples to the project configuration. TYPO3 reads
+:file:`config/system/additional.php` in a Composer project with a
+separate public directory and :file:`typo3conf/system/additional.php`
+otherwise, for example in a classic installation. It does not read the
+former :file:`typo3conf/AdditionalConfiguration.php` once
+:file:`typo3conf/system/additional.php` exists. To confirm that the
+policy was loaded, run :literal:`http-guard:config-check`: it prints the
+mode and the number of profiles; see :ref:`operations-cli-config-check`.
+HTTP Guard does not provide a backend editor for security permissions.
 
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
@@ -101,7 +106,9 @@ produce :literal:`configuration_invalid`. Strings such as
 :literal:`"5"` or :literal:`"true"` do not substitute for integers or
 booleans. :literal:`CONNECT` is forbidden as an endpoint method.
 Profile IDs contain at most 64 ASCII characters: letters, digits,
-dots, underscores and hyphens, starting with a letter or digit.
+dots, underscores and hyphens, starting with a letter or digit. An ID
+that PHP stores as an integer array key, such as :literal:`'42'`, is
+rejected as well; see :ref:`configuration-endpoints`.
 
 The normalized policy and the SHA-256 hash of the supplied address rules
 determine the revision. Equivalent forms are normalized. Changing the

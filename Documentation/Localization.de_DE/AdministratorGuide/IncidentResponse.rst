@@ -66,9 +66,9 @@ Schritt 2: Einordnen
         :literal:`redirect_forbidden`.
     * - Das Ziel ist ein bekanntes internes System.
       - Adressklassen :literal:`metadata_hard_deny`,
-        :literal:`loopback`, :literal:`link_local` oder
-        :literal:`private_ipv4`; :literal:`resolverSource` ist
-        :literal:`literal`.
+        :literal:`platform_hard_deny`, :literal:`loopback`,
+        :literal:`link_local` oder :literal:`private_ipv4`;
+        :literal:`resolverSource` ist :literal:`literal`.
     * - Die Rate folgt der normalen Nutzung einer Funktion.
       - Die Rate folgt den Anfragen einzelner Clients im Webserver-Log.
 

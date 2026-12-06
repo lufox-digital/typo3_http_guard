@@ -39,8 +39,12 @@ Benutzerfeldern, URL-Parametern oder Request-Headern abgeleitet werden.
 Profile sind Einträge der Map :literal:`endpoints`. Der Schlüssel ist die
 Profil-ID: höchstens 64 ASCII-Zeichen aus Buchstaben, Ziffern, Punkten,
 Unterstrichen und Bindestrichen, beginnend mit einem Buchstaben oder
-einer Ziffer. Eine Policy enthält höchstens 128 Profile. Ein
-vollständiges Beispiel zeigt :ref:`configuration-example`.
+einer Ziffer. Einen Array-Schlüssel, der aus einer dezimalen Ganzzahl
+besteht, etwa :literal:`'42'`, :literal:`'2027'` oder :literal:`'0'`,
+speichert PHP als Ganzzahl. Eine solche ID wird mit
+:literal:`configuration_invalid` abgelehnt; eine ID verwenden, die
+mindestens einen Buchstaben enthält. Eine Policy enthält höchstens 128
+Profile. Ein vollständiges Beispiel zeigt :ref:`configuration-example`.
 
 .. _configuration-endpoint-fields:
 

@@ -30,7 +30,9 @@ Modus :literal:`enforce` beginnen.
       - Liste der ausgehenden Verbindungen und ihrer Verantwortlichen.
     * - 2
       - :ref:`Im Beobachtungsmodus installieren <admin-setup-observe>`
-      - Entscheidungen werden protokolliert, nichts wird blockiert.
+      - Entscheidungen werden protokolliert. Eine abgelehnte Anfrage
+        wird trotzdem gesendet, bis auf zwei Aufrufe, die in jedem Modus
+        fehlschlagen.
     * - 3
       - :ref:`Entscheidungen auswerten <admin-setup-evaluate>`
       - Liste der Ziele und Optionen, die der Durchsetzungsmodus ablehnen
@@ -63,15 +65,41 @@ keine Hostnamen, und erzeugt keine Freigaben:
     vendor/bin/typo3 http-guard:legacy-report
 
 **Quellcode.** Die projekteigenen Extensions nach HTTP-Clients
-durchsuchen. Treffer für :php:`RequestFactory` sind geschützte Pfade.
-Treffer für die anderen Muster sind Verbindungen, die HTTP Guard **nicht**
-erfasst:
+durchsuchen:
 
 .. code-block:: bash
     :caption: HTTP-Clients im Projektcode finden; Verzeichnis anpassen
 
-    grep -rnE 'RequestFactory|GuzzleHttp.Client|curl_init|fsockopen|stream_socket_client|SoapClient' \
-        --include='*.php' packages/
+    grep -rnE --include='*.php' \
+        -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
+        -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        packages/
+
+Treffer für :php:`RequestFactory`, :php:`GeneralUtility::getUrl()` und
+die :php:`GuzzleClientFactory` von TYPO3 sind geschützte Pfade. Das gilt
+auch für einen Client, den der Container als
+:php:`GuzzleHttp\ClientInterface` oder
+:php:`Psr\Http\Client\ClientInterface` injiziert, sofern die
+Service-Konfiguration des Projekts diesen Interfaces keinen anderen
+Client zuweist. Ein mit :php:`new \GuzzleHttp\Client()` erzeugter
+Client, cURL-Funktionen, Sockets und :php:`SoapClient` sind
+Verbindungen, die HTTP Guard **nicht** erfasst.
+
+PHP-Stream-Funktionen öffnen ebenfalls HTTP-URLs und werden auch nicht
+erfasst. Eine zweite Suche listet die gebräuchlichen auf:
+
+.. code-block:: bash
+    :caption: PHP-Stream-Funktionen im Projektcode finden; Verzeichnis anpassen
+
+    grep -rnE --include='*.php' \
+        -e '(^|[^A-Za-z0-9_>:$])(file_get_contents|fopen|readfile|file|copy)[[:space:]]*\(' \
+        -e '(^|[^A-Za-z0-9_>:$])(get_headers|getimagesize|simplexml_load_file)[[:space:]]*\(' \
+        packages/
+
+Ein Treffer zählt nur, wo das Argument eine URL sein kann. Das Muster
+nennt gebräuchliche Funktionen, nicht alle: Die PHP-Einstellung
+:literal:`allow_url_fopen`, standardmäßig eingeschaltet, lässt viele
+weitere Dateifunktionen eine URL öffnen.
 
 **Wissen der Teams.** Nach Scheduler-Tasks, Importen, Webhooks sowie
 Anbindungen für Zahlung, Suche, E-Mail und Single Sign-on fragen. Für
@@ -93,7 +121,7 @@ ausrollen, das der Produktion entspricht:
 
     declare(strict_types=1);
 
-    // Beobachtungsphase: bewerten und protokollieren, aber weder blockieren noch binden.
+    // Beobachtungsphase: bewerten und protokollieren, abgelehnte Anfragen trotzdem senden, nicht binden.
     // Zusammen mit der Extension ausrollen, wenn der Start nicht im Modus enforce erfolgen soll.
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
         'schemaVersion' => 1,
@@ -147,11 +175,20 @@ Plattform. Danach die Caches neu aufbauen und den Zustand prüfen:
 Beobachtungsmodus schützt nicht.
 
 .. warning::
-    Im Modus :literal:`observe` wird keine Anfrage blockiert,
-    Verbindungen werden nicht an geprüfte Adressen gebunden, und
-    Einträge in :literal:`resolver.staticHosts` werden für die Verbindung
-    nicht verwendet. Die Beobachtungsphase nicht länger als nötig
-    betreiben und nie als geschützten Zustand behandeln.
+    Im Modus :literal:`observe` wird eine abgelehnte Anfrage trotzdem
+    gesendet, Verbindungen werden nicht an geprüfte Adressen gebunden,
+    und Einträge in :literal:`resolver.staticHosts` werden für die
+    Verbindung nicht verwendet. Die Beobachtungsphase nicht länger als
+    nötig betreiben und nie als geschützten Zustand behandeln.
+
+Zwei Aufrufe schlagen in jedem Modus fehl, auch in :literal:`observe`
+und :literal:`disabled`, und schreiben kein Entscheidungsereignis:
+:php:`forEndpoint()` mit einer Profil-ID, die die aktive Policy nicht
+enthält, wirft :literal:`grant_invalid`, und Public Fetch mit einer
+anderen Methode als :literal:`GET` oder :literal:`HEAD` wirft
+:literal:`option_forbidden`. Ein Profil spätestens zusammen mit dem Code
+ausrollen, der einen Client daran bindet, und es erst nach diesem Code
+entfernen.
 
 .. _admin-setup-evaluate:
 

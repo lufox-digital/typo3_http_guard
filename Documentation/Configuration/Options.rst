@@ -42,6 +42,12 @@ Mode and addresses
     changes automatically on error. Existing Core or Vault checks remain
     effective in their respective adapter.
 
+    Two calls fail in every mode without sending a request:
+    :php:`forEndpoint()` with a profile ID that the active policy does
+    not contain throws :literal:`grant_invalid`, and Public Fetch with a
+    method other than :literal:`GET` or :literal:`HEAD` throws
+    :literal:`option_forbidden`.
+
     .. list-table:: Effect of the three modes
         :header-rows: 1
         :widths: 25 25 25 25
@@ -54,6 +60,11 @@ Mode and addresses
           - Fails with :php:`PolicyException`.
           - Is sent anyway.
           - Is sent anyway.
+        * - Unknown profile ID in :php:`forEndpoint()`; Public Fetch
+            with a method other than :literal:`GET` or :literal:`HEAD`
+          - Fails with :php:`PolicyException`.
+          - Fails with :php:`PolicyException`.
+          - Fails with :php:`PolicyException`.
         * - Connection bound to verified addresses
           - Yes.
           - No.

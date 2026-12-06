@@ -33,9 +33,12 @@ URL parameters or request headers.
 
 Profiles are entries of the :literal:`endpoints` map. The key is the
 profile ID: at most 64 ASCII characters from letters, digits, dots,
-underscores and hyphens, starting with a letter or digit. A policy holds
-at most 128 profiles. A complete example is shown in
-:ref:`configuration-example`.
+underscores and hyphens, starting with a letter or digit. PHP stores an
+array key that consists of a decimal integer, such as :literal:`'42'`,
+:literal:`'2027'` or :literal:`'0'`, as an integer. Such an ID is
+rejected with :literal:`configuration_invalid`; use an ID that contains
+at least one letter. A policy holds at most 128 profiles. A complete
+example is shown in :ref:`configuration-example`.
 
 .. _configuration-endpoint-fields:
 
