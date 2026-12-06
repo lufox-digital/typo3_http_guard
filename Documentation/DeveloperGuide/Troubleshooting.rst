@@ -68,8 +68,10 @@ Run :literal:`http-guard:doctor` and read :literal:`reasonCode`.
     :literal:`proxy.processVariablesPresent`, or TYPO3's
     :literal:`HTTP.proxy` is set. HTTP Guard does not support proxies.
 *   :literal:`transport_unsupported`: :literal:`ext-curl`, libcurl or the
-    installed TYPO3 or Guzzle version is outside the supported range;
-    see :ref:`compatibility-runtime`.
+    installed Guzzle version is outside the supported range; see
+    :ref:`compatibility-runtime`. An unsupported TYPO3 version stops
+    TYPO3 with this reason code when the extension is loaded, before any
+    command runs.
 
 TYPO3 stops with configuration_invalid
 --------------------------------------
@@ -125,13 +127,16 @@ The bound client reports grant_invalid
 *   The profile ID does not exist. Check the spelling in
     :file:`Configuration/Services.yaml` and the policy.
 *   The profile has passed its :literal:`expiresAt` timestamp.
-*   The client is used with another registry than the one that created
-    it. This does not happen with the service wiring from
-    :ref:`developer-first-integration`.
 
-A changed policy does not cause this error. A long-running worker keeps
-the policy with which it started and keeps applying it, including
-removed profiles, until it is restarted.
+A worker that still holds an older policy does not report this error: it
+keeps applying that policy, including removed profiles, until it is
+restarted.
+
+In :literal:`enforce` mode the same code is reported when a request
+passes one of the request options :literal:`nr_http_guard_context`,
+:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation`
+or :literal:`nr_http_guard_grant`. These names are reserved for the
+extension.
 
 A redirect ends with redirect_forbidden
 ---------------------------------------
@@ -150,11 +155,13 @@ The guard could not obtain a complete DNS answer.
     search domain. Add it to :literal:`resolver.staticHosts`.
 *   The PHP process cannot reach the name servers from
     :file:`/etc/resolv.conf` on port 53 with UDP and TCP.
-*   :file:`/etc/resolv.conf` is missing, lists no or more than three
-    name servers, names a server that is not a plain IP address, for
-    example one with a zone ID, or contains a directive other than
-    :literal:`nameserver`, :literal:`search`, :literal:`domain`,
-    :literal:`options` and :literal:`sortlist`.
+*   :file:`/etc/resolv.conf` is missing, unreadable or larger than
+    64 KiB, lists no or more than three name servers, names a server
+    that is not a plain IP address, for example one with a zone ID, has
+    a :literal:`nameserver` line with anything but exactly one address,
+    or contains a directive other than :literal:`nameserver`,
+    :literal:`search`, :literal:`domain`, :literal:`options` and
+    :literal:`sortlist`.
 *   The name does not exist or has neither an A nor an AAAA record.
 
 Requests are not blocked at all

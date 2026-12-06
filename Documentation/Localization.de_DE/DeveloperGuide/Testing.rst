@@ -256,7 +256,8 @@ DNS
 Test-Doubles auf localhost
     Ein HTTP-Server auf :literal:`127.0.0.1` ist ein Loopback-Ziel. Er
     ist nur für einen gebundenen Client erreichbar, mit einem Profil, das
-    :literal:`allowLoopback` und eine einzelne Adresse setzt; siehe
+    :literal:`allowLoopback` setzt und in :literal:`allowedCidrs`
+    einzelne Loopback-Adressen (/32 oder /128) aufführt; siehe
     :ref:`developer-howto-local`.
 
 Abgeschwächte Testpolicies

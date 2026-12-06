@@ -18,11 +18,12 @@ gestartet, in einer klassischen Installation in der Regel mit
 :file:`typo3/sysext/core/bin/typo3`.
 
 Die Befehle laufen auch dann, wenn sich die Extension wegen einer
-ungültigen Konfiguration, einer nicht unterstützten Guzzle- oder
-cURL-Laufzeit oder eines Prozess-Proxys nicht registrieren konnte. Sie
-melden dann die Ursache, statt beim Start fehlzuschlagen. Eine nicht
-unterstützte TYPO3-Version hält TYPO3 früher an, beim Laden der
-Extension; dann läuft kein Befehl.
+ungültigen Konfiguration nicht registrieren konnte; sie melden dann die
+Ursache, statt beim Start fehlzuschlagen. Bei einer nicht unterstützten
+Guzzle- oder cURL-Laufzeit oder einem konfigurierten Proxy registriert
+sich die Extension, und :literal:`doctor` meldet die Ursache mit
+Exit-Code 3. Eine nicht unterstützte TYPO3-Version hält TYPO3 früher an,
+beim Laden der Extension; dann läuft kein Befehl.
 
 .. _operations-cli-exit-codes:
 

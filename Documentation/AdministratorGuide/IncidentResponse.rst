@@ -84,9 +84,15 @@ a new vulnerability, and a broken integration can produce
       - First measure
     * - :literal:`grant_invalid`
       - Check :literal:`expiresAt` of the profile and the profile ID in
-        the service configuration. Renew the profile only after its
-        review. Workers that still run with an old policy do not produce
-        this code; find them by their :literal:`policyRevision`.
+        the service configuration. Events for an expired profile carry
+        no :literal:`profileId`. To find the profile, compare
+        :literal:`expiresAt` of each profile in the policy with the time
+        of the first event, or run :literal:`http-guard:policy-check`
+        with :literal:`--endpoint` for each profile and its origin; an
+        expired profile answers with :literal:`grant_invalid`. Renew the
+        profile only after its review. Workers that still run with an
+        old policy do not produce this code; find them by their
+        :literal:`policyRevision`.
     * - :literal:`resolution_unverified`
       - Check the name servers from the PHP host and
         :file:`/etc/resolv.conf`. A failure of DNS affects all host

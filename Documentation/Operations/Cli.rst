@@ -17,10 +17,11 @@ In a Composer project the commands are started with
 :file:`typo3/sysext/core/bin/typo3`.
 
 The commands also run when the extension could not register because of
-an invalid configuration, an unsupported Guzzle or cURL runtime or a
-process proxy. They then report the reason instead of failing during
-boot. An unsupported TYPO3 version stops TYPO3 earlier, when the
-extension is loaded; no command runs then.
+an invalid configuration; they then report the reason instead of failing
+during boot. With an unsupported Guzzle or cURL runtime or a configured
+proxy the extension registers, and :literal:`doctor` reports the reason
+with exit code 3. An unsupported TYPO3 version stops TYPO3 earlier, when
+the extension is loaded; no command runs then.
 
 .. _operations-cli-exit-codes:
 

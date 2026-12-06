@@ -71,8 +71,10 @@ Nach dem Deployment schlägt jede ausgehende Anfrage fehl
     :literal:`HTTP.proxy` ist gesetzt. HTTP Guard unterstützt keine
     Proxys.
 *   :literal:`transport_unsupported`: :literal:`ext-curl`, libcurl oder
-    die installierte Version von TYPO3 oder Guzzle liegt außerhalb des
-    unterstützten Bereichs; siehe :ref:`compatibility-runtime`.
+    die installierte Version von Guzzle liegt außerhalb des unterstützten
+    Bereichs; siehe :ref:`compatibility-runtime`. Eine nicht unterstützte
+    TYPO3-Version hält TYPO3 mit diesem Ursachencode an, wenn die
+    Extension geladen wird, bevor ein Befehl läuft.
 
 TYPO3 stoppt mit configuration_invalid
 --------------------------------------
@@ -129,13 +131,16 @@ Der gebundene Client meldet grant_invalid
     :file:`Configuration/Services.yaml` und in der Policy prüfen.
 *   Das Profil hat seinen Zeitstempel in :literal:`expiresAt`
     überschritten.
-*   Der Client wird mit einer anderen Registry verwendet als der, die
-    ihn erzeugt hat. Mit der Service-Konfiguration aus
-    :ref:`developer-first-integration` kommt das nicht vor.
 
-Eine geänderte Policy löst diesen Fehler nicht aus. Ein langlebiger
-Worker behält die Policy, mit der er gestartet ist, und wendet sie
-einschließlich entfernter Profile weiter an, bis er neu gestartet wird.
+Ein Worker, der noch eine ältere Policy hält, meldet diesen Fehler
+nicht: Er wendet diese Policy einschließlich entfernter Profile weiter
+an, bis er neu gestartet wird.
+
+Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn ein Request
+eine der Request-Optionen :literal:`nr_http_guard_context`,
+:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation`
+oder :literal:`nr_http_guard_grant` übergibt. Diese Namen sind der
+Extension vorbehalten.
 
 Ein Redirect endet mit redirect_forbidden
 -----------------------------------------
@@ -154,9 +159,11 @@ Der Guard konnte keine vollständige DNS-Antwort erhalten.
     Suchdomäne ergänzt. Ihn in :literal:`resolver.staticHosts` eintragen.
 *   Der PHP-Prozess erreicht die Nameserver aus :file:`/etc/resolv.conf`
     nicht über UDP und TCP auf Port 53.
-*   :file:`/etc/resolv.conf` fehlt, nennt keinen oder mehr als drei
-    Nameserver, nennt einen Server, der keine reine IP-Adresse ist, zum
-    Beispiel einen mit Zonen-ID, oder enthält eine andere Direktive als
+*   :file:`/etc/resolv.conf` fehlt, ist nicht lesbar oder größer als
+    64 KiB, nennt keinen oder mehr als drei Nameserver, nennt einen
+    Server, der keine reine IP-Adresse ist, zum Beispiel einen mit
+    Zonen-ID, enthält eine Zeile :literal:`nameserver` mit etwas anderem
+    als genau einer Adresse oder enthält eine andere Direktive als
     :literal:`nameserver`, :literal:`search`, :literal:`domain`,
     :literal:`options` und :literal:`sortlist`.
 *   Der Name existiert nicht oder hat weder einen A- noch einen

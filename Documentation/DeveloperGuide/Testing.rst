@@ -127,7 +127,8 @@ DNS
 Test doubles on localhost
     An HTTP server on :literal:`127.0.0.1` is a loopback destination. It
     is reachable for a bound client only, with a profile that sets
-    :literal:`allowLoopback` and one single address; see
+    :literal:`allowLoopback` and lists single loopback addresses (/32 or
+    /128) in :literal:`allowedCidrs`; see
     :ref:`developer-howto-local`.
 
 Weakened test policies

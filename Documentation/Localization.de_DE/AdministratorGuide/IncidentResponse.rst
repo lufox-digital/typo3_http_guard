@@ -84,8 +84,15 @@ Integration kann :literal:`address_forbidden` erzeugen.
       - Erste Maßnahme
     * - :literal:`grant_invalid`
       - :literal:`expiresAt` des Profils und die Profil-ID in der
-        Service-Konfiguration prüfen. Das Profil erst nach seinem Review
-        verlängern. Worker, die noch mit einer alten Policy laufen,
+        Service-Konfiguration prüfen. Ereignisse für ein abgelaufenes
+        Profil tragen keine :literal:`profileId`. Um das Profil zu
+        finden, :literal:`expiresAt` jedes Profils in der Policy mit dem
+        Zeitpunkt des ersten Ereignisses vergleichen oder
+        :literal:`http-guard:policy-check` mit :literal:`--endpoint`
+        für jedes Profil und dessen Origin ausführen; ein abgelaufenes
+        Profil antwortet mit :literal:`grant_invalid`. Das Profil erst
+        nach seinem Review verlängern. Worker, die noch mit einer alten
+        Policy laufen,
         erzeugen diesen Code nicht; sie lassen sich an ihrer
         :literal:`policyRevision` erkennen.
     * - :literal:`resolution_unverified`

@@ -56,9 +56,9 @@ investigation; it does not permit an automatic replacement transport.
     * - :literal:`grant_invalid`
       - Unknown, foreign or expired binding.
       - Check profile ID and validity and recreate the client correctly.
-        A changed policy does not cause this code: long-running workers
-        keep their old policy without any error until they are
-        restarted.
+        A worker that still holds an older policy does not report this
+        code: it keeps applying that policy, including removed profiles,
+        until it is restarted.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         incompatible Core/SDK API, or a second native attempt in one lease.

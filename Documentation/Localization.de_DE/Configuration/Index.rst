@@ -140,9 +140,11 @@ zu erzeugen. Clients in bestehenden Workern werden dadurch nicht
 automatisch widerrufen.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
-:literal:`policyRevision` in der Ausgabe der Diagnosebefehle und in jedem
-Entscheidungsereignis. So lässt sich überprüfen, dass alle Server und
-Worker dieselbe Policy verwenden; siehe :ref:`admin-auditing-revision`.
+:literal:`policyRevision` in der erfolgreichen Ausgabe von
+:literal:`doctor`, :literal:`config-check` und :literal:`policy-check`
+sowie in jedem Entscheidungsereignis. So lässt sich überprüfen, dass alle
+Server und Worker dieselbe Policy verwenden; siehe
+:ref:`admin-auditing-revision`.
 
 .. toctree::
     :maxdepth: 1

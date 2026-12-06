@@ -110,9 +110,11 @@ recreate the registry, engine and clients. This does not automatically
 revoke clients in existing workers.
 
 The revision is a 64-character hexadecimal value. It appears as
-:literal:`policyRevision` in the output of the diagnostic commands and in
-every decision event, which makes it possible to verify that all servers
-and workers run the same policy; see :ref:`admin-auditing-revision`.
+:literal:`policyRevision` in the successful output of
+:literal:`doctor`, :literal:`config-check` and :literal:`policy-check`
+and in every decision event, which makes it possible to verify that all
+servers and workers run the same policy; see
+:ref:`admin-auditing-revision`.
 
 .. toctree::
     :maxdepth: 1

@@ -211,7 +211,9 @@ When fields or events are missing
     :literal:`option_forbidden` and :literal:`authority_mismatch`, and to
     :literal:`invalid_target` and :literal:`scheme_forbidden` from the
     raw URL check and the middlewares. Correlate these events by time
-    and :literal:`profileId`.
+    and :literal:`profileId`. A :literal:`grant_invalid` event for an
+    expired profile has :literal:`profileId` set to :literal:`null`,
+    because its binding is no longer valid.
 *   No event is written when :php:`forEndpoint()` rejects an unknown or
     expired profile with :literal:`grant_invalid`, or when Public Fetch
     rejects a method other than :literal:`GET` or :literal:`HEAD`. The
