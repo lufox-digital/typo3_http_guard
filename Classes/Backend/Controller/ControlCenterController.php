@@ -151,7 +151,7 @@ final readonly class ControlCenterController
         return $this->responses
             ->createResponse()
             ->withHeader('Content-Type', 'text/csv; charset=utf-8')
-            ->withHeader('Content-Disposition', 'attachment; filename="http-guard-' . $view . '-' . $query->period->value . '.csv"')
+            ->withHeader('Content-Disposition', 'attachment; filename="http-guard-' . $view . '-' . $query->period->value . ($page->truncated ? '-incomplete' : '') . '.csv"')
             ->withHeader('X-Content-Type-Options', 'nosniff')
             ->withHeader('Cache-Control', 'no-store')
             ->withBody($this->streams->createStream($this->csv->render($export['header'], $export['rows'])));

@@ -456,7 +456,8 @@ final readonly class Presenter
     }
 
     /**
-     * Export rows with fixed English column names and unformatted values.
+     * Export rows with fixed English column names and unformatted values. The last column,
+     * "analysis_complete", is "no" on every row when the analysis of the period was shortened.
      *
      * @param LinksInterface::VIEW_*                               $view
      * @param ResultPage<SubjectReport|DenialReport|ProfileReport> $page
@@ -526,6 +527,11 @@ final readonly class Presenter
                 ];
             }
         }
+        // A shortened analysis misses counters: every row says so, the file name too.
+        $complete = $page->truncated ? 'no' : 'yes';
+        foreach ($rows as $index => $row) {
+            $rows[$index][] = $complete;
+        }
         $header = match ($view) {
             LinksInterface::VIEW_DENIALS  => ['reason_code', 'risk_factor', 'decisions', 'blocked', 'not_blocked', 'address_classes', 'callers', 'destinations', 'last_seen_utc'],
             LinksInterface::VIEW_PROFILES => [
@@ -569,7 +575,7 @@ final readonly class Presenter
             ],
         };
 
-        return ['header' => $header, 'rows' => $rows];
+        return ['header' => [...$header, 'analysis_complete'], 'rows' => $rows];
     }
 
     /**

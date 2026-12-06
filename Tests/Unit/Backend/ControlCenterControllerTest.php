@@ -222,10 +222,28 @@ final class ControlCenterControllerTest extends TestCase
         self::assertStringStartsWith('"plain:h12.example","plain","","","low","10",', $lines[1]);
 
         $denials = explode("\r\n", (string) $this->controller($center)->exportAction(self::request(['view' => 'denials']))->getBody());
-        self::assertSame(['"reason_code","risk_factor","decisions","blocked","not_blocked","address_classes","callers","destinations","last_seen_utc"', ''], $denials);
+        self::assertSame(['"reason_code","risk_factor","decisions","blocked","not_blocked","address_classes","callers","destinations","last_seen_utc","analysis_complete"', ''], $denials);
         $profiles = explode("\r\n", (string) $this->controller($center)->exportAction(self::request(['view' => 'profiles']))->getBody());
         self::assertCount(2, $profiles);
         self::assertStringStartsWith('"profile","configured","origin",', $profiles[0]);
+    }
+
+    public function testTheExportOfAShortenedAnalysisSaysSoInItsNameAndOnEveryRow(): void
+    {
+        $this->signIn(true);
+        $center = $this->controlCenter([], null, true, 2);
+        $this->record(
+            $this->decided(0, ['caller' => 'news', 'host' => 'a.example', 'hits' => 5]),
+            $this->decided(0, ['caller' => 'news', 'host' => 'b.example', 'hits' => 4]),
+            $this->decided(0, ['caller' => 'shop', 'host' => 'c.example', 'hits' => 1]),
+        );
+        $response = $this->controller($center)->exportAction(self::request(['view' => 'extensions']));
+        self::assertSame('attachment; filename="http-guard-extensions-24h-incomplete.csv"', $response->getHeaderLine('Content-Disposition'));
+        $lines = explode("\r\n", (string) $response->getBody());
+        self::assertStringEndsWith(',"analysis_complete"', $lines[0]);
+        // The counter of "shop" did not fit into the analysis: the file says that it is not complete.
+        self::assertSame([1, 0], [count($lines) - 2, substr_count((string) $response->getBody(), '"shop"')]);
+        self::assertStringEndsWith(',"no"', $lines[1]);
     }
 
     /** @return iterable<string,array{0:array<string,mixed>}> */

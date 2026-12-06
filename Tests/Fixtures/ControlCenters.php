@@ -40,7 +40,7 @@ trait ControlCenters
     private bool $centerStarted                         = false;
 
     /** @param array<string,mixed> $extension guard configuration of the extension */
-    private function controlCenter(array $extension = [], ?StatisticsSettings $settings = null, bool $withTable = true): ControlCenter
+    private function controlCenter(array $extension = [], ?StatisticsSettings $settings = null, bool $withTable = true, int $limit = ControlCenter::DATASET_LIMIT): ControlCenter
     {
         if (!$this->centerStarted) {
             $this->centerHadGlobals = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
@@ -75,6 +75,7 @@ trait ControlCenters
                     return 0.0;
                 }
             },
+            $limit,
         );
     }
 

@@ -1087,14 +1087,14 @@ final class PresenterTest extends TestCase
             1,
             false,
         );
-        $header = ['caller', 'kind', 'title', 'endpoint_profiles', 'risk_level', 'risk_score', 'risk_factors', 'decisions', 'allowed', 'blocked', 'would_deny', 'unverifiable', 'sent_without_tls', 'sent_without_profile', 'sent_to_unusual_port', 'callers', 'destinations', 'first_seen_utc', 'last_seen_utc'];
+        $header = ['caller', 'kind', 'title', 'endpoint_profiles', 'risk_level', 'risk_score', 'risk_factors', 'decisions', 'allowed', 'blocked', 'would_deny', 'unverifiable', 'sent_without_tls', 'sent_without_profile', 'sent_to_unusual_port', 'callers', 'destinations', 'first_seen_utc', 'last_seen_utc', 'analysis_complete'];
         self::assertSame(
             [
                 'header' => $header,
                 'rows'   => [
-                    ['news', 'extension', 'News', '', 'medium', 40, 'internal_target:30 unreviewed_destination:10', 8, 5, 3, 0, 0, 0, 5, 0, 1, 2, '1970-01-01T00:16:40Z', '1970-01-01T00:33:20Z'],
-                    ['plain:erp.test', 'plain', '', 'erp erp-write', 'critical', 85, 'policy_violation:30 cleartext:20 unsafe_options:20 unreviewed_destination:10 unusual_port:5', 3, 0, 0, 2, 1, 2, 3, 2, 2, 1, '1970-01-01T00:16:40Z', '1970-01-02T00:00:00Z'],
-                    ['hmac:' . str_repeat('c', 64), 'hmac', '', '', 'low', 0, '', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', ''],
+                    ['news', 'extension', 'News', '', 'medium', 40, 'internal_target:30 unreviewed_destination:10', 8, 5, 3, 0, 0, 0, 5, 0, 1, 2, '1970-01-01T00:16:40Z', '1970-01-01T00:33:20Z', 'yes'],
+                    ['plain:erp.test', 'plain', '', 'erp erp-write', 'critical', 85, 'policy_violation:30 cleartext:20 unsafe_options:20 unreviewed_destination:10 unusual_port:5', 3, 0, 0, 2, 1, 2, 3, 2, 2, 1, '1970-01-01T00:16:40Z', '1970-01-02T00:00:00Z', 'yes'],
+                    ['hmac:' . str_repeat('c', 64), 'hmac', '', '', 'low', 0, '', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', 'yes'],
                 ],
             ],
             $this->presenter->export('extensions', $subjects),
@@ -1102,10 +1102,10 @@ final class PresenterTest extends TestCase
         self::assertSame(['destination', ...array_slice($header, 1)], $this->presenter->export('destinations', $subjects)['header']);
         self::assertSame(
             [
-                'header' => ['reason_code', 'risk_factor', 'decisions', 'blocked', 'not_blocked', 'address_classes', 'callers', 'destinations', 'last_seen_utc'],
+                'header' => ['reason_code', 'risk_factor', 'decisions', 'blocked', 'not_blocked', 'address_classes', 'callers', 'destinations', 'last_seen_utc', 'analysis_complete'],
                 'rows'   => [
-                    ['address_forbidden', 'internal_target', 5, 3, 2, 'private_ipv4:4 loopback:1', 'news:5 vendor/package:1', 2, '1970-01-01T00:25:00Z'],
-                    ['future_reason', '', 1, 0, 1, '', '', 0, ''],
+                    ['address_forbidden', 'internal_target', 5, 3, 2, 'private_ipv4:4 loopback:1', 'news:5 vendor/package:1', 2, '1970-01-01T00:25:00Z', 'no'],
+                    ['future_reason', '', 1, 0, 1, '', '', 0, '', 'no'],
                 ],
             ],
             $this->presenter->export(
@@ -1118,17 +1118,18 @@ final class PresenterTest extends TestCase
                     2,
                     1,
                     1,
-                    false,
+                    true,
                 ),
             ),
+            'a shortened analysis is marked on every row',
         );
         $used = UsageFacts::fromEntries([Entries::entry(['hits' => 2]), Entries::violation('endpoint_mismatch', true, 'unknown', 3), Entries::violation('grant_invalid', false), Entries::entry(['guardMode' => 'observe', 'decision' => 'unverifiable', 'reasonCode' => 'option_forbidden', 'hits' => 4, 'lastSeen' => 3600])]);
         self::assertSame(
             [
-                'header' => ['profile', 'configured', 'origin', 'owner', 'purpose', 'methods', 'redirects', 'review_after', 'expires_at', 'status', 'decisions', 'allowed', 'blocked', 'would_deny', 'unverifiable', 'last_seen_utc'],
+                'header' => ['profile', 'configured', 'origin', 'owner', 'purpose', 'methods', 'redirects', 'review_after', 'expires_at', 'status', 'decisions', 'allowed', 'blocked', 'would_deny', 'unverifiable', 'last_seen_utc', 'analysis_complete'],
                 'rows'   => [
-                    ['erp', 'yes', 'https://erp.test', 'Team', 'Billing', 'GET POST', 'same-origin', '2026-01-01', '2027-01-01T00:00:00Z', 'review_overdue unused', 0, 0, 0, 0, 0, ''],
-                    ['legacy', 'no', '', '', '', '', '', '', '', 'not_configured', 10, 2, 3, 1, 4, '1970-01-01T01:00:00Z'],
+                    ['erp', 'yes', 'https://erp.test', 'Team', 'Billing', 'GET POST', 'same-origin', '2026-01-01', '2027-01-01T00:00:00Z', 'review_overdue unused', 0, 0, 0, 0, 0, '', 'yes'],
+                    ['legacy', 'no', '', '', '', '', '', '', '', 'not_configured', 10, 2, 3, 1, 4, '1970-01-01T01:00:00Z', 'yes'],
                 ],
             ],
             $this->presenter->export(
