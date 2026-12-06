@@ -667,15 +667,16 @@ Was die Zahlen zeigen:
   1,99–2,70 µs, bei der öffentlichen IPv6-Adresse der Tabelle oben
   4,33–5,34 µs. In der Engine wurde das nicht gemessen, weil
   :literal:`PolicyEngine` nur die finale PHP-Klasse annimmt.
-* Schätzung für 64 Adressen: Eine native Klassifikation würde 204–230 µs
-  einer Prüfung einsparen, die 434–473 µs dauert, etwa die Hälfte. Das gilt
-  für die Form :literal:`2001:4860:abcd:1::n`, die der PHP-Klassifikator im
-  ersten von sieben Durchläufen über die vergebenen Präfixe findet.
-  Öffentliche IPv6-Adressen in den /12-Blöcken der regionalen Vergabestellen
-  brauchen alle sieben: Mit 64 Adressen der Form
-  :literal:`2600:4860:abcd:1::n` dauerte die Prüfung in der dritten Messreihe
-  488–494 µs, und eine native Klassifikation würde 269–274 µs davon
-  einsparen.
+* Schätzung für 64 Adressen: Nach den Tabellen oben würde eine native
+  Klassifikation 204–230 µs einer Prüfung einsparen, die 434–473 µs dauert,
+  etwa die Hälfte. Das gilt für die Form :literal:`2001:4860:abcd:1::n`, die
+  der PHP-Klassifikator im ersten von sieben Durchläufen über die vergebenen
+  Präfixe findet. Öffentliche IPv6-Adressen in den /12-Blöcken der regionalen
+  Vergabestellen brauchen alle sieben. In der dritten Messreihe dauerte die
+  Prüfung von 64 Adressen für die erste Form 415–423 µs, wovon eine native
+  Klassifikation 202 µs einsparen würde, und für die Form
+  :literal:`2600:4860:abcd:1::n` 488–494 µs, wovon sie 269–274 µs einsparen
+  würde.
 * Ohne Preloading wird die Bibliothek vor ihrem ersten Aufruf geladen. Auf
   der Kommandozeile dauerte das erste Laden in einem neuen Prozess in der
   dritten Messreihe 229–248 µs CPU-Zeit, jedes weitere Laden in diesem
