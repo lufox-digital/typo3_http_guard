@@ -142,6 +142,8 @@ final class FakeFtpProcess
             proc_close($this->process);
         }
         if (is_file($this->log)) {
+            // Exactly the log file the constructor created with tempnam(); no caller supplies its path.
+            // nosemgrep: php.lang.security.unlink-use.unlink-use
             unlink($this->log);
         }
     }
