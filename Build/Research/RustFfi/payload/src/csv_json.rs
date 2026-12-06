@@ -8,7 +8,7 @@
 //! header. When a header name repeats, the last column with that name wins
 //! and the key keeps the position of the first, as `array_combine()` does.
 
-use crate::emit::{json_member_prefix, json_string, Emit, Fail};
+use crate::emit::{Emit, Fail, JsonRecords, Records};
 use csv::{ByteRecord, ReaderBuilder};
 use std::borrow::Cow;
 use std::io::Read;
@@ -39,13 +39,27 @@ pub fn csv_json(
     if flags & !KNOWN_FLAGS != 0 {
         return Err(Fail::Argument("unknown flag".into()));
     }
+    csv_records(
+        input,
+        delimiter,
+        flags & FLAG_LOSSY_UTF8 != 0,
+        &mut JsonRecords::new(out, flags & FLAG_NDJSON != 0),
+    )
+}
+
+/// Reads CSV from `input` and hands its records to `out`; returns the number
+/// of records after the header.
+pub fn csv_records(
+    input: impl Read,
+    delimiter: u8,
+    lossy: bool,
+    out: &mut impl Records,
+) -> Result<u64, Fail> {
     if matches!(delimiter, b'"' | b'\r' | b'\n') || !delimiter.is_ascii() {
         return Err(Fail::Argument(
             "the delimiter must be an ASCII character other than a quote or a line break".into(),
         ));
     }
-    let ndjson = flags & FLAG_NDJSON != 0;
-    let lossy = flags & FLAG_LOSSY_UTF8 != 0;
     let mut reader = ReaderBuilder::new()
         .has_headers(false)
         .delimiter(delimiter)
@@ -62,12 +76,13 @@ pub fn csv_json(
             })
     };
     // The header: for every key the column that supplies its value.
-    let mut plan: Vec<(Vec<u8>, usize)> = Vec::new();
+    let mut plan: Vec<usize> = Vec::new();
     if next(&mut reader, &mut record)? {
         let mut names: Vec<String> = Vec::with_capacity(record.len());
         for field in &record {
             names.push(text(field, lossy)?.into_owned());
         }
+        let mut keys: Vec<&str> = Vec::with_capacity(names.len());
         for (column, name) in names.iter().enumerate() {
             if names[..column].contains(name) {
                 continue;
@@ -76,32 +91,21 @@ pub fn csv_json(
                 .iter()
                 .rposition(|other| other == name)
                 .unwrap_or(column);
-            plan.push((json_member_prefix(name)?, source));
+            keys.push(name);
+            plan.push(source);
         }
-    }
-    if !ndjson {
-        out.byte(b'[')?;
+        out.keys(&keys)?;
     }
     while next(&mut reader, &mut record)? {
-        if ndjson {
-            out.byte(b'{')?;
-        } else {
-            out.put(if rows == 0 { b"{" } else { b",{" })?;
-        }
-        for (position, (prefix, source)) in plan.iter().enumerate() {
-            if position > 0 {
-                out.byte(b',')?;
-            }
-            out.put(prefix)?;
+        out.start()?;
+        for (slot, source) in plan.iter().enumerate() {
             let field = record.get(*source).unwrap_or_default();
-            json_string(out, &text(field, lossy)?)?;
+            out.known(slot, &text(field, lossy)?)?;
         }
-        out.put(if ndjson { b"}\n" } else { b"}" })?;
+        out.end()?;
         rows += 1;
     }
-    if !ndjson {
-        out.byte(b']')?;
-    }
+    out.finish()?;
     Ok(rows)
 }
 

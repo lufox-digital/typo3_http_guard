@@ -194,6 +194,105 @@ pub fn json_member_prefix(name: &str) -> Result<Vec<u8>, Fail> {
     Ok(out.into_bytes())
 }
 
+/// Receives the records of a document one field at a time. The JSON writer
+/// below is one implementation; the PHP extension in `ext/` builds PHP
+/// arrays through the same interface.
+pub trait Records {
+    /// Announces the keys that `known()` refers to by position. Called at
+    /// most once, before the first record.
+    fn keys(&mut self, known: &[&str]) -> Result<(), Fail>;
+    /// A record starts.
+    fn start(&mut self) -> Result<(), Fail>;
+    /// A field of the open record whose key was announced.
+    fn known(&mut self, slot: usize, value: &str) -> Result<(), Fail>;
+    /// A field of the open record with a key read from the document.
+    fn named(&mut self, key: &str, value: &str) -> Result<(), Fail>;
+    /// The open record ends.
+    fn end(&mut self) -> Result<(), Fail>;
+    /// No record follows.
+    fn finish(&mut self) -> Result<(), Fail>;
+}
+
+/// Writes records as one JSON array of objects, or as one object per line.
+pub struct JsonRecords<'o, O: Emit> {
+    out: &'o mut O,
+    prefixes: Vec<Vec<u8>>,
+    lines: bool,
+    rows: u64,
+    fields: usize,
+}
+
+impl<'o, O: Emit> JsonRecords<'o, O> {
+    pub fn new(out: &'o mut O, lines: bool) -> Self {
+        JsonRecords {
+            out,
+            prefixes: Vec::new(),
+            lines,
+            rows: 0,
+            fields: 0,
+        }
+    }
+
+    fn separate(&mut self) -> Result<(), Fail> {
+        if self.fields > 0 {
+            self.out.byte(b',')?;
+        }
+        self.fields += 1;
+        Ok(())
+    }
+}
+
+impl<O: Emit> Records for JsonRecords<'_, O> {
+    fn keys(&mut self, known: &[&str]) -> Result<(), Fail> {
+        self.prefixes = known
+            .iter()
+            .map(|key| json_member_prefix(key))
+            .collect::<Result<_, _>>()?;
+        Ok(())
+    }
+
+    fn start(&mut self) -> Result<(), Fail> {
+        self.fields = 0;
+        if self.lines {
+            self.out.byte(b'{')
+        } else {
+            self.out.put(if self.rows == 0 { b"[{" } else { b",{" })
+        }
+    }
+
+    fn known(&mut self, slot: usize, value: &str) -> Result<(), Fail> {
+        self.separate()?;
+        let prefix = self
+            .prefixes
+            .get(slot)
+            .ok_or_else(|| Fail::Argument("a key position that was not announced".into()))?;
+        self.out.put(prefix)?;
+        json_string(self.out, value)
+    }
+
+    fn named(&mut self, key: &str, value: &str) -> Result<(), Fail> {
+        self.separate()?;
+        json_string(self.out, key)?;
+        self.out.byte(b':')?;
+        json_string(self.out, value)
+    }
+
+    fn end(&mut self) -> Result<(), Fail> {
+        self.rows += 1;
+        self.out.put(if self.lines { b"}\n" } else { b"}" })
+    }
+
+    fn finish(&mut self) -> Result<(), Fail> {
+        if self.lines {
+            return Ok(());
+        }
+        if self.rows == 0 {
+            self.out.byte(b'[')?;
+        }
+        self.out.byte(b']')
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

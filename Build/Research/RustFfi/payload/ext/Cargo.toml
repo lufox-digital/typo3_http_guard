@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+#
+# ADR-0020 research: the XML and CSV readers of the payload prototype as a
+# PHP extension that builds PHP arrays directly. It is not part of the
+# extension nr_http_guard, is not shipped in any package and is not built by
+# CI. See ../README.md.
+
+[package]
+name = "http-guard-payload-ext-research"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.97"
+publish = false
+license = "GPL-2.0-or-later"
+description = "Research prototype: payload readers as a PHP extension that returns PHP arrays"
+
+[lib]
+name = "http_guard_payload_ext"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Bindings for the Zend API; generated with bindgen from the installed PHP headers at build time.
+ext-php-rs = "0.17"
+# The readers of the prototype; only the record interface is used.
+http-guard-payload-research = { path = ".." }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+overflow-checks = true
+debug = false
