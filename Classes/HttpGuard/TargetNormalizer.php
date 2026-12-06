@@ -65,7 +65,7 @@ final class TargetNormalizer
 
     public static function host(string $host): string
     {
-        if ($host === '' || strlen($host) > 255 || preg_match('/[^\x21-\x7e]/', $host) === 1 || str_contains($host, '%') || str_contains($host, '\\\\')) {
+        if ($host === '' || strlen($host) > 255 || preg_match('/[^\x21-\x7e]/', $host) === 1 || str_contains($host, '%') || str_contains($host, '\\')) {
             throw new PolicyException('invalid_target');
         }
         if ($host[0] === '[') {

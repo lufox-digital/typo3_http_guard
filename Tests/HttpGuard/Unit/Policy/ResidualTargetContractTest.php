@@ -109,6 +109,27 @@ final class ResidualTargetContractTest extends TestCase
         yield 'embedded NUL' => ["2001:db8::\x00"];
     }
 
+    #[DataProvider('backslashHosts')]
+    public function testEveryBackslashInAHostReturnsTheBoundedPolicyFailure(string $host): void
+    {
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('invalid_target');
+        TargetNormalizer::host($host);
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function backslashHosts(): iterable
+    {
+        yield 'single in name' => ['api\\example'];
+        yield 'single leading' => ['\\api.example'];
+        yield 'single trailing' => ['api.example\\'];
+        yield 'single before dot' => ['api\\.example'];
+        yield 'single in bracketed literal' => ['[2001:db8::1\\]'];
+        yield 'single in unbracketed literal' => ['2001:db8::1\\'];
+        yield 'single in numeric host' => ['127.0.0.1\\'];
+        yield 'doubled' => ['api\\\\example'];
+    }
+
     public function testPsrRequestHostHeaderCannotHideATrailingLineFeed(): void
     {
         $request = $this->createMock(\Psr\Http\Message\RequestInterface::class);
