@@ -246,6 +246,21 @@ final class SocketConnectorWireTest extends TestCase
         self::assertSame([['allow', null]], $harness->outcomes());
     }
 
+    public function testAProfileThatExpiresAfterThePlanIsRefusedBeforeTheDial(): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(['queue' => ['target' => 'tcp://service.fixture.test:' . $port, 'expiresAt' => '2026-10-09T12:00:10Z']]);
+        // The profile expires between the approval of the plan and the network call.
+        $harness->onRow = static function (array $row) use ($harness): void {
+            if ($row['decision'] === 'allow') {
+                $harness->now = new DateTimeImmutable('2026-10-09T12:00:10Z');
+            }
+        };
+        self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $harness->factory->openSocket('queue', 2000)));
+        self::assertNoConnection($listener);
+        self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
+    }
+
     /**
      * Plays the SSH library: accepts the connection on the server side, exchanges a banner and
      * returns the given value as the key the server presented.
