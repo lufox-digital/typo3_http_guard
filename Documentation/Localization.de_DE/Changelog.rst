@@ -39,7 +39,11 @@ Vorbereitung oder einer seiner Callbacks :literal:`on_headers`,
 :literal:`on_trailers`, :literal:`progress` oder :literal:`on_stats` läuft,
 wird mit einer :php:`LogicException` abgewiesen und abgebrochen, statt ohne
 Fortschritt zu kreisen. Ein Warten aus einer Methode eines vom Aufrufer
-übergebenen Body- oder Sink-Streams wird weiterhin nicht erkannt. Ein Transfer
+übergebenen Body- oder Sink-Streams, die der native Handler aufruft, während
+er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
+aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
+Request-Body, der während der Vorbereitung gelesen wird, fällt unter die
+Prüfung. Ein Transfer
 bleibt registriert, bis sein Abbruch zurückgekehrt ist; lief während des
 Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
 das native Handle bisher innerhalb des Abbruchs freigegeben. Verlässt ein

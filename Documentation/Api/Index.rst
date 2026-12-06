@@ -159,11 +159,16 @@ writer of the awaited transfer sends a nested request; whether it does
 depends on timing. The guard fails the wait with a :php:`LogicException`,
 rejects the transfer and stops it like a cancellation instead of blocking
 the PHP process. A transfer that fails this way while it is being prepared
-is never sent. Two cases are outside
-this check. A second :php:`wait()` on a promise that is already being
-awaited is rejected by the promise library and does not stop the transfer.
-A wait from a method of a caller-supplied body or sink stream is not
-detected and does not return.
+is never sent. Three cases are outside this check. A second :php:`wait()` on
+a promise that is already being awaited is rejected by the promise library
+and does not stop the transfer. A wait from a method of a caller-supplied
+body or sink stream that the native handler calls while it runs, to stream
+the request body or to write the response, is not detected and does not
+return; a request body that is read while the transfer is prepared, as
+Guzzle does with a body of known size below 1,000,000 bytes, is covered by
+the check. On Guzzle 8 the same applies to a wait from a caller-supplied
+PSR-17 :literal:`response_factory` and from the response it creates, because
+the native handler calls them while it runs.
 
 Versions of :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which
 Composer still allows, let the failure of a promise callback that cancels

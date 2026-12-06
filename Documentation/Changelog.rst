@@ -37,7 +37,10 @@ is awaited synchronously while its own preparation or one of its
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
 :literal:`on_stats` callbacks is running is rejected with a
 :php:`LogicException` and stopped instead of looping without progress. A wait
-from a method of a caller-supplied body or sink stream is still not detected.
+from a method of a caller-supplied body or sink stream that the native
+handler calls while it runs is still not detected, nor, on Guzzle 8, a wait
+from a caller-supplied PSR-17 :literal:`response_factory`; a request body that
+is read while the transfer is prepared is covered.
 A transfer stays registered until its cancellation has returned; previously,
 when one of its callbacks ran during the cancellation and sent a guarded
 request, the native handle was released inside the cancellation. When a
