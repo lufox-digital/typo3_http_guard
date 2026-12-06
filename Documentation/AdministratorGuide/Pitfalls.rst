@@ -7,7 +7,9 @@ Pitfalls and checklists
 This chapter collects the points that cause most surprises when HTTP
 Guard is operated, grouped by topic, and ends with checklists for the
 go-live, for policy changes and for updates. Every statement describes
-the behavior of version 0.1.4.
+the behavior of version 0.1.4 in :literal:`enforce` mode, the default,
+unless it names another mode. The table in :ref:`configuration-mode`
+lists what :literal:`observe` and :literal:`disabled` do differently.
 
 .. _admin-pitfalls-deployment:
 
@@ -150,8 +152,11 @@ restricted. Every path of the service on that address and port is
 reachable with the permitted methods.
 
 :literal:`expiresAt` **is a hard stop.** From that moment the
-integration fails with :literal:`grant_invalid`. Plan the review before
-the date and keep a reminder outside the system.
+integration fails with :literal:`grant_invalid`. In :literal:`observe`
+mode the request is still sent and its event reports
+:literal:`would_deny` with :literal:`grant_invalid`, so an observation
+phase does not show the stop. Plan the review before the date and keep a
+reminder outside the system.
 
 :literal:`reviewAfter` **only warns.** An overdue review is visible only
 in the :literal:`warnings` of :literal:`http-guard:doctor` and
@@ -161,7 +166,11 @@ is logged. Evaluate the field in a scheduled job.
 **Static hosts become outdated.** The connection goes to the address in
 :literal:`resolver.staticHosts`, whatever DNS says. When the target
 moves, the entry must change too; otherwise requests fail or reach the
-system that now uses the old address.
+system that now uses the old address. In :literal:`observe` mode only
+the evaluation uses the entry: the event names :literal:`static` as
+:literal:`resolverSource`, but the connection follows the operating
+system's resolver. Whether the static address is reachable therefore
+shows only in :literal:`enforce` mode.
 
 .. _admin-pitfalls-logging:
 

@@ -7,7 +7,10 @@ Stolperfallen und Checklisten
 Dieses Kapitel sammelt die Punkte, die im Betrieb von HTTP Guard am
 häufigsten überraschen, nach Themen geordnet, und endet mit Checklisten
 für die Inbetriebnahme, für Policyänderungen und für Updates. Jede
-Aussage beschreibt das Verhalten der Version 0.1.4.
+Aussage beschreibt das Verhalten der Version 0.1.4 im Modus
+:literal:`enforce`, dem Standard, sofern sie keinen anderen Modus
+nennt. Die Tabelle in :ref:`configuration-mode` zeigt, was
+:literal:`observe` und :literal:`disabled` anders machen.
 
 .. _admin-pitfalls-deployment:
 
@@ -155,8 +158,11 @@ werden nicht eingeschränkt. Jeder Pfad des Dienstes auf dieser Adresse
 und diesem Port ist mit den erlaubten Methoden erreichbar.
 
 :literal:`expiresAt` **ist ein harter Stopp.** Ab diesem Zeitpunkt
-schlägt die Integration mit :literal:`grant_invalid` fehl. Das Review vor
-dem Datum einplanen und eine Erinnerung außerhalb des Systems führen.
+schlägt die Integration mit :literal:`grant_invalid` fehl. Im Modus
+:literal:`observe` wird die Anfrage trotzdem gesendet und ihr Ereignis
+meldet :literal:`would_deny` mit :literal:`grant_invalid`; eine
+Beobachtungsphase zeigt den Stopp also nicht. Das Review vor dem Datum
+einplanen und eine Erinnerung außerhalb des Systems führen.
 
 :literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in
 den :literal:`warnings` von :literal:`http-guard:doctor` und
@@ -167,7 +173,12 @@ auswerten.
 **Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
 :literal:`resolver.staticHosts`, unabhängig von DNS. Zieht das Ziel um,
 muss auch der Eintrag geändert werden; sonst schlagen Anfragen fehl oder
-erreichen das System, das nun die alte Adresse verwendet.
+erreichen das System, das nun die alte Adresse verwendet. Im Modus
+:literal:`observe` verwendet nur die Bewertung den Eintrag: Das
+Ereignis nennt :literal:`static` als :literal:`resolverSource`, die
+Verbindung folgt aber dem Resolver des Betriebssystems. Ob die
+statische Adresse erreichbar ist, zeigt sich deshalb erst im Modus
+:literal:`enforce`.
 
 .. _admin-pitfalls-logging:
 
