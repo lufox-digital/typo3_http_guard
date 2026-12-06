@@ -144,11 +144,21 @@ Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
-weiter, sobald der verschachtelte Request beendet ist. Ein Callback darf
-nicht auf den eigenen Transfer warten, weil dieses Warten nie bedient werden
-kann. Erreicht ein solches Warten den Transfertreiber des Guards, beendet der
-Guard es mit einer :php:`LogicException`, weist den Transfer ab und bricht ihn
-wie bei einem Abbruch ab, statt den PHP-Prozess zu blockieren.
+weiter, sobald der verschachtelte Request beendet ist. Ein Promise-Callback
+darf auch auf einen anderen ausstehenden Transfer desselben Clients warten.
+
+Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
+seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
+einer seiner Callbacks :literal:`on_headers`, :literal:`on_trailers`,
+:literal:`progress` oder :literal:`on_stats` läuft. Ein synchrones Warten auf
+diesen Transfer aus einem solchen Aufruf kann nie bedient werden. Der Guard
+beendet es mit einer :php:`LogicException`, weist den Transfer ab und bricht
+ihn wie bei einem Abbruch ab, statt den PHP-Prozess zu blockieren. Zwei Fälle
+liegen außerhalb dieser Prüfung. Ein zweites :php:`wait()` auf ein Promise,
+auf das bereits gewartet wird, weist die Promise-Bibliothek ab; der Transfer
+wird dadurch nicht abgebrochen. Ein Warten aus einer Methode eines vom
+Aufrufer übergebenen Body- oder Sink-Streams wird nicht erkannt und kehrt
+nicht zurück.
 
 Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
 Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,

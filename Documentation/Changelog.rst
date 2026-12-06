@@ -20,14 +20,19 @@ those five statuses and was not affected. See :ref:`security-redirects`.
 A resolver, decision reporter, log writer or transfer callback may send its own
 guarded request through the same client. The waiting transfer is prepared and
 sent exactly once; previously the nested request re-entered it, so it was
-resolved and sent twice. A transfer awaited through the transfer driver from
-one of its own callbacks is rejected with a :php:`LogicException` and stopped
-instead of looping without progress. See :ref:`api-sdk-options`.
+resolved and sent twice. A transfer that is awaited synchronously while its own
+preparation or one of its :literal:`on_headers`, :literal:`on_trailers`,
+:literal:`progress` or :literal:`on_stats` callbacks is running is rejected
+with a :php:`LogicException` and stopped instead of looping without progress.
+A wait from a method of a caller-supplied body or sink stream is still not
+detected. See :ref:`api-sdk-options`.
 
-A transfer that its caller awaits synchronously from its start while no other
-transfer is pending waits up to 10 ms for socket activity instead of polling
-every millisecond; transfers driven by manual ticks and concurrent transfers
-keep the 1 ms poll. The address classifier parses each allocated IPv6 prefix
+A transfer that its caller awaits synchronously waits up to 10 ms for socket
+activity instead of polling every millisecond, provided that no other transfer
+of the client is pending when it is prepared. Every other transfer keeps the
+1 ms poll. The interval is fixed at preparation, so a transfer that a callback
+starts later is driven up to 10 ms later in each round. The address classifier
+parses each allocated IPv6 prefix
 once, and the internal native-warning marker is created only when a native
 warning occurs. A single backslash in a host is detected at the dedicated
 check; decisions are unchanged because later validation already rejected such

@@ -11,12 +11,12 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ### Fixed
 
-- Reject and stop a transfer that is awaited through the transfer driver from one of its own callbacks with a `LogicException` instead of looping without progress.
+- Reject and stop a transfer with a `LogicException` when it is awaited synchronously while its own preparation or one of its `on_headers`, `on_trailers`, `progress` or `on_stats` callbacks is running, instead of looping without progress. A wait from a method of a caller-supplied body or sink stream is still not detected.
 - Detect a single backslash in a host at the dedicated check. Decisions are unchanged because later validation already rejected such hosts with `invalid_target`.
 
 ### Changed
 
-- Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously from its start and no other transfer is pending. Transfers driven by manual ticks and concurrent transfers keep the 1 ms poll.
+- Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously and no other transfer of the client is pending at the time the transfer is prepared. Every other transfer keeps the 1 ms poll. The interval is fixed at preparation, so a transfer that a callback starts later is driven up to 10 ms later in each round.
 - Parse each allocated IPv6 prefix once when the address classifier is built, and create the internal native-warning marker only when a native warning occurs.
 
 ## [0.1.4] - 2026-10-18
