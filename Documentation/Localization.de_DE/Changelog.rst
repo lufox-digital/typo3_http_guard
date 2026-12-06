@@ -10,17 +10,20 @@ Unveröffentlicht
 ================
 
 :ref:`adr-0020` schlägt vor, den Request-Pfad in PHP zu belassen und nativen
-Code nur für Offline-Massenverarbeitung in Betracht zu ziehen, sobald
-gemessene Kriterien erfüllt sind. Der Datensatz ist ein Vorschlag und nicht
+Code nur für Offline-Massenverarbeitung in Betracht zu ziehen, sobald die
+festgelegten Kriterien erfüllt sind. Der ADR ist ein Vorschlag und nicht
 angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest:
 Ein Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
 Maschine mit dem PHP-Kern verglichen und gemessen.
 
 Der Prototyp, seine Skripte und die Berichte der zitierten Messläufe liegen in
 :file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
-PHP-Skripte auf Syntax und Coding-Style; sie baut den Prototyp nicht und führt
-die Skripte nicht aus. Die Extension baut und lädt keinen nativen Code.
-HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben unverändert.
+PHP-Skripte auf Syntax und Coding-Style, und die statische Analyse und die
+Secret-Suche des Security-Workflows erfassen sie; drei Befunde der Analyse in
+:file:`measure-php-baseline.php` sind im Code mit Begründung unterdrückt. Die
+CI baut den Prototyp nicht und führt die Skripte nicht aus. Die Extension baut
+und lädt keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen
+bleiben unverändert.
 
 .. _changelog-014:
 

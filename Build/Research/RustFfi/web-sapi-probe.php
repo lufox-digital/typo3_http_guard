@@ -24,7 +24,7 @@ $report  = [
     'sapi'          => PHP_SAPI,
     'ffi.enable'    => ini_get('ffi.enable'),
     'opcache'       => function_exists('opcache_get_status') && (opcache_get_status(false)['opcache_enabled'] ?? false) === true,
-    'preloadScript' => ini_get('opcache.preload') ?: null,
+    'preloadScript' => basename((string) ini_get('opcache.preload')) ?: null,
     'ffiExtension'  => extension_loaded('ffi'),
 ];
 $attempt = static function (callable $create): array {
@@ -62,7 +62,7 @@ if ($report['ffiExtension']) {
             }
         };
         $scope                 = PreloadedBinding::scope();
-        $buffer                = PreloadedBinding::buffer();
+        $buffer                = PreloadedBinding::data('char[4]');
         $report['requestCode'] = [
             'call a C function'           => $outcome(static fn (): int => $scope->hg_noop(7)),
             'read and write given C data' => $outcome(static function () use ($buffer): string {
@@ -77,6 +77,44 @@ if ($report['ffiExtension']) {
             'FFI::string()' => $outcome(static fn (): string => FFI::string($buffer, 4)),
             'FFI::sizeof()' => $outcome(static fn (): int => FFI::sizeof($buffer)),
         ];
+        // The whole use of the library from request code, with nothing but
+        // the two methods of the preloaded class: one-element arrays stand in
+        // for FFI::addr(), and texts are read byte by byte instead of with
+        // FFI::string().
+        try {
+            $handle = $scope->hg_classifier_new();
+            $build  = [
+                'add 10.0.0.0/8, class 2'  => $scope->hg_classifier_add_rule($handle, "\x0A\x00\x00\x00", 4, 8, 2, 0),
+                'add 127.0.0.0/8, class 3' => $scope->hg_classifier_add_rule($handle, "\x7F\x00\x00\x00", 4, 8, 3, 0),
+                'allocated 2000::/3'       => $scope->hg_classifier_add_allocated($handle, "\x20" . str_repeat("\x00", 15), 16, 3),
+                'seal'                     => $scope->hg_classifier_seal($handle),
+            ];
+            $record     = PreloadedBinding::data('hg_classification[1]');
+            $classified = [];
+            foreach (['10.1.2.3', '93.184.216.34', '::ffff:127.0.0.1', '2606:2800:220:1:248:1893:25c8:1946'] as $address) {
+                $status = $scope->hg_classify_text($handle, $address, strlen($address), $record);
+                $text   = '';
+                for ($index = 0; $index < $record[0]->canonical_len; ++$index) {
+                    $text .= $record[0]->canonical[$index];
+                }
+                $classified[$address] = ['status' => $status, 'classId' => $record[0]->class_id, 'family' => $record[0]->family, 'public' => $record[0]->is_public, 'hardDenied' => $record[0]->hard_denied, 'canonical' => $text];
+            }
+            $output = PreloadedBinding::data('char[12]');
+            $length = PreloadedBinding::data('size_t[1]');
+            $status = $scope->hg_classify_packed_batch($handle, "\x0A\x01\x02\x03\x5D\xB8\xD8\x22\x7F\x00\x00\x01", 4, 3, $output, 12, $length);
+            $bytes  = '';
+            for ($index = 0; $index < $length[0]; ++$index) {
+                $bytes .= $output[$index];
+            }
+            $report['requestCodeWithHelper'] = [
+                'build'                                       => $build,
+                'classify'                                    => $classified,
+                'batch of 10.1.2.3, 93.184.216.34, 127.0.0.1' => ['status' => $status, 'length' => $length[0], 'bytes' => bin2hex($bytes)],
+                'free'                                        => $scope->hg_classifier_free($handle),
+            ];
+        } catch (Throwable $failure) {
+            $report['requestCodeWithHelper'] = ['error' => $failure::class . ': ' . $failure->getMessage()];
+        }
     }
 }
 header('Content-Type: application/json');

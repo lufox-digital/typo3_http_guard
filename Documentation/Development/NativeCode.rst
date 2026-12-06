@@ -21,16 +21,21 @@ of :ref:`verification-report`.
 Findings in brief
 =================
 
-* **The prototype agrees with the PHP kernel and is faster.** On 171,701
-  deterministic inputs it returned what the security kernel in PHP returns.
-  Like for like, with the conversion to PHP values included, it classified,
-  decoded and grouped 3 to 14 times faster. Building the rule tables is the
-  exception at 1.1×, because PHP still decodes and validates the corpus.
-* **The gain does not matter in a request.** A guarded request over loopback
-  took 656–715 µs. Its policy evaluation took 20.5–24.2 µs and the
+* **The prototype agrees with the PHP kernel and is faster.** In 171,701
+  comparisons on 130,205 distinct deterministic inputs it returned what the
+  security kernel in PHP returns. Like for like, with the conversion to PHP
+  values included, it classified, decoded and grouped 3.3 to 8.3 times faster.
+  Building the rule tables was 1.1× faster only because the native build
+  skipped the schema validation of the PHP constructor; with that validation
+  it was slower.
+* **The gain depends on the number of addresses.** A guarded request over
+  loopback took 656–715 µs. Its policy evaluation took 20.5–24.2 µs and the
   classification of its address about 3 µs. Native classification would save
-  1.99–2.70 µs of that, or 4.33–5.34 µs for an IPv6 address: at most about 1 %
-  of the request.
+  1.99–2.70 µs of that for an IPv4 address and about 3 µs for an IPv6
+  address, about 0.5 % of the request's CPU time. A host can resolve to up to
+  64 addresses. Then classification in PHP takes an estimated 20–29 % of the
+  CPU time, and native classification would save 16–23 %; see
+  :ref:`native-code-request-share`.
 * **The time goes into the PHP process around the transfer.** PHP's cURL
   extension needed 45.1–58.6 µs for the same request when called directly. The
   rest is Guzzle and the guard's transfer control. That code can be optimised
@@ -44,9 +49,11 @@ Findings in brief
 * **PHP FFI is closed to web requests by default.** The web SAPI refused
   :literal:`FFI::cdef()` and :literal:`FFI::scope()`. They work from preloaded
   code, which needs :file:`php.ini` changes and a restart. Request code may
-  then call C functions but may not create C data, so the whole adapter has to
-  be preloaded. The other way is :literal:`ffi.enable=true`, which gives every
-  PHP script of that server direct access to the C library.
+  then call C functions and use C data that preloaded code created, but may
+  not create C data itself. A preloaded helper with two methods was enough for
+  request code to use the library, and it serves every script of the server
+  alike. The other way is :literal:`ffi.enable=true`, which gives every PHP
+  script of that server direct access to the C library.
 * **A binary changes what the extension is.** Today the same source files
   serve every platform. Native code needs one binary per CPU architecture and
   C library, each built reproducibly, signed and compared with the PHP
@@ -54,19 +61,23 @@ Findings in brief
 
 The recommendation is to keep the request path in PHP, to optimise it there
 first, and to consider native code only for offline bulk work on the command
-line once measured criteria are met. :ref:`native-code-plan` has the details.
+line once the stated criteria are met. :ref:`native-code-plan` has the
+details.
 
 .. _native-code-method:
 
 Method and environment
 ======================
 
-Three scripts produced the numbers:
+Four scripts produced the numbers:
 
 * :file:`measure-php-baseline.php` times the PHP kernel alone, including
   requests over loopback. It needs no native code.
 * :file:`compare-native.php` runs a differential test of the PHP kernel
   against the prototype and then times both.
+* :file:`measure-like-for-like.php` times the comparisons in which both sides
+  return the same PHP values, and the parts of the estimate in
+  :ref:`native-code-request-share`.
 * :file:`web-sapi-probe.php` reports what a web request may do with FFI.
 
 A timing is the median of seven rounds after a warm-up. The two measurement
@@ -77,6 +88,19 @@ within that session. It is no confidence interval: a later run under different
 load gave several values outside the ranges; see :ref:`native-code-rerun`. The
 figures of :file:`measure-php-baseline.php` include one closure call per
 operation, which took 11–18 ns.
+
+A later series with the current revision of the prototype ran
+:file:`measure-php-baseline.php --end-to-end` and
+:file:`measure-like-for-like.php` alternately three times, between 11:11 and
+11:18 UTC on the same day. The second script runs all its variants in the
+same 21 rounds, in an order that rotates from round to round, and records the
+CPU time of the process (:literal:`getrusage()`) and wall time. It checks
+every result against the PHP kernel before it times anything. Its figures are
+medians of CPU time. The 1-minute load average at the start of these runs was
+1.6–3.8. Two of the three series were run again because the CPU time of the
+guarded request differed by a factor of 1.43 and 1.83 between its fastest and
+its slowest round; a series counts as too noisy above 1.25. The repeated
+series are the published ones.
 
 Differences, shares and factors are computed within each run and then given as
 the lowest and the highest of the three results. They cannot be recomputed
@@ -91,7 +115,9 @@ the formulas of the derived figures.
     * - Item
       - Value
     * - Source
-      - Branch :literal:`main` at commit :literal:`417121d`
+      - Branch :literal:`main` at commit :literal:`417121d`. The later series
+        ran on the branch of this proposal, which leaves the PHP kernel of
+        that commit unchanged.
     * - Machine
       - KVM guest with 4 virtual CPUs, Intel Xeon at 2.30 GHz, 16 GB of
         memory. Other jobs ran on the same machine; the 1-minute load average
@@ -112,11 +138,11 @@ the formulas of the derived figures.
         :literal:`b8c088360ef979d6162d247fcca788d811403058b7b3118ced882f1acd4eef43`,
         built from the first revision of the prototype
     * - Prototype, current revision
-      - 472,128 bytes, SHA-256
-        :literal:`19ab83b667ce0fb0ad064a3c46688c80248090ebe1a080048de3212c4a3d003b`.
-        This revision checks more before it reserves memory; see
+      - 472,352 bytes, SHA-256
+        :literal:`e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420`.
+        This revision checks more at the boundary; see
         :ref:`native-code-boundary`. The differential test was repeated with
-        it, the timings were not.
+        it. Of the timings, only the later series used it.
 
 .. code-block:: bash
     :caption: Commands of the measurement series, run in the extension directory
@@ -130,6 +156,17 @@ the formulas of the derived figures.
     php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=64M -d opcache.jit=tracing \
         Build/Research/RustFfi/measure-php-baseline.php
     php Build/Scripts/benchmark-policy.php
+
+.. code-block:: bash
+    :caption: First series of the later run; the other two wrote baseline-5 and like-for-like-2, baseline-6 and like-for-like-3
+
+    env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u NO_PROXY \
+        -u http_proxy -u https_proxy -u all_proxy -u no_proxy \
+        php Build/Research/RustFfi/measure-php-baseline.php --end-to-end \
+        --report=Build/Research/RustFfi/measurements/baseline-4.json
+    php Build/Research/RustFfi/measure-like-for-like.php --rounds=21 \
+        --baseline=Build/Research/RustFfi/measurements/baseline-4.json \
+        --report=Build/Research/RustFfi/measurements/like-for-like-1.json
 
 The comparison and the baseline with :literal:`--end-to-end` ran three times,
 the two baseline variants with the opcode cache once each and the policy
@@ -191,15 +228,17 @@ no difference. Several timings lie outside the ranges of the series:
       - 3.6–4.1×
       - 3.7×
     * - Speed-up like for like, lowest and highest
-      - 3.3–14.3×
-      - 3.7–12.2×
+      - 3.3–8.3×
+      - 3.7–6.9×
 
 Most times of the later run are lower; the direct cURL call is higher. The
 findings do not depend on which run is used: policy evaluation is a few per
 cent of the guarded request, most of the request is spent in the PHP process
 around the transfer, and the grouping stays below a factor of five. Shares
 that this page states to a tenth of a per cent describe the three runs and
-nothing more.
+nothing more. The later series of the current revision, see
+:ref:`native-code-method`, gave 625–858 µs of wall time and 607–808 µs of CPU
+time for the guarded request, and 46.1–82.5 µs for the direct cURL call.
 
 .. _native-code-php-cost:
 
@@ -297,7 +336,8 @@ A resolution carries at most 64 addresses; that is the default and the upper
 limit of :literal:`resolver.maxAddresses`. The repository's policy reference
 :file:`Build/Scripts/benchmark-policy.php` uses this worst case. Three local
 runs gave a median of 0.40–0.41 ms and a 95th percentile of 0.44–0.48 ms
-against its target of 2 ms. The recorded GitHub reference is 0.604912 ms; see
+against its target of 2 ms. The recorded GitHub reference is a 95th
+percentile of 0.604912 ms, measured with PHP 8.5.11 on other hardware; see
 :ref:`assessment-reconciliation`.
 
 .. list-table:: One HTTP request over loopback, new connection per request
@@ -347,9 +387,9 @@ What the numbers say:
   repository.
 * The fixed work is larger than the policy work of a request. Building the
   classifier costs as much as 17–20 policy evaluations with one address.
-* Only the worst case shows a sum worth saving. With 64 addresses the
+* Only many addresses add up to a sum worth saving. With 64 addresses the
   evaluation takes 434–473 µs, and classifying 64 IPv6 addresses is 246–289 µs
-  of it.
+  of it. :ref:`native-code-request-share` relates that to a whole request.
 
 .. _native-code-prototype:
 
@@ -368,25 +408,49 @@ kernel returns, so that both can be compared and timed like for like.
 Differential test
 -----------------
 
-Every run compares the same deterministic inputs, generated with a fixed seed:
+Every run compares the same deterministic inputs, generated with a fixed
+seed. The figures count comparisons. The series made 171,701 of them on
+130,205 distinct inputs; the others repeat an input, in another form or with
+another parameter.
 
 * 73,002 address texts, 68,869 of them distinct: the corpus cases, the first
   and last address of every corpus network and their neighbours in several
   spellings, hand-written syntax edge cases, random addresses and random
   mutations. The PHP kernel accepts 39,356 and rejects 33,646.
-* 33,467 packed addresses, classified in one call per family.
-* 65,196 DNS responses: valid ones, every prefix of them, bit flips in every
-  byte, pointer chains around the limit, oversized packets and random
-  mutations. The PHP codec returns records for 8,670, reports 6 as truncated
-  and rejects the rest with :literal:`resolution_unverified` (54,824) or
-  :literal:`resolution_limit` (1,696).
-* 36 groupings, among them 200,000 generated event lines.
+* 33,467 packed addresses, classified in one call per family. They are the
+  canonical addresses of the accepted texts in binary form and add no input
+  of their own.
+* 65,196 DNS responses, 61,324 of them distinct: valid ones, every prefix of
+  them, bit flips in every byte, pointer chains around the limit, oversized
+  packets and random mutations. The PHP codec returns records for 8,670,
+  reports 6 as truncated and rejects the rest with
+  :literal:`resolution_unverified` (54,824) or :literal:`resolution_limit`
+  (1,696).
+* 36 groupings: 12 inputs, among them 200,000 generated event lines, each
+  with three values for the number of reported entries. The kernel has no
+  grouping; the reference is a PHP implementation written for the test, in
+  :file:`inputs.php`.
 
 All three runs reported no difference. As a one-off check of the test itself,
 20 deliberate faults were introduced into the Rust code one at a time. The
 test reported 19. The remaining change left the behavior unchanged, because a
 second check rejects the same input. That check is not automated and not part
 of the repository.
+
+An automated review then found paths that the test did not reach. The test of
+the current revision therefore also compares the address family of every text
+result, classifies every IPv4 address once more as an IPv4-mapped IPv6
+address in the batch call, classifies every packed address with a call of its
+own, makes two invalid batch calls and creates 256 adapters one after the
+other, each with eight probes. It made 222,540 comparisons and found no
+difference; :file:`measurements/differential-current.json` is its report. Five
+further faults in these paths and one in the adapter were introduced one at a
+time: a mapped address read with its bytes reversed, a single packed call
+that ignores its input, a wrong address family, a wrong flag bit in the batch
+record, a wrong record type for AAAA answers and a separate binding for every
+adapter. The test reported each with 344 to 55,344 differences, and the Rust
+unit tests caught the five faults in Rust. This check is not part of the
+repository either.
 
 The test establishes agreement on these inputs with one C library. It is not
 coverage-guided fuzzing and no proof of equivalence.
@@ -450,7 +514,8 @@ speed-up compares that column with PHP.
       - 246–289 µs
       - 42.3–59.5 µs
       - 4.9–5.9×
-    * - 64 IPv6 addresses, one native call for all, packing included
+    * - 64 IPv6 addresses, one native call for all, packing included, no
+        canonical text
       - 246–289 µs
       - 19.8–20.2 µs
       - 12.3–14.3×
@@ -467,9 +532,21 @@ speed-up compares that column with PHP.
       - 351–353 µs
       - 1.1×
 
-The row with 10,000 addresses is not like for like: PHP classifies address
-texts, while the native call receives the same addresses as packed bytes, as a
-tool that reads binary records would have them.
+Three rows are not like for like:
+
+* With one native call for 64 addresses the adapter returns arrays without
+  the canonical text that :literal:`PolicyEngine` reads. With the same objects
+  as the PHP kernel, one call for all was no faster than one call per address:
+  5.6–5.7× against 5.7–5.8× in the later series.
+* The row with 10,000 addresses: PHP classifies address texts, while the
+  native call receives the same addresses as packed bytes, as a tool that
+  reads binary records would have them.
+* The table build: the native build skips the schema validation that
+  :literal:`new AddressClassifier()` performs. With that validation the native
+  build took 406–421 µs against 357–367 µs in PHP in the later series, which
+  is 0.87–0.88×.
+
+The speed-ups like for like are therefore 3.3–8.3× in the series.
 
 .. list-table:: The boundary itself
     :header-rows: 1
@@ -499,22 +576,90 @@ What the numbers say:
 * About half of the remaining time is PHP again: the call alone takes
   261–264 ns, the same result as a PHP object 527–538 ns.
 * Estimate for one request: for a host with one address a native classifier
-  would save 4.33–5.34 µs of an evaluation that takes 21.4–23.7 µs. Both
-  figures are for a public IPv6 address; for an IPv4 address the saving is
-  1.99–2.70 µs. This was not measured inside the engine, because
-  :literal:`PolicyEngine` accepts only the final PHP class.
-* Estimate for the worst case: with 64 addresses one native call would save
-  226–269 µs of 434–473 µs, about half of that evaluation.
+  would save 3.18–3.59 µs of an evaluation that takes 21.4–23.7 µs. Both
+  figures are for addresses of the form :literal:`2001:4860:abcd:1::n`, which
+  the evaluation uses; the saving is a sixty-fourth of the difference in the
+  row with one native call per address. For an IPv4 address the saving is
+  1.99–2.70 µs, for the public IPv6 address of the table above 4.33–5.34 µs.
+  This was not measured inside the engine, because :literal:`PolicyEngine`
+  accepts only the final PHP class.
+* Estimate for the worst case: with 64 addresses native classification would
+  save 204–230 µs of 434–473 µs, about half of that evaluation.
 * Without preloading, a request would first pay 53.8–55.3 µs for
   :literal:`FFI::cdef()` on the command line; the first call of a web request
   took longer, see :ref:`native-code-ffi`. That is as much as the saving of
   10–28 classifications.
-* Building the tables through the C interface is hardly faster (1.1×). The
-  time goes into decoding and validating the corpus, which stays in PHP by
-  design.
+* Building the tables through the C interface is not faster. The 1.1× of the
+  table holds only without the schema validation of the PHP constructor; with
+  it the native build was slower. Reading, validating and parsing the corpus
+  stay in PHP by design, and every rule then crosses the boundary on its own.
 * Bulk work shows the largest factors, but small sums: 10,000 addresses cost
   PHP 30.0–37.4 ms. Extrapolated from the grouping figure, PHP needs ten
   seconds for about 5–6 million lines.
+
+.. _native-code-request-share:
+
+Native classification in a guarded request
+------------------------------------------
+
+What native classification could save depends on how many addresses the host
+of a request resolves to. The share of a guarded request's CPU time for
+:literal:`n` addresses is an estimate:
+
+.. code-block:: text
+
+    share(n) = n × Δ / (G + E(n) − E(1))
+
+* Δ is the CPU time saved per address: the PHP time for the 64 addresses
+  :literal:`2001:4860:abcd:1::1` to :literal:`::40` minus the time of one
+  native call per address that returns the kernel's objects, divided by 64.
+* G is the CPU time of one guarded request over loopback whose host resolves
+  to one address, from :file:`measure-php-baseline.php --end-to-end`.
+* E(n) is the CPU time of :literal:`PolicyEngine::evaluate()` with
+  :literal:`n` addresses and 128 endpoint profiles. G + E(n) − E(1) estimates
+  a guarded request whose host resolves to :literal:`n` addresses.
+
+The share of classification in PHP uses the PHP time per address instead of
+Δ. :file:`measure-like-for-like.php` computes both from its report and the
+baseline report it is given.
+
+.. list-table:: Estimated shares of a guarded request's CPU time, later series with the current revision
+    :header-rows: 1
+
+    * - Resolved addresses
+      - Estimated CPU time of the request
+      - Classification in PHP
+      - Saved by native classification
+    * - 1
+      - 607–808 µs
+      - 0.5–0.6 %
+      - 0.4–0.5 %
+    * - 4
+      - 627–828 µs
+      - 1.8–2.3 %
+      - 1.5–1.9 %
+    * - 16
+      - 699–901 µs
+      - 6.5–8.3 %
+      - 5.3–6.8 %
+    * - 64
+      - 0.98–1.18 ms
+      - 19.7–23.6 %
+      - 16.3–19.5 %
+
+In this series Δ was 2.99–3.07 µs of 3.62–3.72 µs per address. One native
+call for all 64 addresses with the same objects saved as much as one call per
+address. The same formula applied to the series of the first revision gives
+0.5–0.6 % for one address and 18.6–22.7 % for 64, with classification at
+22.4–28.6 %. With the one native call of that series, which returns no
+canonical text, the saving for 64 addresses would be 20.6–26.6 %.
+
+Guarded requests to hosts with many addresses were not measured end to end:
+the loopback server answered under one address, and the evaluation with
+:literal:`n` addresses ran without network. For one address the gain is
+negligible. For 64 it is close to the thresholds of Phase 3 in
+:ref:`native-code-plan`, which is why that phase asks for a profile of the
+requests a real installation sends.
 
 .. _native-code-ffi:
 
@@ -559,15 +704,26 @@ Windows, and preloaded code stays loaded until the PHP process restarts.
 
 Further observations:
 
-* Request code is limited to calls. Given the preloaded object, a request
-  script could call C functions and could read and write C data that preloaded
-  code had created. :literal:`$ffi->new()`, :literal:`$ffi->type()`,
-  :literal:`$ffi->cast()`, :literal:`FFI::addr()`, :literal:`FFI::string()`
-  and :literal:`FFI::sizeof()` were refused with the message quoted in the
-  table. Every useful function of the prototype needs a buffer or an output
-  parameter. The adapter that owns them, here :file:`NativeKernel.php`, would
-  therefore have to be preloaded as a whole, and a change of it would need a
-  restart like a change of the library.
+* Request code is limited to calls and to C data it is given. Given the
+  preloaded object, a request script could call C functions and could read
+  and write C data that preloaded code had created. :literal:`$ffi->new()`,
+  :literal:`$ffi->type()`, :literal:`$ffi->cast()`, :literal:`FFI::addr()`,
+  :literal:`FFI::string()` and :literal:`FFI::sizeof()` were refused with the
+  message quoted in the table.
+* That limit is narrow. Every useful function of the prototype needs a buffer
+  or an output parameter, but a one-element array serves as the pointer that
+  :literal:`FFI::addr()` would return, and reading the bytes one by one
+  replaces :literal:`FFI::string()`. The preload script of the research
+  directory has a class with two methods: one returns the scope, the other
+  allocates C data of a given type. With nothing else, a request script that
+  was not preloaded built a classifier, classified four addresses, read their
+  canonical text, ran a batch call and released the classifier. The section
+  :literal:`requestCodeWithHelper` of :file:`web-sapi-probe.php` does that;
+  :file:`measurements/web-sapi-helper.json` is its response. Only such a
+  helper has to be preloaded. :file:`NativeKernel.php` as written calls the
+  restricted API itself and would have to be preloaded as a whole. A helper
+  gives every script of the server that can reach it the same access to the
+  library.
 * As root, the web server refuses to start with a preload script unless
   :literal:`opcache.preload_user` is set; the command line does not. The
   timings in the table were taken as root with
@@ -581,6 +737,11 @@ Further observations:
   an unprivileged user and without :literal:`opcache.preload_user`,
   :literal:`FFI::load()` worked. These cases were checked for function and not
   timed.
+* The preload user needs to read the preload script, not the library or the
+  header. With :literal:`opcache.preload_user=nobody` and
+  :literal:`ffi.preload` the binding worked while the header and the library
+  lay in a directory that only root could read. PHP reads both as the user it
+  was started as.
 * A preloaded library keeps its state between requests. Classifier handles
   that requests never released accumulated: 16 requests received a handle and
   the following ones none, because the prototype allows 16 classifiers. A real
@@ -591,19 +752,23 @@ Further observations:
   command through :literal:`system()` of the C library, read a file outside
   :literal:`open_basedir` and wrote to 256 MiB of native memory while PHP
   reported a peak of 2 MiB. The probe ran on the command line, where FFI is
-  always enabled; it shows what the setting hands to web scripts.
+  enabled by default; it shows what the setting hands to web scripts. The
+  probe is not part of the repository.
 
 Consequences:
 
 * The extension must never ask for :literal:`ffi.enable=true`. It would weaken
   the host to speed up a guard.
-* The preload route needs the FFI extension, an opcode cache, a preload script
-  that contains the whole adapter, a :file:`php.ini` change and a restart for
-  every update of the library or the adapter. Where the server starts as root
-  and preloads as another user, it also needs a header for
+* The preload route needs the FFI extension, an opcode cache, a preloaded
+  helper that hands out the scope and C data, a :file:`php.ini` change and a
+  restart for every update of the library, its declarations or the helper.
+  The rest of an adapter can be ordinary request code. Where the server starts
+  as root and preloads as another user, it also needs a header for
   :literal:`ffi.preload`. An operator without access to :file:`php.ini` and to
   restarts cannot provide that, and neither installation route of a TYPO3
   extension has a step for it.
+* The helper is no boundary. Every script of the server that can reach the
+  preloaded class can call the library through it, as the extension could.
 * On the command line FFI works with the defaults. That is the only place
   where an optional native helper could run without touching server settings.
 * Only the built-in web server was tested. PHP-FPM and Apache were not; the
@@ -687,11 +852,14 @@ The boundary
 ------------
 
 * **Panics.** A panic that leaves an :literal:`extern "C"` function ends the
-  PHP process; in the test PHP exited with status 134. With
-  :literal:`panic = "abort"` this also happens when the code tries to catch
-  the panic. The prototype therefore keeps unwinding, catches panics at every
-  entry point and returns status -128, which callers treat as a denial. A
-  caught panic also invalidates the classifier it ran on. The lock around the
+  PHP process; in a test that is not part of the repository, PHP exited with
+  status 134. With :literal:`panic = "abort"` this also happens when the code
+  tries to catch the panic. The prototype therefore keeps unwinding and
+  catches panics in every function that can fail. Nine of the twelve
+  functions then return status -128, which callers treat as a denial;
+  :literal:`hg_classifier_new` returns the invalid handle 0, and
+  :literal:`hg_abi_version` and :literal:`hg_noop` cannot fail. A caught panic
+  also invalidates the classifier it ran on. The lock around the
   classifiers is held while the panic is caught and is not poisoned by it. If
   it were poisoned, every later call would return -128 until the process ends.
   The `Rust reference
@@ -702,8 +870,26 @@ The boundary
   that a stale handle is an error and not a use after free. Handles are small
   process-wide numbers: any code in the process that may call the library can
   use them, and the generation counter of a slot wraps after 2^32 reuses.
-  Native memory is outside :literal:`memory_limit`, and Rust's default
-  reaction to a failed allocation is to end the process.
+  The table of classifiers belongs to the loaded library and is not released
+  when PHP unloads it. A library loaded again starts its numbering anew, so a
+  handle kept from before names a classifier of the new load, and classifiers
+  that were not freed stay allocated. Native memory is outside
+  :literal:`memory_limit`, and Rust's default reaction to a failed allocation
+  is to end the process.
+* **Bindings.** PHP caches the lookup of a struct field in the opcode that
+  reads it and compares only the address of the C type. A binding created
+  after an earlier one was released can get its type at the same address;
+  field reads through it then returned other fields or threw. With PHP 8.3.6
+  that happened to 1,096 of 6,000 adapters created one after the other, each
+  with a binding of its own. :file:`NativeKernel.php` therefore shares one
+  binding per library and declarations for the lifetime of the process, which
+  also keeps the library loaded.
+* **Rules.** The current revision refuses rules that the PHP kernel would read
+  differently or that could never work: a 16-byte rule inside
+  :literal:`::ffff:0:0/96`, because the library classifies mapped addresses
+  as IPv4 like the kernel, and class identifiers above 65535, which do not fit
+  the two bytes of a batch record. A canonical text that does not fit the
+  result structure is an internal failure and is never cut off.
 * **Stated sizes.** The first revision of the prototype reserved the result
   buffer of the batch call for the stated count before it had checked the
   handle. A call with an unknown handle and a count of 2^60 ended PHP with
@@ -760,17 +946,20 @@ Policy kernel primitives in Rust
 
 Normalization, address classification and CIDR matching.
 
-* **Benefit:** 3.3–8.3× per classification, which is 1.99–5.34 µs. In a
-  request that is about 1 % at most. In the worst case of 64 addresses an
-  estimated 226–269 µs.
+* **Benefit:** 3.3–8.3× per classification, which is 1.99–5.34 µs depending
+  on the address. With one address that is about 0.5 % of a guarded request's
+  CPU time. With 64 addresses, the most a resolution carries, it is an
+  estimated 16–23 %; see :ref:`native-code-request-share`.
 * **Cost:** FFI is closed to web requests by default. Binaries are needed for
   every platform, and :literal:`PolicyEngine` needs a seam for another
   classifier.
 * **Risk:** two implementations of the rules that decide whether an address
   may be contacted.
-* **Verdict:** no. Part of that time is available in PHP: the wrapper around
-  :literal:`inet_pton()` alone accounts for 527–548 ns of every
-  classification.
+* **Verdict:** no, not through FFI. Part of that time is available in PHP:
+  the wrapper around :literal:`inet_pton()` alone accounts for 527–548 ns of
+  every classification. Only hosts with many addresses bring the saving near
+  the thresholds of Phase 3; whether real requests have them is for the
+  profile of Phase 1 to show, and the vehicle would be a PHP extension.
 
 DNS wire codec or resolver in Rust
 ----------------------------------
@@ -788,11 +977,13 @@ Bulk and offline analysis of decision logs
 Classifying or grouping large numbers of recorded decisions outside a request,
 for reports or audits.
 
-* **Benefit:** the largest factors, 3.6–4.1× for grouping and 14.7–19.1× for
-  classification of packed addresses in bulk. The grouping factor is below the
-  five that :ref:`native-code-plan` requires. The command line may use FFI
-  with the defaults. The extension has no such workload today, and the sums
-  are small until inputs reach millions of records.
+* **Benefit:** 3.6–4.1× for grouping, below the factor of five that
+  :ref:`native-code-plan` requires. Classifying many addresses reached
+  4.9–5.9× like for like and 14.7–19.1× for packed input without a PHP value
+  per address, which meets that factor. What decides today is the first
+  criterion: the extension has no such workload, and PHP classifies 10,000
+  addresses in 30.0–37.4 ms. The sums stay small until inputs reach millions
+  of records. The command line may use FFI with the defaults.
 * **Cost:** a separately built and distributed binary; the extension package
   cannot carry an executable program today. Real events must be decoded before
   they can be grouped, and PHP does that in C already.
@@ -885,7 +1076,8 @@ Recommendation matrix
       - Cost and risk
       - Verdict
     * - Policy primitives through FFI
-      - About 1 % of a request at most
+      - About 0.5 % of a request's CPU time with one address, an estimated
+        16–23 % with 64
       - High
       - No
     * - DNS codec or resolver through FFI
@@ -893,8 +1085,8 @@ Recommendation matrix
       - High
       - No
     * - Offline bulk analysis
-      - 3.6–4.1× for grouping, below the required factor of five; small sums
-        today
+      - Grouping 3.6–4.1×, below the required factor of five; classification
+        4.9–5.9× like for like; no workload today
       - Medium
       - Defer; criteria below
     * - Unrelated transformations
@@ -944,9 +1136,10 @@ Phase 1: optimise in PHP
 No native code. Each step is an internal change that the existing unit,
 mutation and wire gates cover, and each can be reverted on its own.
 
-#. Profile one guarded request. The guard adds 344–464 µs to a Guzzle request
-   here, and 20.5–24.2 µs of it is policy evaluation. Most of the rest is not
-   broken down yet.
+#. Profile guarded requests, and record how many addresses their hosts
+   resolve to. The guard adds 344–464 µs to a Guzzle request here, and
+   20.5–24.2 µs of it is policy evaluation with one address. Most of the rest
+   is not broken down yet.
 #. Create the classifier when a request first needs it, or load its tables
    precompiled: 401–434 µs against 53–95 ns for a bare :literal:`require` with
    the opcode cache. The corpus and its validation stay the source; a compiled
@@ -966,9 +1159,11 @@ Phase 2: optional offline helper
 The thresholds of this phase and the next (ten seconds, a factor of five,
 20 %) are policy choices. They state how much gain justifies the cost of a
 binary and are not derived from the measurements. Measured against them today,
-the helper would not be built: no offline workload exists, and the grouping of
-this research ran 3.6–4.1× as fast as its PHP counterpart, below the factor of
-criterion 2.
+the helper would not be built, because criterion 1 fails: no offline workload
+exists. Criterion 2 alone would not settle it. The grouping of this research
+ran 3.6–4.1× as fast as its PHP counterpart, below the factor of five; the
+classification of many addresses reached 4.9–5.9× like for like and
+14.7–19.1× for packed input.
 
 The helper is a stand-alone command-line program that PHP starts as a process.
 It is distributed separately from the extension package. An FFI library is not
@@ -1004,15 +1199,35 @@ feature and nothing else.
 Phase 3: native code in the request path
 ----------------------------------------
 
-Only on new evidence, and only through a new decision record:
+Only on new evidence, and only through a new ADR. The reason to write one is
+a profile after Phase 1 that shows a CPU-bound kernel stage of at least 20 %
+of the CPU time of guarded requests. That threshold does not decide: a stage
+with the share :literal:`s` that becomes :literal:`k` times faster lowers the
+CPU time by :literal:`s × (1 − 1/k)`, so a stage of exactly 20 % never yields
+a reduction of 20 %. The proposal has to meet all of the following:
 
-#. After Phase 1, a profile shows a CPU-bound kernel stage that takes at least
-   20 % of the CPU time of a guarded request.
-#. A native implementation lowers the CPU time of the guarded request by at
-   least 20 % in the end-to-end measurement, confirmed on a second machine.
-#. Criteria 3 to 8 of Phase 2 hold. The vehicle is a PHP extension, not FFI,
-   and the PHP kernel stays the reference that the native code is compared
-   with.
+#. **Reference requests.** The profile and every measurement use guarded
+   requests as a real installation sends them, and state how many addresses
+   their hosts resolve to and whether connections are reused. Times are CPU
+   times of the PHP process, measured end to end. With one address the
+   classification is about 0.5 % of that time, with 64 addresses an estimated
+   20–29 %; see :ref:`native-code-request-share`.
+#. **Gain.** A native implementation lowers the CPU time of these requests by
+   at least 20 %, confirmed on a second machine. This is the condition that
+   decides.
+#. **Vehicle.** A PHP extension, not FFI. The default installation contains
+   and loads no native code. The operator installs and enables the extension,
+   and the guard works without it as it does today.
+#. **Agreement.** The PHP kernel stays the reference. A native stage in the
+   request path takes part in policy decisions, so the differential test
+   reports no difference on every supported platform, x86-64 and aarch64 with
+   glibc and musl, and coverage-guided fuzzing of the native parsers found
+   nothing within an agreed budget.
+#. **Failure.** A missing or incompatible extension leaves the PHP kernel in
+   charge, and the guard reports which implementation runs. A failing call
+   denies the request. Nothing falls back silently to a weaker check.
+#. **Supply chain, ownership and open points.** Criteria 6 to 8 of Phase 2
+   hold for the extension.
 
 .. _native-code-limits:
 
@@ -1023,12 +1238,14 @@ Limits of this evidence
   was shared, so absolute figures vary. The ranges show the spread of three
   consecutive runs; a later run lay outside several of them, see
   :ref:`native-code-rerun`.
-* The timings were taken with the first revision of the prototype. The current
-  revision adds checks to the batch call and to the classification result and
-  was not timed.
+* Most timings were taken with the first revision of the prototype. The
+  current revision adds checks at the boundary and was timed only in the
+  later series, for the comparisons with the same PHP values and the shares
+  of a guarded request.
 * The end-to-end figures use loopback without TLS and without DNS. They show
   CPU overhead, not the latency of a real request.
-* The savings inside :literal:`PolicyEngine` are estimates.
+* The savings inside :literal:`PolicyEngine` and the shares of a guarded
+  request with several addresses are estimates.
 * That TYPO3 creates the classifier at boot was read from the service wiring
   and not measured in a running TYPO3 instance.
 * PHP-FPM, Apache, thread-safe PHP, long-running workers, aarch64, musl, macOS
@@ -1038,5 +1255,9 @@ Limits of this evidence
   verdicts on them rest on the measurements of the existing path and on the
   cited documentation.
 * CI lints the PHP files of the research directory and checks their coding
-  style, because both checks scan :file:`Build/`. CI does not build the
-  prototype and runs neither the Rust tests nor the research scripts.
+  style, because both checks scan :file:`Build/`. The Security workflow runs
+  its static analysis (Opengrep) and its secret scan (Betterleaks) on every
+  pull request, and neither excludes this directory. Three findings of the
+  static analysis in :file:`measure-php-baseline.php`, two process starts and
+  one file deletion, are suppressed inline with a reason. CI does not build
+  the prototype and runs neither the Rust tests nor the research scripts.

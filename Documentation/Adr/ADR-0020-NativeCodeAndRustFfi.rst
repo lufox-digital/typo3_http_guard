@@ -29,23 +29,32 @@ the method, all figures and their limits. The ranges below are those of three
 consecutive runs; a later run under different load lay outside several of
 them. In short:
 
-* The prototype returned what the PHP kernel returns on 171,701 deterministic
-  inputs. Like for like it classified, decoded and grouped 3 to 14 times
-  faster. Building the rule tables gained only 1.1×.
+* In 171,701 comparisons on 130,205 distinct deterministic inputs the
+  prototype returned what the PHP kernel returns. Like for like it
+  classified, decoded and grouped 3.3 to 8.3 times faster. Building the rule
+  tables gained 1.1× only without the schema validation of the PHP
+  constructor; with it the native build was slower.
 * A guarded request over loopback took 656–715 µs. Its policy evaluation took
   20.5–24.2 µs and the classification of its address about 3 µs. PHP's cURL
   extension, called directly, needed 45.1–58.6 µs for the same request. The
   remainder is spent in the PHP process around the transfer. The later run
   gave 512 µs for the guarded request and 78.5 µs for the direct call.
+* The saving of native classification grows with the number of addresses a
+  host resolves to. With one address it is about 0.5 % of the guarded
+  request's CPU time. With 64 addresses, the most a resolution carries, it is
+  an estimated 16–23 %, and classification in PHP takes 20–29 %. Requests
+  with many addresses were not measured end to end.
 * The classifier builds its tables in 401–434 µs. The service wiring creates
   it while TYPO3 boots. A bare :literal:`require` of the tables as a
   precompiled PHP file took 53–95 ns with the opcode cache, in two single
   runs.
 * With PHP's default :literal:`ffi.enable=preload` the web SAPI refused FFI.
   FFI works from preloaded code after a :file:`php.ini` change and a restart.
-  Request code may then call C functions but may not create C data, so the
-  whole adapter has to be preloaded. :literal:`FFI::load()` failed where the
-  server started as root and preloaded as another user; :literal:`ffi.preload`
+  Request code may then call C functions and use C data that preloaded code
+  created, but may not create C data itself. A preloaded helper with two
+  methods was enough for request code to use the library; it serves every
+  script of the server alike. :literal:`FFI::load()` failed where the server
+  started as root and preloaded as another user; :literal:`ffi.preload`
   worked there. The other way is :literal:`ffi.enable=true`, which gives every
   PHP script of the server direct access to the C library.
 * Native code needs one binary per CPU architecture and C library. The release
@@ -66,42 +75,52 @@ of it is implemented.
    guarded request, create the classifier on first use or load its tables
    precompiled, avoid validating an unchanged configuration again, and review
    the work that repeats per request.
-#. Native code may be proposed for offline bulk work on the command line only,
-   and only when every criterion in :ref:`native-code-plan` is met. The
+#. Native code for offline bulk work on the command line may be proposed only
+   when every criterion of Phase 2 in :ref:`native-code-plan` is met. The
    vehicle is an optional stand-alone program that PHP starts as a process and
-   that is distributed outside the extension package. Among the criteria: the
-   PHP implementation needs more than ten seconds for a realistic input, and
-   the native one is at least five times faster end to end. The grouping
-   measured here reached 3.6–4.1× and would not qualify.
-#. Native code in the request path needs a new decision record. It requires a
-   profile, taken after the PHP optimisations, that shows a CPU-bound kernel
-   stage of at least 20 % of a guarded request, a measured reduction of that
-   request's CPU time by at least 20 %, and a PHP extension as the vehicle
+   that is distributed outside the extension package. Among the criteria: a
+   real offline workload for which the PHP implementation needs more than ten
+   seconds, and a native implementation that is at least five times faster
+   end to end. No such workload exists today, so no helper is built. Of the
+   workloads measured here, the grouping reached 3.6–4.1× and would miss the
+   factor; the classification of many addresses reached 4.9–5.9× like for
+   like.
+#. Native code in the request path needs a new ADR and has to meet every
+   criterion of Phase 3 in :ref:`native-code-plan`. A profile, taken after
+   the PHP optimisations, that shows a CPU-bound kernel stage of at least 20 %
+   of the CPU time of guarded requests is the reason to write one. What
+   decides is a measured reduction of that CPU time by at least 20 %, end to
+   end, for requests as a real installation sends them, including the number
+   of addresses their hosts resolve to. The vehicle is a PHP extension
    instead of FFI.
 #. The thresholds in the two preceding points are policy choices. They state
    how much gain justifies the cost of a binary and are not derived from the
    measurements.
-#. Every native component is opt-in. The PHP kernel stays the reference and
-   the only implementation that makes policy decisions. A missing,
-   incompatible or failing component makes its feature unavailable. Nothing
-   falls back silently to a weaker check. The extension never requires
-   :literal:`ffi.enable=true`.
+#. Every native component is opt-in, and the PHP kernel stays the reference.
+   An offline component makes no policy decisions. A native stage in the
+   request path would take part in them; Phase 3 states what it has to show
+   for that. A missing, incompatible or failing component makes its feature
+   unavailable. Nothing falls back silently to a weaker check. The extension
+   never requires :literal:`ffi.enable=true`.
 #. Every native component is compared with the PHP reference by a differential
    test on every supported platform, is fuzzed, is built reproducibly with a
    pinned toolchain, and carries a signature and provenance for each binary.
 #. The prototype stays under :file:`Build/Research/RustFfi/` as evidence. No
    package includes it. CI lints its PHP scripts and checks their coding
-   style; it builds and runs nothing of it.
+   style, and the static analysis and secret scan of the Security workflow
+   cover it; three findings of the analysis in
+   :file:`measure-php-baseline.php` are suppressed inline with a reason. CI
+   builds and runs nothing of it.
 
 .. _adr-0020-alternatives:
 
 Alternatives considered
 =======================
 
-* **Rust policy primitives through FFI in the request path:** would save an
-  estimated 1.99–5.34 µs per address in a request that takes hundreds of
-  microseconds, cannot run in web requests with PHP's defaults, and adds a
-  second implementation of security-critical parsing.
+* **Rust policy primitives through FFI in the request path:** would save
+  about 0.5 % of a guarded request's CPU time with one address and an
+  estimated 16–23 % with 64, cannot run in web requests with PHP's defaults,
+  and adds a second implementation of security-critical parsing.
 * **Rust DNS codec or resolver:** would save an estimated 7.16–8.49 µs per
   ordinary response; the resolver itself waits for the network.
 * **Rust HTTP or API client through FFI:** the protocol work is native
@@ -161,18 +180,22 @@ virtual machine on 2026-12-06 with PHP 8.3.6, glibc 2.39 and rustc 1.97.0, on
 branch :literal:`main` at commit :literal:`417121d`. A later run on the same
 machine gave several values outside their ranges. The reports of all runs are
 in :file:`Build/Research/RustFfi/measurements/`. The figures are exploratory
-and no qualification evidence. The timings were taken with the first revision
-of the prototype. An automated review found that its batch call could end the
-PHP process; the current revision refuses such a call and was compared with
-the PHP kernel again, but not timed. The differential test compares
-deterministic inputs against one C library; it is no proof of equivalence.
+and no qualification evidence. Most timings were taken with the first
+revision of the prototype. An automated review found that its batch call
+could end the PHP process; the current revision refuses such a call. It was
+compared with the PHP kernel again and timed in a later series on the same
+day for the comparisons with the same PHP values and for the shares of a
+guarded request, with :file:`Build/Research/RustFfi/measure-like-for-like.php`.
+The differential test compares deterministic inputs against one C library; it
+is no proof of equivalence.
 That TYPO3 creates the classifier at boot was read from the service wiring and
 not measured in a running instance. PHP-FPM, thread-safe PHP, long-running
 workers, aarch64 and musl were not tested. Licence questions and loading
 restrictions such as :literal:`noexec` mounts and SELinux were not examined;
 see :ref:`native-code-open-points`. No HTTP client, resolver or PHP extension
-was built. CI lints the research PHP scripts; it does not run them and does
-not build the prototype.
+was built. CI lints the research PHP scripts and scans them with the static
+analysis and the secret scan of the Security workflow; it does not run them
+and does not build the prototype.
 
 .. _adr-0020-reassessment-trigger:
 
@@ -180,7 +203,8 @@ Reconsideration trigger
 =======================
 
 A real offline workload above the stated thresholds, a profile after the PHP
-optimisations that shows a CPU-bound kernel stage of at least 20 % of a
-guarded request, a change of PHP's FFI defaults, or a distribution channel for
-TYPO3 extensions that carries platform binaries requires a new assessment
-against the criteria of this record.
+optimisations that shows a CPU-bound kernel stage of at least 20 % of the CPU
+time of guarded requests as a real installation sends them, a change of PHP's
+FFI defaults, or a distribution channel for TYPO3 extensions that carries
+platform binaries requires a new assessment against the criteria of this
+record.

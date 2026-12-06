@@ -36,6 +36,9 @@ use RuntimeException;
 /**
  * Preloaded code may use the FFI API; a request script may only call the C
  * functions of an object it was given and read or write C data it was given.
+ * These two methods are all that request code needs to use the library; see
+ * the section `requestCodeWithHelper` of web-sapi-probe.php. Every script of
+ * the server that can reach this class gets the same access.
  */
 final class PreloadedBinding
 {
@@ -45,16 +48,17 @@ final class PreloadedBinding
     }
 
     /**
-     * C data that request code cannot create itself.
+     * C data of a type declared in the scope, which request code cannot
+     * create itself.
      */
-    public static function buffer(): CData
+    public static function data(string $type): CData
     {
-        $buffer = self::scope()->new('char[4]');
-        if (!$buffer instanceof CData) {
+        $data = self::scope()->new($type);
+        if (!$data instanceof CData) {
             throw new RuntimeException('Cannot allocate C data.');
         }
 
-        return $buffer;
+        return $data;
     }
 }
 
