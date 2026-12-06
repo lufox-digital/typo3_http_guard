@@ -200,14 +200,19 @@ Keep these points in mind:
 
 *   The socket object owns the stream and closes it when it is destroyed.
     Keep the object for as long as the stream is in use.
-*   The connect timeout covers the TCP connect. For a :literal:`tls`
-    profile, the handshake has the same budget again. Timeouts for later
-    reads and writes are yours: set them with :php:`stream_set_timeout()`.
-*   For :literal:`tls`, the guard has verified the certificate against the
-    profile's host. For :literal:`tcp`, :literal:`ssh` and :literal:`sftp`
-    the stream is unencrypted TCP; encryption and server authentication are
-    the job of the protocol you run on it. :ref:`connections-ssh` shows the
-    required steps for SSH.
+*   The connect timeout covers the TCP connect. With several approved
+    addresses, each in turn gets an equal share of the time that is left
+    and the last one all of it, so an address that does not answer leaves
+    time for the next. For a :literal:`tls` profile, the handshake has the
+    time of its connect attempt again. Timeouts for later reads and writes
+    are yours: set them with :php:`stream_set_timeout()`.
+*   For :literal:`tls`, the guard has completed a TLS 1.2 or 1.3 handshake
+    and verified the certificate against the profile's host; an IP literal
+    must be listed in the certificate as an IP address entry, see
+    :ref:`connections-configuration-resolution`. For :literal:`tcp`,
+    :literal:`ssh` and :literal:`sftp` the stream is unencrypted TCP;
+    encryption and server authentication are the job of the protocol you
+    run on it. :ref:`connections-ssh` shows the required steps for SSH.
 *   Never write untrusted input into a line protocol without the escaping
     that protocol requires.
 

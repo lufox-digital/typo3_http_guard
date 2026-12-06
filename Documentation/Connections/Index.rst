@@ -48,8 +48,8 @@ Supported connection types
       - TCP stream to an approved address. The protocol on it is yours.
     * - :literal:`tls`
       - Socket
-      - TCP stream to an approved address with a completed TLS handshake,
-        verified against the configured host name.
+      - TCP stream to an approved address with a completed TLS 1.2 or 1.3
+        handshake, verified against the configured host.
     * - :literal:`ssh`, :literal:`sftp`
       - Socket
       - TCP stream to an approved address for an SSH library, together with

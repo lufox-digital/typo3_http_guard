@@ -144,12 +144,11 @@ Felder
     :default: null
 
     Nur für :literal:`ftpes`, :literal:`ftps` und :literal:`tls` zulässig.
-    Absoluter Pfad einer PEM-Datei mit Zertifizierungsstellen, für einen
-    Server, dessen Zertifikat eine interne CA ausgestellt hat. Die Datei
-    ist keine Festlegung auf genau diese Stellen: Je nach Bau und
-    Konfiguration von PHP und libcurl können die Stellen des
-    Systemspeichers zusätzlich vertraut bleiben. Ohne Angabe gilt der
-    Standardspeicher. Der Pfad wird beim Laden der Konfiguration nicht
+    Absoluter Pfad in UTF-8 einer PEM-Datei mit Zertifizierungsstellen, für
+    einen Server, dessen Zertifikat eine interne CA ausgestellt hat. Die Datei
+    ist kein Pin: Je nach Bau und Konfiguration von PHP und libcurl können die
+    Stellen des Systemspeichers zusätzlich vertraut bleiben. Ohne Angabe gilt
+    der Standardspeicher. Der Pfad wird beim Laden der Konfiguration nicht
     gelesen; eine fehlende oder unlesbare Datei lässt die Verbindung mit
     :literal:`tls_failed` scheitern. Es gibt keine Option, die Zertifikats-
     oder Hostnamenprüfung abschaltet.
@@ -231,5 +230,9 @@ IP-Literal als Host braucht keine Auflösung und muss ebenfalls zu
 
 Bei :literal:`ftpes`, :literal:`ftps` und :literal:`tls` wird das Zertifikat
 gegen den Host aus :literal:`target` geprüft. Dort gehört der Name hin, auf
-den das Zertifikat ausgestellt ist; ein IP-Literal funktioniert nur, wenn
-das Zertifikat diese Adresse nennt.
+den das Zertifikat ausgestellt ist. Ein IP-Literal funktioniert nur, wenn
+das Zertifikat diese Adresse als IP-Adress-Eintrag seiner alternativen
+Namen (Subject Alternative Name) nennt (RFC 9525). Bei :literal:`tls` prüft
+der Guard das selbst, weil PHP allein auch einen DNS-Namen oder einen Common
+Name akzeptieren würde, der die Adresse ausschreibt; bei :literal:`ftpes`
+und :literal:`ftps` prüft es libcurl.

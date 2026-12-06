@@ -52,7 +52,8 @@ Unterstützte Verbindungsarten
     * - :literal:`tls`
       - Socket
       - TCP-Stream zu einer freigegebenen Adresse mit abgeschlossenem
-        TLS-Handshake, geprüft gegen den konfigurierten Hostnamen.
+        Handshake in TLS 1.2 oder 1.3, geprüft gegen den konfigurierten
+        Host.
     * - :literal:`ssh`, :literal:`sftp`
       - Socket
       - TCP-Stream zu einer freigegebenen Adresse für eine SSH-Bibliothek,

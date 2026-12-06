@@ -280,15 +280,21 @@ Zu beachten:
 *   Das Socket-Objekt besitzt den Stream und schließt ihn, wenn es zerstört
     wird. Das Objekt muss so lange gehalten werden, wie der Stream genutzt
     wird.
-*   Der Verbindungs-Timeout gilt für den TCP-Verbindungsaufbau. Bei einem
-    :literal:`tls`-Profil hat der Handshake noch einmal dasselbe Budget.
-    Timeouts für spätere Lese- und Schreibvorgänge setzt der aufrufende
-    Code mit :php:`stream_set_timeout()`.
-*   Bei :literal:`tls` hat der Guard das Zertifikat gegen den Host des
-    Profils geprüft. Bei :literal:`tcp`, :literal:`ssh` und :literal:`sftp`
-    ist der Stream unverschlüsseltes TCP; Verschlüsselung und
-    Serverauthentifizierung sind Aufgabe des Protokolls darauf.
-    :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
+*   Der Verbindungs-Timeout gilt für den TCP-Verbindungsaufbau. Bei
+    mehreren freigegebenen Adressen erhält jede der Reihe nach einen
+    gleichen Anteil der verbleibenden Zeit und die letzte den ganzen Rest,
+    sodass eine Adresse, die nicht antwortet, der nächsten Zeit lässt. Bei
+    einem :literal:`tls`-Profil hat der Handshake noch einmal die Zeit
+    seines Verbindungsversuchs. Timeouts für spätere Lese- und
+    Schreibvorgänge setzt der aufrufende Code mit
+    :php:`stream_set_timeout()`.
+*   Bei :literal:`tls` hat der Guard einen Handshake in TLS 1.2 oder 1.3
+    abgeschlossen und das Zertifikat gegen den Host des Profils geprüft; ein
+    IP-Literal muss im Zertifikat als IP-Adress-Eintrag stehen, siehe
+    :ref:`connections-configuration-resolution`. Bei :literal:`tcp`,
+    :literal:`ssh` und :literal:`sftp` ist der Stream unverschlüsseltes TCP;
+    Verschlüsselung und Serverauthentifizierung sind Aufgabe des Protokolls
+    darauf. :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
 *   Nicht vertrauenswürdige Eingaben nie ohne die vom Protokoll verlangte
     Maskierung in ein Zeilenprotokoll schreiben.
 

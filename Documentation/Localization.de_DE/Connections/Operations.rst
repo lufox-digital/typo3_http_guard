@@ -258,8 +258,8 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der Verbindungs-Timeout oder der Timeout der ganzen Operation
         wurde erreicht.
     * - :literal:`tls_failed`
-      - Der TLS-Handshake ist gescheitert, das Zertifikat oder sein
-        Hostname wurde nicht akzeptiert, die CA-Datei war nicht
+      - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
+        oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
         verweigert.
     * - :literal:`authentication_failed`
