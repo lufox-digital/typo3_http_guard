@@ -73,11 +73,12 @@ final class ConnectionRuntime
     /**
      * Proxy variables in the environment of the process. Names only: values never enter diagnostics.
      *
-     * The list of names PHP returns is not that environment. Under FastCGI it also holds the
-     * variables of the current request, where the request header "Proxy" appears as HTTP_PROXY,
-     * and it can be a copy made before a later putenv(). The list therefore only proposes
-     * spellings, next to the two spellings libcurl reads. What counts is the value in the
-     * environment of the process itself.
+     * The list of names PHP returns is not that environment. PHP-FPM 8.2 from 8.2.17, 8.3 from
+     * 8.3.4 and every release from 8.4 on add the variables of the current request to it, where
+     * the request header "Proxy" appears as HTTP_PROXY, and an entry of the request replaces a
+     * process variable of the same name. Earlier releases return a copy of $_SERVER or $_ENV,
+     * which misses a later putenv(). The list therefore only proposes spellings, next to the two
+     * spellings libcurl reads. What counts is the value in the environment of the process itself.
      *
      * @return list<string>
      */
