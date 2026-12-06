@@ -1050,7 +1050,7 @@ final class PresenterTest extends TestCase
                 ['label' => '[storage.rows]', 'value' => '#12'],
                 ['label' => '[storage.oldest]', 'value' => '[storage.never]'],
                 ['label' => '[storage.newest]', 'value' => '[storage.never]'],
-                ['label' => '[storage.retention]', 'value' => '[storage.days|#90]'],
+                ['label' => '[storage.retention]', 'value' => '#90'],
                 ['label' => '[storage.limit]', 'value' => '#1000'],
                 ['label' => '[storage.destinations]', 'value' => '[storage.source.plain]'],
             ],
@@ -1058,7 +1058,7 @@ final class PresenterTest extends TestCase
         );
         $other = $this->presenter->overview(new ViewQuery(), self::storage(['enabled' => false, 'oldest' => 1, 'newest' => 2000, 'retentionDays' => 7, 'maxRowsPerHour' => 50, 'destinationSource' => 'derived', 'rows' => 0]), self::health(), [], [], $hosts, $hosts, $denials);
         self::assertSame(
-            ['[storage.off]', '#0', '@1', '@2000', '[storage.days|#7]', '#50', '[storage.source.derived]'],
+            ['[storage.off]', '#0', '@1', '@2000', '#7', '#50', '[storage.source.derived]'],
             array_column(self::list($other['storage']), 'value'),
         );
     }

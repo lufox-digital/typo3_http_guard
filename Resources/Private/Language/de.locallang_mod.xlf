@@ -100,8 +100,8 @@
                 <target>Observe-Modus in diesem Zeitraum</target>
             </trans-unit>
             <trans-unit id="notice.observeMode.text" resname="notice.observeMode.text">
-                <source>%s decisions in the selected period were taken in observe mode. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
-                <target>%s Entscheidungen im gewählten Zeitraum wurden im Observe-Modus getroffen. In diesem Modus meldet der Guard seine Entscheidungen, setzt sie aber nicht durch: Ein Request, den er ablehnen würde, wird trotzdem gesendet. Die Zahlen dieses Zeitraums enthalten deshalb Entscheidungen, die nur beobachtet wurden.</target>
+                <source>Decisions taken in observe mode in the selected period: %s. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
+                <target>Im Modus observe getroffene Entscheidungen im gewählten Zeitraum: %s. In diesem Modus meldet der Guard seine Entscheidungen, setzt sie aber nicht durch: Ein Request, den er ablehnen würde, wird trotzdem gesendet. Die Zahlen dieses Zeitraums enthalten deshalb Entscheidungen, die nur beobachtet wurden.</target>
             </trans-unit>
             <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
                 <source>The period reaches back further than the statistics are kept</source>
@@ -724,40 +724,40 @@
                 <target>Requests ohne TLS gesendet</target>
             </trans-unit>
             <trans-unit id="factor.cleartext.evidence" resname="factor.cleartext.evidence">
-                <source>%2$s decisions for http:// targets</source>
-                <target>%2$s Entscheidungen für http://-Ziele</target>
+                <source>Decisions for http:// targets: %2$s</source>
+                <target>Entscheidungen für http://-Ziele: %2$s</target>
             </trans-unit>
             <trans-unit id="factor.unreviewed_destination" resname="factor.unreviewed_destination">
                 <source>Requests sent without an endpoint profile</source>
                 <target>Requests ohne Endpunktprofil gesendet</target>
             </trans-unit>
             <trans-unit id="factor.unreviewed_destination.evidence" resname="factor.unreviewed_destination.evidence">
-                <source>%2$s decisions under the general policy only</source>
-                <target>%2$s Entscheidungen nur unter der allgemeinen Policy</target>
+                <source>Decisions under the general policy only: %2$s</source>
+                <target>Entscheidungen nur unter der allgemeinen Policy: %2$s</target>
             </trans-unit>
             <trans-unit id="factor.many_destinations" resname="factor.many_destinations">
                 <source>Many different destinations</source>
                 <target>Viele verschiedene Ziele</target>
             </trans-unit>
             <trans-unit id="factor.many_destinations.evidence" resname="factor.many_destinations.evidence">
-                <source>%2$s destinations</source>
-                <target>%2$s Ziele</target>
+                <source>Destinations: %2$s</source>
+                <target>Ziele: %2$s</target>
             </trans-unit>
             <trans-unit id="factor.review_overdue" resname="factor.review_overdue">
                 <source>Endpoint profile with overdue review in use</source>
                 <target>Endpunktprofil mit überfälligem Review in Verwendung</target>
             </trans-unit>
             <trans-unit id="factor.review_overdue.evidence" resname="factor.review_overdue.evidence">
-                <source>%2$s decisions</source>
-                <target>%2$s Entscheidungen</target>
+                <source>Decisions: %2$s</source>
+                <target>Entscheidungen: %2$s</target>
             </trans-unit>
             <trans-unit id="factor.unusual_port" resname="factor.unusual_port">
                 <source>Requests to a port other than 80 or 443</source>
                 <target>Requests an einen anderen Port als 80 oder 443</target>
             </trans-unit>
             <trans-unit id="factor.unusual_port.evidence" resname="factor.unusual_port.evidence">
-                <source>%2$s decisions</source>
-                <target>%2$s Entscheidungen</target>
+                <source>Decisions: %2$s</source>
+                <target>Entscheidungen: %2$s</target>
             </trans-unit>
             <trans-unit id="list.item" resname="list.item">
                 <source>%1$s (%2$s)</source>
@@ -896,8 +896,8 @@
                 <target>Zahlen als Tabelle anzeigen</target>
             </trans-unit>
             <trans-unit id="trend.tooltip" resname="trend.tooltip">
-                <source>%1$s: %2$s decisions (%3$s allowed, %4$s blocked, %5$s not blocked)</source>
-                <target>%1$s: %2$s Entscheidungen (%3$s erlaubt, %4$s blockiert, %5$s nicht blockiert)</target>
+                <source>%1$s – decisions: %2$s (allowed: %3$s, blocked: %4$s, not blocked: %5$s)</source>
+                <target>%1$s – Entscheidungen: %2$s (erlaubt: %3$s, blockiert: %4$s, nicht blockiert: %5$s)</target>
             </trans-unit>
             <trans-unit id="trend.description" resname="trend.description">
                 <source>Decisions per %2$s as stacked columns: allowed, blocked and not blocked. %1$s.</source>
@@ -960,16 +960,12 @@
                 <target>Noch keine</target>
             </trans-unit>
             <trans-unit id="storage.retention" resname="storage.retention">
-                <source>Retention</source>
-                <target>Aufbewahrung</target>
-            </trans-unit>
-            <trans-unit id="storage.days" resname="storage.days">
-                <source>%s days</source>
-                <target>%s Tage</target>
+                <source>Retention period (days)</source>
+                <target>Aufbewahrungsfrist (Tage)</target>
             </trans-unit>
             <trans-unit id="storage.limit" resname="storage.limit">
-                <source>Counters per hour before destinations are summarised</source>
-                <target>Zähler je Stunde, bevor Ziele zusammengefasst werden</target>
+                <source>Rows with a destination per hour, for allowed and for other decisions each</source>
+                <target>Zeilen mit Ziel je Stunde, je für erlaubte und für andere Entscheidungen</target>
             </trans-unit>
             <trans-unit id="storage.destinations" resname="storage.destinations">
                 <source>Destinations</source>

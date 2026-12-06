@@ -1064,7 +1064,7 @@ final readonly class Presenter
             ['label' => $this->labels->get('storage.rows'), 'value' => $this->labels->number($storage['rows'])],
             ['label' => $this->labels->get('storage.oldest'), 'value' => $time($storage['oldest'])],
             ['label' => $this->labels->get('storage.newest'), 'value' => $time($storage['newest'])],
-            ['label' => $this->labels->get('storage.retention'), 'value' => $this->labels->format('storage.days', [$this->labels->number($storage['retentionDays'])])],
+            ['label' => $this->labels->get('storage.retention'), 'value' => $this->labels->number($storage['retentionDays'])],
             ['label' => $this->labels->get('storage.limit'), 'value' => $this->labels->number($storage['maxRowsPerHour'])],
             ['label' => $this->labels->get('storage.destinations'), 'value' => $this->labels->get('storage.source.' . $storage['destinationSource'])],
         ];

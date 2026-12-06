@@ -58,6 +58,18 @@ final class LanguageFilesTest extends TestCase
         self::assertSame('nr_http_guard', (string) $german->file['product-name']);
     }
 
+    public function testNoTextPutsACountInFrontOfAPluralNoun(): void
+    {
+        // "1 decisions" and "1 Entscheidungen" are wrong; a label with a colon fits every count.
+        foreach (['locallang_mod.xlf', 'de.locallang_mod.xlf'] as $file) {
+            foreach (self::units($file) as $id => $unit) {
+                foreach ([$unit['source'], $unit['target']] as $text) {
+                    self::assertDoesNotMatchRegularExpression('/%(?:\d\$)?[sd] (?:decisions|destinations|days|Entscheidungen|Ziele|Tage)\b/u', $text, $file . ': ' . $id);
+                }
+            }
+        }
+    }
+
     public function testEveryConfigurationOptionHasALabelInBothLanguages(): void
     {
         $template = (string) file_get_contents(self::ROOT . '/ext_conf_template.txt');
