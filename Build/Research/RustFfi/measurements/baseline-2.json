@@ -1,0 +1,313 @@
+{
+    "schemaVersion": 1,
+    "purpose": "ADR-0020 research: PHP kernel hot paths; local exploratory run",
+    "environment": {
+        "timestamp": "2026-12-06T01:22:09+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            4.31591796875,
+            3.56103515625,
+            2.87646484375
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        }
+    },
+    "timings": {
+        "empty closure call": {
+            "median_ns": 10.612974,
+            "min_ns": 10.454483,
+            "max_ns": 10.820136,
+            "iterations": 1000000,
+            "rounds": 7
+        },
+        "GuardConfig::fromArray([])": {
+            "median_ns": 99041.6935,
+            "min_ns": 96955.4775,
+            "max_ns": 133591.7475,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "GuardConfig::fromArray(128 endpoints)": {
+            "median_ns": 3740251.76,
+            "min_ns": 3447114.46,
+            "max_ns": 4563703.52,
+            "iterations": 50,
+            "rounds": 7
+        },
+        "new AddressClassifier() (read, decode, validate, index)": {
+            "median_ns": 434410.138,
+            "min_ns": 405049.878,
+            "max_ns": 549557.878,
+            "iterations": 500,
+            "rounds": 7
+        },
+        "  of which file_get_contents(address-rules.json)": {
+            "median_ns": 3113.1542,
+            "min_ns": 3109.4996,
+            "max_ns": 3119.361,
+            "iterations": 5000,
+            "rounds": 7
+        },
+        "  of which json_decode()": {
+            "median_ns": 76695.1545,
+            "min_ns": 75513.1,
+            "max_ns": 86381.745,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "  of which Cidr::parse() x 129": {
+            "median_ns": 252954.866,
+            "min_ns": 250820.598,
+            "max_ns": 326136.018,
+            "iterations": 500,
+            "rounds": 7
+        },
+        "RuntimeSupport::assertSupported()": {
+            "median_ns": 8848.76825,
+            "min_ns": 8022.05595,
+            "max_ns": 12786.85735,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "what-if: require precompiled tables (opcache off)": {
+            "median_ns": 179691.5275,
+            "min_ns": 164741.6255,
+            "max_ns": 276736.2085,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "AddressClassifier::classify(IPv4 public)": {
+            "median_ns": 3190.31745,
+            "min_ns": 3079.31006,
+            "max_ns": 3332.99218,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "AddressClassifier::classify(IPv4 private)": {
+            "median_ns": 2893.21984,
+            "min_ns": 2869.12372,
+            "max_ns": 3253.92994,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "AddressClassifier::classify(IPv6 public)": {
+            "median_ns": 5567.6862,
+            "min_ns": 5154.52848,
+            "max_ns": 6069.27677,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "AddressClassifier::classify(IPv4-mapped IPv6)": {
+            "median_ns": 3273.84048,
+            "min_ns": 3099.20408,
+            "max_ns": 3988.51227,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "Cidr::address(IPv4)": {
+            "median_ns": 1100.47579,
+            "min_ns": 996.63486,
+            "max_ns": 1525.175365,
+            "iterations": 200000,
+            "rounds": 7
+        },
+        "  inet_pton() alone": {
+            "median_ns": 51.672981,
+            "min_ns": 46.404296,
+            "max_ns": 67.729489,
+            "iterations": 1000000,
+            "rounds": 7
+        },
+        "  NativeOperation::attempt(inet_pton)": {
+            "median_ns": 578.319245,
+            "min_ns": 576.386135,
+            "max_ns": 706.418305,
+            "iterations": 200000,
+            "rounds": 7
+        },
+        "AddressClassifier::contains(cidr, address)": {
+            "median_ns": 1024.786682,
+            "min_ns": 1008.371404,
+            "max_ns": 1073.78267,
+            "iterations": 500000,
+            "rounds": 7
+        },
+        "Cidr::parse(10.0.0.0/8)": {
+            "median_ns": 2770.36081,
+            "min_ns": 2745.51037,
+            "max_ns": 3397.38255,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "TargetNormalizer::normalize(request)": {
+            "median_ns": 6602.8007,
+            "min_ns": 6556.91282,
+            "max_ns": 6973.19176,
+            "iterations": 50000,
+            "rounds": 7
+        },
+        "DnsPacketCodec::query()": {
+            "median_ns": 985.04314,
+            "min_ns": 979.8932,
+            "max_ns": 1044.87343,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "DnsPacketCodec::decode(CNAME + 2 A + OPT)": {
+            "median_ns": 10326.05028,
+            "min_ns": 10144.1068,
+            "max_ns": 13059.82864,
+            "iterations": 50000,
+            "rounds": 7
+        },
+        "hash_hmac('sha256', host, key)": {
+            "median_ns": 1098.772172,
+            "min_ns": 1086.766204,
+            "max_ns": 1270.850868,
+            "iterations": 500000,
+            "rounds": 7
+        },
+        "DecisionReporter::report() with hashed host and log row": {
+            "median_ns": 3313.11021,
+            "min_ns": 3203.69552,
+            "max_ns": 4035.47922,
+            "iterations": 100000,
+            "rounds": 7
+        },
+        "PolicyEngine::evaluate(), 1 address(es), 128 profiles": {
+            "median_ns": 21391.9433,
+            "min_ns": 21327.1684,
+            "max_ns": 21902.4039,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "PolicyEngine::evaluate(), 4 address(es), 128 profiles": {
+            "median_ns": 45336.3431,
+            "min_ns": 44236.3179,
+            "max_ns": 50843.55355,
+            "iterations": 20000,
+            "rounds": 7
+        },
+        "PolicyEngine::evaluate(), 16 address(es), 128 profiles": {
+            "median_ns": 147614.7955,
+            "min_ns": 130457.5965,
+            "max_ns": 171175.0695,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "PolicyEngine::evaluate(), 64 address(es), 128 profiles": {
+            "median_ns": 473170.613,
+            "min_ns": 469678.132,
+            "max_ns": 490170.376,
+            "iterations": 2000,
+            "rounds": 7
+        },
+        "start a helper process and wait for it (/bin/true)": {
+            "median_ns": 863756.82,
+            "min_ns": 855205.2266666667,
+            "max_ns": 1004720.16,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "ext-curl directly, new handle (wall)": {
+            "median_ns": 48595.03,
+            "min_ns": 46769.1,
+            "max_ns": 93764.32666666666,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "ext-curl directly, new handle (CPU of this process)": {
+            "median_ns": 30866.666666666668,
+            "min_ns": 29320,
+            "max_ns": 69766.66666666667,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "plain Guzzle client (wall)": {
+            "median_ns": 349149.25666666665,
+            "min_ns": 271952.05666666664,
+            "max_ns": 356973.99,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "plain Guzzle client (CPU of this process)": {
+            "median_ns": 296526.6666666667,
+            "min_ns": 229170,
+            "max_ns": 300603.3333333333,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "plain Guzzle client, new multi handler (wall)": {
+            "median_ns": 369983.05,
+            "min_ns": 335505.49,
+            "max_ns": 479584.2266666667,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "plain Guzzle client, new multi handler (CPU of this process)": {
+            "median_ns": 328660,
+            "min_ns": 300436.6666666667,
+            "max_ns": 422823.3333333333,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "guarded endpoint client (wall)": {
+            "median_ns": 692949.8866666667,
+            "min_ns": 566715.7733333333,
+            "max_ns": 806251.2666666667,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "guarded endpoint client (CPU of this process)": {
+            "median_ns": 643503.3333333334,
+            "min_ns": 513910,
+            "max_ns": 677083.3333333334,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "guarded endpoint client, new client (wall)": {
+            "median_ns": 654552.1366666667,
+            "min_ns": 618653.28,
+            "max_ns": 686467.59,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "guarded endpoint client, new client (CPU of this process)": {
+            "median_ns": 598853.3333333334,
+            "min_ns": 569403.3333333334,
+            "max_ns": 633513.3333333334,
+            "iterations": 300,
+            "rounds": 7
+        },
+        "PolicyEngine::evaluate() for the same request": {
+            "median_ns": 20613.344,
+            "min_ns": 20469.48995,
+            "max_ns": 25488.2436,
+            "iterations": 20000,
+            "rounds": 7
+        }
+    },
+    "perRequest": {
+        "decisionEvents": 1,
+        "resolverCalls": 1
+    }
+}

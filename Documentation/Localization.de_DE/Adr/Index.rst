@@ -52,6 +52,9 @@ Status der Entscheidungen
 * :ref:`adr-0016`: angenommen.
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
+* ADR-0019: Nummer reserviert für den offenen Vorschlag zu gebundenen
+  Nicht-HTTP-Verbindungen; dieser Datensatz ist noch nicht Teil dieses
+  Handbuchs.
 * :ref:`adr-0020`: vorgeschlagen; nicht angenommen.
 
 .. toctree::

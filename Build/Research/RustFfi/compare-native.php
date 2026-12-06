@@ -207,6 +207,18 @@ foreach ($groupings as $lines) {
 }
 $summary['aggregate'] = ['cases' => count($groupings) * 3, 'eventLines' => substr_count($events, "\n")];
 
+// 5. Stated sizes: a count of 2^60 addresses must be answered with a status.
+// The first version of the prototype reserved memory for it and ended PHP.
+$expectedBoundary = [
+    'unknown handle'   => ['status' => -1, 'length' => 0],
+    'buffer too small' => ['status' => -5, 'length' => 1 << 62],
+];
+$actualBoundary = $outcome(static fn (): array => $native->hostileBatchCalls());
+if ($expectedBoundary !== $actualBoundary) {
+    $note('boundary', 'batch call with a stated count of 2^60', $expectedBoundary, $actualBoundary);
+}
+$summary['boundary'] = ['cases' => count($expectedBoundary)];
+
 echo "Differential test (PHP kernel is the reference)\n";
 foreach ($summary as $domain => $numbers) {
     $parts = [];

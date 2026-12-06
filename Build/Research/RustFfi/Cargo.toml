@@ -8,6 +8,9 @@
 name = "http-guard-native-research"
 version = "0.0.0"
 edition = "2021"
+# The oldest toolchain this crate was built with. The exact toolchain is not
+# pinned; see README.md.
+rust-version = "1.97"
 publish = false
 license = "GPL-2.0-or-later"
 description = "Research prototype: HTTP Guard primitives behind a C ABI for PHP FFI measurements"
