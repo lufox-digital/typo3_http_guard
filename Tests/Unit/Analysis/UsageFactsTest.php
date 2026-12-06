@@ -116,14 +116,17 @@ final class UsageFactsTest extends TestCase
     public function testAddressCategories(): void
     {
         $expected = [
-            'metadata_hard_deny'      => UsageFacts::ADDRESS_METADATA,
-            'platform_hard_deny'      => UsageFacts::ADDRESS_METADATA,
-            'loopback'                => UsageFacts::ADDRESS_INTERNAL,
-            'link_local'              => UsageFacts::ADDRESS_INTERNAL,
-            'private_ipv4'            => UsageFacts::ADDRESS_INTERNAL,
-            'unique_local_ipv6'       => UsageFacts::ADDRESS_INTERNAL,
-            'shared_cgnat'            => UsageFacts::ADDRESS_INTERNAL,
-            'mixed'                   => UsageFacts::ADDRESS_INTERNAL,
+            'metadata_hard_deny' => UsageFacts::ADDRESS_METADATA,
+            'platform_hard_deny' => UsageFacts::ADDRESS_METADATA,
+            'loopback'           => UsageFacts::ADDRESS_INTERNAL,
+            'link_local'         => UsageFacts::ADDRESS_INTERNAL,
+            'private_ipv4'       => UsageFacts::ADDRESS_INTERNAL,
+            'unique_local_ipv6'  => UsageFacts::ADDRESS_INTERNAL,
+            'shared_cgnat'       => UsageFacts::ADDRESS_INTERNAL,
+            // 0.0.0.0 and :: reach services of the local host.
+            'unspecified_or_this_network' => UsageFacts::ADDRESS_INTERNAL,
+            // The guard records only that an answer held several classes; one of them can be a metadata address.
+            'mixed'                   => UsageFacts::ADDRESS_MIXED,
             'ordinary_global_unicast' => UsageFacts::ADDRESS_FORBIDDEN,
             'documentation'           => UsageFacts::ADDRESS_FORBIDDEN,
             'multicast'               => UsageFacts::ADDRESS_FORBIDDEN,

@@ -574,7 +574,7 @@ final class ControlCenter
         if ($reason !== 'address_forbidden') {
             return RiskAssessor::REASON_FACTORS[$reason] ?? '';
         }
-        foreach ([UsageFacts::ADDRESS_METADATA => 'metadata_target', UsageFacts::ADDRESS_INTERNAL => 'internal_target'] as $category => $factor) {
+        foreach ([UsageFacts::ADDRESS_METADATA => 'metadata_target', UsageFacts::ADDRESS_MIXED => 'mixed_addresses', UsageFacts::ADDRESS_INTERNAL => 'internal_target'] as $category => $factor) {
             if (isset($facts->addresses[$category])) {
                 return $factor;
             }

@@ -316,6 +316,23 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['address_forbidden', 'endpoint_mismatch'], array_column($center->denials(new ViewQuery(sort: 'notBlocked'))->rows, 'reason'));
     }
 
+    public function testADenialOfAnAnswerWithSeveralAddressClassesTakesTheFactorOfThatAnswer(): void
+    {
+        $center = $this->center();
+        $this->seed(
+            $this->at(0, ['caller' => 'news', 'host' => 'rebind.example', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'mixed', 'hits' => 1]),
+            $this->at(0, ['caller' => 'news', 'host' => 'intranet.test', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4', 'hits' => 4]),
+        );
+        self::assertSame(['mixed_addresses'], array_column($center->denials(new ViewQuery())->rows, 'factor'));
+
+        $center = $this->center();
+        $this->seed(
+            $this->at(0, ['caller' => 'news', 'host' => 'rebind.example', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'mixed', 'hits' => 1]),
+            $this->at(1, ['caller' => 'news', 'host' => 'metadata.test', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'metadata_hard_deny', 'hits' => 1]),
+        );
+        self::assertSame(['metadata_target'], array_column($center->denials(new ViewQuery())->rows, 'factor'));
+    }
+
     public function testDenialsCanBeSortedByEveryColumnInBothDirections(): void
     {
         $center  = $this->center();

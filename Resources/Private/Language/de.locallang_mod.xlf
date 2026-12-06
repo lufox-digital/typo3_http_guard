@@ -635,6 +635,14 @@
                 <source>%1$s blocked, %2$s not blocked</source>
                 <target>%1$s blockiert, %2$s nicht blockiert</target>
             </trans-unit>
+            <trans-unit id="factor.mixed_addresses" resname="factor.mixed_addresses">
+                <source>DNS answer with addresses of several classes, possibly a metadata address</source>
+                <target>DNS-Antwort mit Adressen mehrerer Klassen, möglicherweise eine Metadatenadresse</target>
+            </trans-unit>
+            <trans-unit id="factor.mixed_addresses.evidence" resname="factor.mixed_addresses.evidence">
+                <source>%1$s blocked, %2$s not blocked</source>
+                <target>%1$s blockiert, %2$s nicht blockiert</target>
+            </trans-unit>
             <trans-unit id="factor.internal_target" resname="factor.internal_target">
                 <source>Internal network address as target</source>
                 <target>Interne Netzadresse als Ziel</target>

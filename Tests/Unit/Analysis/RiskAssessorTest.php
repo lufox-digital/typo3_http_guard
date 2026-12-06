@@ -85,8 +85,16 @@ final class RiskAssessorTest extends TestCase
             ['metadata_target' => [80, 0, 1], 'unreviewed_destination' => [10, 0, 1]],
         ];
 
-        yield 'mixed DNS answers count as internal targets' => [
-            [Entries::violation('address_forbidden', true, 'mixed')], [], 30, 'medium', ['internal_target' => [30, 1, 0]],
+        yield 'an answer with several address classes weighs like a metadata address' => [
+            [Entries::violation('address_forbidden', true, 'mixed')], [], 50, 'high', ['mixed_addresses' => [50, 1, 0]],
+        ];
+
+        yield 'an answer with several address classes that was sent in observe mode' => [
+            [Entries::violation('address_forbidden', false, 'mixed')], [], 90, 'critical', ['mixed_addresses' => [80, 0, 1], 'unreviewed_destination' => [10, 0, 1]],
+        ];
+
+        yield 'the unspecified address reaches the local host and counts as internal' => [
+            [Entries::violation('address_forbidden', true, 'unspecified_or_this_network')], [], 30, 'medium', ['internal_target' => [30, 1, 0]],
         ];
 
         yield 'operator-denied or special-purpose addresses' => [

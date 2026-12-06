@@ -35,6 +35,7 @@ final class RiskAssessor
     /** Points per factor: when every such decision was blocked, and when at least one request was sent. */
     public const WEIGHTS = [
         'metadata_target'        => ['blocked' => 50, 'sent' => 80],
+        'mixed_addresses'        => ['blocked' => 50, 'sent' => 80],
         'internal_target'        => ['blocked' => 30, 'sent' => 55],
         'forbidden_address'      => ['blocked' => 15, 'sent' => 30],
         'policy_violation'       => ['blocked' => 15, 'sent' => 30],
@@ -67,6 +68,7 @@ final class RiskAssessor
 
     private const ADDRESS_FACTORS = [
         UsageFacts::ADDRESS_METADATA  => 'metadata_target',
+        UsageFacts::ADDRESS_MIXED     => 'mixed_addresses',
         UsageFacts::ADDRESS_INTERNAL  => 'internal_target',
         UsageFacts::ADDRESS_FORBIDDEN => 'forbidden_address',
     ];

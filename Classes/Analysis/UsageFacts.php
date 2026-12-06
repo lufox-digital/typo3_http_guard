@@ -20,11 +20,14 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 final class UsageFacts
 {
     public const ADDRESS_METADATA  = 'metadata';
+    public const ADDRESS_MIXED     = 'mixed';
     public const ADDRESS_INTERNAL  = 'internal';
     public const ADDRESS_FORBIDDEN = 'forbidden';
 
     private const METADATA_CLASSES = ['metadata_hard_deny', 'platform_hard_deny'];
-    private const INTERNAL_CLASSES = ['loopback', 'link_local', 'private_ipv4', 'unique_local_ipv6', 'shared_cgnat', 'mixed'];
+
+    /** 0.0.0.0 and :: (the unspecified address) reach services of the local host. */
+    private const INTERNAL_CLASSES = ['loopback', 'unspecified_or_this_network', 'link_local', 'private_ipv4', 'unique_local_ipv6', 'shared_cgnat'];
 
     public int $total           = 0;
     public int $allowed         = 0;
@@ -141,6 +144,9 @@ final class UsageFacts
     {
         return match (true) {
             in_array($addressClass, self::METADATA_CLASSES, true) => self::ADDRESS_METADATA,
+            // The guard records only that a DNS answer held addresses of several classes. One of
+            // them can be a metadata address, so such an answer is not ranked below one.
+            $addressClass === 'mixed'                             => self::ADDRESS_MIXED,
             in_array($addressClass, self::INTERNAL_CLASSES, true) => self::ADDRESS_INTERNAL,
             default                                               => self::ADDRESS_FORBIDDEN,
         };
