@@ -529,6 +529,39 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame(3, $harness->logs[1]['context']['decisions']);
     }
 
+    public function testAFailedWriteAlsoLosesTheDecisionsTakenDuringItAndTheLogStillAddsUp(): void
+    {
+        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        // The first write loses one decision to the hard stop of the hour and logs it at once.
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
+        $harness->recorder->record(RecorderHarness::event('would_deny', 'c.example', 'address_forbidden', 'observe'));
+        $harness->recorder->record(RecorderHarness::event('unverifiable', 'd.example', 'resolution_unverified'));
+        $harness->recorder->flush();
+        self::assertSame([1], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs));
+
+        $failed                            = false;
+        $harness->database->onQueryBuilder = static function () use ($harness, &$failed): void {
+            if (!$failed) {
+                $failed = true;
+                // A guarded request while the counters are stored, then the table is gone.
+                $harness->recorder->record(RecorderHarness::event('deny', 'during.example', 'address_forbidden'));
+                $harness->database->dropTable();
+            }
+        };
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->flush();
+        self::assertTrue($failed);
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertStringContainsString('recording is paused', $harness->logs[1]['message'] ?? '');
+        self::assertSame(2, $harness->logs[1]['context']['decisions'] ?? null, 'the counter of the write and the decision taken during it');
+
+        // Recording is paused: nothing is written at the end, and no loss is logged twice.
+        $harness->shutdown();
+        self::assertSame([1, 2], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs));
+        self::assertSame(3, $harness->recorder->metrics()['dropped'], 'the logged numbers add up to every lost decision');
+    }
+
     public function testACompleteFlushWritesNoLogEntry(): void
     {
         $harness = $this->harness();

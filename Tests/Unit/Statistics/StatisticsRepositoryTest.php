@@ -232,6 +232,28 @@ final class StatisticsRepositoryTest extends TestCase
         );
     }
 
+    public function testTheDestinationsOfEveryDecisionThatFailedThePolicyAddUpInTheirShare(): void
+    {
+        // An earlier request stored a denial and an observed decision, each with its destination.
+        $this->repository->add(
+            [
+                $this->entry(['host' => 'denied.example', 'decision' => 'deny', 'reasonCode' => 'address_forbidden']),
+                $this->entry(['host' => 'observed.example', 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'endpoint_mismatch']),
+            ],
+            2,
+        );
+        // Together they fill the room for destinations of their share: a later one loses its destination.
+        $dropped = $this->repository->add([$this->entry(['host' => 'late.example', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'hits' => 4])], 2);
+        self::assertSame(0, $dropped);
+        self::assertSame(
+            [['', 'folded', 0, 'deny', 4], ['denied.example', 'plain', 443, 'deny', 1], ['observed.example', 'plain', 443, 'would_deny', 1]],
+            array_map(
+                static fn (array $row): array => [$row['host'], $row['host_mode'], (int) $row['port'], $row['decision'], (int) $row['hits']],
+                $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeQuery('SELECT * FROM ' . StatisticsRepository::TABLE . ' ORDER BY host')->fetchAllAssociative(),
+            ),
+        );
+    }
+
     public function testCountersWithoutADestinationDoNotUseTheRoomOfCountersWithOne(): void
     {
         $none = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];
