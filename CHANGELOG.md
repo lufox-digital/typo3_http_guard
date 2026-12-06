@@ -11,7 +11,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ### Fixed
 
-- Reject a transfer that is awaited through the transfer driver from one of its own callbacks with a `LogicException` instead of looping without progress.
+- Reject and stop a transfer that is awaited through the transfer driver from one of its own callbacks with a `LogicException` instead of looping without progress.
 - Detect a single backslash in a host at the dedicated check. Decisions are unchanged because later validation already rejected such hosts with `invalid_target`.
 
 ### Changed

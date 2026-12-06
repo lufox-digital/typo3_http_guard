@@ -146,8 +146,9 @@ own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 A callback must not wait for the transfer it belongs to, because that
 wait can never be satisfied. When such a wait reaches the guard's transfer
-driver, the guard fails it with a :php:`LogicException` and rejects that
-transfer instead of blocking the PHP process.
+driver, the guard fails it with a :php:`LogicException`, rejects that
+transfer and stops it like a cancellation instead of blocking the PHP
+process.
 
 Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
 Unix sockets, proxy routes, custom handlers, transport sharing,

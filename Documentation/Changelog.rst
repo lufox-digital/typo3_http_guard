@@ -21,8 +21,8 @@ A resolver, decision reporter, log writer or transfer callback may send its own
 guarded request through the same client. The waiting transfer is prepared and
 sent exactly once; previously the nested request re-entered it, so it was
 resolved and sent twice. A transfer awaited through the transfer driver from
-one of its own callbacks is rejected with a :php:`LogicException` instead of
-looping without progress. See :ref:`api-sdk-options`.
+one of its own callbacks is rejected with a :php:`LogicException` and stopped
+instead of looping without progress. See :ref:`api-sdk-options`.
 
 A transfer that its caller awaits synchronously from its start while no other
 transfer is pending waits up to 10 ms for socket activity instead of polling

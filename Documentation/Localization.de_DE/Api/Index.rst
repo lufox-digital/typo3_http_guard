@@ -147,8 +147,8 @@ wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Ein Callback darf
 nicht auf den eigenen Transfer warten, weil dieses Warten nie bedient werden
 kann. Erreicht ein solches Warten den Transfertreiber des Guards, beendet der
-Guard es mit einer :php:`LogicException` und weist den Transfer ab, statt den
-PHP-Prozess zu blockieren.
+Guard es mit einer :php:`LogicException`, weist den Transfer ab und bricht ihn
+wie bei einem Abbruch ab, statt den PHP-Prozess zu blockieren.
 
 Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
 Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,

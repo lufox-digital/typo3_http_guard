@@ -57,6 +57,8 @@ final class TransferDriver implements TransferDriverInterface
             while (!$lease->settled()) {
                 if ($lease->executing()) {
                     // Its own preparation or native callback frame cannot complete the attempt.
+                    // The failure rejects its promise, so nothing may continue behind it.
+                    $lease->abandon();
                     throw new LogicException('A transfer cannot be awaited from its own callback');
                 }
                 $this->tick();
