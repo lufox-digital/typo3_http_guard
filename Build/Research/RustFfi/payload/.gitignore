@@ -1,0 +1,4 @@
+/target/
+/ext/target/
+/ext-simdjson/
+*.so
