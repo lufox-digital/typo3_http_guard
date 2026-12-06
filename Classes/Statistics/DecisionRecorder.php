@@ -219,6 +219,7 @@ final class DecisionRecorder
                 ['exception' => $error::class, 'code' => $error->getCode()],
             );
         } catch (Throwable) {
+            // A log writer that fails must not reach the request either.
         }
     }
 }

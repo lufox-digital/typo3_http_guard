@@ -1,4 +1,3 @@
-<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 <f:layout name="Module" />
 
 <f:section name="Content">
@@ -12,10 +11,8 @@
             <f:if condition="{health.items}">
                 <dl class="hg-facts">
                     <f:for each="{health.items}" as="item">
-                        <div class="hg-facts__item">
-                            <dt>{item.label}</dt>
-                            <dd><code>{item.value}</code> <span class="hg-detail">{item.detail}</span></dd>
-                        </div>
+                        <dt>{item.label}</dt>
+                        <dd><code>{item.value}</code> <span class="hg-detail">{item.detail}</span></dd>
                     </f:for>
                 </dl>
             </f:if>
@@ -67,14 +64,11 @@
             <h2 id="hg-storage">{ui.storage_title}</h2>
             <dl class="hg-facts">
                 <f:for each="{storage}" as="item">
-                    <div class="hg-facts__item">
-                        <dt>{item.label}</dt>
-                        <dd>{item.value}</dd>
-                    </div>
+                    <dt>{item.label}</dt>
+                    <dd>{item.value}</dd>
                 </f:for>
             </dl>
         </section>
         <p class="hg-note">{timeZone}</p>
     </div>
 </f:section>
-</html>

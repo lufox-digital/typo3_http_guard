@@ -169,11 +169,15 @@ final class ControlCenterModuleTest extends FunctionalTestCase
             self::assertStringContainsString('control-center.css', $html, $route);
             self::assertStringContainsString('class="hg"', $html, $route);
             // Nothing recorded becomes markup, and no Fluid tag or variable is left unrendered.
-            foreach (['<b>bold</b>', '<img src=x', '<script>alert(2)', '<i>p</i>', '<u>c</u>', '<f:', '{ui.', '{table.', '{cell.'] as $forbidden) {
+            foreach (['<b>bold</b>', '<img src=x', '<script>alert(2)', '<i>p</i>', '<u>c</u>', '<f:', '{ui.', '{table.', '{cell.', '{column.', '<html xmlns'] as $forbidden) {
                 self::assertStringNotContainsString($forbidden, $html, $route . ': ' . $forbidden);
             }
         }
         self::assertStringContainsString('<svg', $pages['system_httpguard']);
+        // The list is sorted by risk, highest first: exactly that column says so, and it links to the reverse order.
+        self::assertSame(1, substr_count($pages['system_httpguard.extensions'], 'aria-sort="descending"'));
+        self::assertSame(0, substr_count($pages['system_httpguard.extensions'], 'aria-sort="ascending"'));
+        self::assertMatchesRegularExpression('~<th scope="col" aria-sort="descending"[^>]*>\s*<a href="[^"]*direction=asc[^"]*"~', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $pages['system_httpguard.destinations']);
         self::assertStringContainsString('&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $pages['system_httpguard.denials']);

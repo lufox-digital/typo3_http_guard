@@ -527,9 +527,9 @@ final class ControlCenter
     }
 
     /** Compares two values of a column in the direction the query asks for. */
-    private static function directed(ViewQuery $query, int|string $left, int|string $right): int
+    private static function directed(ViewQuery $query, int|string $first, int|string $second): int
     {
-        return $query->descending ? self::compare($right, $left) : self::compare($left, $right);
+        return $query->descending ? self::compare($second, $first) : self::compare($first, $second);
     }
 
     /** Text is compared byte by byte: PHP would compare two numeric strings as numbers. */

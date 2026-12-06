@@ -49,6 +49,7 @@ final class CallerCatalog
                 ];
             }
         } catch (Throwable) {
+            // The package manager cannot describe the label: it is shown as an extension without a title.
         }
 
         return [SubjectReport::KIND_EXTENSION, ''];

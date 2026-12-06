@@ -153,8 +153,8 @@ final readonly class StatisticsRepository
                 $query->expr()->sum('hits', 'hits_sum'),
                 $query->expr()->min('first_seen', 'first_seen_min'),
                 $query->expr()->max('last_seen', 'last_seen_max'),
-                'CASE WHEN ' . $query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('allow')
-                . ' THEN 1 ELSE 0 END AS ' . $query->quoteIdentifier('allowed_last'),
+                $this->either($query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('allow'), '1', '0')
+                . ' AS ' . $query->quoteIdentifier('allowed_last'),
             )
             ->from(self::TABLE)
             ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
@@ -219,16 +219,8 @@ final readonly class StatisticsRepository
         return $query
             ->update(self::TABLE)
             ->set('hits', $hits . ' + ' . $seen($entry->hits), false)
-            ->set(
-                'first_seen',
-                'CASE WHEN ' . $first . ' > ' . $seen($entry->firstSeen) . ' THEN ' . $seen($entry->firstSeen) . ' ELSE ' . $first . ' END',
-                false,
-            )
-            ->set(
-                'last_seen',
-                'CASE WHEN ' . $last . ' < ' . $seen($entry->lastSeen) . ' THEN ' . $seen($entry->lastSeen) . ' ELSE ' . $last . ' END',
-                false,
-            )
+            ->set('first_seen', $this->either($first . ' > ' . $seen($entry->firstSeen), $seen($entry->firstSeen), $first), false)
+            ->set('last_seen', $this->either($last . ' < ' . $seen($entry->lastSeen), $seen($entry->lastSeen), $last), false)
             ->where(
                 $query->expr()->eq('bucket', $query->createNamedParameter($entry->bucket, Connection::PARAM_INT)),
                 $query->expr()->eq('key_hash', $query->createNamedParameter($entry->key())),
@@ -276,6 +268,12 @@ final readonly class StatisticsRepository
             ->where($query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)))
             ->executeQuery()
             ->fetchOne());
+    }
+
+    /** SQL that yields $then where the condition holds and $else otherwise. */
+    private function either(string $condition, string $then, string $else): string
+    {
+        return 'CASE WHEN ' . $condition . ' THEN ' . $then . ' ELSE ' . $else . ' END';
     }
 
     /** The table has no enable fields; the default record restrictions do not apply to it. */
