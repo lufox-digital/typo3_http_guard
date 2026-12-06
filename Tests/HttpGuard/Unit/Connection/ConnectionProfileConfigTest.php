@@ -108,9 +108,11 @@ final class ConnectionProfileConfigTest extends TestCase
                 'shell'  => self::profile(['target' => 'ssh://files.example.org', 'hostPublicKeys' => [$rsa, $ed25519, $rsa]]),
                 'upload' => self::profile(['target' => 'ftpes://files.example.org', 'caFile' => '/etc/ssl/private-ca.pem']),
                 'queue'  => self::profile(['target' => 'tls://files.example.org:5671', 'caFile' => 'C:\\certs\\ca.pem']),
+                'events' => self::profile(['target' => 'ftps://files.example.org', 'caFile' => '/etc/ssl/München/ca.pem']),
             ],
         ]);
-        self::assertSame(['queue', 'shell', 'upload'], array_keys($config->connections));
+        self::assertSame(['events', 'queue', 'shell', 'upload'], array_keys($config->connections));
+        self::assertSame('/etc/ssl/München/ca.pem', $config->connections['events']['caFile']);
         $sorted = [$ed25519, $rsa];
         sort($sorted, SORT_STRING);
         self::assertSame($sorted, $config->connections['shell']['hostPublicKeys']);
@@ -230,6 +232,9 @@ final class ConnectionProfileConfigTest extends TestCase
         yield 'relative caFile' => [$one(['caFile' => 'ca.pem'])];
         yield 'caFile with control character' => [$one(['caFile' => "/etc/ssl/ca.pem\n"])];
         yield 'caFile not a string' => [$one(['caFile' => true])];
+        // The revision of the configuration is computed from JSON, which takes UTF-8 only.
+        yield 'caFile that is not UTF-8' => [$one(['caFile' => "/etc/ssl/M\xfcnchen/ca.pem"])];
+        yield 'caFile with a lone continuation byte' => [$one(['caFile' => "/etc/ssl/\x80.pem"])];
     }
 
     public function testAnInvalidConnectionAlsoInvalidatesAnOtherwiseValidHttpConfiguration(): void
