@@ -28,7 +28,10 @@ Example
 
 Replace hosts, addresses and the host key with the approved production
 values. Never derive a profile ID from user fields, records, URL parameters
-or request headers.
+or request headers. The example assigns the key :literal:`connections`
+only. Assigning the whole array of the guard instead would replace the
+mode, the endpoint profiles, :literal:`deniedCidrs` and every other option
+configured elsewhere, and the result would still be a valid configuration.
 
 .. literalinclude:: _ConnectionPolicy.php
     :language: php
