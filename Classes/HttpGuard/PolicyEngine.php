@@ -164,9 +164,8 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         if (!isset($this->connectionPlans[$plan]) || $this->connectionPlans[$plan] !== $context || $plan->policyRevision !== $context->policyRevision) {
             throw new PolicyException('grant_invalid');
         }
-        if ($this->registry->validateConnectionContext($context) !== $plan->profile) {
-            throw new PolicyException('grant_invalid');
-        }
+        // The registry refuses a context whose profile has expired since the plan was built.
+        $this->registry->validateConnectionContext($context);
     }
 
     public function reportConnectionDiagnostic(
@@ -272,9 +271,6 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $metadata   = ['source' => $resolution->source, 'class' => 'unknown'];
         $addresses  = $this->validateAddresses($resolution->addresses, $profile, $metadata);
         $this->registry->validateConnectionContext($context);
-        if ($addresses === []) {
-            throw new PolicyException('resolution_unverified');
-        }
         $plan = new PinnedConnectionPlan(
             $profile,
             $addresses,
@@ -290,7 +286,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
     /** @param array<array-key,mixed> $addresses
      * @param array{source:string,class:string} $metadata
      *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
     private function validateAddresses(
         array $addresses,

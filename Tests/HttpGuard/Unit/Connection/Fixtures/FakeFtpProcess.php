@@ -52,6 +52,17 @@ final class FakeFtpProcess
         $this->port = $ready['port'];
     }
 
+    /** Deterministic contents without a short period, for transfers that span several chunks. */
+    public static function generated(string $seed, int $bytes): string
+    {
+        $contents = '';
+        for ($block = 0; strlen($contents) < $bytes; ++$block) {
+            $contents .= hash('sha256', $seed . ':' . $block, true);
+        }
+
+        return substr($contents, 0, $bytes);
+    }
+
     /**
      * Events recorded so far. Waits until every accepted connection is closed on the server side.
      *

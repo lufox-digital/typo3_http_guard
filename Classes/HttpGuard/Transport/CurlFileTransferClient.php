@@ -21,6 +21,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\RemotePath;
 use Netresearch\HttpGuard\TransferCredentials;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -30,6 +31,9 @@ use Throwable;
  * connected peer afterwards. Path and credential validation, passive mode without the address of
  * the PASV reply, TLS verification and the proxy ban are properties of this client and hold in
  * every mode.
+ *
+ * Paths, contents and the closures that carry them are marked sensitive in every signature here,
+ * so that the trace of a failure holds placeholders for them.
  */
 final readonly class CurlFileTransferClient implements FileTransferClientInterface
 {
@@ -38,8 +42,8 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         private PolicyRegistry $registry,
         private ConnectionPolicyContext $context,
         private TransferCredentials $credentials,
-        private int $connectTimeoutMs = 10000,
-        private int $timeoutMs = 300000,
+        private int $connectTimeoutMs,
+        private int $timeoutMs,
     ) {
         $this->local(function (): void {
             if ($this->connectTimeoutMs < 1 || $this->connectTimeoutMs > 600000 || $this->timeoutMs < 1 || $this->timeoutMs > 86400000) {
@@ -49,7 +53,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         });
     }
 
-    public function download(string $path, int $maxBytes): string
+    public function download(#[SensitiveParameter] string $path, int $maxBytes): string
     {
         $buffer = '';
         $this->receive('download', $this->path($path, false), $maxBytes, static function (string $chunk) use (&$buffer): bool {
@@ -61,7 +65,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         return $buffer;
     }
 
-    public function downloadTo(string $path, $sink, int $maxBytes): int
+    public function downloadTo(#[SensitiveParameter] string $path, $sink, int $maxBytes): int
     {
         $this->local(static function () use ($sink): void {
             if (!is_resource($sink) || get_resource_type($sink) !== 'stream') {
@@ -69,15 +73,17 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         });
 
-        return $this->receive(
-            'download',
-            $this->path($path, false),
-            $maxBytes,
-            static fn (string $chunk): bool => NativeOperation::attempt(static fn () => fwrite($sink, $chunk)) === strlen($chunk),
-        );
+        return $this->receive('download', $this->path($path, false), $maxBytes, static function (string $chunk) use ($sink): bool {
+            try {
+                return NativeOperation::attempt(static fn () => fwrite($sink, $chunk)) === strlen($chunk);
+            } catch (Throwable) {
+                // A stream of the caller can throw. Its error is dropped: the trace would carry the chunk.
+                return false;
+            }
+        });
     }
 
-    public function upload(string $path, string $contents): void
+    public function upload(#[SensitiveParameter] string $path, #[SensitiveParameter] string $contents): void
     {
         $offset = 0;
         $this->send($this->path($path, false), strlen($contents), static function (int $length) use ($contents, &$offset): string {
@@ -88,7 +94,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         });
     }
 
-    public function uploadFrom(string $path, $source, int $bytes): void
+    public function uploadFrom(#[SensitiveParameter] string $path, $source, int $bytes): void
     {
         $this->local(static function () use ($source): void {
             if (!is_resource($source) || get_resource_type($source) !== 'stream') {
@@ -96,13 +102,18 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         });
         $this->send($this->path($path, false), $bytes, static function (int $length) use ($source): string {
-            $chunk = $length > 0 ? NativeOperation::attempt(static fn () => fread($source, $length)) : '';
+            try {
+                $chunk = $length > 0 ? NativeOperation::attempt(static fn () => fread($source, $length)) : '';
+            } catch (Throwable) {
+                // A stream of the caller can throw. The upload then ends short and fails.
+                $chunk = false;
+            }
 
             return is_string($chunk) ? $chunk : '';
         });
     }
 
-    public function listDirectory(string $path, int $maxBytes = 1048576): array
+    public function listDirectory(#[SensitiveParameter] string $path, int $maxBytes = 1048576): array
     {
         $buffer = '';
         $this->receive('list', $this->path($path, true), $maxBytes, static function (string $chunk) use (&$buffer): bool {
@@ -121,7 +132,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         return $entries;
     }
 
-    public function delete(string $path): void
+    public function delete(#[SensitiveParameter] string $path): void
     {
         $this->perform('delete', $this->path($path, false), null, static fn (string $chunk): int => strlen($chunk), null);
     }
@@ -130,7 +141,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
      * @param 'download'|'list'    $operation
      * @param Closure(string):bool $consume
      */
-    private function receive(string $operation, RemotePath $path, int $maxBytes, Closure $consume): int
+    private function receive(string $operation, #[SensitiveParameter] RemotePath $path, int $maxBytes, #[SensitiveParameter] Closure $consume): int
     {
         $this->local(static function () use ($maxBytes): void {
             if ($maxBytes < 0) {
@@ -167,7 +178,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
     }
 
     /** @param Closure(int):string $produce */
-    private function send(RemotePath $path, int $bytes, Closure $produce): void
+    private function send(#[SensitiveParameter] RemotePath $path, int $bytes, #[SensitiveParameter] Closure $produce): void
     {
         $this->local(static function () use ($bytes): void {
             if ($bytes < 0) {
@@ -181,7 +192,8 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             $bytes,
             static fn (string $chunk): int => strlen($chunk),
             static function (int $length) use (&$remaining, $produce): string {
-                $chunk = substr($produce(max(0, min($length, $remaining))), 0, $remaining);
+                // Both producers return at most the requested number of bytes.
+                $chunk = $produce(min($length, $remaining));
                 $remaining -= strlen($chunk);
 
                 return $chunk;
@@ -197,11 +209,16 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
      * @param Closure(string):int                 $write
      * @param Closure(int):string|null            $read
      */
-    private function perform(string $operation, RemotePath $path, ?int $size, Closure $write, ?Closure $read): void
-    {
+    private function perform(
+        string $operation,
+        #[SensitiveParameter] RemotePath $path,
+        ?int $size,
+        #[SensitiveParameter] Closure $write,
+        #[SensitiveParameter] ?Closure $read,
+    ): void {
         $profile = $this->local(function (): ConnectionProfile {
             $profile = $this->profile();
-            ConnectionRuntime::assertFileTransferSupported($profile->scheme);
+            ConnectionRuntime::assertFileTransferSupported($profile->scheme, $profile->literalIp() !== null);
             if ($this->context->mode === 'enforce' && ConnectionRuntime::processProxyNames() !== []) {
                 throw new PolicyException('proxy_unsupported');
             }
@@ -253,7 +270,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         }
         if (!$succeeded || $errno !== 0) {
-            throw new OutboundConnectionException($this->category($errno), $errno);
+            throw OutboundConnectionException::forTransferError($errno);
         }
     }
 
@@ -286,7 +303,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         return $profile;
     }
 
-    private function path(string $path, bool $directory): RemotePath
+    private function path(#[SensitiveParameter] string $path, bool $directory): RemotePath
     {
         return $this->local(static fn (): RemotePath => $directory ? RemotePath::directory($path) : RemotePath::file($path));
     }
@@ -300,7 +317,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
      *
      * @return T
      */
-    private function local(Closure $step): mixed
+    private function local(#[SensitiveParameter] Closure $step): mixed
     {
         try {
             return $step();
@@ -310,19 +327,5 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
             throw $error;
         }
-    }
-
-    private function category(int $errno): string
-    {
-        return match ($errno) {
-            5, 6, 7                                                        => 'connect_failed',
-            28                                                             => 'timeout',
-            35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91, 98 => 'tls_failed',
-            67, 94                                                         => 'authentication_failed',
-            19, 78                                                         => 'remote_not_found',
-            9, 21, 25, 70, 73                                              => 'remote_denied',
-            63                                                             => 'size_limit_exceeded',
-            default                                                        => 'transfer_failed',
-        };
     }
 }

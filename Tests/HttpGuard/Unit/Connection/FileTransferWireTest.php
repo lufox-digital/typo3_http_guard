@@ -15,8 +15,10 @@ use Netresearch\HttpGuard\FileTransferClientInterface;
 use Netresearch\HttpGuard\OutboundConnectionException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FailingStream;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
 use Netresearch\HttpGuard\TransferCredentials;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -47,8 +49,16 @@ final class FileTransferWireTest extends TestCase
     /** @var list<string> */
     private array $certificates = [];
 
+    private string $traceSetting = '';
+
+    protected function setUp(): void
+    {
+        $this->traceSetting = TraceProbe::collectArguments();
+    }
+
     protected function tearDown(): void
     {
+        TraceProbe::restore($this->traceSetting);
         $this->harness?->restore();
         $this->harness = null;
         $this->server?->stop();
@@ -77,6 +87,7 @@ final class FileTransferWireTest extends TestCase
         array $extra = [],
         string $password = 'fixture pass 9',
         ?array $hosts = null,
+        string $username = 'transfer',
     ): FileTransferClientInterface {
         $this->harness?->restore();
         $this->harness = new ConnectionHarness(array_replace_recursive(
@@ -87,7 +98,7 @@ final class FileTransferWireTest extends TestCase
             $extra,
         ));
 
-        return $this->harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', $password), 3000, 15000);
+        return $this->harness->factory->fileTransfer('fixture', new TransferCredentials($username, $password), 3000, 15000);
     }
 
     private function harness(): ConnectionHarness
@@ -344,9 +355,8 @@ final class FileTransferWireTest extends TestCase
         } catch (OutboundConnectionException $error) {
             self::assertSame(['authentication_failed', 67], [$error->category(), $error->nativeCode()]);
             self::assertSame('Outbound connection failed: authentication_failed', $error->getMessage());
-            $rendered = (string) $error . print_r($error->getTrace(), true) . json_encode($this->harness()->rows, JSON_THROW_ON_ERROR);
-            self::assertStringNotContainsString('fixture-wrong-secret', $rendered);
-            self::assertStringNotContainsString('login incorrect', $rendered);
+            $rendered = TraceProbe::rendered($error) . json_encode($this->harness()->rows, JSON_THROW_ON_ERROR);
+            self::assertSame([], self::exposures($rendered, ['fixture-wrong-secret', 'login incorrect'], 'refused login'));
         }
         // The transfer was permitted: the decision is "allow", the failure is not a policy decision.
         self::assertSame([['allow', null]], $this->harness()->outcomes());
@@ -623,6 +633,143 @@ final class FileTransferWireTest extends TestCase
         yield 'implicit TLS, server without TLS' => ['ftps', ['tls' => 'none'], 'files.fixture.test', true];
     }
 
+    #[DataProvider('tlsVariants')]
+    public function testAServerThatRefusesToProtectTheDataGetsNoDataConnection(string $scheme, string $serverMode): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $server               = $this->server(['tls' => $serverMode, 'certificate' => $certificate['server'], 'protReply' => '534 protection level denied']);
+        $client               = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
+        foreach ([
+            static fn () => $client->download('/export/report.csv', 1024),
+            static fn () => $client->upload('/export/new.csv', 'not for a cleartext connection'),
+            static fn () => $client->listDirectory('/export'),
+            static fn () => $client->delete('/export/old.csv'),
+        ] as $operation) {
+            self::assertSame(['tls_failed', 64], self::outcome($operation));
+        }
+        $verbs = array_map(static fn (string $line): string => strtoupper(explode(' ', $line)[0]), $server->commands());
+        self::assertContains('PROT', $verbs);
+        self::assertSame([], array_values(array_intersect(['EPSV', 'PASV', 'RETR', 'STOR', 'NLST', 'LIST', 'DELE'], $verbs)));
+        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
+        // The login itself was encrypted.
+        foreach ($server->events() as $event) {
+            if ($event['event'] === 'command' && in_array(strtoupper(explode(' ', (string) $event['line'])[0]), ['USER', 'PASS'], true)) {
+                self::assertTrue($event['encrypted']);
+            }
+        }
+    }
+
+    public function testAnUpgradeTheServerOnlyClaimsReceivesNoCredentials(): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        // The server answers AUTH TLS with 234 and stays in cleartext.
+        $server = $this->server(['tls' => 'explicit', 'certificate' => $certificate['server'], 'authMode' => 'accept-no-tls']);
+        $client = $this->client($server, 'ftpes', ['caFile' => $certificate['authority']]);
+        foreach ([
+            static fn () => $client->download('/export/report.csv', 1024),
+            static fn () => $client->upload('/export/new.csv', 'x'),
+            static fn () => $client->delete('/export/old.csv'),
+        ] as $operation) {
+            self::assertSame('tls_failed', self::outcome($operation)[0]);
+        }
+        self::assertContains('AUTH TLS', $server->commands());
+        foreach ($server->commands() as $line) {
+            self::assertDoesNotMatchRegularExpression('/^(USER|PASS|CWD|RETR|STOR|DELE)\b/i', $line);
+            self::assertStringNotContainsString('fixture pass 9', $line);
+        }
+        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
+    }
+
+    public function testADataConnectionWithACertificateOfAnotherNameIsNotUsed(): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $other                = ConnectionHarness::certificate('other.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $this->certificates[] = $other['directory'];
+        $server               = $this->server(['tls' => 'explicit', 'certificate' => $certificate['server'], 'dataCertificate' => $other['server']]);
+        $client               = $this->client($server, 'ftpes', ['caFile' => $certificate['authority']]);
+        // libcurl reports the refused handshake, or the reply of the server that lost its data
+        // connection, whichever it reads first. Either way the operation fails and moves no data.
+        $body = null;
+        self::assertContains(self::outcome(static function () use ($client, &$body): void {
+            $body = $client->download('/export/report.csv', 1024);
+        })[0], ['tls_failed', 'transfer_failed']);
+        self::assertNull($body);
+        self::assertContains(self::outcome(static fn () => $client->upload('/export/new.csv', 'not for another server'))[0], ['tls_failed', 'transfer_failed']);
+        $names = $server->names();
+        self::assertContains('data-tls-handshake-failed', $names);
+        self::assertSame([], array_values(array_intersect(['stored', 'data-connection'], $names)));
+    }
+
+    public function testAnExtendedPassiveReplyThatNamesAnAddressIsRefused(): void
+    {
+        // RFC 2428 leaves the address fields of the reply empty. A server that fills them in is not followed.
+        $server = $this->server(['epsvReply' => '229 Entering Extended Passive Mode (|1|127.0.0.2|PORT|)', 'decoyAddress' => '127.0.0.2', 'acceptTimeout' => 0.3]);
+        $client = $this->client($server);
+        self::assertSame(['transfer_failed', 13], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
+        $events = $server->events();
+        self::assertSame([], array_values(array_intersect(['decoy-connection', 'data-connection'], array_column($events, 'event'))));
+        $verbs = array_map(static fn (string $line): string => strtoupper(explode(' ', $line)[0]), $server->commands());
+        self::assertContains('EPSV', $verbs);
+        self::assertNotContains('RETR', $verbs);
+    }
+
+    public function testTheDataConnectionGoesToTheAddressTheControlConnectionReached(): void
+    {
+        // Two approved addresses. Only the second one answers on the control port; the first one
+        // listens on the data port.
+        $server = $this->server(['decoyAddress' => '127.0.0.2']);
+        $client = $this->client($server, 'ftp', ['allowedCidrs' => ['127.0.0.1/32', '127.0.0.2/32']], [], 'fixture pass 9', ['files.fixture.test' => ['127.0.0.2', '127.0.0.1']]);
+        self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
+        $events = $server->events();
+        $decoys = array_values(array_filter($events, static fn (array $event): bool => $event['event'] === 'decoy-listener'));
+        if ($decoys === [] || $decoys[0]['bound'] !== true) {
+            self::markTestSkipped('127.0.0.2 cannot be bound on this host; the decoy listener is not available.');
+        }
+        $names = array_column($events, 'event');
+        self::assertNotContains('decoy-connection', $names);
+        self::assertContains('data-connection', $names);
+        self::assertContains('EPSV', $server->commands());
+        self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    /**
+     * Known limit, see ADR-0019: the server names the port of the data connection, and libcurl
+     * offers no way to check it. The address stays the one of the control connection.
+     */
+    #[DataProvider('foreignPorts')]
+    public function testTheServerChoosesTheDataPortOnTheControlAddress(string $scheme, string $serverMode, bool $contentsArrive): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $server               = $this->server(['tls' => $serverMode, 'certificate' => $certificate['server'], 'foreignService' => true, 'acceptTimeout' => 0.3]);
+        $client               = $this->client($server, $scheme, $scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]);
+        $contents             = "FLUSHALL\r\ncontents for the file server\r\n";
+        self::assertNotSame('none', self::outcome(static fn () => $client->upload('/export/new.csv', $contents))[0]);
+        $foreign = array_values(array_filter($server->events(), static fn (array $event): bool => $event['event'] === 'foreign-connection'));
+        self::assertCount(1, $foreign);
+        $received = (string) base64_decode((string) $foreign[0]['received'], true);
+        if ($contentsArrive) {
+            // Cleartext FTP: the bytes of the upload reach the other service on the approved address.
+            self::assertSame($contents, $received);
+        } else {
+            // With TLS the other service receives the start of a handshake and nothing of the file.
+            self::assertStringStartsWith("\x16\x03", $received);
+            self::assertStringNotContainsString('FLUSHALL', $received);
+            self::assertStringNotContainsString('file server', $received);
+        }
+        self::assertNotContains('stored', $server->names());
+    }
+
+    public static function foreignPorts(): iterable
+    {
+        yield 'cleartext FTP' => ['ftp', 'none', true];
+        yield 'explicit TLS' => ['ftpes', 'explicit', false];
+        yield 'implicit TLS' => ['ftps', 'implicit', false];
+    }
+
     public function testACleartextProfileDoesNotAskForTls(): void
     {
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
@@ -634,31 +781,119 @@ final class FileTransferWireTest extends TestCase
         self::assertNotContains('AUTH TLS', $server->commands());
     }
 
-    public function testNoFailureExposesTheCredentials(): void
+    /**
+     * @param list<string> $probes
+     *
+     * @return list<string> One entry per probe that the text contains; the text itself is not printed
+     */
+    private static function exposures(string $rendered, array $probes, string $where): array
     {
-        $server = $this->server();
-        $client = $this->client($server, 'ftp', [], [], 'fixture-leak-probe');
-        $errors = [];
-        foreach ([
-            static fn () => $client->download('/export/report.csv', 10),
-            static fn () => $client->download("/bad\npath", 10),
-            static fn () => $client->upload('/export/new.csv', 'x'),
-            static fn () => $client->delete('/export/old.csv'),
-        ] as $operation) {
-            try {
-                $operation();
-            } catch (Throwable $error) {
-                $errors[] = $error;
+        $found = [];
+        foreach ($probes as $probe) {
+            if (str_contains($rendered, $probe)) {
+                $found[] = $where . ': ' . $probe;
             }
         }
-        self::assertCount(4, $errors);
-        ob_start();
-        var_dump($client);
-        $dump     = (string) ob_get_clean();
-        $rendered = $dump . json_encode($this->harness()->rows, JSON_THROW_ON_ERROR) . json_encode($this->harness()->reporter->metrics(), JSON_THROW_ON_ERROR);
-        foreach ($errors as $error) {
-            $rendered .= $error . print_r($error->getTrace(), true);
+
+        return $found;
+    }
+
+    public function testNoFailureExposesCredentialsPathsOrContents(): void
+    {
+        $probes   = ['fixture-leak-probe', 'account-probe', 'path-probe', 'contents-probe', 'downloaded-probe'];
+        $contents = 'contents-probe-' . str_repeat('0123456789', 4);
+        $source   = fopen('php://temp', 'w+b');
+        self::assertIsResource($source);
+        fwrite($source, $contents);
+        $server = $this->server(['user' => 'account-probe-41', 'files' => ['/path-probe/report.csv' => 'downloaded-probe-' . str_repeat('abcdefghij', 4)]]);
+
+        // The login is refused: every operation fails after the transfer was set up.
+        $refused    = $this->client($server, 'ftp', [], [], 'fixture-leak-probe', null, 'account-probe-41');
+        $operations = [
+            'download'             => static fn () => $refused->download('/path-probe/report.csv', 10),
+            'download to a stream' => static fn () => $refused->downloadTo('/path-probe/report.csv', $source, 10),
+            'upload'               => static fn () => $refused->upload('/path-probe/new.csv', $contents),
+            'upload from a stream' => static fn () => $refused->uploadFrom('/path-probe/new.csv', $source, strlen($contents)),
+            'listing'              => static fn () => $refused->listDirectory('/path-probe', 10),
+            'delete'               => static fn () => $refused->delete('/path-probe/report.csv'),
+            // Refused before a connection exists.
+            'refused download path' => static fn () => $refused->download("/path-probe/bad\nname", 10),
+            'refused sink path'     => static fn () => $refused->downloadTo('/path-probe/bad/../name', $source, 10),
+            'refused upload path'   => static fn () => $refused->upload("/path-probe/bad\nname", $contents),
+            'refused source path'   => static fn () => $refused->uploadFrom('/path-probe//name', $source, strlen($contents)),
+            'refused listing path'  => static fn () => $refused->listDirectory('/path-probe/~name', 10),
+            'refused delete path'   => static fn () => $refused->delete('/path-probe/name '),
+            'refused limit'         => static fn () => $refused->download('/path-probe/report.csv', -1),
+            'refused listing limit' => static fn () => $refused->listDirectory('/path-probe', -1),
+            'refused size'          => static fn () => $refused->uploadFrom('/path-probe/new.csv', $source, -1),
+            'refused sink'          => static fn () => $refused->downloadTo('/path-probe/report.csv', 'no stream', 10),
+            'refused source'        => static fn () => $refused->uploadFrom('/path-probe/new.csv', 'no stream', 10),
+        ];
+        $exposed = [];
+        foreach ($operations as $name => $operation) {
+            rewind($source);
+            try {
+                $operation();
+                self::fail('No failure: ' . $name);
+            } catch (Throwable $error) {
+                self::assertTrue($error instanceof PolicyException || $error instanceof OutboundConnectionException, $name . ': ' . $error::class);
+                $exposed = [...$exposed, ...self::exposures(TraceProbe::rendered($error), $probes, $name)];
+            }
         }
-        self::assertStringNotContainsString('fixture-leak-probe', $rendered);
+        ob_start();
+        var_dump($refused);
+        $dumps = ob_get_clean() . print_r($refused, true) . print_r((array) $refused, true);
+        $dumps .= json_encode($this->harness()->rows, JSON_THROW_ON_ERROR) . json_encode($this->harness()->reporter->metrics(), JSON_THROW_ON_ERROR);
+        $exposed = [...$exposed, ...self::exposures($dumps, $probes, 'client and events after a refused login')];
+
+        // The policy refuses the destination: the engine throws below the client's own frames.
+        $denied = $this->client($server, 'ftp', ['allowedCidrs' => ['127.0.0.2/32']], [], 'fixture-leak-probe', null, 'account-probe-41');
+        foreach ([
+            'denied upload'   => static fn () => $denied->upload('/path-probe/new.csv', $contents),
+            'denied download' => static fn () => $denied->download('/path-probe/report.csv', 10),
+            'denied delete'   => static fn () => $denied->delete('/path-probe/report.csv'),
+        ] as $name => $operation) {
+            try {
+                $operation();
+                self::fail('No failure: ' . $name);
+            } catch (PolicyException $error) {
+                self::assertSame('endpoint_mismatch', $error->reasonCode());
+                $exposed = [...$exposed, ...self::exposures(TraceProbe::rendered($error), $probes, $name)];
+            }
+        }
+        $exposed = [...$exposed, ...self::exposures(json_encode($this->harness()->rows, JSON_THROW_ON_ERROR), $probes, 'events after a denial')];
+
+        // The login is accepted: failures while the file arrives.
+        $accepted = $this->client($server, 'ftp', [], [], 'fixture pass 9', null, 'account-probe-41');
+        $sink     = FailingStream::open();
+        $expected = [
+            'limit exceeded'             => 'size_limit_exceeded',
+            'limit exceeded in a stream' => 'size_limit_exceeded',
+            'missing file'               => 'remote_not_found',
+            'missing directory'          => 'remote_denied',
+            // The caller's own stream fails with an error that quotes the bytes it was given.
+            'failing sink'   => 'transfer_failed',
+            'failing source' => 'transfer_failed',
+        ];
+        $outcomes = [];
+        foreach ([
+            'limit exceeded'             => static fn () => $accepted->download('/path-probe/report.csv', 5),
+            'limit exceeded in a stream' => static fn () => $accepted->downloadTo('/path-probe/report.csv', $source, 5),
+            'missing file'               => static fn () => $accepted->download('/path-probe/missing.csv', 100),
+            'missing directory'          => static fn () => $accepted->upload('/path-probe/missing/new.csv', $contents),
+            'failing sink'               => static fn () => $accepted->downloadTo('/path-probe/report.csv', $sink, 100),
+            'failing source'             => static fn () => $accepted->uploadFrom('/path-probe/new.csv', $sink, 10),
+        ] as $name => $operation) {
+            rewind($source);
+            try {
+                $operation();
+                $outcomes[$name] = 'no failure';
+            } catch (Throwable $error) {
+                $exposed         = [...$exposed, ...self::exposures(TraceProbe::rendered($error), $probes, $name)];
+                $outcomes[$name] = $error instanceof OutboundConnectionException ? $error->category() : $error::class;
+            }
+        }
+        self::assertSame([], $exposed);
+        self::assertSame($expected, $outcomes);
     }
 }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Client;
 
+use Closure;
 use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
 use Netresearch\HttpGuard\FileTransferClientInterface;
 use Netresearch\HttpGuard\GuardConfig;
@@ -19,6 +20,7 @@ use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TransferCredentials;
 use Netresearch\HttpGuard\Transport\CurlFileTransferClient;
 use Netresearch\HttpGuard\Transport\SocketConnector;
+use SensitiveParameter;
 
 /**
  * Builds the guarded clients for bound non-HTTP connections.
@@ -59,6 +61,16 @@ final readonly class GuardedConnectionFactory implements ConnectionClientFactory
         return (new SocketConnector($this->engine, $this->registry))->connect(
             $this->registry->newConnectionContext($configuredConnectionId),
             $connectTimeoutMs,
+            null,
+        );
+    }
+
+    public function openSshSocket(string $configuredConnectionId, #[SensitiveParameter] Closure $keyExchange, int $connectTimeoutMs = 10000): GuardedSocket
+    {
+        return (new SocketConnector($this->engine, $this->registry))->connect(
+            $this->registry->newConnectionContext($configuredConnectionId),
+            $connectTimeoutMs,
+            $keyExchange,
         );
     }
 }

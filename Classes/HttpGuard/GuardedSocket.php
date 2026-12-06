@@ -15,8 +15,8 @@ use LogicException;
  * A connected byte stream to one bound destination.
  *
  * The guard chose the peer address. Everything spoken over the stream is the caller's protocol:
- * the guard does not parse it. For an SSH profile the caller must compare the server host key with
- * the pinned keys before it sends credentials; assertHostKey() does that comparison.
+ * the guard does not parse it. A socket of an SSH profile exists only after the server key that
+ * the caller's SSH library reported was found among the keys pinned in the profile.
  */
 final class GuardedSocket
 {
@@ -24,9 +24,9 @@ final class GuardedSocket
     private $stream;
 
     /**
-     * @param resource     $stream
-     * @param list<string> $hostPublicKeys Pinned "<key type> <base64>" keys of the profile
-     * @param bool         $pinned         True when the peer is an address approved by the policy engine
+     * @param resource    $stream
+     * @param bool        $pinned             True when the peer is an address approved by the policy engine
+     * @param string|null $hostKeyFingerprint SHA-256 fingerprint of the verified SSH server key in OpenSSH notation; null for tcp and tls
      */
     public function __construct(
         $stream,
@@ -37,7 +37,7 @@ final class GuardedSocket
         public readonly string $peerAddress,
         public readonly bool $pinned,
         public readonly bool $encrypted,
-        private readonly array $hostPublicKeys,
+        public readonly ?string $hostKeyFingerprint,
     ) {
         $this->stream = $stream;
     }
@@ -56,52 +56,13 @@ final class GuardedSocket
         return $this->stream;
     }
 
-    /** @return list<string> SHA-256 fingerprints of the pinned host keys in OpenSSH notation */
-    public function pinnedHostKeyFingerprints(): array
-    {
-        $fingerprints = [];
-        foreach ($this->hostPublicKeys as $pinned) {
-            $key = SshHostKey::parse($pinned);
-            if ($key instanceof SshHostKey) {
-                $fingerprints[] = $key->fingerprint();
-            }
-        }
-
-        return $fingerprints;
-    }
-
-    /** True when the presented server key is one of the keys pinned in the profile. */
-    public function matchesHostKey(string $presentedPublicKey): bool
-    {
-        $presented = SshHostKey::parse($presentedPublicKey);
-        if (!$presented instanceof SshHostKey) {
-            return false;
-        }
-        $matched = false;
-        foreach ($this->hostPublicKeys as $pinned) {
-            $key = SshHostKey::parse($pinned);
-            // No early exit: the comparison time does not depend on the position of the match.
-            $matched = $key instanceof SshHostKey && $key->equals($presented) || $matched;
-        }
-
-        return $matched;
-    }
-
-    /** Closes the stream and throws unless the presented server key is pinned. */
-    public function assertHostKey(string $presentedPublicKey): void
-    {
-        if (!$this->matchesHostKey($presentedPublicKey)) {
-            $this->close();
-            throw new OutboundConnectionException('host_key_rejected');
-        }
-    }
-
     public function close(): void
     {
-        if (is_resource($this->stream)) {
-            NativeOperation::attempt(fn (): bool => is_resource($this->stream) && fclose($this->stream));
-        }
+        $stream       = $this->stream;
         $this->stream = null;
+        if (is_resource($stream)) {
+            NativeOperation::attempt(static fn (): bool => fclose($stream));
+        }
     }
 
     public function __destruct()

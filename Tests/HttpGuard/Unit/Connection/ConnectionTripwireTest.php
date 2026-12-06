@@ -14,8 +14,9 @@ use Netresearch\HttpGuard\OutboundConnectionException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\HttpGuard\Transport\PeerProbe;
+use Netresearch\HttpGuard\Transport\NativeProbe;
 use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -85,13 +86,13 @@ final class ConnectionTripwireTest extends TestCase
     #[PreserveGlobalState(false)]
     public function testATransferWhosePeerIsNotAnApprovedAddressIsRefusedAfterwards(string $reported, bool $refused): void
     {
-        require_once __DIR__ . '/Fixtures/PeerProbe.php';
-        $this->server            = new FakeFtpProcess(['files' => ['/export/report.csv' => 'contents', '/export/old.csv' => 'old']]);
-        $harness                 = $this->harness('ftp://service.fixture.test:' . $this->server->port);
-        $client                  = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000);
-        PeerProbe::$transferPeer = $reported;
-        $body                    = null;
-        $outcome                 = self::outcome(static function () use ($client, &$body): void {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        $this->server              = new FakeFtpProcess(['files' => ['/export/report.csv' => 'contents', '/export/old.csv' => 'old']]);
+        $harness                   = $this->harness('ftp://service.fixture.test:' . $this->server->port);
+        $client                    = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000);
+        NativeProbe::$transferPeer = $reported;
+        $body                      = null;
+        $outcome                   = self::outcome(static function () use ($client, &$body): void {
             $body = $client->download('/export/report.csv', 1024);
         });
         self::assertSame($refused ? ['policy', 'transport_unsupported'] : ['none', null], $outcome);
@@ -118,12 +119,12 @@ final class ConnectionTripwireTest extends TestCase
     #[PreserveGlobalState(false)]
     public function testAFailedTransferWithoutAPeerStaysAConnectionFailure(): void
     {
-        require_once __DIR__ . '/Fixtures/PeerProbe.php';
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
         $port = $this->listen();
         fclose($this->listener);
-        $harness                 = $this->harness('ftp://service.fixture.test:' . $port);
-        $client                  = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000);
-        PeerProbe::$transferPeer = '';
+        $harness                   = $this->harness('ftp://service.fixture.test:' . $port);
+        $client                    = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000);
+        NativeProbe::$transferPeer = '';
         self::assertSame(['connection', 'connect_failed'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame([['allow', null]], $harness->outcomes());
     }
@@ -133,12 +134,12 @@ final class ConnectionTripwireTest extends TestCase
     #[PreserveGlobalState(false)]
     public function testASocketWhosePeerIsNotTheDialledAddressIsClosedAndRefused(string $reported, bool $refused): void
     {
-        require_once __DIR__ . '/Fixtures/PeerProbe.php';
-        $port                  = $this->listen();
-        $harness               = $this->harness('tcp://service.fixture.test:' . $port);
-        PeerProbe::$socketPeer = str_replace('PORT', (string) $port, $reported);
-        $socket                = null;
-        $outcome               = self::outcome(static function () use ($harness, &$socket): void {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        $port                    = $this->listen();
+        $harness                 = $this->harness('tcp://service.fixture.test:' . $port);
+        NativeProbe::$socketPeer = str_replace('PORT', (string) $port, $reported);
+        $socket                  = null;
+        $outcome                 = self::outcome(static function () use ($harness, &$socket): void {
             $socket = $harness->factory->openSocket('fixture', 2000);
         });
         self::assertSame($refused ? ['policy', 'transport_unsupported'] : ['none', null], $outcome);
@@ -151,6 +152,28 @@ final class ConnectionTripwireTest extends TestCase
             self::assertSame('', (string) fread($peer, 1));
             self::assertTrue(feof($peer));
         }
+    }
+
+    #[DataProvider('foreignSocketPeers')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testTheKeyExchangeOfAnSshProfileRunsOnlyOnTheDialledAddress(string $reported, bool $refused): void
+    {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        $port                    = $this->listen();
+        $harness                 = $this->harness('ssh://service.fixture.test:' . $port, ['connections' => ['fixture' => ['hostPublicKeys' => [HostKeys::ed25519('a')]]]]);
+        NativeProbe::$socketPeer = str_replace('PORT', (string) $port, $reported);
+        $exchanges               = 0;
+        $outcome                 = self::outcome(static function () use ($harness, &$exchanges): void {
+            $harness->factory->openSshSocket('fixture', static function () use (&$exchanges): string {
+                ++$exchanges;
+
+                return HostKeys::ed25519('a');
+            }, 2000);
+        });
+        // A stream to a peer that was not approved is closed before the SSH library sees it.
+        self::assertSame($refused ? [['policy', 'transport_unsupported'], 0] : [['none', null], 1], [$outcome, $exchanges]);
+        self::assertSame($refused ? [['allow', null], ['deny', 'transport_unsupported']] : [['allow', null]], $harness->outcomes());
     }
 
     public static function foreignSocketPeers(): iterable
@@ -172,21 +195,34 @@ final class ConnectionTripwireTest extends TestCase
     public function testAMissingCapabilityRefusesTheClientInEveryMode(string $mode, string $client, array $overrides): void
     {
         require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
-        $port                              = $this->listen();
-        $harness                           = $this->harness(($client === 'socket' ? 'tcp' : 'ftp') . '://127.0.0.1:' . $port, ['mode' => $mode]);
-        $transfer                          = $client === 'socket' ? null : $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 2000, 5000);
+        $port    = $this->listen();
+        $scheme  = ['socket' => 'tcp', 'sshSocket' => 'ssh', 'transfer' => 'ftp'][$client];
+        $harness = $this->harness(
+            $scheme . '://127.0.0.1:' . $port,
+            ['mode' => $mode, 'connections' => ['fixture' => $client === 'sshSocket' ? ['hostPublicKeys' => [HostKeys::ed25519('a')]] : []]],
+        );
+        $transfer    = $client === 'transfer' ? $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 2000, 5000) : null;
+        $exchanges   = 0;
+        $keyExchange = static function () use (&$exchanges): string {
+            ++$exchanges;
+
+            return HostKeys::ed25519('a');
+        };
         RuntimeCapabilityProbe::$overrides = $overrides;
-        $operations                        = $client === 'socket'
-            ? [static fn () => $harness->factory->openSocket('fixture', 2000)]
-            : [
+        $operations                        = match ($client) {
+            'socket'    => [static fn () => $harness->factory->openSocket('fixture', 2000)],
+            'sshSocket' => [static fn () => $harness->factory->openSshSocket('fixture', $keyExchange, 2000)],
+            default     => [
                 static fn () => $transfer?->download('/export/report.csv', 10),
                 static fn () => $transfer?->upload('/export/new.csv', 'x'),
                 static fn () => $transfer?->listDirectory('/export'),
                 static fn () => $transfer?->delete('/export/old.csv'),
-            ];
+            ],
+        };
         foreach ($operations as $operation) {
             self::assertSame(['policy', 'transport_unsupported'], self::outcome($operation));
         }
+        self::assertSame(0, $exchanges);
         self::assertFalse(@stream_socket_accept($this->listener, 0.05), 'The listener received a connection.');
         self::assertSame($mode === 'disabled' ? [] : array_fill(0, count($operations), ['deny', 'transport_unsupported']), $harness->outcomes());
     }
@@ -195,10 +231,11 @@ final class ConnectionTripwireTest extends TestCase
     {
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
             yield $mode . ': file transfer without the curl extension' => [$mode, 'transfer', ['extension:curl' => false]];
-            yield $mode . ': file transfer on a libcurl below the pin floor' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x073AFF, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL]]];
+            yield $mode . ': file transfer on a libcurl below the file-transfer floor' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x073BFF, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL]]];
             yield $mode . ': file transfer on a libcurl without FTP' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['http', 'https'], 'features' => CURL_VERSION_SSL]]];
             yield $mode . ': file transfer without the passive-address option' => [$mode, 'transfer', ['defined:CURLOPT_FTP_SKIP_PASV_IP' => false]];
             yield $mode . ': socket without stream_socket_client' => [$mode, 'socket', ['function:stream_socket_client' => false]];
+            yield $mode . ': SSH socket without stream_socket_client' => [$mode, 'sshSocket', ['function:stream_socket_client' => false]];
         }
     }
 }

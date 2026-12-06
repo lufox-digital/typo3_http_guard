@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+use Closure;
 use Netresearch\HttpGuard\ConnectionPolicyContext;
 use Netresearch\HttpGuard\ConnectionProfile;
 use Netresearch\HttpGuard\GuardedSocket;
@@ -18,6 +19,9 @@ use Netresearch\HttpGuard\PinnedConnectionPlan;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
+use Netresearch\HttpGuard\SshHostKey;
+use SensitiveParameter;
+use Throwable;
 
 /**
  * Opens the TCP connection of a bound tcp, tls, ssh or sftp profile.
@@ -25,12 +29,19 @@ use Netresearch\HttpGuard\PolicyRegistry;
  * Enforcing mode connects to the approved IP literals only, so the operating system resolves
  * nothing, and it accepts the stream only when the connected peer is the literal it dialled.
  * A tls profile is handshaken here and verified against the configured host name in every mode.
+ * For an ssh or sftp profile the caller's SSH library runs its key exchange on the stream before
+ * the socket is handed out, and the server key it reports must be pinned in the profile, in every
+ * mode. There is no path that returns the stream of such a profile without that comparison.
  */
 final readonly class SocketConnector
 {
     public function __construct(private PolicyEngine $engine, private PolicyRegistry $registry) {}
 
-    public function connect(ConnectionPolicyContext $context, int $connectTimeoutMs = 10000): GuardedSocket
+    /**
+     * @param (Closure(resource):mixed)|null $keyExchange Runs the SSH key exchange on the stream and returns the server
+     *                                                    public key. Needed for ssh and sftp, refused for tcp and tls.
+     */
+    public function connect(ConnectionPolicyContext $context, int $connectTimeoutMs, #[SensitiveParameter] ?Closure $keyExchange): GuardedSocket
     {
         $mode = $context->mode;
         try {
@@ -38,7 +49,8 @@ final readonly class SocketConnector
             if (!$profile instanceof ConnectionProfile) {
                 throw new PolicyException('grant_invalid');
             }
-            if (!in_array($profile->scheme, ConnectionProfile::SOCKET_SCHEMES, true)) {
+            // An SSH profile is served with a key exchange only, every other profile without one.
+            if (!in_array($profile->scheme, ConnectionProfile::SOCKET_SCHEMES, true) || in_array($profile->scheme, ConnectionProfile::SSH_SCHEMES, true) !== $keyExchange instanceof Closure) {
                 throw new PolicyException('endpoint_mismatch');
             }
             if ($connectTimeoutMs < 1 || $connectTimeoutMs > 600000) {
@@ -60,11 +72,11 @@ final readonly class SocketConnector
                 $this->engine->reportConnectionDiagnostic($context, 'unverifiable', 'proxy_unsupported');
             }
         }
-        $deadline = hrtime(true) + $connectTimeoutMs * 1000000;
+        $deadline = ConnectionRuntime::deadline(hrtime(true), $connectTimeoutMs);
         // Without a plan the mode does not pin: the configured host is dialled by name.
         foreach ($plan instanceof PinnedConnectionPlan ? $plan->addresses : [$profile->host] as $candidate) {
-            $remaining = ($deadline - hrtime(true)) / 1000000000;
-            if ($remaining <= 0) {
+            $remaining = ConnectionRuntime::secondsLeft($deadline, hrtime(true));
+            if ($remaining === null) {
                 throw new OutboundConnectionException('timeout');
             }
             if ($plan instanceof PinnedConnectionPlan) {
@@ -80,14 +92,16 @@ final readonly class SocketConnector
             }
             $peer = $this->peer($stream);
             if ($plan instanceof PinnedConnectionPlan && ($peer === null || $peer[1] !== $profile->port || !ConnectionRuntime::addressIn($peer[0], [$candidate]))) {
-                NativeOperation::attempt(static fn (): bool => fclose($stream));
+                $this->close($stream);
                 $this->refuse($context, new PolicyException('transport_unsupported'));
             }
             if ($profile->scheme === 'tls' && !$this->handshake($stream)) {
-                NativeOperation::attempt(static fn (): bool => fclose($stream));
+                $this->close($stream);
                 // The handshake has the time budget of the dial; a silent server exhausts it.
-                throw new OutboundConnectionException(hrtime(true) >= $deadline ? 'timeout' : 'tls_failed');
+                throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($deadline, hrtime(true)) === null ? 'timeout' : 'tls_failed');
             }
+            // No socket of an SSH profile exists before its server key was found among the pinned keys.
+            $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context) : null;
 
             return new GuardedSocket(
                 $stream,
@@ -98,10 +112,10 @@ final readonly class SocketConnector
                 $peer[0] ?? '',
                 $plan instanceof PinnedConnectionPlan,
                 $profile->scheme === 'tls',
-                $profile->hostPublicKeys,
+                $hostKey?->fingerprint(),
             );
         }
-        throw new OutboundConnectionException((($deadline - hrtime(true)) <= 0) ? 'timeout' : 'connect_failed');
+        throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($deadline, hrtime(true)) === null ? 'timeout' : 'connect_failed');
     }
 
     /** @return resource|null */
@@ -116,14 +130,12 @@ final readonly class SocketConnector
                 'allow_self_signed'   => false,
                 'SNI_enabled'         => $profile->literalIp() === null,
                 'disable_compression' => true,
-                'capture_peer_cert'   => false,
-                'crypto_method'       => STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
             ];
             if ($profile->caFile !== null) {
                 $options['ssl']['cafile'] = $profile->caFile;
             }
         }
-        $address = 'tcp://' . (str_contains($candidate, ':') ? '[' . $candidate . ']' : $candidate) . ':' . $profile->port;
+        $address = ConnectionRuntime::socketAddress($candidate, $profile->port);
         $stream  = NativeOperation::attempt(
             static fn () => stream_socket_client($address, $errorNumber, $errorText, $timeout, STREAM_CLIENT_CONNECT, stream_context_create($options)),
         );
@@ -139,11 +151,8 @@ final readonly class SocketConnector
     private function peer($stream): ?array
     {
         $name = NativeOperation::attempt(static fn () => stream_socket_get_name($stream, true));
-        if (!is_string($name) || preg_match('/^\[?([0-9A-Fa-f:.]+)\]?:([0-9]{1,5})$/D', $name, $parts) !== 1) {
-            return null;
-        }
 
-        return [$parts[1], (int) $parts[2]];
+        return is_string($name) ? ConnectionRuntime::socketName($name) : null;
     }
 
     /** @param resource $stream */
@@ -156,6 +165,50 @@ final readonly class SocketConnector
                 STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
             ) === true,
         ) === true;
+    }
+
+    /**
+     * Runs the key exchange of the caller's SSH library and returns the server key it reports,
+     * provided that key is pinned in the profile. In every other case the stream is closed before
+     * the caller regains control.
+     *
+     * @param resource                $stream
+     * @param Closure(resource):mixed $keyExchange
+     */
+    private function hostKey($stream, ConnectionProfile $profile, #[SensitiveParameter] Closure $keyExchange, ConnectionPolicyContext $context): SshHostKey
+    {
+        try {
+            $key = SshHostKey::pinned($keyExchange($stream), $profile->hostPublicKeys);
+        } catch (Throwable $failure) {
+            $this->close($stream);
+            throw $failure;
+        }
+        if (!$key instanceof SshHostKey) {
+            $this->close($stream);
+            // The pinned keys are part of the profile, so their refusal is a decision of the guard.
+            if ($context->mode !== 'disabled') {
+                $this->engine->reportConnectionDiagnostic($context, 'deny', 'endpoint_mismatch');
+            }
+            throw new OutboundConnectionException('host_key_rejected');
+        }
+        if (!is_resource($stream)) {
+            // The library gave the connection up after the key exchange.
+            throw new OutboundConnectionException('connect_failed');
+        }
+
+        return $key;
+    }
+
+    /**
+     * An SSH library may have closed the stream itself.
+     *
+     * @param resource|closed-resource $stream
+     */
+    private function close($stream): void
+    {
+        if (is_resource($stream)) {
+            NativeOperation::attempt(static fn (): bool => fclose($stream));
+        }
     }
 
     private function refuse(ConnectionPolicyContext $context, PolicyException $error): never

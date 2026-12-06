@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Connection;
 
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\ConnectionRuntime;
+use Netresearch\HttpGuard\Transport\NativeProbe;
 use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -32,11 +33,55 @@ final class ConnectionRuntimeTest extends TestCase
         RuntimeCapabilityProbe::$overrides = $overrides;
         $reason                            = null;
         try {
-            ConnectionRuntime::assertFileTransferSupported($scheme);
+            ConnectionRuntime::assertFileTransferSupported($scheme, false);
         } catch (PolicyException $error) {
             $reason = $error->reasonCode();
         }
         self::assertSame($supported ? null : 'transport_unsupported', $reason);
+    }
+
+    /** @param array<string,mixed> $overrides */
+    #[DataProvider('certificateChecks')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testATlsTransferToAnAddressNeedsABackendThatChecksItsCertificate(array $overrides, string $scheme, bool $literalTarget, bool $supported): void
+    {
+        require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides = $overrides;
+        $reason                            = null;
+        try {
+            ConnectionRuntime::assertFileTransferSupported($scheme, $literalTarget);
+        } catch (PolicyException $error) {
+            $reason = $error->reasonCode();
+        }
+        self::assertSame($supported ? null : 'transport_unsupported', $reason);
+    }
+
+    public static function certificateChecks(): iterable
+    {
+        $curl = static fn (int $version, mixed $backend): array => [
+            'curl_version' => ['version_number' => $version, 'protocols' => ['ftp', 'ftps'], 'features' => self::SSL] + ($backend === null ? [] : ['ssl_version' => $backend]),
+        ];
+        foreach (['ftps', 'ftpes'] as $scheme) {
+            yield $scheme . ' to an address on the installed runtime' => [[], $scheme, true, true];
+            // libcurl 8.5.0 and 8.6.0 with mbedTLS do not check the certificate of an address.
+            yield $scheme . ' to an address, mbedTLS 8.5.0' => [$curl(0x080500, 'mbedTLS/3.5.1'), $scheme, true, false];
+            yield $scheme . ' to an address, mbedTLS 8.6.0' => [$curl(0x080600, 'mbedTLS/3.5.2'), $scheme, true, false];
+            yield $scheme . ' to an address, mbedTLS last patch before 8.7.0' => [$curl(0x0806FF, 'mbedTLS/3.5.2'), $scheme, true, false];
+            yield $scheme . ' to an address, mbedTLS in another spelling' => [$curl(0x080500, 'MBEDTLS/3.5.1'), $scheme, true, false];
+            yield $scheme . ' to an address, mbedTLS among several backends' => [$curl(0x080500, '(OpenSSL/3.0.13) mbedTLS/3.5.1'), $scheme, true, false];
+            yield $scheme . ' to an address, backend not named' => [$curl(0x080500, null), $scheme, true, false];
+            yield $scheme . ' to an address, backend not a string' => [$curl(0x080500, false), $scheme, true, false];
+            yield $scheme . ' to an address, mbedTLS 8.4.0' => [$curl(0x080400, 'mbedTLS/3.5.0'), $scheme, true, true];
+            yield $scheme . ' to an address, mbedTLS 8.7.0' => [$curl(0x080700, 'mbedTLS/3.6.0'), $scheme, true, true];
+            yield $scheme . ' to an address, OpenSSL 8.5.0' => [$curl(0x080500, 'OpenSSL/3.0.13'), $scheme, true, true];
+            yield $scheme . ' to an address, GnuTLS 8.6.0' => [$curl(0x080600, 'GnuTLS/3.8.3'), $scheme, true, true];
+            yield $scheme . ' to a host name, mbedTLS 8.5.0' => [$curl(0x080500, 'mbedTLS/3.5.1'), $scheme, false, true];
+            yield $scheme . ' to a host name, backend not named' => [$curl(0x080500, null), $scheme, false, true];
+        }
+        // Cleartext FTP has no certificate to check.
+        yield 'ftp to an address, mbedTLS 8.5.0' => [$curl(0x080500, 'mbedTLS/3.5.1'), 'ftp', true, true];
+        yield 'ftp to an address, backend not named' => [$curl(0x080500, null), 'ftp', true, true];
     }
 
     public static function fileTransferCapabilities(): iterable
@@ -53,6 +98,9 @@ final class ConnectionRuntimeTest extends TestCase
             yield $scheme . ' with empty libcurl metadata' => [['curl_version' => []], $scheme, false];
             yield $scheme . ' with a version that is not a number' => [['curl_version' => ['version_number' => '8.5.0', 'protocols' => ['ftp', 'ftps'], 'features' => self::SSL]], $scheme, false];
             yield $scheme . ' below the pin floor' => [$curl(0x073AFF), $scheme, false];
+            // 7.59.0 has the pin, and a server reply can still overflow a buffer when the connection closes.
+            yield $scheme . ' on 7.59.0' => [$curl(0x073B00), $scheme, false];
+            yield $scheme . ' immediately below the file-transfer floor' => [$curl(0x073BFF), $scheme, false];
             yield $scheme . ' without a protocol list' => [['curl_version' => ['version_number' => 0x080500, 'features' => self::SSL]], $scheme, false];
             yield $scheme . ' on a libcurl built without FTP' => [$curl(0x080500, ['http', 'https', 'ftps']), $scheme, false];
         }
@@ -90,15 +138,15 @@ final class ConnectionRuntimeTest extends TestCase
             yield 'missing ' . $constant => [['defined:' . $constant => false], 'ftp', false];
         }
 
-        // Cleartext FTP needs the pin floor and the protocol, nothing of TLS.
-        yield 'ftp exactly at the pin floor' => [$curl(0x073B00, ['ftp'], 0), 'ftp', true];
-        // Implicit TLS is negotiated before the first FTP byte: the pin floor is enough.
-        yield 'ftps exactly at the pin floor' => [$curl(0x073B00), 'ftps', true];
+        // Cleartext FTP needs the floor and the protocol, nothing of TLS.
+        yield 'ftp exactly at the file-transfer floor' => [$curl(0x073C00, ['ftp'], 0), 'ftp', true];
+        // Implicit TLS is negotiated before the first FTP byte: the same floor is enough.
+        yield 'ftps exactly at the file-transfer floor' => [$curl(0x073C00), 'ftps', true];
         yield 'ftps on a libcurl built without FTPS' => [$curl(0x080500, ['ftp', 'http']), 'ftps', false];
         yield 'ftps on a libcurl built without TLS' => [$curl(0x080500, ['ftp', 'ftps'], 0), 'ftps', false];
         yield 'ftps without a feature mask' => [['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps']]], 'ftps', false];
         // Explicit TLS needs the release in which a server reply cannot cancel the upgrade.
-        yield 'ftpes exactly at the pin floor' => [$curl(0x073B00), 'ftpes', false];
+        yield 'ftpes exactly at the file-transfer floor' => [$curl(0x073C00), 'ftpes', false];
         yield 'ftpes immediately below the upgrade floor' => [$curl(0x074EFF), 'ftpes', false];
         yield 'ftpes on 7.78.0' => [$curl(0x074E00), 'ftpes', false];
         yield 'ftpes exactly at the upgrade floor' => [$curl(0x074F00), 'ftpes', true];
@@ -155,11 +203,121 @@ final class ConnectionRuntimeTest extends TestCase
         putenv('No_Proxy=localhost');
         putenv('HTTPS_PROXY=');
         putenv('RSYNC_PROXY=proxy.invalid:3128');
+        // PHP hands a numeric variable name over as an integer key.
+        putenv('3128=http://proxy.invalid:3128');
         $names = ConnectionRuntime::processProxyNames();
         sort($names);
         self::assertSame(['ALL_PROXY', 'FTP_PROXY', 'No_Proxy', 'ftps_proxy'], $names);
         self::assertStringNotContainsString('fixture-secret', json_encode($names, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString('proxy.invalid', json_encode($names, JSON_THROW_ON_ERROR));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAVariableOfTheRequestIsNotAProxyVariableOfTheProcess(): void
+    {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        foreach (getenv() as $name => $value) {
+            if (is_string($name) && str_contains(strtolower($name), 'proxy')) {
+                putenv($name);
+            }
+        }
+        // Under FastCGI the request header "Proxy" is listed as HTTP_PROXY without being in the
+        // environment of the process. A client must not be able to switch the connections off.
+        NativeProbe::$requestVariables = ['HTTP_PROXY' => 'http://client.invalid:8080', 'ALL_PROXY' => 'socks5://client.invalid:1080'];
+        self::assertSame([], ConnectionRuntime::processProxyNames());
+        putenv('ALL_PROXY=socks5://proxy.invalid:1080');
+        self::assertSame(['ALL_PROXY'], ConnectionRuntime::processProxyNames());
+        putenv('ALL_PROXY');
+        // Every value except the empty one counts, also one PHP would read as false.
+        putenv('ftp_proxy=0');
+        self::assertSame(['ftp_proxy'], ConnectionRuntime::processProxyNames());
+        // A list copied before a later putenv() does not name a variable that libcurl would read.
+        NativeProbe::$unlistedNames = ['ftp_proxy', 'NO_PROXY', 'Https_Proxy'];
+        putenv('NO_PROXY=localhost');
+        putenv('Https_Proxy=http://proxy.invalid:3128');
+        self::assertSame(['NO_PROXY', 'ftp_proxy'], ConnectionRuntime::processProxyNames());
+    }
+
+    /**
+     * @param list<string>        $addresses
+     * @param array<string,mixed> $overrides
+     */
+    #[DataProvider('pins')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAnIpv6PinNeedsALibcurlThatCanUseIt(array $addresses, array $overrides, bool $supported): void
+    {
+        require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides = $overrides;
+        $reason                            = null;
+        try {
+            ConnectionRuntime::assertPinSupported($addresses);
+        } catch (PolicyException $error) {
+            $reason = $error->reasonCode();
+        }
+        self::assertSame($supported ? null : 'transport_unsupported', $reason);
+    }
+
+    public static function pins(): iterable
+    {
+        $curl = static fn (int $features): array => ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => $features]];
+        yield 'IPv4 without IPv6 support' => [['10.23.5.12', '10.23.5.13'], $curl(self::SSL), true];
+        yield 'IPv4 without libcurl metadata' => [['10.23.5.12'], ['curl_version' => false], true];
+        yield 'IPv6 with IPv6 support' => [['fd00::12'], $curl(self::SSL | CURL_VERSION_IPV6), true];
+        yield 'IPv6 on the installed runtime' => [['fd00::12'], [], (curl_version()['features'] & CURL_VERSION_IPV6) !== 0];
+        // libcurl before 7.78.0 skips a pin it cannot use and resolves the name itself.
+        yield 'IPv6 without IPv6 support' => [['fd00::12'], $curl(self::SSL), false];
+        yield 'IPv4 and IPv6 without IPv6 support' => [['10.23.5.12', 'fd00::12'], $curl(self::SSL), false];
+        yield 'IPv4-mapped IPv6 without IPv6 support' => [['::ffff:10.23.5.12'], $curl(self::SSL), false];
+        yield 'IPv6 without a feature mask' => [['fd00::12'], ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp']]], false];
+        yield 'IPv6 with a feature mask that is not a number' => [['fd00::12'], ['curl_version' => ['version_number' => 0x080500, 'features' => 'ipv6']], false];
+        yield 'IPv6 without libcurl metadata' => [['fd00::12'], ['curl_version' => false], false];
+    }
+
+    public function testASocketAddressBracketsAnIpv6LiteralOnly(): void
+    {
+        self::assertSame('tcp://10.23.5.12:21', ConnectionRuntime::socketAddress('10.23.5.12', 21));
+        self::assertSame('tcp://[fd00::12]:990', ConnectionRuntime::socketAddress('fd00::12', 990));
+        self::assertSame('tcp://[::ffff:10.23.5.12]:65535', ConnectionRuntime::socketAddress('::ffff:10.23.5.12', 65535));
+        self::assertSame('tcp://files.erp.test:22', ConnectionRuntime::socketAddress('files.erp.test', 22));
+    }
+
+    /** @param array{string,int}|null $expected */
+    #[DataProvider('socketNames')]
+    public function testASocketNameIsSplitIntoAddressAndPortOrRefused(string $name, ?array $expected): void
+    {
+        self::assertSame($expected, ConnectionRuntime::socketName($name));
+    }
+
+    public static function socketNames(): iterable
+    {
+        yield 'IPv4' => ['10.23.5.12:21', ['10.23.5.12', 21]];
+        yield 'bracketed IPv6' => ['[fd00::12]:990', ['fd00::12', 990]];
+        yield 'unbracketed IPv6' => ['fd00::12:990', ['fd00::12', 990]];
+        yield 'IPv4-mapped IPv6' => ['[::FFFF:10.23.5.12]:65535', ['::FFFF:10.23.5.12', 65535]];
+        yield 'port with leading zeros' => ['10.23.5.12:00021', ['10.23.5.12', 21]];
+        yield 'host name' => ['files.erp.test:21', null];
+        yield 'no port' => ['10.23.5.12', null];
+        yield 'empty port' => ['10.23.5.12:', null];
+        yield 'six port digits' => ['10.23.5.12:100000', null];
+        yield 'leading text' => ['peer 10.23.5.12:21', null];
+        yield 'leading line' => ["files.erp.test\n10.23.5.12:21", null];
+        yield 'trailing text' => ['10.23.5.12:21 peer', null];
+        yield 'trailing line break' => ["10.23.5.12:21\n", null];
+        yield 'unix socket path' => ['/run/service.sock', null];
+        yield 'empty' => ['', null];
+    }
+
+    public function testATimeBudgetIsCountedInWholeNanoseconds(): void
+    {
+        self::assertSame(1001000, ConnectionRuntime::deadline(1000, 1));
+        self::assertSame(600000000007, ConnectionRuntime::deadline(7, 600000));
+        self::assertSame(1.5, ConnectionRuntime::secondsLeft(3500000000, 2000000000));
+        self::assertSame(1.0E-9, ConnectionRuntime::secondsLeft(2000000001, 2000000000));
+        // A reached deadline leaves nothing: no connection attempt starts with a zero timeout.
+        self::assertNull(ConnectionRuntime::secondsLeft(2000000000, 2000000000));
+        self::assertNull(ConnectionRuntime::secondsLeft(2000000000, 2000000001));
     }
 
     /** @param list<string> $approved */

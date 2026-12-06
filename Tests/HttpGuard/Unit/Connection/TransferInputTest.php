@@ -9,18 +9,34 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Tests\Unit\Connection;
 
+use Closure;
+use Error;
 use Netresearch\HttpGuard\OutboundConnectionException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RemotePath;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
 use Netresearch\HttpGuard\TransferCredentials;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use RuntimeException;
 use Throwable;
 
 /** Paths and credentials are the only caller-controlled bytes that reach a control connection. */
 final class TransferInputTest extends TestCase
 {
+    private string $traceSetting = '';
+
+    protected function setUp(): void
+    {
+        $this->traceSetting = TraceProbe::collectArguments();
+    }
+
+    protected function tearDown(): void
+    {
+        TraceProbe::restore($this->traceSetting);
+    }
+
     /** @param list<string> $segments */
     #[DataProvider('acceptedFiles')]
     public function testAFilePathIsSplitIntoLiteralSegments(string $path, array $segments, string $encoded): void
@@ -43,6 +59,8 @@ final class TransferInputTest extends TestCase
         yield 'tilde inside a segment' => ['/export/a~b', ['export', 'a~b'], '/export/a~b'];
         yield 'dots inside a segment' => ['/export/..report..csv', ['export', '..report..csv'], '/export/..report..csv'];
         yield 'longest segment' => ['/' . str_repeat('a', 255), [str_repeat('a', 255)], '/' . str_repeat('a', 255)];
+        $longest = str_repeat('/' . str_repeat('a', 255), 16);
+        yield 'longest path, 4096 bytes' => [$longest, array_fill(0, 16, str_repeat('a', 255)), $longest];
     }
 
     /** @param list<string> $segments */
@@ -101,6 +119,8 @@ final class TransferInputTest extends TestCase
         yield 'empty segment' => ['/export//report.csv'];
         yield 'two leading slashes' => ['//export/report.csv'];
         yield 'two trailing slashes' => ['/export//'];
+        yield 'two slashes only' => ['//'];
+        yield 'three slashes only' => ['///'];
         yield 'segment with a leading space' => ['/export/ report.csv'];
         yield 'segment with a trailing space' => ['/export /report.csv'];
         yield 'name with a trailing space' => ['/export/report.csv '];
@@ -108,6 +128,7 @@ final class TransferInputTest extends TestCase
         yield 'overlong UTF-8' => ["/export/\xc0\xae\xc0\xae/report.csv"];
         yield 'segment longer than 255 bytes' => ['/' . str_repeat('a', 256)];
         yield 'path longer than 4096 bytes' => ['/' . implode('/', array_fill(0, 41, str_repeat('a', 100)))];
+        yield 'path of 4097 bytes' => [str_repeat('/' . str_repeat('a', 255), 15) . '/' . str_repeat('a', 127) . '/' . str_repeat('a', 128)];
     }
 
     #[DataProvider('filesOnly')]
@@ -174,6 +195,16 @@ final class TransferInputTest extends TestCase
         self::assertStringNotContainsString('transfer-account', $dump);
         self::assertStringNotContainsString('fixture-secret-value', print_r($credentials, true));
         self::assertSame(['username' => '[redacted]', 'password' => '[redacted]'], $credentials->__debugInfo());
+        // The values are no properties of the object: no export, cast or encoder finds them.
+        $exported = var_export($credentials, true) . print_r((array) $credentials, true) . print_r(get_mangled_object_vars($credentials), true)
+            . json_encode($credentials, JSON_THROW_ON_ERROR) . json_encode((array) $credentials, JSON_THROW_ON_ERROR);
+        self::assertFalse(str_contains($exported, 'fixture-secret-value'), 'An export holds the password');
+        self::assertFalse(str_contains($exported, 'transfer-account'), 'An export holds the user name');
+        self::assertSame([], (array) $credentials);
+        self::assertSame(['transfer-account', 'fixture-secret-value'], [$credentials->username(), $credentials->password()]);
+        // Two accounts side by side keep their own values.
+        $other = new TransferCredentials('second-account', '');
+        self::assertSame(['second-account', '', 'transfer-account', 'fixture-secret-value'], [$other->username(), $other->password(), $credentials->username(), $credentials->password()]);
 
         $serialized = sprintf('O:%d:"%s":0:{}', strlen(TransferCredentials::class), TransferCredentials::class);
         foreach ([static fn () => serialize($credentials), static fn () => unserialize($serialized)] as $operation) {
@@ -210,12 +241,81 @@ final class TransferInputTest extends TestCase
         );
     }
 
+    public function testEveryTransferErrorNumberHasOneStableCategory(): void
+    {
+        $expected = array_fill(0, 101, 'transfer_failed');
+        foreach ([
+            'connect_failed'        => [5, 6, 7],
+            'timeout'               => [28],
+            'tls_failed'            => [35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91, 98],
+            'authentication_failed' => [67, 94],
+            'remote_not_found'      => [19, 78],
+            'remote_denied'         => [9, 21, 25, 70, 73],
+            'size_limit_exceeded'   => [63],
+        ] as $category => $numbers) {
+            foreach ($numbers as $number) {
+                $expected[$number] = $category;
+            }
+        }
+        $actual = [];
+        foreach (array_keys($expected) as $number) {
+            $failure         = OutboundConnectionException::forTransferError($number);
+            $actual[$number] = $failure->category();
+            self::assertSame($number, $failure->nativeCode());
+            self::assertSame('Outbound connection failed: ' . $expected[$number], $failure->getMessage());
+        }
+        self::assertSame($expected, $actual);
+        foreach ([-1, 101, 1000, PHP_INT_MAX] as $number) {
+            self::assertSame(['transfer_failed', $number], [OutboundConnectionException::forTransferError($number)->category(), OutboundConnectionException::forTransferError($number)->nativeCode()]);
+        }
+    }
+
+    public function testCredentialsCannotBeCopiedOrCreatedAroundTheConstructor(): void
+    {
+        $credentials = new TransferCredentials('transfer-account', 'fixture-secret-value');
+        try {
+            $copy = clone $credentials;
+            self::fail('Credentials were cloned: ' . $copy::class);
+        } catch (Error $error) {
+            self::assertStringContainsString('__clone', $error->getMessage());
+        }
+        // An instance that never ran the constructor holds nothing and says so.
+        $hollow = (new ReflectionClass(TransferCredentials::class))->newInstanceWithoutConstructor();
+        foreach ([static fn () => $hollow->username(), static fn () => $hollow->password()] as $read) {
+            try {
+                $read();
+                self::fail('An instance without values returned one');
+            } catch (PolicyException $error) {
+                self::assertSame('option_forbidden', $error->reasonCode());
+            }
+        }
+    }
+
+    #[DataProvider('refusedPathProbes')]
+    public function testARefusedPathIsNotPartOfTheError(Closure $parse): void
+    {
+        try {
+            $parse();
+            self::fail('The path was accepted');
+        } catch (PolicyException $error) {
+            self::assertSame('invalid_target', $error->reasonCode());
+            self::assertSecretFree($error, ['customer-4711-probe']);
+        }
+    }
+
+    public static function refusedPathProbes(): iterable
+    {
+        yield 'file' => [static fn () => RemotePath::file("/customer-4711-probe/invoice\n.pdf")];
+        yield 'file with an empty segment' => [static fn () => RemotePath::file('/customer-4711-probe//invoice.pdf')];
+        yield 'directory' => [static fn () => RemotePath::directory("/customer-4711-probe/\x00")];
+        yield 'directory with a dot segment' => [static fn () => RemotePath::directory('/customer-4711-probe/../')];
+    }
+
     /** @param list<string> $secrets */
     private static function assertSecretFree(Throwable $error, array $secrets): void
     {
-        $rendered = $error->getMessage() . "\n" . $error->getTraceAsString() . "\n" . print_r($error->getTrace(), true) . "\n" . $error;
-        foreach ($secrets as $secret) {
-            self::assertStringNotContainsString($secret, $rendered);
-        }
+        $rendered = TraceProbe::rendered($error);
+        // The rendered text is not printed on failure: it can be megabytes.
+        self::assertSame([], array_values(array_filter($secrets, static fn (string $secret): bool => str_contains($rendered, $secret))));
     }
 }

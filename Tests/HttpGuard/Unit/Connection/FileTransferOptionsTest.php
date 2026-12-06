@@ -246,6 +246,13 @@ final class FileTransferOptionsTest extends TestCase
         self::assertSame([1, 1, 2, 600], [$build(1)[CURLOPT_FTP_RESPONSE_TIMEOUT], $build(1000)[CURLOPT_FTP_RESPONSE_TIMEOUT], $build(1001)[CURLOPT_FTP_RESPONSE_TIMEOUT], $build(600000)[CURLOPT_FTP_RESPONSE_TIMEOUT]]);
     }
 
+    public function testTheTimeoutRangesIncludeTheirBounds(): void
+    {
+        $build = static fn (int $connect, int $total): array => FileTransferOptions::build('download', self::profile('ftp', 'files.erp.test', 21), null, RemotePath::file('/a'), self::credentials(), $connect, $total, 0);
+        self::assertSame([1, 1], [$build(1, 1)[CURLOPT_CONNECTTIMEOUT_MS], $build(1, 1)[CURLOPT_TIMEOUT_MS]]);
+        self::assertSame([600000, 86400000], [$build(600000, 86400000)[CURLOPT_CONNECTTIMEOUT_MS], $build(600000, 86400000)[CURLOPT_TIMEOUT_MS]]);
+    }
+
     /** @param list<string>|null $approved */
     #[DataProvider('refusals')]
     public function testAnInputTheBuilderCannotExpressSafelyIsRefused(string $operation, string $scheme, ?array $approved, int $connect, int $total, ?int $size, string $reason): void
