@@ -233,10 +233,13 @@ Staging-System prüfen. Ein Hostname ohne statischen Eintrag wird über
 DNS aufgelöst, sofern nicht :literal:`--no-dns` angegeben ist; siehe
 :ref:`operations-cli-policy-check`.
 
-Jeder Lauf von :literal:`policy-check` schreibt ein Entscheidungsereignis
-wie eine echte Anfrage; die Prüfung der Metadatenadresse schreibt bei
-jedem Deployment eines mit :literal:`metadata_hard_deny`. Diese Läufe
-aus den Alarmen heraushalten; siehe :ref:`admin-auditing-analysis`.
+Jeder Lauf von :literal:`policy-check`, der die Bewertung erreicht,
+meldet wie eine echte Anfrage ein Entscheidungsereignis; die Prüfung der
+Metadatenadresse meldet bei jedem Deployment eines mit
+:literal:`metadata_hard_deny`. Ein Lauf, der früher scheitert, zum
+Beispiel mit :literal:`--no-dns` ohne statischen Eintrag, meldet keines.
+Diese Läufe aus den Alarmen heraushalten; siehe
+:ref:`admin-auditing-analysis`.
 
 .. _developer-testing-staging:
 

@@ -105,10 +105,12 @@ Check such a profile with a request on the staging system instead. A
 host name without a static entry is resolved with DNS unless
 :literal:`--no-dns` is given; see :ref:`operations-cli-policy-check`.
 
-Each :literal:`policy-check` run writes a decision event like a real
-request; the metadata check writes one with
-:literal:`metadata_hard_deny` at every deployment. Keep these runs out
-of the alerts; see :ref:`admin-auditing-analysis`.
+Each :literal:`policy-check` run that reaches the evaluation reports a
+decision event like a real request; the metadata check reports one with
+:literal:`metadata_hard_deny` at every deployment. A run that fails
+earlier, for example with :literal:`--no-dns` and no static entry,
+reports none. Keep these runs out of the alerts; see
+:ref:`admin-auditing-analysis`.
 
 .. _developer-testing-staging:
 
