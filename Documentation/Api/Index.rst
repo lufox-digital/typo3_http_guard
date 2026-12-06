@@ -160,8 +160,12 @@ depends on timing. The guard fails the wait with a :php:`LogicException`,
 rejects the transfer and stops it like a cancellation instead of blocking
 the PHP process. A transfer that fails this way while it is being prepared
 is never sent. Three cases are outside this check. A second :php:`wait()` on
-a promise that is already being awaited is rejected by the promise library
-and does not stop the transfer. A wait from a method of a caller-supplied
+a promise that is already being awaited makes the promise library reject
+that promise with a :php:`RejectionException`, which every wait for it then
+throws, the first one included. This does not stop the transfer: if the code
+that waited catches the exception and carries on, the request is still sent
+and its response is discarded, so a caller that repeats the request after
+this failure may send it twice. A wait from a method of a caller-supplied
 body or sink stream that the native handler calls while it runs, to stream
 the request body or to write the response, is not detected and does not
 return; a request body that is read while the transfer is prepared, as
