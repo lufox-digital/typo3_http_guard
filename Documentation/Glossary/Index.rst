@@ -106,9 +106,10 @@ Policy (Policy)
 
 Policy revision (Policyrevision)
     A SHA-256 value over the validated policy and the address rules. It
-    appears in every decision event and in the output of the diagnostic
-    commands and identifies the policy that a process uses. See
-    :ref:`admin-auditing-revision`.
+    appears in every decision event and in the successful output of
+    :literal:`doctor`, :literal:`config-check` and
+    :literal:`policy-check`, and identifies the policy that a process
+    uses. See :ref:`admin-auditing-revision`.
 
 Public Fetch
     The client :php:`PublicFetchClientInterface` for URLs from untrusted
