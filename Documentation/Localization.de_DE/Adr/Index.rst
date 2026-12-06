@@ -25,6 +25,9 @@ abgelöst. Historische
 Alternativen bleiben Teil der Dokumentation und sind keine heutige
 API-Anleitung.
 
+ADR-0020 ist ein Vorschlag vom 6. Dezember 2026 zu nativem Code und Rust über
+FFI. Er ist nicht angenommen und ändert kein Laufzeitverhalten.
+
 .. _adr-status:
 
 Status der Entscheidungen
@@ -49,6 +52,10 @@ Status der Entscheidungen
 * :ref:`adr-0016`: angenommen.
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
+* ADR-0019: Nummer reserviert für den offenen Vorschlag zu gebundenen
+  Nicht-HTTP-Verbindungen; dieser ADR ist noch nicht Teil dieses
+  Handbuchs.
+* :ref:`adr-0020`: vorgeschlagen; nicht angenommen.
 
 .. toctree::
     :maxdepth: 1
@@ -71,6 +78,7 @@ Status der Entscheidungen
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0020-NativeCodeAndRustFfi
 
 .. _adr-original-sources:
 

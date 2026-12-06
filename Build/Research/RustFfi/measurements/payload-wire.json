@@ -1,0 +1,299 @@
+{
+    "environment": {
+        "timestamp": "2026-12-06T12:00:38+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            1.62451171875,
+            1.6025390625,
+            1.54931640625
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "zlib": "1.3",
+        "gzipLevel": 6,
+        "loadAverageEnd": [
+            1.62451171875,
+            1.6025390625,
+            1.54931640625
+        ]
+    },
+    "documents": [
+        {
+            "document": "json",
+            "workloads": [
+                "json.decode",
+                "json.encode",
+                "json.one-value"
+            ],
+            "size": 15,
+            "bytes": 19885,
+            "gzipBytes": 5363,
+            "gunzip_cpu_ns": 33027.77777777778,
+            "gunzip_ns": 33250.916666666664
+        },
+        {
+            "document": "json",
+            "workloads": [
+                "json.decode",
+                "json.encode",
+                "json.one-value"
+            ],
+            "size": 1500,
+            "bytes": 1986204,
+            "gzipBytes": 423601,
+            "gunzip_cpu_ns": 6305000,
+            "gunzip_ns": 6302940
+        },
+        {
+            "document": "json",
+            "workloads": [
+                "json.decode",
+                "json.encode",
+                "json.one-value"
+            ],
+            "size": 15000,
+            "bytes": 19897527,
+            "gzipBytes": 4220508,
+            "gunzip_cpu_ns": 102622000,
+            "gunzip_ns": 102734307
+        },
+        {
+            "document": "problem",
+            "workloads": [
+                "json.decode",
+                "json.encode",
+                "json.one-value"
+            ],
+            "size": 0,
+            "bytes": 288,
+            "gzipBytes": 206,
+            "gunzip_cpu_ns": 2437.3540856031127,
+            "gunzip_ns": 2436.173540856031
+        },
+        {
+            "document": "project",
+            "workloads": [
+                "json.project"
+            ],
+            "size": 5000,
+            "bytes": 6624732,
+            "gzipBytes": 1407583,
+            "gunzip_cpu_ns": 28459000,
+            "gunzip_ns": 28511430
+        },
+        {
+            "document": "project",
+            "workloads": [
+                "json.project"
+            ],
+            "size": 50000,
+            "bytes": 66398774,
+            "gzipBytes": 14068364,
+            "gunzip_cpu_ns": 355793000,
+            "gunzip_ns": 356237226
+        },
+        {
+            "document": "ter",
+            "workloads": [
+                "ter.rows",
+                "ter.core-rows",
+                "ter.import"
+            ],
+            "size": 3200,
+            "bytes": 5168692,
+            "gzipBytes": 779564,
+            "gunzip_cpu_ns": 14586000,
+            "gunzip_ns": 14601216
+        },
+        {
+            "document": "ter",
+            "workloads": [
+                "ter.rows",
+                "ter.core-rows",
+                "ter.import"
+            ],
+            "size": 32000,
+            "bytes": 51950240,
+            "gzipBytes": 7802737,
+            "gunzip_cpu_ns": 289252000,
+            "gunzip_ns": 290213335
+        },
+        {
+            "document": "xliff",
+            "workloads": [
+                "xliff.rows"
+            ],
+            "size": 10000,
+            "bytes": 2414333,
+            "gzipBytes": 315215,
+            "gunzip_cpu_ns": 5321000,
+            "gunzip_ns": 5318959
+        },
+        {
+            "document": "xliff",
+            "workloads": [
+                "xliff.rows"
+            ],
+            "size": 419428,
+            "bytes": 102249969,
+            "gzipBytes": 13228993,
+            "gunzip_cpu_ns": 674175000,
+            "gunzip_ns": 674348523
+        },
+        {
+            "document": "csv",
+            "workloads": [
+                "csv.rows",
+                "csv.import"
+            ],
+            "size": 10000,
+            "bytes": 2652259,
+            "gzipBytes": 622406,
+            "gunzip_cpu_ns": 9772500,
+            "gunzip_ns": 9768625.5
+        },
+        {
+            "document": "csv",
+            "workloads": [
+                "csv.rows",
+                "csv.import"
+            ],
+            "size": 200000,
+            "bytes": 53379535,
+            "gzipBytes": 12446941,
+            "gunzip_cpu_ns": 373604000,
+            "gunzip_ns": 373678889
+        },
+        {
+            "document": "ndjson",
+            "workloads": [
+                "csv.ndjson",
+                "csv.file-to-ndjson"
+            ],
+            "size": 10000,
+            "bytes": 3740618,
+            "gzipBytes": 695190,
+            "gunzip_cpu_ns": 11995000,
+            "gunzip_ns": 11993677
+        },
+        {
+            "document": "ndjson",
+            "workloads": [
+                "csv.ndjson",
+                "csv.file-to-ndjson"
+            ],
+            "size": 200000,
+            "bytes": 75147378,
+            "gzipBytes": 13893323,
+            "gunzip_cpu_ns": 535102000,
+            "gunzip_ns": 540017364
+        },
+        {
+            "document": "xml",
+            "workloads": [
+                "rows.xml"
+            ],
+            "size": 10000,
+            "bytes": 4409193,
+            "gzipBytes": 788403,
+            "gunzip_cpu_ns": 15073000,
+            "gunzip_ns": 15273678
+        },
+        {
+            "document": "xml",
+            "workloads": [
+                "rows.xml"
+            ],
+            "size": 100000,
+            "bytes": 44179753,
+            "gzipBytes": 7873233,
+            "gunzip_cpu_ns": 254104000,
+            "gunzip_ns": 255800294
+        },
+        {
+            "document": "urlencoded",
+            "workloads": [
+                "form.urlencoded"
+            ],
+            "size": 0,
+            "bytes": 1774,
+            "gzipBytes": 639,
+            "gunzip_cpu_ns": 8468.14404432133,
+            "gunzip_ns": 8463.152354570637
+        },
+        {
+            "document": "urlencoded",
+            "workloads": [
+                "form.urlencoded"
+            ],
+            "size": 1000,
+            "bytes": 233864,
+            "gzipBytes": 40288,
+            "gunzip_cpu_ns": 600555.5555555555,
+            "gunzip_ns": 600343.4814814815
+        },
+        {
+            "document": "multipart",
+            "workloads": [
+                "form.multipart"
+            ],
+            "size": 1048576,
+            "bytes": 1051069,
+            "gzipBytes": 1049732,
+            "gunzip_cpu_ns": 605760,
+            "gunzip_ns": 605457.16
+        },
+        {
+            "document": "multipart",
+            "workloads": [
+                "form.multipart"
+            ],
+            "size": 10485760,
+            "bytes": 10488253,
+            "gzipBytes": 10488351,
+            "gunzip_cpu_ns": 17662000,
+            "gunzip_ns": 17656871.5
+        },
+        {
+            "document": "html",
+            "workloads": [
+                "html.extract"
+            ],
+            "size": 100000,
+            "bytes": 100918,
+            "gzipBytes": 17302,
+            "gunzip_cpu_ns": 232500,
+            "gunzip_ns": 232804.171875
+        },
+        {
+            "document": "html",
+            "workloads": [
+                "html.extract"
+            ],
+            "size": 1000000,
+            "bytes": 1001565,
+            "gzipBytes": 154538,
+            "gunzip_cpu_ns": 1769090.9090909092,
+            "gunzip_ns": 1768617.5454545454
+        }
+    ]
+}
