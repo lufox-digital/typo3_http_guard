@@ -75,7 +75,7 @@ See `Build/Scripts/check-synthetic-fixtures.py` for exact synthetic TLS fixture 
 
 Preserve semantic dependency ranges and supported security floors. A successful solver does not prove native behavior.
 Use source comparison and real Core/native qualification for new API shapes, supported majors or transport changes.
-Keep English project metadata; extend both manual languages when changing documented behavior.
+Keep English project metadata; extend both manual languages when changing documented behavior. Update the German `.de.md` counterparts of `README.md`, `CONTRIBUTING.md` and `SECURITY.md` in the same change.
 
 ## Workflow
 

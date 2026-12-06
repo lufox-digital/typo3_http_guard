@@ -103,7 +103,7 @@ Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests
 bleiben offline und benötigen keine Datenbank. Feste Fixtures bewahren
 exakte Quellstände; vier frei aufgelöste Core-13/14- und Guzzle-7/8-Zellen
 prüfen kompatible Updates bei Pull Requests und wöchentlich. Die acht
-nativen Zellen und 14 festen PHP-CI-Zellen sind getrennte Matrizen.
+nativen Zellen und 18 festen PHP-CI-Zellen sind getrennte Matrizen.
 
 Ausgeführte Versionen und historische Mengen stehen unter
 :ref:`verification-report`. Die aktuellen Maßnahmen und ihre Nachweise

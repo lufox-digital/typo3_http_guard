@@ -112,7 +112,7 @@ can run policy tests with the separate bootstrap:
 
 Fixed fixtures preserve exact Core and SDK snapshots. Four floating native
 Core 13/14 and Guzzle 7/8 rows resolve compatible updates on pull requests
-and weekly schedules; eight native rows and 14 fixed PHP CI cells remain
+and weekly schedules; eight native rows and 18 fixed PHP CI cells remain
 separate matrices. See :ref:`verification-semantic-support` for recorded
 versions and :ref:`assessment-reconciliation` for current remediation.
 

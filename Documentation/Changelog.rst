@@ -4,6 +4,19 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+The manual and the repository documents were restructured and extended in
+English and German. New chapters are a developer guide with recipes, testing
+and troubleshooting, an administrator guide with rollout, secure
+configuration, auditing, pitfalls and incident response, references for
+commands, decision events and compatibility, a FAQ and a glossary. The option,
+endpoint profile and reason code references were rewritten from the code.
+HTTP protection behavior is unchanged.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

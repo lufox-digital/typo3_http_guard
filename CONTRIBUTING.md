@@ -1,11 +1,22 @@
 # Contributing
 
+**English** · [Deutsch](CONTRIBUTING.de.md)
+
 HTTP Guard is one TYPO3 extension with an embedded security kernel. Use an
 isolated branch and pull request. Resolve review findings, repeat independent
 review and merge only after the applicable protected checks pass. User-approved
 alpha work does not require an additional human acceptance gate. An agent
 review is recorded as agent review; it is never evidence of human security
 review or an executed operator pilot.
+
+## Where to start
+
+| Goal | Start here |
+| --- | --- |
+| Use HTTP Guard in a project or an extension | [Developer guide](Documentation/DeveloperGuide/Index.rst) |
+| Roll out and operate HTTP Guard | [Administrator guide](Documentation/AdministratorGuide/Index.rst) |
+| Change the extension itself | This document and the [Development](Documentation/Development/Index.rst) chapter |
+| Report a vulnerability | [SECURITY.md](SECURITY.md), through the private reporting channel only |
 
 ## Commits and review
 
@@ -91,6 +102,22 @@ Unit tests need no database. Render the English and German manuals with the
 [documented renderer](Documentation/Development/Index.rst). Build the extension
 ZIP twice and compare the archives. Development tools, agent instructions,
 evidence and synthetic private keys must stay outside the installable package.
+
+## Documentation changes
+
+The manual lives in `Documentation/` (English, the primary language) and in
+`Documentation/Localization.de_DE/` (German). Change both languages in the same
+pull request and keep the page tree and the reference labels identical. Dated
+evidence pages under `Documentation/Development/` are historical records and
+are not rewritten. `README.md`, `CONTRIBUTING.md` and `SECURITY.md` have German
+counterparts with the suffix `.de.md`; update them together. `AGENTS.md`,
+`CHANGELOG.md`, `LICENSES.md` and tool-bound files are maintained in English
+only.
+
+State only what the code on the branch does: verify commands, option names,
+defaults and reason codes against the source or by running them, and do not
+describe unreleased or planned features as available. German terminology
+follows the [glossary](Documentation/Localization.de_DE/Glossary/Index.rst).
 
 ## Security-sensitive changes
 

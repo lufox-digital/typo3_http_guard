@@ -4,6 +4,19 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
+neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
+Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer
+Konfiguration, Auditing, Stolperfallen und Vorfallsbehandlung, Referenzen zu
+Befehlen, Entscheidungsereignissen und Kompatibilität sowie eine FAQ und ein
+Glossar. Die Referenzen der Optionen, Endpunktprofile und Ursachencodes wurden
+anhand des Codes neu geschrieben. Das HTTP-Schutzverhalten bleibt unverändert.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

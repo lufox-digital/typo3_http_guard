@@ -2,6 +2,12 @@
 
 All notable changes to HTTP Guard for TYPO3 are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- Restructure and extend the manual, the README and the contribution documents in English and German: developer guide, administrator guide, command, decision event and reason code references, compatibility page, FAQ and glossary. HTTP protection behavior is unchanged.
+
 ## [0.1.4] - 2026-10-18
 
 Alpha maintenance release with documentation updates and expanded regression coverage.

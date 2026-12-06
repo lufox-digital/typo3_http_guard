@@ -14,6 +14,8 @@
   Install, activate and protect existing RequestFactory calls.
 </p>
 
+<p align="center"><strong>English</strong> · <a href="README.de.md">Deutsch</a></p>
+
 <!-- Row 1: CI and coverage -->
 <p align="center">
   <a href="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml"><img src="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
@@ -46,6 +48,13 @@
 
 Developed by [Lufox Digital GmbH](https://www.lufox.de/).
 
+**HTTP Guard** (extension key `nr_http_guard`, Composer package
+`netresearch/nr-http-guard`) is a TYPO3 extension that protects outbound HTTP
+requests against server-side request forgery (SSRF). It checks every request
+sent through TYPO3's `RequestFactory`, including DNS results and redirects, and
+denies connections to private, loopback, cloud metadata and other non-public
+addresses before they are opened.
+
 **Interactive policy explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
 [English](https://lufox-digital.github.io/typo3_http_guard/?lang=en).
@@ -53,7 +62,25 @@ Explore URL/IP classifications, scoped endpoint grants and deny rules in your
 browser. The simulator uses the extension's versioned address corpus and never
 contacts entered targets. See [explorer development](Website/README.md).
 
-## Overview
+
+## Contents
+
+- [What HTTP Guard does](#what-http-guard-does)
+- [Key facts](#key-facts)
+- [How it works in five steps](#how-it-works-in-five-steps)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Developer example](#developer-example)
+- [Documentation](#documentation)
+- [Frequently asked questions](#frequently-asked-questions)
+- [Limitations](#limitations)
+- [Requirements](#requirements)
+- [Security and release status](#security-and-release-status)
+- [Contributing](#contributing)
+- [Development](#development)
+- [License](#license)
+
+## What HTTP Guard does
 
 Install and activate **HTTP Guard** to add server-side request forgery (SSRF)
 protection to TYPO3's standard HTTP client
@@ -75,7 +102,62 @@ The extension key is `nr_http_guard` and its Composer package name is
 `netresearch/nr-http-guard`. The security core, policy data and manual are included
 in this one extension.
 
-## Installation
+## Key facts
+
+| Topic | Fact |
+| --- | --- |
+| Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation |
+| Extension key and package | `nr_http_guard`, Composer package `netresearch/nr-http-guard` |
+| Release status | Version 0.1.4, an alpha for evaluation |
+| Supported versions | TYPO3 `^13.4.12` or `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` or `^8.2`, `ext-curl` |
+| Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients and Public Fetch |
+| Modes | `enforce` (default, blocks), `observe` (reports, does not block) and `disabled` |
+| Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
+| Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface` |
+| Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |
+| Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
+| Not supported | HTTP proxies, the PHP stream handler, HTTP/3 and protocols other than HTTP and HTTPS |
+| License | GPL-2.0-or-later; the embedded security core is MIT licensed |
+
+## How it works in five steps
+
+1. **Register.** When TYPO3 has booted, the extension places one guard
+   middleware before and one after the project's Guzzle middlewares and
+   decorates `RequestFactory`.
+2. **Normalize.** Every request target is parsed strictly. Only HTTP and HTTPS
+   are accepted; credentials in the URL, fragments, backslashes, control
+   characters and non-canonical IP notations are rejected.
+3. **Resolve and classify.** The hostname is resolved by the guard's own DNS
+   resolver or from static policy entries. Every resulting address is
+   classified with versioned address rules. One forbidden address rejects the
+   whole request.
+4. **Pin and send.** An allowed request is sent with cURL and bound to the
+   verified addresses. There is no fallback to another transport.
+5. **Re-check and report.** Redirect hops and new attempts pass the same checks
+   again. Decisions are reported as redacted events with a stable reason code.
+
+## Features
+
+- Strict target normalization and IPv4/IPv6 address classification, including
+  mapped IPv6 addresses and metadata denials.
+- Controlled DNS resolution with complete CNAME evaluation, address-set checks,
+  bounded queries and TCP retry for truncated responses.
+- cURL destination pinning and policy checks for redirects, retries and transfer
+  startup; unsupported handlers, proxies and transport options fail closed.
+- Bound PSR-18 endpoint clients and a credential-free Public Fetch API.
+- `enforce`, `observe` and `disabled` modes, configuration validation, offline
+  diagnostics and redacted decision events.
+- Classic TYPO3 installation from an extension ZIP without a Composer command
+  or a separate HTTP Guard library.
+
+## Quick start
+
+> **Important:** Protection starts in `enforce` mode as soon as the extension is active.
+> Existing integrations that call internal hosts, follow redirects to another
+> origin, need an HTTP proxy or use unsupported request options are then denied.
+> Install on a staging system first; the
+> [rollout procedure](Documentation/AdministratorGuide/Setup.rst) describes an
+> observation phase.
 
 ### Composer projects
 
@@ -106,7 +188,7 @@ The supported official TYPO3 archive supplies the third-party runtime
 dependencies. Keep the extension's `composer.json`: TYPO3 uses its class-loading
 metadata in classic mode too. No separate HTTP Guard library is needed.
 
-## Getting started
+### Verify the installation
 
 Default SSRF protection is active after installation and activation. No endpoint
 configuration is required for ordinary public HTTP requests.
@@ -119,30 +201,223 @@ vendor/bin/typo3 http-guard:config-check
 vendor/bin/typo3 http-guard:doctor
 ```
 
+`doctor` exits with code 0 and reports `"protected":true` when the supported
+protected mode is active. Exit code 2 marks an explicitly unprotected mode,
+exit code 3 an invalid configuration, a configured proxy or an unsupported
+capability.
+
+Evaluate a URL against the policy without sending a request:
+
+```bash
+vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/
+```
+
+```json
+{"mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","httpSent":false,"diagnosticOnly":true}
+```
+
+The command exits with code 2 for a denial. The output above belongs to the
+default policy of version 0.1.4; the value of `policyRevision` changes with the
+policy.
+
 Classic installations use their Core CLI entry point instead. These diagnostic
 commands send no destination HTTP request. Follow the
 [rollout guide](Documentation/Operations/Index.rst) and test both a public
 destination and a rejected internal destination through your application's
 actual client path.
 
-For internal integrations, configure an endpoint profile and inject a client
-bound to that profile through trusted service wiring. Public Fetch offers a
-dedicated API for untrusted public URLs; validate raw URLs before creating a
-PSR-7 URI object. The [API guide](Documentation/Api/Index.rst) provides examples.
+## Developer example
 
-## Features
+The examples are taken from the
+[developer guide](Documentation/DeveloperGuide/Index.rst), whose complete
+classes were executed against HTTP Guard 0.1.4.
 
-- Strict target normalization and IPv4/IPv6 address classification, including
-  mapped IPv6 addresses and metadata denials.
-- Controlled DNS resolution with complete CNAME evaluation, address-set checks,
-  bounded queries and TCP retry for truncated responses.
-- cURL destination pinning and policy checks for redirects, retries and transfer
-  startup; unsupported handlers, proxies and transport options fail closed.
-- Bound PSR-18 endpoint clients and a credential-free Public Fetch API.
-- `enforce`, `observe` and `disabled` modes, configuration validation, offline
-  diagnostics and redacted decision events.
-- Classic TYPO3 installation from an extension ZIP without a Composer command
-  or a separate HTTP Guard library.
+### Public destinations: existing code keeps working
+
+An ordinary `RequestFactory` call is guarded automatically and may reach public
+internet addresses only. Catch the policy denial separately: it implements the
+PSR-18 `ClientExceptionInterface`, but it is not a Guzzle exception.
+
+```php
+use GuzzleHttp\Exception\GuzzleException;
+use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+
+try {
+    $response = $this->requestFactory->request(
+        'https://api.example.org/v1/status',
+        'GET',
+        ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
+    );
+} catch (OutboundPolicyExceptionInterface $exception) {
+    // Denied before a connection was opened, for example "address_forbidden".
+    throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
+} catch (GuzzleException $exception) {
+    // DNS, connection, TLS or timeout error.
+    throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
+}
+```
+
+### Internal systems: endpoint profile and bound client
+
+An internal destination needs an endpoint profile in the project configuration,
+for example in `config/system/additional.php`:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+    'schemaVersion' => 1,
+    'mode' => 'enforce',
+    'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
+    'tls' => ['requireVerification' => true],
+    'endpoints' => [
+        'erp-orders' => [
+            'origin' => 'https://erp.internal.example:8443',
+            'allowedCidrs' => ['10.23.4.12/32'],
+            'methods' => ['GET', 'POST'],
+            'redirects' => 'none',
+            'allowLoopback' => false,
+            'purpose' => 'Order reconciliation with the internal ERP',
+            'owner' => 'ERP team',
+            'reviewAfter' => '2027-01-15',
+            'expiresAt' => '2027-04-01T00:00:00Z',
+        ],
+    ],
+];
+```
+
+Bind a PSR-18 client to the profile in the service configuration. The profile
+ID is written once in trusted configuration and is never taken from a request:
+
+```yaml
+services:
+  vendor.site_package.erp_client:
+    class: Psr\Http\Client\ClientInterface
+    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    arguments: ['erp-orders']
+
+  Vendor\SitePackage\Service\ErpOrderService:
+    arguments:
+      $erpClient: '@vendor.site_package.erp_client'
+```
+
+The service then sends requests with `$this->erpClient->sendRequest($request)`.
+The profile does not open the internal address for ordinary `RequestFactory`
+calls: the same URL without the bound client is denied with
+`address_forbidden`.
+
+### Untrusted URLs: Public Fetch
+
+For a URL that a user, an editor or an import supplied, inject
+`Netresearch\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
+Fetch sends GET and HEAD requests only, without credentials, cookies or custom
+headers, and may follow redirects to other public origins. Validate the
+unchanged URL string before creating a PSR-7 URI object; the
+[how-to recipes](Documentation/DeveloperGuide/HowTo.rst) show the complete
+class.
+
+## Documentation
+
+Read the [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
+or the [German translation](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
+on docs.typo3.org. English is the primary language.
+
+Both manuals are also included in [Documentation](Documentation/Index.rst)
+and the extension ZIP.
+
+| Goal | Chapter |
+| --- | --- |
+| Install the extension and check supported versions | [Installation](Documentation/Installation/Index.rst), [compatibility](Documentation/Installation/Compatibility.rst) |
+| Understand the concepts and integrate an extension | [Developer guide](Documentation/DeveloperGuide/Index.rst), [how-to recipes](Documentation/DeveloperGuide/HowTo.rst), [testing](Documentation/DeveloperGuide/Testing.rst), [troubleshooting](Documentation/DeveloperGuide/Troubleshooting.rst) |
+| Roll out, configure securely and audit | [Administrator guide](Documentation/AdministratorGuide/Index.rst), [rollout](Documentation/AdministratorGuide/Setup.rst), [secure configuration](Documentation/AdministratorGuide/SecureConfiguration.rst), [auditing](Documentation/AdministratorGuide/Auditing.rst), [pitfalls](Documentation/AdministratorGuide/Pitfalls.rst), [incident response](Documentation/AdministratorGuide/IncidentResponse.rst) |
+| Look up an option or an endpoint profile field | [Policy configuration](Documentation/Configuration/Index.rst), [options](Documentation/Configuration/Options.rst), [endpoint profiles](Documentation/Configuration/Endpoints.rst) |
+| Look up a command, an event field or a reason code | [Commands](Documentation/Operations/Cli.rst), [decision events](Documentation/Operations/DecisionEvents.rst), [reason codes](Documentation/Operations/Reasons.rst) |
+| Use the client APIs | [Client APIs and raw URL handling](Documentation/Api/Index.rst) |
+| Operate, change policy and roll back | [Diagnostics, operations and rollback](Documentation/Operations/Index.rst) |
+| Understand the protection model and its limits | [Security boundaries and limitations](Documentation/Security/Index.rst) |
+| Find a short answer or a term | [FAQ](Documentation/Faq/Index.rst), [glossary](Documentation/Glossary/Index.rst) |
+| Work on the extension itself | [Development and verification](Documentation/Development/Index.rst), [architecture decision records](Documentation/Adr/Index.rst) |
+
+## Frequently asked questions
+
+### What is SSRF?
+
+Server-side request forgery: an attacker makes the server send a request to a
+destination of the attacker's choice, typically an internal service,
+`localhost` or a cloud metadata address such as `169.254.169.254`. Typical
+entry points are URL fields, imports and redirects.
+
+### Do I have to change existing code?
+
+Not for requests to public destinations through `RequestFactory`. In `enforce`
+mode, calls to internal hosts, redirects to another origin, proxies and
+unsupported request options such as `stream`, `curl` or `debug` are denied and
+need a change.
+
+### How do I allow a request to an internal system?
+
+Define an endpoint profile with the origin, the methods and a narrow address
+range, and inject a client bound to it with
+`EndpointClientFactoryInterface::forEndpoint()`. A profile never opens the
+internal address for ordinary requests.
+
+### Does it work behind an HTTP proxy?
+
+No. A configured TYPO3 `HTTP.proxy` setting, a `proxy` request option or a proxy
+variable in the process environment (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`
+or `NO_PROXY` in any letter case) ends in `proxy_unsupported`.
+
+### Does it protect every outbound connection of TYPO3?
+
+No. It protects TYPO3's registered HTTP path. See [Limitations](#limitations).
+
+### Can I test without blocking anything?
+
+Yes. In `observe` mode the guard evaluates each request and logs `would_deny`,
+but sends the request. This mode provides no protection and no address
+pinning.
+
+### Is there a backend module or a dashboard?
+
+Not in version 0.1.4. Decisions are written as log events; statistics are
+derived from these logs. See [auditing](Documentation/AdministratorGuide/Auditing.rst).
+
+### Is it ready for production?
+
+Version 0.1.4 is an alpha for evaluation. Neither a human security review nor
+a representative operator pilot is claimed completed. See
+[Security and release status](#security-and-release-status).
+
+More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).
+
+## Limitations
+
+- **Alpha status.** Version 0.1.4 is intended for evaluation.
+- **TYPO3's HTTP path only.** The guard covers the registered `RequestFactory`
+  path, factory-created clients, bound clients and Public Fetch. Clients created
+  with `new \GuzzleHttp\Client()`, direct cURL or socket calls, third-party SDKs
+  with their own HTTP stack and requests during early bootstrap are outside the
+  guard. With Guzzle 7, a request that passes its own `handler` request option
+  replaces the handler stack and is not covered.
+- **HTTP and HTTPS only.** Other protocols such as FTP, SFTP, SSH, SMTP or
+  database connections are not checked.
+- **No proxy support.** Requests through an HTTP proxy are denied.
+- **No size or duration limits.** HTTP Guard limits neither the response size
+  nor the total duration. Set `timeout` and `connect_timeout`; TYPO3's default
+  `HTTP.timeout` of `0` means no limit.
+- **Restricted redirects.** Ordinary requests follow redirects only within the
+  same scheme, host and port. Bound clients never follow redirects.
+- **Own DNS resolution.** Host names that exist only in `/etc/hosts` or need a
+  search domain are not resolved. Add them to `resolver.staticHosts`.
+- **New connection per request.** The controlled transport does not reuse
+  connections.
+- **`observe` and `disabled` do not protect.** `http-guard:doctor` reports these
+  modes with exit code 2.
+- **No statistics interface.** There is no backend module, dashboard or metrics
+  endpoint; counters exist only in the memory of the PHP process.
+- **Immutable policy snapshots.** After a policy change, rebuild caches and
+  restart long-lived workers.
+
+The complete list is in
+[security boundaries and limitations](Documentation/Security/Index.rst).
 
 ## Requirements
 
@@ -183,23 +458,6 @@ The host also needs `ext-curl`, `curl_multi_exec`, a supported libcurl and acces
 to controlled DNS servers or configured static host entries. Process proxy
 variables are not supported. See [the installation requirements](Documentation/Installation/Index.rst)
 for the complete runtime contract.
-
-## Documentation
-
-Read the [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
-or the [German translation](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
-on docs.typo3.org. English is the primary language.
-
-Both manuals are also included in [Documentation](Documentation/Index.rst)
-and the extension ZIP.
-
-- [Installation and supported versions](Documentation/Installation/Index.rst)
-- [Policy configuration and endpoint profiles](Documentation/Configuration/Index.rst)
-- [Client APIs and raw URL handling](Documentation/Api/Index.rst)
-- [Diagnostics, operations and rollback](Documentation/Operations/Index.rst)
-- [Security boundaries and limitations](Documentation/Security/Index.rst)
-- [Development and verification](Documentation/Development/Index.rst)
-- [Architecture decision records](Documentation/Adr/Index.rst)
 
 ## Security and release status
 
