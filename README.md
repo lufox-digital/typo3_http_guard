@@ -230,8 +230,14 @@ actual client path.
 ## Developer example
 
 The examples are taken from the
-[developer guide](Documentation/DeveloperGuide/Index.rst), whose complete
-classes were executed against HTTP Guard 0.1.4.
+[developer guide](Documentation/DeveloperGuide/Index.rst) and its
+[how-to recipes](Documentation/DeveloperGuide/HowTo.rst). The complete classes
+were executed against HTTP Guard 0.1.4 and are stored as separate files:
+[`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),
+[`_ErpOrderService.php`](Documentation/DeveloperGuide/_ErpOrderService.php) and
+[`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php).
+GitHub's preview of the English manual pages shows only these file names in
+place of the classes; the rendered manual includes them.
 
 ### Public destinations: existing code keeps working
 
@@ -313,9 +319,9 @@ For a URL that a user, an editor or an import supplied, inject
 `Netresearch\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
 Fetch sends GET and HEAD requests only, without credentials, cookies or custom
 headers, and may follow redirects to other public origins. Validate the
-unchanged URL string before creating a PSR-7 URI object; the
-[how-to recipes](Documentation/DeveloperGuide/HowTo.rst) show the complete
-class.
+unchanged URL string before creating a PSR-7 URI object;
+[`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php)
+shows the complete class.
 
 ## Documentation
 
