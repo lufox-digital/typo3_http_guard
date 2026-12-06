@@ -27,6 +27,14 @@ Befehl gibt den Modus und die Anzahl der Profile aus; siehe
 :ref:`operations-cli-config-check`. HTTP Guard stellt keinen
 Backend-Editor für Sicherheitsfreigaben bereit.
 
+Jedes Beispiel ist eine vollständige Datei, die mit :literal:`<?php` und
+:php:`declare(strict_types=1);` beginnt. Kommen mehrere Beispiele in eine
+:file:`additional.php`, diese beiden Zeilen einmal am Anfang der Datei
+behalten und nur die folgenden Zeilen übernehmen. Ein zweites öffnendes
+Tag oder eine zweite :php:`declare`-Anweisung ist ein PHP-Fehler, der
+jede Seite und jeden Befehl von TYPO3 stoppt, auch die Diagnosebefehle
+von HTTP Guard.
+
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
     dann beim Start mit :literal:`configuration_invalid`: Webanfragen und

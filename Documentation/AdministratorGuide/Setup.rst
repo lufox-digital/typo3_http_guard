@@ -120,6 +120,10 @@ kept as well. TYPO3's default configuration only writes warnings:
     :language: php
     :caption: config/system/additional.php: log routing for decision events
 
+Both examples belong in the same file. Keep :literal:`<?php` and
+:php:`declare(strict_types=1);` once at the top and append the second
+example without them; see :ref:`configuration`.
+
 The paths in this guide are those of a Composer project. A classic
 installation reads :file:`typo3conf/system/additional.php` instead of
 :file:`config/system/additional.php` and writes its log files to

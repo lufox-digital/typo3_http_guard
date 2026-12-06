@@ -159,6 +159,10 @@ schreibt nur Warnungen:
         ],
     ];
 
+Beide Beispiele gehören in dieselbe Datei. :literal:`<?php` und
+:php:`declare(strict_types=1);` nur einmal am Anfang behalten und das
+zweite Beispiel ohne diese Zeilen anfügen; siehe :ref:`configuration`.
+
 Die Pfade dieser Anleitung sind die eines Composer-Projekts. Eine
 klassische Installation liest :file:`typo3conf/system/additional.php`
 statt :file:`config/system/additional.php` und schreibt ihre Logdateien

@@ -116,7 +116,7 @@ dieser einen Extension enthalten.
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
-| Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface` |
+| Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; für Roh-URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
 | Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |
 | Entscheidungsprotokoll | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
 | Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle als HTTP und HTTPS |

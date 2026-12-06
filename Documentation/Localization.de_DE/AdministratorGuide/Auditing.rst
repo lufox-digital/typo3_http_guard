@@ -33,7 +33,9 @@ ersetzen.
 
 Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
 eigene Datei. Sie gehört in :file:`config/system/additional.php`, in
-einer klassischen Installation in :file:`typo3conf/system/additional.php`:
+einer klassischen Installation in :file:`typo3conf/system/additional.php`.
+Existiert die Datei bereits, sie ohne die Zeilen :literal:`<?php` und
+:php:`declare(strict_types=1);` anfügen; siehe :ref:`configuration`.
 
 .. code-block:: php
     :caption: Entscheidungsereignisse nach var/log/typo3_http_guard_<hash>.log leiten

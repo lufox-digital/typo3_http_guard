@@ -65,7 +65,10 @@ Auf einen Blick
     * - Öffentliche PHP-API
       - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
         :php:`Netresearch\HttpGuard\PublicFetchClientInterface` und
-        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`.
+        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
+        für Roh-URLs
+        :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`,
+        siehe :ref:`api-raw-uri`.
     * - Kommandozeile
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
         :literal:`http-guard:policy-check` und

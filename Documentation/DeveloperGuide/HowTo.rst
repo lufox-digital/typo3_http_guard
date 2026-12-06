@@ -5,9 +5,11 @@ How do I ...? Recipes
 ========================
 
 Task-oriented recipes for developers who use HTTP Guard in a TYPO3
-extension or site package. Every recipe uses the public API only. The
-PHP and YAML examples were executed against HTTP Guard 0.1.4; outputs
-are quoted from those runs.
+extension or site package. Every recipe uses only the three public
+interfaces and, to check raw URLs, the method
+:php:`TargetNormalizer::assertRawUri()` described in
+:ref:`api-raw-uri`. The PHP and YAML examples were executed against
+HTTP Guard 0.1.4; outputs are quoted from those runs.
 
 .. _developer-howto-public:
 

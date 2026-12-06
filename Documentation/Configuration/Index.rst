@@ -25,6 +25,13 @@ policy was loaded, run :literal:`http-guard:config-check`: it prints the
 mode and the number of profiles; see :ref:`operations-cli-config-check`.
 HTTP Guard does not provide a backend editor for security permissions.
 
+Each example is a complete file that starts with :literal:`<?php` and
+:php:`declare(strict_types=1);`. When several examples go into one
+:file:`additional.php`, keep these two lines once at the top of the file
+and copy only the lines that follow them. A second opening tag or
+:php:`declare` statement is a PHP error that stops every page and every
+command of TYPO3, including the HTTP Guard diagnostics.
+
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
     :literal:`configuration_invalid`: web requests and all commands except

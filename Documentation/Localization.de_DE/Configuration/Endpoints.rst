@@ -130,16 +130,18 @@ Felder
     :default: kein Standardwert; Pflichtfeld
 
     Nicht leerer Zweck in UTF-8 mit höchstens 200 Zeichen und ohne
-    Steuerzeichen. Die tatsächliche Verbindung beschreiben, zum Beispiel
-    den Abgleich von Bestellungen mit dem ERP.
+    ASCII-Steuerzeichen (U+0000 bis U+001F, U+007F). Die tatsächliche
+    Verbindung beschreiben, zum Beispiel den Abgleich von Bestellungen mit
+    dem ERP.
 
 .. confval:: owner
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
     Nicht leeres verantwortliches Team oder verantwortliche Rolle,
-    höchstens 120 UTF-8-Zeichen, ohne Steuerzeichen. Keine Zugangsdaten
-    oder persönlichen Geheimnisse eintragen.
+    höchstens 120 UTF-8-Zeichen, ohne ASCII-Steuerzeichen (U+0000 bis
+    U+001F, U+007F). Keine Zugangsdaten oder persönlichen Geheimnisse
+    eintragen.
 
 .. confval:: reviewAfter
     :type: string|null

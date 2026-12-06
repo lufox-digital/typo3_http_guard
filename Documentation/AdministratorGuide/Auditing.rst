@@ -31,7 +31,9 @@ writes its log files to :file:`typo3temp/var/log/` instead of
 
 The following configuration writes all decision events to their own
 file. Add it to :file:`config/system/additional.php`, in a classic
-installation to :file:`typo3conf/system/additional.php`:
+installation to :file:`typo3conf/system/additional.php`. If the file
+already exists, add it without the lines :literal:`<?php` and
+:php:`declare(strict_types=1);`; see :ref:`configuration`.
 
 .. literalinclude:: _LogRouting.php
     :language: php

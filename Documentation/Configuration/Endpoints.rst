@@ -121,17 +121,17 @@ Fields
     :type: string
     :default: no default; required
 
-    Non-empty UTF-8 purpose with at most 200 characters and no control
-    characters. Describe the actual connection, such as ERP order
-    synchronization.
+    Non-empty UTF-8 purpose with at most 200 characters and no ASCII
+    control characters (U+0000 to U+001F, U+007F). Describe the actual
+    connection, such as ERP order synchronization.
 
 .. confval:: owner
     :type: string
     :default: no default; required
 
     Non-empty responsible team or role, at most 120 UTF-8 characters,
-    without control characters. Do not include credentials or personal
-    secrets.
+    without ASCII control characters (U+0000 to U+001F, U+007F). Do not
+    include credentials or personal secrets.
 
 .. confval:: reviewAfter
     :type: string|null

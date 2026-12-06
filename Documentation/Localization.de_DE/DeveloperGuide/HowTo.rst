@@ -6,8 +6,11 @@ Wie mache ich ...? Rezepte
 
 Aufgabenorientierte Rezepte für alle, die HTTP Guard in einer
 TYPO3-Extension oder einem Site Package verwenden. Jedes Rezept verwendet
-ausschließlich die öffentliche API. Die PHP- und YAML-Beispiele wurden
-mit HTTP Guard 0.1.4 ausgeführt; die Ausgaben stammen aus diesen Läufen.
+nur die drei öffentlichen Interfaces und, um Roh-URLs zu prüfen, die
+unter :ref:`api-raw-uri` beschriebene Methode
+:php:`TargetNormalizer::assertRawUri()`. Die PHP- und YAML-Beispiele
+wurden mit HTTP Guard 0.1.4 ausgeführt; die Ausgaben stammen aus diesen
+Läufen.
 
 .. _developer-howto-public:
 
