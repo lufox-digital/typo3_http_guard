@@ -59,14 +59,47 @@ final class SocketConnectorWireTest extends TestCase
     /** @return array{0:resource,1:int} Listener and its port. The test accepts connections itself. */
     private function listener(string $address = '127.0.0.1'): array
     {
-        $listener = @stream_socket_server('tcp://' . $address . ':0', $errorNumber, $errorText);
+        return $this->listenerAt($address, 0);
+    }
+
+    /** @return array{0:resource,1:int} Listener on the given port, 0 for any, and its port */
+    private function listenerAt(string $address, int $port): array
+    {
+        $listener = @stream_socket_server('tcp://' . $address . ':' . $port, $errorNumber, $errorText);
         if (!is_resource($listener)) {
-            self::markTestSkipped($address . ' cannot be bound on this host.');
+            self::markTestSkipped($address . ':' . $port . ' cannot be bound on this host.');
         }
         $this->listeners[] = $listener;
         $name              = (string) stream_socket_get_name($listener, false);
 
         return [$listener, (int) substr($name, (int) strrpos($name, ':') + 1)];
+    }
+
+    /**
+     * A listener whose accept queue is full. Linux drops every further connection attempt without an
+     * answer, as a filtered port or a host that is down behind a router does.
+     *
+     * @return int Its port
+     */
+    private function blackHole(string $address, int $port = 0): int
+    {
+        $listener = @stream_socket_server('tcp://' . $address . ':' . $port, $errorNumber, $errorText, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, stream_context_create(['socket' => ['backlog' => 0]]));
+        if (!is_resource($listener)) {
+            self::markTestSkipped($address . ':' . $port . ' cannot be bound on this host.');
+        }
+        $this->listeners[] = $listener;
+        $name              = (string) stream_socket_get_name($listener, false);
+        $port              = (int) substr($name, (int) strrpos($name, ':') + 1);
+        $queued            = @stream_socket_client('tcp://' . $address . ':' . $port, $errorNumber, $errorText, 1);
+        self::assertIsResource($queued);
+        $this->listeners[] = $queued;
+        $probe             = @stream_socket_client('tcp://' . $address . ':' . $port, $errorNumber, $errorText, 0.2);
+        if (is_resource($probe)) {
+            fclose($probe);
+            self::markTestSkipped('This host answers connection attempts to a full accept queue.');
+        }
+
+        return $port;
     }
 
     /**
@@ -175,6 +208,41 @@ final class SocketConnectorWireTest extends TestCase
         $socket = $harness->factory->openSocket('queue', 2000);
         self::assertSame(['127.0.0.2', true], [$socket->peerAddress, $socket->pinned]);
         self::assertIsResource(stream_socket_accept($listener, 2));
+        self::assertSame([['allow', null]], $harness->outcomes());
+    }
+
+    public function testAnAddressThatDoesNotAnswerLeavesTimeForTheNextApprovedAddress(): void
+    {
+        $port       = $this->blackHole('127.0.0.1');
+        [$listener] = $this->listenerAt('127.0.0.2', $port);
+        $harness    = $this->harness(
+            ['queue' => ['target' => 'tcp://service.fixture.test:' . $port, 'allowedCidrs' => ['127.0.0.1/32', '127.0.0.2/32']]],
+            [],
+            ['service.fixture.test' => ['127.0.0.1', '127.0.0.2']],
+        );
+        $started = hrtime(true);
+        $socket  = $harness->factory->openSocket('queue', 2000);
+        // The first of two addresses had half of the budget, the second one connected at once.
+        self::assertLessThan(1.8, (hrtime(true) - $started) / 1e9);
+        self::assertSame(['127.0.0.2', true], [$socket->peerAddress, $socket->pinned]);
+        self::assertIsResource(stream_socket_accept($listener, 2));
+        self::assertSame([['allow', null]], $harness->outcomes());
+    }
+
+    public function testTheLastApprovedAddressHasTheRestOfTheBudget(): void
+    {
+        // The first address refuses at once; the second one gets all of the time that is left.
+        $port     = $this->blackHole('127.0.0.2');
+        [$closed] = $this->listenerAt('127.0.0.1', $port);
+        fclose($closed);
+        $harness = $this->harness(
+            ['queue' => ['target' => 'tcp://service.fixture.test:' . $port, 'allowedCidrs' => ['127.0.0.1/32', '127.0.0.2/32']]],
+            [],
+            ['service.fixture.test' => ['127.0.0.1', '127.0.0.2']],
+        );
+        $started = hrtime(true);
+        self::assertSame(['connection', 'timeout'], self::outcome(static fn () => $harness->factory->openSocket('queue', 900)));
+        self::assertGreaterThan(0.85, (hrtime(true) - $started) / 1e9);
         self::assertSame([['allow', null]], $harness->outcomes());
     }
 

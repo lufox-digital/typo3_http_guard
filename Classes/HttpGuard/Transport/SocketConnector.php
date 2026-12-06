@@ -74,8 +74,11 @@ final readonly class SocketConnector
         }
         $deadline = ConnectionRuntime::deadline(hrtime(true), $connectTimeoutMs);
         // Without a plan the mode does not pin: the configured host is dialled by name.
-        foreach ($plan instanceof PinnedConnectionPlan ? $plan->addresses : [$profile->host] as $candidate) {
-            $remaining = ConnectionRuntime::secondsLeft($deadline, hrtime(true));
+        $candidates = $plan instanceof PinnedConnectionPlan ? $plan->addresses : [$profile->host];
+        $left       = count($candidates);
+        foreach ($candidates as $candidate) {
+            $now       = hrtime(true);
+            $remaining = ConnectionRuntime::secondsLeft($deadline, $now);
             if ($remaining === null) {
                 throw new OutboundConnectionException('timeout');
             }
@@ -86,7 +89,10 @@ final readonly class SocketConnector
                     $this->refuse($context, $error);
                 }
             }
-            $stream = $this->dial($candidate, $profile, $remaining);
+            // An address that does not answer must not use up the time of the addresses after it:
+            // each attempt has an equal share of the time that is left, the last one all of it.
+            $share  = $remaining / $left--;
+            $stream = $this->dial($candidate, $profile, $share);
             if ($stream === null) {
                 continue;
             }
@@ -97,8 +103,8 @@ final readonly class SocketConnector
             }
             if ($profile->scheme === 'tls' && !$this->handshake($stream)) {
                 $this->close($stream);
-                // The handshake has the time budget of the dial; a silent server exhausts it.
-                throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($deadline, hrtime(true)) === null ? 'timeout' : 'tls_failed');
+                // The handshake has the share of its attempt again; a silent server exhausts it.
+                throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($now + (int) ($share * 1e9), hrtime(true)) === null ? 'timeout' : 'tls_failed');
             }
             // No socket of an SSH profile exists before its server key was found among the pinned keys.
             $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context) : null;
