@@ -11,7 +11,6 @@ namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
 
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,15 +104,12 @@ final class ControlCenterModuleTest extends FunctionalTestCase
     #[Test]
     public function anEditorIsRefusedByEveryActionEvenWithAValidRouteToken(): void
     {
-        $this->setUpBackendUser(1);
-        $requests = [];
-        foreach (['overview' => 'system_httpguard', 'extensions' => 'system_httpguard.extensions', 'destinations' => 'system_httpguard.destinations', 'denials' => 'system_httpguard.denials', 'profiles' => 'system_httpguard.profiles', 'export' => 'system_httpguard.export'] as $action => $route) {
-            $requests[$action] = $this->request($route, ['view' => 'extensions']);
-        }
+        // The editor's own links carry a valid token of the editor's session: the dispatcher
+        // passes such a request on, and the controller refuses it. In the backend, the module
+        // access check of the middleware stops it before; the controller does not rely on that.
         $this->setUpBackendUser(2);
-        $controller = $this->get(ControlCenterController::class);
-        foreach ($requests as $action => $request) {
-            $response = $controller->{$action . 'Action'}($request);
+        foreach (['overview' => 'system_httpguard', 'extensions' => 'system_httpguard.extensions', 'destinations' => 'system_httpguard.destinations', 'denials' => 'system_httpguard.denials', 'profiles' => 'system_httpguard.profiles', 'export' => 'system_httpguard.export'] as $action => $route) {
+            $response = $this->get(RouteDispatcher::class)->dispatch($this->request($route, ['view' => 'extensions']));
             self::assertSame(403, $response->getStatusCode(), $action);
             self::assertSame('This module is available to administrators only.', (string) $response->getBody(), $action);
         }
