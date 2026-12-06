@@ -25,25 +25,32 @@ PHP source without a build step; see :ref:`adr-0015`.
 A research prototype implements address classification, DNS response decoding
 and a grouping of lines in Rust behind a C interface. It was compared with the
 PHP kernel and measured on one machine. :ref:`native-code-evaluation` records
-the method, all figures and their limits. The ranges below are those of three
-consecutive runs; a later run under different load lay outside several of
-them. In short:
+the method, all figures and their limits. Each range below spans the three
+consecutive runs of one series, the first unless another is named; a later
+run under different load lay outside several ranges of the first series. In
+short:
 
-* In 171,701 comparisons on 130,205 distinct deterministic inputs the
-  prototype returned what the PHP kernel returns. Like for like it
-  classified, decoded and grouped 3.3 to 8.3 times faster. Building the rule
-  tables gained 1.1× only without the schema validation of the PHP
-  constructor; with it the native build was slower.
+* In the differential test of its current revision, with 305,587 comparisons
+  on 135,210 distinct deterministic inputs, the prototype returned what the
+  PHP kernel returns. Like for like it classified, decoded and grouped 3.3 to
+  8.3 times faster. Building the rule tables gained 1.1× only without the
+  schema validation of the PHP constructor; with it the native build was
+  slower.
 * A guarded request over loopback took 656–715 µs. Its policy evaluation took
   20.5–24.2 µs and the classification of its address about 3 µs. PHP's cURL
   extension, called directly, needed 45.1–58.6 µs for the same request. The
   remainder is spent in the PHP process around the transfer. The later run
   gave 512 µs for the guarded request and 78.5 µs for the direct call.
 * The saving of native classification grows with the number of addresses a
-  host resolves to. With one address it is about 0.5 % of the guarded
-  request's CPU time. With 64 addresses, the most a resolution carries, it is
-  an estimated 16–23 %, and classification in PHP takes 20–29 %. Requests
-  with many addresses were not measured end to end.
+  host resolves to and depends on the addresses. With one address it is less
+  than 1 % of the guarded request's CPU time. With 64 addresses, the most a
+  resolution carries, the third series estimates 24.8–26.7 % for public IPv6
+  addresses in the registries' /12 blocks, with classification in PHP at
+  28.7–30.9 %, and 19.5–21.5 % for addresses that the PHP classifier finds in
+  its first pass, with classification at 23.6–26.0 %. For a host resolved
+  through DNS, native classification and decoding together would save an
+  estimated 21.6–22.4 %. Requests with many addresses were not measured end
+  to end.
 * The classifier builds its tables in 401–434 µs. The service wiring creates
   it while TYPO3 boots. A bare :literal:`require` of the tables as a
   precompiled PHP file took 53–95 ns with the opcode cache, in two single
@@ -144,9 +151,10 @@ of it is implemented.
    one of the payload study in :file:`Build/Research/RustFfi/payload/`. No
    package includes them. CI lints their PHP scripts and checks their coding
    style, and the static analysis and secret scan of the Security workflow
-   cover them; eight findings of the analysis are suppressed inline with a
-   reason, three in :file:`measure-php-baseline.php` and five in the scripts
-   of the payload study. CI builds and runs nothing of them.
+   cover them; ten findings of the analysis are suppressed inline with a
+   reason, three in :file:`measure-php-baseline.php`, two in
+   :file:`measure-like-for-like.php` and five in the scripts of the payload
+   study. CI builds and runs nothing of them.
 
 .. _adr-0020-alternatives:
 
@@ -154,11 +162,14 @@ Alternatives considered
 =======================
 
 * **Rust policy primitives through FFI in the request path:** would save
-  about 0.5 % of a guarded request's CPU time with one address and an
-  estimated 16–23 % with 64, cannot run in web requests with PHP's defaults,
-  and adds a second implementation of security-critical parsing.
-* **Rust DNS codec or resolver:** would save an estimated 7.16–8.49 µs per
-  ordinary response; the resolver itself waits for the network.
+  less than 1 % of a guarded request's CPU time with one address and an
+  estimated 19.5–26.7 % with 64, depending on the addresses, cannot run in
+  web requests with PHP's defaults, and adds a second implementation of
+  security-critical parsing.
+* **Rust DNS codec or resolver:** would save 7.16–8.49 µs per ordinary
+  response and 101–130 µs with 64 records, an estimated 5.8–6.1 % of such a
+  request; the resolver itself waits for the network. Its gain counts only
+  together with the classifier.
 * **Rust HTTP or API client through FFI:** the protocol work is native
   already. A second HTTP and TLS implementation needs the transport
   qualification again, and a client that does not implement the policy is an
@@ -172,8 +183,9 @@ Alternatives considered
 * **A sidecar or egress proxy instead of the guard:** infrastructure of the
   operator. It is useful defense in depth, but the guard rejects proxy routes
   today and the extension cannot supply it.
-* **A helper process per request:** starting a process took 816–912 µs, more
-  than a guarded request in every run.
+* **A helper process per request:** starting a process and waiting for it
+  took 732–923 µs of wall time, about as long as a whole guarded request
+  (512–858 µs).
 * **WebAssembly:** PHP ships no runtime for it, so a native runtime would have
   to be loaded first.
 * **Payload transformations through FFI:** request bodies gain nothing,
@@ -226,28 +238,29 @@ candidate and the phased plan. The prototype is in
 the comparison, :file:`Build/Research/RustFfi/measure-php-baseline.php` the
 PHP baseline, and :file:`Build/Research/RustFfi/README.md` lists the commands.
 
-The figures come from three consecutive runs in one session on one shared
-virtual machine on 2026-12-06 with PHP 8.3.6, glibc 2.39 and rustc 1.97.0, on
-branch :literal:`main` at commit :literal:`417121d`. A later run on the same
-machine gave several values outside their ranges. The reports of all runs are
-in :file:`Build/Research/RustFfi/measurements/`. The figures are exploratory
-and no qualification evidence. Most timings were taken with the first
-revision of the prototype. An automated review found that its batch call
+The figures come from series of three consecutive runs in one session on one
+shared virtual machine on 2026-12-06 with PHP 8.3.6, glibc 2.39 and rustc
+1.97.0, on branch :literal:`main` at commit :literal:`417121d`. A later run on
+the same machine gave several values outside their ranges. The reports of all
+runs are in :file:`Build/Research/RustFfi/measurements/`. The figures are
+exploratory and no qualification evidence. Most timings were taken with the
+first revision of the prototype. An automated review found that its batch call
 could end the PHP process; the current revision refuses such a call. It was
-compared with the PHP kernel again and timed in a later series on the same
+compared with the PHP kernel again and timed in two later series on the same
 day for the comparisons with the same PHP values and for the shares of a
-guarded request, with :file:`Build/Research/RustFfi/measure-like-for-like.php`.
-The differential test compares deterministic inputs against one C library; it
-is no proof of equivalence.
-That TYPO3 creates the classifier at boot was read from the service wiring and
-not measured in a running instance. PHP-FPM, thread-safe PHP, long-running
-workers, aarch64 and musl were not tested. Licence questions and loading
-restrictions such as :literal:`noexec` mounts and SELinux were not examined;
-see :ref:`native-code-open-points`. No HTTP client or resolver was built, and
-no PHP extension of the policy kernel; the payload study built its readers as
-one. CI lints the research PHP scripts and scans them with the static
-analysis and the secret scan of the Security workflow; it does not run them
-and does not build the prototypes.
+guarded request, with :file:`Build/Research/RustFfi/measure-like-for-like.php`;
+the third series added a second address form, a host resolved through a DNS
+server on loopback and the first load of the library. The differential test
+compares deterministic inputs against one C library; it is no proof of
+equivalence. That TYPO3 creates the classifier at boot was read from the
+service wiring and not measured in a running instance. PHP-FPM, thread-safe
+PHP, long-running workers, aarch64 and musl were not tested. Licence questions
+and loading restrictions such as :literal:`noexec` mounts and SELinux were not
+examined; see :ref:`native-code-open-points`. No HTTP client or resolver was
+built, and no PHP extension of the policy kernel; the payload study built its
+readers as one. CI lints the research PHP scripts and scans them with the
+static analysis and the secret scan of the Security workflow; it does not run
+them and does not build the prototypes.
 
 The payload study is in :file:`Build/Research/RustFfi/payload/`. Its
 :file:`RESULTS.md` reads the series; the reports are the files

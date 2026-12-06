@@ -23,26 +23,33 @@ Qualifikationsnachweis im Sinne von :ref:`verification-report`.
 Ergebnisse in Kürze
 ===================
 
-* **Der Prototyp stimmt mit dem PHP-Kern überein und ist schneller.** In
-  171.701 Vergleichen mit 130.205 verschiedenen deterministischen Eingaben
-  lieferte er dasselbe wie der Sicherheitskern in PHP. Bei gleichem Ergebnis,
-  einschließlich der Umwandlung in PHP-Werte, klassifizierte, dekodierte und
-  gruppierte er 3,3- bis 8,3-mal so schnell. Der Aufbau der Regeltabellen war
-  nur deshalb 1,1× so schnell, weil der native Aufbau die Schemaprüfung des
-  PHP-Konstruktors ausließ; mit dieser Prüfung war er langsamer.
-* **Der Gewinn hängt von der Zahl der Adressen ab.** Ein geschützter Request
-  über Loopback dauerte 656–715 µs. Seine Policyprüfung dauerte
-  20,5–24,2 µs, die Klassifikation seiner Adresse etwa 3 µs. Eine native
-  Klassifikation würde davon bei einer IPv4-Adresse 1,99–2,70 µs einsparen,
-  bei einer IPv6-Adresse etwa 3 µs, rund 0,5 % der CPU-Zeit des Requests. Ein
-  Host kann auf bis zu 64 Adressen auflösen. Dann beansprucht die
-  Klassifikation in PHP geschätzt 20–29 % der CPU-Zeit, und eine native
-  Klassifikation würde 16–23 % einsparen; siehe
-  :ref:`native-code-request-share`.
+* **Der Prototyp stimmt mit dem PHP-Kern überein und ist schneller.** Im
+  Differenzialtest seines aktuellen Stands, mit 305.587 Vergleichen auf 135.210
+  verschiedenen deterministischen Eingaben, lieferte er dasselbe wie der
+  Sicherheitskern in PHP. Bei gleichem Ergebnis, einschließlich der Umwandlung
+  in PHP-Werte, klassifizierte, dekodierte und gruppierte er 3,3- bis 8,3-mal
+  so schnell. Der Aufbau der Regeltabellen war nur deshalb 1,1× so schnell,
+  weil der native Aufbau die Schemaprüfung des PHP-Konstruktors ausließ; mit
+  dieser Prüfung war er langsamer.
+* **Der Gewinn hängt von der Zahl der Adressen ab und von den Adressen.** Ein
+  geschützter Request über Loopback dauerte 656–715 µs. Seine Policyprüfung
+  dauerte 20,5–24,2 µs, die Klassifikation seiner Adresse etwa 3 µs. Eine
+  native Klassifikation würde davon bei einer IPv4-Adresse 1,99–2,70 µs
+  einsparen, bei einer IPv6-Adresse 3–5 µs, weniger als 1 % der CPU-Zeit des
+  Requests. Ein Host kann auf bis zu 64 Adressen auflösen. Für 64 öffentliche
+  IPv6-Adressen aus den /12-Blöcken der regionalen Vergabestellen schätzt die
+  dritte Messreihe den Anteil der Klassifikation in PHP auf 28,7–30,9 % der
+  CPU-Zeit und die Einsparung einer nativen Klassifikation auf 24,8–26,7 %;
+  für Adressen, die der PHP-Klassifikator im ersten Durchlauf findet, auf
+  23,6–26,0 % und 19,5–21,5 %. Löst DNS einen solchen Host auf, würden native
+  Klassifikation und natives Dekodieren zusammen geschätzt 21,6–22,4 %
+  einsparen; siehe :ref:`native-code-request-share`.
 * **Die Zeit vergeht im PHP-Prozess rund um den Transfer.** Die
   cURL-Erweiterung von PHP brauchte bei direktem Aufruf 45,1–58,6 µs für
   denselben Request. Der Rest entfällt auf Guzzle und die Transfersteuerung
-  des Guards. Dieser Code lässt sich dort optimieren, wo er steht.
+  des Guards. Davon sind nur die zwei Prüfungen der Laufzeitumgebung je
+  Request gemessen, 15,6–17,7 µs; der Rest ist nicht aufgeschlüsselt. Ob er
+  sich in PHP verringern lässt, muss erst ein Profil zeigen.
 * **Ein fester Aufwand entfällt ohne nativen Code.** Der Klassifikator baut
   seine Tabellen in 401–434 µs auf. Die Service-Verdrahtung erzeugt ihn beim
   Start von TYPO3, also zahlt jeder Request dafür, mit oder ohne ausgehendes
@@ -76,8 +83,10 @@ Ergebnisse in Kürze
   :ref:`native-code-payload`.
 
 Die Empfehlung lautet: Der Request-Pfad bleibt in PHP und wird zuerst dort
-optimiert. Nativer Code kommt nur für Offline-Massenverarbeitung auf der
-Kommandozeile in Betracht, sobald die festgelegten Kriterien erfüllt sind.
+optimiert. Dieser ADR öffnet nativen Code nur für Offline-Massenverarbeitung
+auf der Kommandozeile, sobald die festgelegten Kriterien erfüllt sind. Im
+Request-Pfad bleibt nativer Code über Phase 3 und einen neuen ADR möglich,
+eine Frage, die die Schätzungen für Hosts mit vielen Adressen offenhalten.
 Die Einzelheiten stehen in :ref:`native-code-plan`. Für Importe und andere
 Arbeit an Nutzdaten gilt die Reihenfolge: die Schreibvorgänge in die
 Datenbank bündeln, die C-Funktionen von PHP nutzen und erst dann einen Leser
@@ -118,11 +127,27 @@ denselben 21 Runden aus, in einer Reihenfolge, die von Runde zu Runde
 weiterrückt, und erfasst die CPU-Zeit des Prozesses
 (:literal:`getrusage()`) und die Wanduhrzeit. Es prüft jedes Ergebnis gegen
 den PHP-Kern, bevor es misst. Seine Werte sind Mediane der CPU-Zeit. Die
-1-Minuten-Last lag zu Beginn dieser Läufe bei 1,6–3,8. Zwei der drei Reihen
+1-Minuten-Last lag zu Beginn dieser Läufe bei 1,6–3,8. Zwei der drei Läufe
 wurden wiederholt, weil die CPU-Zeit des geschützten Requests zwischen ihrer
 schnellsten und ihrer langsamsten Runde um den Faktor 1,43 und 1,83 abwich;
-über 1,25 gilt eine Reihe als zu unruhig. Veröffentlicht sind die
-Wiederholungen.
+über 1,25 gilt ein Lauf als zu unruhig. Beide Wiederholungen ergaben für den
+geschützten Request eine höhere CPU-Zeit, 705 µs statt 513 µs und 808 µs
+statt 661 µs, was jeden daraus berechneten Anteil senkt. Die Läufe der ersten
+Messreihe wurden nicht wiederholt, obwohl zwei von ihnen dieselbe Grenze
+überschreiten: Ihre Quotienten betrugen 1,089, 1,318 und 1,251.
+
+Eine dritte Messreihe führte dieselben beiden Skripte zwischen 13:55 und
+14:02 UTC dreimal abwechselnd aus. Ihr Stand von
+:file:`measure-like-for-like.php` ergänzt eine zweite Adressform, einen Host,
+den ein DNS-Server auf Loopback auflöst, und das erste Laden der Bibliothek
+in einem neuen Prozess; siehe :ref:`native-code-request-share`. Das Skript
+wendet die Grenze selbst an: Über 1,25 schreibt es seinen Bericht und endet
+mit Status 3. Zwei Läufe wurden deshalb wiederholt, bei 1,32 und 1,38, und
+diesmal ergaben die Wiederholungen für den geschützten Request eine
+niedrigere CPU-Zeit, 639 µs statt 648 µs und 545 µs statt 631 µs. Die
+veröffentlichten Läufe hatten Quotienten von 1,19–1,22, und die
+1-Minuten-Last lag zu ihrem Beginn bei 2,0–2,7. Die ersetzten Berichte beider
+Messreihen sind ebenfalls veröffentlicht.
 
 Differenzen, Anteile und Faktoren werden innerhalb jedes Laufs berechnet und
 dann als niedrigstes und höchstes der drei Ergebnisse angegeben. Aus den Enden
@@ -138,9 +163,9 @@ abgeleiteten Werte.
     * - Merkmal
       - Wert
     * - Quellstand
-      - Branch :literal:`main` bei Commit :literal:`417121d`. Die spätere
-        Messreihe lief auf dem Branch dieses Vorschlags, der den PHP-Kern
-        dieses Commits unverändert lässt.
+      - Branch :literal:`main` bei Commit :literal:`417121d`. Die beiden
+        späteren Messreihen liefen auf dem Branch dieses Vorschlags, der den
+        PHP-Kern dieses Commits unverändert lässt.
     * - Maschine
       - KVM-Gast mit 4 virtuellen CPUs, Intel Xeon mit 2,30 GHz, 16 GB
         Arbeitsspeicher. Auf derselben Maschine liefen andere Aufgaben; die
@@ -167,8 +192,8 @@ abgeleiteten Werte.
         :literal:`e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420`.
         Dieser Stand prüft mehr an der Grenze; siehe
         :ref:`native-code-boundary`. Der Differenzialtest wurde mit ihm
-        wiederholt. Von den Zeitmessungen verwendete ihn nur die spätere
-        Messreihe.
+        wiederholt. Von den Zeitmessungen verwendeten ihn nur die beiden
+        späteren Messreihen.
 
 .. code-block:: bash
     :caption: Befehle der Messreihe, ausgeführt im Verzeichnis der Extension
@@ -193,6 +218,10 @@ abgeleiteten Werte.
     php Build/Research/RustFfi/measure-like-for-like.php --rounds=21 \
         --baseline=Build/Research/RustFfi/measurements/baseline-4.json \
         --report=Build/Research/RustFfi/measurements/like-for-like-1.json
+
+Die dritte Messreihe führte dieselben beiden Befehle aus und schrieb
+:file:`baseline-7.json` bis :file:`baseline-9.json` und
+:file:`like-for-like-4.json` bis :file:`like-for-like-6.json`.
 
 Der Vergleich und die Basismessung mit :literal:`--end-to-end` liefen dreimal,
 die beiden Varianten der Basismessung mit Opcode-Cache je einmal und die
@@ -266,7 +295,8 @@ Gruppierung bleibt unter dem Faktor fünf. Anteile, die diese Seite auf
 Zehntelprozent angibt, beschreiben die drei Läufe und nicht mehr. Die spätere
 Messreihe mit dem aktuellen Stand, siehe :ref:`native-code-method`, ergab für
 den geschützten Request 625–858 µs Wanduhrzeit und 607–808 µs CPU-Zeit und
-für den direkten cURL-Aufruf 46,1–82,5 µs.
+für den direkten cURL-Aufruf 46,1–82,5 µs; die dritte Messreihe ergab
+568–668 µs, 545–639 µs und 77,5–82,4 µs.
 
 .. _native-code-php-cost:
 
@@ -423,9 +453,11 @@ Was die Zahlen zeigen:
   Aufbau des Klassifikators kostet so viel wie 17–20 Policyprüfungen mit einer
   Adresse.
 * Erst viele Adressen ergeben eine Summe, die sich einzusparen lohnt. Mit
-  64 Adressen dauert die Prüfung 434–473 µs; davon entfallen 246–289 µs auf
-  die Klassifikation von 64 IPv6-Adressen. :ref:`native-code-request-share`
-  setzt das ins Verhältnis zu einem ganzen Request.
+  64 Adressen der Form :literal:`2001:4860:abcd:1::n` dauert die Prüfung
+  434–473 µs; davon entfallen 246–289 µs auf ihre Klassifikation. Öffentliche
+  IPv6-Adressen in den /12-Blöcken der regionalen Vergabestellen kosten PHP
+  mehr; :ref:`native-code-request-share` setzt beides ins Verhältnis zu einem
+  ganzen Request.
 
 .. _native-code-prototype:
 
@@ -446,9 +478,9 @@ Differenzialtest
 ----------------
 
 Jeder Lauf vergleicht dieselben deterministischen Eingaben, erzeugt mit einem
-festen Startwert. Die Zahlen zählen Vergleiche. Die Messreihe machte 171.701
-davon mit 130.205 verschiedenen Eingaben; die übrigen wiederholen eine
-Eingabe, in anderer Form oder mit einem anderen Parameter.
+festen Startwert. Die Messreihe machte 171.701 Vergleiche, einen je Fall, mit
+130.205 verschiedenen Eingaben; die übrigen Fälle wiederholen eine Eingabe, in
+anderer Form oder mit einem anderen Parameter.
 
 * 73.002 Adresstexte, davon 68.869 verschiedene: die Fälle des Korpus, die
   erste und letzte Adresse jedes Korpusnetzes und ihre Nachbarn in mehreren
@@ -479,15 +511,28 @@ Der Test des aktuellen Stands vergleicht deshalb auch die Adressfamilie jedes
 Textergebnisses, klassifiziert jede IPv4-Adresse im Batch-Aufruf noch einmal
 als IPv4-gemappte IPv6-Adresse, klassifiziert jede gepackte Adresse mit einem
 eigenen Aufruf, macht zwei ungültige Batch-Aufrufe und legt nacheinander 256
-Adapter mit je acht Proben an. Er machte 222.540 Vergleiche und fand keinen
+Adapter mit je acht Proben an. Fünf weitere Fehler in diesen Pfaden und einer
+im Adapter wurden nacheinander eingebaut: eine gemappte Adresse mit
+vertauschten Bytes, ein einzelner gepackter Aufruf, der seine Eingabe
+ignoriert, eine falsche Adressfamilie, ein falsches Flag-Bit im
+Batch-Eintrag, ein falscher Record-Typ für AAAA-Antworten und eine eigene
+Bindung für jeden Adapter. Der Test meldete jeden mit 344 bis 55.344
+Unterschieden, und die Rust-Unit-Tests erkannten die fünf Fehler in Rust.
+
+Eine spätere Prüfung fand, dass kein Adresstext ein Byte ab 0x80 enthielt,
+sodass ein Parser, der solche Bytes verwarf, den Test und die Rust-Unit-Tests
+bestand. Der Test enthält jetzt 5.023 solche Texte mit einem eigenen
+Startwert: 23 von Hand geschriebene (Leer- und unsichtbare Zeichen,
+vollbreite Ziffern, Buchstaben, Doppelpunkt und Punkt, einzelne Bytes) und
+5.000 Abwandlungen gültiger Schreibweisen. Die Adresstexte enthalten 40
+Bytewerte unter 0x80 und 127 der 128 ab 0x80. Der Test des aktuellen Stands
+hat 227.563 Fälle mit 135.210 verschiedenen Eingaben und macht 305.587
+Vergleiche: Jeder Text wird zweimal verglichen, als Drop-in-Ergebnis und als
+Datensatz, die zwei ungültigen Batch-Aufrufe einmal. Er fand keinen
 Unterschied; :file:`measurements/differential-current.json` ist sein Bericht.
-Fünf weitere Fehler in diesen Pfaden und einer im Adapter wurden nacheinander
-eingebaut: eine gemappte Adresse mit vertauschten Bytes, ein einzelner
-gepackter Aufruf, der seine Eingabe ignoriert, eine falsche Adressfamilie, ein
-falsches Flag-Bit im Batch-Eintrag, ein falscher Record-Typ für AAAA-Antworten
-und eine eigene Bindung für jeden Adapter. Der Test meldete jeden mit 344 bis
-55.344 Unterschieden, und die Rust-Unit-Tests erkannten die fünf Fehler in
-Rust. Auch diese Prüfung ist nicht Teil des Repositorys.
+Ein Parser, der jedes Byte ab 0x80 verwirft, ergab 9.430 Unterschiede und
+fiel durch einen neuen Rust-Unit-Test. Die Fehler wurden in Kopien eingebaut;
+auch diese Prüfungen sind nicht Teil des Repositorys.
 
 Der Test belegt Übereinstimmung für diese Eingaben mit einer C-Bibliothek. Er
 ist kein abdeckungsgesteuertes Fuzzing und kein Äquivalenzbeweis.
@@ -622,13 +667,25 @@ Was die Zahlen zeigen:
   1,99–2,70 µs, bei der öffentlichen IPv6-Adresse der Tabelle oben
   4,33–5,34 µs. In der Engine wurde das nicht gemessen, weil
   :literal:`PolicyEngine` nur die finale PHP-Klasse annimmt.
-* Schätzung für den ungünstigsten Fall: Mit 64 Adressen würde eine native
-  Klassifikation 204–230 µs von 434–473 µs einsparen, etwa die Hälfte dieser
-  Prüfung.
-* Ohne Preloading würde ein Request auf der Kommandozeile zuerst 53,8–55,3 µs
-  für :literal:`FFI::cdef()` zahlen; der erste Aufruf eines Web-Requests
-  dauerte länger, siehe :ref:`native-code-ffi`. Das entspricht der Einsparung
-  von 10–28 Klassifikationen.
+* Schätzung für 64 Adressen: Eine native Klassifikation würde 204–230 µs
+  einer Prüfung einsparen, die 434–473 µs dauert, etwa die Hälfte. Das gilt
+  für die Form :literal:`2001:4860:abcd:1::n`, die der PHP-Klassifikator im
+  ersten von sieben Durchläufen über die vergebenen Präfixe findet.
+  Öffentliche IPv6-Adressen in den /12-Blöcken der regionalen Vergabestellen
+  brauchen alle sieben: Mit 64 Adressen der Form
+  :literal:`2600:4860:abcd:1::n` dauerte die Prüfung in der dritten Messreihe
+  488–494 µs, und eine native Klassifikation würde 269–274 µs davon
+  einsparen.
+* Ohne Preloading wird die Bibliothek vor ihrem ersten Aufruf geladen. Auf
+  der Kommandozeile dauerte das erste Laden in einem neuen Prozess in der
+  dritten Messreihe 229–248 µs CPU-Zeit, jedes weitere Laden in diesem
+  Prozess 56–58 µs; die 53,8–55,3 µs der Tabelle sind solche weiteren
+  Ladevorgänge. Das erste Laden kostet so viel, wie eine native
+  Klassifikation bei 73–79 Adressen der ersten Form und bei 54–59 der
+  zweiten einspart. In einem Web-Request mit :literal:`ffi.enable=true`
+  dauerte das erste :literal:`FFI::cdef()` des Requests 112–230 µs, so viel,
+  wie 21–116 Klassifikationen zu je 1,99–5,34 µs einsparen; siehe
+  :ref:`native-code-ffi`.
 * Der Aufbau der Tabellen über die C-Schnittstelle ist nicht schneller. Die
   1,1× der Tabelle gelten nur ohne die Schemaprüfung des PHP-Konstruktors;
   mit ihr war der native Aufbau langsamer. Lesen, Prüfen und Parsen des
@@ -644,29 +701,43 @@ Native Klassifikation in einem geschützten Request
 --------------------------------------------------
 
 Was eine native Klassifikation einsparen könnte, hängt davon ab, auf wie viele
-Adressen der Host eines Requests auflöst. Der Anteil an der CPU-Zeit eines
-geschützten Requests für :literal:`n` Adressen ist eine Schätzung:
+Adressen der Host eines Requests auflöst und welche Adressen das sind. Der
+Anteil an der CPU-Zeit eines geschützten Requests für :literal:`n` Adressen
+ist eine Schätzung:
 
 .. code-block:: text
 
     share(n) = n × Δ / (G + E(n) − E(1))
 
-* Δ ist die je Adresse eingesparte CPU-Zeit: die PHP-Zeit für die 64 Adressen
-  :literal:`2001:4860:abcd:1::1` bis :literal:`::40` abzüglich der Zeit eines
-  nativen Aufrufs je Adresse, der die Objekte des Kerns liefert, geteilt
-  durch 64.
+* Δ ist die je Adresse eingesparte CPU-Zeit: die PHP-Zeit für 64 Adressen
+  einer Form, etwa :literal:`2001:4860:abcd:1::1` bis :literal:`::40`,
+  abzüglich der Zeit eines nativen Aufrufs je Adresse, der die Objekte des
+  Kerns liefert, geteilt durch 64.
 * G ist die CPU-Zeit eines geschützten Requests über Loopback, dessen Host
   auf eine Adresse auflöst, aus
-  :file:`measure-php-baseline.php --end-to-end`.
+  :file:`measure-php-baseline.php --end-to-end`. Dort antwortet ein fester
+  Resolver, G enthält also keine DNS-Arbeit.
 * E(n) ist die CPU-Zeit von :literal:`PolicyEngine::evaluate()` mit
-  :literal:`n` Adressen und 128 Endpoint-Profilen. G + E(n) − E(1) schätzt
-  einen geschützten Request, dessen Host auf :literal:`n` Adressen auflöst.
+  :literal:`n` Adressen derselben Form und 128 Endpoint-Profilen, mit
+  demselben festen Resolver. G + E(n) − E(1) schätzt einen geschützten
+  Request, dessen Host auf :literal:`n` Adressen auflöst.
 
 Der Anteil der Klassifikation in PHP verwendet statt Δ die PHP-Zeit je
 Adresse. :file:`measure-like-for-like.php` berechnet beide aus seinem Bericht
 und dem Bericht der Basismessung, den es erhält.
 
-.. list-table:: Geschätzte Anteile an der CPU-Zeit eines geschützten Requests, spätere Messreihe mit dem aktuellen Stand
+Der PHP-Klassifikator sucht eine globale IPv6-Adresse in sieben Durchläufen
+unter den vergebenen Präfixen, die längsten zuerst. Die ersten beiden
+Messreihen verwendeten die Form :literal:`2001:4860:abcd:1::n`, die er im
+ersten Durchlauf in :literal:`2001:4800::/23` findet. Öffentliche Adressen in
+den /12-Blöcken der regionalen Vergabestellen, etwa
+:literal:`2606:2800:220:1:248:1893:25c8:1946` aus der Vergleichstabelle, findet
+er erst im siebten Durchlauf, wie :literal:`2600:4860:abcd:1::n` in
+:literal:`2600::/12`. Die dritte Messreihe maß beide Formen. In PHP dauerte die
+zweite Form je Adresse 1,06–1,13 µs länger; der native Aufruf dauerte bei
+beiden 0,66–0,67 µs.
+
+.. list-table:: Dritte Messreihe, Adressen der Form 2001:4860:abcd:1::n
     :header-rows: 1
 
     * - Aufgelöste Adressen
@@ -674,36 +745,124 @@ und dem Bericht der Basismessung, den es erhält.
       - Klassifikation in PHP
       - Eingespart durch native Klassifikation
     * - 1
-      - 607–808 µs
+      - 545–639 µs
+      - 0,6–0,7 %
       - 0,5–0,6 %
-      - 0,4–0,5 %
     * - 4
-      - 627–828 µs
-      - 1,8–2,3 %
-      - 1,5–1,9 %
+      - 566–660 µs
+      - 2,3–2,7 %
+      - 1,9–2,2 %
     * - 16
-      - 699–901 µs
-      - 6,5–8,3 %
-      - 5,3–6,8 %
+      - 642–736 µs
+      - 8,3–9,5 %
+      - 6,9–7,9 %
     * - 64
-      - 0,98–1,18 ms
-      - 19,7–23,6 %
-      - 16,3–19,5 %
+      - 0,94–1,04 ms
+      - 23,6–26,0 %
+      - 19,5–21,5 %
 
-In dieser Messreihe betrug Δ 2,99–3,07 µs von 3,62–3,72 µs je Adresse. Ein
-nativer Aufruf für alle 64 Adressen mit denselben Objekten sparte so viel wie
-ein Aufruf je Adresse. Dieselbe Formel ergibt für die Messreihe des ersten
-Stands 0,5–0,6 % bei einer Adresse und 18,6–22,7 % bei 64, mit einem Anteil
-der Klassifikation von 22,4–28,6 %. Mit dem einen nativen Aufruf jener
-Messreihe, der keinen kanonischen Text liefert, läge die Einsparung bei 64
-Adressen bei 20,6–26,6 %.
+.. list-table:: Dritte Messreihe, Adressen der Form 2600:4860:abcd:1::n
+    :header-rows: 1
+
+    * - Aufgelöste Adressen
+      - Geschätzte CPU-Zeit des Requests
+      - Klassifikation in PHP
+      - Eingespart durch native Klassifikation
+    * - 1
+      - 545–639 µs
+      - 0,8–0,9 %
+      - 0,7–0,8 %
+    * - 4
+      - 569–663 µs
+      - 3,0–3,4 %
+      - 2,6–3,0 %
+    * - 16
+      - 658–754 µs
+      - 10,5–11,9 %
+      - 9,1–10,2 %
+    * - 64
+      - 1,01–1,11 ms
+      - 28,7–30,9 %
+      - 24,8–26,7 %
+
+In der dritten Messreihe betrug Δ für die erste Form 3,15 µs von 3,82 µs je
+Adresse und für die zweite 4,21–4,28 µs von 4,88–4,96 µs. Ein nativer Aufruf
+für alle 64 Adressen mit denselben Objekten sparte so viel wie ein Aufruf je
+Adresse. Die beiden ersetzten Läufe der Messreihe ergaben bei 64 Adressen
+19,2 % und 19,7 % für die erste Form und 24,2 % und 24,7 % für die zweite.
+
+Die spätere Messreihe, nur mit der ersten Form, ergab Δ 2,99–3,07 µs von
+3,62–3,72 µs je Adresse und einen geschützten Request von 607–808 µs
+CPU-Zeit. Für 1, 4, 16 und 64 Adressen schätzte sie Einsparungen von
+0,4–0,5 %, 1,5–1,9 %, 5,3–6,8 % und 16,3–19,5 %, mit einem Anteil der
+Klassifikation in PHP von 19,7–23,6 % bei 64; ihre beiden ersetzten Läufe
+ergaben 22,0 % und 19,1 % bei 64. Dieselbe Formel ergibt für die Messreihe
+des ersten Stands 0,5–0,6 % bei einer Adresse und 18,6–22,7 % bei 64, mit
+einem Anteil der Klassifikation von 22,4–28,6 %. Mit dem einen nativen
+Aufruf jener Messreihe, der keinen kanonischen Text liefert, läge die
+Einsparung bei 64 Adressen bei 20,6–26,6 %.
+
+Ein Host, den DNS auflöst, kostet mehr. Der Resolver der Standardverdrahtung
+fragt nach A-, AAAA- und CNAME-Einträgen und dekodiert und prüft jede Antwort
+in PHP. In der dritten Messreihe fragte er einen DNS-Server auf Loopback, der
+mit einem oder 64 AAAA-Einträgen der zweiten Form und einer TTL von 0
+antwortete, sodass nichts zwischengespeichert wurde. Die Antwort mit
+64 Einträgen hat 1.827 Byte. Die Anfrage trägt kein EDNS, deshalb passt diese
+Antwort nicht in eine UDP-Antwort, und der Resolver fragt über TCP erneut.
+Der Request ist dann G + E_dns(n) − E(1), wobei E_dns(n) die Prüfung mit
+diesem Resolver ist und E(1) zur zweiten Form gehört. Die Auflösung ist
+E_dns(n) − E(n), und das Dekodieren ist die PHP-Zeit für die drei Antworten
+einer Auflösung mit einem Eintrag und die vier mit 64.
+
+.. list-table:: Dritte Messreihe, ein Host, den DNS auf Adressen der Form 2600:4860:abcd:1::n auflöst
+    :header-rows: 1
+
+    * - Merkmal
+      - 1 Eintrag
+      - 64 Einträge
+    * - Geschätzte CPU-Zeit des Requests
+      - 706–803 µs
+      - 1,66–1,74 ms
+    * - Auflösung, Dekodieren eingeschlossen
+      - 20,4–22,9 %
+      - 36,2–39,3 %
+    * - Dekodieren in PHP
+      - 1,1–1,2 %
+      - 8,0–8,4 %
+    * - Klassifikation in PHP
+      - 0,6–0,7 %
+      - 18,3–18,9 %
+    * - Eingespart durch native Klassifikation
+      - 0,5–0,6 %
+      - 15,8–16,3 %
+    * - Eingespart durch natives Dekodieren
+      - 0,6–0,7 %
+      - 5,8–6,1 %
+    * - Eingespart durch beides
+      - 1,1–1,3 %
+      - 21,6–22,4 %
+
+Natives Dekodieren der vier Antworten mit 64 Einträgen dauerte 37,5–37,8 µs
+gegenüber 138,7–139,2 µs in PHP, mit denselben PHP-Werten, und sparte
+101–102 µs; mit einem Eintrag sparte es 4,7–4,8 µs. Die einzelne Antwort mit
+CNAME, 64 AAAA-Einträgen und OPT aus der Vergleichstabelle dauerte in der
+ersten Messreihe in PHP 150–166 µs, wovon nativer Code 113–130 µs einsparte.
+In den ersetzten Läufen der dritten Messreihe sparte beides zusammen bei
+64 Einträgen 21,1 %.
 
 Geschützte Requests an Hosts mit vielen Adressen wurden nicht Ende zu Ende
-gemessen: Der Loopback-Server antwortete unter einer Adresse, und die Prüfung
-mit :literal:`n` Adressen lief ohne Netzwerk. Bei einer Adresse ist der
-Gewinn vernachlässigbar. Bei 64 liegt er nahe an den Schwellen von Phase 3 in
-:ref:`native-code-plan`; deshalb verlangt diese Phase ein Profil der
-Requests, die eine echte Installation sendet.
+gemessen: Der Loopback-Server antwortete unter einer Adresse, und die
+Prüfungen mit :literal:`n` Adressen liefen ohne Request über das Netzwerk. Bei
+einer Adresse ist der Gewinn vernachlässigbar, und bei 16 oder weniger bleibt
+er unter 11 %. Bei 64 Adressen erreichen die Schätzungen die Schwellen von
+Phase 3 in :ref:`native-code-plan`. Die Klassifikation in PHP beansprucht
+mehr als 20 % der CPU-Zeit. Eine native Klassifikation würde diese Zeit für
+öffentliche Adressen in den /12-Blöcken um 24,8–26,7 % senken und für die
+erste Form um 19,5–21,5 %, zusammen mit nativem Dekodieren für einen Host,
+den DNS auflöst, um 21,6–22,4 %. Die Requests liefen über Loopback ohne TLS;
+ein TLS-Handshake fügt jedem Request CPU-Zeit hinzu und senkt jeden Anteil.
+Ob echte Requests auf so viele Adressen auflösen, soll das Profil aus Phase 1
+zeigen; Phase 3 entscheidet mit Messungen solcher Requests.
 
 .. _native-code-ffi:
 
@@ -932,10 +1091,16 @@ Die Grenze
   beschreibt die Regeln.
 * **Speicher.** Der Prototyp gibt keine Zeiger heraus. Aufrufer übergeben
   Puffer mit ausdrücklichen Längen, und Klassifikatoren werden über geprüfte
-  ganzzahlige Handles benannt, sodass ein veraltetes Handle ein Fehler ist und
-  kein Use-after-free. Handles sind kleine prozessweite Zahlen: Jeder Code im
-  Prozess, der die Bibliothek aufrufen darf, kann sie verwenden, und der
-  Generationszähler eines Platzes läuft nach 2^32 Wiederverwendungen über.
+  ganzzahlige Handles benannt, sodass ein veraltetes Handle kein
+  Use-after-free ist. Abgewiesen wird es aber nicht immer. Handles sind kleine
+  prozessweite Zahlen und vorhersagbar: Das erste einer Ladung ist
+  :literal:`0x100000000`. Jeder Code im Prozess, der die Bibliothek aufrufen
+  darf, kann sie verwenden. Die 32-Bit-Generation eines Platzes läuft nach
+  2^32 − 1 Erzeugungen auf diesem Platz über; ein so lange zuvor
+  freigegebenes Handle benennt dann den Klassifikator, der den Platz gerade
+  hält. Eine Funktion prüft zudem ihre übrigen Argumente vor dem Handle,
+  sodass ein freigegebenes Handle mit ungültigem Text :literal:`-2` liefert,
+  nicht :literal:`-1`.
   Die Tabelle der Klassifikatoren gehört zur geladenen Bibliothek und wird
   nicht freigegeben, wenn PHP sie entlädt. Eine erneut geladene Bibliothek
   beginnt ihre Nummerierung von vorn; ein Handle von vorher benennt dann
@@ -946,9 +1111,14 @@ Die Grenze
 * **Bindungen.** PHP speichert die Suche nach einem Strukturfeld im Opcode,
   der es liest, und vergleicht nur die Adresse des C-Typs. Eine Bindung, die
   nach der Freigabe einer früheren entsteht, kann ihren Typ an derselben
-  Adresse erhalten; Feldzugriffe über sie lieferten dann andere Felder oder
-  warfen eine Ausnahme. Mit PHP 8.3.6 geschah das bei 1.096 von 6.000
-  nacheinander angelegten Adaptern mit je eigener Bindung.
+  Adresse erhalten; Feldzugriffe über sie lieferten dann andere Felder, an
+  denen der Adapter mit einer Ausnahme scheiterte. Mit PHP 8.3.6 geschah das
+  bei 1.096 von 6.000 nacheinander angelegten Adaptern mit je eigener Bindung
+  und mit Allokationen wechselnder Größe dazwischen, wie
+  :file:`compare-native.php` sie vornimmt. In einer späteren Wiederholung
+  dieser Probe war ohne diese Allokationen kein Adapter betroffen, mit ihnen
+  1.123. Die Probe war ein Skript eines Reviews und ist nicht Teil des
+  Repositorys; der Differenzialtest behält den Fall mit 256 Adaptern.
   :file:`NativeKernel.php` teilt deshalb eine Bindung je Bibliothek und
   Deklarationen für die Lebensdauer des Prozesses; das hält die Bibliothek
   auch geladen.
@@ -1558,10 +1728,12 @@ Primitive des Policy-Kerns in Rust
 Normalisierung, Adressklassifikation und CIDR-Vergleich.
 
 * **Nutzen:** 3,3–8,3× je Klassifikation, das sind je nach Adresse
-  1,99–5,34 µs. Bei einer Adresse sind das rund 0,5 % der CPU-Zeit eines
-  geschützten Requests. Bei 64 Adressen, so vielen, wie eine Auflösung
-  höchstens trägt, sind es geschätzt 16–23 %; siehe
-  :ref:`native-code-request-share`.
+  1,99–5,34 µs. Bei einer Adresse sind das weniger als 1 % der CPU-Zeit
+  eines geschützten Requests. Bei 64 Adressen, so vielen, wie eine Auflösung
+  höchstens trägt, schätzt die dritte Messreihe 19,5–21,5 % für Adressen, die
+  der PHP-Klassifikator im ersten Durchlauf findet, und 24,8–26,7 % für
+  öffentliche IPv6-Adressen in den /12-Blöcken der regionalen Vergabestellen;
+  siehe :ref:`native-code-request-share`.
 * **Kosten:** FFI ist für Web-Requests standardmäßig gesperrt. Für jede
   Plattform werden Binärdateien gebraucht, und :literal:`PolicyEngine` braucht
   eine Nahtstelle für einen anderen Klassifikator.
@@ -1569,19 +1741,26 @@ Normalisierung, Adressklassifikation und CIDR-Vergleich.
   Adresse kontaktiert werden darf.
 * **Urteil:** nein, nicht über FFI. Ein Teil dieser Zeit ist in PHP zu holen:
   Allein der Wrapper um :literal:`inet_pton()` macht 527–548 ns jeder
-  Klassifikation aus. Erst Hosts mit vielen Adressen bringen die Einsparung in
-  die Nähe der Schwellen von Phase 3; ob echte Requests sie haben, soll das
-  Profil aus Phase 1 zeigen, und das Mittel wäre eine PHP-Erweiterung.
+  Klassifikation aus, und die sechs weiteren Durchläufe der Präfixschleife
+  die 1,06–1,13 µs, die eine Adresse in einem /12-Block mehr kostet. Erst
+  Hosts mit vielen Adressen bringen die Einsparung an die Schwellen von
+  Phase 3; ob echte Requests sie haben, soll das Profil aus Phase 1 zeigen,
+  und das Mittel wäre eine PHP-Erweiterung.
 
 DNS-Wire-Codec oder Resolver in Rust
 ------------------------------------
 
 * **Nutzen:** 3,6–4,6× beim Dekodieren, das sind 7,16–8,49 µs für eine
-  gewöhnliche Antwort. Ein Resolver selbst wartet auf das Netzwerk; seine
-  Socket-Aufrufe sind in PHP bereits C-Code.
+  gewöhnliche Antwort und 101–130 µs für 64 AAAA-Einträge. Für einen Host,
+  der auf 64 Adressen auflöst, sind das geschätzt 5,8–6,1 % der CPU-Zeit des
+  Requests und zusammen mit einer nativen Klassifikation 21,6–22,4 %; siehe
+  :ref:`native-code-request-share`. Ein Resolver selbst wartet auf das
+  Netzwerk; seine Socket-Aufrufe sind in PHP bereits C-Code.
 * **Kosten und Risiko:** wie oben, für einen Parser nicht vertrauenswürdiger
   Netzwerkeingaben, dessen Annahmeregeln Teil von :ref:`adr-0017` sind.
-* **Urteil:** nein.
+* **Urteil:** nein, nicht für sich allein. Sein Gewinn zählt nur bei Hosts
+  mit vielen Adressen und zusammen mit dem Klassifikator, er gehörte also in
+  denselben Vorschlag unter Phase 3.
 
 Massen- und Offline-Auswertung von Entscheidungslogs
 ----------------------------------------------------
@@ -1591,9 +1770,13 @@ klassifizieren oder gruppieren, für Berichte oder Audits.
 
 * **Nutzen:** 3,6–4,1× für die Gruppierung, unter dem Faktor fünf, den
   :ref:`native-code-plan` verlangt. Die Klassifikation vieler Adressen
-  erreichte bei gleichem Ergebnis 4,9–5,9× und für gepackte Eingaben ohne
-  PHP-Wert je Adresse 14,7–19,1×, was diesen Faktor erfüllt. Heute entscheidet
-  das erste Kriterium: Die Extension hat keine solche Arbeitslast, und PHP
+  erreichte bei gleichem Ergebnis in der ersten Messreihe 4,9–5,9× und in den
+  beiden späteren 5,7–5,8×; bei gleichem Ergebnis liegt der Faktor also um
+  fünf. Für gepackte Eingaben ohne PHP-Wert je Adresse erreichte sie
+  14,7–19,1×, doch diese Zeile lässt das Parsen und die Umwandlung aus, die
+  Kriterium 2 einschließt, und vergleicht nicht mit der besten
+  PHP-Implementierung; sie belegt Kriterium 2 nicht. Heute entscheidet das
+  erste Kriterium: Die Extension hat keine solche Arbeitslast, und PHP
   klassifiziert 10.000 Adressen in 30,0–37,4 ms. Die Summen bleiben klein, bis
   Eingaben Millionen von Datensätzen erreichen. Die Kommandozeile darf FFI mit
   den Standardwerten nutzen.
@@ -1603,12 +1786,13 @@ klassifizieren oder gruppieren, für Berichte oder Audits.
   PHP bereits in C.
 * **Risiko:** gering für den Guard, weil der Pfad keine Policy-Entscheidungen
   trifft.
-* **Urteil:** zurückstellen. Es ist der einzige plausible Ort für nativen
-  Code, und nur als getrenntes, optionales Hilfsprogramm für die
-  Kommandozeile, sobald die Kriterien in :ref:`native-code-plan` erfüllt sind.
+* **Urteil:** zurückstellen. Es ist der einzige Ort, den dieser ADR für
+  nativen Code öffnet, und nur als getrenntes, optionales Hilfsprogramm für
+  die Kommandozeile, sobald die Kriterien in :ref:`native-code-plan` erfüllt
+  sind. Nativer Code im Request-Pfad braucht Phase 3 und einen neuen ADR.
   Ein eigenständiges Programm ist einer FFI-Bibliothek vorzuziehen: Der Start
-  eines Prozesses dauerte hier 816–912 µs, was für eine Aufgabe, die Sekunden
-  läuft, unerheblich ist.
+  eines Prozesses dauerte in den veröffentlichten Läufen 732–923 µs, was für
+  eine Aufgabe, die Sekunden läuft, unerheblich ist.
 
 Rechenintensive Transformationen ohne Bezug zur Policy
 ------------------------------------------------------
@@ -1684,9 +1868,11 @@ Alternativen zu FFI
   :ref:`security-proxy`. Urteil: nützliche zusätzliche Verteidigungsebene auf
   Betreiberseite, kein Ersatz für den Guard und nicht Teil dieser Extension.
 * **Ein Hilfsprozess.** Ein getrenntes Programm isoliert Abstürze und Speicher
-  von PHP. Sein Start kostet mehr als ein ganzer geschützter Request, und er
-  funktioniert nicht, wo :literal:`proc_open()` deaktiviert ist. Urteil: nur
-  für Offline-Arbeit geeignet.
+  von PHP. Einen zu starten und auf ihn zu warten, dauerte in den
+  veröffentlichten Läufen 732–923 µs Wanduhrzeit, etwa so lange wie ein
+  ganzer geschützter Request (512–858 µs), und er funktioniert nicht, wo
+  :literal:`proc_open()` deaktiviert ist. Urteil: nur für Offline-Arbeit
+  geeignet.
 * **WebAssembly.** Ein portables Modul würde die Plattformmatrix lösen. PHP
   bringt keine WebAssembly-Runtime mit; eine Runtime muss also als native
   Erweiterung oder über FFI geladen werden, und das Verteilungsproblem kehrt
@@ -1710,12 +1896,13 @@ Empfehlungsmatrix
       - Kosten und Risiko
       - Urteil
     * - Policy-Primitive über FFI
-      - Rund 0,5 % der CPU-Zeit eines Requests bei einer Adresse, geschätzt
-        16–23 % bei 64
+      - Weniger als 1 % der CPU-Zeit eines Requests bei einer Adresse,
+        geschätzt 19,5–26,7 % bei 64, je nach Adressen
       - Hoch
       - Nein
     * - DNS-Codec oder Resolver über FFI
-      - 7,16–8,49 µs je Antwort
+      - 7,16–8,49 µs je gewöhnlicher Antwort; bei 64 Einträgen geschätzt
+        5,8–6,1 % des Requests
       - Hoch
       - Nein
     * - Offline-Massenauswertung
@@ -1753,14 +1940,14 @@ Empfehlungsmatrix
       - Außerhalb dieser Extension
     * - Hilfsprozess
       - Isolation
-      - 816–912 µs je Start
+      - 732–923 µs je Start
       - Nur offline
     * - WebAssembly
       - Portabilität
       - Braucht eine native Runtime
       - Nein
     * - Optimiertes PHP
-      - Fester Aufwand und Transfer-Overhead
+      - Fester Aufwand; der Transfer-Overhead nach einem Profil
       - Gering
       - Ja, zuerst
 
@@ -1864,8 +2051,9 @@ Senkung um 20 %. Der Vorschlag muss alles Folgende erfüllen:
    Requests, wie eine echte Installation sie sendet, und geben an, auf wie
    viele Adressen ihre Hosts auflösen und ob Verbindungen wiederverwendet
    werden. Zeiten sind CPU-Zeiten des PHP-Prozesses, Ende zu Ende gemessen.
-   Bei einer Adresse macht die Klassifikation rund 0,5 % dieser Zeit aus, bei
-   64 Adressen geschätzt 20–29 %; siehe :ref:`native-code-request-share`.
+   Bei einer Adresse macht die Klassifikation weniger als 1 % dieser Zeit
+   aus; bei 64 Adressen schätzt die dritte Messreihe 23,6–30,9 %, je nach
+   Adressen; siehe :ref:`native-code-request-share`.
 #. **Gewinn.** Eine native Implementierung senkt die CPU-Zeit dieser Requests
    um mindestens 20 %, bestätigt auf einer zweiten Maschine. Diese Bedingung
    entscheidet.
@@ -1891,15 +2079,18 @@ Grenzen dieser Belege
 =====================
 
 * Eine Maschine, eine PHP-Version, ein Compiler und eine C-Bibliothek. Die
-  Maschine war geteilt, absolute Werte schwanken deshalb. Die Spannen zeigen
-  die Streuung dreier aufeinanderfolgender Läufe; ein späterer Lauf lag
-  außerhalb mehrerer davon, siehe :ref:`native-code-rerun`.
+  Maschine war geteilt, absolute Werte schwanken deshalb. Jede Spanne zeigt
+  die Streuung dreier aufeinanderfolgender Läufe einer Messreihe; ein
+  späterer Lauf lag außerhalb mehrerer Spannen der ersten Messreihe, siehe
+  :ref:`native-code-rerun`.
 * Die meisten Zeiten wurden mit dem ersten Stand des Prototyps gemessen. Der
-  aktuelle Stand ergänzt Prüfungen an der Grenze und wurde nur in der
-  späteren Messreihe gemessen, für die Vergleiche mit denselben PHP-Werten
-  und die Anteile an einem geschützten Request.
-* Die Ende-zu-Ende-Werte nutzen Loopback ohne TLS und ohne DNS. Sie zeigen
-  CPU-Overhead, nicht die Latenz eines echten Requests.
+  aktuelle Stand ergänzt Prüfungen an der Grenze und wurde nur in den beiden
+  späteren Messreihen gemessen, für die Vergleiche mit denselben PHP-Werten,
+  die Anteile an einem geschützten Request und, in der dritten, das erste
+  Laden der Bibliothek.
+* Die Ende-zu-Ende-Werte nutzen Loopback ohne TLS und ohne DNS; nur die
+  Schätzung für einen Host, den DNS auflöst, verwendete einen DNS-Server auf
+  Loopback. Sie zeigen CPU-Overhead, nicht die Latenz eines echten Requests.
 * Die Einsparungen innerhalb von :literal:`PolicyEngine` und die Anteile an
   einem geschützten Request mit mehreren Adressen sind Schätzungen.
 * Dass TYPO3 den Klassifikator beim Start erzeugt, wurde aus der
@@ -1922,12 +2113,13 @@ Grenzen dieser Belege
   Coding-Style, weil beide Prüfungen :file:`Build/` durchsuchen. Der
   Security-Workflow führt seine statische Analyse (Opengrep) und seine
   Secret-Suche (Betterleaks) für jeden Pull Request aus, und keine von beiden
-  nimmt dieses Verzeichnis aus. Acht Befunde der statischen Analyse sind im
+  nimmt dieses Verzeichnis aus. Zehn Befunde der statischen Analyse sind im
   Code mit Begründung unterdrückt: in :file:`measure-php-baseline.php` zwei
-  Prozessstarts und ein Löschen einer Datei, in den Skripten der Studie zu
-  Nutzdaten drei Prozessstarts, ein Löschen einer Datei und ein Aufruf von
-  :literal:`unserialize()`, der keine Objekte zulässt, wie ihn der Parser des
-  Extension-Index im Core macht. Die Skripte löschen Dateien nur in
+  Prozessstarts und ein Löschen einer Datei, in
+  :file:`measure-like-for-like.php` zwei Prozessstarts, in den Skripten der
+  Studie zu Nutzdaten drei Prozessstarts, ein Löschen einer Datei und ein
+  Aufruf von :literal:`unserialize()`, der keine Objekte zulässt, wie ihn der
+  Parser des Extension-Index im Core macht. Die Skripte löschen Dateien nur in
   Arbeitsverzeichnissen, die sie selbst angelegt haben. Die CI baut die
   Prototypen nicht und führt weder die Rust-Tests noch die Forschungsskripte
   aus.

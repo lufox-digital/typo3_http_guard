@@ -9,11 +9,13 @@ Changelog
 Unveröffentlicht
 ================
 
-:ref:`adr-0020` schlägt vor, den Request-Pfad in PHP zu belassen und nativen
-Code nur für Offline-Massenverarbeitung in Betracht zu ziehen, sobald die
-festgelegten Kriterien erfüllt sind. Der ADR ist ein Vorschlag und nicht
-angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest:
-Ein Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
+:ref:`adr-0020` schlägt vor, den Request-Pfad in PHP zu belassen und zuerst
+dort zu optimieren. Nativer Code kann als optionales Hilfsprogramm für
+Offline-Massenverarbeitung auf der Kommandozeile kommen, sobald die
+festgelegten Kriterien erfüllt sind; im Request-Pfad bleibt er nur über Phase 3
+des Plans und einen neuen ADR möglich. Der ADR ist ein Vorschlag und nicht
+angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest: Ein
+Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
 Maschine mit dem PHP-Kern verglichen und gemessen.
 
 Eine zweite Studie, :ref:`native-code-payload`, behandelt Arbeit an
@@ -29,9 +31,10 @@ Leser als PHP-Erweiterung in einem getrennten Paket erwägen.
 Die Prototypen, ihre Skripte und die Berichte der zitierten Messläufe liegen
 in :file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
 PHP-Skripte auf Syntax und Coding-Style, und die statische Analyse und die
-Secret-Suche des Security-Workflows erfassen sie; acht Befunde der Analyse,
-drei in :file:`measure-php-baseline.php` und fünf in den Skripten der Studie
-zu Nutzdaten, sind im Code mit Begründung unterdrückt. Die CI baut die
+Secret-Suche des Security-Workflows erfassen sie; zehn Befunde der Analyse,
+drei in :file:`measure-php-baseline.php`, zwei in
+:file:`measure-like-for-like.php` und fünf in den Skripten der Studie zu
+Nutzdaten, sind im Code mit Begründung unterdrückt. Die CI baut die
 Prototypen nicht und führt die Skripte nicht aus. Die Extension baut und lädt
 keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben
 unverändert.
