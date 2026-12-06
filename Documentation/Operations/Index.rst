@@ -129,9 +129,12 @@ for centralized long-term reporting. Logger failures do not change
 authorization.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
-policy violation. :literal:`unverifiable` indicates missing verifiable
-transport binding or resolution. These events do not prove an
-enforced safe connection.
+policy violation. This includes a redirect response that
+:literal:`enforce` mode would refuse: it is reported with
+:literal:`redirect_forbidden`, the redirect is followed, and the request
+that follows is evaluated on its own. :literal:`unverifiable` indicates
+missing verifiable transport binding or resolution. These events do not
+prove an enforced safe connection.
 
 .. _operations-rollback:
 

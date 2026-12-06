@@ -1,0 +1,280 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
+use Netresearch\HttpGuard\Client\GuardedClientFactory;
+use Netresearch\HttpGuard\DecisionEvent;
+use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Observe mode has to report every redirect response that enforce mode refuses, without changing what
+ * the caller receives. The genuine redirect middleware of the installed Guzzle major runs above the
+ * guard, as in production.
+ */
+final class ObserveRedirectTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        require_once __DIR__ . '/Fixtures/TransferLifecycleHarness.php';
+    }
+
+    /** @param string $secondHop event of the terminal for the request that follows the redirect */
+    #[DataProvider('refusedRedirects')]
+    public function testObserveModeReportsARefusedRedirectAndStillFollowsIt(
+        string $location,
+        ?string $profile,
+        bool $publicFetch,
+        string $secondHop,
+    ): void {
+        $responses                = static fn (): array => [new Response(302, ['Location' => $location]), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses(), $profile, $publicFetch);
+        $response                 = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('second hop', (string) $response->getBody());
+        self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
+        self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
+        self::assertSame(['allow:-', 'would_deny:redirect_forbidden', $secondHop], $this->events($policy));
+    }
+
+    /** @return iterable<string,array{string,?string,bool,string}> */
+    public static function refusedRedirects(): iterable
+    {
+        yield 'other origin' => ['https://other.example/next', null, false, 'allow:-'];
+        yield 'HTTPS to HTTP on the same host' => ['http://public.example/next', null, false, 'allow:-'];
+        yield 'endpoint without redirects' => ['/next', 'none', false, 'allow:-'];
+        yield 'endpoint with same-origin redirects leaving the origin' => ['https://other.example/next', 'same-origin', false, 'would_deny:endpoint_mismatch'];
+        yield 'Public Fetch from HTTPS to HTTP' => ['http://other.example/next', null, true, 'allow:-'];
+        yield 'fragment in Location' => ['/next#part', null, false, 'would_deny:invalid_target'];
+    }
+
+    /**
+     * @param int|null $requests null: Guzzle 8 refuses the option before sending, Guzzle 7 sends one request
+     */
+    #[DataProvider('acceptedResponses')]
+    public function testObserveModeReportsNothingForResponsesEnforceModeAccepts(
+        int $status,
+        string $location,
+        mixed $redirects,
+        bool $publicFetch,
+        ?int $requests,
+    ): void {
+        $requests ??= RuntimeSupport::major() === 8 ? 0 : 1;
+        $responses                = static fn (): array => [new Response($status, ['Location' => $location]), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses(), null, $publicFetch);
+        $outcome                  = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => $redirects]));
+        self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => $redirects]), [$outcome, count($mock)]);
+        self::assertCount(2 - $requests, $mock);
+        self::assertSame(array_fill(0, $requests, 'allow:-'), $this->events($policy));
+    }
+
+    /** @return iterable<string,array{int,string,mixed,bool,?int}> */
+    public static function acceptedResponses(): iterable
+    {
+        yield 'same-origin redirect' => [302, '/next', true, false, 2];
+        yield 'Public Fetch to another HTTPS origin' => [302, 'https://other.example/next', true, true, 2];
+        yield 'redirects switched off' => [302, 'https://other.example/next', false, false, 1];
+        yield 'maximum of zero' => [302, 'https://other.example/next', ['max' => 0], false, 1];
+        yield 'maximum of null' => [302, 'https://other.example/next', ['max' => null], false, null];
+        yield 'ordinary response with Location' => [200, 'https://other.example/next', true, false, 1];
+    }
+
+    public function testStatus300IsReportedOnlyWhereTheInstalledGuzzleFollowsIt(): void
+    {
+        $responses                = static fn (): array => [new Response(300, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses());
+        $response                 = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame(
+            $this->plainOutcome($responses(), ['allow_redirects' => true]),
+            [$response->getStatusCode() . ' ' . $response->getBody(), count($mock)],
+        );
+        if (RuntimeSupport::major() === 8) {
+            self::assertSame(300, $response->getStatusCode());
+            self::assertSame(['allow:-'], $this->events($policy));
+        } else {
+            self::assertSame(200, $response->getStatusCode());
+            self::assertSame(['allow:-', 'would_deny:redirect_forbidden', 'allow:-'], $this->events($policy));
+        }
+    }
+
+    public function testASecondRedirectThatLeavesTheOriginIsReportedAfterTheSecondRequest(): void
+    {
+        [$client, $mock, $policy] = $this->observedClient([
+            new Response(302, ['Location' => '/next']),
+            new Response(302, ['Location' => 'https://other.example/last']),
+            new Response(200, [], 'third hop'),
+        ]);
+        $response = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame('third hop', (string) $response->getBody());
+        self::assertCount(0, $mock);
+        self::assertSame(['allow:-', 'allow:-', 'would_deny:redirect_forbidden', 'allow:-'], $this->events($policy));
+    }
+
+    public function testAFailingReporterDoesNotChangeWhatTheCallerReceives(): void
+    {
+        [$client, $mock, $policy]       = $this->observedClient([new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')]);
+        $policy->reporter->duringReport = static function (DecisionEvent $event): void {
+            if ($event->decision === 'would_deny') {
+                throw new RuntimeException('reporter failure');
+            }
+        };
+        $response = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame('second hop', (string) $response->getBody());
+        self::assertCount(0, $mock);
+        self::assertSame(['allow:-', 'would_deny:redirect_forbidden', 'allow:-'], $this->events($policy));
+    }
+
+    public function testAnUnusableLocationFailsAsWithoutTheGuard(): void
+    {
+        $responses                = static fn (): array => [new Response(302, ['Location' => 'https://other.example:99999/next']), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses());
+        $outcome                  = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]));
+        self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), [$outcome, count($mock)]);
+        self::assertSame(['allow:-', 'would_deny:redirect_forbidden'], $this->events($policy));
+    }
+
+    public function testDisabledModeNeitherJudgesNorReportsRedirects(): void
+    {
+        [$client, $mock, $policy] = $this->observedClient(
+            [new Response(302, ['Location' => 'http://other.example/next']), new Response(200, [], 'second hop')],
+            null,
+            false,
+            'disabled',
+        );
+        $response = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame('second hop', (string) $response->getBody());
+        self::assertCount(0, $mock);
+        self::assertSame([], $this->events($policy));
+    }
+
+    /**
+     * Observe mode predicts enforce mode: for every combination the boundary reports in observe mode
+     * the refusals it raises in enforce mode, and the caller receives what plain Guzzle returns.
+     */
+    public function testObserveModeReportsExactlyTheRedirectRefusalsOfEnforceMode(): void
+    {
+        $mismatches = [];
+        $cases      = 0;
+        foreach ([300, 301, 302, 303, 304, 305, 307, 308, 399] as $status) {
+            foreach (['/next', 'https://other.example/next', 'http://public.example/next', 'http://other.example/next', '/next#part', ['/one', '/two']] as $location) {
+                foreach ([[null, false], ['none', false], ['same-origin', false], [null, true]] as [$profile, $publicFetch]) {
+                    foreach ([true, false, ['max' => 0], ['max' => 1], ['max' => null], ['strict' => true]] as $redirects) {
+                        ++$cases;
+                        $responses = static fn (): array => [new Response($status, ['Location' => $location]), new Response(200, [], 'second hop')];
+                        $options   = ['allow_redirects' => $redirects];
+                        $enforced  = $this->boundaryEvents('enforce', $responses(), $profile, $publicFetch, $options);
+                        $observed  = $this->boundaryEvents('observe', $responses(), $profile, $publicFetch, $options);
+                        $plain     = $this->plainOutcome($responses(), $options);
+                        $expected  = array_map(static fn (string $event): string => str_replace('deny:', 'would_deny:', $event), $enforced[0]);
+                        if ($observed[0] !== $expected || [$observed[1], $observed[2]] !== $plain) {
+                            $mismatches[] = json_encode([$status, $location, $profile, $publicFetch, $redirects, $enforced[0], $observed, $plain]);
+                        }
+                    }
+                }
+            }
+        }
+        self::assertSame(1296, $cases);
+        self::assertSame([], $mismatches);
+    }
+
+    /**
+     * @param list<Response> $responses
+     *
+     * @return array{Client, MockHandler, LifecyclePolicy}
+     */
+    private function observedClient(array $responses, ?string $profile = null, bool $publicFetch = false, string $mode = 'observe'): array
+    {
+        $policy = new LifecyclePolicy($profile, false, $mode);
+        $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(
+            $profile !== null ? 'fixture' : null,
+            $publicFetch,
+        );
+        $mock  = new MockHandler($responses);
+        $stack = HandlerStack::create($mock);
+        $stack->push($pair->boundary, 'nr/http-guard-boundary');
+        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+
+        return [new Client(['handler' => $stack, 'http_errors' => false]), $mock, $policy];
+    }
+
+    /**
+     * The boundary alone above the handler, so every reported event is one of the boundary.
+     *
+     * @param list<Response>      $responses
+     * @param array<string,mixed> $options
+     *
+     * @return array{list<string>, string, int}
+     */
+    private function boundaryEvents(string $mode, array $responses, ?string $profile, bool $publicFetch, array $options): array
+    {
+        $policy   = new LifecyclePolicy($profile, false, $mode);
+        $boundary = new BoundaryMiddleware(
+            $policy->engine,
+            $policy->config,
+            $policy->registry,
+            $policy->registry->newContext($profile !== null ? 'fixture' : null),
+            new InvocationRegistry(),
+            $publicFetch,
+        );
+        $mock  = new MockHandler($responses);
+        $stack = HandlerStack::create($mock);
+        $stack->push($boundary, 'nr/http-guard-boundary');
+        $client  = new Client(['handler' => $stack, 'http_errors' => false]);
+        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options));
+
+        return [$this->events($policy), $outcome, count($mock)];
+    }
+
+    /**
+     * @param list<Response>      $responses
+     * @param array<string,mixed> $options
+     *
+     * @return array{string, int}
+     */
+    private function plainOutcome(array $responses, array $options): array
+    {
+        $mock   = new MockHandler($responses);
+        $client = new Client(['handler' => HandlerStack::create($mock), 'http_errors' => false]);
+
+        return [$this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options)), count($mock)];
+    }
+
+    /** @param callable(): \Psr\Http\Message\ResponseInterface $request */
+    private function outcome(callable $request): string
+    {
+        try {
+            $response = $request();
+
+            return $response->getStatusCode() . ' ' . $response->getBody();
+        } catch (PolicyException $error) {
+            return 'policy:' . $error->reasonCode();
+        } catch (Throwable $error) {
+            return 'error:' . $error::class;
+        }
+    }
+
+    /** @return list<string> */
+    private function events(LifecyclePolicy $policy): array
+    {
+        return array_map(
+            static fn (DecisionEvent $event): string => $event->decision . ':' . ($event->reasonCode ?? '-'),
+            $policy->reporter->events,
+        );
+    }
+}

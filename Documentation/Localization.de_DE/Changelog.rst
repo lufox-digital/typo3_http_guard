@@ -20,8 +20,11 @@ nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei vom
 Kernel gebauten Clients und bei Public Fetch mit :literal:`redirects.max` 0,
 erhält der Aufrufer die Redirect-Antwort unbeurteilt; bisher lehnte die Grenze
 eine Antwort 301, 302, 303, 307 oder 308 mit Location-Header mit
-:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Siehe
-:ref:`security-redirects`.
+:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
+Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
+:literal:`redirect_forbidden` und lässt den Redirect befolgen; bisher
+beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
+als erlaubte Requests erschien. Siehe :ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein

@@ -218,12 +218,15 @@ final readonly class LifecyclePolicy
     public PolicyRegistry $registry;
     public PolicyEngine $engine;
 
-    public function __construct(?string $redirects = null, bool $expiring = false)
+    public function __construct(?string $redirects = null, bool $expiring = false, ?string $mode = null)
     {
         $this->clock    = new LifecycleClock();
         $this->resolver = new LifecycleResolver();
         $this->reporter = new LifecycleReporter();
         $data           = [];
+        if ($mode !== null) {
+            $data['mode'] = $mode;
+        }
         if ($redirects !== null || $expiring) {
             $data['endpoints']['fixture'] = [
                 'origin'       => 'https://public.example',

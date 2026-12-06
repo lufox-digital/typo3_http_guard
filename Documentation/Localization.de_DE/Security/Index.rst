@@ -116,6 +116,11 @@ beträgt. Mit :literal:`redirects.max` 0 übergeben vom Kernel gebaute Clients
 und Public Fetch ein Maximum von 0, und die Core-Vorgaben von TYPO3 schalten
 Redirects aus; jede Redirect-Antwort erreicht den Aufrufer dann unverändert.
 
+Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
+aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
+sie als :literal:`would_deny` mit :literal:`redirect_forbidden`, und der
+Redirect wird befolgt. Der folgende Request wird für sich bewertet.
+
 Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
 öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
 bleibt ohne Redirect-Folgen.
