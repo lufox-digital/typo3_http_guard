@@ -19,7 +19,10 @@ Verbindungsprofile unter dem neuen Konfigurationsschlüssel
 sprechen, an die Adress-Policy. :php:`ConnectionClientFactoryInterface`
 erzeugt einen Client für Dateiübertragungen per :literal:`ftp`,
 :literal:`ftpes` und :literal:`ftps` sowie geschützte Sockets für
-:literal:`tcp`, :literal:`tls`, :literal:`ssh` und :literal:`sftp`. Die
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` und :literal:`sftp`. Ein
+Socket eines Profils mit :literal:`ssh` oder :literal:`sftp` wird erst
+geliefert, nachdem der von der SSH-Bibliothek des Aufrufers gemeldete
+Serverschlüssel einem im Profil festgelegten Schlüssel entsprach. Die
 Clients verwenden Host-Normalisierung, kontrollierte DNS-Auflösung,
 Adressklassifikation, Betreiber-Sperren, Adressbindung, die drei Modi und
 Entscheidungsereignisse wieder. :literal:`http-guard:connection-check`

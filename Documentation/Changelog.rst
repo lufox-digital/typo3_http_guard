@@ -18,7 +18,10 @@ Connection profiles under the new :literal:`connections` configuration key
 bind outbound connections that are not HTTP to the address policy.
 :php:`ConnectionClientFactoryInterface` creates a file transfer client for
 :literal:`ftp`, :literal:`ftpes` and :literal:`ftps` and guarded sockets for
-:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. The
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. A socket
+of an :literal:`ssh` or :literal:`sftp` profile is returned only after the
+server key reported by the caller's SSH library matched a key pinned in the
+profile. The
 clients reuse host normalization, controlled DNS resolution, address
 classification, operator restrictions, address pinning, the three modes and
 decision events. :literal:`http-guard:connection-check` lists the profiles

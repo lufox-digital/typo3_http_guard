@@ -25,20 +25,38 @@ Der folgende Service nutzt das Profil :literal:`erp-archive` aus
     :language: php
     :caption: Classes/Service/ErpArchive.php in einem Sitepackage
 
-Die Reihenfolge der Aufrufe ist die Sicherheitseigenschaft:
+Ein Profil mit :literal:`ssh` oder :literal:`sftp` bedient nur
+:php:`openSshSocket()`; :php:`openSocket()` lehnt es mit
+:literal:`endpoint_mismatch` ab. Die Methode nimmt einen Callback an und
+erzwingt die Reihenfolge der Schritte:
 
-1.  :php:`openSocket()` löst den Host auf, prüft jede Adresse und verbindet.
-    An phpseclib wird der **Stream** übergeben, nie der Hostname: Mit einem
+1.  Der Guard löst den Host auf, prüft jede Adresse und verbindet.
+2.  Der Guard ruft den Callback mit dem verbundenen **Stream** auf. An
+    phpseclib wird der Stream übergeben, nie der Hostname: Mit einem
     Hostnamen würde phpseclib eine eigene, ungeschützte Verbindung öffnen.
-2.  :php:`getServerPublicHostKey()` führt den Schlüsselaustausch aus und
+    Der Callback ruft :php:`getServerPublicHostKey()` auf und gibt das
+    Ergebnis zurück. Dieser Aufruf führt den Schlüsselaustausch aus und
     lässt phpseclib prüfen, dass der Server den privaten Schlüssel besitzt.
-    phpseclib führt diese Prüfung nur in dieser Methode aus, und
-    :php:`login()` ruft sie nicht auf. Ohne den Aufruf ist der Server
-    überhaupt nicht authentifiziert.
-3.  :php:`assertHostKey()` vergleicht diesen Schlüssel mit den im Profil
-    festgelegten Schlüsseln. Bei einer Abweichung schließt die Methode den
-    Stream und wirft; bis dahin wurde kein Zugangsdatum gesendet.
-4.  Erst danach folgt :php:`login()`.
+    phpseclib führt diese Prüfung nur in dieser Methode aus;
+    :php:`login()` ruft sie nicht auf.
+3.  Der Guard vergleicht den zurückgegebenen Schlüssel mit den im Profil
+    festgelegten Schlüsseln. Ist er keiner davon oder gibt der Callback
+    etwas zurück, das kein Schlüssel ist, schließt der Guard den Stream,
+    meldet ein Entscheidungsereignis mit der Entscheidung :literal:`deny`
+    und dem Grund :literal:`endpoint_mismatch` und wirft
+    :php:`OutboundConnectionException` mit der Kategorie
+    :literal:`host_key_rejected`. Das gilt in jedem Modus.
+4.  Nur ein Server mit einem festgelegten Schlüssel ergibt einen Socket.
+    :php:`login()` folgt, nachdem :php:`openSshSocket()` zurückgekehrt ist.
+
+Der Callback darf nur den Schlüsselaustausch ausführen. In ihm wird nicht
+angemeldet, und er gibt den Wert des Host-Schlüssel-Aufrufs der Bibliothek
+unverändert zurück: Der Guard vergleicht, was der Callback zurückgibt, und
+kann nicht prüfen, wie die Bibliothek dazu gekommen ist. Ein Fehler, den die
+Bibliothek im Callback wirft, erreicht den aufrufenden Code unverändert,
+nachdem der Guard den Stream geschlossen hat; er erzeugt kein
+Entscheidungsereignis. :php:`$socket->hostKeyFingerprint` nennt den
+angenommenen Schlüssel.
 
 Entfernte Befehle folgen denselben Schritten mit
 :php:`phpseclib3\Net\SSH2` und :php:`exec()` statt :php:`SFTP` und
@@ -98,16 +116,23 @@ Der Guard schützt das Ziel der Verbindung:
     bevor der Stream zurückgegeben wird.
 *   Ablauf, Entscheidungsereignisse und der Diagnosebefehl funktionieren
     wie bei den anderen Verbindungsarten.
-*   Das Profil muss Host-Schlüssel tragen, und der Vergleich steht als ein
-    Aufruf bereit.
+*   Das Profil muss Host-Schlüssel tragen. Ein Socket eines solchen Profils
+    entsteht erst, nachdem der von der Bibliothek gemeldete Schlüssel unter
+    ihnen gefunden wurde, und ein abgelehnter Schlüssel wird als
+    Entscheidungsereignis gemeldet.
 
 Er schützt nicht, was auf dem Stream geschieht:
 
-*   Der Guard kann den Code nicht zwingen, :php:`getServerPublicHostKey()`
-    und :php:`assertHostKey()` vor :php:`login()` aufzurufen. Ohne sie kann
-    sich eine Maschine, die auf der freigegebenen Adresse antwortet, oder
-    jeder auf dem Netzwerkpfad als Server ausgeben und erhält Passwörter
-    und die Sitzung.
+*   Der Guard vergleicht den Schlüssel, den der Callback zurückgibt. Er
+    kann nicht prüfen, ob die Bibliothek den Besitz dieses Schlüssels
+    nachgewiesen bekam, und er kann keinen Callback aufhalten, der sich vor
+    der Rückgabe anmeldet. Ein Callback, der einen festen Schlüssel
+    zurückgibt oder den Schlüssel eines Bibliotheksaufrufs, der die
+    Signatur des Servers nicht prüft, authentifiziert nichts: Eine
+    Maschine, die auf der freigegebenen Adresse antwortet, oder jeder auf
+    dem Netzwerkpfad könnte sich dann als Server ausgeben.
+*   Der Verbindungs-Timeout endet mit dem TCP-Verbindungsaufbau. Der
+    Schlüsselaustausch im Callback läuft unter den Timeouts der Bibliothek.
 *   Schlüsselaustausch, Chiffren, Authentifizierung und Kanäle gehören der
     Bibliothek. Sie ist aktuell zu halten.
 *   Ein an :php:`exec()` übergebener Befehl wird von einer Shell auf dem

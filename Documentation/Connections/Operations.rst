@@ -9,13 +9,22 @@ Operating bound connections
 Runtime requirements
 ====================
 
-*   **File transfers** need PHP's cURL extension with libcurl 7.59.0 or
-    later and FTP support. :literal:`ftps` and :literal:`ftpes` also need
-    FTPS support and a TLS backend in libcurl. :literal:`ftpes` needs libcurl
+*   **File transfers** need PHP's cURL extension with libcurl 7.60.0 or
+    later and FTP support. In 7.59.0, the first release with the pin for
+    several addresses, a server reply could corrupt memory in the FTP code
+    (CVE-2018-1000300). :literal:`ftps` and :literal:`ftpes` also need FTPS
+    support and a TLS backend in libcurl. :literal:`ftpes` needs libcurl
     7.79.0 or later: in older releases a server reply could cancel the
     required TLS upgrade (CVE-2021-22946, CVE-2021-22947). A distribution
-    that carries the fix in an older release cannot be recognised and is
+    that carries a fix in an older release cannot be recognised and is
     refused as well.
+*   :literal:`ftps` and :literal:`ftpes` to a profile whose host is an IP
+    address are refused on libcurl 8.5.0 to 8.6.x built with mbedTLS: those
+    releases do not check the certificate of such a host (CVE-2024-2466).
+*   A profile whose approved addresses include an IPv6 address needs a
+    libcurl with IPv6 support for file transfers. Releases before 7.78.0
+    skip a pin they cannot use and resolve the name themselves, so the
+    client refuses instead.
 *   **Sockets** need PHP's stream socket functions. A :literal:`tls` profile
     needs the OpenSSL extension.
 
@@ -50,8 +59,9 @@ Without an ID the command lists all profiles and exits with 0:
     * - :literal:`id`, :literal:`target`
       - Profile ID and its scheme, host and effective port.
     * - :literal:`client`
-      - :literal:`fileTransfer` or :literal:`socket`: the factory method
-        that accepts this profile.
+      - :literal:`fileTransfer`, :literal:`socket` or :literal:`sshSocket`:
+        the factory method that accepts this profile, :php:`fileTransfer()`,
+        :php:`openSocket()` or :php:`openSshSocket()`.
     * - :literal:`transportSecurity`
       - :literal:`tls`, :literal:`ssh` or :literal:`none`. :literal:`ssh`
         means that pinned host keys exist; the SSH library must still
@@ -116,8 +126,11 @@ another shell say nothing about that process.
 Decision events
 ===============
 
-Every operation of a file transfer client and every
-:php:`openSocket()` call produces one policy decision. It is reported
+Every operation of a file transfer client and every :php:`openSocket()`
+or :php:`openSshSocket()` call produces one policy decision. A server key
+that is not pinned in an SSH profile produces a second event with the
+decision :literal:`deny` and the reason :literal:`endpoint_mismatch`. It is
+reported
 through the same reporter, with the same log channel, message and fields as
 HTTP decisions; see :ref:`operations-logging`. For a connection,
 :literal:`profileId` is the connection profile ID, :literal:`scheme` the
@@ -222,8 +235,8 @@ fixed values. The message of the exception contains nothing else.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`
-      - :php:`assertHostKey()` was given a key that is not pinned in the
-        profile.
+      - The key exchange in :php:`openSshSocket()` reported a server key
+        that is not pinned in the profile, or no key. The stream is closed.
     * - :literal:`remote_not_found`
       - The file or directory does not exist, or the server refused to
         send it.
@@ -318,12 +331,39 @@ Limits to plan for
 
 *   The guard sees only connections made with its clients. It does not find
     or block other FTP, SSH or socket code in the installation.
-*   :literal:`caFile` adds certificate authorities for a server with an
-    internal CA. It is not a pin: depending on how PHP and libcurl were
-    built and configured, authorities of the system store can remain
-    trusted.
-*   After :php:`openSocket()` returns, the protocol on the stream is outside
-    the guard, including SSH host-key verification by the library.
+*   :literal:`caFile` works differently per client and is not a pin. For a
+    :literal:`tls` socket, PHP trusts only the authorities in that file,
+    unless :literal:`openssl.capath` is set in :file:`php.ini`. For
+    :literal:`ftps` and :literal:`ftpes`, the file replaces the CA bundle
+    file of libcurl, and the CA directory that libcurl was built with stays
+    trusted beside it; PHP offers no way to switch that directory off. On
+    such a build, a certificate issued by an authority of the system store is
+    accepted for the profile's host name as well.
+*   In passive mode the FTP server names the port of the data connection.
+    The client fixes the address, which is the address of the control
+    connection, and not the port. This holds for :literal:`ftp`,
+    :literal:`ftpes` and :literal:`ftps`. A server, or with :literal:`ftp`
+    anyone on the network path, can direct the data connection to another
+    port of that address. With :literal:`ftp`, the bytes of an upload reach
+    the service on that port. With :literal:`ftps` and :literal:`ftpes`,
+    that service receives a TLS handshake and no file data, unless it
+    presents a certificate that is valid for the profile's host name. Give
+    FTP servers an address that carries no other services.
+*   The proxy check reads the environment of the PHP process. Under plain
+    CGI the web server places request headers in that environment, so a
+    request header :literal:`Proxy` becomes :literal:`HTTP_PROXY`; the check
+    then refuses in :literal:`enforce` mode. Let the web server remove that
+    header.
+*   libcurl 8.10.0 to 8.22.0 can loop without end when an FTP server never
+    completes a reply; the timeout of the operation does not end that loop
+    (CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). The client
+    does not refuse these releases, because a fixed distribution package
+    cannot be told from an affected one. Keep libcurl patched, and give
+    command-line jobs that transfer files an outer run-time limit.
+*   After :php:`openSocket()` or :php:`openSshSocket()` returns, the
+    protocol on the stream is outside the guard. For SSH the guard compares
+    the server key your callback returned; the verification of the server's
+    signature is the library's.
 *   :literal:`ftp` and :literal:`tcp` are not encrypted. Credentials and
     content can be read and changed on the network path.
 *   The controls were tested against local test servers only; see

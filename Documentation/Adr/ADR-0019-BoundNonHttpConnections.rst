@@ -113,19 +113,35 @@ Two transports consume that plan:
   dialled, and for :literal:`tls` performs the handshake itself and verifies
   the certificate against the configured host name. The caller speaks its
   protocol over the returned stream. A profile for SSH must pin at least one
-  server public key; :php:`GuardedSocket::assertHostKey()` compares the key
-  that an SSH library reports with the pinned keys. There is no
-  trust-on-first-use.
+  server public key and is served by :php:`openSshSocket()` only. That
+  method runs the key exchange of the caller's SSH library in a callback on
+  the connected stream and returns a socket only when the server key the
+  callback reports is one of the pinned keys. Any other result closes the
+  stream, is reported as a :literal:`deny` decision with the reason
+  :literal:`endpoint_mismatch` and raises the failure category
+  :literal:`host_key_rejected`, in every mode. :php:`openSocket()` refuses an
+  SSH profile. There is no trust-on-first-use.
 
 The extension ships no SSH implementation. SFTP and remote commands use an
 SSH library that accepts an open stream, such as phpseclib 3, over the
 guarded socket; see :ref:`connections-ssh`.
 
 Missing capabilities fail closed with :literal:`transport_unsupported`:
-libcurl older than 7.59.0, a build without FTP or, for FTPS, without TLS
+libcurl older than 7.60.0, a build without FTP or, for FTPS, without TLS
 support, and explicit FTPS on libcurl older than 7.79.0, the first release
 with the fixes for the two CVEs above. A distribution backport of those fixes
-cannot be detected and is not assumed.
+cannot be detected and is not assumed. Two further cases are refused: FTPS
+to an IP literal on libcurl 8.5.0 to 8.6.x built with mbedTLS, which does not
+check the certificate of such a host (CVE-2024-2466), and a pin that
+contains an IPv6 address on a libcurl without IPv6 support, because releases
+before 7.78.0 skip such a pin and resolve the name themselves.
+
+The version rules follow one criterion. A release is refused when a stated
+protection of the client silently does not hold in it (the pin, the required
+TLS upgrade, the certificate check) and the case is recognisable from
+:php:`curl_version()`, and 7.59.0 is refused because a server reply can
+corrupt memory in its FTP code (CVE-2018-1000300). The rules do not assert a
+patch level.
 
 In :literal:`observe` mode a connection is evaluated and reported, then
 opened by host name without a pin. In :literal:`disabled` mode it is neither
@@ -174,9 +190,12 @@ needs a profile and trusted service code that names it.
 
 The guard chooses and verifies the peer address. It does not parse what is
 spoken over a guarded socket. For SSH this means: the library performs key
-exchange, authentication and channel handling; the caller must compare the
-host key before sending credentials, must not build commands from untrusted
-input and must not expose forwarding. The guard cannot enforce those steps.
+exchange, authentication and channel handling. The guard enforces that the
+key the library reports is compared with the pinned keys before a socket
+exists. It cannot verify that the library checked the server's signature
+with that key, and it cannot stop a callback that sends credentials before
+it returns. The caller must not build commands from untrusted input and must
+not expose forwarding.
 
 The following is deliberately not part of this decision and is future work:
 
@@ -191,12 +210,34 @@ The following is deliberately not part of this decision and is future work:
 * Proxy support. A process proxy variable is rejected in enforce mode.
 
 Further limits: cleartext :literal:`ftp` exposes credentials and data to the
-network path and lets an on-path attacker choose the data port. The peer
-check after a transfer is detective: data may already have been exchanged
-with that peer. A handshake of a :literal:`tls` profile has the time budget
-of the connect, so opening one can take about twice the connect timeout.
-libcurl stays part of the trusted base; the version floors select features
-and do not assert a patch level.
+network path. In passive mode the server names the port of the data
+connection for all three FTP schemes; the client fixes only its address.
+With :literal:`ftp`, a server or an on-path attacker can direct upload bytes
+to another port of the control address. With :literal:`ftps` and
+:literal:`ftpes`, the service on that port receives a TLS handshake and no
+file data unless it presents a certificate valid for the profile's host
+name. FTP servers should therefore have an address without other services.
+The peer check after a transfer is detective: data may already have been
+exchanged with that peer. A handshake of a :literal:`tls` profile has the
+time budget of the connect, so opening one can take about twice the connect
+timeout.
+
+:literal:`caFile` differs per client. A :literal:`tls` socket trusts only
+that file unless :literal:`openssl.capath` is set. For FTPS the file
+replaces the CA bundle file of libcurl, while the CA directory of the
+libcurl build stays trusted, because PHP cannot unset it.
+
+libcurl stays part of the trusted base. One known defect is documented and
+not refused: libcurl 8.10.0 to 8.22.0 can loop without end when an FTP server
+never completes a reply, and the transfer timeout does not end the loop
+(CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). It affects
+availability only, and a refusal would also hit distribution packages that
+carry the fix.
+
+Stack traces show placeholders for paths, contents and credentials in the
+frames of the clients. The proxy check reads the process environment only;
+under plain CGI, request headers are part of that environment, so the web
+server must remove the :literal:`Proxy` header.
 
 .. _adr-0019-verification:
 

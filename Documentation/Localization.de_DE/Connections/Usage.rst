@@ -23,9 +23,18 @@ konstruiert.
     .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
         :returntype: Netresearch\HttpGuard\GuardedSocket
 
-        Verbindet zu einem Profil mit dem Scheme :literal:`tcp`,
-        :literal:`tls`, :literal:`ssh` oder :literal:`sftp` und liefert den
-        verbundenen Stream.
+        Verbindet zu einem Profil mit dem Scheme :literal:`tcp` oder
+        :literal:`tls` und liefert den verbundenen Stream.
+
+    .. php:method:: openSshSocket(string $configuredConnectionId, Closure $keyExchange, int $connectTimeoutMs = 10000)
+        :returntype: Netresearch\HttpGuard\GuardedSocket
+
+        Verbindet zu einem Profil mit dem Scheme :literal:`ssh` oder
+        :literal:`sftp`. :php:`$keyExchange` erhält den verbundenen Stream,
+        führt den Schlüsselaustausch der SSH-Bibliothek aus und gibt den
+        öffentlichen Serverschlüssel zurück, den die Bibliothek geprüft
+        hat. Der Socket wird nur geliefert, wenn dieser Schlüssel im Profil
+        festgelegt ist; siehe :ref:`connections-ssh`.
 
 Die Profil-ID gehört in vertrauenswürdigen Servicecode oder in die
 Dependency-Injection-Konfiguration. Eine unbekannte ID, auch die ID eines
@@ -131,9 +140,19 @@ Zugangsdaten
 :php:`new TransferCredentials($username, $password)` hält das Konto eines
 Clients. Der Benutzername hat 1 bis 255 Bytes, das Passwort höchstens 1024;
 ein Steuerzeichen in einem von beiden wird mit :literal:`option_forbidden`
-abgelehnt. Das Objekt erscheint in Dumps geschwärzt, lässt sich nicht
-serialisieren, und seine Werte erscheinen weder in Stack-Traces noch in
-Entscheidungsereignissen oder Exception-Meldungen.
+abgelehnt. Das Objekt hält beide Werte außerhalb seiner Eigenschaften:
+Dumps, Umwandlungen in ein Array und :php:`var_export()` zeigen keinen von
+beiden, und es lässt sich weder serialisieren noch klonen. Die Werte
+erscheinen weder in Entscheidungsereignissen noch in Exception-Meldungen.
+
+Pfade, Upload-Inhalte und Zugangsdaten sind im Client als sensible Parameter
+markiert. Der Stack-Trace eines Fehlers zeigt für sie einen Platzhalter,
+auch wenn PHP Argumente erfasst (:literal:`zend.exception_ignore_args=0`).
+Das gilt für die Frames des Clients; Werte in den Frames des eigenen Codes
+folgen den eigenen Deklarationen. Ein Fehler, den der eigene Stream in
+:php:`downloadTo()` oder :php:`uploadFrom()` wirft, wird nicht
+weitergereicht: Die Operation endet mit der Kategorie
+:literal:`transfer_failed`.
 
 Zugangsdaten gehören nicht in die Policy-Konfiguration und nicht ins
 Repository. Sie werden zur Laufzeit aus dem Secret-Speicher oder der
@@ -171,17 +190,6 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
         Der geöffnete, blockierende Stream. Wirft nach :php:`close()` eine
         :php:`LogicException`.
 
-    .. php:method:: assertHostKey(string $presentedPublicKey)
-        :returntype: void
-
-        Für :literal:`ssh`- und :literal:`sftp`-Profile: schließt den
-        Stream und wirft :php:`OutboundConnectionException` mit der
-        Kategorie :literal:`host_key_rejected`, wenn der vorgelegte
-        Serverschlüssel keiner der im Profil festgelegten Schlüssel ist.
-        :php:`matchesHostKey()` liefert den Vergleich als Wahrheitswert;
-        :php:`pinnedHostKeyFingerprints()` nennt die
-        SHA-256-Fingerabdrücke der festgelegten Schlüssel.
-
     .. php:method:: close()
         :returntype: void
 
@@ -189,9 +197,13 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
 
 Die öffentlichen, nur lesbaren Eigenschaften :php:`$connectionId`,
 :php:`$scheme`, :php:`$host`, :php:`$port`, :php:`$peerAddress`,
-:php:`$pinned` und :php:`$encrypted` beschreiben die Verbindung.
-:php:`$pinned` ist nur im Modus :literal:`enforce` wahr; :php:`$encrypted`
-ist nur bei einem :literal:`tls`-Profil wahr.
+:php:`$pinned`, :php:`$encrypted` und :php:`$hostKeyFingerprint`
+beschreiben die Verbindung. :php:`$pinned` ist nur im Modus
+:literal:`enforce` wahr; :php:`$encrypted` ist nur bei einem
+:literal:`tls`-Profil wahr. :php:`$hostKeyFingerprint` ist der
+SHA-256-Fingerabdruck des Serverschlüssels, den :php:`openSshSocket()`
+angenommen hat, in der Schreibweise von :literal:`ssh-keygen -l`, und
+:php:`null` bei :literal:`tcp` und :literal:`tls`.
 
 Zu beachten:
 

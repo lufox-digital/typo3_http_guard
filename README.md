@@ -155,8 +155,9 @@ installation without such profiles is unchanged.
   to the address of the control connection.
 - Guarded sockets for `tcp`, `tls`, `ssh` and `sftp` profiles. For SFTP and
   remote commands, an SSH library such as phpseclib 3 works on the guarded
-  stream, and the profile pins the server's host keys. HTTP Guard ships no SSH
-  implementation.
+  stream. The profile pins the server's host keys, and a socket of such a
+  profile exists only after the key the library reported matched one of them.
+  HTTP Guard ships no SSH implementation.
 - `http-guard:connection-check` lists the profiles and evaluates one without
   opening a connection.
 

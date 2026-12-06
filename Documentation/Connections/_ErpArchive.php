@@ -19,21 +19,25 @@ final readonly class ErpArchive
         if (preg_match('/^[A-Za-z0-9_-]{1,64}\.pdf$/D', $name) !== 1) {
             throw new InvalidArgumentException('Unexpected archive file name.');
         }
-        // The guard resolves the host, checks every address and connects. Keep $socket while $sftp is in use.
-        $socket = $this->connections->openSocket('erp-archive');
-        $sftp   = null;
-        try {
-            // phpseclib adopts the open stream instead of connecting by itself.
-            $sftp = new SFTP($socket->stream());
-            $sftp->setTimeout(30);
-            // Runs the key exchange and verifies the server's signature. No credentials are sent yet.
-            $hostKey = $sftp->getServerPublicHostKey();
-            if (!is_string($hostKey)) {
-                throw new RuntimeException('The archive server did not prove its host key.');
-            }
-            // Closes the stream and throws unless this key is pinned in the profile.
-            $socket->assertHostKey($hostKey);
+        $sftp = null;
+        // The guard resolves the host, checks every address, connects and runs the callback.
+        // It returns a socket only if the key from the callback is pinned in the profile.
+        // Keep $socket while $sftp is in use.
+        $socket = $this->connections->openSshSocket(
+            'erp-archive',
+            static function ($stream) use (&$sftp): string|false {
+                // phpseclib adopts the open stream instead of connecting by itself.
+                $sftp = new SFTP($stream);
+                $sftp->setTimeout(30);
 
+                // Runs the key exchange and verifies the server's signature. No credentials are sent.
+                return $sftp->getServerPublicHostKey();
+            },
+        );
+        try {
+            if (!$sftp instanceof SFTP) {
+                throw new RuntimeException('The archive connection was not set up.');
+            }
             $key = PublicKeyLoader::load((string) file_get_contents((string) getenv('ERP_ARCHIVE_KEY_FILE')));
             if (!$sftp->login((string) getenv('ERP_ARCHIVE_USER'), $key)) {
                 throw new RuntimeException('The archive server refused the login.');

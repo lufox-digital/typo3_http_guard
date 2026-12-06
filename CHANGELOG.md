@@ -6,7 +6,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ### Added
 
-- Add bound clients for outbound connections that are not HTTP. Connection profiles under the new `connections` configuration key name scheme, host, port and allowed networks. `ConnectionClientFactoryInterface` creates a file transfer client for `ftp`, `ftpes` and `ftps` and guarded sockets for `tcp`, `tls`, `ssh` and `sftp`. The clients reuse host normalization, controlled DNS resolution, address classification, operator restrictions, address pinning, the three modes and decision events.
+- Add bound clients for outbound connections that are not HTTP. Connection profiles under the new `connections` configuration key name scheme, host, port and allowed networks. `ConnectionClientFactoryInterface` creates a file transfer client for `ftp`, `ftpes` and `ftps` and guarded sockets for `tcp`, `tls`, `ssh` and `sftp`. A socket of an `ssh` or `sftp` profile is returned only after the server key reported by the caller's SSH library matched a key pinned in the profile. The clients reuse host normalization, controlled DNS resolution, address classification, operator restrictions, address pinning, the three modes and decision events.
 - Add the `http-guard:connection-check` command, which lists connection profiles and evaluates one without opening a connection.
 - Add ADR-0019 and a manual chapter on non-HTTP connections in English and German.
 
