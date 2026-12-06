@@ -147,6 +147,10 @@ final class ControlCenterTest extends TestCase
             [TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_FULL, TrendPoint::COVERAGE_PARTIAL],
             array_column($local, 'coverage'),
         );
+        // Where it begins at 01:00, the first day lacks its first hour: 12:20 UTC is 00:20 in Tarawa.
+        date_default_timezone_set('Pacific/Tarawa');
+        $first = $this->center()->trend(Period::Week)[0];
+        self::assertSame(['10-03', TrendPoint::COVERAGE_PARTIAL, self::HOUR - 167 * 3600], [$first->label, $first->coverage, $first->start]);
     }
 
     public function testTheTrendMarksTheDaysBeforeTheRetentionPeriod(): void
@@ -167,6 +171,33 @@ final class ControlCenterTest extends TestCase
         // A week fits into seven days of retention: only the period cuts its first day.
         $week = $center->trend(Period::Week);
         self::assertSame([TrendPoint::COVERAGE_PARTIAL, self::HOUR - 167 * 3600, 1], [$week[0]->coverage, $week[0]->start, $week[0]->total()]);
+    }
+
+    public function testADayWhoseLastHourBeginsTheRetentionPeriodIsPartlyKept(): void
+    {
+        // 12:20 UTC is 23:20 in Noumea: one day of retention begins at 23:00 on the day before.
+        date_default_timezone_set('Pacific/Noumea');
+        $center = $this->center([], new StatisticsSettings(retentionDays: 1));
+        $this->seed($this->at(24, ['hits' => 3]), $this->at(25, ['hits' => 5]));
+        $week = $center->trend(Period::Week);
+        self::assertSame(
+            [['10-07', TrendPoint::COVERAGE_EXPIRED, 0], ['10-08', TrendPoint::COVERAGE_PARTIAL, 3], ['10-09', TrendPoint::COVERAGE_PARTIAL, 0]],
+            array_map(static fn (TrendPoint $point): array => [$point->label, $point->coverage, $point->total()], array_slice($week, 4)),
+        );
+        self::assertSame([self::HOUR - 24 * 3600, self::HOUR - 23 * 3600], [$week[5]->start, $week[5]->until]);
+    }
+
+    public function testTheRetentionPeriodBeginsWithTheHourThatHoldsTheSameMomentDaysAgo(): void
+    {
+        $settings = new StatisticsSettings(retentionDays: 1);
+        // At 12:00:00 sharp, one day of retention begins with the hour from 12:00 the day before.
+        $sharp = $this->center([], $settings, now: self::HOUR);
+        $this->seed($this->at(24, ['hits' => 3]), $this->at(25, ['hits' => 5]));
+        self::assertSame(3, $sharp->totals()['7d']['total']);
+        // At 12:59:59 that hour still counts: the period reaches back 86400 seconds into it.
+        $late = $this->center([], $settings, now: self::HOUR + 3599);
+        $this->seed($this->at(24, ['hits' => 3]), $this->at(25, ['hits' => 5]));
+        self::assertSame(3, $late->totals()['7d']['total']);
     }
 
     public function testExtensionsAreReportedPerCallerAndOrderedByRiskFirst(): void
@@ -662,13 +693,18 @@ final class ControlCenterTest extends TestCase
     {
         $center = $this->center(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'NO_SUCH_KEY']]);
         // Recorded in plain mode two days ago, before the switch to hash mode.
-        $this->seed($this->at(48, ['host' => 'customer-42.shop.example']), $this->at(0, ['hostMode' => 'hmac', 'host' => str_repeat('a', 64)]), $this->at(1, ['hostMode' => 'folded', 'host' => '', 'port' => 0]));
+        $this->seed(
+            $this->at(48, ['host' => 'customer-42.shop.example']),
+            $this->at(0, ['hostMode' => 'hmac', 'host' => str_repeat('a', 64)]),
+            $this->at(1, ['hostMode' => 'folded', 'host' => '', 'port' => 0]),
+            $this->at(2, ['hostMode' => 'hmac', 'host' => str_repeat('b', 64)]),
+        );
         $query = new ViewQuery(Period::Week);
         self::assertSame(
             [true, true, true, true],
             [$center->extensions($query)->plainHosts, $center->destinations($query)->plainHosts, $center->denials($query)->plainHosts, $center->profiles($query)->plainHosts],
         );
-        // The last 24 hours hold only a pseudonym and a counter without a destination.
+        // The last 24 hours hold only pseudonyms and a counter without a destination.
         self::assertFalse($center->destinations(new ViewQuery())->plainHosts);
     }
 
@@ -726,7 +762,7 @@ final class ControlCenterTest extends TestCase
     }
 
     /** @param array<string,mixed> $extension */
-    private function center(array $extension = [], ?StatisticsSettings $settings = null, int $limit = ControlCenter::DATASET_LIMIT, bool $withTable = true): ControlCenter
+    private function center(array $extension = [], ?StatisticsSettings $settings = null, int $limit = ControlCenter::DATASET_LIMIT, bool $withTable = true, int $now = self::NOW): ControlCenter
     {
         $this->database?->close();
         $GLOBALS['TYPO3_CONF_VARS'] = [
@@ -754,10 +790,12 @@ final class ControlCenterTest extends TestCase
                 ),
             ),
             new RiskAssessor(),
-            new class implements ClockInterface {
+            new class ($now) implements ClockInterface {
+                public function __construct(private readonly int $now) {}
+
                 public function now(): DateTimeImmutable
                 {
-                    return new DateTimeImmutable('2026-10-09T12:20:00Z');
+                    return new DateTimeImmutable('@' . $this->now);
                 }
 
                 public function monotonic(): float

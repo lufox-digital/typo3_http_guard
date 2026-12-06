@@ -170,6 +170,12 @@ final class PresenterTest extends TestCase
         // Seven days of retention keep the whole week: the period ends with the current hour.
         self::assertSame([], $this->presenter->frame('overview', new ViewQuery(Period::Week), self::storage(['retentionDays' => 7]))['notices']);
         self::assertSame([], $this->presenter->frame('overview', new ViewQuery(Period::Day), self::storage(['retentionDays' => 1]))['notices']);
+        // Twenty-nine days leave out the first day of the 30-day period, thirty keep all of it.
+        self::assertSame(
+            [['state' => -1, 'title' => '[notice.beyondRetention.title]', 'text' => '[notice.beyondRetention.text|#29]']],
+            $this->presenter->frame('overview', new ViewQuery(Period::Month), self::storage(['retentionDays' => 29]))['notices'],
+        );
+        self::assertSame([], $this->presenter->frame('overview', new ViewQuery(Period::Month), self::storage(['retentionDays' => 30]))['notices']);
         self::assertSame(
             [['state' => -1, 'title' => '[notice.beyondRetention.title]', 'text' => '[notice.beyondRetention.text|#1]']],
             $this->presenter->frame('extensions', new ViewQuery(Period::Week), self::storage(['retentionDays' => 1]))['notices'],

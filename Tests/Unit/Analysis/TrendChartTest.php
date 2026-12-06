@@ -72,6 +72,14 @@ final class TrendChartTest extends TestCase
         self::assertSame([52, 2, 2], array_column($chart['bars'][2]['segments'], 'height'));
     }
 
+    public function testAColumnIsAsHighAsItsShareOfTheAxisRoundedToTheNearestUnit(): void
+    {
+        // 120 units stand for 1000 decisions: 997 decisions are 119.64 units, 26 are 3.12 units.
+        $chart = TrendChart::build([new TrendPoint(1, 'a', 997, 0, 0), new TrendPoint(2, 'b', 26, 0, 0)]);
+        self::assertSame(1000, $chart['max']);
+        self::assertSame([[120], [3]], [array_column($chart['bars'][0]['segments'], 'height'), array_column($chart['bars'][1]['segments'], 'height')]);
+    }
+
     public function testATinyColumnIsLiftedOnlyAsFarAsItsSegmentsNeed(): void
     {
         $chart = TrendChart::build([new TrendPoint(1, 'a', 997, 0, 0), new TrendPoint(2, 'b', 1, 1, 1), new TrendPoint(3, 'c', 0, 0, 2)]);
