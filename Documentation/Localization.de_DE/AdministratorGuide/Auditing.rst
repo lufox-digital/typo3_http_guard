@@ -78,14 +78,35 @@ Derselbe Host ergibt immer denselben Wert, sodass sich Ereignisse
 gruppieren lassen, ohne den Namen zu speichern.
 
 Um festzustellen, ob ein Ereignis zu einem bekannten Host gehört, den
-Wert für diesen Host mit demselben Schlüssel berechnen:
+Wert für diesen Host mit demselben Schlüssel berechnen. Den Schlüssel
+dazu zuerst aus der Geheimnisverwaltung in die Shell laden und
+exportieren. :literal:`read -rs` wartet auf die Eingabe des Schlüssels,
+zeigt ihn nicht an und schreibt ihn nicht in den Befehlsverlauf der
+Shell:
+
+.. code-block:: bash
+    :caption: Den Schlüssel in die Shell laden
+
+    read -rs HTTP_GUARD_LOG_HMAC_KEY && export HTTP_GUARD_LOG_HMAC_KEY
+
+Danach den Hash berechnen:
 
 .. code-block:: bash
     :caption: Den Hash eines bekannten Hostnamens berechnen
 
-    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "$HTTP_GUARD_LOG_HMAC_KEY"
+    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "${HTTP_GUARD_LOG_HMAC_KEY:?is not set}"
 
-    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY")), PHP_EOL;'
+    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY") ?: throw new RuntimeException("HTTP_GUARD_LOG_HMAC_KEY is not set")), PHP_EOL;'
+
+Beide Hashberechnungen brechen mit einem Fehler ab, wenn die Variable
+leer oder nicht gesetzt ist. Ohne diese Prüfung würden sie den Hash
+eines leeren Schlüssels ausgeben. Die Extension protokolliert einen
+solchen Wert nie, weil sie ohne Schlüssel kein Feld :literal:`host`
+schreibt; das Ergebnis würde also zu keinem Ereignis passen. Die
+Variante mit :literal:`openssl` übergibt den Schlüssel als
+Kommandozeilenargument, das andere Benutzer der Maschine während der
+Laufzeit in der Prozessliste sehen können; auf einer gemeinsam genutzten
+Maschine die PHP-Variante verwenden.
 
 Die kanonische Form des Hosts verwenden: Kleinbuchstaben, ohne
 abschließenden Punkt und bei IPv6 ohne eckige Klammern.

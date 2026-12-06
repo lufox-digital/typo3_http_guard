@@ -60,14 +60,31 @@ the value of the environment variable from
 value, so events can be grouped without storing the name.
 
 To find out whether an event belongs to a known host, compute the value
-for that host with the same key:
+for that host with the same key. Load the key from the secret store into
+the shell first and export it. :literal:`read -rs` waits for the key and
+neither shows it nor writes it to the shell history:
+
+.. code-block:: bash
+    :caption: Load the key into the shell
+
+    read -rs HTTP_GUARD_LOG_HMAC_KEY && export HTTP_GUARD_LOG_HMAC_KEY
+
+Then compute the hash:
 
 .. code-block:: bash
     :caption: Compute the hash of a known host name
 
-    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "$HTTP_GUARD_LOG_HMAC_KEY"
+    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "${HTTP_GUARD_LOG_HMAC_KEY:?is not set}"
 
-    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY")), PHP_EOL;'
+    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY") ?: throw new RuntimeException("HTTP_GUARD_LOG_HMAC_KEY is not set")), PHP_EOL;'
+
+Both hash commands stop with an error if the variable is empty or not
+set. Without this check they would print the hash of an empty key. The
+extension never logs such a value, because without a key it writes no
+:literal:`host` field, so the result would match no event. The
+:literal:`openssl` variant passes the key as a command-line argument,
+which other users of the machine can see in the process list while it
+runs; on a shared machine use the PHP variant.
 
 Use the canonical form of the host: lower case, without a trailing dot
 and, for IPv6, without square brackets. :literal:`EXAMPLE.org.` is
