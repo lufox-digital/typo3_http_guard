@@ -472,71 +472,11 @@ final readonly class Presenter
      */
     public function export(string $view, ResultPage $page): array
     {
-        $rows = [];
-        foreach ($page->rows as $row) {
-            if ($row instanceof SubjectReport) {
-                $factors = [];
-                foreach ($row->assessment->factors as $factor) {
-                    $factors[] = $factor->id . ':' . $factor->points;
-                }
-                $rows[] = [
-                    $row->key,
-                    $row->kind,
-                    $row->kind === SubjectReport::KIND_HMAC || $row->kind === SubjectReport::KIND_HOST ? '' : $row->title,
-                    implode(' ', $row->aliases),
-                    $row->assessment->level,
-                    $row->assessment->score,
-                    implode(' ', $factors),
-                    $row->facts->total,
-                    $row->facts->allowed,
-                    $row->facts->blocked,
-                    $row->facts->wouldDeny,
-                    $row->facts->unverifiable,
-                    $row->facts->cleartextSent,
-                    $row->facts->unboundSent,
-                    $row->facts->unusualPortSent,
-                    count($row->facts->callers),
-                    count($row->facts->destinations),
-                    $this->instant($row->facts->firstSeen),
-                    $this->instant($row->facts->lastSeen),
-                ];
-            } elseif ($row instanceof DenialReport) {
-                $rows[] = [
-                    $row->reason,
-                    $row->factor,
-                    $row->total(),
-                    $row->blocked,
-                    $row->notBlocked,
-                    $this->pairs($row->addressClasses),
-                    $this->pairs($row->callers),
-                    $row->destinations,
-                    $this->instant($row->lastSeen),
-                ];
-            } else {
-                $rows[] = [
-                    $row->id,
-                    $row->configured ? 'yes' : 'no',
-                    $row->origin,
-                    $row->owner,
-                    $row->purpose,
-                    implode(' ', $row->methods),
-                    $row->redirects,
-                    $row->reviewAfter,
-                    $row->expiresAt,
-                    implode(' ', $row->statuses),
-                    $row->facts->total,
-                    $row->facts->allowed,
-                    $row->facts->blocked,
-                    $row->facts->wouldDeny,
-                    $row->facts->unverifiable,
-                    $this->instant($row->facts->lastSeen),
-                ];
-            }
-        }
         // A shortened analysis misses counters: every row says so, the file name too.
         $complete = $page->truncated ? 'no' : 'yes';
-        foreach ($rows as $index => $row) {
-            $rows[$index][] = $complete;
+        $rows     = [];
+        foreach ($page->rows as $row) {
+            $rows[] = [...$this->exportRow($row), $complete];
         }
         $header = match ($view) {
             LinksInterface::VIEW_DENIALS  => ['reason_code', 'risk_factor', 'decisions', 'blocked', 'not_blocked', 'address_classes', 'callers', 'destinations', 'last_seen_utc'],
@@ -582,6 +522,75 @@ final readonly class Presenter
         };
 
         return ['header' => [...$header, 'analysis_complete'], 'rows' => $rows];
+    }
+
+    /**
+     * One export row without the "analysis_complete" column.
+     *
+     * @return list<int|string>
+     */
+    private function exportRow(SubjectReport|DenialReport|ProfileReport $row): array
+    {
+        if ($row instanceof SubjectReport) {
+            $factors = [];
+            foreach ($row->assessment->factors as $factor) {
+                $factors[] = $factor->id . ':' . $factor->points;
+            }
+
+            return [
+                $row->key,
+                $row->kind,
+                $row->kind === SubjectReport::KIND_HMAC || $row->kind === SubjectReport::KIND_HOST ? '' : $row->title,
+                implode(' ', $row->aliases),
+                $row->assessment->level,
+                $row->assessment->score,
+                implode(' ', $factors),
+                $row->facts->total,
+                $row->facts->allowed,
+                $row->facts->blocked,
+                $row->facts->wouldDeny,
+                $row->facts->unverifiable,
+                $row->facts->cleartextSent,
+                $row->facts->unboundSent,
+                $row->facts->unusualPortSent,
+                count($row->facts->callers),
+                count($row->facts->destinations),
+                $this->instant($row->facts->firstSeen),
+                $this->instant($row->facts->lastSeen),
+            ];
+        }
+        if ($row instanceof DenialReport) {
+            return [
+                $row->reason,
+                $row->factor,
+                $row->total(),
+                $row->blocked,
+                $row->notBlocked,
+                $this->pairs($row->addressClasses),
+                $this->pairs($row->callers),
+                $row->destinations,
+                $this->instant($row->lastSeen),
+            ];
+        }
+
+        return [
+            $row->id,
+            $row->configured ? 'yes' : 'no',
+            $row->origin,
+            $row->owner,
+            $row->purpose,
+            implode(' ', $row->methods),
+            $row->redirects,
+            $row->reviewAfter,
+            $row->expiresAt,
+            implode(' ', $row->statuses),
+            $row->facts->total,
+            $row->facts->allowed,
+            $row->facts->blocked,
+            $row->facts->wouldDeny,
+            $row->facts->unverifiable,
+            $this->instant($row->facts->lastSeen),
+        ];
     }
 
     /**

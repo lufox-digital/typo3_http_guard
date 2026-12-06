@@ -282,28 +282,9 @@ final class ControlCenter
         foreach ($data['entries'] as $entry) {
             $used[$entry->profileId] = true;
         }
-        $now   = $this->clock->now();
-        $today = $now->format('Y-m-d');
-        $rows  = [];
+        $now  = $this->clock->now();
+        $rows = [];
         foreach ($this->endpoints() as $id => $endpoint) {
-            $facts    = UsageFacts::fromEntries($usage[$id][1] ?? []);
-            $statuses = [];
-            if ($endpoint['expiresAt'] !== null) {
-                $expires = $this->instant($endpoint['expiresAt']);
-                if ($expires instanceof DateTimeImmutable && $now >= $expires) {
-                    $statuses[] = ProfileReport::STATUS_EXPIRED;
-                } elseif ($expires instanceof DateTimeImmutable && $expires->getTimestamp() - $now->getTimestamp() <= ProfileReport::EXPIRY_WARNING_DAYS * 86400) {
-                    $statuses[] = ProfileReport::STATUS_EXPIRES_SOON;
-                }
-            }
-            if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $today) {
-                $statuses[] = ProfileReport::STATUS_REVIEW_OVERDUE;
-            }
-            // After its expiry a profile is never named in a decision: the guard rejects the grant
-            // first. Whether it is still in use cannot be told, so it is not called unused.
-            if (!isset($used[$id]) && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
-                $statuses[] = ProfileReport::STATUS_UNUSED;
-            }
             $rows[] = new ProfileReport(
                 $id,
                 true,
@@ -314,8 +295,8 @@ final class ControlCenter
                 $endpoint['redirects'],
                 $endpoint['reviewAfter'] ?? '',
                 $endpoint['expiresAt'] ?? '',
-                $statuses === [] ? [ProfileReport::STATUS_OK] : $statuses,
-                $facts,
+                $this->statuses($endpoint, isset($used[$id]), $now),
+                UsageFacts::fromEntries($usage[$id][1] ?? []),
             );
             unset($usage[$id]);
         }
@@ -368,6 +349,35 @@ final class ControlCenter
         [$identifier, $mode] = $this->destinations->identify($host);
 
         return $identifier === '' ? '' : $mode . ':' . $identifier;
+    }
+
+    /**
+     * The review and use state of a configured profile, most urgent first.
+     *
+     * @param EndpointConfiguration $endpoint
+     * @param bool                  $used     whether a decision of the period named the profile
+     *
+     * @return non-empty-list<string> ProfileReport::STATUS_* values
+     */
+    private function statuses(array $endpoint, bool $used, DateTimeImmutable $now): array
+    {
+        $statuses = [];
+        $expires  = $endpoint['expiresAt'] === null ? null : $this->instant($endpoint['expiresAt']);
+        if ($expires instanceof DateTimeImmutable && $now >= $expires) {
+            $statuses[] = ProfileReport::STATUS_EXPIRED;
+        } elseif ($expires instanceof DateTimeImmutable && $expires->getTimestamp() - $now->getTimestamp() <= ProfileReport::EXPIRY_WARNING_DAYS * 86400) {
+            $statuses[] = ProfileReport::STATUS_EXPIRES_SOON;
+        }
+        if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $now->format('Y-m-d')) {
+            $statuses[] = ProfileReport::STATUS_REVIEW_OVERDUE;
+        }
+        // After its expiry a profile is never named in a decision: the guard rejects the grant
+        // first. Whether it is still in use cannot be told, so it is not called unused.
+        if (!$used && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
+            $statuses[] = ProfileReport::STATUS_UNUSED;
+        }
+
+        return $statuses === [] ? [ProfileReport::STATUS_OK] : $statuses;
     }
 
     private function now(): int

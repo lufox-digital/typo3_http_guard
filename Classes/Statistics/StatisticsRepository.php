@@ -304,7 +304,7 @@ final readonly class StatisticsRepository
                 $tally->dropped += $entry->hits;
             } else {
                 ++$counters[$kind];
-                $destinations[$kind] += $entry->specific() ? 1 : 0;
+                $destinations[$kind] += (int) $entry->specific();
                 $inserts[$key] = $entry;
             }
         }

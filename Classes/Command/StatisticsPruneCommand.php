@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Command;
 
+use Closure;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
@@ -49,51 +50,48 @@ final class StatisticsPruneCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $days   = $this->configuration->settings()->retentionDays;
         $option = $input->getOption('days');
         if ($input->getOption('all') === true) {
-            return $this->removeAll($option, $output);
+            [$code, $result] = $option === null
+                ? $this->remove(fn (): int => $this->repository->removeAll(), ['status' => 'ok', 'removed' => 'all'])
+                : [2, ['status' => 'error', 'reason' => 'all_with_days']];
+        } else {
+            $days            = $option === null ? $this->configuration->settings()->retentionDays : self::days($option);
+            [$code, $result] = $days === null
+                ? [2, ['status' => 'error', 'reason' => 'invalid_days']]
+                : $this->remove(
+                    fn (): int => $this->repository->prune($this->clock->now()->getTimestamp() - $days * 86400),
+                    ['status' => 'ok', 'retentionDays' => $days],
+                );
         }
-        if ($option !== null) {
-            $days = is_string($option) && preg_match('/^[0-9]{1,4}$/D', $option) === 1 ? (int) $option : null;
-            if ($days === null || $days < StatisticsSettings::MIN_RETENTION_DAYS || $days > StatisticsSettings::MAX_RETENTION_DAYS) {
-                $output->writeln(json_encode(['status' => 'error', 'reason' => 'invalid_days'], JSON_THROW_ON_ERROR));
+        $output->writeln(json_encode($result, JSON_THROW_ON_ERROR));
 
-                return 2;
-            }
-        }
-        try {
-            $removed = $this->repository->prune($this->clock->now()->getTimestamp() - $days * 86400);
-        } catch (Throwable $error) {
-            $output->writeln(
-                json_encode(['status' => 'error', 'reason' => 'storage_unavailable', 'exception' => $error::class], JSON_THROW_ON_ERROR),
-            );
-
-            return 3;
-        }
-        $output->writeln(json_encode(['status' => 'ok', 'retentionDays' => $days, 'removedCounters' => $removed], JSON_THROW_ON_ERROR));
-
-        return 0;
+        return $code;
     }
 
-    private function removeAll(mixed $days, OutputInterface $output): int
+    /** The number of days in the option, null unless it is a whole number within the allowed range. */
+    private static function days(mixed $option): ?int
     {
-        if ($days !== null) {
-            $output->writeln(json_encode(['status' => 'error', 'reason' => 'all_with_days'], JSON_THROW_ON_ERROR));
+        $days = is_string($option) && preg_match('/^[0-9]{1,4}$/D', $option) === 1 ? (int) $option : null;
 
-            return 2;
-        }
+        return $days !== null && $days >= StatisticsSettings::MIN_RETENTION_DAYS && $days <= StatisticsSettings::MAX_RETENTION_DAYS ? $days : null;
+    }
+
+    /**
+     * Runs one removal and words its result: exit code 0 with the number of removed counters, or
+     * exit code 3 when the table cannot be reached.
+     *
+     * @param Closure(): int           $removal
+     * @param array<string,int|string> $done
+     *
+     * @return array{int,array<string,int|string>}
+     */
+    private function remove(Closure $removal, array $done): array
+    {
         try {
-            $removed = $this->repository->removeAll();
+            return [0, [...$done, 'removedCounters' => $removal()]];
         } catch (Throwable $error) {
-            $output->writeln(
-                json_encode(['status' => 'error', 'reason' => 'storage_unavailable', 'exception' => $error::class], JSON_THROW_ON_ERROR),
-            );
-
-            return 3;
+            return [3, ['status' => 'error', 'reason' => 'storage_unavailable', 'exception' => $error::class]];
         }
-        $output->writeln(json_encode(['status' => 'ok', 'removed' => 'all', 'removedCounters' => $removed], JSON_THROW_ON_ERROR));
-
-        return 0;
     }
 }
