@@ -262,15 +262,16 @@ final class TransferLease
                 $this->release();
             },
             function ($reason): void {
-                // The native handler settles the transfer with the failure of its completion, such as
-                // the check of the connected address or a refused second native handle.
-                if ($reason instanceof PolicyException) {
-                    $this->reportPolicyFailure($reason);
-                }
                 if ($this->outer->getState() === PromiseInterface::PENDING) {
                     $this->outer->reject($reason);
                 }
                 $this->release();
+                // The native handler settles the transfer with the failure of its completion, such as the check of
+                // the connected address or a refused second native handle. The report comes last: the promise
+                // library drops a failure of this callback, which must not leave the transfer pending.
+                if ($reason instanceof PolicyException) {
+                    $this->reportPolicyFailure($reason);
+                }
             },
         );
     }

@@ -1000,6 +1000,30 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         }
     }
 
+    public function testAFailedReportOfARefusalInsideTheNativeHandlerStillSettlesAndReleasesTheTransfer(): void
+    {
+        $policy           = new LifecyclePolicy();
+        $error            = new PolicyException('option_forbidden');
+        [$lease, $driver] = $this->lease(
+            $policy,
+            [
+                'on_stats' => static function () use ($policy, $error): never {
+                    // The report of the refusal reads the clock. The promise library drops a failure of the
+                    // callback that handles the native rejection, so it must not stop the transfer from settling.
+                    $policy->clock->duringNow = static function (): never {
+                        throw new RuntimeException('clock failure while the refusal is reported');
+                    };
+
+                    throw $error;
+                },
+            ],
+        );
+        $driver->tick();
+        self::assertSame($error, $this->rejectReason($lease));
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
+        $this->assertReleased($lease, $driver);
+    }
+
     #[DataProvider('outerSettlements')]
     public function testExternallySettledOuterPromiseDoesNotChangeOnLaterInnerCompletion(
         bool $outerReject,
