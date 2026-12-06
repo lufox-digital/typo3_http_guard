@@ -149,7 +149,8 @@ schreibt nur Warnungen:
     use Psr\Log\LogLevel;
     use TYPO3\CMS\Core\Log\Writer\FileWriter;
 
-    // Alle Entscheidungsereignisse von HTTP Guard nach var/log/typo3_http_guard_<hash>.log schreiben.
+    // Alle Entscheidungsereignisse von HTTP Guard nach typo3_http_guard_<hash>.log im Logverzeichnis
+    // von TYPO3 schreiben: var/log/ im Composer-Projekt, typo3temp/var/log/ in klassischen Installationen.
     // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
     // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
     $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
@@ -157,6 +158,12 @@ schreibt nur Warnungen:
             FileWriter::class => ['logFileInfix' => 'http_guard'],
         ],
     ];
+
+Die Pfade dieser Anleitung sind die eines Composer-Projekts. Eine
+klassische Installation liest :file:`typo3conf/system/additional.php`
+statt :file:`config/system/additional.php` und schreibt ihre Logdateien
+nach :file:`typo3temp/var/log/` statt nach :file:`var/log/`. In den
+Befehlen der folgenden Schritte diese Pfade verwenden.
 
 Den HMAC-Schlüssel für Hostnamen als Umgebungsvariable der PHP-Prozesse
 bereitstellen, zum Beispiel :literal:`HTTP_GUARD_LOG_HMAC_KEY`, mit einem

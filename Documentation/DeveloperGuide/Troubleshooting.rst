@@ -182,7 +182,8 @@ No decision events appear in the log
     the level :literal:`info`. TYPO3's default configuration writes
     warnings and above. See :ref:`admin-auditing-routing`.
 *   Denials are written as warnings to TYPO3's log, by default
-    :file:`var/log/typo3_<hash>.log`, with the component
+    :file:`var/log/typo3_<hash>.log` (in a classic installation
+    :file:`typo3temp/var/log/typo3_<hash>.log`), with the component
     :literal:`Netresearch.HttpGuard`.
 *   A denial that is raised before the guard middleware, for example
     :literal:`grant_invalid` from :php:`forEndpoint()` with an unknown

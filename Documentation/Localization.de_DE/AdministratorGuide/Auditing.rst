@@ -26,8 +26,14 @@ allen anderen TYPO3-Meldungen in :file:`var/log/typo3_<hash>.log`.
 Erlaubte Entscheidungen werden dort verworfen, weil der Standard-Writer
 erst ab der Stufe :literal:`warning` schreibt.
 
+Diese Pfade sind die eines Composer-Projekts. Eine klassische Installation
+schreibt ihre Logdateien nach :file:`typo3temp/var/log/` statt nach
+:file:`var/log/`; in den Befehlen dieses Kapitels das Verzeichnis
+ersetzen.
+
 Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
-eigene Datei. Sie gehört in :file:`config/system/additional.php`:
+eigene Datei. Sie gehört in :file:`config/system/additional.php`, in
+einer klassischen Installation in :file:`typo3conf/system/additional.php`:
 
 .. code-block:: php
     :caption: Entscheidungsereignisse nach var/log/typo3_http_guard_<hash>.log leiten
@@ -39,7 +45,8 @@ eigene Datei. Sie gehört in :file:`config/system/additional.php`:
     use Psr\Log\LogLevel;
     use TYPO3\CMS\Core\Log\Writer\FileWriter;
 
-    // Alle Entscheidungsereignisse von HTTP Guard nach var/log/typo3_http_guard_<hash>.log schreiben.
+    // Alle Entscheidungsereignisse von HTTP Guard nach typo3_http_guard_<hash>.log im Logverzeichnis
+    // von TYPO3 schreiben: var/log/ im Composer-Projekt, typo3temp/var/log/ in klassischen Installationen.
     // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
     // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
     $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [

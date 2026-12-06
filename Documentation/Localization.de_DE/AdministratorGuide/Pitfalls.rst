@@ -246,8 +246,15 @@ Checkliste für Updates der Extension
 1.  Das Changelog lesen; siehe :ref:`changelog`. Ein Release kann die
     Adressregeln, die Standardwerte oder die unterstützten Versionen
     ändern.
-2.  Auf Staging aktualisieren und :literal:`http-guard:config-check`
-    sowie :literal:`http-guard:doctor` ausführen.
+2.  Auf Staging aktualisieren: in einem Composer-Projekt mit
+    :literal:`composer update netresearch/nr-http-guard`, in einer
+    klassischen Installation im Extension Manager, aus dem TER oder durch
+    Hochladen des neuen Archivs mit aktivierter Option zum Überschreiben
+    der vorhandenen Extension. Die Caches
+    neu aufbauen und :literal:`http-guard:config-check` sowie
+    :literal:`http-guard:doctor` ausführen. Die Versionsbedingung
+    :literal:`^0.1` erlaubt nur Releases der Reihe 0.1.x; siehe
+    :ref:`installation-update`.
 3.  Mit einer neuen :literal:`policyRevision` rechnen, wenn sich die
     Adressregeln geändert haben, auch bei unveränderter Policy.
 4.  Die drei Testanfragen der Checkliste für die Inbetriebnahme

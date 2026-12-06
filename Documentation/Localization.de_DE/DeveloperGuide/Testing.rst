@@ -218,6 +218,12 @@ Prozess, der den Befehl ausführt. Eine Proxyvariable in der Umgebung der
 Pipeline lässt den Schritt fehlschlagen; die Umgebung des Webservers
 wird nicht untersucht.
 
+In der Beobachtungsphase der Einführung endet :literal:`doctor` ebenfalls
+mit dem Exitcode 2 (siehe :ref:`admin-setup-observe`). Die Schritte
+schlagen deshalb fehl, bis die Policy auf :literal:`enforce` umgestellt
+ist. Den Schritt :literal:`doctor` mit dieser Umstellung in die Pipeline
+aufnehmen; siehe :ref:`admin-setup-enforce`.
+
 :literal:`policy-check` bewertet die Anfrage als :literal:`GET`. Der
 Befehl kann nicht belegen, dass eine andere Methode des Profils erlaubt
 ist. Ein Hostname ohne statischen Eintrag wird über DNS aufgelöst, sofern

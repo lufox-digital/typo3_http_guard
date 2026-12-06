@@ -25,8 +25,13 @@ With TYPO3's default log configuration, warnings are written to
 Allowed decisions are discarded there, because the default writer starts
 at the level :literal:`warning`.
 
+These paths are those of a Composer project. A classic installation
+writes its log files to :file:`typo3temp/var/log/` instead of
+:file:`var/log/`; replace the directory in the commands of this chapter.
+
 The following configuration writes all decision events to their own
-file. Add it to :file:`config/system/additional.php`:
+file. Add it to :file:`config/system/additional.php`, in a classic
+installation to :file:`typo3conf/system/additional.php`:
 
 .. literalinclude:: _LogRouting.php
     :language: php

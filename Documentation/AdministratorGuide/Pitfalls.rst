@@ -231,8 +231,13 @@ Checklist for extension updates
 
 1.  Read the changelog; see :ref:`changelog`. A release can change the
     address rules, the defaults or the supported versions.
-2.  Update on staging and run :literal:`http-guard:config-check` and
-    :literal:`http-guard:doctor`.
+2.  Update on staging: in a Composer project with
+    :literal:`composer update netresearch/nr-http-guard`, in a classic
+    installation in the Extension Manager, from the TER or by uploading
+    the new archive with the option *Overwrite*. Rebuild the caches and
+    run :literal:`http-guard:config-check` and
+    :literal:`http-guard:doctor`. The constraint :literal:`^0.1` permits
+    0.1.x releases only; see :ref:`installation-update`.
 3.  Expect a new :literal:`policyRevision` when the address rules
     changed, even with an unchanged policy.
 4.  Repeat the three test requests of the go-live checklist.

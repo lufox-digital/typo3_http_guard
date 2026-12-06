@@ -16,7 +16,8 @@ Step 1: get the facts
 =====================
 
 Extract the events and look at reason codes, time and targets. The
-commands are explained in :ref:`admin-auditing-analysis`.
+commands are explained in :ref:`admin-auditing-analysis`. In a classic
+installation, replace :file:`var/log/` with :file:`typo3temp/var/log/`.
 
 .. code-block:: bash
     :caption: Denials by reason code, by hour and by address class

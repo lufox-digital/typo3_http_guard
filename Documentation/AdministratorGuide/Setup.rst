@@ -120,6 +120,12 @@ kept as well. TYPO3's default configuration only writes warnings:
     :language: php
     :caption: config/system/additional.php: log routing for decision events
 
+The paths in this guide are those of a Composer project. A classic
+installation reads :file:`typo3conf/system/additional.php` instead of
+:file:`config/system/additional.php` and writes its log files to
+:file:`typo3temp/var/log/` instead of :file:`var/log/`. Use these paths
+in the commands of the following steps.
+
 Provide the HMAC key for host names as an environment variable of the
 PHP processes, for example
 :literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a random value of at least 32

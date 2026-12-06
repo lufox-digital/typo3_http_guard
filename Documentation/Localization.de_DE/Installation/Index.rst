@@ -215,6 +215,31 @@ Der Dependency-Lock des Projekts wird innerhalb der unterstützten Bereiche
 aktualisiert. Ein kompatibles Patch- oder Minor-Update benötigt keine neue
 Extension-Version. Änderungen an Extension und Adressregeln werden geprüft,
 wenn diese Komponenten aktualisiert werden.
+
+In einem Composer-Projekt wird die Extension so aktualisiert:
+
+.. code-block:: bash
+    :caption: Update innerhalb der installierten Release-Reihe
+
+    composer update netresearch/nr-http-guard
+    vendor/bin/typo3 cache:flush
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:doctor
+
+Die Versionsbedingung :literal:`^0.1` aus :ref:`installation-composer`
+erlaubt nur Releases der Reihe 0.1.x: Composer installiert damit weder
+0.2.0 noch eine spätere Version und meldet eine solche beim Update nicht.
+:literal:`composer outdated netresearch/nr-http-guard` zeigt, ob es eine
+spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
+zuerst deren Changelog lesen und dann die Versionsbedingung mit
+:literal:`composer require` ändern.
+
+In einer klassischen Installation wird die Extension im Extension Manager
+aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
+aktivierter Option zum Überschreiben der vorhandenen Extension. Danach die
+Caches neu aufbauen und die Diagnose wie unter :ref:`installation-classic`
+ausführen.
+
 Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.

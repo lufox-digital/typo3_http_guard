@@ -91,6 +91,12 @@ and :literal:`disabled` mode, where denied requests are sent.
 in the environment of the pipeline fails the step; the environment of
 the web server is not examined.
 
+In the observation phase of the rollout, :literal:`doctor` ends with
+exit code 2 as well (see :ref:`admin-setup-observe`), so the steps fail
+until the policy is switched to :literal:`enforce`. Add the
+:literal:`doctor` step to the pipeline together with that switch; see
+:ref:`admin-setup-enforce`.
+
 :literal:`policy-check` evaluates the request as :literal:`GET`. It
 cannot prove that another method of the profile is permitted. A host
 name without a static entry is resolved with DNS unless

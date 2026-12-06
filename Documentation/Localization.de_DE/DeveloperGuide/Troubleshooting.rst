@@ -189,7 +189,9 @@ Im Log erscheinen keine Entscheidungsereignisse
     schreibt Warnungen und höhere Stufen. Siehe
     :ref:`admin-auditing-routing`.
 *   Ablehnungen werden als Warnungen in das Log von TYPO3 geschrieben,
-    standardmäßig nach :file:`var/log/typo3_<hash>.log`, mit der
+    standardmäßig nach :file:`var/log/typo3_<hash>.log` (in einer
+    klassischen Installation nach
+    :file:`typo3temp/var/log/typo3_<hash>.log`), mit der
     Komponente :literal:`Netresearch.HttpGuard`.
 *   Eine Ablehnung, die vor der Guard-Middleware entsteht, zum Beispiel
     :literal:`grant_invalid` aus :php:`forEndpoint()` mit einer

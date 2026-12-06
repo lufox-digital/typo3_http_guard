@@ -17,7 +17,9 @@ Schritt 1: Fakten sammeln
 =========================
 
 Die Ereignisse extrahieren und Ursachencodes, Zeit und Ziele betrachten.
-Die Befehle sind unter :ref:`admin-auditing-analysis` erklärt.
+Die Befehle sind unter :ref:`admin-auditing-analysis` erklärt. In einer
+klassischen Installation :file:`var/log/` durch :file:`typo3temp/var/log/`
+ersetzen.
 
 .. code-block:: bash
     :caption: Ablehnungen nach Ursachencode, nach Stunde und nach Adressklasse

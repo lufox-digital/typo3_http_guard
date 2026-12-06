@@ -202,6 +202,30 @@ Updates and removal
 Update the project dependency lock within the supported ranges. A compatible
 dependency patch or minor does not require updating the extension. Review
 extension and address-rule updates separately when those components change.
+
+Update the extension in a Composer project with:
+
+.. code-block:: bash
+    :caption: Update within the installed release series
+
+    composer update netresearch/nr-http-guard
+    vendor/bin/typo3 cache:flush
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:doctor
+
+The constraint :literal:`^0.1` from :ref:`installation-composer` permits
+0.1.x releases only: with it, Composer does not install 0.2.0 or a
+later version and does not report one during the update.
+:literal:`composer outdated netresearch/nr-http-guard` shows whether a
+later version exists. To change to another release series, read its
+changelog first and then change the constraint with
+:literal:`composer require`.
+
+In a classic installation, update the extension in the Extension Manager,
+from the TER or by uploading the new archive with the option
+*Overwrite*. Then rebuild the caches and run the diagnostics as shown in
+:ref:`installation-classic`.
+
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
