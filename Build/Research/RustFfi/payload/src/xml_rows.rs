@@ -21,7 +21,7 @@
 //! strings. Names are compared as written (`x:unit` is not `unit`); no
 //! namespace is resolved.
 
-use crate::emit::{json_member_prefix, json_string, Emit, Fail};
+use crate::emit::{Emit, Fail, JsonRecords, Records};
 use quick_xml::events::attributes::Attributes;
 use quick_xml::events::{BytesRef, BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
@@ -35,7 +35,7 @@ enum Source {
 struct Inherited {
     element: String,
     source: Source,
-    prefix: Vec<u8>,
+    key: String,
     /// One entry per open element with the name `element`: its depth and the
     /// value seen so far.
     open: Vec<(usize, Option<String>)>,
@@ -70,7 +70,7 @@ fn parse_inherit(list: &str) -> Result<Vec<Inherited>, Fail> {
         items.push(Inherited {
             element: element.to_owned(),
             source,
-            prefix: json_member_prefix(item)?,
+            key: item.to_owned(),
             open: Vec::new(),
         });
     }
@@ -106,8 +106,8 @@ fn attributes<'a>(start: &'a BytesStart<'a>) -> Attributes<'a> {
     start.attributes()
 }
 
-struct Rows<'o, O: Emit> {
-    out: &'o mut O,
+struct Rows<'o, R: Records> {
+    out: &'o mut R,
     record: &'o str,
     inherited: Vec<Inherited>,
     depth: usize,
@@ -124,7 +124,7 @@ struct Rows<'o, O: Emit> {
     rows: u64,
 }
 
-impl<O: Emit> Rows<'_, O> {
+impl<R: Records> Rows<'_, R> {
     fn start(&mut self, start: &BytesStart, empty: bool) -> Result<(), Fail> {
         if self.depth == 0 && self.root_closed {
             return Err(Fail::malformed("a second root element"));
@@ -272,29 +272,19 @@ impl<O: Emit> Rows<'_, O> {
     }
 
     fn write_record(&mut self) -> Result<(), Fail> {
-        self.out.byte(if self.rows == 0 { b'[' } else { b',' })?;
-        self.out.byte(b'{')?;
-        let mut first = true;
-        for item in &self.inherited {
+        self.out.start()?;
+        for (slot, item) in self.inherited.iter().enumerate() {
             if let Some((_, Some(value))) = item.open.last() {
-                if !first {
-                    self.out.byte(b',')?;
-                }
-                first = false;
-                self.out.put(&item.prefix)?;
-                json_string(self.out, value)?;
+                self.out.known(slot, value)?;
             }
         }
         for field in &self.fields {
-            if !first {
-                self.out.byte(b',')?;
-            }
-            first = false;
-            json_string(self.out, &self.arena[field.name.0..field.name.1])?;
-            self.out.byte(b':')?;
-            json_string(self.out, &self.arena[field.value.0..field.value.1])?;
+            self.out.named(
+                &self.arena[field.name.0..field.name.1],
+                &self.arena[field.value.0..field.value.1],
+            )?;
         }
-        self.out.byte(b'}')?;
+        self.out.end()?;
         self.rows += 1;
         Ok(())
     }
@@ -306,6 +296,16 @@ fn is_utf8_label(label: &str) -> bool {
 
 /// Writes the records of `xml` as a JSON array and returns their number.
 pub fn xml_rows(xml: &[u8], record: &str, inherit: &str, out: &mut impl Emit) -> Result<u64, Fail> {
+    xml_records(xml, record, inherit, &mut JsonRecords::new(out, false))
+}
+
+/// Hands the records of `xml` to `out` and returns their number.
+pub fn xml_records(
+    xml: &[u8],
+    record: &str,
+    inherit: &str,
+    out: &mut impl Records,
+) -> Result<u64, Fail> {
     if record.is_empty() {
         return Err(Fail::Argument("the record element name is empty".into()));
     }
@@ -326,6 +326,12 @@ pub fn xml_rows(xml: &[u8], record: &str, inherit: &str, out: &mut impl Emit) ->
         fields: Vec::new(),
         rows: 0,
     };
+    let keys: Vec<&str> = state
+        .inherited
+        .iter()
+        .map(|item| item.key.as_str())
+        .collect();
+    state.out.keys(&keys)?;
     loop {
         match reader.read_event().map_err(Fail::malformed)? {
             Event::Start(start) => state.start(&start, false)?,
@@ -373,10 +379,7 @@ pub fn xml_rows(xml: &[u8], record: &str, inherit: &str, out: &mut impl Emit) ->
     if !state.root_closed {
         return Err(Fail::malformed("the document has no root element"));
     }
-    if state.rows == 0 {
-        state.out.byte(b'[')?;
-    }
-    state.out.byte(b']')?;
+    state.out.finish()?;
     Ok(state.rows)
 }
 
