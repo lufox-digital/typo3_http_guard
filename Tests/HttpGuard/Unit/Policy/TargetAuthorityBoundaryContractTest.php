@@ -56,6 +56,9 @@ final class TargetAuthorityBoundaryContractTest extends TestCase
             yield 'host ' . $host => ['https://' . $host];
         }
         yield 'userinfo' => ['https://user@api.example'];
+        // Only a scheme at the very start names the scheme; a later scheme-like token is not judged as one.
+        yield 'scheme behind a leading digit' => ['1ftp://api.example'];
+        yield 'relative reference carrying another URI' => ['/relative?next=gopher://api.example'];
     }
 
     #[DataProvider('canonicalTargets')]
