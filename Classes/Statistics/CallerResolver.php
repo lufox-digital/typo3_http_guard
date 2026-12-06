@@ -22,7 +22,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * that plumbing. Requests whose decision is taken while another package waits for a promise
  * are attributed to the waiting package, and code that bypasses the guard is never seen.
  */
-final class CallerResolver
+final class CallerResolver implements CallerResolverInterface
 {
     public const UNKNOWN = '.unknown';
     public const PROJECT = '.project';
@@ -109,8 +109,9 @@ final class CallerResolver
         if ($kind !== self::KIND_LIBRARY) {
             return $label;
         }
-        // A plain library was used by someone: prefer the first TYPO3 package or project file.
-        for ($index = $entry + 1; $index < $count; ++$index) {
+        // A plain library was used by someone: prefer the first TYPO3 package or project file
+        // from here outwards. The library's own frame is neither, so the search may start at it.
+        for ($index = $entry; $index < $count; ++$index) {
             [$file, $class, $function] = $this->frame($frames[$index]);
             if ($class === DiagnosticsService::class && $function === 'policyCheck') {
                 return null;
@@ -142,7 +143,7 @@ final class CallerResolver
 
     private function isHttpEntry(string $class, string $function): bool
     {
-        if ($class === '' || $function === '__invoke' || str_contains($function, '{closure')) {
+        if ($function === '__invoke' || str_contains($function, '{closure')) {
             return false;
         }
         if ($class === GeneralUtility::class) {

@@ -138,4 +138,19 @@ final class DestinationIdentifierTest extends TestCase
 
         return new DestinationIdentifier(new ConfigurationLoader());
     }
+
+    public function testTheKeyIsChosenOnceAndKeptForTheProcess(): void
+    {
+        putenv(self::ENV . '=operator key');
+        $identifier = $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret');
+        $first      = $identifier->identify('api.example.org');
+        self::assertSame(hash_hmac('sha256', 'api.example.org', 'operator key'), $first[0]);
+
+        putenv(self::ENV . '=rotated key');
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'another secret';
+        self::assertSame($first, $identifier->identify('API.example.org.'));
+        putenv(self::ENV);
+        self::assertSame($first, $identifier->identify('api.example.org'));
+        self::assertSame(DestinationIdentifier::SOURCE_ENV, $identifier->source());
+    }
 }

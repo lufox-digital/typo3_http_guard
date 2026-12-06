@@ -98,4 +98,38 @@ final class StatisticsSettingsTest extends TestCase
         $fixed = new StatisticsSettings(false, 3, 77, false);
         self::assertSame($fixed, StatisticsConfiguration::fixed($fixed)->settings());
     }
+
+    #[DataProvider('switches')]
+    public function testOnlyAnExplicitOffValueTurnsASwitchOff(mixed $value, bool $expected): void
+    {
+        $settings = StatisticsSettings::fromArray(['statisticsEnabled' => $value, 'statisticsRecordDestinations' => $value]);
+        self::assertSame([$expected, $expected], [$settings->enabled, $settings->recordDestinations]);
+    }
+
+    /** @return iterable<string,array{mixed,bool}> */
+    public static function switches(): iterable
+    {
+        foreach ([false, 0, '0', 'false', 'off', 'no'] as $off) {
+            yield 'off: ' . var_export($off, true) => [$off, false];
+        }
+        foreach ([true, 1, '1', 'true', 'on', 'yes', null, '', 'maybe', 2, 0.0, '0.0', '00', ' 0', 'FALSE', 'Off', [0], [false]] as $on) {
+            yield 'on: ' . json_encode($on) . ' (' . gettype($on) . ')' => [$on, true];
+        }
+    }
+
+    public function testANumberFollowedByALineBreakIsNotANumber(): void
+    {
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => "30\n", 'statisticsMaxRowsPerHour' => "250\n"]);
+        self::assertSame([90, 1000], [$settings->retentionDays, $settings->maxRowsPerHour]);
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => '0030', 'statisticsMaxRowsPerHour' => '1000000000']);
+        self::assertSame([30, 1000], [$settings->retentionDays, $settings->maxRowsPerHour], 'nine digits are read, ten are not');
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => 730, 'statisticsMaxRowsPerHour' => 50]);
+        self::assertSame([730, 50], [$settings->retentionDays, $settings->maxRowsPerHour]);
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => 1, 'statisticsMaxRowsPerHour' => 20000]);
+        self::assertSame([1, 20000], [$settings->retentionDays, $settings->maxRowsPerHour]);
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => 731, 'statisticsMaxRowsPerHour' => 49]);
+        self::assertSame([730, 50], [$settings->retentionDays, $settings->maxRowsPerHour]);
+        $settings = StatisticsSettings::fromArray(['statisticsRetentionDays' => -4, 'statisticsMaxRowsPerHour' => 20001]);
+        self::assertSame([1, 20000], [$settings->retentionDays, $settings->maxRowsPerHour]);
+    }
 }

@@ -32,12 +32,10 @@ final readonly class StatisticsSettings
 
     public static function fromArray(mixed $raw): self
     {
-        if (!is_array($raw)) {
-            return new self();
-        }
+        $raw = is_array($raw) ? $raw : [];
 
         return new self(
-            self::boolean($raw['statisticsEnabled'] ?? null, true),
+            self::enabled($raw['statisticsEnabled'] ?? null),
             self::integer(
                 $raw['statisticsRetentionDays'] ?? null,
                 self::DEFAULT_RETENTION_DAYS,
@@ -50,18 +48,14 @@ final readonly class StatisticsSettings
                 self::MIN_MAX_ROWS_PER_HOUR,
                 self::MAX_MAX_ROWS_PER_HOUR,
             ),
-            self::boolean($raw['statisticsRecordDestinations'] ?? null, true),
+            self::enabled($raw['statisticsRecordDestinations'] ?? null),
         );
     }
 
-    private static function boolean(mixed $value, bool $default): bool
+    /** Both switches default to on: only an explicit "off" value turns one off. */
+    private static function enabled(mixed $value): bool
     {
-        return match (true) {
-            is_bool($value)                                        => $value,
-            in_array($value, [1, '1', 'true', 'on', 'yes'], true)  => true,
-            in_array($value, [0, '0', 'false', 'off', 'no'], true) => false,
-            default                                                => $default,
-        };
+        return !in_array($value, [false, 0, '0', 'false', 'off', 'no'], true);
     }
 
     private static function integer(mixed $value, int $default, int $min, int $max): int

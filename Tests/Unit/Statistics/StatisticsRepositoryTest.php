@@ -286,4 +286,77 @@ final class StatisticsRepositoryTest extends TestCase
 
         return new StatisticsEntry(...$values);
     }
+
+    public function testAHostOrAPortAloneTiesACounterToItsDestination(): void
+    {
+        $dropped = $this->repository->add(
+            [
+                $this->entry(),
+                $this->entry(['host' => 'b.example']),
+                // The hour is full now: a host without a port and a port without a host are folded too.
+                $this->entry(['caller' => 'host_only', 'host' => 'c.example', 'port' => 0]),
+                $this->entry(['caller' => 'port_only', 'host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 8443]),
+            ],
+            2,
+        );
+        self::assertSame(0, $dropped);
+        self::assertSame(
+            [['host_only', '', 'folded', 0], ['news', 'a.example', 'plain', 443], ['news', 'b.example', 'plain', 443], ['port_only', '', 'folded', 0]],
+            array_map(static fn (array $row): array => [$row['caller'], $row['host'], $row['host_mode'], (int) $row['port']], $this->database->rows()),
+        );
+    }
+
+    public function testTheSizeOfAnHourIsCountedOncePerCall(): void
+    {
+        $entries = [];
+        foreach (['a', 'b', 'c', 'd'] as $name) {
+            $entries[] = $this->entry(['host' => $name . '.example']);
+        }
+        self::assertSame(0, $this->repository->add($entries, 1000));
+        // One UPDATE and one INSERT for each new counter, and a single COUNT for the hour.
+        self::assertSame(9, $this->database->queryBuilders);
+    }
+
+    public function testCollapsedReadsOneCounterMoreThanTheLimitToKnowThatItIsTruncated(): void
+    {
+        $violations = [];
+        foreach ([5, 4, 3] as $index => $hits) {
+            $violations[] = $this->entry(['host' => 'v' . $index . '.example', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'hits' => $hits]);
+        }
+        $this->repository->add($violations, 1000);
+        $hits  = static fn (array $result): array => array_map(static fn (StatisticsEntry $entry): int => $entry->hits, $result['entries']);
+        $exact = $this->repository->collapsed(0, 3);
+        self::assertFalse($exact['truncated']);
+        self::assertSame([5, 4, 3], $hits($exact));
+        $short = $this->repository->collapsed(0, 2);
+        self::assertTrue($short['truncated'], 'three violations do not fit into two entries');
+        self::assertSame([5, 4], $hits($short));
+
+        // Allowed counters follow every violation, however often they were counted.
+        $this->repository->add([$this->entry(['hits' => 900]), $this->entry(['host' => 'b.example', 'hits' => 800])], 1000);
+        $all = $this->repository->collapsed(0, 5);
+        self::assertFalse($all['truncated']);
+        self::assertSame([5, 4, 3, 900, 800], $hits($all));
+        $four = $this->repository->collapsed(0, 4);
+        self::assertTrue($four['truncated']);
+        self::assertSame([5, 4, 3, 900], $hits($four));
+        $three = $this->repository->collapsed(0, 3);
+        self::assertTrue($three['truncated']);
+        self::assertSame(['deny', 'deny', 'deny'], array_map(static fn (StatisticsEntry $entry): string => $entry->decision, $three['entries']));
+    }
+
+    public function testDecisionsByHourReadsABoundedNumberOfGroups(): void
+    {
+        self::assertSame(10000, StatisticsRepository::MAX_HOURLY_GROUPS);
+        $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(
+            'INSERT INTO ' . StatisticsRepository::TABLE . ' (bucket, key_hash, decision, hits, first_seen, last_seen)'
+            . ' WITH RECURSIVE hours(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM hours WHERE n < 10000)'
+            . " SELECT n * 3600, 'key', 'allow', 2, 0, 0 FROM hours",
+        );
+        self::assertSame(10001, $this->repository->summary()['rows']);
+        $hours = $this->repository->decisionsByHour(0);
+        self::assertCount(10000, $hours);
+        self::assertSame([0, 9999 * 3600], [array_key_first($hours), array_key_last($hours)]);
+        self::assertSame(['allow' => 2], $hours[3600]);
+    }
 }

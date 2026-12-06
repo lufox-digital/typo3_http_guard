@@ -17,6 +17,7 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -76,16 +77,68 @@ final class StatisticsPruneCommandTest extends TestCase
         self::assertTrue(class_exists($output['exception']));
     }
 
-    private function tester(StatisticsSettings $settings, bool $withTable = true): CommandTester
+    public function testTheBoundsOfTheDaysOptionAreAcceptedAndTheResultIsOneJsonLine(): void
+    {
+        $tester = $this->tester(new StatisticsSettings(retentionDays: 90));
+        $this->seed(0, 730 * 24, 730 * 24 + 1);
+        self::assertSame(0, $tester->execute(['--days' => '730']));
+        self::assertSame('{"status":"ok","retentionDays":730,"removedCounters":1}', trim($tester->getDisplay()));
+        self::assertSame(0, $tester->execute(['--days' => '0001']));
+        self::assertSame('{"status":"ok","retentionDays":1,"removedCounters":1}', trim($tester->getDisplay()));
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame('{"status":"ok","retentionDays":90,"removedCounters":0}', trim($tester->getDisplay()));
+    }
+
+    public function testOnlyPlainDayNumbersInsideTheAllowedRangeAreAccepted(): void
+    {
+        $tester = $this->tester(new StatisticsSettings(retentionDays: 1));
+        $this->seed(0, 500);
+        foreach (['0', '0000', '731', '7300', '00030', "30\n", ' 30', '30 ', '+30', '3e1', '0x1e', '१'] as $days) {
+            self::assertSame(2, $tester->execute(['--days' => $days]), var_export($days, true));
+            self::assertSame('{"status":"error","reason":"invalid_days"}', trim($tester->getDisplay()), var_export($days, true));
+        }
+        self::assertCount(2, $this->buckets());
+    }
+
+    #[DataProvider('clocks')]
+    public function testTheCutOffIsExactlyTheRetentionPeriodBeforeNow(string $now): void
+    {
+        $tester = $this->tester(new StatisticsSettings(retentionDays: 2), true, $now);
+        $this->seed(0, 47, 48, 49);
+        self::assertSame(0, $tester->execute([]));
+        // The hour that contains the cut-off is kept completely, the hour before it is removed.
+        self::assertSame([self::HOUR - 48 * 3600, self::HOUR - 47 * 3600, self::HOUR], $this->buckets());
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function clocks(): iterable
+    {
+        yield 'on the hour' => ['2026-10-09T12:00:00Z'];
+        yield 'two seconds before the next hour' => ['2026-10-09T12:59:58Z'];
+    }
+
+    public function testAnUnavailableStoreNamesTheExceptionClassOnly(): void
+    {
+        $tester = $this->tester(new StatisticsSettings(), false);
+        self::assertSame(3, $tester->execute(['--days' => '30']));
+        self::assertMatchesRegularExpression(
+            '/^\{"status":"error","reason":"storage_unavailable","exception":"[A-Za-z0-9_]+(?:\\\\\\\\[A-Za-z0-9_]+)*"\}$/D',
+            trim($tester->getDisplay()),
+        );
+    }
+
+    private function tester(StatisticsSettings $settings, bool $withTable = true, string $now = '2026-10-09T12:20:00Z'): CommandTester
     {
         $this->database = StatisticsDatabase::create($withTable);
         $command        = new StatisticsPruneCommand(
             new StatisticsRepository($this->database),
             StatisticsConfiguration::fixed($settings),
-            new class implements ClockInterface {
+            new class ($now) implements ClockInterface {
+                public function __construct(private readonly string $now) {}
+
                 public function now(): DateTimeImmutable
                 {
-                    return new DateTimeImmutable('2026-10-09T12:20:00Z');
+                    return new DateTimeImmutable($this->now);
                 }
 
                 public function monotonic(): float

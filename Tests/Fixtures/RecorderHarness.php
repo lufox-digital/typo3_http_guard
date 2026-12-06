@@ -11,7 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
+use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
 use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
@@ -43,7 +43,7 @@ final class RecorderHarness
     public bool $prune      = false;
     public bool $logFailure = false;
 
-    public function __construct(CallerResolver $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
+    public function __construct(CallerResolverInterface $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
     {
         $this->database     = StatisticsDatabase::create();
         $this->repository   = new StatisticsRepository($this->database);

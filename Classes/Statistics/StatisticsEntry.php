@@ -50,7 +50,7 @@ final readonly class StatisticsEntry
                     $this->host,
                     $this->hostMode,
                     $this->scheme,
-                    (string) $this->port,
+                    $this->port,
                     $this->guardMode,
                     $this->decision,
                     $this->reasonCode,

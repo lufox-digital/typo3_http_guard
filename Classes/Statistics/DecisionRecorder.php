@@ -59,7 +59,7 @@ final class DecisionRecorder
     public function __construct(
         private readonly StatisticsConfiguration $configuration,
         private readonly ConfigurationLoader $loader,
-        private readonly CallerResolver $callers,
+        private readonly CallerResolverInterface $callers,
         private readonly DestinationIdentifier $destinations,
         private readonly StatisticsRepository $repository,
         private readonly LoggerInterface $logger,
@@ -71,7 +71,17 @@ final class DecisionRecorder
             register_shutdown_function($flush);
         };
         $this->now      = $now ?? time(...);
-        $this->pruneNow = $pruneNow ?? static fn (): bool => random_int(1, self::PRUNE_ODDS) === 1;
+        $this->pruneNow = $pruneNow ?? static fn (): bool => self::pruneLottery(random_int(...));
+    }
+
+    /**
+     * One flush in PRUNE_ODDS also prunes: true when the draw between 1 and PRUNE_ODDS is 1.
+     *
+     * @param Closure(int,int):int $random
+     */
+    public static function pruneLottery(Closure $random): bool
+    {
+        return $random(1, self::PRUNE_ODDS) === 1;
     }
 
     public function record(DecisionEvent $event): void
@@ -90,7 +100,7 @@ final class DecisionRecorder
             }
             $this->add($this->entry($event, $caller, $settings->recordDestinations));
             $oldest = $this->oldest;
-            if ($oldest !== null && !$this->flushing && ($this->now)() - $oldest >= self::MAX_AGE_SECONDS) {
+            if ($oldest !== null && ($this->now)() - $oldest >= self::MAX_AGE_SECONDS) {
                 $this->flush();
             }
         } catch (Throwable) {
@@ -105,7 +115,7 @@ final class DecisionRecorder
             return;
         }
         $this->flushing = true;
-        $entries        = array_values($this->buffer);
+        $entries        = $this->buffer;
         $this->buffer   = [];
         $this->oldest   = null;
         try {
@@ -121,9 +131,8 @@ final class DecisionRecorder
                 $this->dropped += $entry->hits;
             }
             $this->report($error);
-        } finally {
-            $this->flushing = false;
         }
+        $this->flushing = false;
     }
 
     /** @return array{buffered:int,dropped:int,failures:int,paused:bool} */
@@ -139,10 +148,10 @@ final class DecisionRecorder
 
     private function add(StatisticsEntry $entry): void
     {
-        $key = $entry->bucket . ':' . $entry->key();
+        $key = $this->slot($entry);
         if (!isset($this->buffer[$key]) && count($this->buffer) >= self::MAX_KEYS) {
             $entry = $entry->folded();
-            $key   = $entry->bucket . ':' . $entry->key();
+            $key   = $this->slot($entry);
             if (!isset($this->buffer[$key]) && count($this->buffer) >= 2 * self::MAX_KEYS) {
                 ++$this->dropped;
 
@@ -155,6 +164,12 @@ final class DecisionRecorder
             $this->scheduled = true;
             ($this->scheduler)($this->flush(...));
         }
+    }
+
+    /** A counter is kept per hour: the same decision in another hour is another counter. */
+    private function slot(StatisticsEntry $entry): string
+    {
+        return sprintf('%d:%s', $entry->bucket, $entry->key());
     }
 
     private function entry(DecisionEvent $event, string $caller, bool $recordDestination): StatisticsEntry

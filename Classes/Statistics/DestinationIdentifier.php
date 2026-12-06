@@ -49,7 +49,7 @@ final class DestinationIdentifier
             return $this->source = self::SOURCE_PLAIN;
         }
         $name  = $logging['hostHmacKeyEnv'];
-        $value = $name === null ? false : getenv($name, true);
+        $value = $name === null ? null : getenv($name, true);
         if (is_string($value) && $value !== '') {
             $this->key = $value;
 
@@ -84,7 +84,7 @@ final class DestinationIdentifier
         if ($source === self::SOURCE_PLAIN) {
             return [$canonical, StatisticsEntry::HOST_PLAIN];
         }
-        if ($this->key === null || $source === self::SOURCE_NONE) {
+        if ($this->key === null) {
             return ['', StatisticsEntry::HOST_NONE];
         }
 

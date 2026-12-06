@@ -22,6 +22,9 @@ final readonly class StatisticsRepository
 {
     public const TABLE = 'tx_nrhttpguard_decision_stat';
 
+    /** Hour and decision pairs decisionsByHour() reads at most; 30 days hold up to 2880. */
+    public const MAX_HOURLY_GROUPS = 10000;
+
     private const DIMENSIONS = [
         'caller',
         'host',
@@ -43,7 +46,7 @@ final readonly class StatisticsRepository
      * A bucket keeps at most $maxRowsPerHour counters with a destination. Further new counters
      * lose destination and port, and beyond twice the limit they are not stored at all.
      *
-     * @param list<StatisticsEntry> $entries
+     * @param array<StatisticsEntry> $entries
      *
      * @return int decisions that were not stored
      */
@@ -108,27 +111,61 @@ final readonly class StatisticsRepository
             ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
             ->groupBy('bucket', 'decision')
             ->orderBy('bucket', 'ASC')
-            ->setMaxResults(10000)
+            ->setMaxResults(self::MAX_HOURLY_GROUPS)
             ->executeQuery();
         $hours = [];
         foreach ($result->fetchAllAssociative() as $row) {
-            $hours[$this->number($row['bucket'] ?? null)][$this->text($row['decision'] ?? null)] = $this->number($row['hits_sum'] ?? null);
+            $hours[StoredValue::number($row['bucket'] ?? null)][StoredValue::text($row['decision'] ?? null)] = StoredValue::number($row['hits_sum'] ?? null);
         }
 
         return $hours;
     }
 
     /**
-     * All counters since $from with their hour buckets merged. Decisions other than "allow"
-     * are read first so that a truncated result still holds every kind of violation it can.
+     * All counters since $from with their hour buckets merged, the most frequent first.
+     * Decisions other than "allow" come before the allowed ones, so that a truncated result
+     * still holds every violation it can.
      *
      * @return array{entries:list<StatisticsEntry>,truncated:bool}
      */
     public function collapsed(int $from, int $limit): array
     {
-        $violations = $this->collapse($from, true, $limit + 1);
-        $allowed    = $this->collapse($from, false, max(1, $limit + 1 - count($violations)));
-        $entries    = array_merge($violations, $allowed);
+        $query  = $this->select();
+        $result = $query
+            ->select(...self::DIMENSIONS)
+            ->addSelectLiteral(
+                $query->expr()->sum('hits', 'hits_sum'),
+                $query->expr()->min('first_seen', 'first_seen_min'),
+                $query->expr()->max('last_seen', 'last_seen_max'),
+                'CASE WHEN ' . $query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('allow')
+                . ' THEN 1 ELSE 0 END AS ' . $query->quoteIdentifier('allowed_last'),
+            )
+            ->from(self::TABLE)
+            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
+            ->groupBy(...self::DIMENSIONS)
+            ->orderBy('allowed_last', 'ASC')
+            ->addOrderBy('hits_sum', 'DESC')
+            ->setMaxResults($limit + 1)
+            ->executeQuery();
+        $entries = [];
+        foreach ($result->fetchAllAssociative() as $row) {
+            $entries[] = new StatisticsEntry(
+                0,
+                StoredValue::text($row['caller'] ?? null),
+                StoredValue::text($row['host'] ?? null),
+                StoredValue::text($row['host_mode'] ?? null),
+                StoredValue::text($row['scheme'] ?? null),
+                StoredValue::number($row['port'] ?? null),
+                StoredValue::text($row['guard_mode'] ?? null),
+                StoredValue::text($row['decision'] ?? null),
+                StoredValue::text($row['reason_code'] ?? null),
+                StoredValue::text($row['profile_id'] ?? null),
+                StoredValue::text($row['address_class'] ?? null),
+                StoredValue::number($row['hits_sum'] ?? null),
+                StoredValue::number($row['first_seen_min'] ?? null),
+                StoredValue::number($row['last_seen_max'] ?? null),
+            );
+        }
 
         return ['entries' => array_slice($entries, 0, $limit), 'truncated' => count($entries) > $limit];
     }
@@ -145,59 +182,14 @@ final readonly class StatisticsRepository
             )
             ->from(self::TABLE)
             ->executeQuery()
-            ->fetchAssociative();
-        $rows = is_array($row) ? $this->number($row['row_count'] ?? null) : 0;
+            ->fetchAllAssociative()[0] ?? [];
+        $rows = StoredValue::number($row['row_count'] ?? null);
 
         return [
             'rows'   => $rows,
-            'oldest' => $rows > 0 && is_array($row) ? $this->number($row['oldest'] ?? null) : null,
-            'newest' => $rows > 0 && is_array($row) ? $this->number($row['newest'] ?? null) : null,
+            'oldest' => $rows > 0 ? StoredValue::number($row['oldest'] ?? null) : null,
+            'newest' => $rows > 0 ? StoredValue::number($row['newest'] ?? null) : null,
         ];
-    }
-
-    /** @return list<StatisticsEntry> */
-    private function collapse(int $from, bool $violations, int $limit): array
-    {
-        $query    = $this->select();
-        $allow    = $query->createNamedParameter('allow');
-        $decision = $violations ? $query->expr()->neq('decision', $allow) : $query->expr()->eq('decision', $allow);
-        $result   = $query
-            ->select(...self::DIMENSIONS)
-            ->addSelectLiteral(
-                $query->expr()->sum('hits', 'hits_sum'),
-                $query->expr()->min('first_seen', 'first_seen_min'),
-                $query->expr()->max('last_seen', 'last_seen_max'),
-            )
-            ->from(self::TABLE)
-            ->where(
-                $query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)),
-                $decision,
-            )
-            ->groupBy(...self::DIMENSIONS)
-            ->orderBy('hits_sum', 'DESC')
-            ->setMaxResults($limit)
-            ->executeQuery();
-        $entries = [];
-        foreach ($result->fetchAllAssociative() as $row) {
-            $entries[] = new StatisticsEntry(
-                0,
-                $this->text($row['caller'] ?? null),
-                $this->text($row['host'] ?? null),
-                $this->text($row['host_mode'] ?? null),
-                $this->text($row['scheme'] ?? null),
-                $this->number($row['port'] ?? null),
-                $this->text($row['guard_mode'] ?? null),
-                $this->text($row['decision'] ?? null),
-                $this->text($row['reason_code'] ?? null),
-                $this->text($row['profile_id'] ?? null),
-                $this->text($row['address_class'] ?? null),
-                $this->number($row['hits_sum'] ?? null),
-                $this->number($row['first_seen_min'] ?? null),
-                $this->number($row['last_seen_max'] ?? null),
-            );
-        }
-
-        return $entries;
     }
 
     private function increment(StatisticsEntry $entry): int
@@ -262,7 +254,7 @@ final readonly class StatisticsRepository
     {
         $query = $this->select();
 
-        return $this->number($query
+        return StoredValue::number($query
             ->count('*')
             ->from(self::TABLE)
             ->where($query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)))
@@ -277,19 +269,5 @@ final readonly class StatisticsRepository
         $query->getRestrictions()->removeAll();
 
         return $query;
-    }
-
-    private function text(mixed $value): string
-    {
-        return is_string($value) ? $value : (is_int($value) ? (string) $value : '');
-    }
-
-    private function number(mixed $value): int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        return is_string($value) && preg_match('/^[0-9]{1,18}(?:\.0+)?$/D', $value) === 1 ? (int) $value : 0;
     }
 }

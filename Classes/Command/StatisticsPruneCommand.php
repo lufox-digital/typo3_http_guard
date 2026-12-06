@@ -46,21 +46,18 @@ final class StatisticsPruneCommand extends Command
         $days   = $this->configuration->settings()->retentionDays;
         $option = $input->getOption('days');
         if ($option !== null) {
-            if (!is_string($option) || preg_match('/^[0-9]{1,4}$/D', $option) !== 1 || (int) $option < StatisticsSettings::MIN_RETENTION_DAYS || (int) $option > StatisticsSettings::MAX_RETENTION_DAYS) {
+            $days = is_string($option) && preg_match('/^[0-9]{1,4}$/D', $option) === 1 ? (int) $option : null;
+            if ($days === null || $days < StatisticsSettings::MIN_RETENTION_DAYS || $days > StatisticsSettings::MAX_RETENTION_DAYS) {
                 $output->writeln(json_encode(['status' => 'error', 'reason' => 'invalid_days'], JSON_THROW_ON_ERROR));
 
                 return 2;
             }
-            $days = (int) $option;
         }
         try {
             $removed = $this->repository->prune($this->clock->now()->getTimestamp() - $days * 86400);
         } catch (Throwable $error) {
             $output->writeln(
-                json_encode(
-                    ['status' => 'error', 'reason' => 'storage_unavailable', 'exception' => $error::class],
-                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
-                ),
+                json_encode(['status' => 'error', 'reason' => 'storage_unavailable', 'exception' => $error::class], JSON_THROW_ON_ERROR),
             );
 
             return 3;

@@ -27,8 +27,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * The real Core connection pool and query builder on an in-memory SQLite database, composed
  * without the service container. The table is created from the shipped ext_tables.sql.
- * Record restrictions need the container on Core 14, so the builder starts with an empty
- * restriction container; the statistics table has no such fields.
+ * Record restrictions need the container on Core 14, so the builder gets its own restriction
+ * container. It hides every row until the restrictions are removed: the statistics table has
+ * no enable fields, and a reader that forgot to remove them would find nothing here.
  */
 final class StatisticsDatabase extends ConnectionPool
 {
@@ -98,13 +99,17 @@ final class StatisticsDatabase extends ConnectionPool
         return new QueryBuilder(
             $this->getConnectionForTable($tableName),
             new class implements QueryRestrictionContainerInterface {
+                private bool $removed = false;
+
                 public function buildExpression(array $queriedTables, ExpressionBuilder $expressionBuilder): CompositeExpression
                 {
-                    return $expressionBuilder->and();
+                    return $this->removed ? $expressionBuilder->and() : $expressionBuilder->and('1 = 0');
                 }
 
                 public function removeAll(): static
                 {
+                    $this->removed = true;
+
                     return $this;
                 }
 

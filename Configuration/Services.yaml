@@ -12,8 +12,10 @@ services:
       - '../Classes/Http/GuardedRequestFactory13.php'
       - '../Classes/Http/GuardedRequestFactory14.php'
       # Value objects, and classes that need optional Core packages (see Services.php).
+      - '../Classes/Statistics/CallerResolverInterface.php'
       - '../Classes/Statistics/StatisticsEntry.php'
       - '../Classes/Statistics/StatisticsSettings.php'
+      - '../Classes/Statistics/StoredValue.php'
       - '../Classes/Analysis/DenialReport.php'
       - '../Classes/Analysis/HealthInterface.php'
       - '../Classes/Analysis/Period.php'
@@ -57,6 +59,9 @@ services:
   Netresearch\NrHttpGuard\Statistics\CallerResolver:
     arguments:
       $ownRoot: ~
+
+  Netresearch\NrHttpGuard\Statistics\CallerResolverInterface:
+    alias: Netresearch\NrHttpGuard\Statistics\CallerResolver
 
   Netresearch\NrHttpGuard\Analysis\HealthInterface:
     alias: Netresearch\NrHttpGuard\Analysis\GuardHealth

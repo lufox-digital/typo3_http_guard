@@ -1,0 +1,314 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+
+use Netresearch\NrHttpGuard\Statistics\CallerResolver;
+use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
+use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** Limits and edge values of the recorder, with a caller that is given instead of derived. */
+final class DecisionRecorderBoundsTest extends TestCase
+{
+    /** 2026-10-09T12:00:00Z */
+    private const HOUR = 1_791_547_200;
+
+    private ?AdapterRuntimeFixture $fixture = null;
+    private ?RecorderHarness $harness       = null;
+
+    protected function tearDown(): void
+    {
+        $this->harness?->close();
+        $this->fixture?->restore();
+    }
+
+    public function testADiagnosticEvaluationIsNotCountedAtAll(): void
+    {
+        $harness = $this->harness(null);
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->record(RecorderHarness::event('deny', reason: 'address_forbidden'));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([], $harness->scheduled);
+        $harness->recorder->flush();
+        self::assertSame([], $harness->rows());
+    }
+
+    #[DataProvider('callerLabels')]
+    public function testOnlyWellFormedCallerLabelsAreStored(string $label, string $expected): void
+    {
+        $harness = $this->harness($label);
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        self::assertSame($expected, $harness->rows()[0]['caller']);
+    }
+
+    /** @return iterable<string,array{string,string}> */
+    public static function callerLabels(): iterable
+    {
+        $sixty = str_repeat('a', 60);
+        yield 'package key' => ['news', 'news'];
+        yield 'Composer name' => ['acme/http-kit', 'acme/http-kit'];
+        yield 'project code' => [CallerResolver::PROJECT, CallerResolver::PROJECT];
+        yield 'unknown' => [CallerResolver::UNKNOWN, CallerResolver::UNKNOWN];
+        yield 'sixty characters' => [$sixty, $sixty];
+        yield 'sixty characters on both sides' => [$sixty . '/' . $sixty, $sixty . '/' . $sixty];
+        yield 'sixty-one characters' => [$sixty . 'a', CallerResolver::UNKNOWN];
+        yield 'sixty-one characters after the slash' => ['acme/' . $sixty . 'a', CallerResolver::UNKNOWN];
+        yield 'empty' => ['', CallerResolver::UNKNOWN];
+        yield 'two slashes' => ['a/b/c', CallerResolver::UNKNOWN];
+        yield 'markup' => ['<script>', CallerResolver::UNKNOWN];
+        yield 'text before the label' => ['x news', CallerResolver::UNKNOWN];
+        yield 'text after the label' => ['news x', CallerResolver::UNKNOWN];
+        yield 'line break after the label' => ["news\n", CallerResolver::UNKNOWN];
+    }
+
+    #[DataProvider('ports')]
+    public function testOnlyRealPortNumbersAreStored(?int $port, int $expected): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(port: $port));
+        $harness->recorder->flush();
+        self::assertSame($expected, (int) $harness->rows()[0]['port']);
+    }
+
+    /** @return iterable<string,array{?int,int}> */
+    public static function ports(): iterable
+    {
+        yield 'lowest port' => [1, 1];
+        yield 'ordinary port' => [8443, 8443];
+        yield 'highest port' => [65535, 65535];
+        yield 'above the highest port' => [65536, 0];
+        yield 'zero' => [0, 0];
+        yield 'negative' => [-5, 0];
+        yield 'not known' => [null, 0];
+    }
+
+    #[DataProvider('addressClasses')]
+    public function testOnlyWellFormedAddressClassesAreStored(?string $addressClass, string $expected): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(addressClass: $addressClass));
+        $harness->recorder->flush();
+        self::assertSame($expected, $harness->rows()[0]['address_class']);
+    }
+
+    /** @return iterable<string,array{?string,string}> */
+    public static function addressClasses(): iterable
+    {
+        $longest = str_repeat('c', 64);
+        yield 'kernel class' => ['private_ipv4', 'private_ipv4'];
+        yield 'every allowed character' => ['a+B-c_9', 'a+B-c_9'];
+        yield 'sixty-four characters' => [$longest, $longest];
+        yield 'sixty-five characters' => [$longest . 'c', ''];
+        yield 'not known' => [null, ''];
+        yield 'empty' => ['', ''];
+        yield 'text before the class' => ['x private_ipv4', ''];
+        yield 'text after the class' => ['private_ipv4 x', ''];
+        yield 'line break after the class' => ["private_ipv4\n", ''];
+    }
+
+    #[DataProvider('times')]
+    public function testADecisionIsCountedInTheHourItWasTaken(string $time, int $bucket, int $seen): void
+    {
+        $harness      = $this->harness();
+        $harness->now = self::HOUR + 7 * 3600 + 1234;
+        $harness->recorder->record(RecorderHarness::event(time: $time));
+        $harness->recorder->flush();
+        $row = $harness->rows()[0];
+        self::assertSame([$bucket, $seen, $seen], [(int) $row['bucket'], (int) $row['first_seen'], (int) $row['last_seen']]);
+    }
+
+    /** @return iterable<string,array{string,int,int}> */
+    public static function times(): iterable
+    {
+        $now = self::HOUR + 7 * 3600 + 1234;
+        yield 'start of an hour' => ['2026-10-09T12:00:00.000+00:00', self::HOUR, self::HOUR];
+        yield 'end of an hour' => ['2026-10-09T12:59:59.999+00:00', self::HOUR, self::HOUR + 3599];
+        yield 'another time zone' => ['2026-10-09T14:30:00.000+02:00', self::HOUR, self::HOUR + 1800];
+        yield 'first second after the epoch' => ['1970-01-01T00:00:01+00:00', 0, 1];
+        yield 'the epoch itself is no decision time' => ['1970-01-01T00:00:00+00:00', $now - 1234, $now];
+        yield 'before the epoch' => ['1969-12-31T23:59:59+00:00', $now - 1234, $now];
+        yield 'not a time' => ['yesterday-ish', $now - 1234, $now];
+        yield 'empty' => ['', $now - 1234, $now];
+    }
+
+    public function testTheSameDecisionInAnotherHourIsAnotherCounter(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T12:10:00.000+00:00'));
+        $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T13:10:00.000+00:00'));
+        $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T13:20:00.000+00:00'));
+        self::assertSame(2, $harness->recorder->metrics()['buffered']);
+
+        // Folded counters are kept per hour as well: fill the buffer up to its limit first.
+        for ($index = 2; $index < DecisionRecorder::MAX_KEYS; ++$index) {
+            $harness->recorder->record(RecorderHarness::event(host: 'host-' . $index . '.example'));
+        }
+        self::assertSame(DecisionRecorder::MAX_KEYS, $harness->recorder->metrics()['buffered']);
+        $harness->recorder->record(RecorderHarness::event(host: 'late-1.example', time: '2026-10-09T12:30:00.000+00:00'));
+        $harness->recorder->record(RecorderHarness::event(host: 'late-2.example', time: '2026-10-09T13:30:00.000+00:00'));
+        $harness->recorder->record(RecorderHarness::event(host: 'late-3.example', time: '2026-10-09T13:40:00.000+00:00'));
+        $harness->recorder->flush();
+        $rows = $harness->rows();
+        self::assertSame(
+            [[self::HOUR, 1], [self::HOUR + 3600, 2]],
+            self::pick($rows, static fn (array $row): bool => $row['host'] === 'api.example', ['bucket', 'hits']),
+        );
+        self::assertSame(
+            [[self::HOUR, 1], [self::HOUR + 3600, 2]],
+            self::pick($rows, static fn (array $row): bool => $row['host_mode'] === 'folded', ['bucket', 'hits']),
+        );
+    }
+
+    public function testADecisionTakenWhileTheCountersAreStoredWaitsForTheNextFlush(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $nested                            = 0;
+        $harness->database->onQueryBuilder = static function () use ($harness, &$nested): void {
+            if ($nested++ === 0) {
+                // Storing the counters can itself cause a guarded request and with it a decision.
+                $harness->recorder->record(RecorderHarness::event(host: 'second.example'));
+                $harness->recorder->flush();
+            }
+        };
+        $harness->recorder->flush();
+        self::assertSame([['first.example']], self::pick($harness->rows(), null, ['host']));
+        self::assertSame(['buffered' => 1, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertCount(1, $harness->scheduled);
+
+        $harness->recorder->flush();
+        self::assertSame([['first.example'], ['second.example']], self::pick($harness->rows(), null, ['host']));
+        self::assertSame(0, $harness->recorder->metrics()['buffered']);
+    }
+
+    public function testDecisionsThatCouldNotBeStoredAddUpOverTheWholeProcess(): void
+    {
+        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
+        $harness->recorder->record(RecorderHarness::event('would_deny', 'c.example', 'address_forbidden', 'observe'));
+        $harness->recorder->flush();
+        self::assertCount(2, $harness->rows(), 'one counter with its destination and one folded counter fit');
+        self::assertSame(1, $harness->recorder->metrics()['dropped']);
+
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->flush();
+        self::assertSame(1, $harness->recorder->metrics()['dropped'], 'a later flush does not reset the count');
+
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
+        $harness->database->dropTable();
+        $harness->recorder->flush();
+        self::assertSame(['buffered' => 0, 'dropped' => 4, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+    }
+
+    public function testAnEmptyBufferCausesNoDatabaseWork(): void
+    {
+        $harness        = $this->harness();
+        $harness->prune = true;
+        $harness->recorder->flush();
+        self::assertSame(0, $harness->database->queryBuilders);
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        $used = $harness->database->queryBuilders;
+        self::assertGreaterThan(0, $used);
+        $harness->recorder->flush();
+        self::assertSame($used, $harness->database->queryBuilders);
+    }
+
+    #[DataProvider('retentionClocks')]
+    public function testPruningKeepsExactlyTheRetentionPeriod(int $now, int $oldestKept): void
+    {
+        $harness      = $this->harness('news', new StatisticsSettings(retentionDays: 2));
+        $harness->now = $now;
+        foreach ([50, 49, 48, 47] as $hoursAgo) {
+            $harness->recorder->record(RecorderHarness::event(time: gmdate('Y-m-d\TH:i:s.000+00:00', self::HOUR - $hoursAgo * 3600 + 5)));
+        }
+        $harness->recorder->flush();
+        self::assertCount(4, $harness->rows());
+
+        $harness->prune = true;
+        $harness->recorder->record(RecorderHarness::event(time: gmdate('Y-m-d\TH:i:s.000+00:00', $now)));
+        $harness->recorder->flush();
+        $buckets = array_map(static fn (array $row): int => (int) $row['bucket'], $harness->rows());
+        self::assertSame($oldestKept, min($buckets));
+        self::assertSame(self::HOUR, max($buckets));
+        self::assertFalse($harness->recorder->metrics()['paused']);
+    }
+
+    /** @return iterable<string,array{int,int}> */
+    public static function retentionClocks(): iterable
+    {
+        // The hour that contains the cut-off is kept completely.
+        yield 'on the hour' => [self::HOUR, self::HOUR - 48 * 3600];
+        yield 'two seconds before the next hour' => [self::HOUR + 3598, self::HOUR - 48 * 3600];
+    }
+
+    public function testOneFlushInAHundredPrunes(): void
+    {
+        $draws = [];
+        $draw  = static function (int $result) use (&$draws): bool {
+            return DecisionRecorder::pruneLottery(
+                static function (int $min, int $max) use ($result, &$draws): int {
+                    $draws[] = [$min, $max];
+
+                    return $result;
+                },
+            );
+        };
+        self::assertTrue($draw(1));
+        self::assertFalse($draw(2));
+        self::assertFalse($draw(0));
+        self::assertFalse($draw(DecisionRecorder::PRUNE_ODDS));
+        self::assertSame([[1, 100], [1, 100], [1, 100], [1, 100]], $draws);
+    }
+
+    /**
+     * @param list<array<string,mixed>>                 $rows
+     * @param (callable(array<string,mixed>):bool)|null $filter
+     * @param list<string>                              $columns
+     *
+     * @return list<list<mixed>>
+     */
+    private static function pick(array $rows, ?callable $filter, array $columns): array
+    {
+        $picked = [];
+        foreach ($rows as $row) {
+            if ($filter !== null && !$filter($row)) {
+                continue;
+            }
+            $picked[] = array_map(static fn (string $column): mixed => is_numeric($row[$column] ?? null) ? (int) $row[$column] : ($row[$column] ?? null), $columns);
+        }
+
+        return $picked;
+    }
+
+    private function harness(?string $caller = 'news', ?StatisticsSettings $settings = null): RecorderHarness
+    {
+        $this->fixture                                      = new AdapterRuntimeFixture(['logging' => ['hostMode' => 'plain']], [], false);
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'installation secret';
+        $callers                                            = new class ($caller) implements CallerResolverInterface {
+            public function __construct(private readonly ?string $caller) {}
+
+            public function resolve(): ?string
+            {
+                return $this->caller;
+            }
+        };
+
+        return $this->harness = new RecorderHarness($callers, $settings, $this->fixture->loader);
+    }
+}
