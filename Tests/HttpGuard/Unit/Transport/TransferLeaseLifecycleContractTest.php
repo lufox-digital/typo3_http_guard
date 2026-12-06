@@ -82,6 +82,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 array_merge($handler->closeInsideTick, $handler->destructorInsideTick),
                 'Cleanup must wait until the native callback frame exits',
             );
+            self::assertNotContains(true, $handler->cleanupInsideCancel, 'Cleanup must wait until the native cancellation returns');
         }
     }
 
@@ -282,6 +283,41 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         );
         $driver->tick();
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testDriverTickFromAnOwnCallbackDuringTheNativeCancellationLeavesCleanupToTheCancellation(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve          = false;
+        OfflineCurlMultiHandler::$emitProgressOnCancel = true;
+        $seen                                          = [];
+        [$lease, $driver]                              = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'progress' => static function () use (&$seen, &$lease, &$driver): void {
+                    // The native layer reports progress while it removes the cancelled transfer. A
+                    // callback that sends another guarded request from there ticks the shared driver.
+                    $driver->tick();
+                    $handler = OfflineCurlMultiHandler::$instances[0];
+                    // Asserted below: a failure inside a cancellation only rejects the cancelled promise.
+                    $seen[] = [
+                        'busy'     => $lease->busy(),
+                        'settled'  => $lease->settled(),
+                        'cleanups' => $handler->closes + $handler->destructors,
+                        'active'   => $driver->counters()['active'],
+                    ];
+                },
+            ],
+        );
+        $driver->tick();
+        self::assertSame([], $seen, 'The pending transfer of this double reports no progress on its own');
+        $lease->promise()->cancel();
+        self::assertSame([['busy' => true, 'settled' => false, 'cleanups' => 0, 'active' => 1]], $seen);
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations);
+        self::assertFalse($lease->busy());
+        self::assertSame(PromiseInterface::REJECTED, $lease->promise()->getState());
         $this->assertReleased($lease, $driver);
     }
 

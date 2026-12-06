@@ -78,9 +78,9 @@ final class TransferLease
 
     /**
      * True while this attempt cannot be driven from the current call stack: its preparation, its
-     * failure handling or one of its own native callbacks is running and has to return first.
-     * The promise queue that the native handler runs is not such a frame; the handler supports
-     * a tick from there.
+     * failure handling, its cancellation or one of its own native callbacks is running and has to
+     * return first. The promise queue that the native handler runs is not such a frame; the
+     * handler supports a tick from there.
      */
     public function busy(): bool
     {
@@ -94,7 +94,14 @@ final class TransferLease
     public function abandon(): void
     {
         $this->cancelled = true;
-        $this->inner?->cancel();
+        // The native layer may invoke a callback of this attempt while it removes the transfer.
+        // The cancellation is a frame of its own, so a tick from there cannot release the handle.
+        ++$this->frames;
+        try {
+            $this->inner?->cancel();
+        } finally {
+            --$this->frames;
+        }
         $this->release();
     }
 
