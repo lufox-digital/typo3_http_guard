@@ -16,14 +16,25 @@ angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest:
 Ein Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
 Maschine mit dem PHP-Kern verglichen und gemessen.
 
-Der Prototyp, seine Skripte und die Berichte der zitierten Messläufe liegen in
-:file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
+Eine zweite Studie, :ref:`native-code-payload`, behandelt Arbeit an
+Nutzdaten: Request-Bodys aus Arrays, Tabellenzeilen oder CSV bauen und JSON-,
+XML- und HTML-Antworten in Arrays oder Zeilen lesen. Sie erhebt 165 Flüsse in
+TYPO3 Core, im Code des TER, in Community-Extensions und in öffentlichen
+Repositorys, misst einen zweiten Prototyp, über FFI und als PHP-Erweiterung,
+am schnellsten PHP und liest die für TextDB aufgezeichnete Rust-Arbeit. Für
+Importe legt :ref:`adr-0020` nun eine Reihenfolge fest: die Schreibvorgänge in
+die Datenbank bündeln, die C-Funktionen von PHP nutzen und erst dann einen
+Leser als PHP-Erweiterung in einem getrennten Paket erwägen.
+
+Die Prototypen, ihre Skripte und die Berichte der zitierten Messläufe liegen
+in :file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
 PHP-Skripte auf Syntax und Coding-Style, und die statische Analyse und die
-Secret-Suche des Security-Workflows erfassen sie; drei Befunde der Analyse in
-:file:`measure-php-baseline.php` sind im Code mit Begründung unterdrückt. Die
-CI baut den Prototyp nicht und führt die Skripte nicht aus. Die Extension baut
-und lädt keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen
-bleiben unverändert.
+Secret-Suche des Security-Workflows erfassen sie; acht Befunde der Analyse,
+drei in :file:`measure-php-baseline.php` und fünf in den Skripten der Studie
+zu Nutzdaten, sind im Code mit Begründung unterdrückt. Die CI baut die
+Prototypen nicht und führt die Skripte nicht aus. Die Extension baut und lädt
+keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben
+unverändert.
 
 .. _changelog-014:
 

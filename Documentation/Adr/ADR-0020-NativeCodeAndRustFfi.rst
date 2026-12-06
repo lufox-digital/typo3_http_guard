@@ -60,6 +60,33 @@ them. In short:
 * Native code needs one binary per CPU architecture and C library. The release
   proof covers source archives.
 
+A second study asked the same of the work around a request: building JSON,
+XML or form bodies from arrays, table rows or CSV, and reading JSON, XML or
+HTML responses, error responses included, into arrays or rows. It read 165
+flows in TYPO3 Core, the code of TER, community extensions and public
+repositories, measured a second prototype against the fastest PHP for each
+workload, and read the Rust work that the repository of TextDB records.
+:ref:`native-code-payload` has the method, the figures and their limits. In
+short:
+
+* Building request bodies gains nothing: the encoders for JSON, forms and XML
+  are C code, and making the string is the work. The exception, CSV read and
+  written as NDJSON, ran 8.25–11.2× as fast through FFI.
+* FFI cannot create PHP arrays. Every result that PHP needs as arrays costs a
+  :literal:`json_decode()`, so XML readers through FFI reached 0.97–1.35×.
+  The same Rust readers as a PHP extension reached 2.0–2.5× for XML and
+  7.5–11× for CSV.
+* Whole jobs change less. With decompression and a transfer at 100 Mbit/s
+  computed from the byte count, the best native reader made JSON and XML
+  jobs 1.03–1.35× as fast. Core's import of the extension index, written as
+  Core writes it, ran 1.00–1.08× as fast through FFI and 1.26–1.40× with the
+  extension.
+* In the records of TextDB every large gain came from batching the database
+  writes, 18× and 33× in PHP. In its import written entirely in Rust, parsing
+  was 1.5–4.0 % of the time.
+* One pass over Core's 213 label files took 16.9 ms in PHP. Native readers
+  would save 6.5–10.8 ms of it, and only while the label cache is cold.
+
 .. _adr-0020-decision:
 
 Decision
@@ -96,6 +123,14 @@ of it is implemented.
 #. The thresholds in the two preceding points are policy choices. They state
    how much gain justifies the cost of a binary and are not derived from the
    measurements.
+#. Native code for building request bodies or reading responses is no part
+   of this extension. For imports of large documents the order is: batch the
+   database writes, use PHP's C functions such as ext/xml with SAX handlers,
+   :literal:`fgetcsv()` and :literal:`json_decode()`, and only then consider
+   a reader as a PHP extension in a separate package, under criteria like
+   those of :ref:`native-code-plan`. FFI is not the vehicle for results that
+   PHP needs as arrays. This order follows from the measurements of
+   :ref:`native-code-payload` and sets no threshold of its own.
 #. Every native component is opt-in, and the PHP kernel stays the reference.
    An offline component makes no policy decisions. A native stage in the
    request path would take part in them; Phase 3 states what it has to show
@@ -105,12 +140,13 @@ of it is implemented.
 #. Every native component is compared with the PHP reference by a differential
    test on every supported platform, is fuzzed, is built reproducibly with a
    pinned toolchain, and carries a signature and provenance for each binary.
-#. The prototype stays under :file:`Build/Research/RustFfi/` as evidence. No
-   package includes it. CI lints its PHP scripts and checks their coding
+#. The prototypes stay under :file:`Build/Research/RustFfi/` as evidence, the
+   one of the payload study in :file:`Build/Research/RustFfi/payload/`. No
+   package includes them. CI lints their PHP scripts and checks their coding
    style, and the static analysis and secret scan of the Security workflow
-   cover it; three findings of the analysis in
-   :file:`measure-php-baseline.php` are suppressed inline with a reason. CI
-   builds and runs nothing of it.
+   cover them; eight findings of the analysis are suppressed inline with a
+   reason, three in :file:`measure-php-baseline.php` and five in the scripts
+   of the payload study. CI builds and runs nothing of them.
 
 .. _adr-0020-alternatives:
 
@@ -140,6 +176,16 @@ Alternatives considered
   than a guarded request in every run.
 * **WebAssembly:** PHP ships no runtime for it, so a native runtime would have
   to be loaded first.
+* **Payload transformations through FFI:** request bodies gain nothing,
+  because PHP's encoders are C code. Readers lose their gain to the
+  :literal:`json_decode()` of their result and reached 0.97–1.35× for XML;
+  only results that stay text, such as CSV to NDJSON, gained clearly.
+* **An import written entirely in native code**, as on a branch of TextDB:
+  the library parses and writes over a database connection of its own. It
+  leaves TYPO3's database layer, its connection settings and its
+  transactions, and brings a database client of its own; in the recorded
+  import, parsing was 1.5–4.0 % of the time, and batching the writes gave
+  the gain.
 
 .. _adr-0020-consequences:
 
@@ -157,6 +203,11 @@ no results for them.
 The prototype shows that the kernel's primitives can be reproduced in Rust,
 and at what cost. It is not maintained as a second implementation and may be
 removed once this proposal is rejected or superseded.
+
+For payload work the record sets an order instead of a component: batched
+database writes first, PHP's C functions second, a reader as a PHP extension
+in a separate package last. :ref:`native-code-payload-verdict` gives the
+verdict for every workload class.
 
 Accepting this record does not rule out native code for good. It states what a
 later proposal has to show.
@@ -192,10 +243,23 @@ That TYPO3 creates the classifier at boot was read from the service wiring and
 not measured in a running instance. PHP-FPM, thread-safe PHP, long-running
 workers, aarch64 and musl were not tested. Licence questions and loading
 restrictions such as :literal:`noexec` mounts and SELinux were not examined;
-see :ref:`native-code-open-points`. No HTTP client, resolver or PHP extension
-was built. CI lints the research PHP scripts and scans them with the static
+see :ref:`native-code-open-points`. No HTTP client or resolver was built, and
+no PHP extension of the policy kernel; the payload study built its readers as
+one. CI lints the research PHP scripts and scans them with the static
 analysis and the secret scan of the Security workflow; it does not run them
-and does not build the prototype.
+and does not build the prototypes.
+
+The payload study is in :file:`Build/Research/RustFfi/payload/`. Its
+:file:`RESULTS.md` reads the series; the reports are the files
+:file:`payload-*.json` in :file:`Build/Research/RustFfi/measurements/`, and
+:file:`payload-summary.md` there sums them up. The series ran between 11:01
+and 12:41 UTC on 2026-12-06 on the same machine with PHP 8.3.6; the reports
+record no commit of this repository. The inputs are generated, except the
+label files of TYPO3 Core at commit :literal:`9da8f0d`, and the extension
+index is synthetic. Transfer times are computed from byte counts, and the
+database is SQLite in the same process, not a database server. The survey
+read code at the commits it names and ran none of it. The figures of TextDB
+are that repository's own and were not repeated.
 
 .. _adr-0020-reassessment-trigger:
 
@@ -205,6 +269,7 @@ Reconsideration trigger
 A real offline workload above the stated thresholds, a profile after the PHP
 optimisations that shows a CPU-bound kernel stage of at least 20 % of the CPU
 time of guarded requests as a real installation sends them, a change of PHP's
-FFI defaults, or a distribution channel for TYPO3 extensions that carries
-platform binaries requires a new assessment against the criteria of this
-record.
+FFI defaults, a distribution channel for TYPO3 extensions that carries
+platform binaries, or measurements of payload work with real documents, a
+real network or a database server that contradict the stated order requires
+a new assessment against the criteria of this record.

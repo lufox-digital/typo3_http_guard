@@ -7,7 +7,9 @@ Bewertung: nativer Code und Rust über FFI
 Diese Seite enthält die Messungen und die Begründung zum Vorschlag in
 :ref:`adr-0020`. Die Frage war, ob HTTP Guard rechenintensive Operationen,
 Transformationen oder Clients nach Rust verlagern und aus PHP über FFI oder
-auf einem anderen nativen Weg aufrufen soll.
+auf einem anderen nativen Weg aufrufen soll. Eine zweite Studie,
+:ref:`native-code-payload`, stellt dieselbe Frage für die Arbeit rund um einen
+Request: Request-Bodys bauen und Antworten lesen.
 
 Die Extension enthält keinen nativen Code. Sie baut, liefert und lädt den hier
 beschriebenen Prototyp nicht, und ihr Laufzeitverhalten ist unverändert. Der
@@ -60,11 +62,27 @@ Ergebnisse in Kürze
   Quelldateien jeder Plattform. Nativer Code braucht eine Binärdatei je
   CPU-Architektur und C-Bibliothek, jede reproduzierbar gebaut, signiert und
   mit der PHP-Referenz verglichen.
+* **Arbeit an Nutzdaten bringt wenig, und das Mittel entscheidet.**
+  Request-Bodys zu bauen bringt nichts: Die Kodierer von PHP sind C-Code. Beim
+  Lesen von Antworten zahlt FFI für jedes Ergebnis, das PHP als Arrays
+  braucht, ein :literal:`json_decode()`, und das dauerte etwa so lange wie
+  der eigene XML-Leser von PHP. Dieselben Rust-Leser als PHP-Erweiterung
+  lasen XML 2,0- bis 2,5-mal und CSV 7,5- bis 11-mal so schnell wie das
+  schnellste PHP. Ganze Aufgaben ändern sich weniger: Der Import der
+  Extensionliste durch TYPO3 Core, so geschrieben, wie der Core schreibt,
+  lief über FFI 1,00- bis 1,08-mal und mit der Erweiterung 1,26- bis
+  1,40-mal so schnell. Bei TextDB machte das Bündeln der Schreibvorgänge in
+  die Datenbank Importe 18- und 33-mal so schnell; siehe
+  :ref:`native-code-payload`.
 
 Die Empfehlung lautet: Der Request-Pfad bleibt in PHP und wird zuerst dort
 optimiert. Nativer Code kommt nur für Offline-Massenverarbeitung auf der
 Kommandozeile in Betracht, sobald die festgelegten Kriterien erfüllt sind.
-Die Einzelheiten stehen in :ref:`native-code-plan`.
+Die Einzelheiten stehen in :ref:`native-code-plan`. Für Importe und andere
+Arbeit an Nutzdaten gilt die Reihenfolge: die Schreibvorgänge in die
+Datenbank bündeln, die C-Funktionen von PHP nutzen und erst dann einen Leser
+als PHP-Erweiterung in einem getrennten Paket erwägen; siehe
+:ref:`native-code-payload-verdict`.
 
 .. _native-code-method:
 
@@ -992,6 +1010,543 @@ untersucht oder getestet. Ein späterer Vorschlag muss sie beantworten.
   FFI-Bibliothek oder ein Hilfsprogramm. Ob es eine in Rust geschriebene
   Erweiterung bauen oder ausliefern kann, wurde nicht untersucht.
 
+.. _native-code-payload:
+
+Nutzdaten: Request-Bodys und Antworten
+======================================
+
+Die Messungen oben betreffen den eigenen Kern des Guards. Rund um einen
+ausgehenden Request leistet eine Anwendung weitere CPU-Arbeit: Sie baut einen
+JSON-, XML- oder Formular-Body aus Objekten, Arrays, Tabellenzeilen oder CSV,
+und sie macht aus JSON-, XML- oder HTML-Antworten, Fehlerantworten
+eingeschlossen, Arrays, Objekte oder Tabellenzeilen. Eine zweite Studie
+fragte, ob sich nativer Code dort lohnt. Sie hat drei Teile: eine Erhebung
+dessen, was echter Code sendet und empfängt, einen zweiten Prototyp, gemessen
+am schnellsten PHP, das dieselbe Arbeit leistet, und die Rust-Arbeit, die
+TextDB früher festgehalten hat. Der Prototyp, seine Skripte und alle Tabellen
+liegen in :file:`Build/Research/RustFfi/payload/`; seine :file:`RESULTS.md`
+liest die Messreihen Arbeitslast für Arbeitslast.
+
+.. _native-code-payload-survey:
+
+Was echter Code sendet und empfängt
+-----------------------------------
+
+Die Erhebung hat am 2026-12-06 im Code von acht Gruppen 165 Flüsse gelesen.
+Ein Fluss ist ein Austausch, den ein Stück Code baut oder liest, mit seinem
+Auslöser, seinem Übertragungsformat, den PHP-Funktionen auf beiden Seiten und
+Größen, wo Code, Fixtures oder Dokumentation sie angeben. Der Code wurde
+gelesen, nicht ausgeführt. 83 Flüsse lesen eine Antwort, 24 bauen einen
+Request und 58 tun beides.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Gruppe
+      - Gelesener Code
+      - Flüsse
+    * - TYPO3 Core
+      - :literal:`TYPO3/typo3`, Branch main bei :literal:`9da8f0d`
+        (15.0.0-dev)
+      - 16
+    * - Der Code des TYPO3 Extension Repository (TER)
+      - :literal:`extensions.typo3.org/ter` auf git.typo3.org, Branch develop
+        bei :literal:`99ab26f`; das Upload-Werkzeug :literal:`TYPO3/tailor`;
+        das TER aus der SOAP-Zeit
+      - 25
+    * - Suche und Import
+      - ext-solr, ext-tika, ke_search, external_import mit svconnector,
+        news mit news_importicsxml, kitodo.presentation
+      - 25
+    * - API-Clients
+      - powermail, tt_address, deepltranslate-core, sentry_client,
+        rx-shariff, recaptcha, typo3-matomo-widgets, cart, oauth2,
+        aus_driver_amazon_s3, tinyimg, filefill, varnish und die SDKs, die
+        sie aufrufen
+      - 20
+    * - Crawling und Rendering
+      - crawler, typo3-warming mit cache-warmup, staticfilecache, Yoast SEO,
+        in2publish_core, web2pdf, l10nmgr, t3monitoring_client
+      - 22
+    * - TYPO3-Extensions und Anwendungen unter :literal:`lufox-digital`
+      - 20 öffentliche Repositorys, darunter nr-llm, nr-vault, Universal
+        Messenger und timetracker
+      - 25
+    * - PHP-SDKs unter :literal:`lufox-digital`
+      - 12 öffentliche PHP-SDKs und ein TypeScript-Monorepo
+      - 21
+    * - TextDB und seine XLIFF-Bibliothek, ebenfalls unter
+        :literal:`lufox-digital`
+      - :literal:`t3x-nr-textdb` auf fünf Branches und
+        :literal:`t3x-nr-xliff-streaming`
+      - 11
+
+Der Code des TER liegt auf
+`git.typo3.org <https://git.typo3.org/services/t3o-sites/extensions.typo3.org/ter>`__;
+jedes andere Repository ist öffentlich auf GitHub, außer rx-shariff und
+varnish, die auf GitLab liegen.
+
+.. list-table:: Arbeitslastklassen der Erhebung
+    :header-rows: 1
+
+    * - Klasse
+      - Wo, zum Beispiel
+      - Größe in den Quellen
+      - Hier gemessen als
+    * - JSON in beide Richtungen, als Arrays oder Objekte
+      - Die Clients des Core für die TER-API und FAIR, oEmbed, die
+        Versionsprüfung; sechs geplante JSON-Abrufe und die REST-API des
+        TER; 28 PSR-18-Aufrufstellen in den SDKs; LLM- und API-Clients in
+        Extensions
+      - 0,3–122 kB; Agentenverläufe bis etwa 1 MB (abgeleitet)
+      - JSON zu Arrays, ein Wert, Fehlerantworten
+    * - Seitenweise Listen zu Zeilen
+      - Jira und Personio in timetracker, OAI-PMH in kitodo.presentation
+      - etwa 10 kB bis 1 MB je Seite (abgeleitet)
+      - Einige Felder jedes Objekts
+    * - Eine große XML-Datei zu Zeilen
+      - Der Import der TER-Extensionliste im Core; die XLIFF-Importe von
+        TextDB
+      - mehrere MB gzip; XLIFF von 1,7–130 MB mit 10.000–419.428 Einheiten
+      - Extension-Index, XLIFF, Importe mit Datenbank
+    * - Ein XML-Dokument zu Objekten
+      - SOAP in sdk-eu-vat, METS in kitodo.presentation, RSS im Dashboard
+        des Core, S3-Listen in aus_driver_amazon_s3, Sitemaps in
+        cache-warmup
+      - SOAP 57 kB bis 1,6 MB, METS 43–176 kB, RSS bis 1,07 MB, bis
+        1.000 Schlüssel je S3-Seite, bis 45.920 URLs je Sitemap-Datei
+      - XML zu Zeilen; die Objekt-Mapper wurden nicht gemessen
+    * - HTML zu Text oder ausgezeichnetem XML
+      - Yoast SEO, ext-solr, deepltranslate-core, nr-llm
+      - Seiten bis 5 MiB; Rich-Text-Felder bis 128 KiB je Request
+      - HTML zu Feldern
+    * - Zeilen zu einem Request-Body
+      - Die Webhooks des Core, eine pages-Zeile als signiertes JSON; die
+        Solr-Dokumente von ext-solr und kitodo.presentation; der
+        Extension-Index des TER
+      - Solr etwa 14 kB je Dokument und höchstens 20 je Request; der
+        TER-Index etwa 92 MB XML aus etwa 50.000 Zeilen
+      - Arrays zu JSON, Zeilen zu XML, Formular- und Multipart-Bodys, CSV zu
+        NDJSON
+    * - Binärdaten als base64 in JSON oder XML
+      - Bilder und PDFs in nr-llm, Versandetiketten in den Paket-SDKs,
+        Uploads ins TER
+      - bis 27 MB für ein Bild von 20 MB; TER-Uploads bis 30 MiB
+      - Nicht gemessen: base64, Hashing und zlib sind in PHP C-Code
+    * - Viele kleine Label-Dateien zu Arrays, lokal
+      - Der Label-Cache des Core, Sprachpakete, jede Extension
+      - Core: 213 Label-Dateien mit einem Median von 1,8 kB und 117 Dateien
+        mit ISO-Listen
+      - Label-Dateien
+
+Quellen, als Repository, Commit, Datei und Zeilen:
+
+* JSON: :literal:`TYPO3/typo3` :literal:`9da8f0d`,
+  :file:`typo3/sysext/extensionmanager/Classes/Remote/AbstractJsonApiClient.php`
+  54–88; TER :literal:`99ab26f`,
+  :file:`extensions/ter_rest/Classes/Middleware/RouteDispatcher.php` 63, das
+  bei jedem Request das OpenAPI-Schema von 118.186 Bytes dekodiert.
+* Seitenweise Listen: :literal:`lufox-digital/timetracker` :literal:`b1b401f`,
+  :file:`src/Service/Integration/Jira/JiraOAuthApiService.php` 700–770.
+* Große XML-Datei: :literal:`TYPO3/typo3` :literal:`9da8f0d`,
+  :file:`typo3/sysext/extensionmanager/Classes/Parser/ExtensionXmlParser.php`
+  149–236 und
+  :file:`typo3/sysext/extensionmanager/Classes/Domain/Repository/BulkExtensionRepositoryWriter.php`
+  173–252.
+* XML-Dokument: :literal:`lufox-digital/sdk-eu-vat` :literal:`8b1c2ac`,
+  :file:`src/Client/SoapVatRetrievalClient.php` 189;
+  :literal:`andersundsehr/aus_driver_amazon_s3` :literal:`b33689f`,
+  :file:`Classes/Driver/AmazonS3Driver.php` 1571–1632;
+  :literal:`eliashaeussler/cache-warmup` :literal:`2bcb1b2`,
+  :file:`src/Xml/SitemapXmlParser.php` 98–136.
+* HTML: :literal:`web-vision/deepltranslate-core` :literal:`4885d0b`,
+  :file:`Classes/Service/HtmlXmlConverter.php` 83–145;
+  :literal:`TYPO3-Solr/ext-solr` :literal:`6a47e45`,
+  :file:`Classes/HtmlContentExtractor.php` 120–139.
+* Zeilen zu einem Body: :literal:`TYPO3/typo3` :literal:`9da8f0d`,
+  :file:`typo3/sysext/webhooks/Classes/Message/PageModificationMessage.php`
+  43–63; :literal:`kitodo/kitodo-presentation` :literal:`88e8872`,
+  :file:`Classes/Common/Indexer.php` 120–170; TER :literal:`99ab26f`,
+  :file:`extensions/ter_fe2/Classes/Service/ExtensionIndexService.php` 67.
+* Base64: :literal:`lufox-digital/t3x-nr-llm` :literal:`ccd3b07`,
+  :file:`Classes/Specialized/Document/DocumentAnalysisService.php` 268–330;
+  TER :literal:`99ab26f`,
+  :file:`extensions/ter_rest/Classes/Controller/ExtensionController.php` 203.
+* Label-Dateien: :literal:`TYPO3/typo3` :literal:`9da8f0d`,
+  :file:`typo3/sysext/core/Classes/Localization/Loader/XliffLoader.php`
+  71–191 und :file:`typo3/sysext/core/Classes/Localization/CacheWarmer.php`
+  37–79.
+
+Was die Erhebung zeigt:
+
+* **Nach Anzahl überwiegen kleine Austausche.** Im Core, in den SDKs und in
+  den API-Clients senden die meisten Flüsse wenige Parameter oder ein kleines
+  JSON-Objekt und dekodieren eine JSON-Antwort in Arrays oder Objekte, oft
+  über einen Mapper. Die SDKs haben 28 PSR-18-Aufrufstellen gegenüber sechs
+  SOAP-Aufrufstellen; elf der zwanzig Flüsse der API-Clients senden flache
+  Parameter oder ein kleines JSON-Objekt und lesen wenige Schlüssel der
+  Antwort.
+* **Nach Gewicht überwiegen Massenaufgaben.** Indexierungsschleifen, Importe
+  und Exporte laufen im Scheduler oder auf der Kommandozeile und verarbeiten
+  je Lauf eine ganze Quelle. 61 der 88 Massenflüsse lesen aus einer
+  Datenbank oder schreiben in eine.
+* **TYPO3 Core** hat 15 ausgehende Flüsse und einen eingehenden. Die einzige
+  Massentransformation einer HTTP-Nutzlast ist der Import der
+  TER-Extensionliste: gzip-komprimiertes XML durch den SAX-Parser von
+  ext/xml, je 4 kB, in Zeilen mit 25 Spalten, 50 je INSERT. Jede Installation
+  parst außerdem lokal Label-Dateien; die Erhebung führte das als Lücke, und
+  diese Studie hat es gemessen.
+* **Der Code des TER** sendet wenig HTTP. Seine schwere Arbeit baut den
+  Extension-Index, etwa 92 MB XML aus jeder Versionszeile (DOM, gzip auf
+  Stufe 9), und verarbeitet Uploads bis 30 MiB (base64, md5, serialize,
+  gzcompress, SHA).
+* **Messungen sind selten.** Außer TextDB und seiner XLIFF-Bibliothek hält
+  kein untersuchtes Repository fest, wie lange eine Transformation selbst
+  dauert. Die Release Notes von ext-solr nennen 493,9 s und später 431,3 s
+  für 59 Seiten, ohne Rendering und Transformation zu trennen.
+
+.. _native-code-payload-method:
+
+Der zweite Prototyp und wie er gemessen wurde
+---------------------------------------------
+
+* **Nativer Code.** Eine Rust-Bibliothek hinter einer C-Schnittstelle mit
+  einem Leser für XML-Datensätze (quick-xml), einem CSV-Leser, einer
+  Projektion von JSON-Feldern, einer Umwandlung von JSON in XML, einer
+  HTML-Extraktion (html5ever) und Funktionen, die nur die Grenze messen. PHP
+  ruft sie über FFI auf. Sie gibt Strings zurück, JSON, wo PHP Arrays braucht.
+* **Dieselben Leser als PHP-Erweiterung**, gebaut mit ext-php-rs 0.17.1, die
+  PHP-Arrays zurückgibt, und die Erweiterung simdjson eines Dritten für JSON.
+  Eine TYPO3-Extension kann keine von beiden installieren; sie zeigen, was
+  derselbe native Code ohne die FFI-Grenze erreicht.
+* **PHP.** Für jede Arbeitslast die schnellste PHP-Implementierung, deren
+  Ergebnis dem nativen gleicht, einschließlich Portierungen des Parsers des
+  Core für den Extension-Index und seines XLIFF-Loaders.
+* **Eingaben.** Aus einem festen Seed erzeugt und nach der Erhebung bemessen,
+  außer den Label-Dateien von TYPO3 Core. Der Extension-Index ist
+  synthetisch, weil sich der echte hier nicht herunterladen ließ.
+* **Zeitmessung.** CPU-Zeit des Prozesses je Aufruf, die Implementierungen
+  Runde für Runde verschränkt, zwischengespeicherter Speicher vor jedem Block
+  an das System zurückgegeben. Fünf einfache Messreihen der Arbeitslasten und
+  drei des Datenbankanteils, beide noch einmal mit OPcache und Tracing-JIT,
+  eine Messreihe ohne Rückgabe von Speicher, eine des Spitzenspeichers, eine
+  der Bytes auf der Leitung und drei der Label-Dateien, zwischen 11:01 und
+  12:41 UTC am 2026-12-06, mit PHP 8.3.6 auf der oben beschriebenen Maschine.
+* **Die Gesamtaufgabe.** Jede Transformation steht neben der Dekompression
+  und dem Transfer der komprimierten Bytes bei 100 Mbit/s und bei 1 Gbit/s.
+  Die Transferzeit ist aus der Bytezahl berechnet, ohne Latenz, TLS oder
+  Serverzeit; jeder Anteil der Transformation ist deshalb eine obere
+  Schätzung. Zwei Importe wurden Ende zu Ende in SQLite im selben Prozess
+  gemessen.
+
+.. _native-code-payload-results:
+
+Ergebnisse
+----------
+
+Die Beschleunigung ist die CPU-Zeit des schnellsten PHP geteilt durch die des
+nativen Wegs, als Spanne über die Messreihen. Der Faktor der Gesamtaufgabe
+wendet die Änderung auf Transformation, Dekompression und den berechneten
+Transfer bei 100 Mbit/s an.
+
+.. list-table::
+    :header-rows: 1
+
+    * - Arbeit
+      - Schnellstes PHP
+      - Nativer Weg, Beschleunigung
+      - Wirkung auf die Gesamtaufgabe
+    * - Arrays zu JSON, 288 Bytes bis 20 MB
+      - :literal:`json_encode()`, C-Code
+      - Keiner gebaut: Den String zu erzeugen ist die Arbeit
+      - Das Kodieren ist 2–4 % der Gesamtaufgabe
+    * - Zeilen zu XML, 10.000 und 100.000 Zeilen
+      - :literal:`XMLWriter`
+      - FFI mit :literal:`json_encode()` 0,72–0,99×; aus vorhandenem
+        JSON-Text 1,37–1,54×
+      - 0,98–1,03×
+    * - Formular-Body mit 14 Feldern; mit 1.000 Positionen
+      - :literal:`http_build_query()`
+      - FFI-Untergrenze 0,44–0,49×; 1,54–1,58×
+      - Der Body ist 1–2 % der Gesamtaufgabe
+    * - Multipart-Body mit einer Datei von 1 oder 10 MiB
+      - Verkettung mit :literal:`file_get_contents()`
+      - PHP kommt bis auf 1,1–1,5× an die FFI-Untergrenze heran
+      - 1,00×
+    * - CSV zu NDJSON, 10.000 und 200.000 Datensätze
+      - :literal:`fgetcsv()` und :literal:`json_encode()` je Datensatz, in
+        einen String oder eine Datei
+      - FFI 8,25–11,2×
+      - 1,31–1,32×, bei 1 Gbit/s 3,2–3,5×
+    * - Fehlerantwort von 288 Bytes
+      - :literal:`json_decode()`, 840 ns
+      - Ein FFI-Aufruf, der sie nur kopiert, dauert 537 ns;
+        :literal:`FFI::cdef()` dauert 148 µs, einmal je Prozess
+      - Unter 0,1 % einer Gesamtaufgabe mit 1 ms Round Trip
+    * - JSON zu Arrays, 20 kB bis 20 MB
+      - :literal:`json_decode()`
+      - FFI kann keine Arrays zurückgeben; simdjson 1,5–2,8×
+      - simdjson 1,08–1,11×
+    * - Ein Feld eines JSON-Dokuments
+      - :literal:`json_decode()` und Array-Zugriff
+      - simdjson 4,8–10×
+      - 1,04–1,19×
+    * - 3 von 30 Feldern jedes Objekts, 5.000 und 50.000 Objekte
+      - :literal:`json_decode()` und :literal:`array_column()`
+      - FFI 2,5–3,1×; Spitzenspeicher 31 MiB statt 294 MiB
+      - 1,13–1,16×
+    * - Extension-Index zu Zeilen, 3.200 und 32.000 Versionen
+      - ext/xml mit SAX-Handlern, wie im Core
+      - FFI mit :literal:`json_decode()` 0,97–1,13×; Erweiterung 2,0–2,5×
+      - Erweiterung 1,22–1,26×
+    * - XLIFF zu Zeilen, 10.000 und 419.428 Einheiten
+      - ext/xml mit SAX-Handlern
+      - FFI 1,25–1,35×; Erweiterung 2,2–2,4×
+      - Erweiterung 1,30–1,35×
+    * - Die 213 Label-Dateien des Core, ein Durchlauf
+      - Portierung des XLIFF-Loaders des Core mit SimpleXML, 16,9 ms
+      - FFI 1,67–1,76×; Erweiterung 2,52–2,67×
+      - Spart 6,5–10,8 ms je kaltem Label-Cache; das Schreiben in den Cache
+        dauert 22,7 ms
+    * - CSV zu Zeilen, 10.000 und 200.000 Datensätze
+      - :literal:`fgetcsv()`
+      - FFI 2,9–3,7×; Erweiterung 7,5–11×
+      - Erweiterung 2,07–2,24×
+    * - HTML zu Feldern, Seiten von 101 kB und 1 MB
+      - Reguläre Ausdrücke und :literal:`strip_tags()`, kein Parser
+      - html5ever über FFI 0,22–0,26×; gegenüber :literal:`DOMDocument`
+        2,0–3,3×
+      - 0,59–0,61× gegenüber regulären Ausdrücken
+
+Neben der Tabelle:
+
+* **Importe mit Datenbank**, Ende zu Ende in SQLite im selben Prozess. Der
+  Core schreibt den Extension-Index ohne explizite Transaktion, jede
+  Anweisung wird also einzeln festgeschrieben; dort beanspruchte die
+  Datenbank etwa die Hälfte des Imports. FFI machte den Import
+  1,00–1,08× so schnell, die Erweiterung 1,26–1,40×, und ein Parser, der gar
+  keine Zeit bräuchte, käme auf 1,75–2,18×. Mit einer Transaktion um den
+  Import ist das Parsen zwei Drittel bis vier Fünftel davon: Die Erweiterung
+  erreichte 1,5–1,9× für den Index und 2,2–3,3× für eine CSV-Tabelle, und FFI
+  half dem CSV-Import (1,8–2,3×), aber nicht dem Index-Import. Ein
+  Datenbankserver kostet je Anweisung mehr als SQLite im Prozess; diese
+  Anteile des Parsens sind deshalb obere Schätzungen.
+* **Speicher.** Der FFI-Weg zu Arrays hält den JSON-Text und die Arrays
+  gleichzeitig und liegt in der Spitze über den eigenen Lesern von PHP:
+  162 MiB gegenüber 112 MiB für den Extension-Index, 375 MiB gegenüber
+  291 MiB für CSV. Die Erweiterung liegt darunter, bei 91 MiB und 239 MiB.
+  Speicher, den libxml2 oder eine native Bibliothek belegt, zählt nicht gegen
+  :literal:`memory_limit`: SimpleXML hielt das XLIFF-Dokument von 102 MB in
+  949 MiB, wovon PHP 272 MiB sah.
+* **Die Label-Dateien des Core.** Eine Label-Datei wird nur geparst, wenn ihr
+  Eintrag im Label-Cache fehlt: nach dem Leeren der Caches, in
+  :literal:`typo3 cache:warmup` und für eine Sprache und Datei, die seitdem
+  niemand angefordert hat. Für die 213 Label-Dateien dauerte das Schreiben
+  der Ergebnisse in den Cache länger als das native Parsen, 22,4–23,7 ms je
+  Durchlauf, und der Core baut aus jeder Datei zusätzlich einen
+  Nachrichtenkatalog, der nicht gemessen wurde.
+
+.. _native-code-payload-vehicles:
+
+Was entscheidet: das Mittel
+---------------------------
+
+* **FFI, ein Aufruf je Dokument.** Ein String gelangt ohne Kopie in die
+  Bibliothek, und ein Ergebnis kommt als eine Kopie zurück. Ein Aufruf kostet
+  41 ns; das Laden der Bibliothek kostet 148 µs je Prozess. FFI kann keine
+  PHP-Arrays erzeugen; jedes Ergebnis, das PHP als Arrays braucht, kostet
+  also ein :literal:`json_decode()`, das etwa so lange dauert wie der eigene
+  XML-Leser von PHP. Über FFI gewinnt nativer Code nur, wo sein Ergebnis Text
+  ist oder viel kleiner als seine Eingabe: CSV zu NDJSON, wenige Felder einer
+  JSON-Liste, JSON, das als XML weitergegeben wird.
+* **FFI für viele kleine Dokumente.** Die Kosten des Aufrufs sind gegenüber
+  einem Parsen klein: Eine Label-Datei über FFI hin und zurück zu kopieren
+  dauerte 0,8 µs, sie in PHP zu parsen 79 µs. Es bleiben der JSON-Text der
+  Zeilen und sein :literal:`json_decode()`, 3,2–3,4 ms der 9,8 ms, die ein
+  Durchlauf über die Labels des Core über FFI dauerte.
+* **Eine PHP-Erweiterung** baut die Arrays selbst. Dieselben Rust-Leser
+  waren für XML 2,0–2,5× so schnell wie PHP, für CSV 7,5–11× und für die
+  Label-Dateien 2,52–2,67×. Eine Erweiterung braucht eine Binärdatei für jede
+  PHP-Minor-Version, jeden Thread-Safety-Modus, jede CPU-Architektur und jede
+  C-Bibliothek, einen Betreiber, der sie installiert, und einen Kanal
+  außerhalb von TER und Composer; siehe :ref:`native-code-alternatives`.
+* **Eine vollständig native Pipeline**, wie auf dem TextDB-Branch unten,
+  übergibt der Bibliothek einen Dateipfad und die Zugangsdaten der Datenbank;
+  sie parst und schreibt über eine eigene Verbindung. Es entsteht kein
+  PHP-Array, aber der Import verlässt die Datenbankschicht von TYPO3, ihre
+  Verbindungseinstellungen und ihre Transaktionen, und die Bibliothek bringt
+  einen eigenen Datenbank-Client mit.
+* **In einem Web-Request** braucht FFI einen vorgeladenen Helfer oder
+  :literal:`ffi.enable=true`; siehe :ref:`native-code-ffi`. Importe und
+  Index-Builds laufen im Scheduler oder auf der Kommandozeile, wo FFI mit den
+  Standardwerten funktioniert.
+
+.. _native-code-payload-failures:
+
+Was scheiterte und wo die Implementierungen abweichen
+-----------------------------------------------------
+
+* Ein Aufruf von :literal:`xml_parse()` mit einem ganzen Dokument von mehr
+  als 10.000.000 Bytes scheitert unter PHP 8.3 mit „No memory“, nachdem die
+  Handler das ganze Dokument gesehen haben. libxml2 lehnt einen solchen Block
+  ohne :literal:`XML_PARSE_HUGE` ab, das ext/xml erst ab PHP 8.4 als
+  :literal:`XML_OPTION_PARSE_HUGE` anbietet. Der Core füttert seinen Parser
+  mit je 4 kB und ist nicht betroffen; die Messungen tun dasselbe.
+* :literal:`str_getcsv()` je Zeile, eine verbreitete Abkürzung, kann kein CSV
+  lesen, dessen Felder in Anführungszeichen Zeilenumbrüche enthalten.
+* Bei 46 von 120 kleinen Eingaben liefert mindestens eine PHP-Implementierung
+  etwas anderes als der native Weg: Entitäten einer DOCTYPE-Deklaration,
+  ISO-8859-1 und Steuerzeichen in XML; Escapes, Byte Order Marks und
+  Zeilenenden in CSV; Float-Formatierung und ungültiges UTF-8, wenn Zeilen zu
+  XML werden; Zeichensätze und Parse-Regeln in HTML. Jede Abweichung braucht
+  eine Entscheidung, bevor ein nativer Leser einen PHP-Leser ersetzen darf.
+* Für die Label-Dateien des Core ist die native Abbildung enger als der
+  Loader des Core: Sie lehnt Plural-Gruppen und Einheiten in Gruppen ab, und
+  sie liefert den Text aller Nachfahren von :literal:`source` und
+  :literal:`target`, wo SimpleXML nur den eigenen Text des Elements liefert.
+  Keine Datei des Core enthält etwas davon, also waren die Ergebnisse für alle
+  330 Dateien gleich. Label-Dateien anderer Extensions können abweichen.
+* Die nativen Leser wurden weder gefuzzt noch geprüft. Der XML-Leser ist kein
+  konformer XML-Prozessor: Er liest UTF-8 ohne DTD und löst keine
+  Namensräume auf.
+
+.. _native-code-payload-textdb:
+
+Frühere Rust-Arbeit: TextDB
+---------------------------
+
+Die TYPO3-Extension TextDB importiert XLIFF-Dateien in eine
+Übersetzungstabelle. Ihr öffentliches Repository `lufox-digital/t3x-nr-textdb
+<https://github.com/lufox-digital/t3x-nr-textdb>`__ hält auf Branches mehrere
+Ansätze fest, mit eigenen Messungen des Repositorys auf anderen Maschinen und
+Datenbanken. Sie sind so zitiert, wie sie festgehalten sind, und wurden hier
+nicht wiederholt.
+
+* **Main liefert PHP aus.** Der Import liest die Datei mit dem XLIFF-Loader
+  des Core und schreibt die Übersetzungen in Blöcken von 1.000 Einträgen ohne
+  Extbase, in einer Datenbanktransaktion. Für eine Datei von 10 MB mit
+  48.500 Einheiten hält das Repository 10 s auf SQLite, 44 s auf
+  MariaDB 10.11 und 31 s auf PostgreSQL 16 fest, gegenüber 33 s, 175 s und
+  270 s vor den Massenschreibvorgängen. Von den 44 s eines Uploads im Backend
+  auf MariaDB waren 25 s CPU-Zeit, nicht weiter aufgeschlüsselt
+  (:file:`Documentation/KnownProblems/Index.rst` und :file:`CHANGELOG.md` auf
+  main bei :literal:`8124fde`).
+* **Bündeln in PHP** brachte die größten Faktoren: Aus 19,9 s wurden 1,1 s
+  für eine Datei von 1 MB und aus 188,9 s wurden 5,8 s für 10 MB, 18× und
+  33×, und 6,18× und 24,18× in einer zweiten Umgebung
+  (:file:`Documentation/TechnicalAnalysis/ADR-001-DBAL-Bulk-Import.rst` auf
+  dem Branch :literal:`feature/async-import-queue`).
+* **Alles in Rust**, auf dem Branch
+  :literal:`feature/rust-ffi-bulk-optimization` bei :literal:`014969e`: Ein
+  FFI-Aufruf übergibt den Dateipfad und die Zugangsdaten der Datenbank an
+  eine Rust-Bibliothek, die mit quick-xml parst und über eine eigene
+  MySQL-Verbindung schreibt. Für 100 MB mit 419.428 Datensätzen hält es
+  68,21 s mit einem UPDATE je Datensatz fest, wovon das Parsen 1,05 s und die
+  Datenbank 66,54 s beanspruchten, und 11,88 s, nachdem aus den 419.428
+  UPDATEs 839 gebündelte geworden waren: Parsen 0,48 s (4,0 %), Umwandlung
+  0,18 s, Datenbank 11,19 s (94,2 %)
+  (:file:`PERFORMANCE_OPTIMIZATION_JOURNEY.md`).
+* **Ein Streaming-Parser** in PHP, die XMLReader-Bibliothek
+  :literal:`t3x-nr-xliff-streaming`, wurde auf dem Branch
+  :literal:`feature/streaming-xliff-parser` integriert und einen Tag später
+  zurückgenommen. Die Rücknahme, Commit :literal:`e33b424`, hält 1,23 s für
+  SimpleXML und 7,13 s für den Streaming-Parser bei einer Datei von 130 MB
+  fest, und „XML parsing is NOT the bottleneck“. Die Bibliothek selbst hält
+  0,42 s für SimpleXML gegenüber 3,96 s für Streaming bei 56,6 MB fest.
+
+Was die Aufzeichnungen lehren:
+
+* Jeder große Gewinn kam vom Bündeln der Schreibvorgänge in die Datenbank:
+  18× und 33× in PHP und 68,21 s zu 11,88 s in Rust, wo die Datenbankzeit
+  von 66,54 s auf 11,19 s fiel.
+* Das Parsen war ein kleiner Teil, 1,5–4,0 % des Rust-Imports. Neben dessen
+  11,19 s in der Datenbank machen die Werte dieser Studie für dieselbe Zahl
+  von Datensätzen (1,20 s für den SAX-Leser von PHP, 0,52 s für die
+  Erweiterung, 0,96 s für FFI mit :literal:`json_decode()`) das Parsen in PHP
+  zu etwa einem Zehntel dieses Imports; die Erweiterung würde ihn um etwa
+  5 % verkürzen, FFI um etwa 2 %. Zwei Maschinen und zwei Datenbanken: eine
+  Größenordnung, nicht mehr.
+* Das „~25x faster“ des Journey-Dokuments setzt die gemessenen 11,88 s gegen
+  eine geschätzte Ausgangsbasis. Ein PHP-Lauf derselben Datei mit gebündelten
+  Schreibvorgängen ist nicht festgehalten.
+* Kein Branch erreichte main, das den PHP-Schreiber mit Blöcken ausliefert.
+
+.. _native-code-payload-gaps:
+
+Nicht gemessen
+--------------
+
+* **E-Mail.** Formular-Mails und Newsletter sind MIME-Nachrichten, die in PHP
+  gebaut werden: Fluid-Rendering, CSS-Inlining mit einem CSS-Parser in PHP,
+  HTML, das mit regulären Ausdrücken zu Text wird, und der MIME-Aufbau;
+  base64 ist C-Code. Die Schleife über die Empfänger eines Newsletters ist
+  das Muster vieler kleiner Aufrufe, das die Kosten je FFI-Aufruf bestrafen.
+* **Protobuf und CBOR**, genutzt vom OpenTelemetry-Export, einem Protokoll
+  des AWS SDK und einem Format von Solarium, werden meist im PHP-Userland
+  kodiert. Für Protobuf gibt es außerdem eine C-Erweiterung, ein fertiger
+  Vergleich von Userland- und nativem Code, der nicht ausgeführt wurde.
+* **Massen-Bodys aus Tausenden Dokumenten**, etwa NDJSON für Elasticsearch
+  oder OpenSearch und gepufferte Solr-Updates. In der Erhebung trägt ein
+  Request höchstens 20 Solr-Dokumente, 30 Sendungen, 50 Texte oder
+  128 Dokumente zum Reranking. Aus PHP-Arrays ist die Kodierung
+  :literal:`json_encode()`; gemessen wurde nur CSV zu NDJSON.
+* **Tabellenkalkulationen.** Die XLSX-Exporte von powermail und timetracker
+  nutzen PhpSpreadsheet, das ein Objekt je Zelle hält und ZIP-gepacktes XML
+  im Userland schreibt: eine der wenigen reinen Userland-Transformationen,
+  bei denen ein nativer Schreiber klar gewinnen könnte, während das Ergebnis
+  Bytes bleibt.
+* **E-Rechnungen** nach EN 16931, XRechnung als UBL oder CII und ZUGFeRD
+  oder Factur-X in PDF/A-3. Keine untersuchte Gruppe deckt sie ab, und die
+  Erhebung hat keine Größenangaben.
+* **TYPO3 als Erzeuger**: Headless-JSON, JSON-LD, Sitemaps und Feeds im
+  Frontend-Pfad. Das wurde bewusst ausgelassen: Es liegt außerhalb der
+  ausgehenden Requests, um die es auf dieser Seite geht.
+* **Zwischengespeicherte Ergebnisse.** Mehrere untersuchte Clients, darunter
+  der TER-Client und das RSS-Widget des Core, speichern das dekodierte
+  Ergebnis zwischen und lesen es bei jedem Treffer zurück; die gemessenen
+  Transformationen laufen also bei einem Cache-Fehlschlag, nicht bei jedem
+  Request. rx-shariff speichert den JSON-Text und dekodiert ihn bei jedem
+  Treffer neu. Was TYPO3 zwischenspeichert, muss ein PHP-Wert sein, und ein
+  natives Handle lässt sich nicht zwischenspeichern; zwischenspeicherbare
+  Ergebnisse enden also ohnehin als Arrays.
+* Ein echtes Netzwerk, ein Datenbankserver, der echte Extension-Index,
+  PHP 8.4 mit :literal:`Dom\HTMLDocument` und
+  :literal:`XML_OPTION_PARSE_HUGE`, ein Webserver und eine andere Maschine.
+
+.. _native-code-payload-verdict:
+
+Urteil je Klasse
+----------------
+
+* **Request-Bodys bauen: nichts zu gewinnen.** Die Kodierer für JSON,
+  Formulare und XML sind C-Code. Über FFI müssen die Daten zuerst ein String
+  werden, und diesen String zu erzeugen ist die Arbeit. Die Ausnahme ist CSV,
+  das gelesen und als NDJSON geschrieben wird.
+* **Kleines JSON und Fehlerantworten: Die Kosten des Aufrufs überwiegen.**
+  Ein FFI-Aufruf, der ein Problemdokument nur kopiert, kostet zwei Drittel
+  seines Dekodierens, und das Laden der Bibliothek kostet so viel wie
+  175 Dekodiervorgänge.
+* **Große CSV- und XML-Importe: zuerst die Schreibvorgänge in die Datenbank
+  bündeln.** Mit einem Commit je Anweisung, wie der Core schreibt,
+  beanspruchte die Datenbank etwa die Hälfte des Index-Imports, und die
+  Erweiterung machte ihn 1,26–1,40× so schnell, FFI 1,00–1,08×. Nach dem
+  Bündeln kommt ein Leser als PHP-Erweiterung in einem getrennten Paket in
+  Betracht: 1,5–1,9× für den Index-Import und 2,2–3,3× für den CSV-Import in
+  einer Transaktion. FFI half dem CSV-Import (1,8–2,3×), aber nicht dem
+  Index-Import, weil seine Zeilen erneut dekodiert werden müssen.
+* **Viele kleine Label-Dateien: ein Faktor ohne Gewicht.** 2,52–2,67× mit
+  einer Erweiterung und 1,67–1,76× über FFI, was 6,5–10,8 ms je Durchlauf
+  spart, und nur, solange der Label-Cache kalt ist.
+* **HTML: zuerst Korrektheit.** Reguläre Ausdrücke sind am schnellsten, aber
+  kein Parser, und :literal:`DOMDocument` nutzt den HTML-4-Parser von
+  libxml2, der andere Bäume baut als Browser. Was zählt, ist ein
+  HTML5-Parser: html5ever über FFI war 2,0–3,3× so schnell wie
+  :literal:`DOMDocument`, und PHP 8.4 bringt einen eigenen HTML5-Parser mit.
+* **Nichts davon gehört in diese Extension.** HTTP Guard entscheidet, ob ein
+  Request hinausgehen darf; Bodys transformiert er nicht. Ein nativer Leser
+  oder Schreiber gehört in ein getrenntes Paket mit Kriterien wie denen von
+  :ref:`native-code-plan`.
+
 .. _native-code-candidates:
 
 Kandidaten und Urteile
@@ -1058,16 +1613,27 @@ klassifizieren oder gruppieren, für Berichte oder Audits.
 Rechenintensive Transformationen ohne Bezug zur Policy
 ------------------------------------------------------
 
-Bild-, Dokument-, Kompressions-, Hash- oder Serialisierungsarbeit.
+Request-Bodys bauen und Antworten lesen; Bild-, Dokument-, Kompressions-,
+Hash- oder Serialisierungsarbeit.
 
-* **Nutzen:** unbekannt; in dieser Extension gibt es keine solche Arbeitslast.
-  Hashing, Kompression, JSON und reguläre Ausdrücke sind in PHP bereits
-  C-Code; das Hashen eines Hostnamens dauerte 1,10–1,20 µs.
+* **Nutzen:** für Request- und Response-Bodys in :ref:`native-code-payload`
+  gemessen. Einen Body zu bauen bringt nichts, weil die Kodierer von PHP
+  C-Code sind. XML und CSV in Zeilen zu lesen war über FFI 0,97–3,7× so
+  schnell wie das schnellste PHP und mit denselben Lesern als PHP-Erweiterung
+  2,0–11×. Mit gzip und einem berechneten Transfer bei 100 Mbit/s machte der
+  beste native Leser JSON- und XML-Aufgaben 1,03–1,35× so schnell. Bilder,
+  Dokumente, Kompression und Hashing wurden nicht gemessen; Hashing,
+  Kompression, JSON und reguläre Ausdrücke sind in PHP bereits C-Code, und
+  das Hashen eines Hostnamens dauerte 1,10–1,20 µs. Diese Extension hat keine
+  solche Arbeitslast.
 * **Kosten und Risiko:** Ein allgemeiner nativer Werkzeugkasten in einer
   Sicherheits-Extension vergrößert ihre Angriffsfläche und ihren
-  Release-Prozess für etwas, das nicht ihr Zweck ist.
+  Release-Prozess für etwas, das nicht ihr Zweck ist. Über FFI wird jedes
+  Ergebnis, das PHP als Arrays braucht, ein zweites Mal dekodiert; eine
+  PHP-Erweiterung braucht eine Binärdatei für jede Plattform.
 * **Urteil:** nein, nicht hier. Ein konkreter Bedarf gehört in ein getrenntes
-  Paket und muss dieselben Kriterien erfüllen.
+  Paket und muss dieselben Kriterien erfüllen; bei Importen kommen
+  gebündelte Schreibvorgänge in die Datenbank zuerst.
 
 Ein Rust-HTTP- oder API-Client über FFI
 ---------------------------------------
@@ -1104,7 +1670,10 @@ Alternativen zu FFI
   einer eingebauten Funktion dauerte hier 8 ns, ein FFI-Aufruf 53–56 ns. Sie
   braucht eine Binärdatei für jede PHP-Minor-Version, jeden
   Thread-Safety-Modus, jede CPU-Architektur und jede C-Bibliothek sowie einen
-  Installationsweg außerhalb von TER und Composer. Urteil: das richtige
+  Installationsweg außerhalb von TER und Composer. Die Studie zu Nutzdaten
+  baute ihre Leser damit: Sie lieferten PHP-Arrays 2,0–2,5× so schnell wie
+  der schnellste XML-Leser von PHP, wo derselbe Code über FFI 0,97–1,35×
+  erreichte; siehe :ref:`native-code-payload-vehicles`. Urteil: das richtige
   Mittel, falls nativer Code im Request-Pfad je gerechtfertigt ist. Jetzt
   nicht.
 * **Ein Sidecar oder Egress-Proxy.** Ein filternder Proxy wie `Smokescreen
@@ -1154,10 +1723,22 @@ Empfehlungsmatrix
         bei gleichem Ergebnis 4,9–5,9×; heute keine Arbeitslast
       - Mittel
       - Zurückstellen; Kriterien unten
-    * - Sachfremde Transformationen
-      - Unbekannt
+    * - Request-Bodys in nativem Code bauen
+      - Keiner: Die Kodierer sind C-Code. CSV zu NDJSON 8,25–11,2× ist die
+        Ausnahme
       - Hoch für diese Extension
-      - Nein; getrenntes Paket
+      - Nein
+    * - Antwort-Leser über FFI
+      - Zeilen 0,97–3,7×, danach erneut mit :literal:`json_decode()`
+        dekodiert; Index-Import des Core 1,00–1,08×
+      - Hoch für diese Extension
+      - Nein
+    * - Antwort-Leser als PHP-Erweiterung
+      - Zeilen 2,0–11×; Index-Import des Core 1,26–1,40× mit einem Commit je
+        Anweisung, Importe 1,5–3,3× in einer Transaktion
+      - Hoch: eine Binärdatei je Plattform, vom Betreiber installiert
+      - Nicht hier; ein getrenntes Paket, nach dem Bündeln der
+        Schreibvorgänge in die Datenbank
     * - Rust-HTTP- oder API-Client
       - Nicht gemessen; die Guzzle- und PSR-7-Schichten blieben
       - Sehr hoch
@@ -1327,14 +1908,26 @@ Grenzen dieser Belege
 * PHP-FPM, Apache, threadsicheres PHP, langlebige Worker, aarch64, musl, macOS
   und Windows wurden nicht getestet. Die Punkte unter
   :ref:`native-code-open-points` wurden nicht untersucht.
-* Es wurde kein HTTP-Client, kein Resolver, keine PHP-Erweiterung und kein
-  WebAssembly-Modul gebaut. Die Urteile dazu beruhen auf den Messungen des
+* Es wurde kein HTTP-Client, kein Resolver und kein WebAssembly-Modul gebaut
+  und keine PHP-Erweiterung des Policy-Kerns; die Studie zu Nutzdaten baute
+  ihre Leser als eine. Die Urteile dazu beruhen auf den Messungen des
   bestehenden Pfads und auf der zitierten Dokumentation.
+* Die Studie zu Nutzdaten nutzte erzeugte Eingaben außer den Label-Dateien
+  des Core, darunter einen synthetischen Extension-Index. Ihre Transferzeiten
+  sind aus Bytezahlen berechnet, und ihre Datenbank ist SQLite im selben
+  Prozess, kein Datenbankserver. Die Erhebung las Code und führte keinen
+  davon aus, und die Werte von TextDB sind die eigenen dieses Repositorys.
+  :ref:`native-code-payload-gaps` nennt, was nicht gemessen wurde.
 * Die CI prüft die PHP-Dateien des Forschungsverzeichnisses auf Syntax und
   Coding-Style, weil beide Prüfungen :file:`Build/` durchsuchen. Der
   Security-Workflow führt seine statische Analyse (Opengrep) und seine
   Secret-Suche (Betterleaks) für jeden Pull Request aus, und keine von beiden
-  nimmt dieses Verzeichnis aus. Drei Befunde der statischen Analyse in
-  :file:`measure-php-baseline.php`, zwei Prozessstarts und ein Löschen einer
-  Datei, sind im Code mit Begründung unterdrückt. Die CI baut den Prototyp
-  nicht und führt weder die Rust-Tests noch die Forschungsskripte aus.
+  nimmt dieses Verzeichnis aus. Acht Befunde der statischen Analyse sind im
+  Code mit Begründung unterdrückt: in :file:`measure-php-baseline.php` zwei
+  Prozessstarts und ein Löschen einer Datei, in den Skripten der Studie zu
+  Nutzdaten drei Prozessstarts, ein Löschen einer Datei und ein Aufruf von
+  :literal:`unserialize()`, der keine Objekte zulässt, wie ihn der Parser des
+  Extension-Index im Core macht. Die Skripte löschen Dateien nur in
+  Arbeitsverzeichnissen, die sie selbst angelegt haben. Die CI baut die
+  Prototypen nicht und führt weder die Rust-Tests noch die Forschungsskripte
+  aus.
