@@ -324,6 +324,57 @@ final class SocketConnectorWireTest extends TestCase
         self::assertSame([['allow', null]], $harness->outcomes());
     }
 
+    #[DataProvider('referenceExchanges')]
+    public function testAKeyExchangeThatTakesTheStreamByReferenceCannotSwapTheHandle(string $presented, bool $throws, ?string $category): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        $kept              = null;
+        $failure           = new RuntimeException('The library could not finish the key exchange');
+        // A library that takes the stream by reference, keeps it and clears the caller's variable.
+        $keyExchange = static function (&$stream) use (&$kept, $presented, $throws, $failure): string {
+            $kept   = $stream;
+            $stream = null;
+            if ($throws) {
+                throw $failure;
+            }
+
+            return $presented;
+        };
+        $socket = null;
+        try {
+            $socket  = $harness->factory->openSshSocket('shell', $keyExchange, 2000);
+            $outcome = ['none', null];
+        } catch (OutboundConnectionException $error) {
+            $outcome = ['connection', $error->category()];
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+            $outcome = ['library', null];
+        }
+        self::assertSame($category === null ? ($throws ? ['library', null] : ['none', null]) : ['connection', $category], $outcome);
+        $peer = stream_socket_accept($listener, 2);
+        self::assertIsResource($peer);
+        if ($socket instanceof GuardedSocket) {
+            // The socket guards the stream the connector dialled, the one the library holds as well.
+            self::assertSame($kept, $socket->stream());
+            fwrite($peer, "SSH-2.0-fixture\r\n");
+            self::assertSame("SSH-2.0-fixture\r\n", fgets($socket->stream()));
+        } else {
+            // The connection the library kept is closed as well: nothing more reaches that server.
+            self::assertFalse(is_resource($kept));
+            self::assertSame('', (string) fread($peer, 1));
+            self::assertTrue(feof($peer));
+        }
+        fclose($peer);
+    }
+
+    public static function referenceExchanges(): iterable
+    {
+        yield 'key that is not pinned' => [HostKeys::ed25519('b'), false, 'host_key_rejected'];
+        yield 'failing key exchange' => [HostKeys::ed25519('a'), true, null];
+        yield 'pinned key' => [HostKeys::ed25519('a'), false, null];
+    }
+
     public function testAKeyExchangeThatGivesTheConnectionUpProducesNoSocket(): void
     {
         [$listener, $port] = $this->listener();
