@@ -146,7 +146,12 @@ Pfad verwenden.
     :ref:`admin-pitfalls-coverage`.
 7.  Den Vorfall nach den Regeln der Organisation melden. Deutet das
     Verhalten auf eine Schwachstelle in HTTP Guard selbst hin, diese
-    vertraulich melden; siehe :ref:`security-alpha`.
+    über die
+    `vertrauliche Schwachstellenmeldung von GitHub
+    <https://github.com/lufox-digital/typo3_http_guard/security/advisories/new>`_
+    melden, nicht in einem öffentlichen Issue. Das Verfahren beschreibt
+    die Datei :file:`SECURITY.md` des Repositorys; was eine Meldung
+    enthalten soll, steht unter :ref:`developer-troubleshooting-report`.
 
 .. _admin-incident-regression:
 

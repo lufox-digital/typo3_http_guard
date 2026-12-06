@@ -4,6 +4,11 @@
 Development and tests
 =====================
 
+This chapter is for contributors to HTTP Guard itself. It describes the
+source layout, the local checks, the functional fixtures, the mutation
+scope in CI, the verification evidence and how to render this manual.
+To use the extension in a project, read :ref:`developer-guide` instead.
+
 .. _development-layout:
 
 One extension, two internal namespaces

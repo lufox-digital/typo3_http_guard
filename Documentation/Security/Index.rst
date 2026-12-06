@@ -4,6 +4,12 @@
 Security model and limits
 =========================
 
+This chapter describes the protection model of HTTP Guard for security
+reviewers, architects and administrators: how a connection attempt is
+evaluated, how DNS, address rules, redirects, TLS and proxies are
+handled, which paths the extension does not cover and what the alpha
+status means.
+
 .. _security-attempt:
 
 A connection attempt
@@ -136,15 +142,35 @@ explicitly reject the protected path. Existing Core context
 restrictions remain cumulative. A flat legacy Vault host list does
 not grant private access to the public Core client.
 
-The extension cannot contain arbitrary PHP code execution. These
-paths require their own integration:
+The extension cannot contain arbitrary PHP code execution. The
+following paths are not covered. They require their own integration or
+a network control:
 
 * Early bootstrap calls before registration.
-* Independent Guzzle clients, external SDKs and direct cURL or socket calls.
+* Independent Guzzle clients, for example a client created with
+  :php:`new \GuzzleHttp\Client()`, external SDKs with their own HTTP
+  stack and direct cURL or socket calls.
+* PHP stream functions that are given a URL, such as
+  :php:`file_get_contents()`, :php:`fopen()` or :php:`copy()`.
+* SOAP clients and other libraries with their own transport.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
+* Connections with protocols other than HTTP and HTTPS, for example for
+  e-mail, databases, FTP, SFTP, SSH, LDAP or Redis; on the guarded path
+  a URL with another scheme is denied with :literal:`scheme_forbidden`.
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.
 * Vault without deliberate integration of the optional adapter patch.
+
+Independent clients, cURL, sockets and PHP stream functions leave no
+decision event. :ref:`admin-pitfalls-coverage` describes how to close
+these gaps.
+
+The guard decides where a request may connect. It limits neither the
+size of a response nor the total duration of a request; set
+:literal:`timeout` and :literal:`connect_timeout`, see
+:ref:`admin-pitfalls-network`. It keeps no statistics: counters exist
+only in the memory of a PHP process; see
+:ref:`operations-events-counters`.
 
 Raw URI information may be lost before PSR-18; see
 :ref:`api-raw-uri` for the caller's validation responsibility.

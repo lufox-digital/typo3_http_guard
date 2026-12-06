@@ -78,6 +78,7 @@ contacts entered targets. See [explorer development](Website/README.md).
 - [Security and release status](#security-and-release-status)
 - [Contributing](#contributing)
 - [Development](#development)
+- [Credits and contributors](#credits-and-contributors)
 - [License](#license)
 
 ## What HTTP Guard does

@@ -4,6 +4,10 @@
 Changelog
 =========
 
+Die Änderungen von HTTP Guard nach Version, die neueste zuerst.
+Änderungen, die noch nicht veröffentlicht sind, stehen unter
+:ref:`changelog-unreleased`.
+
 .. _changelog-unreleased:
 
 Unveröffentlicht

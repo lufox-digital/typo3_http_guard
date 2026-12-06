@@ -328,7 +328,7 @@ Logging
 
     Bereich: 1 bis 10000. Begrenzt die Rate der Logereignisse für
     Ablehnungen, nie die Durchsetzung der Policy. Das Ereignisformat
-    beschreibt :ref:`operations-logging`.
+    beschreibt :ref:`operations-events`.
 
     Das Limit gilt für alle Ereignisse außer :literal:`allow` innerhalb
     eines 60-Sekunden-Fensters einer Reporter-Instanz, also eines

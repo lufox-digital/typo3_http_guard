@@ -79,6 +79,7 @@ Adresskorpus der Extension und kontaktiert eingegebene Ziele nie. Siehe die
 - [Sicherheit und Release-Status](#sicherheit-und-release-status)
 - [Mitwirken](#mitwirken)
 - [Entwicklung](#entwicklung)
+- [Mitwirkende](#mitwirkende)
 - [Lizenz](#lizenz)
 
 ## Was HTTP Guard leistet

@@ -141,7 +141,12 @@ may reach permitted targets or use an unguarded path.
     :ref:`admin-pitfalls-coverage`.
 7.  Report the incident according to the organization's rules. If the
     behavior points to a vulnerability in HTTP Guard itself, report it
-    privately; see :ref:`security-alpha`.
+    privately through
+    `GitHub private vulnerability reporting
+    <https://github.com/lufox-digital/typo3_http_guard/security/advisories/new>`_,
+    not in a public issue. The repository's :file:`SECURITY.md`
+    describes the procedure; :ref:`developer-troubleshooting-report`
+    lists what a report should contain.
 
 .. _admin-incident-regression:
 

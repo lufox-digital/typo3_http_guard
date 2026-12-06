@@ -4,6 +4,12 @@
 Entwicklung und Tests
 =====================
 
+Dieses Kapitel richtet sich an alle, die an HTTP Guard selbst
+mitarbeiten. Es beschreibt den Aufbau des Quellcodes, die lokalen
+Prüfungen, die Functional-Routen mit Fixtures, den Mutationsumfang in
+CI, die Nachweise und das Rendern dieses Handbuchs. Wer die Extension
+in einem Projekt einsetzt, liest stattdessen :ref:`developer-guide`.
+
 .. _development-layout:
 
 Eine Extension, zwei interne Namespaces

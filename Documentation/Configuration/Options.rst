@@ -285,7 +285,7 @@ Logging
 
     Range: 1 to 10000. Rate limits denial log events, never policy
     enforcement. The event format is documented in
-    :ref:`operations-logging`.
+    :ref:`operations-events`.
 
     The limit applies to all events other than :literal:`allow` within a
     60-second window of one reporter instance, that is one PHP process.
