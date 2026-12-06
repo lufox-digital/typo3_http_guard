@@ -42,9 +42,11 @@ Code that bypasses the guard is invisible
     :ref:`security-coverage` lists what is covered.
 
 Nothing is recorded in disabled mode
-    In :literal:`disabled` mode requests are not checked. In
-    :literal:`observe` mode policy failures are recorded and the request is
-    still sent; the module calls these decisions "not blocked".
+    In :literal:`disabled` mode requests are not checked; every view of
+    the module then says so in a notice. In :literal:`observe` mode policy
+    failures are recorded and the request is still sent; the module calls
+    these decisions "not blocked". A view whose period contains decisions
+    taken in observe mode shows their number in a notice.
 
 Diagnostics are not counted
     Evaluations of :literal:`http-guard:policy-check` are diagnostics, not
@@ -64,7 +66,8 @@ The figures are a lower bound
     Counters are kept in memory and written when the web request or the
     command-line run ends. A process that is killed loses its counters,
     and counters beyond the documented limits are summarised or dropped.
-    See :ref:`control-center-storage`.
+    The module does not show how many decisions were lost; the TYPO3 log
+    does. See :ref:`control-center-storage`.
 
 .. _control-center-setup:
 
@@ -91,6 +94,11 @@ pauses recording for its remaining time. Requests and policy decisions
 are not affected. The module then shows the notice "Statistics table not
 available". Update the schema soon after the installation to keep these
 warnings few.
+
+In the default configuration the module shows no destinations:
+:literal:`logging.hostMode` is :literal:`hash` and no key is configured,
+so neither the decision log nor the statistics keep a destination.
+:ref:`control-center-privacy` lists the three ways to record them.
 
 .. _control-center-views:
 
@@ -327,7 +335,9 @@ resolved IP addresses, correlation identifiers, and anything about the
 visitor or backend user on whose behalf a request was made.
 
 The destination host is stored as :literal:`logging.hostMode`
-(:ref:`configuration-logging`) prescribes for the decision log:
+(:ref:`configuration-logging`) prescribes for the decision log. Unless
+:literal:`statisticsDeriveDestinationKey` is switched on, the statistics
+keep no more about a destination than the decision log does:
 
 .. list-table:: Destination identifiers
     :header-rows: 1
@@ -337,22 +347,50 @@ The destination host is stored as :literal:`logging.hostMode`
     *   - :literal:`logging.hostMode` is :literal:`plain`
         - The canonical host of the request URL in clear text. This is a
           host name or, if the URL contained one, an IP address.
-    *   - :literal:`hash` (default) with a key in the environment variable
-          named by :literal:`logging.hostHmacKeyEnv`
+    *   - :literal:`hash` with a key in the environment variable named by
+          :literal:`logging.hostHmacKeyEnv`
         - A keyed HMAC-SHA256 identifier. It equals the identifier in the
           decision log, so both can be compared.
-    *   - :literal:`hash` without such a key
+    *   - :literal:`hash` without such a key. This is the default
+          configuration.
+        - No destination, as in the decision log.
+    *   - :literal:`hash` without such a key, and
+          :literal:`statisticsDeriveDestinationKey` switched on
         - A keyed HMAC-SHA256 identifier whose key is derived from the
-          TYPO3 encryption key. It cannot be compared with the decision
-          log, and it changes when the encryption key changes.
-    *   - No key at all, an invalid guard configuration, or
+          TYPO3 encryption key. The decision log still keeps no
+          destination in this configuration, so the statistics then hold
+          more than the log. The identifier changes when the encryption
+          key changes.
+    *   - An invalid guard configuration, or
           :literal:`statisticsRecordDestinations` switched off
         - No destination.
 
+To see destinations in the module, choose one of three ways: configure a
+key with :literal:`logging.hostHmacKeyEnv`, switch on
+:literal:`statisticsDeriveDestinationKey`
+(:ref:`control-center-settings`), or set :literal:`logging.hostMode` to
+:literal:`plain`. The first two store pseudonyms, the third stores host
+names in clear text in the decision log and in the statistics.
+
 A pseudonymised identifier cannot be read back. Anyone who knows the key
 can test whether a given host name matches an identifier; the module uses
-this for its search. The address class, for example
-:literal:`private_ipv4`, is stored in every mode.
+this for its search, so an administrator can confirm a host name that
+they guess. The address class, for example :literal:`private_ipv4`, is
+stored in every mode.
+
+Host names can be personal data, for example a subdomain for each
+customer or the address of a webhook that a user entered. In
+:literal:`plain` mode such names are stored in clear text for the
+retention period; every backend administrator can read them in the module
+and in the CSV export. A pseudonym is not anonymous either. Take the table
+and its exports into account where you document the processing of
+personal data.
+
+The filter form of a list view is sent with POST. The links for paging,
+sorting, the period and the CSV export repeat the filters in their
+address, including the search term. A host name that is typed into the
+search therefore appears in the browser history and in the access log of
+the web server, in :literal:`hash` mode as well.
 
 .. _control-center-limits:
 
@@ -362,29 +400,72 @@ Limits
 *   **Per process:** a process is one web request or one command-line
     run here. Counters are collected in memory and written once, when the
     process ends. A process that runs longer writes them with the first
-    decision after five minutes. A process keeps at most 200
-    different counters with their destination; further ones lose
-    destination and port, and beyond 400 counters decisions are no longer
-    counted until the next write. A process that is killed loses the
-    counters it has not written.
+    decision after five minutes. A process that is killed loses the
+    counters it has not written. A decision that is taken after that
+    write, for example for a request that a shutdown function or a
+    destructor sends, is written at once.
+*   **Two kinds of decisions:** the limits per process and per hour apply
+    twice, once to the counters of allowed decisions and once to the
+    counters of all other decisions, the blocked and the not blocked
+    ones. Many allowed requests to different hosts can therefore not
+    displace the destinations of decisions that failed the policy.
+*   **Per process and kind:** between two writes a process keeps at most
+    200 different counters with their destination. Further ones lose
+    destination and port and appear as "Further destinations". Beyond 400
+    counters, decisions that need a new counter are not counted until the
+    next write. A decision without destination and port, for example a
+    denial of a URL that could not be read, keeps its own counter and is
+    never shown as "Further destinations".
 *   **Transactions:** counters are never written while the calling code
     has a database transaction open on the connection of the statistics
     table. They stay in memory until the next decision outside the
     transaction or until the process ends. A process that ends with an
     open transaction loses them.
-*   **Per hour:** an hour keeps at most
+*   **Per hour and kind:** an hour keeps at most
     :literal:`statisticsMaxRowsPerHour` rows with a destination. Further
     new counters of that hour lose destination and port and appear as
     "Further destinations". Beyond twice the limit new counters of that
-    hour are not stored.
+    hour are not stored. The limit is checked without a lock: processes
+    that write at the same moment can exceed it by the counters they
+    write at that moment.
+*   **Writes:** a web request whose counter exists already, which is the
+    usual case, ends with one :literal:`UPDATE`. Several counters are
+    written together: for each hour one lookup, one :literal:`UPDATE` for
+    up to 50 existing counters and one :literal:`INSERT` for up to 50 new
+    ones. The statements run at the end of the request. A lock on the
+    table, for example during a backup or a schema change, delays that
+    end until the database grants or refuses the lock; in a long-running
+    process it delays the outbound request that triggered the write.
 *   **Per analysis:** a view reads at most 20000 counters of the selected
     period, policy failures first. If there are more, the view says that
     the analysis was shortened.
 *   **Failure:** if storing fails, recording stops for the rest of that
-    process and one warning with the exception class is written to the
-    TYPO3 log. As long as the cause remains, each further process that
-    causes a policy decision writes one such warning. No request fails
-    because of the statistics.
+    process and one warning with the exception class and the number of
+    lost decisions is written to the TYPO3 log. As long as the cause
+    remains, each further process that causes a policy decision writes
+    one such warning. No request fails because of the statistics.
+*   **Lost decisions:** a process that could not count decisions because
+    a limit was reached writes one warning, "HTTP Guard decision
+    statistics are incomplete", with their number to the TYPO3 log. The
+    module does not show these numbers.
+
+.. _control-center-size:
+
+Size of the table
+-----------------
+
+An hour holds at most four times :literal:`statisticsMaxRowsPerHour` rows:
+twice the setting for allowed decisions and twice for all other
+decisions. With the defaults, 500 rows and 30 days, that is at most 2000
+rows per hour and 1.44 million rows in the table. The highest settings,
+20000 rows and 730 days, allow about 1.4 billion rows.
+
+An hour only fills up when that many different destinations or ports
+occur in it. Someone who can make the site send requests to hosts of
+their choice, for example through a public function that fetches a URL,
+can cause this on purpose. Plan for the maximum, and lower
+:literal:`statisticsMaxRowsPerHour` or
+:literal:`statisticsRetentionDays` if the table must stay small.
 
 .. _control-center-retention:
 
@@ -392,11 +473,20 @@ Retention
 ---------
 
 Counters older than :literal:`statisticsRetentionDays` days
-(:ref:`control-center-settings`) are removed. About
-one write in a hundred removes expired hours as a side effect, so a site
-with little outbound traffic can keep older rows for a while. To remove
-them reliably, run the command regularly, for example daily from cron or
-with the scheduler task :guilabel:`Execute console commands`:
+(:ref:`control-center-settings`) are removed in two ways.
+
+While decisions are recorded, the process that stores the first counter
+of an hour also removes expired hours: at most six of them, counted from
+the oldest stored hour. This bounds what a request deletes to the rows
+of six hours, and it keeps up as long as decisions are recorded
+regularly. It removes nothing while no decisions are recorded, and it
+needs several hours to work off a backlog, for example after the
+retention period was shortened.
+
+To remove expired counters reliably, run the command regularly, for
+example daily from cron or with the scheduler task
+:guilabel:`Execute console commands`. It removes all expired hours in
+one statement:
 
 .. code-block:: bash
     :caption: Remove counters older than the retention period
@@ -447,19 +537,36 @@ a policy decision.
     under :ref:`control-center-privacy`. When switched off, the
     Destinations view only shows decisions without destination.
 
+.. confval:: statisticsDeriveDestinationKey
+    :type: boolean
+    :default: false
+
+    Applies when :literal:`logging.hostMode` is :literal:`hash` and the
+    key named by :literal:`logging.hostHmacKeyEnv` is not set. The decision
+    log keeps no destination in that case. When switched on, the
+    statistics keep a keyed pseudonym of each destination, with a key
+    that is derived from the TYPO3 encryption key. When switched off, the
+    statistics keep no destination either. Only the values
+    :literal:`1`, :literal:`true`, :literal:`on` and :literal:`yes` switch
+    it on.
+
 .. confval:: statisticsRetentionDays
     :type: integer
-    :default: 90
+    :default: 30
 
     Days after which counters are removed. Values from 1 to 730; other
-    numbers are limited to that range.
+    numbers are limited to that range. The module shows at most the last
+    30 days. Counters that are kept longer can only be read from the
+    table itself.
 
 .. confval:: statisticsMaxRowsPerHour
     :type: integer
-    :default: 1000
+    :default: 500
 
-    Rows of one hour that keep their destination. Values from 50 to 20000;
-    other numbers are limited to that range.
+    Rows of one hour that keep their destination, counted separately for
+    allowed decisions and for all other decisions. Values from 50 to
+    20000; other numbers are limited to that range. See
+    :ref:`control-center-size` for the size of the table that results.
 
 .. _control-center-troubleshooting:
 
@@ -482,9 +589,17 @@ Troubleshooting
         - The counters of a running process are not written yet, recording
           is switched off, the guard mode is :literal:`disabled`, or the
           requests do not pass through a guarded client.
+    *   - The Destinations view only shows "No destination".
+        - No destination is recorded. This is the default configuration:
+          :literal:`logging.hostMode` is :literal:`hash` and no key is
+          set. See :ref:`control-center-privacy`.
     *   - Destinations show identifiers instead of host names.
         - :literal:`logging.hostMode` is :literal:`hash`. See
           :ref:`control-center-privacy`.
+    *   - Many decisions appear as "Further destinations", or figures are
+          lower than expected.
+        - A limit was reached. See :ref:`control-center-limits` and look
+          for the warnings of the statistics in the TYPO3 log.
     *   - An extension shows requests it does not send itself.
         - See the limits of the attribution under
           :ref:`control-center-attribution`.

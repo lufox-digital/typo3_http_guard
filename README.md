@@ -157,7 +157,9 @@ documented risk indicator ranks what to look at first. The indicator is a
 reading aid, not a security verdict.
 
 It counts policy decisions in hourly, aggregated counters and stores no URL,
-path, header or body. It only sees requests that pass through the guard: code
+path, header or body. In the default configuration it records no destination
+either, as the decision log does; the chapter names the three ways to record
+them. It only sees requests that pass through the guard: code
 that bypasses the guarded clients produces no decision, so the module cannot
 detect unguarded connections. Update the database schema after installing a
 version that contains the module. The

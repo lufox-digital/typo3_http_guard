@@ -38,19 +38,28 @@ The TYPO3 adapter counts decisions; the security core is not changed.
 *   :php:`DecisionRecorder` counts in memory and writes once per
     process, which is one web request or one command-line run, in a
     shutdown function, or with the first decision after five minutes in a
-    long-running process. It never throws. After the first storage failure
-    it stops for the rest of the process and logs one warning.
+    long-running process. A decision that is taken after the shutdown
+    function ran is written at once. The recorder never throws. After the
+    first storage failure it stops for the rest of the process and logs
+    one warning.
 *   The store is one table of hourly counters. A counter is identified by
     caller, destination identifier, scheme, port, guard mode, decision,
     reason code, endpoint profile and address class. URLs, paths, headers,
     bodies, resolved addresses and correlation identifiers are not stored.
 *   The destination identifier follows :literal:`logging.hostMode`. In
-    :literal:`hash` mode without a configured key, the key is derived from
-    the TYPO3 encryption key instead of dropping the destination.
-*   Every dimension is bounded: 200 counters with a destination per process
-    and 400 in total between two writes, a configurable number of rows per
-    hour, a retention period, and 20000 counters per analysis. Beyond a
-    bound, destination and port are dropped first, then the counter.
+    :literal:`hash` mode without a configured key the decision log keeps
+    no destination, and neither do the statistics. The extension setting
+    :literal:`statisticsDeriveDestinationKey`, off by default, derives a
+    key from the TYPO3 encryption key instead; the statistics then hold a
+    pseudonym that the log does not hold.
+*   Every dimension is bounded. Allowed decisions are bounded separately
+    from all other decisions, so that allowed requests cannot use up the
+    room of decisions that failed the policy. Each of the two kinds has
+    200 counters with a destination per process and 400 in total between
+    two writes, and a configurable number of rows per hour. All counters
+    share a retention period and the limit of 20000 counters per
+    analysis. Beyond a bound, destination and port are dropped first, then
+    the counter.
 *   The caller is derived from the call stack at decision time. This is a
     heuristic with documented limits.
 *   The risk indicator is computed when a view is rendered, from fixed,
@@ -96,15 +105,33 @@ Installations need a database schema update for the new table. Until then
 recording pauses for each process after one logged warning, so every web
 request that causes a policy decision adds one warning to the TYPO3 log.
 
-Each process that made outbound requests ends with a small batch of
-statements: one :literal:`UPDATE` per counter, one :literal:`INSERT` for
-each counter that is new, and one :literal:`COUNT` for each hour that
-receives a new counter. The statements are not wrapped in a transaction,
-so concurrent processes cannot deadlock on the order of their rows. For
-the same reason nothing is written while the calling code has a
-transaction open on that connection: the counters wait in memory, so
-that they neither hold locks until that transaction ends nor can a
-failing statement abort it.
+Each process that made outbound requests ends with a few statements. One
+counter that exists, the usual case of a web request, takes one
+:literal:`UPDATE`. Otherwise each hour takes one lookup of the counters
+that exist, one :literal:`UPDATE` for up to 50 of them, one
+:literal:`COUNT` if a counter is new, and one :literal:`INSERT` for up to
+50 new counters. New counters are inserted in the order of their keys. A
+counter that another process created in the meantime is added to
+instead. The statements are not wrapped in a transaction, and nothing is
+written while the calling code has a transaction open on that
+connection: the counters wait in memory, so that they neither hold locks
+until that transaction ends nor can a failing statement abort it.
+
+A statement that changes several rows can deadlock with another one if
+the database locks the rows in a different order; the earlier form, one
+statement per counter, could not. The database then ends one of the two
+statements, and the recorder treats that like any storage failure: one
+warning, and recording pauses for that process. The trial described
+below did not produce a deadlock. A lock on the table still delays the
+write and with it the end of the request or, in a long-running process,
+the outbound request that triggered the write. The write sets no lock
+timeout of its own, because that setting differs between databases and
+would change the connection that the application shares.
+
+Expired hours are removed by the command
+:literal:`http-guard:statistics-prune` and, at most six at a time, by the
+process that stores the first counter of an hour. A request no longer
+runs a :literal:`DELETE` without a bound.
 
 .. _adr-0021-verification:
 
@@ -121,14 +148,34 @@ Unit tests are in :file:`Tests/Unit/Statistics/`,
 Core query builder on an in-memory SQLite database created from
 :file:`ext_tables.sql`. :file:`Tests/Functional/Backend/` boots a TYPO3
 instance and exercises the service wiring, module registration, access
-control, route token, rendering and export; this suite has its own
+control, route token, rendering and export. This suite has its own
 configuration, :file:`Build/phpunit-backend.xml`, and is not part of the CI
-workflows. No test ran against MySQL, MariaDB or PostgreSQL.
+workflows: the PHPUnit job there is a shared workflow that runs one
+command, the unit suite. CI therefore covers access control and rendering
+only through unit tests with a substitute view and a static check of the
+templates. The suite was run in the development container on TYPO3 14.3
+and 13.4 with SQLite.
 
-A micro-benchmark in the development container (PHP 8.3.6, 81 packages,
-SQLite in memory) measured 5 to 7 microseconds for recording one decision
-at call stack depths of 9 and 44 frames, and 16 to 20 milliseconds for
-writing 200 new counters. These are not production figures.
+The unit tests of the statistics and the analysis were also run against a
+local PostgreSQL 16.15. All passed except two test probes that use SQLite
+syntax. In a trial on that server, six processes wrote 9000 batches of 1
+to 120 counters into two hours at the same time, once creating 38004
+rows and once against a limit of 300 rows per hour and kind. Every
+decision was accounted for, and the server reported no error and no
+deadlock. Under the limit the two kinds ended with 302 and 316 rows with
+a destination, because concurrent processes check the limit without a
+lock. No test ran against MySQL or MariaDB, none against a database
+cluster and none under production load.
+
+A micro-benchmark in the development container (PHP 8.3.6, 81 packages)
+measured 5 to 7 microseconds for recording one decision at call stack
+depths of 9 and 44 frames. Writing 200 new counters took about 2
+milliseconds on SQLite in memory and about 9 on the local PostgreSQL;
+with one statement per counter it had taken 21 and 45. Adding to 200
+existing counters took about 11 milliseconds on SQLite, where single
+statements had taken 7, and about 10 instead of 22 on PostgreSQL. The
+PostgreSQL server ran on the same machine without synchronous disk
+writes. These are not production figures.
 
 .. _adr-0021-reassessment-trigger:
 

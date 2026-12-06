@@ -24,12 +24,16 @@ packages :literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
 Every policy decision is counted in hourly, aggregated counters in the new
 table :literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body
 or resolved address is stored; destinations follow
-:literal:`logging.hostMode`. The counters are bounded per process, per hour
-and by a retention period. **Update the database schema after installing
-this version.**
+:literal:`logging.hostMode`. In the default configuration, the mode
+:literal:`hash` without a key, no destination is recorded, as in the
+decision log. The counters are bounded per process, per hour and by a
+retention period of 30 days, separately for allowed decisions and for all
+other decisions. **Update the database schema after installing this
+version**, and run :literal:`http-guard:statistics-prune` regularly.
 
 New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
 :literal:`statisticsRetentionDays` and
 :literal:`statisticsMaxRowsPerHour`, the command
 :literal:`http-guard:statistics-prune` and :ref:`adr-0021`.

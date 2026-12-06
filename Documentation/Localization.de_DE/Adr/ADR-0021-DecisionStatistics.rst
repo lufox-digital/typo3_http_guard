@@ -41,22 +41,31 @@ geändert.
 *   :php:`DecisionRecorder` zählt im Arbeitsspeicher und schreibt einmal je
     Prozess, also je Web-Request oder Kommandozeilenaufruf, in einer
     Shutdown-Funktion, oder in einem lange laufenden Prozess mit der
-    ersten Entscheidung nach fünf Minuten. Er wirft nie eine Exception.
-    Nach dem ersten Speicherfehler endet die Aufzeichnung für den Rest des
-    Prozesses, und eine Warnung wird protokolliert.
+    ersten Entscheidung nach fünf Minuten. Eine Entscheidung, die nach
+    dem Lauf der Shutdown-Funktion fällt, wird sofort geschrieben. Der
+    Recorder wirft nie eine Exception. Nach dem ersten Speicherfehler
+    endet die Aufzeichnung für den Rest des Prozesses, und eine Warnung
+    wird protokolliert.
 *   Der Speicher ist eine Tabelle stündlicher Zähler. Ein Zähler ist durch
     Aufrufer, Zielkennung, Scheme, Port, Guard-Modus, Entscheidung,
     Reason-Code, Endpunktprofil und Adressklasse bestimmt. URLs, Pfade,
     Header, Bodys, aufgelöste Adressen und Korrelationskennungen werden
     nicht gespeichert.
 *   Die Zielkennung folgt :literal:`logging.hostMode`. Im Modus
-    :literal:`hash` ohne konfigurierten Schlüssel wird der Schlüssel aus
-    dem TYPO3-Encryption-Key abgeleitet, statt das Ziel wegzulassen.
-*   Jede Dimension ist begrenzt: 200 Zähler mit Ziel je Prozess und 400
-    insgesamt zwischen zwei Schreibvorgängen, eine konfigurierbare Zahl von
-    Zeilen je Stunde, eine Aufbewahrungsfrist und 20000 Zähler je
-    Auswertung. Jenseits einer Grenze entfallen zuerst Ziel und Port, dann
-    der Zähler.
+    :literal:`hash` ohne konfigurierten Schlüssel speichert das
+    Entscheidungslog kein Ziel, und die Statistik speichert ebenfalls
+    keines. Die Extension-Einstellung
+    :literal:`statisticsDeriveDestinationKey`, standardmäßig aus, leitet
+    stattdessen einen Schlüssel aus dem TYPO3-Encryption-Key ab; die
+    Statistik enthält dann ein Pseudonym, das das Log nicht enthält.
+*   Jede Dimension ist begrenzt. Erlaubte Entscheidungen sind getrennt von
+    allen anderen begrenzt, damit erlaubte Requests den Platz der
+    Entscheidungen, die gegen die Policy verstießen, nicht aufbrauchen
+    können. Jede der beiden Arten hat 200 Zähler mit Ziel je Prozess und
+    400 insgesamt zwischen zwei Schreibvorgängen sowie eine
+    konfigurierbare Zahl von Zeilen je Stunde. Für alle Zähler gelten eine
+    Aufbewahrungsfrist und die Grenze von 20000 Zählern je Auswertung.
+    Jenseits einer Grenze entfallen zuerst Ziel und Port, dann der Zähler.
 *   Der Aufrufer wird zum Zeitpunkt der Entscheidung aus dem Aufrufstapel
     abgeleitet. Das ist eine Heuristik mit dokumentierten Grenzen.
 *   Der Risikoindikator wird beim Rendern einer Ansicht aus festen,
@@ -106,16 +115,37 @@ Datenbankschemas. Bis dahin pausiert die Aufzeichnung je Prozess nach einer
 protokollierten Warnung; jeder Web-Request, der eine Policy-Entscheidung
 auslöst, fügt dem TYPO3-Log also eine Warnung hinzu.
 
-Jeder Prozess, der ausgehende Requests gesendet hat, endet mit einer
-kleinen Folge von Statements: ein :literal:`UPDATE` je Zähler, ein
-:literal:`INSERT` für jeden neuen Zähler und ein :literal:`COUNT` für jede
-Stunde, die einen neuen Zähler erhält. Die Statements laufen nicht in
-einer Transaktion; parallele Prozesse können deshalb nicht über die
-Reihenfolge ihrer Zeilen in einen Deadlock geraten. Aus demselben Grund
-wird nichts geschrieben, solange der aufrufende Code auf dieser
-Verbindung eine Transaktion offen hält: Die Zähler warten im
-Arbeitsspeicher, sodass sie weder Sperren bis zum Ende dieser Transaktion
-halten noch ein fehlschlagendes Statement sie abbrechen kann.
+Jeder Prozess, der ausgehende Requests gesendet hat, endet mit wenigen
+Statements. Ein Zähler, der schon existiert, braucht ein
+:literal:`UPDATE`; das ist der übliche Fall eines Web-Requests. Sonst
+braucht jede Stunde eine Abfrage der vorhandenen Zähler, ein
+:literal:`UPDATE` für bis zu 50 von ihnen, ein :literal:`COUNT`, wenn ein
+Zähler neu ist, und ein :literal:`INSERT` für bis zu 50 neue Zähler. Neue
+Zähler werden in der Reihenfolge ihrer Schlüssel eingefügt. Hat ein
+anderer Prozess einen Zähler inzwischen angelegt, wird stattdessen zu ihm
+addiert. Die Statements laufen nicht in einer Transaktion, und es wird
+nichts geschrieben, solange der aufrufende Code auf dieser Verbindung
+eine Transaktion offen hält: Die Zähler warten im Arbeitsspeicher, sodass
+sie weder Sperren bis zum Ende dieser Transaktion halten noch ein
+fehlschlagendes Statement sie abbrechen kann.
+
+Ein Statement, das mehrere Zeilen ändert, kann mit einem anderen in einen
+Deadlock geraten, wenn die Datenbank die Zeilen in anderer Reihenfolge
+sperrt; die frühere Form, ein Statement je Zähler, konnte das nicht. Die
+Datenbank beendet dann eines der beiden Statements, und der Recorder
+behandelt das wie jeden Speicherfehler: eine Warnung, und die
+Aufzeichnung pausiert für diesen Prozess. Der unten beschriebene Versuch
+ergab keinen Deadlock. Eine Sperre auf der Tabelle verzögert weiterhin
+das Schreiben und damit das Ende des Requests oder, in einem lange
+laufenden Prozess, den ausgehenden Request, der das Schreiben ausgelöst
+hat. Das Schreiben setzt kein eigenes Sperr-Timeout, weil diese
+Einstellung je Datenbank verschieden ist und die Verbindung ändern
+würde, die sich die Anwendung teilt.
+
+Abgelaufene Stunden entfernt der Befehl
+:literal:`http-guard:statistics-prune` und, höchstens sechs auf einmal,
+der Prozess, der den ersten Zähler einer Stunde speichert. Ein Request
+führt kein :literal:`DELETE` ohne Grenze mehr aus.
 
 .. _adr-0021-verification:
 
@@ -133,14 +163,35 @@ den Query Builder des Core auf einer SQLite-Datenbank im Arbeitsspeicher,
 die aus :file:`ext_tables.sql` erzeugt wird.
 :file:`Tests/Functional/Backend/` startet eine TYPO3-Instanz und prüft
 Service-Verdrahtung, Modulregistrierung, Zugriffskontrolle, Routen-Token,
-Rendering und Export; diese Suite hat eine eigene Konfiguration,
-:file:`Build/phpunit-backend.xml`, und ist nicht Teil der CI-Workflows.
-Kein Test lief gegen MySQL, MariaDB oder PostgreSQL.
+Rendering und Export. Diese Suite hat eine eigene Konfiguration,
+:file:`Build/phpunit-backend.xml`, und ist nicht Teil der CI-Workflows:
+Der PHPUnit-Job dort ist ein geteilter Workflow, der einen Befehl
+ausführt, die Unit-Suite. Die CI deckt Zugriffskontrolle und Rendering
+deshalb nur über Unit-Tests mit einer Ersatz-View und eine statische
+Prüfung der Templates ab. Die Suite lief im Entwicklungscontainer auf
+TYPO3 14.3 und 13.4 mit SQLite.
 
-Ein Mikro-Benchmark im Entwicklungscontainer (PHP 8.3.6, 81 Pakete, SQLite
-im Arbeitsspeicher) maß 5 bis 7 Mikrosekunden für das Aufzeichnen einer
-Entscheidung bei Aufrufstapeln von 9 und 44 Ebenen und 16 bis 20
-Millisekunden für das Schreiben von 200 neuen Zählern. Das sind keine
+Die Unit-Tests der Statistik und der Auswertung liefen außerdem gegen ein
+lokales PostgreSQL 16.15. Alle bestanden, bis auf zwei Testsonden, die
+SQLite-Syntax verwenden. In einem Versuch auf diesem Server schrieben
+sechs Prozesse gleichzeitig 9000 Stapel von 1 bis 120 Zählern in zwei
+Stunden, einmal mit 38004 neuen Zeilen und einmal gegen eine Grenze von
+300 Zeilen je Stunde und Art. Jede Entscheidung fand sich in der Tabelle
+wieder, und der Server meldete weder einen Fehler noch einen Deadlock.
+Unter der Grenze endeten die beiden Arten bei 302 und 316 Zeilen mit
+Ziel, weil parallele Prozesse die Grenze ohne Sperre prüfen. Kein Test
+lief gegen MySQL oder MariaDB, keiner gegen einen Datenbank-Cluster und
+keiner unter Produktionslast.
+
+Ein Mikro-Benchmark im Entwicklungscontainer (PHP 8.3.6, 81 Pakete) maß
+5 bis 7 Mikrosekunden für das Aufzeichnen einer Entscheidung bei
+Aufrufstapeln von 9 und 44 Ebenen. Das Schreiben von 200 neuen Zählern
+dauerte etwa 2 Millisekunden auf SQLite im Arbeitsspeicher und etwa 9 auf
+dem lokalen PostgreSQL; mit einem Statement je Zähler waren es 21 und 45.
+Das Addieren zu 200 vorhandenen Zählern dauerte etwa 11 Millisekunden auf
+SQLite, wo einzelne Statements 7 gebraucht hatten, und etwa 10 statt 22
+auf PostgreSQL. Der PostgreSQL-Server lief auf derselben Maschine ohne
+synchrone Schreibvorgänge auf die Platte. Das sind keine
 Produktionswerte.
 
 .. _adr-0021-reassessment-trigger:

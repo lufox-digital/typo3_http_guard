@@ -45,10 +45,12 @@ Code am Guard vorbei bleibt unsichtbar
     :ref:`security-coverage` nennt, was abgedeckt ist.
 
 Im Modus disabled wird nichts aufgezeichnet
-    Im Modus :literal:`disabled` werden Requests nicht geprüft. Im Modus
-    :literal:`observe` werden Policy-Verstöße aufgezeichnet und der Request
-    trotzdem gesendet; das Modul nennt diese Entscheidungen „nicht
-    blockiert“.
+    Im Modus :literal:`disabled` werden Requests nicht geprüft; jede
+    Ansicht des Moduls weist dann darauf hin. Im Modus :literal:`observe`
+    werden Policy-Verstöße aufgezeichnet und der Request trotzdem
+    gesendet; das Modul nennt diese Entscheidungen „nicht blockiert“. Eine
+    Ansicht, deren Zeitraum Entscheidungen aus dem Modus observe enthält,
+    nennt deren Anzahl in einem Hinweis.
 
 Diagnosen werden nicht gezählt
     Bewertungen durch :literal:`http-guard:policy-check` sind Diagnosen,
@@ -68,8 +70,9 @@ Die Zahlen sind eine Untergrenze
     Zähler liegen im Arbeitsspeicher und werden geschrieben, wenn der
     Web-Request oder der Kommandozeilenaufruf endet. Ein Prozess, der hart
     beendet wird, verliert seine Zähler, und Zähler jenseits der
-    dokumentierten Grenzen werden zusammengefasst oder verworfen. Siehe
-    :ref:`control-center-storage`.
+    dokumentierten Grenzen werden zusammengefasst oder verworfen. Wie viele
+    Entscheidungen verloren gingen, zeigt nicht das Modul, sondern das
+    TYPO3-Log. Siehe :ref:`control-center-storage`.
 
 .. _control-center-setup:
 
@@ -98,6 +101,12 @@ Policy-Entscheidungen sind davon nicht betroffen. Das Modul zeigt dann
 den Hinweis „Statistiktabelle nicht verfügbar“. Das Schema sollte bald
 nach der Installation aktualisiert werden, damit es bei wenigen Warnungen
 bleibt.
+
+In der Standardkonfiguration zeigt das Modul keine Ziele:
+:literal:`logging.hostMode` ist :literal:`hash` und kein Schlüssel ist
+konfiguriert, deshalb speichern weder das Entscheidungslog noch die
+Statistik ein Ziel. :ref:`control-center-privacy` nennt die drei Wege,
+Ziele aufzuzeichnen.
 
 .. _control-center-views:
 
@@ -344,7 +353,9 @@ Angaben über Besucher oder Backend-Benutzer, in deren Auftrag ein Request
 ausgelöst wurde.
 
 Der Zielhost wird so gespeichert, wie :literal:`logging.hostMode`
-(:ref:`configuration-logging`) es für das Entscheidungslog vorgibt:
+(:ref:`configuration-logging`) es für das Entscheidungslog vorgibt. Solange
+:literal:`statisticsDeriveDestinationKey` nicht eingeschaltet ist,
+speichert die Statistik über ein Ziel nicht mehr als das Entscheidungslog:
 
 .. list-table:: Zielkennungen
     :header-rows: 1
@@ -354,23 +365,52 @@ Der Zielhost wird so gespeichert, wie :literal:`logging.hostMode`
     *   - :literal:`logging.hostMode` ist :literal:`plain`
         - Der kanonische Host der Request-URL im Klartext. Das ist ein
           Hostname oder, falls die URL eine enthielt, eine IP-Adresse.
-    *   - :literal:`hash` (Standard) mit einem Schlüssel in der
-          Umgebungsvariable, die :literal:`logging.hostHmacKeyEnv` nennt
+    *   - :literal:`hash` mit einem Schlüssel in der Umgebungsvariable,
+          die :literal:`logging.hostHmacKeyEnv` nennt
         - Eine schlüsselgebundene HMAC-SHA256-Kennung. Sie entspricht der
           Kennung im Entscheidungslog, beide lassen sich vergleichen.
-    *   - :literal:`hash` ohne einen solchen Schlüssel
+    *   - :literal:`hash` ohne einen solchen Schlüssel. Das ist die
+          Standardkonfiguration.
+        - Kein Ziel, wie im Entscheidungslog.
+    *   - :literal:`hash` ohne einen solchen Schlüssel, und
+          :literal:`statisticsDeriveDestinationKey` eingeschaltet
         - Eine schlüsselgebundene HMAC-SHA256-Kennung, deren Schlüssel aus
-          dem TYPO3-Encryption-Key abgeleitet ist. Sie lässt sich nicht mit
-          dem Entscheidungslog vergleichen und ändert sich, wenn der
-          Encryption-Key geändert wird.
-    *   - Gar kein Schlüssel, eine ungültige Guard-Konfiguration oder
+          dem TYPO3-Encryption-Key abgeleitet ist. Das Entscheidungslog
+          speichert in dieser Konfiguration weiterhin kein Ziel, die
+          Statistik enthält dann also mehr als das Log. Die Kennung ändert
+          sich, wenn der Encryption-Key geändert wird.
+    *   - Eine ungültige Guard-Konfiguration oder
           :literal:`statisticsRecordDestinations` ausgeschaltet
         - Kein Ziel.
 
+Um Ziele im Modul zu sehen, gibt es drei Wege: einen Schlüssel mit
+:literal:`logging.hostHmacKeyEnv` konfigurieren,
+:literal:`statisticsDeriveDestinationKey` einschalten
+(:ref:`control-center-settings`) oder :literal:`logging.hostMode` auf
+:literal:`plain` setzen. Die ersten beiden speichern Pseudonyme, der
+dritte speichert Hostnamen im Klartext im Entscheidungslog und in der
+Statistik.
+
 Eine pseudonymisierte Kennung lässt sich nicht zurücklesen. Wer den
 Schlüssel kennt, kann prüfen, ob ein bestimmter Hostname zu einer Kennung
-passt; das Modul nutzt das für seine Suche. Die Adressklasse, zum Beispiel
+passt; das Modul nutzt das für seine Suche, ein Administrator kann also
+einen vermuteten Hostnamen bestätigen. Die Adressklasse, zum Beispiel
 :literal:`private_ipv4`, wird in jedem Modus gespeichert.
+
+Hostnamen können personenbezogene Daten sein, zum Beispiel eine Subdomain
+je Kunde oder die Adresse eines Webhooks, die ein Benutzer eingetragen
+hat. Im Modus :literal:`plain` stehen solche Namen für die
+Aufbewahrungsfrist im Klartext in der Tabelle; jeder Backend-Administrator
+kann sie im Modul und im CSV-Export lesen. Auch ein Pseudonym ist nicht
+anonym. Die Tabelle und ihre Exporte gehören deshalb in die Dokumentation
+der Verarbeitung personenbezogener Daten.
+
+Das Filterformular einer Listenansicht wird mit POST gesendet. Die Links
+zum Blättern, zum Sortieren, für den Zeitraum und für den CSV-Export
+wiederholen die Filter in ihrer Adresse, auch den Suchbegriff. Ein
+Hostname, der in die Suche eingegeben wird, steht deshalb im
+Browser-Verlauf und im Access-Log des Webservers, auch im Modus
+:literal:`hash`.
 
 .. _control-center-limits:
 
@@ -380,31 +420,82 @@ Grenzen
 *   **Je Prozess:** Ein Prozess ist hier ein Web-Request oder ein
     Kommandozeilenaufruf. Zähler werden im Arbeitsspeicher gesammelt und
     einmal geschrieben, wenn der Prozess endet. Ein länger laufender
-    Prozess schreibt sie mit der ersten Entscheidung nach fünf Minuten. Ein Prozess
-    hält höchstens 200 verschiedene Zähler mit ihrem Ziel; weitere
-    verlieren Ziel und Port, und jenseits von 400 Zählern werden
-    Entscheidungen bis zum nächsten Schreiben nicht mehr gezählt. Ein
-    Prozess, der hart beendet wird, verliert die noch nicht geschriebenen
-    Zähler.
+    Prozess schreibt sie mit der ersten Entscheidung nach fünf Minuten.
+    Ein Prozess, der hart beendet wird, verliert die noch nicht
+    geschriebenen Zähler. Eine Entscheidung, die nach diesem Schreiben
+    fällt, zum Beispiel für einen Request aus einer Shutdown-Funktion oder
+    einem Destruktor, wird sofort geschrieben.
+*   **Zwei Arten von Entscheidungen:** Die Grenzen je Prozess und je
+    Stunde gelten doppelt, einmal für die Zähler erlaubter Entscheidungen
+    und einmal für die Zähler aller anderen, der blockierten und der nicht
+    blockierten. Viele erlaubte Requests an verschiedene Hosts können
+    deshalb die Ziele von Entscheidungen, die gegen die Policy verstießen,
+    nicht verdrängen.
+*   **Je Prozess und Art:** Zwischen zwei Schreibvorgängen hält ein
+    Prozess höchstens 200 verschiedene Zähler mit ihrem Ziel. Weitere
+    verlieren Ziel und Port und erscheinen als „Weitere Ziele“. Jenseits
+    von 400 Zählern werden Entscheidungen, die einen neuen Zähler
+    brauchen, bis zum nächsten Schreiben nicht gezählt. Eine Entscheidung
+    ohne Ziel und Port, zum Beispiel die Ablehnung einer URL, die sich
+    nicht lesen ließ, behält ihren eigenen Zähler und erscheint nie als
+    „Weitere Ziele“.
 *   **Transaktionen:** Zähler werden nie geschrieben, solange der
     aufrufende Code auf der Verbindung der Statistiktabelle eine
     Datenbanktransaktion offen hält. Sie bleiben im Arbeitsspeicher bis
     zur nächsten Entscheidung außerhalb der Transaktion oder bis zum Ende
     des Prozesses. Ein Prozess, der mit offener Transaktion endet,
     verliert sie.
-*   **Je Stunde:** Eine Stunde behält höchstens
+*   **Je Stunde und Art:** Eine Stunde behält höchstens
     :literal:`statisticsMaxRowsPerHour` Zeilen mit einem Ziel. Weitere
     neue Zähler dieser Stunde verlieren Ziel und Port und erscheinen als
     „Weitere Ziele“. Jenseits des Doppelten der Grenze werden neue Zähler
-    dieser Stunde nicht gespeichert.
+    dieser Stunde nicht gespeichert. Die Grenze wird ohne Sperre geprüft:
+    Prozesse, die im selben Moment schreiben, können sie um die Zähler
+    überschreiten, die sie in diesem Moment schreiben.
+*   **Schreibvorgänge:** Ein Web-Request, dessen Zähler schon existiert,
+    endet mit einem :literal:`UPDATE`; das ist der übliche Fall. Mehrere
+    Zähler werden gemeinsam geschrieben: je Stunde eine Abfrage, ein
+    :literal:`UPDATE` für bis zu 50 vorhandene Zähler und ein
+    :literal:`INSERT` für bis zu 50 neue. Die Anweisungen laufen am Ende
+    des Requests. Eine Sperre auf der Tabelle, zum Beispiel während eines
+    Backups oder einer Schemaänderung, verzögert dieses Ende, bis die
+    Datenbank die Sperre gewährt oder ablehnt; in einem lange laufenden
+    Prozess verzögert sie den ausgehenden Request, der das Schreiben
+    ausgelöst hat.
 *   **Je Auswertung:** Eine Ansicht liest höchstens 20000 Zähler des
     gewählten Zeitraums, Policy-Verstöße zuerst. Sind es mehr, weist die
     Ansicht darauf hin, dass die Auswertung gekürzt wurde.
 *   **Fehler:** Scheitert das Speichern, endet die Aufzeichnung für den
     Rest dieses Prozesses, und eine Warnung mit der Klasse der Exception
-    wird in das TYPO3-Log geschrieben. Solange die Ursache besteht,
-    schreibt jeder weitere Prozess, der eine Policy-Entscheidung auslöst,
-    eine solche Warnung. Kein Request scheitert wegen der Statistik.
+    und der Anzahl der verlorenen Entscheidungen wird in das TYPO3-Log
+    geschrieben. Solange die Ursache besteht, schreibt jeder weitere
+    Prozess, der eine Policy-Entscheidung auslöst, eine solche Warnung.
+    Kein Request scheitert wegen der Statistik.
+*   **Verlorene Entscheidungen:** Ein Prozess, der Entscheidungen nicht
+    zählen konnte, weil eine Grenze erreicht war, schreibt eine Warnung,
+    „HTTP Guard decision statistics are incomplete“, mit deren Anzahl in
+    das TYPO3-Log. Das Modul zeigt diese Zahlen nicht.
+
+.. _control-center-size:
+
+Größe der Tabelle
+-----------------
+
+Eine Stunde enthält höchstens das Vierfache von
+:literal:`statisticsMaxRowsPerHour` an Zeilen: das Doppelte der
+Einstellung für erlaubte Entscheidungen und das Doppelte für alle anderen.
+Mit den Standardwerten, 500 Zeilen und 30 Tagen, sind das höchstens 2000
+Zeilen je Stunde und 1,44 Millionen Zeilen in der Tabelle. Die höchsten
+Einstellungen, 20000 Zeilen und 730 Tage, erlauben etwa 1,4 Milliarden
+Zeilen.
+
+Eine Stunde füllt sich nur, wenn in ihr so viele verschiedene Ziele oder
+Ports vorkommen. Wer die Website dazu bringen kann, Requests an Hosts
+seiner Wahl zu senden, zum Beispiel über eine öffentliche Funktion, die
+eine URL abruft, kann das absichtlich herbeiführen. Deshalb mit dem
+Höchstwert planen und :literal:`statisticsMaxRowsPerHour` oder
+:literal:`statisticsRetentionDays` senken, wenn die Tabelle klein bleiben
+muss.
 
 .. _control-center-retention:
 
@@ -412,12 +503,21 @@ Aufbewahrung
 ------------
 
 Zähler, die älter als :literal:`statisticsRetentionDays` Tage sind
-(:ref:`control-center-settings`), werden entfernt. Etwa jedes hundertste
-Schreiben entfernt abgelaufene Stunden nebenbei; eine Website mit wenig
-ausgehendem Verkehr kann ältere Zeilen deshalb eine Weile behalten. Um sie
-zuverlässig zu entfernen, den Befehl regelmäßig ausführen, zum Beispiel
-täglich per Cron oder mit dem Scheduler-Task
-:guilabel:`Execute console commands`:
+(:ref:`control-center-settings`), werden auf zwei Wegen entfernt.
+
+Solange Entscheidungen aufgezeichnet werden, entfernt der Prozess, der den
+ersten Zähler einer Stunde speichert, auch abgelaufene Stunden: höchstens
+sechs, gezählt ab der ältesten gespeicherten Stunde. Das begrenzt, was ein
+Request löscht, auf die Zeilen von sechs Stunden, und es hält Schritt,
+solange regelmäßig Entscheidungen aufgezeichnet werden. Es entfernt
+nichts, solange keine Entscheidungen aufgezeichnet werden, und es braucht
+mehrere Stunden, um einen Rückstand abzubauen, zum Beispiel nachdem die
+Aufbewahrungsfrist verkürzt wurde.
+
+Um abgelaufene Zähler zuverlässig zu entfernen, den Befehl regelmäßig
+ausführen, zum Beispiel täglich per Cron oder mit dem Scheduler-Task
+:guilabel:`Execute console commands`. Er entfernt alle abgelaufenen
+Stunden in einer Anweisung:
 
 .. code-block:: bash
     :caption: Zähler entfernen, die älter als die Aufbewahrungsfrist sind
@@ -469,19 +569,37 @@ beeinflusst nie eine Policy-Entscheidung.
     :ref:`control-center-privacy` beschriebenen Form. Ist die Einstellung
     aus, zeigt die Ansicht Ziele nur Entscheidungen ohne Ziel.
 
+.. confval:: statisticsDeriveDestinationKey
+    :type: boolean
+    :default: false
+
+    Gilt, wenn :literal:`logging.hostMode` :literal:`hash` ist und der in
+    :literal:`logging.hostHmacKeyEnv` benannte Schlüssel nicht gesetzt ist.
+    Das Entscheidungslog speichert in diesem Fall kein Ziel. Ist die
+    Einstellung an, speichert die Statistik zu jedem Ziel ein
+    schlüsselgebundenes Pseudonym, dessen Schlüssel aus dem
+    TYPO3-Encryption-Key abgeleitet ist. Ist sie aus, speichert auch die
+    Statistik kein Ziel. Nur die Werte :literal:`1`, :literal:`true`,
+    :literal:`on` und :literal:`yes` schalten sie ein.
+
 .. confval:: statisticsRetentionDays
     :type: integer
-    :default: 90
+    :default: 30
 
     Tage, nach denen Zähler entfernt werden. Werte von 1 bis 730; andere
-    Zahlen werden auf diesen Bereich begrenzt.
+    Zahlen werden auf diesen Bereich begrenzt. Das Modul zeigt höchstens
+    die letzten 30 Tage. Länger aufbewahrte Zähler lassen sich nur aus der
+    Tabelle selbst lesen.
 
 .. confval:: statisticsMaxRowsPerHour
     :type: integer
-    :default: 1000
+    :default: 500
 
-    Zeilen einer Stunde, die ihr Ziel behalten. Werte von 50 bis 20000;
-    andere Zahlen werden auf diesen Bereich begrenzt.
+    Zeilen einer Stunde, die ihr Ziel behalten, getrennt gezählt für
+    erlaubte Entscheidungen und für alle anderen. Werte von 50 bis 20000;
+    andere Zahlen werden auf diesen Bereich begrenzt. Siehe
+    :ref:`control-center-size` zur Größe der Tabelle, die sich daraus
+    ergibt.
 
 .. _control-center-troubleshooting:
 
@@ -505,9 +623,18 @@ Fehlersuche
           die Aufzeichnung ist ausgeschaltet, der Guard-Modus ist
           :literal:`disabled`, oder die Requests laufen nicht durch einen
           geschützten Client.
+    *   - Die Ansicht Ziele zeigt nur „Kein Ziel“.
+        - Es wird kein Ziel aufgezeichnet. Das ist die
+          Standardkonfiguration: :literal:`logging.hostMode` ist
+          :literal:`hash` und kein Schlüssel ist gesetzt. Siehe
+          :ref:`control-center-privacy`.
     *   - Ziele zeigen Kennungen statt Hostnamen.
         - :literal:`logging.hostMode` ist :literal:`hash`. Siehe
           :ref:`control-center-privacy`.
+    *   - Viele Entscheidungen erscheinen als „Weitere Ziele“, oder die
+          Zahlen sind niedriger als erwartet.
+        - Eine Grenze wurde erreicht. Siehe :ref:`control-center-limits`
+          und die Warnungen der Statistik im TYPO3-Log.
     *   - Eine Extension zeigt Requests, die sie nicht selbst sendet.
         - Siehe die Grenzen der Zuordnung unter
           :ref:`control-center-attribution`.

@@ -25,12 +25,17 @@ und 14.3 zur Verfügung und benötigt die optionalen Pakete
 Jede Policy-Entscheidung wird in stündlichen, aggregierten Zählern in der
 neuen Tabelle :literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL
 noch Pfad, Header, Body oder aufgelöste Adresse werden gespeichert; Ziele
-folgen :literal:`logging.hostMode`. Die Zähler sind je Prozess, je Stunde
-und durch eine Aufbewahrungsfrist begrenzt. **Nach der Installation dieser
-Version das Datenbankschema aktualisieren.**
+folgen :literal:`logging.hostMode`. In der Standardkonfiguration, dem
+Modus :literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im
+Entscheidungslog. Die Zähler sind je Prozess, je Stunde und durch eine
+Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte
+Entscheidungen und für alle anderen. **Nach der Installation dieser
+Version das Datenbankschema aktualisieren** und
+:literal:`http-guard:statistics-prune` regelmäßig ausführen.
 
 Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
 :literal:`statisticsRetentionDays` und
 :literal:`statisticsMaxRowsPerHour`, der Befehl
 :literal:`http-guard:statistics-prune` und :ref:`adr-0021`.
