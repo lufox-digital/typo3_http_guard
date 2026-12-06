@@ -1,0 +1,444 @@
+{
+    "environment": {
+        "timestamp": "2026-12-06T11:32:57+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            2.67529296875,
+            2.49658203125,
+            2.1220703125
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "series": "memory",
+        "libxml": "2.9.14",
+        "memoryLimit": "-1",
+        "loadAverageEnd": [
+            2.48779296875,
+            2.46533203125,
+            2.12255859375
+        ]
+    },
+    "options": {
+        "series": "memory",
+        "only": "json.decode,json.project,ter.rows,xliff.rows,csv.rows,csv.file-to-ndjson,rows.xml,html.extract",
+        "json-objects": "15000",
+        "project-objects": "50000",
+        "ter-versions": "32000",
+        "xliff-units": "419428",
+        "csv-rows": "200000",
+        "xml-rows": "100000",
+        "html-bytes": "1000000",
+        "extensionLoaded": true,
+        "simdjsonLoaded": true
+    },
+    "workloads": [
+        {
+            "name": "json.decode",
+            "size": 15000,
+            "unit": "objects",
+            "inputBytes": 19897527,
+            "variants": {
+                "php: json_decode() to arrays": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 58536,
+                    "residentPeakKb": 142896,
+                    "residentPeakAboveKb": 84360,
+                    "residentAfterAboveKb": 84364,
+                    "phpPeakAboveBytes": 86082472,
+                    "phpAfterAboveBytes": 86069712,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 109323802
+                },
+                "extension: simdjson_decode() to arrays": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 58608,
+                    "residentPeakKb": 204312,
+                    "residentPeakAboveKb": 145704,
+                    "residentAfterAboveKb": 145708,
+                    "phpPeakAboveBytes": 85724776,
+                    "phpAfterAboveBytes": 85712016,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 86450487
+                }
+            }
+        },
+        {
+            "name": "json.project",
+            "size": 50000,
+            "unit": "objects",
+            "inputBytes": 66398774,
+            "variants": {
+                "php: json_decode() + array_map()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 104008,
+                    "residentPeakKb": 404884,
+                    "residentPeakAboveKb": 300876,
+                    "residentAfterAboveKb": 300880,
+                    "phpPeakAboveBytes": 306902280,
+                    "phpAfterAboveBytes": 23144376,
+                    "resultBytes": null,
+                    "resultRows": 50000,
+                    "elapsed_ns": 444002191
+                },
+                "ffi: json_project + json_decode()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 104132,
+                    "residentPeakKb": 135380,
+                    "residentPeakAboveKb": 31248,
+                    "residentAfterAboveKb": 27672,
+                    "phpPeakAboveBytes": 31740928,
+                    "phpAfterAboveBytes": 27944376,
+                    "resultBytes": null,
+                    "resultRows": 50000,
+                    "elapsed_ns": 165863891
+                }
+            }
+        },
+        {
+            "name": "ter.rows",
+            "size": 32000,
+            "unit": "versions",
+            "inputBytes": 51950240,
+            "variants": {
+                "php: ext/xml SAX handlers": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 90084,
+                    "residentPeakKb": 204784,
+                    "residentPeakAboveKb": 114700,
+                    "residentAfterAboveKb": 114704,
+                    "phpPeakAboveBytes": 116494000,
+                    "phpAfterAboveBytes": 116481240,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 496230959
+                },
+                "php: XMLReader": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 89928,
+                    "residentPeakKb": 262124,
+                    "residentPeakAboveKb": 172196,
+                    "residentAfterAboveKb": 121580,
+                    "phpPeakAboveBytes": 123296720,
+                    "phpAfterAboveBytes": 123283960,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 506415694
+                },
+                "php: SimpleXML, whole document": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 89656,
+                    "residentPeakKb": 489640,
+                    "residentPeakAboveKb": 399984,
+                    "residentAfterAboveKb": 399988,
+                    "phpPeakAboveBytes": 123296720,
+                    "phpAfterAboveBytes": 123283960,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 654021816
+                },
+                "php: SimpleXML JSON idiom + loop to rows": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 90024,
+                    "residentPeakKb": 614540,
+                    "residentPeakAboveKb": 524516,
+                    "residentAfterAboveKb": 476564,
+                    "phpPeakAboveBytes": 204712816,
+                    "phpAfterAboveBytes": 116803824,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 1462297520
+                },
+                "ffi: xml_rows + json_decode()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 89936,
+                    "residentPeakKb": 255992,
+                    "residentPeakAboveKb": 166056,
+                    "residentAfterAboveKb": 120720,
+                    "phpPeakAboveBytes": 168921616,
+                    "phpAfterAboveBytes": 122452584,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 454991008
+                },
+                "ffi: xml_rows, JSON text only": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 89936,
+                    "residentPeakKb": 181200,
+                    "residentPeakAboveKb": 91264,
+                    "residentAfterAboveKb": 45964,
+                    "phpPeakAboveBytes": 46482368,
+                    "phpAfterAboveBytes": 46469608,
+                    "resultBytes": 46469077,
+                    "resultRows": null,
+                    "elapsed_ns": 267579043
+                },
+                "extension: rows as PHP arrays": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 89784,
+                    "residentPeakKb": 183284,
+                    "residentPeakAboveKb": 93500,
+                    "residentAfterAboveKb": 93504,
+                    "phpPeakAboveBytes": 95297280,
+                    "phpAfterAboveBytes": 95284520,
+                    "resultBytes": null,
+                    "resultRows": 32000,
+                    "elapsed_ns": 218109971
+                }
+            }
+        },
+        {
+            "name": "xliff.rows",
+            "size": 419428,
+            "unit": "trans-units",
+            "inputBytes": 102249969,
+            "variants": {
+                "php: ext/xml SAX handlers": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 139012,
+                    "residentPeakKb": 438256,
+                    "residentPeakAboveKb": 299244,
+                    "residentAfterAboveKb": 299248,
+                    "phpPeakAboveBytes": 303779608,
+                    "phpAfterAboveBytes": 303766848,
+                    "resultBytes": null,
+                    "resultRows": 419428,
+                    "elapsed_ns": 1522487007
+                },
+                "php: XMLReader": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 139164,
+                    "residentPeakKb": 551512,
+                    "residentPeakAboveKb": 412348,
+                    "residentAfterAboveKb": 312616,
+                    "phpPeakAboveBytes": 318796872,
+                    "phpAfterAboveBytes": 318784112,
+                    "resultBytes": null,
+                    "resultRows": 419428,
+                    "elapsed_ns": 1465758971
+                },
+                "php: SimpleXML, whole document": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 138952,
+                    "residentPeakKb": 1110748,
+                    "residentPeakAboveKb": 971796,
+                    "residentAfterAboveKb": 971800,
+                    "phpPeakAboveBytes": 285242632,
+                    "phpAfterAboveBytes": 285229872,
+                    "resultBytes": null,
+                    "resultRows": 419428,
+                    "elapsed_ns": 1478526642
+                },
+                "ffi: xml_rows + json_decode()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 139148,
+                    "residentPeakKb": 523948,
+                    "residentPeakAboveKb": 384800,
+                    "residentAfterAboveKb": 304988,
+                    "phpPeakAboveBytes": 393993384,
+                    "phpAfterAboveBytes": 312200800,
+                    "resultBytes": null,
+                    "resultRows": 419428,
+                    "elapsed_ns": 952631907
+                },
+                "extension: rows as PHP arrays": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 139112,
+                    "residentPeakKb": 404396,
+                    "residentPeakAboveKb": 265284,
+                    "residentAfterAboveKb": 265288,
+                    "phpPeakAboveBytes": 271948568,
+                    "phpAfterAboveBytes": 271935808,
+                    "resultBytes": null,
+                    "resultRows": 419428,
+                    "elapsed_ns": 511583881
+                }
+            }
+        },
+        {
+            "name": "csv.rows",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "variants": {
+                "php: fgetcsv() on php://memory": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 91280,
+                    "residentPeakKb": 389700,
+                    "residentPeakAboveKb": 298420,
+                    "residentAfterAboveKb": 246400,
+                    "phpPeakAboveBytes": 305603880,
+                    "phpAfterAboveBytes": 252211592,
+                    "resultBytes": null,
+                    "resultRows": 200000,
+                    "elapsed_ns": 2046271324
+                },
+                "ffi: csv_json + json_decode()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 91256,
+                    "residentPeakKb": 475624,
+                    "residentPeakAboveKb": 384368,
+                    "residentAfterAboveKb": 311104,
+                    "phpPeakAboveBytes": 392949136,
+                    "phpAfterAboveBytes": 317800056,
+                    "resultBytes": null,
+                    "resultRows": 200000,
+                    "elapsed_ns": 605901649
+                },
+                "extension: rows as PHP arrays": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 91312,
+                    "residentPeakKb": 336340,
+                    "residentPeakAboveKb": 245028,
+                    "residentAfterAboveKb": 245032,
+                    "phpPeakAboveBytes": 250599392,
+                    "phpAfterAboveBytes": 250586632,
+                    "resultBytes": null,
+                    "resultRows": 200000,
+                    "elapsed_ns": 272201462
+                }
+            }
+        },
+        {
+            "name": "csv.file-to-ndjson",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "variants": {
+                "php: fgetcsv() + fwrite() per record": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 39380,
+                    "residentPeakKb": 39380,
+                    "residentPeakAboveKb": 0,
+                    "residentAfterAboveKb": 4,
+                    "phpPeakAboveBytes": 15864,
+                    "phpAfterAboveBytes": 840,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 2206849976
+                },
+                "ffi: csv file to NDJSON file": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 39168,
+                    "residentPeakKb": 39444,
+                    "residentPeakAboveKb": 276,
+                    "residentAfterAboveKb": 280,
+                    "phpPeakAboveBytes": 13600,
+                    "phpAfterAboveBytes": 840,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 226944762
+                }
+            }
+        },
+        {
+            "name": "rows.xml",
+            "size": 100000,
+            "unit": "records",
+            "inputBytes": null,
+            "variants": {
+                "php: XMLWriter": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 152004,
+                    "residentPeakKb": 239156,
+                    "residentPeakAboveKb": 87152,
+                    "residentAfterAboveKb": 44100,
+                    "phpPeakAboveBytes": 44196800,
+                    "phpAfterAboveBytes": 44184040,
+                    "resultBytes": 44179753,
+                    "resultRows": null,
+                    "elapsed_ns": 387696487
+                },
+                "php: DOMDocument": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 152188,
+                    "residentPeakKb": 582452,
+                    "residentPeakAboveKb": 430264,
+                    "residentAfterAboveKb": 387368,
+                    "phpPeakAboveBytes": 44078016,
+                    "phpAfterAboveBytes": 44065256,
+                    "resultBytes": 44060903,
+                    "resultRows": null,
+                    "elapsed_ns": 875602261
+                },
+                "php: concatenation + htmlspecialchars()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 152072,
+                    "residentPeakKb": 239780,
+                    "residentPeakAboveKb": 87708,
+                    "residentAfterAboveKb": 44720,
+                    "phpPeakAboveBytes": 88129584,
+                    "phpAfterAboveBytes": 44065256,
+                    "resultBytes": 44060903,
+                    "resultRows": null,
+                    "elapsed_ns": 413332419
+                },
+                "ffi: json_encode() + json_to_xml": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 152104,
+                    "residentPeakKb": 277332,
+                    "residentPeakAboveKb": 125228,
+                    "residentAfterAboveKb": 44668,
+                    "phpPeakAboveBytes": 82624592,
+                    "phpAfterAboveBytes": 44184040,
+                    "resultBytes": 44179753,
+                    "resultRows": null,
+                    "elapsed_ns": 362454644
+                }
+            }
+        },
+        {
+            "name": "html.extract",
+            "size": 1000000,
+            "unit": "bytes requested",
+            "inputBytes": 1001565,
+            "variants": {
+                "php: DOMDocument::loadHTML() + XPath": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 40312,
+                    "residentPeakKb": 57788,
+                    "residentPeakAboveKb": 17476,
+                    "residentAfterAboveKb": 17480,
+                    "phpPeakAboveBytes": 8815136,
+                    "phpAfterAboveBytes": 382872,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 56000462
+                },
+                "ffi: html_extract + json_decode()": {
+                    "peakResetWorked": true,
+                    "residentBeforeKb": 40304,
+                    "residentPeakKb": 47176,
+                    "residentPeakAboveKb": 6872,
+                    "residentAfterAboveKb": 1032,
+                    "phpPeakAboveBytes": 181808,
+                    "phpAfterAboveBytes": 129024,
+                    "resultBytes": null,
+                    "resultRows": null,
+                    "elapsed_ns": 20652304
+                }
+            }
+        }
+    ],
+    "failures": 0
+}
