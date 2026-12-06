@@ -4,6 +4,23 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+:ref:`adr-0020` schlägt vor, den Request-Pfad in PHP zu belassen und nativen
+Code nur für Offline-Massenverarbeitung in Betracht zu ziehen, sobald
+gemessene Kriterien erfüllt sind. Der Datensatz ist ein Vorschlag und nicht
+angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest:
+Ein Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
+Maschine mit dem PHP-Kern verglichen und gemessen.
+
+Der Prototyp und seine Skripte liegen in :file:`Build/Research/RustFfi/`. Kein
+Paket enthält sie, und die CI baut den Prototyp nicht und führt die Skripte
+nicht aus. Die Extension baut und lädt keinen nativen Code.
+HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben unverändert.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

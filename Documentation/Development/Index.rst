@@ -213,6 +213,8 @@ and the relevant policy, wire, integration and mutation tests.
 
 The named policy benchmark and historical measurements retain their own
 source/runtime boundaries under :ref:`assessment-reconciliation`.
+:ref:`native-code-evaluation` records exploratory measurements for the
+proposal in :ref:`adr-0020`; they are not qualification evidence.
 
 .. _development-docs:
 
@@ -248,3 +250,4 @@ English and German rendering before claiming another successful build.
     Assessment
     Reconciliation
     ReleaseProvenance
+    NativeCode

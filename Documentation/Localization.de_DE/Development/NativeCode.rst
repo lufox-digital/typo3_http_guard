@@ -1,0 +1,897 @@
+.. _native-code-evaluation:
+
+=========================================
+Bewertung: nativer Code und Rust über FFI
+=========================================
+
+Diese Seite enthält die Messungen und die Begründung zum Vorschlag in
+:ref:`adr-0020`. Die Frage war, ob HTTP Guard rechenintensive Operationen,
+Transformationen oder Clients nach Rust verlagern und aus PHP über FFI oder
+auf einem anderen nativen Weg aufrufen soll.
+
+Die Extension enthält keinen nativen Code. Sie baut, liefert und lädt den hier
+beschriebenen Prototyp nicht, und ihr Laufzeitverhalten ist unverändert. Der
+Prototyp und seine Skripte sind Forschungsmaterial unter
+:file:`Build/Research/RustFfi/`; dieses Verzeichnis gehört zu keinem Paketweg.
+Alle Zahlen sind explorative Messungen auf einer Maschine. Sie sind kein
+Qualifikationsnachweis im Sinne von :ref:`verification-report`.
+
+.. _native-code-summary:
+
+Ergebnisse in Kürze
+===================
+
+* **Der Prototyp stimmt mit dem PHP-Kern überein und ist schneller.** Für
+  171.701 deterministische Eingaben lieferte er dasselbe wie der
+  Sicherheitskern in PHP. Bei gleichem Ergebnis, einschließlich der Umwandlung
+  in PHP-Werte, führte er die gemessenen Operationen 3- bis 14-mal so schnell
+  aus.
+* **Im Request spielt der Gewinn keine Rolle.** Ein geschützter Request über
+  Loopback dauerte 656–715 µs. Seine Policyprüfung dauerte 20,5–24,2 µs, die
+  Klassifikation seiner Adresse etwa 3 µs. Eine native Klassifikation würde
+  weniger als 1 % des Requests einsparen.
+* **Die Zeit vergeht im PHP-Prozess rund um den Transfer.** Die
+  cURL-Erweiterung von PHP brauchte bei direktem Aufruf 45,1–58,6 µs für
+  denselben Request. Der Rest entfällt auf Guzzle und die Transfersteuerung
+  des Guards. Dieser Code lässt sich dort optimieren, wo er steht.
+* **Ein fester Aufwand entfällt ohne nativen Code.** Der Klassifikator baut
+  seine Tabellen in 401–434 µs auf. Die Service-Verdrahtung erzeugt ihn beim
+  Start von TYPO3, also zahlt jeder Request dafür, mit oder ohne ausgehendes
+  HTTP. Dieselben Tabellen vorkompiliert aus dem Opcode-Cache zu laden dauerte
+  53–95 ns.
+* **PHP FFI ist für Web-Requests standardmäßig gesperrt.** Die Web-SAPI lehnte
+  :literal:`FFI::cdef()` und :literal:`FFI::scope()` ab. Beide funktionieren
+  aus vorgeladenem Code, was Änderungen an :file:`php.ini` und einen Neustart
+  verlangt, oder mit :literal:`ffi.enable=true`, was jedem PHP-Skript dieses
+  Servers direkten Zugriff auf die C-Bibliothek gibt.
+* **Eine Binärdatei verändert, was die Extension ist.** Heute dienen dieselben
+  Quelldateien jeder Plattform. Nativer Code braucht eine Binärdatei je
+  CPU-Architektur und C-Bibliothek, jede reproduzierbar gebaut, signiert und
+  mit der PHP-Referenz verglichen.
+
+Die Empfehlung lautet: Der Request-Pfad bleibt in PHP und wird zuerst dort
+optimiert. Nativer Code kommt nur für Offline-Massenverarbeitung auf der
+Kommandozeile in Betracht, sobald gemessene Kriterien erfüllt sind. Die
+Einzelheiten stehen in :ref:`native-code-plan`.
+
+.. _native-code-method:
+
+Methode und Umgebung
+====================
+
+Drei Skripte lieferten die Zahlen:
+
+* :file:`measure-php-baseline.php` misst allein den PHP-Kern, einschließlich
+  Requests über Loopback. Es braucht keinen nativen Code.
+* :file:`compare-native.php` führt einen Differenzialtest des PHP-Kerns gegen
+  den Prototyp aus und misst danach beide.
+* :file:`web-sapi-probe.php` zeigt, was ein Web-Request mit FFI tun darf.
+
+Ein Messwert ist der Median aus sieben Runden nach einem Aufwärmlauf. Die
+beiden Messskripte liefen dreimal hintereinander. Die Tabellen nennen den
+niedrigsten und den höchsten der drei Mediane; ein einzelner Wert bedeutet,
+dass alle drei nach Rundung übereinstimmen. Die Werte von
+:file:`measure-php-baseline.php` enthalten je Operation einen Closure-Aufruf,
+der 11–18 ns dauerte. Als Schätzung bezeichnete Werte sind aus Messungen
+abgeleitet und wurden nicht selbst gemessen.
+
+.. list-table:: Messumgebung am 2026-12-06
+    :header-rows: 1
+
+    * - Merkmal
+      - Wert
+    * - Quellstand
+      - Branch :literal:`main` bei Commit :literal:`417121d`
+    * - Maschine
+      - KVM-Gast mit 4 virtuellen CPUs, Intel Xeon mit 2,30 GHz, 16 GB
+        Arbeitsspeicher. Auf derselben Maschine liefen andere Aufgaben; die
+        1-Minuten-Last lag zu Beginn der sechs Läufe zwischen 3,0 und 4,3.
+    * - Betriebssystem
+      - Linux 6.18.44 auf x86-64, glibc 2.39
+    * - PHP
+      - 8.3.6, Kommandozeile, nicht threadsicher; Opcode-Cache für die
+        Kommandozeile aus und JIT aus, sofern nicht anders angegeben;
+        :literal:`ffi.enable=preload`
+    * - Transport
+      - libcurl 8.5.0; TYPO3 Core 14.3.12, Guzzle 8.6.2, Promises 3.2.0, PSR-7
+        3.6.0
+    * - Rust
+      - rustc 1.97.0 und cargo 1.97.0; Release-Profil mit
+        Link-Time-Optimierung, einer Codegen-Einheit, Unwinding bei Panics und
+        Überlaufprüfungen
+    * - Prototyp
+      - :file:`libhttp_guard_native.so`, 469.792 Bytes, SHA-256
+        :literal:`b8c088360ef979d6162d247fcca788d811403058b7b3118ced882f1acd4eef43`
+
+.. code-block:: bash
+    :caption: Befehle der Messreihe, ausgeführt im Verzeichnis der Extension
+
+    (cd Build/Research/RustFfi && cargo build --release --locked)
+    php Build/Research/RustFfi/compare-native.php
+    env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u NO_PROXY \
+        -u http_proxy -u https_proxy -u all_proxy -u no_proxy \
+        php Build/Research/RustFfi/measure-php-baseline.php --end-to-end
+    php -d opcache.enable_cli=1 Build/Research/RustFfi/measure-php-baseline.php
+    php -d opcache.enable_cli=1 -d opcache.jit_buffer_size=64M -d opcache.jit=tracing \
+        Build/Research/RustFfi/measure-php-baseline.php
+    php Build/Scripts/benchmark-policy.php
+
+Der Vergleich und die Basismessung mit :literal:`--end-to-end` liefen dreimal,
+die beiden Varianten der Basismessung mit Opcode-Cache je einmal und die
+Policy-Referenz dreimal. Der Lauf mit Opcode-Cache auf der Kommandozeile
+änderte die Werte je Aufruf kaum: 2,90 µs für eine öffentliche IPv4-Adresse
+statt 3,07–3,41 µs. Der Lauf mit dem Tracing-JIT steht unter
+:ref:`native-code-alternatives`.
+
+.. _native-code-php-cost:
+
+Wo der PHP-Kern Zeit verbraucht
+===============================
+
+.. list-table:: Fester Aufwand
+    :header-rows: 1
+
+    * - Operation
+      - Zeit
+    * - :literal:`GuardConfig::fromArray()` mit der Standardkonfiguration
+      - 97–101 µs
+    * - :literal:`GuardConfig::fromArray()` mit 128 Endpoints
+      - 3,38–3,74 ms
+    * - :literal:`new AddressClassifier()`
+      - 401–434 µs
+    * - davon Lesen von :file:`address-rules.json` (26 KB)
+      - 3,11–3,19 µs
+    * - davon :literal:`json_decode()`
+      - 75,7–76,7 µs
+    * - davon 129 Aufrufe von :literal:`Cidr::parse()` für 93 Netze
+      - 246–258 µs
+    * - Was wäre, wenn: :literal:`require` der vorkompilierten Tabellen ohne
+        Opcode-Cache
+      - 165–186 µs
+    * - Was wäre, wenn: dasselbe mit Opcode-Cache (zwei Einzelläufe)
+      - 53–95 ns
+
+PHP behält zwischen Web-Requests keine Objekte. Die Extension registriert ihre
+Middleware, sobald TYPO3 gestartet ist: :literal:`RegisterGuardListener`
+behandelt :literal:`BootCompletedEvent` und löst die Policy-Engine auf, deren
+Factory den Klassifikator erzeugt und die geprüfte Konfiguration braucht. Nach
+dieser Verdrahtung zahlt jeder TYPO3-Request und jedes Kommando den festen
+Aufwand einmal, ob er HTTP sendet oder nicht. Das wurde aus dem Code gelesen.
+In einer laufenden TYPO3-Instanz wurde es nicht gemessen.
+
+.. list-table:: Aufwand je Aufruf
+    :header-rows: 1
+
+    * - Operation
+      - Zeit
+    * - :literal:`AddressClassifier::classify()`, öffentliche IPv4-Adresse
+      - 3,07–3,41 µs
+    * - :literal:`AddressClassifier::classify()`, private IPv4-Adresse
+      - 2,89–2,94 µs
+    * - :literal:`AddressClassifier::classify()`, öffentliche IPv6-Adresse
+      - 5,17–5,57 µs
+    * - :literal:`AddressClassifier::classify()`, IPv4-gemappte IPv6-Adresse
+      - 3,16–3,35 µs
+    * - :literal:`Cidr::address()`, IPv4
+      - 1,02–1,10 µs
+    * - davon :literal:`inet_pton()` selbst
+      - 44–52 ns
+    * - :literal:`inet_pton()` innerhalb von
+        :literal:`NativeOperation::attempt()`
+      - 578–592 ns
+    * - :literal:`AddressClassifier::contains()`
+      - 1,02–1,12 µs
+    * - :literal:`Cidr::parse()`
+      - 2,77–3,75 µs
+    * - :literal:`TargetNormalizer::normalize()`
+      - 6,52–6,74 µs
+    * - :literal:`DnsPacketCodec::query()`
+      - 0,97–1,21 µs
+    * - :literal:`DnsPacketCodec::decode()`, CNAME, zwei A-Records und OPT
+      - 10,3–11,9 µs
+    * - :literal:`hash_hmac('sha256', …)` eines Hostnamens
+      - 1,10–1,20 µs
+    * - :literal:`DecisionReporter::report()` mit gehashtem Host und einer
+        Logzeile
+      - 3,31–3,49 µs
+    * - :literal:`RuntimeSupport::assertSupported()`
+      - 7,78–8,85 µs
+
+.. list-table:: Policyprüfung mit 128 Endpoint-Profilen; ohne DNS, Netzwerk und Logziel
+    :header-rows: 1
+
+    * - Aufgelöste Adressen
+      - :literal:`PolicyEngine::evaluate()`
+    * - 1
+      - 21,4–23,7 µs
+    * - 4
+      - 43,5–45,3 µs
+    * - 16
+      - 124–148 µs
+    * - 64
+      - 434–473 µs
+
+Eine Auflösung trägt höchstens 64 Adressen; das ist der Standardwert und die
+Obergrenze von :literal:`resolver.maxAddresses`. Die Policy-Referenz des
+Repositorys, :file:`Build/Scripts/benchmark-policy.php`, verwendet diesen
+ungünstigsten Fall. Drei lokale Läufe ergaben einen Median von 0,40–0,41 ms
+und ein 95. Perzentil von 0,44–0,48 ms bei einer Grenze von 2 ms. Die
+dokumentierte GitHub-Referenz beträgt 0,604912 ms; siehe
+:ref:`assessment-reconciliation`.
+
+.. list-table:: Ein HTTP-Request über Loopback, neue Verbindung je Request
+    :header-rows: 1
+
+    * - Client
+      - Gesamtzeit
+      - CPU-Zeit des PHP-Prozesses
+    * - cURL-Erweiterung von PHP, direkt aufgerufen
+      - 45,1–58,6 µs
+      - 28,3–35,9 µs
+    * - Guzzle-Client ohne Guard
+      - 192–349 µs
+      - 162–297 µs
+    * - Guzzle-Client ohne Guard, für jeden Request mit neuem Multi-Handler
+        neu aufgebaut
+      - 287–370 µs
+      - 247–329 µs
+    * - Geschützter Endpoint-Client
+      - 656–715 µs
+      - 601–647 µs
+    * - Geschützter Endpoint-Client, für jeden Request neu erzeugt
+      - 0,65–1,09 ms
+      - 0,60–1,00 ms
+
+Der Server ist der eingebaute Webserver von PHP auf derselben Maschine. Es
+gibt kein TLS, und ein fester Resolver antwortet anstelle von DNS. Ein echter
+Request fügt jeder Zeile Netzwerklatenz, einen TLS-Handshake und DNS-Abfragen
+hinzu. Ein geschützter Request baute einen Verbindungsplan: Das Skript zählte
+ein Entscheidungsereignis und einen Resolver-Aufruf.
+:literal:`PolicyEngine::evaluate()` dauerte für diesen Request 20,5–24,2 µs.
+
+Was die Zahlen zeigen:
+
+* Die Policyprüfung macht 3,0–3,4 % eines geschützten Requests aus und
+  4,4–6,1 % dessen, was der Guard einem Guzzle-Request hinzufügt. Die
+  Klassifikation einer IPv4-Adresse macht etwa 0,4 % des geschützten Requests
+  aus.
+* Die Protokollarbeit ist bereits nativ. Der direkte cURL-Aufruf macht 7–8 %
+  des geschützten Requests aus. Der Rest vergeht im PHP-Prozess rund um den
+  Transfer: PSR-7-Objekte, Promises und Middleware in Guzzle, danach
+  Optionsprüfungen, die Transferlease und ihr eigener Multi-Handler im Guard.
+  Diese Messungen schlüsseln diesen Teil nicht weiter auf.
+* Ein Teil davon ist bekannt. :literal:`RuntimeSupport::assertSupported()`
+  lief je geschütztem Request zweimal; das sind 15,6–17,7 µs. Die Aufrufe
+  wurden einmalig mit einer instrumentierten Kopie der Klasse gezählt; diese
+  Prüfung ist nicht Teil des Repositorys.
+* Der feste Aufwand ist größer als der Policy-Aufwand eines Requests. Der
+  Aufbau des Klassifikators kostet so viel wie 17–20 Policyprüfungen mit einer
+  Adresse.
+* Nur der ungünstigste Fall zeigt eine Summe, die sich einzusparen lohnt. Mit
+  64 Adressen dauert die Prüfung 434–473 µs; davon entfallen 246–289 µs auf
+  die Klassifikation von 64 IPv6-Adressen.
+
+.. _native-code-prototype:
+
+Der PHP-Kern im Vergleich mit dem Rust-Prototyp
+===============================================
+
+Der Prototyp ist eine Rust-Bibliothek ohne Abhängigkeiten außer der
+Standardbibliothek. Er implementiert Adressklassifikation, das Dekodieren von
+DNS-Antworten und eine Gruppierung von Textzeilen hinter 12 C-Funktionen. PHP
+bleibt der einzige Leser des Regelkorpus und übergibt die Regeln über die
+C-Schnittstelle. :file:`NativeKernel.php` wandelt native Ergebnisse in die
+Werte zurück, die der PHP-Kern liefert, damit beide bei gleichem Ergebnis
+verglichen und gemessen werden können.
+
+.. _native-code-differential:
+
+Differenzialtest
+----------------
+
+Jeder Lauf vergleicht dieselben deterministischen Eingaben, erzeugt mit einem
+festen Startwert:
+
+* 73.002 Adresstexte, davon 68.869 verschiedene: die Fälle des Korpus, die
+  erste und letzte Adresse jedes Korpusnetzes und ihre Nachbarn in mehreren
+  Schreibweisen, handgeschriebene Syntax-Grenzfälle, zufällige Adressen und
+  zufällige Mutationen. Der PHP-Kern akzeptiert 39.356 und lehnt 33.646 ab.
+* 33.467 gepackte Adressen, klassifiziert in einem Aufruf je Adressfamilie.
+* 65.196 DNS-Antworten: gültige, jedes ihrer Präfixe, Bitkipper in jedem Byte,
+  Zeigerketten rund um die Grenze, übergroße Pakete und zufällige Mutationen.
+  Der PHP-Codec liefert für 8.670 Records, meldet 6 als abgeschnitten und
+  lehnt den Rest mit :literal:`resolution_unverified` (54.824) oder
+  :literal:`resolution_limit` (1.696) ab.
+* 36 Gruppierungen, darunter 200.000 erzeugte Ereigniszeilen.
+
+Alle drei Läufe meldeten keinen Unterschied. Als einmalige Prüfung des Tests
+selbst wurden nacheinander 20 absichtliche Fehler in den Rust-Code eingebaut.
+Der Test meldete 19. Die verbleibende Änderung ließ das Verhalten unverändert,
+weil eine zweite Prüfung dieselbe Eingabe ablehnt. Diese Prüfung ist nicht
+automatisiert und nicht Teil des Repositorys.
+
+Der Test belegt Übereinstimmung für diese Eingaben mit einer C-Bibliothek. Er
+ist kein abdeckungsgesteuertes Fuzzing und kein Äquivalenzbeweis.
+
+.. _native-code-timings:
+
+Messwerte
+---------
+
+.. list-table:: Eine Operation je Aufruf
+    :header-rows: 1
+
+    * - Operation
+      - PHP-Kern
+      - Nativ, nur Aufruf
+      - Nativ, gleiches PHP-Ergebnis
+      - Faktor
+    * - Öffentliche IPv4-Adresse klassifizieren
+      - 2,81–3,24 µs
+      - 261–264 ns
+      - 527–538 ns
+      - 5,3–6,0×
+    * - Private IPv4-Adresse klassifizieren
+      - 2,76–2,88 µs
+      - 243–371 ns
+      - 513–885 ns
+      - 3,3–5,4×
+    * - Öffentliche IPv6-Adresse klassifizieren
+      - 5,01–6,07 µs
+      - 407–411 ns
+      - 683–733 ns
+      - 7,3–8,3×
+    * - IPv4-gemappte IPv6-Adresse klassifizieren
+      - 2,95–3,77 µs
+      - 295–300 ns
+      - 561–578 ns
+      - 5,3–6,7×
+    * - DNS-Antwort mit CNAME, zwei A-Records und OPT dekodieren
+      - 9,9–11,4 µs
+      - 1,41–1,46 µs
+      - 2,70–2,88 µs
+      - 3,6–3,9×
+    * - DNS-Antwort mit CNAME, 64 AAAA-Records und OPT dekodieren
+      - 150–166 µs
+      - 9,8–10,0 µs
+      - 35,8–37,7 µs
+      - 4,0–4,6×
+
+„Nur Aufruf“ ist der FFI-Aufruf, der das Ergebnis in eine C-Struktur schreibt.
+„Gleiches PHP-Ergebnis“ baut zusätzlich das Objekt oder Array auf, das der
+PHP-Kern liefert; der Faktor vergleicht diese Spalte mit PHP.
+
+.. list-table:: Viele Operationen
+    :header-rows: 1
+
+    * - Arbeitslast
+      - PHP-Kern
+      - Nativ
+      - Faktor
+    * - 64 IPv6-Adressen, ein nativer Aufruf je Adresse
+      - 246–289 µs
+      - 42,3–59,5 µs
+      - 4,9–5,9×
+    * - 64 IPv6-Adressen, ein nativer Aufruf für alle, einschließlich Packen
+      - 246–289 µs
+      - 19,8–20,2 µs
+      - 12,3–14,3×
+    * - 10.000 IPv4-Adressen, ein nativer Aufruf für alle, Eingabe bereits
+        gepackt
+      - 30,0–37,4 ms
+      - 1,96–2,09 ms
+      - 14,7–19,1×
+    * - 200.000 Textzeilen gruppieren und die 20 häufigsten ausgeben
+      - 325–369 ms
+      - 89,6–90,4 ms
+      - 3,6–4,1×
+    * - Regeltabellen aus dem Korpus aufbauen
+      - 387–388 µs
+      - 351–353 µs
+      - 1,1×
+
+Die Zeile mit 10.000 Adressen vergleicht nicht Gleiches mit Gleichem: PHP
+klassifiziert Adresstexte, während der native Aufruf dieselben Adressen als
+gepackte Bytes erhält, so wie ein Werkzeug sie hätte, das binäre Datensätze
+liest.
+
+.. list-table:: Die Grenze selbst
+    :header-rows: 1
+
+    * - Operation
+      - Zeit
+    * - Leerer Schleifendurchlauf
+      - 2 ns
+    * - Aufruf einer eingebauten PHP-Funktion (:literal:`abs()`)
+      - 8 ns
+    * - Aufruf einer PHP-Closure
+      - 15–17 ns
+    * - FFI-Aufruf einer Funktion, die ihr Argument zurückgibt
+      - 53–56 ns
+    * - :literal:`FFI::cdef()`: Deklarationen parsen, Bibliothek laden und
+        entladen
+      - 46,2–47,8 µs
+    * - Dasselbe mit Versionsprüfung und Pufferanlage
+      - 53,8–55,3 µs
+
+Was die Zahlen zeigen:
+
+* Kompilierter Code ist bei diesen Operationen um ein Mehrfaches schneller.
+  Das PHP-Handbuch warnt: „it makes no sense to use the FFI extension for
+  speed“. Dieser Satz bezieht sich auf das Lesen von FFI-Datenstrukturen; er
+  beschreibt keine Aufrufe in kompilierten Code, der die Arbeit erledigt.
+* Etwa die Hälfte der verbleibenden Zeit ist wieder PHP: Der Aufruf allein
+  dauert 261–264 ns, dasselbe Ergebnis als PHP-Objekt 527–538 ns.
+* Schätzung für einen Request: Für einen Host mit einer Adresse würde ein
+  nativer Klassifikator 1,99–2,70 µs einer Prüfung einsparen, die 21,4–23,7 µs
+  dauert. In der Engine wurde das nicht gemessen, weil :literal:`PolicyEngine`
+  nur die finale PHP-Klasse annimmt.
+* Schätzung für den ungünstigsten Fall: Mit 64 Adressen würde ein nativer
+  Aufruf 226–269 µs von 434–473 µs einsparen, etwa die Hälfte dieser Prüfung.
+* Ohne Preloading würde ein Request auf der Kommandozeile zuerst 53,8–55,3 µs
+  für :literal:`FFI::cdef()` zahlen; der erste Aufruf eines Web-Requests
+  dauerte länger, siehe :ref:`native-code-ffi`. Das entspricht der Einsparung
+  von 10–28 Klassifikationen.
+* Der Aufbau der Tabellen über die C-Schnittstelle ist kaum schneller (1,1×).
+  Die Zeit entfällt auf das Dekodieren und Prüfen des Korpus, das bewusst in
+  PHP bleibt.
+* Massenverarbeitung zeigt die größten Faktoren, aber kleine Summen: 10.000
+  Adressen kosten PHP 30,0–37,4 ms. Hochgerechnet aus dem Wert der Gruppierung
+  braucht PHP zehn Sekunden für etwa 5–6 Millionen Zeilen.
+
+.. _native-code-ffi:
+
+Was PHP FFI voraussetzt
+=======================
+
+Das `PHP-Handbuch zur FFI-Konfiguration
+<https://www.php.net/manual/en/ffi.configuration.php>`_ dokumentiert
+:literal:`ffi.enable` mit dem Standardwert :literal:`preload`: Die FFI-API
+steht nur der Kommandozeile und vorgeladenen Dateien zur Verfügung. Die
+Einstellung lässt sich nur in :file:`php.ini` oder der Serverkonfiguration
+ändern (:literal:`INI_SYSTEM`), nicht zur Laufzeit durch eine Extension. Die
+`Einführung in FFI <https://www.php.net/manual/en/book.ffi.php>`_ nennt FFI
+gefährlich, „since it allows to interface with the system on a very low
+level“, und nennt :literal:`ffi.enable` als Mittel, dieses Risiko zu
+begrenzen. `Preloading
+<https://www.php.net/manual/en/opcache.preloading.php>`_ wird unter Windows
+nicht unterstützt, und vorgeladener Code bleibt geladen, bis der PHP-Prozess
+neu startet.
+
+.. list-table:: Beobachtet mit PHP 8.3.6 und seinem eingebauten Webserver, 15 Requests je Konfiguration
+    :header-rows: 1
+
+    * - Konfiguration
+      - Request-Skript
+      - Vorgeladener Code
+    * - Standard
+      - :literal:`FFI::cdef()` und :literal:`FFI::scope()` werden abgelehnt
+        mit
+        :literal:`FFI API is restricted by "ffi.enable" configuration directive`.
+      - Es gibt keinen.
+    * - :literal:`ffi.enable=false`
+      - Ebenso abgelehnt.
+      - Es gibt keinen.
+    * - :literal:`ffi.enable=true`
+      - :literal:`FFI::cdef()` funktioniert. Der erste Aufruf eines Requests
+        dauerte 112–230 µs, jeder weitere 46–115 µs.
+      - Es gibt keinen.
+    * - Standard, mit einem Preload-Skript, das die Bibliothek bindet
+      - Weiterhin abgelehnt, auch :literal:`FFI::scope()`.
+      - Eine vorgeladene Klasse darf :literal:`FFI::scope()` aufrufen. Der
+        erste Aufruf eines Requests dauerte 1,05–1,54 µs, jeder weitere
+        47–71 ns. Request-Code darf danach C-Funktionen auf dem
+        zurückgegebenen Objekt aufrufen.
+
+Weitere Beobachtungen:
+
+* Als root verweigert der Webserver den Start mit einem Preload-Skript,
+  solange :literal:`opcache.preload_user` nicht gesetzt ist; die Kommandozeile
+  nicht.
+* Eine vorgeladene Bibliothek behält ihren Zustand zwischen Requests.
+  Klassifikator-Handles, die Requests nie freigaben, sammelten sich an: 16
+  Requests erhielten ein Handle und die folgenden keines, weil der Prototyp 16
+  Klassifikatoren zulässt. Eine echte Komponente braucht für solchen Zustand
+  einen ausdrücklichen Lebenszyklus.
+* Mit :literal:`ffi.enable=true` erreicht die FFI-API die C-Bibliothek aus
+  jedem Skript. Eine Probe mit :literal:`disable_functions=system,…`,
+  :literal:`open_basedir=/tmp` und :literal:`memory_limit=16M` führte über
+  :literal:`system()` der C-Bibliothek einen Shell-Befehl aus, las eine Datei
+  außerhalb von :literal:`open_basedir` und beschrieb 256 MiB nativen
+  Speicher, während PHP einen Spitzenwert von 2 MiB meldete. Die Probe lief
+  auf der Kommandozeile, wo FFI immer aktiv ist; sie zeigt, was die
+  Einstellung Web-Skripten in die Hand gibt.
+
+Folgen:
+
+* Die Extension darf nie :literal:`ffi.enable=true` verlangen. Das würde den
+  Host schwächen, um einen Guard zu beschleunigen.
+* Der Preload-Weg braucht die FFI-Erweiterung, einen Opcode-Cache, ein
+  Preload-Skript, eine Änderung an :file:`php.ini` und einen Neustart bei
+  jeder Aktualisierung der Bibliothek. Ein Betreiber ohne Zugriff auf
+  :file:`php.ini` und auf Neustarts kann das nicht bereitstellen, und keiner
+  der beiden Installationswege einer TYPO3-Extension hat einen Schritt dafür.
+* Auf der Kommandozeile funktioniert FFI mit den Standardwerten. Nur dort
+  könnte ein optionales natives Hilfsprogramm laufen, ohne Servereinstellungen
+  zu berühren.
+* Getestet wurde nur der eingebaute Webserver. PHP-FPM und Apache wurden nicht
+  getestet; das Handbuch beschreibt die Einschränkung für alles außer der
+  Kommandozeile.
+
+.. _native-code-distribution:
+
+Eine Binärdatei bauen, ausliefern und ihr vertrauen
+===================================================
+
+Plattformen
+-----------
+
+Die Extension ist PHP-Quelltext. Sie deklariert PHP 8.2 oder neuer und weder
+eine CPU-Architektur noch eine C-Bibliothek. Eine native Bibliothek muss für
+jede Kombination aus beiden vorliegen, mindestens für x86-64 und aarch64
+jeweils mit glibc und mit musl. Die im Projekt dokumentierten PHP-Testimages
+sind Alpine-Images, die musl verwenden; siehe
+:ref:`dependency-report-platform`.
+
+Hier beobachtet:
+
+* Die auf glibc 2.39 gebaute Bibliothek verlangt Symbolversionen bis
+  :literal:`GLIBC_2.34`. Systeme mit einer älteren glibc können sie nicht
+  laden. Sie hängt von :file:`libc.so.6`, :file:`libgcc_s.so.1` und dem
+  dynamischen Lader ab und exportiert 12 Funktionen.
+* Für das Ziel :literal:`x86_64-unknown-linux-musl` meldete der Compiler, dass
+  er den Crate-Typ :literal:`cdylib` verwirft; dieses Ziel linkt standardmäßig
+  statisch. Der Build brach danach ab, weil die Standardbibliothek dieses
+  Ziels hier nicht installiert ist. musl ist deshalb ungetestet.
+* aarch64, macOS und Windows wurden nicht gebaut.
+
+Paketierung
+-----------
+
+TER und Composer liefern dieselben Quelldateien aus, und keiner von beiden
+führt für eine Extension einen Build-Schritt aus. `Composer führt nur die
+Skripte des Root-Pakets aus
+<https://getcomposer.org/doc/articles/scripts.md>`_, und ein `Composer-Plugin
+muss vom Projekt erlaubt werden
+<https://getcomposer.org/doc/06-config.md#allow-plugins>`_. Eine Bibliothek
+müsste deshalb für jede Plattform im einen Paket mitgeliefert oder vom
+Betreiber über einen anderen Kanal installiert werden. Das Erste bläht das
+Paket auf und legt ausführbaren Code in ein PHP-Quellarchiv. Das Zweite gibt
+den einen Installationsschritt auf.
+
+Reproduzierbarkeit und Herkunft
+-------------------------------
+
+Drei saubere Builds in verschiedenen Verzeichnissen auf dieser Maschine
+erzeugten bitidentische Bibliotheken. Das gilt für eine Toolchain auf einem
+Host. Die Binärdatei enthält keinen Pfad des Build-Verzeichnisses. Builds mit
+einer anderen Compiler-Version oder auf einem anderen Host wurden nicht
+verglichen.
+
+Der Release-Nachweis deckt heute Quellarchive ab: ein signiertes Tag, zwei
+Archive, zwei SBOMs, Prüfsummen, Signaturen und Provenance für die Archive;
+siehe :ref:`release-provenance`. Jede Binärdatei bräuchte dasselbe: eine
+festgelegte Toolchain, einen unabhängigen Nachbau, eine Signatur und eine
+Provenance-Aussage im Sinne von `SLSA <https://slsa.dev/spec/v1.0/>`_ sowie
+einen SBOM-Eintrag. Renovate beobachtet nur Composer und GitHub Actions, und
+CodeQL analysiert nur Workflows und Python. Für Rust müsste beides erweitert
+werden.
+
+Der Prototyp hat keine Abhängigkeiten von Dritten. Für einen Client gilt das
+nicht. Die Auflösung aktueller Versionen am 2026-12-06 ergab 44 Pakete in der
+Lock-Datei für hyper 1.13.0 mit tokio und rustls, 51 für ureq 3.6.0 und 172
+für reqwest 0.13.5 mit Standard-Features. Davon sind 19, 26 und 94
+Laufzeitabhängigkeiten auf dieser Plattform.
+
+Die Grenze
+----------
+
+* **Panics.** Eine Panic, die eine :literal:`extern "C"`-Funktion verlässt,
+  beendet den PHP-Prozess; im Test endete PHP mit Status 134. Mit
+  :literal:`panic = "abort"` geschieht das auch dann, wenn der Code die Panic
+  abzufangen versucht. Der Prototyp behält deshalb Unwinding bei, fängt Panics
+  an jedem Einstiegspunkt ab und gibt Status -128 zurück, den Aufrufer als
+  Ablehnung behandeln. Die `Rust-Referenz
+  <https://doc.rust-lang.org/reference/panic.html#unwinding-across-ffi-boundaries>`_
+  beschreibt die Regeln.
+* **Speicher.** Der Prototyp gibt keine Zeiger heraus. Aufrufer übergeben
+  Puffer mit ausdrücklichen Längen, und Klassifikatoren werden über geprüfte
+  ganzzahlige Handles benannt, sodass ein veraltetes Handle ein Fehler ist und
+  kein Use-after-free. Nativer Speicher liegt außerhalb von
+  :literal:`memory_limit`, und Rust beendet den Prozess standardmäßig, wenn
+  eine Allokation fehlschlägt.
+* **Unsicherer Code.** Jede exportierte Funktion muss den Zeigern und Längen
+  vertrauen, die PHP übergibt. Der Prototyp beschränkt :literal:`unsafe` auf
+  die Einstiegspunkte; die Logikmodule verbieten es.
+* **Zwei Implementierungen.** Ein zweiter Parser für Adressen und
+  DNS-Antworten ist eine zweite Stelle für einen Sicherheitsfehler. Das
+  Adressparsing von PHP delegiert an :literal:`inet_pton()` der C-Bibliothek;
+  die Referenz selbst kann sich also zwischen glibc und musl unterscheiden.
+  Der Vergleich lief nur mit glibc.
+* **Fuzzing.** Ein produktiver Parser in Rust braucht zusätzlich zum
+  Differenzialtest abdeckungsgesteuertes Fuzzing, zum Beispiel mit `cargo-fuzz
+  <https://rust-fuzz.github.io/book/cargo-fuzz.html>`_. Der Prototyp wurde
+  nicht gefuzzt, und die CI führt keines von beiden aus.
+
+.. _native-code-candidates:
+
+Kandidaten und Urteile
+======================
+
+Primitive des Policy-Kerns in Rust
+----------------------------------
+
+Normalisierung, Adressklassifikation und CIDR-Vergleich.
+
+* **Nutzen:** 3,3–8,3× je Klassifikation, das sind 1,99–5,34 µs. Im Request
+  ist das weniger als 1 %. Im ungünstigsten Fall von 64 Adressen geschätzt
+  226–269 µs.
+* **Kosten:** FFI ist für Web-Requests standardmäßig gesperrt. Für jede
+  Plattform werden Binärdateien gebraucht, und :literal:`PolicyEngine` braucht
+  eine Nahtstelle für einen anderen Klassifikator.
+* **Risiko:** zwei Implementierungen der Regeln, die entscheiden, ob eine
+  Adresse kontaktiert werden darf.
+* **Urteil:** nein. Ein Teil dieser Zeit ist in PHP zu holen: Allein der
+  Wrapper um :literal:`inet_pton()` macht 527–548 ns jeder Klassifikation aus.
+
+DNS-Wire-Codec oder Resolver in Rust
+------------------------------------
+
+* **Nutzen:** 3,6–4,6× beim Dekodieren, das sind 7,16–8,49 µs für eine
+  gewöhnliche Antwort. Ein Resolver selbst wartet auf das Netzwerk; seine
+  Socket-Aufrufe sind in PHP bereits C-Code.
+* **Kosten und Risiko:** wie oben, für einen Parser nicht vertrauenswürdiger
+  Netzwerkeingaben, dessen Annahmeregeln Teil von :ref:`adr-0017` sind.
+* **Urteil:** nein.
+
+Massen- und Offline-Auswertung von Entscheidungslogs
+----------------------------------------------------
+
+Große Mengen aufgezeichneter Entscheidungen außerhalb eines Requests
+klassifizieren oder gruppieren, für Berichte oder Audits.
+
+* **Nutzen:** die größten Faktoren, 3,6–4,1× für die Gruppierung und
+  14,7–19,1× für die Klassifikation gepackter Adressen in großen Mengen. Die
+  Kommandozeile darf FFI mit den Standardwerten nutzen. Die Extension hat
+  heute keine solche Arbeitslast, und die Summen bleiben klein, bis Eingaben
+  Millionen von Datensätzen erreichen.
+* **Kosten:** eine getrennt gebaute und verteilte Binärdatei. Echte Ereignisse
+  müssen dekodiert werden, bevor sie gruppiert werden können, und das erledigt
+  PHP bereits in C.
+* **Risiko:** gering für den Guard, weil der Pfad keine Policy-Entscheidungen
+  trifft.
+* **Urteil:** zurückstellen. Es ist der einzige plausible Ort für nativen
+  Code, und nur als getrenntes, optionales Hilfsprogramm für die
+  Kommandozeile, sobald die Kriterien in :ref:`native-code-plan` erfüllt sind.
+  Ein eigenständiges Programm ist einer FFI-Bibliothek vorzuziehen: Der Start
+  eines Prozesses dauerte hier 816–912 µs, was für eine Aufgabe, die Sekunden
+  läuft, unerheblich ist.
+
+Rechenintensive Transformationen ohne Bezug zur Policy
+------------------------------------------------------
+
+Bild-, Dokument-, Kompressions-, Hash- oder Serialisierungsarbeit.
+
+* **Nutzen:** unbekannt; in dieser Extension gibt es keine solche Arbeitslast.
+  Hashing, Kompression, JSON und reguläre Ausdrücke sind in PHP bereits
+  C-Code; das Hashen eines Hostnamens dauerte 1,10–1,20 µs.
+* **Kosten und Risiko:** Ein allgemeiner nativer Werkzeugkasten in einer
+  Sicherheits-Extension vergrößert ihre Angriffsfläche und ihren
+  Release-Prozess für etwas, das nicht ihr Zweck ist.
+* **Urteil:** nein, nicht hier. Ein konkreter Bedarf gehört in ein getrenntes
+  Paket und muss dieselben Kriterien erfüllen.
+
+Ein Rust-HTTP- oder API-Client über FFI
+---------------------------------------
+
+Nicht gebaut und nicht gemessen.
+
+* **Nutzen:** höchstens die Zeit, die im PHP-Prozess rund um den Transfer
+  vergeht. Diese Zeit ist keine Protokollarbeit: Die cURL-Erweiterung von PHP
+  braucht 45,1–58,6 µs der 656–715 µs. Ein Client hinter der RequestFactory
+  von TYPO3 muss weiterhin Guzzle-Optionen annehmen und PSR-7-Objekte
+  zurückgeben; diese Schichten blieben also.
+* **Kosten:** eine zweite HTTP- und TLS-Implementierung mit eigenem
+  Vertrauensspeicher, eigenem Protokollverhalten und eigenem
+  Abhängigkeitsbaum, bei den gängigen asynchronen Clients eine Runtime in
+  PHP-Worker-Prozessen sowie Request- und Response-Bodys, die über die Grenze
+  kopiert oder gestreamt werden.
+* **Risiko:** Die Garantien des Guards beruhen auf Funktionen von libcurl: mit
+  :literal:`CURLOPT_RESOLVE` festgelegte Adressen und eine Prüfung der
+  tatsächlich kontaktierten Adresse. Ein neuer Client braucht diese
+  Qualifikation erneut. Ein Client, der die Policy nicht implementiert, ist
+  ein ungeschützter Ausgang; dasselbe gilt für darauf aufbauende API-Clients.
+* **Urteil:** nein.
+
+.. _native-code-alternatives:
+
+Alternativen zu FFI
+-------------------
+
+* **Eine native PHP-Erweiterung in Rust.** `ext-php-rs
+  <https://crates.io/crates/ext-php-rs>`_ stellt Bindings zur Zend-API bereit;
+  Version 0.17.1 wurde am 2026-12-05 veröffentlicht, und das Projekt hat 1.0
+  nicht erreicht. Eine Erweiterung umgeht :literal:`ffi.enable`, wird wie eine
+  eingebaute Funktion aufgerufen und gibt PHP-Werte direkt zurück; ein Aufruf
+  einer eingebauten Funktion dauerte hier 8 ns, ein FFI-Aufruf 53–56 ns. Sie
+  braucht eine Binärdatei für jede PHP-Minor-Version, jeden
+  Thread-Safety-Modus, jede CPU-Architektur und jede C-Bibliothek sowie einen
+  Installationsweg außerhalb von TER und Composer. Urteil: das richtige
+  Mittel, falls nativer Code im Request-Pfad je gerechtfertigt ist. Jetzt
+  nicht.
+* **Ein Sidecar oder Egress-Proxy.** Ein filternder Proxy wie `Smokescreen
+  <https://github.com/stripe/smokescreen>`_ setzt Adressregeln außerhalb des
+  PHP-Prozesses durch. Wird der gesamte ausgehende Verkehr über ihn gezwungen,
+  erfasst er auch Clients, die den Guard umgehen. Er ist Infrastruktur, die
+  ein Betreiber betreibt, und der Guard lehnt Proxyrouten heute ab; siehe
+  :ref:`security-proxy`. Urteil: nützliche zusätzliche Verteidigungsebene auf
+  Betreiberseite, kein Ersatz für den Guard und nicht Teil dieser Extension.
+* **Ein Hilfsprozess.** Ein getrenntes Programm isoliert Abstürze und Speicher
+  von PHP. Sein Start kostet mehr als ein ganzer geschützter Request, und er
+  funktioniert nicht, wo :literal:`proc_open()` deaktiviert ist. Urteil: nur
+  für Offline-Arbeit geeignet.
+* **WebAssembly.** Ein portables Modul würde die Plattformmatrix lösen. PHP
+  bringt keine WebAssembly-Runtime mit; eine Runtime muss also als native
+  Erweiterung oder über FFI geladen werden, und das Verteilungsproblem kehrt
+  eine Ebene tiefer zurück. Nicht gemessen. Urteil: nein.
+* **Der JIT von PHP.** Ein Lauf mit dem Tracing-JIT maß 2,14 µs für eine
+  öffentliche IPv4-Adresse und 312 µs für die Prüfung mit 64 Adressen,
+  gegenüber 3,07–3,41 µs und 434–473 µs ohne. Der JIT ist eine Einstellung des
+  Betreibers und keine Abhängigkeit der Extension.
+* **Den PHP-Code optimieren.** Das ist der empfohlene Weg; siehe unten.
+
+.. _native-code-matrix:
+
+Empfehlungsmatrix
+-----------------
+
+.. list-table::
+    :header-rows: 1
+
+    * - Kandidat
+      - Nutzen
+      - Kosten und Risiko
+      - Urteil
+    * - Policy-Primitive über FFI
+      - Unter 1 % eines Requests
+      - Hoch
+      - Nein
+    * - DNS-Codec oder Resolver über FFI
+      - 7,16–8,49 µs je Antwort
+      - Hoch
+      - Nein
+    * - Offline-Massenauswertung
+      - 3,6–4,1× für die Gruppierung; heute kleine Summen
+      - Mittel
+      - Zurückstellen; Kriterien unten
+    * - Sachfremde Transformationen
+      - Unbekannt
+      - Hoch für diese Extension
+      - Nein; getrenntes Paket
+    * - Rust-HTTP- oder API-Client
+      - Nicht gemessen; die Guzzle- und PSR-7-Schichten blieben
+      - Sehr hoch
+      - Nein
+    * - Rust-PHP-Erweiterung
+      - Wie bei den Primitiven, ohne die FFI-Grenzen
+      - Hoch
+      - Nur bei neuen Belegen
+    * - Egress-Proxy
+      - Erfasst ungeschützte Clients
+      - Infrastruktur des Betreibers
+      - Außerhalb dieser Extension
+    * - Hilfsprozess
+      - Isolation
+      - 816–912 µs je Start
+      - Nur offline
+    * - WebAssembly
+      - Portabilität
+      - Braucht eine native Runtime
+      - Nein
+    * - Optimiertes PHP
+      - Fester Aufwand und Transfer-Overhead
+      - Gering
+      - Ja, zuerst
+
+.. _native-code-plan:
+
+Stufenweiser und umkehrbarer Plan
+=================================
+
+Phase 0: nur Forschung
+----------------------
+
+Diese Änderung. Sie fügt den Vorschlag, diese Seite und das
+Forschungsverzeichnis hinzu. Nichts wird ausgeliefert oder geladen. Ein Revert
+entfernt nur Dokumentation und Forschungsdateien.
+
+Phase 1: in PHP optimieren
+--------------------------
+
+Kein nativer Code. Jeder Schritt ist eine interne Änderung, die von den
+bestehenden Unit-, Mutations- und Wire-Gates abgedeckt wird, und jeder lässt
+sich einzeln zurücknehmen.
+
+#. Einen geschützten Request profilieren. Der Guard fügt einem Guzzle-Request
+   hier 344–464 µs hinzu, davon sind 20,5–24,2 µs Policyprüfung. Der größte
+   Teil des Rests ist noch nicht aufgeschlüsselt.
+#. Den Klassifikator erst erzeugen, wenn ein Request ihn braucht, oder seine
+   Tabellen vorkompiliert laden: 401–434 µs gegenüber 53–95 ns mit
+   Opcode-Cache. Der Korpus und seine Prüfung bleiben die Quelle; eine
+   kompilierte Datei wird erzeugt und gegen sie geprüft.
+#. Eine unveränderte Konfiguration nicht erneut validieren: 3,38–3,74 ms für
+   128 Endpoints.
+#. Prüfen, was sich je Request wiederholt, ohne zu ändern, was akzeptiert
+   wird: :literal:`RuntimeSupport::assertSupported()` zweimal,
+   :literal:`NativeOperation::attempt()` um :literal:`inet_pton()` und die
+   Präfixschleife in :literal:`AddressClassifier::classify()`.
+
+Jeder Schritt wird vorher und nachher mit den Skripten dieser Untersuchung
+gemessen.
+
+Phase 2: optionales Offline-Hilfsprogramm
+-----------------------------------------
+
+Nur wenn alles Folgende zutrifft:
+
+#. **Bedarf.** Es gibt eine echte Offline-Arbeitslast, und die
+   PHP-Implementierung braucht für eine realistische Eingabe mehr als zehn
+   Sekunden.
+#. **PHP zuerst.** Die beste PHP-Implementierung wurde gebaut und gemessen,
+   und die native ist Ende zu Ende mindestens fünfmal so schnell,
+   einschließlich Dekodierung und Umwandlung.
+#. **Übereinstimmung.** Der Differenzialtest meldet auf jeder unterstützten
+   Plattform keinen Unterschied, x86-64 und aarch64 mit glibc und musl, und
+   abdeckungsgesteuertes Fuzzing der nativen Parser hat innerhalb eines
+   vereinbarten Budgets nichts gefunden.
+#. **Opt-in.** Die Standardinstallation lädt keinen nativen Code. Das
+   Hilfsprogramm läuft auf der Kommandozeile mit den Standardwerten von PHP
+   und braucht nie :literal:`ffi.enable=true`.
+#. **Fehlerfall.** Ein fehlendes, inkompatibles oder fehlschlagendes
+   Hilfsprogramm macht die Funktion nicht verfügbar. Nichts fällt
+   stillschweigend auf eine schwächere Prüfung zurück, und der PHP-Kern bleibt
+   die einzige Implementierung, die Policy-Entscheidungen trifft.
+#. **Lieferkette.** Festgelegte Toolchain, gesperrte Abhängigkeiten, ein
+   reproduzierbarer Build, den ein unabhängiger Nachbau bestätigt, eine
+   Signatur und Provenance je Binärdatei, ein SBOM-Eintrag sowie
+   Abhängigkeitsaktualisierungen und statische Analyse für Rust in der CI.
+#. **Verantwortung.** Benannte Maintainer, die Rust und die C-Schnittstelle
+   prüfen.
+
+Scheitert ein Kriterium, wird das Hilfsprogramm nicht gebaut. Es später zu
+entfernen, entfernt die Funktion und sonst nichts.
+
+Phase 3: nativer Code im Request-Pfad
+-------------------------------------
+
+Nur bei neuen Belegen und nur über einen neuen Entscheidungsdatensatz:
+
+#. Nach Phase 1 zeigt ein Profil eine CPU-gebundene Stufe des Kerns, die
+   mindestens 20 % der CPU-Zeit eines geschützten Requests ausmacht.
+#. Eine native Implementierung senkt die CPU-Zeit des geschützten Requests in
+   der Ende-zu-Ende-Messung um mindestens 20 %, bestätigt auf einer zweiten
+   Maschine.
+#. Die Kriterien 3 bis 7 der Phase 2 sind erfüllt. Das Mittel ist eine
+   PHP-Erweiterung, nicht FFI, und der PHP-Kern bleibt die Referenz, mit der
+   der native Code verglichen wird.
+
+.. _native-code-limits:
+
+Grenzen dieser Belege
+=====================
+
+* Eine Maschine, eine PHP-Version, ein Compiler und eine C-Bibliothek. Die
+  Maschine war geteilt, absolute Werte schwanken deshalb zwischen den Läufen;
+  die Spannen zeigen, wie stark.
+* Die Ende-zu-Ende-Werte nutzen Loopback ohne TLS und ohne DNS. Sie zeigen
+  CPU-Overhead, nicht die Latenz eines echten Requests.
+* Die Einsparungen innerhalb von :literal:`PolicyEngine` sind Schätzungen.
+* Dass TYPO3 den Klassifikator beim Start erzeugt, wurde aus der
+  Service-Verdrahtung gelesen und nicht in einer laufenden TYPO3-Instanz
+  gemessen.
+* PHP-FPM, Apache, threadsicheres PHP, aarch64, musl, macOS und Windows wurden
+  nicht getestet.
+* Es wurde kein HTTP-Client, kein Resolver, keine PHP-Erweiterung und kein
+  WebAssembly-Modul gebaut. Die Urteile dazu beruhen auf den Messungen des
+  bestehenden Pfads und auf der zitierten Dokumentation.
+* Die Forschungsskripte und der Prototyp werden von der CI nicht ausgeführt.

@@ -2,6 +2,15 @@
 
 All notable changes to HTTP Guard for TYPO3 are recorded here.
 
+## [Unreleased]
+
+### Added
+
+- Add ADR-0020 as a proposal and an evaluation page in both manual languages on whether Rust through PHP FFI, or another native route, should take over CPU-intensive operations, transformations or clients. The proposal keeps the request path in PHP and states the measured criteria that a later native component has to meet.
+- Add the research prototype and its measurement scripts under `Build/Research/RustFfi/`. No package includes them, and CI neither builds the prototype nor runs the scripts.
+
+The extension neither builds nor loads native code. HTTP protection behavior and dependency constraints are unchanged.
+
 ## [0.1.4] - 2026-10-18
 
 Alpha maintenance release with documentation updates and expanded regression coverage.

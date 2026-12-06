@@ -210,6 +210,8 @@ Mutationstests.
 
 Die benannte Policy-Benchmark und historische Messungen behalten ihre
 Quell-/Laufzeitgrenzen unter :ref:`assessment-reconciliation`.
+:ref:`native-code-evaluation` hält explorative Messungen zum Vorschlag in
+:ref:`adr-0020` fest; sie sind kein Qualifikationsnachweis.
 
 .. _development-docs:
 
@@ -245,3 +247,4 @@ frisches englisches und deutsches Rendering vor einer neuen Erfolgsangabe.
     Assessment
     Reconciliation
     ReleaseProvenance
+    NativeCode
