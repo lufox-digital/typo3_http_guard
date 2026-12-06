@@ -42,8 +42,15 @@ Fortschritt zu kreisen. Ein Warten aus einer Methode eines vom Aufrufer
 übergebenen Body- oder Sink-Streams wird weiterhin nicht erkannt. Ein Transfer
 bleibt registriert, bis sein Abbruch zurückgekehrt ist; lief während des
 Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
-das native Handle bisher innerhalb des Abbruchs freigegeben. Siehe
-:ref:`api-sdk-options`.
+das native Handle bisher innerhalb des Abbruchs freigegeben. Verlässt ein
+Fehler während eines synchronen Wartens die Promise-Warteschlange, wird der
+erwartete Transfer abgebrochen; bisher warf das Warten den Fehler, während der
+Transfer mit offenem nativem Handle bis zu einem späteren Tick registriert
+blieb. Mit :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, das Composer
+weiterhin zulässt, verursacht ein Promise-Callback, der sein eigenes Promise
+abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
+Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
+fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen

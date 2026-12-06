@@ -168,6 +168,15 @@ wird dadurch nicht abgebrochen. Ein Warten aus einer Methode eines vom
 Aufrufer übergebenen Body- oder Sink-Streams wird nicht erkannt und kehrt
 nicht zurück.
 
+Versionen von :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, die
+Composer weiterhin zulässt, lassen den Fehler eines Promise-Callbacks, der
+sein eigenes Promise abbricht oder auf es wartet, aus der Promise-Warteschlange
+entweichen; die Bibliothek hat das in diesen Versionen behoben. Ein solcher
+Fehler beendet den Transfer, den der Guard in diesem Moment antreibt oder auf
+den er wartet, auch wenn der fehlgeschlagene Callback zu einem anderen
+Transfer gehört. Der Guard weist diesen Transfer ab und bricht ihn ab, und ein
+synchrones Warten auf ihn wirft die :php:`LogicException` der Bibliothek.
+
 Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
 Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,
 verzögerter Transportversand, Debug-Dumps, unbekannte Optionen und

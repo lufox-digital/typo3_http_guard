@@ -12,6 +12,7 @@ namespace Netresearch\HttpGuard\Transport;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use LogicException;
+use Throwable;
 
 final class TransferDriver implements TransferDriverInterface
 {
@@ -61,7 +62,14 @@ final class TransferDriver implements TransferDriverInterface
                     $lease->abandon();
                     throw new LogicException('A transfer cannot be awaited while it is being prepared or one of its callbacks is running');
                 }
-                $this->tick();
+                try {
+                    $this->tick();
+                } catch (Throwable $error) {
+                    // A failure that leaves the promise queue ends this wait, and the promise library
+                    // rejects the awaited attempt with it. Nothing may continue behind that rejection.
+                    $lease->abandon();
+                    throw $error;
+                }
             }
         } finally {
             $this->awaited = $outer;

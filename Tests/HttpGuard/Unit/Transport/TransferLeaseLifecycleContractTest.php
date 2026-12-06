@@ -774,6 +774,63 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame([2, 2, 0, 1], [$counters['created'], $counters['released'], $counters['active'], $counters['nativeConstructed']]);
     }
 
+    public function testAFailureThatLeavesThePromiseQueueDuringAWaitStopsTheAwaitedTransfer(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        [$lease, $driver]                     = $this->lease(new LifecyclePolicy());
+        $failure                              = new LogicException('The promise is already rejected.');
+        $queued                               = 0;
+        OfflineCurlMultiHandler::$duringTick  = static function () use (&$queued, $failure): void {
+            // Stands for guzzlehttp/promises before 2.6.2 and 3.1.2: the failure of a promise callback
+            // that settles its own promise leaves the queue when the driver runs it after the native tick.
+            if ($queued++ === 0) {
+                Utils::queue()->add(static function () use ($failure): void {
+                    throw $failure;
+                });
+            }
+        };
+        try {
+            $lease->promise()->wait();
+            self::fail('The wait has to end with the failure that left the queue');
+        } catch (LogicException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertSame(0, $driver->counters()['active'], 'The awaited attempt must not stay registered');
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations, 'The native transfer of the failed wait is cancelled');
+        self::assertSame($failure, $this->rejectReason($lease));
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAFailureThatLeavesThePromiseQueueLeavesOtherTransfersRegistered(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        $policy                               = new LifecyclePolicy();
+        [$awaited, $driver]                   = $this->lease($policy);
+        $other                                = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/other'), []);
+        $failure                              = new LogicException('The promise is already rejected.');
+        $queued                               = 0;
+        OfflineCurlMultiHandler::$duringTick  = static function () use (&$queued, $failure): void {
+            if ($queued++ === 1) {
+                Utils::queue()->add(static function () use ($failure): void {
+                    throw $failure;
+                });
+            }
+        };
+        try {
+            $awaited->promise()->wait();
+            self::fail('The wait has to end with the failure that left the queue');
+        } catch (LogicException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertSame(['created' => 2, 'released' => 1, 'active' => 1], array_intersect_key($driver->counters(), ['created' => 0, 'released' => 0, 'active' => 0]));
+        self::assertSame(PromiseInterface::PENDING, $other->promise()->getState());
+        self::assertSame([1, 0], array_map(static fn (OfflineCurlMultiHandler $handler): int => $handler->cancellations, OfflineCurlMultiHandler::$instances));
+        $other->promise()->cancel();
+        self::assertSame(0, $driver->counters()['active']);
+    }
+
     public function testCancellationDuringTheLastPolicyCheckNeverStartsTheNativeTick(): void
     {
         $policy                                = new LifecyclePolicy(null, true);

@@ -165,6 +165,14 @@ awaited is rejected by the promise library and does not stop the transfer.
 A wait from a method of a caller-supplied body or sink stream is not
 detected and does not return.
 
+Versions of :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which
+Composer still allows, let the failure of a promise callback that cancels
+or waits for its own promise escape from the promise queue; the library
+fixed this in those versions. Such a failure ends the transfer that the
+guard is driving or awaiting at that moment, which need not be the one
+whose callback failed. The guard rejects that transfer and stops it, and a
+synchronous wait for it throws the library's :php:`LogicException`.
+
 Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
 Unix sockets, proxy routes, custom handlers, transport sharing,
 delayed transport sends, debug dumps, unknown options and
