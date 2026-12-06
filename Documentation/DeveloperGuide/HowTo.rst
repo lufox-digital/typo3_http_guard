@@ -94,8 +94,8 @@ How do I fetch a URL that a user supplied?
 
 Use Public Fetch. It accepts no endpoint ID, sends no credentials and
 denies every non-public address, even when a profile for the same host
-exists. Check the unchanged string with
-:php:`TargetNormalizer::assertRawUri()` before a URI object is created.
+exists. Check the unchanged string with the :php:`assertRawUri()` method
+of a :php:`TargetNormalizer` object before a URI object is created.
 
 .. literalinclude:: _RemoteDocumentFetcher.php
     :language: php
@@ -250,11 +250,11 @@ as a :literal:`GET` request and sends no HTTP:
     vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/
     vendor/bin/typo3 http-guard:policy-check https://www.example.org --no-dns
 
-In PHP, :php:`TargetNormalizer::assertRawUri()` validates the syntax of a
-URL string only. It does not resolve the host and therefore cannot tell
-whether the destination is public. There is no public PHP API that
-predicts the complete decision; send the request and handle the
-exception.
+In PHP, the :php:`assertRawUri()` method of a :php:`TargetNormalizer`
+object validates the syntax of a URL string only. It does not resolve
+the host and therefore cannot tell whether the destination is public.
+There is no public PHP API that predicts the complete decision; send the
+request and handle the exception.
 
 .. _developer-howto-sdk:
 

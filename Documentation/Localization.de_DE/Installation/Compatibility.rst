@@ -81,46 +81,64 @@ Bereichs getestet wurde; siehe :ref:`compatibility-ci`.
 Prüfungen zur Laufzeit
 ======================
 
-Die Extension prüft ihre Umgebung, bevor sie eine geschützte Anfrage
-sendet. Eine fehlgeschlagene Prüfung lehnt die Anfrage mit dem
-Ursachencode :literal:`transport_unsupported` ab; ein Rückfall auf einen
-ungeschützten Transport findet nie statt. :literal:`http-guard:doctor`
-meldet dasselbe Ergebnis mit dem Exitcode 3.
+Die Extension prüft ihre Umgebung. Im Modus :literal:`enforce` führt
+eine fehlgeschlagene Prüfung nie zu einer ungeschützten Anfrage. Was
+stattdessen geschieht, hängt von der Anforderung ab:
 
 .. list-table:: Anforderungen zur Laufzeit
     :header-rows: 1
-    :widths: 35 65
+    :widths: 18 44 38
 
     * - Anforderung
       - Einzelheiten
+      - Wenn sie nicht erfüllt ist
     * - TYPO3-Version
       - Eine Release-Version der Form :literal:`X.Y.Z` ab 13.4.12 bis
         ausschließlich 14.0.0 oder ab 14.3.0 bis ausschließlich 15.0.0.
         Entwicklungsversionen wie :literal:`14.3.x-dev` werden abgelehnt.
+      - TYPO3 stoppt beim Laden der Extension mit
+        :literal:`transport_unsupported`, in jedem Modus. Keine Anfrage
+        wird verarbeitet und kein Befehl läuft, auch nicht
+        :literal:`http-guard:doctor`.
     * - RequestFactory-API
       - :php:`TYPO3\CMS\Core\Http\RequestFactory` muss die erwartete
         Signatur von :php:`request()` mit den vier Parametern
         :literal:`$uri`, :literal:`$method`, :literal:`$options` und
         :literal:`$context` besitzen.
+      - Wie bei der TYPO3-Version.
     * - cURL
       - :literal:`ext-curl` mit :php:`curl_multi_exec()` und den Optionen
         :literal:`CURLOPT_RESOLVE`, :literal:`CURLOPT_FRESH_CONNECT` und
         :literal:`CURLOPT_FORBID_REUSE`; libcurl 7.59.0 oder neuer.
+      - Im Modus :literal:`enforce` wird jede geschützte Anfrage mit
+        :literal:`transport_unsupported` abgelehnt.
+        :literal:`http-guard:doctor` meldet diesen Ursachencode mit dem
+        Exitcode 3.
     * - Guzzle-Pakete
       - Guzzle 7 mit mindestens Guzzle 7.15.2, Promises 2.5.1 und PSR-7
         2.13.0 oder Guzzle 8 mit mindestens Guzzle 8.2.0, Promises 3.0.2
         und PSR-7 3.1.0. Die installierten Versionen werden aus den
         Laufzeit-Metadaten von Composer gelesen.
+      - Wie bei cURL.
     * - DNS
       - Eine lesbare :file:`/etc/resolv.conf` mit ein bis drei numerischen
         Nameservern oder Einträge in :literal:`resolver.staticHosts` für
         jeden aufgerufenen Hostnamen. Siehe :ref:`security-dns`.
+      - Im Modus :literal:`enforce` wird eine Anfrage an einen Hostnamen
+        ohne statischen Eintrag mit :literal:`resolution_unverified`
+        abgelehnt. :literal:`http-guard:doctor` führt keine DNS-Abfrage
+        aus und meldet den Fehler nicht;
+        :literal:`http-guard:policy-check` endet für einen solchen
+        Hostnamen mit dem Exitcode 4.
     * - Proxy
       - Keine Prozessvariable :literal:`HTTP_PROXY`,
         :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` oder
         :literal:`NO_PROXY` in beliebiger Groß- und Kleinschreibung und
-        keine TYPO3-Einstellung :literal:`HTTP.proxy`. Ein Proxy führt zu
-        :literal:`proxy_unsupported`.
+        keine TYPO3-Einstellung :literal:`HTTP.proxy`.
+      - Im Modus :literal:`enforce` wird jede geschützte Anfrage mit
+        :literal:`proxy_unsupported` abgelehnt.
+        :literal:`http-guard:doctor` meldet diesen Ursachencode mit dem
+        Exitcode 3.
 
 Das libcurl-Minimum ist eine funktionale Anforderung, keine
 Sicherheitsbewertung. Sicherheitsupdates für Betriebssystem und PHP nach

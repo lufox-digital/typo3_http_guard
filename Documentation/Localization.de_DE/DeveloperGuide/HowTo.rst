@@ -141,9 +141,9 @@ Wie rufe ich eine URL ab, die ein Benutzer geliefert hat?
 
 Mit Public Fetch. Es nimmt keine Endpunkt-ID an, sendet keine
 Zugangsdaten und lehnt jede nicht öffentliche Adresse ab, auch wenn für
-denselben Host ein Profil existiert. Den unveränderten String mit
-:php:`TargetNormalizer::assertRawUri()` prüfen, bevor ein URI-Objekt
-erzeugt wird.
+denselben Host ein Profil existiert. Den unveränderten String mit der
+Methode :php:`assertRawUri()` eines :php:`TargetNormalizer`-Objekts
+prüfen, bevor ein URI-Objekt erzeugt wird.
 
 .. code-block:: php
     :caption: Classes/Service/RemoteDocumentFetcher.php
@@ -346,11 +346,12 @@ URL als :literal:`GET`-Anfrage und sendet kein HTTP:
     vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/
     vendor/bin/typo3 http-guard:policy-check https://www.example.org --no-dns
 
-In PHP validiert :php:`TargetNormalizer::assertRawUri()` nur die Syntax
-eines URL-Strings. Die Methode löst den Host nicht auf und kann deshalb
-nicht feststellen, ob das Ziel öffentlich ist. Es gibt keine öffentliche
-PHP-API, die die vollständige Entscheidung vorhersagt; die Anfrage senden
-und die Exception behandeln.
+In PHP validiert die Methode :php:`assertRawUri()` eines
+:php:`TargetNormalizer`-Objekts nur die Syntax eines URL-Strings. Die
+Methode löst den Host nicht auf und kann deshalb nicht feststellen, ob
+das Ziel öffentlich ist. Es gibt keine öffentliche PHP-API, die die
+vollständige Entscheidung vorhersagt; die Anfrage senden und die
+Exception behandeln.
 
 .. _developer-howto-sdk:
 

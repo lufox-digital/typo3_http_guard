@@ -184,9 +184,10 @@ depend on the installation:
     }
 
 The warning :literal:`tlsVerificationPolicyNotRequired` is expected with
-the default policy. It disappears when
-:literal:`tls.requireVerification` is set to :literal:`true`; see
-:ref:`configuration-redirect-tls` and :ref:`admin-configuration`.
+the default policy. When :literal:`tls.requireVerification` is set to
+:literal:`true`, the key stays in the output and its value becomes
+:literal:`false`; see :ref:`configuration-redirect-tls` and
+:ref:`admin-configuration`.
 
 After activation, test a controlled public target followed by a forbidden
 internal target. The latter must leave the target's TCP and HTTP counters

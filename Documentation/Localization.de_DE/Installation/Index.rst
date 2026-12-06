@@ -195,9 +195,10 @@ hängen von der Installation ab:
     }
 
 Die Warnung :literal:`tlsVerificationPolicyNotRequired` ist mit der
-Standardpolicy zu erwarten. Sie entfällt, wenn
-:literal:`tls.requireVerification` auf :literal:`true` gesetzt ist; siehe
-:ref:`configuration-redirect-tls` und :ref:`admin-configuration`.
+Standardpolicy zu erwarten. Ist :literal:`tls.requireVerification` auf
+:literal:`true` gesetzt, bleibt der Schlüssel in der Ausgabe, und sein
+Wert wird :literal:`false`; siehe :ref:`configuration-redirect-tls` und
+:ref:`admin-configuration`.
 
 Nach Aktivierung ist zunächst ein kontrolliertes öffentliches Ziel zu prüfen,
 dann ein verbotenes internes Ziel mit unveränderten TCP-/HTTP-Zählern am Ziel.

@@ -80,46 +80,60 @@ tested; see :ref:`compatibility-ci`.
 Checks at runtime
 =================
 
-The extension verifies its environment before it sends a guarded request.
-A failed check denies the request with the reason code
-:literal:`transport_unsupported`; it never falls back to an unguarded
-transport. :literal:`http-guard:doctor` reports the same result with exit
-code 3.
+The extension verifies its environment. In :literal:`enforce` mode a
+failed check never leads to an unguarded request. What happens instead
+depends on the requirement:
 
 .. list-table:: Runtime requirements
     :header-rows: 1
-    :widths: 35 65
+    :widths: 18 44 38
 
     * - Requirement
       - Detail
+      - If it is not met
     * - TYPO3 version
       - A release version in the form :literal:`X.Y.Z` from 13.4.12 up to,
         but not including, 14.0.0, or from 14.3.0 up to, but not including,
         15.0.0. Development versions such as :literal:`14.3.x-dev` are
         rejected.
+      - TYPO3 stops with :literal:`transport_unsupported` while it loads
+        the extension, in every mode. No request is handled and no
+        command runs, including :literal:`http-guard:doctor`.
     * - RequestFactory API
       - :php:`TYPO3\CMS\Core\Http\RequestFactory` must have the expected
         :php:`request()` signature with the four parameters
         :literal:`$uri`, :literal:`$method`, :literal:`$options` and
         :literal:`$context`.
+      - The same as for the TYPO3 version.
     * - cURL
       - :literal:`ext-curl` with :php:`curl_multi_exec()` and the options
         :literal:`CURLOPT_RESOLVE`, :literal:`CURLOPT_FRESH_CONNECT` and
         :literal:`CURLOPT_FORBID_REUSE`; libcurl 7.59.0 or newer.
+      - In :literal:`enforce` mode every guarded request is denied with
+        :literal:`transport_unsupported`. :literal:`http-guard:doctor`
+        reports this reason code with exit code 3.
     * - Guzzle packages
       - Guzzle 7 with at least Guzzle 7.15.2, Promises 2.5.1 and PSR-7
         2.13.0, or Guzzle 8 with at least Guzzle 8.2.0, Promises 3.0.2 and
         PSR-7 3.1.0. The installed versions are read from Composer's
         runtime metadata.
+      - The same as for cURL.
     * - DNS
       - A readable :file:`/etc/resolv.conf` with one to three numeric
         name servers, or :literal:`resolver.staticHosts` entries for every
         host name that is called. See :ref:`security-dns`.
+      - In :literal:`enforce` mode a request to a host name without a
+        static entry is denied with :literal:`resolution_unverified`.
+        :literal:`http-guard:doctor` performs no DNS query and does not
+        report the fault; :literal:`http-guard:policy-check` for such a
+        host name ends with exit code 4.
     * - Proxy
       - No :literal:`HTTP_PROXY`, :literal:`HTTPS_PROXY`,
         :literal:`ALL_PROXY` or :literal:`NO_PROXY` process variable in
-        any letter case and no TYPO3 :literal:`HTTP.proxy` setting. A
-        proxy leads to :literal:`proxy_unsupported`.
+        any letter case and no TYPO3 :literal:`HTTP.proxy` setting.
+      - In :literal:`enforce` mode every guarded request is denied with
+        :literal:`proxy_unsupported`. :literal:`http-guard:doctor`
+        reports this reason code with exit code 3.
 
 The libcurl minimum is a functional requirement, not a security
 assessment. Install operating system and PHP security updates according

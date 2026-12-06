@@ -99,10 +99,12 @@ with the same hostname.
 Raw URLs and PSR-7
 =================
 
-:php:`TargetNormalizer::assertRawUri(string $uri)` checks forbidden syntax
-while the original string is still available. Reject fragments,
-including an empty :literal:`#`, backslashes, control characters and
-invalid raw forms before constructing a URI object.
+The method :php:`assertRawUri(string $rawUri)` of
+:php:`TargetNormalizer` checks forbidden syntax while the original
+string is still available. It is an instance method; call it on a
+:php:`TargetNormalizer` object. Reject fragments, including an empty
+:literal:`#`, backslashes, control characters and invalid raw forms
+before constructing a URI object.
 
 A PSR-7 URI object may already have discarded an empty fragment marker
 or encoded input. A later PSR-18 client cannot reconstruct that

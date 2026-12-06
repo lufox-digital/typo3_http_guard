@@ -191,20 +191,32 @@ Policy-Prüfungen in der Pipeline
 Die Diagnosebefehle liefern Exitcodes, die eine Deployment-Pipeline
 auswerten kann. Sie senden keine HTTP-Anfrage an das Ziel. Die folgenden
 Befehle lassen die Pipeline fehlschlagen, wenn die Policy ungültig ist,
-wenn der gebundene Endpunkt abgelehnt würde oder wenn die Metadatenadresse
-erlaubt würde.
+wenn HTTP Guard den Prozess nicht schützt (ein anderer Modus als
+:literal:`enforce`, eine nicht unterstützte Laufzeitumgebung oder ein
+Proxy), wenn der gebundene Endpunkt abgelehnt würde oder wenn die
+Metadatenadresse erlaubt würde.
 
 .. code-block:: bash
     :caption: Shell-Schritte für eine Release-Pipeline
 
     set -e
     vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:doctor
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
 
     if vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/; then
         echo "The metadata address must be denied." >&2
         exit 1
     fi
+
+:literal:`doctor` ist der einzige Schritt, der den Modus prüft: Der
+Befehl endet nur im Modus :literal:`enforce` mit dem Exitcode 0.
+:literal:`config-check` und :literal:`policy-check` liefern in den Modi
+:literal:`observe` und :literal:`disabled`, in denen abgelehnte Anfragen
+gesendet werden, dieselben Exitcodes. :literal:`doctor` beschreibt den
+Prozess, der den Befehl ausführt. Eine Proxyvariable in der Umgebung der
+Pipeline lässt den Schritt fehlschlagen; die Umgebung des Webservers
+wird nicht untersucht.
 
 :literal:`policy-check` bewertet die Anfrage als :literal:`GET`. Der
 Befehl kann nicht belegen, dass eine andere Methode des Profils erlaubt
@@ -244,10 +256,16 @@ Proxyvariablen
     lässt jede geschützte Anfrage mit :literal:`proxy_unsupported`
     fehlschlagen. Der obige funktionale Test meldet dann diesen
     Ursachencode statt :literal:`address_forbidden`. Die Namen werden in
-    Groß- und Kleinschreibung erkannt. Die Tests ohne diese Variablen
-    starten, zum Beispiel mit
-    :literal:`env -u HTTP_PROXY -u HTTPS_PROXY -u NO_PROXY -u http_proxy
-    -u https_proxy -u no_proxy vendor/bin/phpunit`.
+    beliebiger Groß- und Kleinschreibung erkannt. Die Tests ohne diese
+    Variablen starten. Der folgende Befehl entfernt die groß- und die
+    kleingeschriebene Form jedes Namens:
+
+    .. code-block:: bash
+        :caption: PHPUnit ohne Proxyvariablen starten
+
+        env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u NO_PROXY \
+            -u http_proxy -u https_proxy -u all_proxy -u no_proxy \
+            vendor/bin/phpunit
 
 DNS
     Tests sollten nicht von einem DNS-Server abhängen. Jeder Hostname

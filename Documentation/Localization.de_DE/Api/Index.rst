@@ -148,8 +148,10 @@ Endpunktprofil besitzt.
 Roh-URLs und PSR-7
 =================
 
-:php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
-solange die unveränderte Zeichenkette vorhanden ist. Fragmente einschließlich
+Die Methode :php:`assertRawUri(string $rawUri)` von
+:php:`TargetNormalizer` prüft verbotene Syntax, solange die unveränderte
+Zeichenkette vorhanden ist. Sie ist eine Instanzmethode und wird auf
+einem :php:`TargetNormalizer`-Objekt aufgerufen. Fragmente einschließlich
 eines leeren :literal:`#`, Backslashes, Steuerzeichen und ungültige rohe
 Schreibweisen sind vor der URI-Erstellung abzulehnen.
 
