@@ -30,15 +30,23 @@ gemessen. :ref:`native-code-evaluation` hält Methode, alle Werte und ihre
 Grenzen fest. Die Spannen unten sind die dreier aufeinanderfolgender Läufe;
 ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
 
-* Der Prototyp lieferte für 171.701 deterministische Eingaben dasselbe wie der
-  PHP-Kern. Bei gleichem Ergebnis klassifizierte, dekodierte und gruppierte er
-  3- bis 14-mal so schnell. Der Aufbau der Regeltabellen gewann nur 1,1×.
+* In 171.701 Vergleichen mit 130.205 verschiedenen deterministischen Eingaben
+  lieferte der Prototyp dasselbe wie der PHP-Kern. Bei gleichem Ergebnis
+  klassifizierte, dekodierte und gruppierte er 3,3- bis 8,3-mal so schnell.
+  Der Aufbau der Regeltabellen gewann 1,1× nur ohne die Schemaprüfung des
+  PHP-Konstruktors; mit ihr war der native Aufbau langsamer.
 * Ein geschützter Request über Loopback dauerte 656–715 µs. Seine
   Policyprüfung dauerte 20,5–24,2 µs, die Klassifikation seiner Adresse etwa
   3 µs. Die cURL-Erweiterung von PHP brauchte bei direktem Aufruf 45,1–58,6 µs
   für denselben Request. Der Rest vergeht im PHP-Prozess rund um den Transfer.
   Der spätere Lauf ergab 512 µs für den geschützten Request und 78,5 µs für
   den direkten Aufruf.
+* Die Einsparung einer nativen Klassifikation wächst mit der Zahl der
+  Adressen, auf die ein Host auflöst. Bei einer Adresse beträgt sie rund
+  0,5 % der CPU-Zeit des geschützten Requests. Bei 64 Adressen, so vielen,
+  wie eine Auflösung höchstens trägt, sind es geschätzt 16–23 %, und die
+  Klassifikation in PHP beansprucht 20–29 %. Requests mit vielen Adressen
+  wurden nicht Ende zu Ende gemessen.
 * Der Klassifikator baut seine Tabellen in 401–434 µs auf. Die
   Service-Verdrahtung erzeugt ihn beim Start von TYPO3. Ein bloßes
   :literal:`require` der Tabellen als vorkompilierte PHP-Datei dauerte mit
@@ -46,9 +54,12 @@ ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
 * Mit dem PHP-Standardwert :literal:`ffi.enable=preload` lehnte die Web-SAPI
   FFI ab. FFI funktioniert aus vorgeladenem Code nach einer Änderung an
   :file:`php.ini` und einem Neustart. Request-Code darf danach C-Funktionen
-  aufrufen, aber keine C-Daten anlegen; der ganze Adapter muss also vorgeladen
-  werden. :literal:`FFI::load()` schlug fehl, wo der Server als root startete
-  und als anderer Benutzer vorlud; :literal:`ffi.preload` funktionierte dort.
+  aufrufen und C-Daten verwenden, die vorgeladener Code angelegt hat, aber
+  selbst keine C-Daten anlegen. Ein vorgeladener Helfer mit zwei Methoden
+  genügte, damit Request-Code die Bibliothek nutzen konnte; er dient jedem
+  Skript des Servers gleichermaßen. :literal:`FFI::load()` schlug fehl, wo der
+  Server als root startete und als anderer Benutzer vorlud;
+  :literal:`ffi.preload` funktionierte dort.
   Der andere Weg ist :literal:`ffi.enable=true`, was jedem PHP-Skript des
   Servers direkten Zugriff auf die C-Bibliothek gibt.
 * Nativer Code braucht eine Binärdatei je CPU-Architektur und C-Bibliothek.
@@ -59,8 +70,8 @@ ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
 Entscheidung
 ============
 
-Dieser Datensatz schlägt Folgendes vor. Außer dem Forschungsmaterial ist
-nichts davon umgesetzt.
+Dieser ADR schlägt Folgendes vor. Außer dem Forschungsmaterial ist nichts
+davon umgesetzt.
 
 #. Die installierbare Extension enthält keinen nativen Code und lädt keinen.
    Policyprüfung, DNS-Dekodierung und Transfersteuerung bleiben PHP. Der
@@ -69,45 +80,56 @@ nichts davon umgesetzt.
    geschützten Request profilieren, den Klassifikator erst bei Bedarf erzeugen
    oder seine Tabellen vorkompiliert laden, eine unveränderte Konfiguration
    nicht erneut validieren und prüfen, was sich je Request wiederholt.
-#. Nativer Code darf nur für Offline-Massenverarbeitung auf der Kommandozeile
-   vorgeschlagen werden, und nur wenn jedes Kriterium in
+#. Nativer Code für Offline-Massenverarbeitung auf der Kommandozeile darf nur
+   vorgeschlagen werden, wenn jedes Kriterium der Phase 2 in
    :ref:`native-code-plan` erfüllt ist. Das Mittel ist ein optionales,
    eigenständiges Programm, das PHP als Prozess startet und das außerhalb des
-   Pakets der Extension verteilt wird. Unter den Kriterien: Die
-   PHP-Implementierung braucht für eine realistische Eingabe mehr als zehn
-   Sekunden, und die native ist Ende zu Ende mindestens fünfmal so schnell.
-   Die hier gemessene Gruppierung erreichte 3,6–4,1× und würde das nicht
-   erfüllen.
-#. Nativer Code im Request-Pfad braucht einen neuen Entscheidungsdatensatz. Er
-   verlangt ein nach den PHP-Optimierungen erstelltes Profil, das eine
-   CPU-gebundene Stufe des Kerns mit mindestens 20 % eines geschützten
-   Requests zeigt, eine gemessene Senkung der CPU-Zeit dieses Requests um
-   mindestens 20 % und eine PHP-Erweiterung statt FFI als Mittel.
+   Pakets der Extension verteilt wird. Unter den Kriterien: eine echte
+   Offline-Arbeitslast, für die die PHP-Implementierung mehr als zehn Sekunden
+   braucht, und eine native Implementierung, die Ende zu Ende mindestens
+   fünfmal so schnell ist. Heute gibt es keine solche Arbeitslast, also wird
+   kein Hilfsprogramm gebaut. Von den hier gemessenen Arbeitslasten erreichte
+   die Gruppierung 3,6–4,1× und würde den Faktor verfehlen; die
+   Klassifikation vieler Adressen erreichte bei gleichem Ergebnis 4,9–5,9×.
+#. Nativer Code im Request-Pfad braucht einen neuen ADR und muss jedes
+   Kriterium der Phase 3 in :ref:`native-code-plan` erfüllen. Ein nach den
+   PHP-Optimierungen erstelltes Profil, das eine CPU-gebundene Stufe des
+   Kerns mit mindestens 20 % der CPU-Zeit geschützter Requests zeigt, ist der
+   Anlass, einen solchen zu schreiben. Entscheidend ist eine gemessene
+   Senkung dieser CPU-Zeit um mindestens 20 %, Ende zu Ende, für Requests,
+   wie eine echte Installation sie sendet, einschließlich der Zahl der
+   Adressen, auf die ihre Hosts auflösen. Das Mittel ist eine
+   PHP-Erweiterung statt FFI.
 #. Die Schwellen in den beiden vorstehenden Punkten sind Festlegungen. Sie
    sagen, wie viel Gewinn die Kosten einer Binärdatei rechtfertigt, und sind
    nicht aus den Messungen abgeleitet.
-#. Jede native Komponente ist Opt-in. Der PHP-Kern bleibt die Referenz und die
-   einzige Implementierung, die Policy-Entscheidungen trifft. Eine fehlende,
-   inkompatible oder fehlschlagende Komponente macht ihre Funktion nicht
-   verfügbar. Nichts fällt stillschweigend auf eine schwächere Prüfung zurück.
-   Die Extension verlangt nie :literal:`ffi.enable=true`.
+#. Jede native Komponente ist Opt-in, und der PHP-Kern bleibt die Referenz.
+   Eine Offline-Komponente trifft keine Policy-Entscheidungen. Eine native
+   Stufe im Request-Pfad würde an ihnen mitwirken; Phase 3 legt fest, was sie
+   dafür zeigen muss. Eine fehlende, inkompatible oder fehlschlagende
+   Komponente macht ihre Funktion nicht verfügbar. Nichts fällt
+   stillschweigend auf eine schwächere Prüfung zurück. Die Extension verlangt
+   nie :literal:`ffi.enable=true`.
 #. Jede native Komponente wird auf jeder unterstützten Plattform durch einen
    Differenzialtest mit der PHP-Referenz verglichen, wird gefuzzt, wird mit
    festgelegter Toolchain reproduzierbar gebaut und trägt je Binärdatei eine
    Signatur und Provenance.
 #. Der Prototyp bleibt als Beleg unter :file:`Build/Research/RustFfi/`. Kein
    Paket enthält ihn. Die CI prüft seine PHP-Skripte auf Syntax und
-   Coding-Style; sie baut nichts davon und führt nichts davon aus.
+   Coding-Style, und die statische Analyse und die Secret-Suche des
+   Security-Workflows erfassen ihn; drei Befunde der Analyse in
+   :file:`measure-php-baseline.php` sind im Code mit Begründung unterdrückt.
+   Die CI baut nichts davon und führt nichts davon aus.
 
 .. _adr-0020-alternatives:
 
 Verworfene Alternativen
 =======================
 
-* **Rust-Policy-Primitive über FFI im Request-Pfad:** würde geschätzt
-  1,99–5,34 µs je Adresse sparen, in einem Request, der Hunderte Mikrosekunden
-  dauert, läuft mit den PHP-Standardwerten nicht in Web-Requests und fügt eine
-  zweite Implementierung sicherheitskritischen Parsings hinzu.
+* **Rust-Policy-Primitive über FFI im Request-Pfad:** würde bei einer Adresse
+  rund 0,5 % der CPU-Zeit eines geschützten Requests sparen und bei 64
+  geschätzt 16–23 %, läuft mit den PHP-Standardwerten nicht in Web-Requests
+  und fügt eine zweite Implementierung sicherheitskritischen Parsings hinzu.
 * **Rust-DNS-Codec oder -Resolver:** würde geschätzt 7,16–8,49 µs je
   gewöhnlicher Antwort sparen; der Resolver selbst wartet auf das Netzwerk.
 * **Rust-HTTP- oder API-Client über FFI:** Die Protokollarbeit ist bereits
@@ -140,15 +162,15 @@ Plattformen und der Release-Nachweis bleiben unberührt.
 
 Der gemessene Overhead des Guards bleibt vorerst bestehen. Die
 PHP-Optimierungen sind Folgearbeit mit eigenen Änderungen und Messungen;
-dieser Datensatz verspricht dafür keine Ergebnisse.
+dieser ADR verspricht dafür keine Ergebnisse.
 
 Der Prototyp zeigt, dass sich die Primitive des Kerns in Rust nachbilden
 lassen, und zu welchem Preis. Er wird nicht als zweite Implementierung
 gepflegt und kann entfernt werden, sobald dieser Vorschlag abgelehnt oder
 ersetzt ist.
 
-Die Annahme dieses Datensatzes schließt nativen Code nicht für immer aus. Sie
-legt fest, was ein späterer Vorschlag zeigen muss.
+Die Annahme dieses ADR schließt nativen Code nicht für immer aus. Sie legt
+fest, was ein späterer Vorschlag zeigen muss.
 
 .. _adr-0020-verification:
 
@@ -171,10 +193,13 @@ und rustc 1.97.0, auf dem Branch :literal:`main` bei Commit
 :literal:`417121d`. Ein späterer Lauf auf derselben Maschine ergab mehrere
 Werte außerhalb ihrer Spannen. Die Berichte aller Läufe liegen in
 :file:`Build/Research/RustFfi/measurements/`. Die Werte sind explorativ und
-kein Qualifikationsnachweis. Die Zeiten wurden mit dem ersten Stand des
-Prototyps gemessen. Eine automatisierte Prüfung fand, dass dessen Batch-Aufruf
-den PHP-Prozess beenden konnte; der aktuelle Stand lehnt einen solchen Aufruf
-ab und wurde erneut mit dem PHP-Kern verglichen, aber nicht gemessen. Der
+kein Qualifikationsnachweis. Die meisten Zeiten wurden mit dem ersten Stand
+des Prototyps gemessen. Eine automatisierte Prüfung fand, dass dessen
+Batch-Aufruf den PHP-Prozess beenden konnte; der aktuelle Stand lehnt einen
+solchen Aufruf ab. Er wurde erneut mit dem PHP-Kern verglichen und in einer
+späteren Messreihe am selben Tag für die Vergleiche mit denselben PHP-Werten
+und die Anteile an einem geschützten Request gemessen, mit
+:file:`Build/Research/RustFfi/measure-like-for-like.php`. Der
 Differenzialtest vergleicht deterministische Eingaben mit einer C-Bibliothek;
 er ist kein Äquivalenzbeweis. Dass TYPO3 den Klassifikator beim Start erzeugt,
 wurde aus der Service-Verdrahtung gelesen und nicht in einer laufenden Instanz
@@ -183,8 +208,9 @@ wurden nicht getestet. Lizenzfragen und Ladebeschränkungen wie
 :literal:`noexec`-Mounts und SELinux wurden nicht untersucht; siehe
 :ref:`native-code-open-points`. Es wurde kein HTTP-Client, kein Resolver und
 keine PHP-Erweiterung gebaut. Die CI prüft die PHP-Skripte der Untersuchung
-auf Syntax und Coding-Style; sie führt sie nicht aus und baut den Prototyp
-nicht.
+auf Syntax und Coding-Style und durchsucht sie mit der statischen Analyse und
+der Secret-Suche des Security-Workflows; sie führt sie nicht aus und baut den
+Prototyp nicht.
 
 .. _adr-0020-reassessment-trigger:
 
@@ -193,7 +219,7 @@ Anlass für Neubewertung
 
 Eine echte Offline-Arbeitslast oberhalb der genannten Schwellen, ein Profil
 nach den PHP-Optimierungen, das eine CPU-gebundene Stufe des Kerns mit
-mindestens 20 % eines geschützten Requests zeigt, eine Änderung der
-FFI-Standardwerte von PHP oder ein Verteilungskanal für TYPO3-Extensions, der
-Plattform-Binärdateien trägt, verlangt eine neue Bewertung anhand der
-Kriterien dieses Datensatzes.
+mindestens 20 % der CPU-Zeit geschützter Requests zeigt, wie eine echte
+Installation sie sendet, eine Änderung der FFI-Standardwerte von PHP oder ein
+Verteilungskanal für TYPO3-Extensions, der Plattform-Binärdateien trägt,
+verlangt eine neue Bewertung anhand der Kriterien dieses ADR.

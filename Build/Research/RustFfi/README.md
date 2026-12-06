@@ -13,8 +13,12 @@ It is research material, not a feature:
 - `Build/` is excluded from every package route, so none of it reaches TER,
   Composer or the release archives.
 - CI lints the PHP files here and checks their coding style, because both
-  checks scan `Build/`. CI does not build the Rust crate and runs neither its
-  tests nor these scripts.
+  checks scan `Build/`. The Security workflow runs its static analysis
+  (Opengrep) and its secret scan (Betterleaks) on every pull request, and
+  neither excludes this directory. Three findings of the analysis in
+  `measure-php-baseline.php`, two process starts and one file deletion, are
+  suppressed inline with a reason. CI does not build the Rust crate and runs
+  neither its tests nor these scripts.
 - Build output (`target/`) and binaries are never committed.
 
 The PHP kernel under `Classes/HttpGuard/` is the only reference. The prototype
@@ -31,6 +35,7 @@ what would it cost.
 | `inputs.php` | Deterministic inputs of the differential test (fixed seed). |
 | `compare-native.php` | Differential test against the PHP kernel, then timings of both. |
 | `measure-php-baseline.php` | Timings of the PHP kernel alone; needs no native code. |
+| `measure-like-for-like.php` | Comparisons in which both sides return the same PHP values, timed in CPU time, and the share of a guarded request that native classification could save. |
 | `preload.php`, `web-sapi-probe.php` | Show what a web request may do with FFI, with and without preloading. |
 | `support.php` | Timing, report and option helpers. |
 | `measurements/` | JSON reports of the runs that the documentation quotes, and how its derived figures are computed. |
@@ -130,6 +135,28 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u NO_PROXY -u http_proxy -u https
     php Build/Research/RustFfi/measure-php-baseline.php --end-to-end
 ```
 
+## Compare like for like and estimate the share of a request
+
+`measure-like-for-like.php` times the variants whose results are the same PHP
+values on both sides: 64 IPv6 addresses classified by PHP, by one native call
+per address and by one native call for all with the canonical text, and the
+rule tables built by PHP and natively after PHP's validation of the corpus. It
+also times the variants that `compare-native.php` publishes without these
+values, and `PolicyEngine::evaluate()` with 1, 4, 16 and 64 addresses. It
+checks every result against the PHP kernel first, runs all variants in the
+same rounds in a rotating order and records the CPU time of the process and
+wall time:
+
+```bash
+php Build/Research/RustFfi/measure-like-for-like.php --rounds=21
+```
+
+With `--baseline=PATH`, the report of a `measure-php-baseline.php
+--end-to-end` run, it adds the estimated share of a guarded request's CPU time
+for 1, 4, 16 and 64 addresses. `measurements/README.md` has the formula. The
+JSON report is written to `.Build/reports/native-like-for-like.json`;
+`--report=PATH` selects another file and `--library=PATH` another build.
+
 The repository's own policy reference stays the gate for the kernel:
 
 ```bash
@@ -176,26 +203,43 @@ php -d opcache.enable=1 -d opcache.preload_user=nobody \
     -S 127.0.0.1:8099 Build/Research/RustFfi/web-sapi-probe.php
 ```
 
-That user must be able to read the library, the header and the scripts.
+That user must be able to read the preload script. PHP reads the header and
+the library as the user it is started as: the binding also worked when only
+root could read them.
 
 With a preloaded binding the probe also reports under `requestCode` what the
 request script itself may do with the object it was given. Calling a C
 function and reading or writing given C data are allowed. `$ffi->new()`,
 `$ffi->type()`, `$ffi->cast()`, `FFI::addr()`, `FFI::string()` and
-`FFI::sizeof()` are refused, so an adapter such as `NativeKernel.php` would
-have to be preloaded as a whole.
+`FFI::sizeof()` are refused.
+
+Under `requestCodeWithHelper` the request script then uses the library with
+nothing but the two methods of the preloaded class `PreloadedBinding`:
+`scope()` and `data()`, which allocates C data of a given type. It builds a
+classifier, classifies four addresses, reads their canonical text byte by
+byte, runs a batch call and frees the classifier. One-element arrays stand in
+for `FFI::addr()`. `measurements/web-sapi-helper.json` is the response with
+`opcache.preload_user=root`. So only such a helper has to be preloaded, not a
+whole adapter; `NativeKernel.php` as written calls the restricted API itself.
+Every script of the server that can reach the helper gets the same access to
+the library.
 
 `-d ffi.enable=true` instead opens the FFI API to every script of the server.
 The evaluation explains why the extension must never ask for that.
 
 ## Rules of the boundary
 
-- Every exported function returns a status and never unwinds into PHP; a
-  caught panic becomes status `-128` and invalidates the classifier it ran
-  on. Callers treat every negative status as a denial.
-- No function reserves memory for a size that the caller merely states. The
-  batch call checks the handle and the capacity of the output buffer first
-  and reserves with a call that can fail. The first revision did not and
+- No exported function unwinds into PHP. Nine of the twelve return a status,
+  and a caught panic there becomes status `-128` and invalidates the
+  classifier it ran on. `hg_classifier_new` returns a handle, or 0 when it
+  fails; `hg_abi_version` and `hg_noop` cannot fail. Callers treat every
+  negative status and the handle 0 as a denial.
+- The batch call checks the handle and the capacity of the output buffer
+  before it reserves memory, and it reserves with a call that can fail. It
+  then reserves the four bytes per address that the caller's buffer has room
+  for, so a batch needs its output size twice. A caller that states a count
+  and a capacity it does not own breaks the contract of the call, which the
+  library cannot detect. The first revision reserved before these checks and
   could end the PHP process; an automated review found that. Memory for real
   input comes from Rust's default allocator, which ends the process when the
   system refuses it.
@@ -203,6 +247,15 @@ The evaluation explains why the extension must never ask for that.
   lengths; classifiers are named by checked integer handles. Handles are
   process-wide and predictable. They are no boundary between callers inside
   one process.
+- The table of classifiers is not released when PHP unloads the library. A
+  library loaded again numbers its handles anew, so a handle kept from before
+  names a classifier of the new load, and classifiers that were not freed
+  stay allocated. `NativeKernel.php` keeps one binding per library and
+  declarations for the whole process; the binding also avoids a stale field
+  cache of PHP FFI, which mixed up struct fields when every adapter had a
+  binding of its own.
+- Rules that the PHP kernel would read differently are refused: a 16-byte
+  rule inside `::ffff:0:0/96` and class identifiers above 65535.
 - `unsafe` appears only in `src/lib.rs`, each block with a `SAFETY` comment.
   The logic modules forbid it.
 - PHP stays the only reader of the rule corpus. The rules are pushed through
@@ -215,8 +268,9 @@ The evaluation explains why the extension must never ask for that.
 - One machine, one PHP version, one compiler; the numbers are exploratory
   measurements, not a qualification. The published ranges are those of three
   consecutive runs in one session; a later run lay outside several of them.
-- The published timings were taken with the first revision of the prototype.
-  The current revision was compared with the PHP kernel again and not timed.
+- Most published timings were taken with the first revision of the
+  prototype. The current revision was compared with the PHP kernel again and
+  timed only by `measure-like-for-like.php`.
 - The differential test compares deterministic inputs. It is not coverage
   guided fuzzing, and it ran against one C library only: PHP's address parsing
   delegates to the platform's `inet_pton()`.
