@@ -46,16 +46,14 @@ Existiert die Datei bereits, sie ohne die Zeilen :literal:`<?php` und
 
     declare(strict_types=1);
 
-    use Psr\Log\LogLevel;
-    use TYPO3\CMS\Core\Log\Writer\FileWriter;
-
     // Alle Entscheidungsereignisse von HTTP Guard nach typo3_http_guard_<hash>.log im Logverzeichnis
     // von TYPO3 schreiben: var/log/ im Composer-Projekt, typo3temp/var/log/ in klassischen Installationen.
     // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
     // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
+    // Die Klassennamen sind voll qualifiziert, damit sich die Zeilen an eine Datei mit eigenen use-Zeilen anfügen lassen.
     $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
-        LogLevel::INFO => [
-            FileWriter::class => ['logFileInfix' => 'http_guard'],
+        \Psr\Log\LogLevel::INFO => [
+            \TYPO3\CMS\Core\Log\Writer\FileWriter::class => ['logFileInfix' => 'http_guard'],
         ],
     ];
 
