@@ -131,6 +131,17 @@ incoming :literal:`Proxy` HTTP header as proxy configuration.
 PHP SAPIs may remove that header from :php:`$_SERVER`; SAPI sanitization
 and the independent process check are different mechanisms.
 
+A variable counts only when the environment of the PHP process itself holds
+it with a value that is not empty. PHP-FPM also lists the variables of the
+current request, where an incoming :literal:`Proxy` header appears as
+:literal:`HTTP_PROXY`. Such an entry is not a proxy variable, and it does not
+hide one of the process. The FastCGI parameters :literal:`HTTPS_PROXY` and
+:literal:`NO_PROXY` are still refused when the web server sets them, because
+Guzzle reads them from :php:`$_SERVER` and turns them into a proxy option.
+Under plain CGI every request header is a variable of the PHP process. There
+the web server has to drop the :literal:`Proxy` header; the guard cannot tell
+the two apart and refuses the request.
+
 .. _security-coverage:
 
 Coverage and trust boundary
