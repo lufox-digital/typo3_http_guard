@@ -648,14 +648,18 @@ final readonly class Presenter
      */
     private function column(string $view, ViewQuery $query, string $label, string $sort = '', bool $numeric = false): array
     {
-        $current = $sort !== '' && $query->sort === $sort;
+        [$sorted, $indicator] = match (true) {
+            $sort === '' || $query->sort !== $sort => ['none', ''],
+            $query->descending                     => ['descending', '▼'],
+            default                                => ['ascending', '▲'],
+        };
 
         return [
             'label'     => $this->labels->get('column.' . $label),
             'numeric'   => $numeric,
             'sortUrl'   => $sort === '' ? '' : $this->links->to($view, $query->withSort($sort)->arguments()),
-            'sorted'    => $current ? ($query->descending ? 'descending' : 'ascending') : 'none',
-            'indicator' => $current ? ($query->descending ? '▼' : '▲') : '',
+            'sorted'    => $sorted,
+            'indicator' => $indicator,
         ];
     }
 

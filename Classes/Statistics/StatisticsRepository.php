@@ -245,35 +245,13 @@ final readonly class StatisticsRepository
             return;
         }
         $known   = $this->known($bucket, $counters);
-        $updates = [];
+        $updates = array_intersect_key($counters, $known);
         $inserts = [];
-        $sizes   = null;
-        foreach ($counters as $key => $entry) {
-            if (!isset($known[$key])) {
-                if ($sizes === null) {
-                    $sizes         = $this->sizes($bucket);
-                    $tally->opened = $tally->opened || $sizes === self::EMPTY_HOUR;
-                }
-                $kind = $entry->violation() ? 'other' : 'allowed';
-                if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
-                    $entry = $entry->folded();
-                    $key   = $entry->key();
-                }
-                if (!isset($known[$key]) && !isset($inserts[$key])) {
-                    if ($sizes[$kind] >= 2 * $maxRowsPerHour) {
-                        $tally->dropped += $entry->hits;
-                        continue;
-                    }
-                    ++$sizes[$kind];
-                    $inserts[$key] = $entry;
-                    continue;
-                }
-            }
-            if (isset($inserts[$key])) {
-                $inserts[$key] = $inserts[$key]->merged($entry);
-            } else {
-                $updates[$key] = isset($updates[$key]) ? $updates[$key]->merged($entry) : $entry;
-            }
+        $new     = array_diff_key($counters, $known);
+        if ($new !== []) {
+            $sizes               = $this->sizes($bucket);
+            $tally->opened       = $tally->opened || $sizes === self::EMPTY_HOUR;
+            [$inserts, $updates] = $this->allot($new, $known, $updates, $sizes, $maxRowsPerHour, $tally);
         }
         foreach (array_chunk($updates, self::WRITE_CHUNK) as $chunk) {
             $this->increase($bucket, $chunk);
@@ -286,6 +264,41 @@ final readonly class StatisticsRepository
             $this->create($chunk);
             $tally->stored += $this->hits($chunk);
         }
+    }
+
+    /**
+     * Decides what becomes of the counters an hour does not have yet: each is created, added
+     * to the counter without destination of its kind, or left out because the hour is full.
+     *
+     * @param array<string,StatisticsEntry> $new     counters without a row, by key hash
+     * @param array<string,true>            $known   key hashes that have a row
+     * @param array<string,StatisticsEntry> $updates counters to add to their rows, by key hash
+     * @param array{allowed:int,other:int}  $sizes   rows of the hour by kind
+     *
+     * @return array{0:array<string,StatisticsEntry>,1:array<string,StatisticsEntry>} counters to create, and all counters to add to their rows
+     */
+    private function allot(array $new, array $known, array $updates, array $sizes, int $maxRowsPerHour, StoreTally $tally): array
+    {
+        $inserts = [];
+        foreach ($new as $key => $entry) {
+            $kind = $entry->violation() ? 'other' : 'allowed';
+            if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
+                $entry = $entry->folded();
+                $key   = $entry->key();
+            }
+            if (isset($known[$key])) {
+                $updates[$key] = isset($updates[$key]) ? $updates[$key]->merged($entry) : $entry;
+            } elseif (isset($inserts[$key])) {
+                $inserts[$key] = $inserts[$key]->merged($entry);
+            } elseif ($sizes[$kind] >= 2 * $maxRowsPerHour) {
+                $tally->dropped += $entry->hits;
+            } else {
+                ++$sizes[$kind];
+                $inserts[$key] = $entry;
+            }
+        }
+
+        return [$inserts, $updates];
     }
 
     /** @param array<StatisticsEntry> $counters */
@@ -352,16 +365,16 @@ final readonly class StatisticsRepository
         foreach ($counters as $entry) {
             $hash   = $entry->key();
             $keys[] = $hash;
-            $hits .= ' WHEN ' . $text($hash) . ' THEN ' . $number($entry->hits);
-            $firsts .= ' WHEN ' . $text($hash) . ' THEN ' . $this->either($first . ' > ' . $number($entry->firstSeen), $number($entry->firstSeen), $first);
-            $lasts .= ' WHEN ' . $text($hash) . ' THEN ' . $this->either($last . ' < ' . $number($entry->lastSeen), $number($entry->lastSeen), $last);
+            $hits .= $this->when($text($hash), $number($entry->hits));
+            $firsts .= $this->when($text($hash), $this->either($first . ' > ' . $number($entry->firstSeen), $number($entry->firstSeen), $first));
+            $lasts .= $this->when($text($hash), $this->either($last . ' < ' . $number($entry->lastSeen), $number($entry->lastSeen), $last));
         }
 
         return $query
             ->update(self::TABLE)
-            ->set('hits', $query->quoteIdentifier('hits') . ' + CASE ' . $key . $hits . ' ELSE 0 END', false)
-            ->set('first_seen', 'CASE ' . $key . $firsts . ' ELSE ' . $first . ' END', false)
-            ->set('last_seen', 'CASE ' . $key . $lasts . ' ELSE ' . $last . ' END', false)
+            ->set('hits', $query->quoteIdentifier('hits') . ' + ' . $this->perCounter($key, $hits, '0'), false)
+            ->set('first_seen', $this->perCounter($key, $firsts, $first), false)
+            ->set('last_seen', $this->perCounter($key, $lasts, $last), false)
             ->where(
                 $query->expr()->eq('bucket', $number($bucket)),
                 $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
@@ -454,6 +467,18 @@ final readonly class StatisticsRepository
         }
 
         return $sizes;
+    }
+
+    /** One branch of perCounter(): the value for the counter with this key. */
+    private function when(string $key, string $value): string
+    {
+        return ' WHEN ' . $key . ' THEN ' . $value;
+    }
+
+    /** SQL that yields for each counter the value of its branch, and $else for a row without one. */
+    private function perCounter(string $keyColumn, string $branches, string $else): string
+    {
+        return 'CASE ' . $keyColumn . $branches . ' ELSE ' . $else . ' END';
     }
 
     /** SQL that yields $then where the condition holds and $else otherwise. */

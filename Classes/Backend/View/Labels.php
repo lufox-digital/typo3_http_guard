@@ -92,9 +92,8 @@ final class Labels implements LabelsInterface
         if (!$this->service instanceof LanguageService) {
             $global        = $GLOBALS['LANG'] ?? null;
             $user          = $GLOBALS['BE_USER'] ?? null;
-            $this->service = $global instanceof LanguageService
-                ? $global
-                : $this->factory->createFromUserPreferences($user instanceof BackendUserAuthentication ? $user : null);
+            $preferences   = $user instanceof BackendUserAuthentication ? $user : null;
+            $this->service = $global instanceof LanguageService ? $global : $this->factory->createFromUserPreferences($preferences);
         }
 
         return $this->service;
