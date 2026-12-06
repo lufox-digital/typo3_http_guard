@@ -222,6 +222,14 @@ final class FileTransferOptionsTest extends TestCase
         // A listing has no size the server could announce: only the receiving side counts.
         $list = FileTransferOptions::build('list', self::profile('ftp', 'files.erp.test', 21), ['10.23.5.12'], RemotePath::directory('/'), self::credentials(), 2500, 60000, 10);
         self::assertArrayNotHasKey(CURLOPT_MAXFILESIZE, $list);
+        // The upload size is a C long as well, 32 bits wide on 64-bit Windows. Without it libcurl
+        // sends until the producer is exhausted; the client still counts the bytes it sent.
+        $upload = static fn (int $size): array => FileTransferOptions::build('upload', self::profile('ftp', 'files.erp.test', 21), ['10.23.5.12'], RemotePath::file('/a'), self::credentials(), 2500, 60000, $size);
+        self::assertSame(0, $upload(0)[CURLOPT_INFILESIZE]);
+        self::assertSame(0x7FFFFFFF, $upload(0x7FFFFFFF)[CURLOPT_INFILESIZE]);
+        self::assertArrayNotHasKey(CURLOPT_INFILESIZE, $upload(0x80000000));
+        self::assertArrayNotHasKey(CURLOPT_INFILESIZE, $upload(0x100000000));
+        self::assertTrue($upload(0x80000000)[CURLOPT_UPLOAD]);
     }
 
     public function testCallerValuesReachOnlyTheirOwnOption(): void
