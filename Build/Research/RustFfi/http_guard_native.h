@@ -35,12 +35,16 @@ uint32_t hg_abi_version(void);
 int32_t hg_noop(int32_t value);
 
 /* Classifier handles are checked integers, never pointers. 0 is invalid. A
- * released or unknown handle is -1 for as long as the library stays loaded.
- * The table of classifiers belongs to the loaded library: after an unload
- * and a second load the handle values start again, so a handle of the first
- * load can name a classifier of the second, and what was not released before
- * the unload stays allocated. A caller keeps the library loaded while it
- * holds a handle. */
+ * released or unknown handle gives -1, unless a check of another argument
+ * fails first: a released handle with invalid text gives -2. Handles are
+ * predictable (the first of a load is 0x100000000), and the 32-bit
+ * generation of a slot wraps after 2^32 - 1 creations in that slot: a handle
+ * released that long ago then names the classifier that holds the slot. The
+ * table of classifiers belongs to the loaded library: after an unload and a
+ * second load the handle values start again, so a handle of the first load
+ * can name a classifier of the second, and what was not released before the
+ * unload stays allocated. A caller keeps the library loaded while it holds a
+ * handle and never uses a handle after releasing it. */
 uint64_t hg_classifier_new(void);
 int32_t hg_classifier_free(uint64_t handle);
 
