@@ -25,6 +25,11 @@ The PHP kernel under `Classes/HttpGuard/` is the only reference. The prototype
 exists to answer two questions with numbers: what would native code gain, and
 what would it cost.
 
+A second prototype in [`payload/`](payload/README.md) asks the same of the
+work around a request: building request bodies from rows, turning JSON, XML,
+CSV and HTML responses into PHP arrays or table rows, and the label files of
+TYPO3 Core. Its [results](payload/RESULTS.md) are read on their own page.
+
 ## Contents
 
 | File | Purpose |
@@ -39,6 +44,7 @@ what would it cost.
 | `preload.php`, `web-sapi-probe.php` | Show what a web request may do with FFI, with and without preloading. |
 | `support.php` | Timing, report and option helpers. |
 | `measurements/` | JSON reports of the runs that the documentation quotes, and how its derived figures are computed. |
+| `payload/` | The second prototype: request bodies, response readers and label files, with its own README and results. |
 
 ## Requirements
 
@@ -276,4 +282,5 @@ The evaluation explains why the extension must never ask for that.
   delegates to the platform's `inet_pton()`.
 - The grouping primitive stands in for bulk analysis. Real decision events
   would have to be decoded first, which PHP already does in C.
-- No HTTP client, no resolver and no WebAssembly variant were built.
+- No HTTP client, no resolver and no WebAssembly variant were built. The
+  payload prototype has limits of its own, listed in its README.

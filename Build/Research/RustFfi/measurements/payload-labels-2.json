@@ -1,0 +1,357 @@
+{
+    "environment": {
+        "timestamp": "2026-12-06T12:39:48+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            0.81982421875,
+            0.7490234375,
+            0.73046875
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 1686856,
+            "sha256": "45d9dcf19979edc8eac84825a302be9311613a2d7d0d8fa08f7e8dab796bcb2e"
+        },
+        "series": "labels-2",
+        "libxml": "2.9.14",
+        "payloadExtension": true,
+        "core": {
+            "commit": "9da8f0d25fe967060ab033f365dc3579a0f85e1b"
+        },
+        "quietBeforeSeries": {
+            "attempts": 0,
+            "load": 0.81982421875,
+            "quiet": true
+        },
+        "mallocTrim": true,
+        "loadAverageEnd": [
+            1.07763671875,
+            0.83251953125,
+            0.759765625
+        ]
+    },
+    "sets": {
+        "labels": {
+            "files": 213,
+            "bytes": 953811,
+            "medianBytes": 1829,
+            "maxBytes": 70441,
+            "labels": 6880,
+            "versions": {
+                "1.2": 192,
+                "2.0": 21
+            },
+            "differences": [],
+            "timings": {
+                "php: SimpleXML (port of Core XliffLoader)": {
+                    "median_ns": 16822775.870967742,
+                    "min_ns": 15791243.483870968,
+                    "max_ns": 19321252.032258064,
+                    "cpu_median_ns": 16276387.096774194,
+                    "cpu_min_ns": 15781774.193548387,
+                    "cpu_max_ns": 19208806.451612905,
+                    "iterations": 31,
+                    "rounds": 15
+                },
+                "ffi: rows as JSON, json_decode(), mapping": {
+                    "median_ns": 9795737.516129032,
+                    "min_ns": 9553634.35483871,
+                    "max_ns": 13458978.064516129,
+                    "cpu_median_ns": 9770935.483870968,
+                    "cpu_min_ns": 9553193.548387097,
+                    "cpu_max_ns": 13453290.322580645,
+                    "iterations": 31,
+                    "rounds": 15
+                },
+                "extension: rows as arrays, mapping": {
+                    "median_ns": 6469622.677419355,
+                    "min_ns": 6266764.161290322,
+                    "max_ns": 7329252.096774193,
+                    "cpu_median_ns": 6466064.516129033,
+                    "cpu_min_ns": 6266935.483870967,
+                    "cpu_max_ns": 7329193.548387097,
+                    "iterations": 31,
+                    "rounds": 15
+                },
+                "ffi floor: copy each document, parse nothing": {
+                    "median_ns": 175017.32258064515,
+                    "min_ns": 169265.1935483871,
+                    "max_ns": 258893.4193548387,
+                    "cpu_median_ns": 175225.8064516129,
+                    "cpu_min_ns": 169354.83870967742,
+                    "cpu_max_ns": 257258.06451612903,
+                    "iterations": 31,
+                    "rounds": 15
+                },
+                "rest: serialize() and file write, as cache l10n does": {
+                    "median_ns": 22435131.129032258,
+                    "min_ns": 20617552.29032258,
+                    "max_ns": 24515260.93548387,
+                    "cpu_median_ns": 7240290.322580645,
+                    "cpu_min_ns": 6359677.419354838,
+                    "cpu_max_ns": 9331322.58064516,
+                    "iterations": 31,
+                    "rounds": 15
+                }
+            },
+            "load": {
+                "start": [
+                    0.81982421875,
+                    0.7490234375,
+                    0.73046875
+                ],
+                "end": [
+                    1.109375,
+                    0.81982421875,
+                    0.75390625
+                ]
+            }
+        },
+        "iso": {
+            "files": 117,
+            "bytes": 7173136,
+            "medianBytes": 66010,
+            "maxBytes": 78396,
+            "labels": 48157,
+            "versions": {
+                "1.2": 117,
+                "2.0": 0
+            },
+            "differences": [],
+            "timings": {
+                "php: SimpleXML (port of Core XliffLoader)": {
+                    "median_ns": 110689142.25,
+                    "min_ns": 105969347.75,
+                    "max_ns": 137983709.5,
+                    "cpu_median_ns": 110636750,
+                    "cpu_min_ns": 105971000,
+                    "cpu_max_ns": 136626000,
+                    "iterations": 4,
+                    "rounds": 15
+                },
+                "ffi: rows as JSON, json_decode(), mapping": {
+                    "median_ns": 75112805,
+                    "min_ns": 73215645.75,
+                    "max_ns": 108828097,
+                    "cpu_median_ns": 75062250,
+                    "cpu_min_ns": 73170750,
+                    "cpu_max_ns": 108607750,
+                    "iterations": 4,
+                    "rounds": 15
+                },
+                "extension: rows as arrays, mapping": {
+                    "median_ns": 49408474.75,
+                    "min_ns": 48174324.5,
+                    "max_ns": 60975410.5,
+                    "cpu_median_ns": 49406750,
+                    "cpu_min_ns": 48172500,
+                    "cpu_max_ns": 60957750,
+                    "iterations": 4,
+                    "rounds": 15
+                },
+                "ffi floor: copy each document, parse nothing": {
+                    "median_ns": 673575.75,
+                    "min_ns": 516958.25,
+                    "max_ns": 957130.75,
+                    "cpu_median_ns": 675000,
+                    "cpu_min_ns": 518250,
+                    "cpu_max_ns": 959750,
+                    "iterations": 4,
+                    "rounds": 15
+                },
+                "rest: serialize() and file write, as cache l10n does": {
+                    "median_ns": 15928286,
+                    "min_ns": 13325683.75,
+                    "max_ns": 20167149.25,
+                    "cpu_median_ns": 6770750,
+                    "cpu_min_ns": 5250000,
+                    "cpu_max_ns": 8431500,
+                    "iterations": 4,
+                    "rounds": 15
+                }
+            },
+            "load": {
+                "start": [
+                    1.109375,
+                    0.81982421875,
+                    0.75390625
+                ],
+                "end": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ]
+            }
+        }
+    },
+    "files": {
+        "smallest": {
+            "file": "typo3/sysext/frontend/Resources/Private/Language/general.xlf",
+            "bytes": 258,
+            "labels": 1,
+            "timings": {
+                "php: SimpleXML (port of Core XliffLoader)": {
+                    "median_ns": 19855.890532544377,
+                    "min_ns": 19139.758875739644,
+                    "max_ns": 30310.440828402367,
+                    "cpu_median_ns": 19859.467455621303,
+                    "cpu_min_ns": 19140.532544378697,
+                    "cpu_max_ns": 30316.568047337278,
+                    "iterations": 676,
+                    "rounds": 15
+                },
+                "ffi: rows as JSON, json_decode(), mapping": {
+                    "median_ns": 3593.102071005917,
+                    "min_ns": 3447.433431952663,
+                    "max_ns": 5824.193786982249,
+                    "cpu_median_ns": 3596.153846153846,
+                    "cpu_min_ns": 3451.183431952663,
+                    "cpu_max_ns": 5829.881656804734,
+                    "iterations": 676,
+                    "rounds": 15
+                },
+                "extension: rows as arrays, mapping": {
+                    "median_ns": 2050.276627218935,
+                    "min_ns": 1958.8698224852071,
+                    "max_ns": 3460.2189349112427,
+                    "cpu_median_ns": 2051.775147928994,
+                    "cpu_min_ns": 1961.5384615384614,
+                    "cpu_max_ns": 3464.4970414201184,
+                    "iterations": 676,
+                    "rounds": 15
+                }
+            },
+            "load": {
+                "start": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ],
+                "end": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ]
+            }
+        },
+        "median": {
+            "file": "typo3/sysext/redirects/Resources/Private/Language/Modules/qrcodes.xlf",
+            "bytes": 1829,
+            "labels": 13,
+            "timings": {
+                "php: SimpleXML (port of Core XliffLoader)": {
+                    "median_ns": 28110.268656716416,
+                    "min_ns": 27320.247990815154,
+                    "max_ns": 32809.96900114811,
+                    "cpu_median_ns": 28106.773823191732,
+                    "cpu_min_ns": 27312.284730195177,
+                    "cpu_max_ns": 32543.053960964407,
+                    "iterations": 871,
+                    "rounds": 15
+                },
+                "ffi: rows as JSON, json_decode(), mapping": {
+                    "median_ns": 16069.484500574054,
+                    "min_ns": 15734.324913892078,
+                    "max_ns": 22572.459242250286,
+                    "cpu_median_ns": 16073.478760045924,
+                    "cpu_min_ns": 15737.083811710678,
+                    "cpu_max_ns": 22578.645235361655,
+                    "iterations": 871,
+                    "rounds": 15
+                },
+                "extension: rows as arrays, mapping": {
+                    "median_ns": 10938.446613088405,
+                    "min_ns": 10608.939150401837,
+                    "max_ns": 15476.514351320322,
+                    "cpu_median_ns": 10941.446613088405,
+                    "cpu_min_ns": 10610.792192881745,
+                    "cpu_max_ns": 15483.352468427096,
+                    "iterations": 871,
+                    "rounds": 15
+                }
+            },
+            "load": {
+                "start": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ],
+                "end": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ]
+            }
+        },
+        "largest": {
+            "file": "typo3/sysext/form/Resources/Private/Language/Database.xlf",
+            "bytes": 70441,
+            "labels": 455,
+            "timings": {
+                "php: SimpleXML (port of Core XliffLoader)": {
+                    "median_ns": 1094619.9333333333,
+                    "min_ns": 770746.4,
+                    "max_ns": 1471402.2,
+                    "cpu_median_ns": 1094833.3333333333,
+                    "cpu_min_ns": 770833.3333333334,
+                    "cpu_max_ns": 1471700,
+                    "iterations": 30,
+                    "rounds": 15
+                },
+                "ffi: rows as JSON, json_decode(), mapping": {
+                    "median_ns": 782631.7333333333,
+                    "min_ns": 564130.9333333333,
+                    "max_ns": 1230231.8333333333,
+                    "cpu_median_ns": 782866.6666666666,
+                    "cpu_min_ns": 564200,
+                    "cpu_max_ns": 1230466.6666666667,
+                    "iterations": 30,
+                    "rounds": 15
+                },
+                "extension: rows as arrays, mapping": {
+                    "median_ns": 508224.43333333335,
+                    "min_ns": 364843.3333333333,
+                    "max_ns": 1051455.6333333333,
+                    "cpu_median_ns": 508433.3333333333,
+                    "cpu_min_ns": 364966.6666666667,
+                    "cpu_max_ns": 1051666.6666666667,
+                    "iterations": 30,
+                    "rounds": 15
+                }
+            },
+            "load": {
+                "start": [
+                    1.08447265625,
+                    0.82958984375,
+                    0.75830078125
+                ],
+                "end": [
+                    1.07763671875,
+                    0.83251953125,
+                    0.759765625
+                ]
+            }
+        }
+    },
+    "failures": 0
+}

@@ -101,6 +101,7 @@ $workloads = ['plain' => [], 'jit' => [], 'unsettled' => []];
 $database  = ['plain' => [], 'jit' => [], 'unsettled' => []];
 $memory    = null;
 $wire      = null;
+$labels    = [];
 foreach (glob(rtrim((string) $options['directory'], '/') . '/payload-*.json') ?: [] as $file) {
     /** @var array<string, mixed> $report */
     $report = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
@@ -116,6 +117,8 @@ foreach (glob(rtrim((string) $options['directory'], '/') . '/payload-*.json') ?:
         $database[$kind][$series] = $report;
     } elseif (isset($report['edgeCases'])) {
         $workloads[$kind][$series] = $report;
+    } elseif (isset($report['sets'])) {
+        $labels[$series] = $report;
     } else {
         $memory = $report;
     }
@@ -125,6 +128,7 @@ foreach ([&$workloads, &$database] as &$group) {
     ksort($group['jit']);
 }
 unset($group);
+ksort($labels);
 $plainSeries = array_keys($workloads['plain']);
 $jitSeries   = array_keys($workloads['jit']);
 if ($plainSeries === [] && $jitSeries === []) {
@@ -396,6 +400,89 @@ foreach ($imports as $perSeries) {
         printf("| %s | %s |\n", cell((string) $series), implode(' | ', $cells));
     }
     echo "\n";
+}
+
+/*
+ * Core's label files: one table per set and per single file.
+ */
+if ($labels !== []) {
+    $reference = 'php: SimpleXML (port of Core XliffLoader)';
+    $first     = reset($labels);
+    $names     = array_keys($labels);
+    echo "## Core's label files\n\n";
+    printf('Read from the `payload-labels-*.json` reports: the label files of TYPO3 Core at commit %s, written by `measure-label-files.php`. ', substr((string) ($first['environment']['core']['commit'] ?? 'unknown'), 0, 7));
+    echo 'A set is timed as one pass over all its files, a single file as one parse. Times are medians of the CPU time. ';
+    echo '"Against PHP" divides the median of the port of Core\'s XliffLoader by the median of the row, both from the same series; the range covers the series. ';
+    echo '"Per file" is the middle of the medians divided by the number of files; "elapsed" is the middle of the elapsed-time medians.' . "\n\n";
+    echo "| Series | PHP | Load average at start (1, 5, 15 min) | at end | Waited for a quiet machine | Results equal to PHP |\n|---|---|---|---|---|---|\n";
+    foreach ($labels as $series => $report) {
+        $environment = $report['environment'];
+        $differences = array_sum(array_map(static fn (array $set): int => count($set['differences']), $report['sets']));
+        printf(
+            "| %s | %s | %s | %s | %s | %s |\n",
+            cell((string) $series),
+            $environment['php'],
+            implode(', ', array_map(static fn (float $load): string => number_format($load, 2), $environment['loadAverage'] ?? [])),
+            implode(', ', array_map(static fn (float $load): string => number_format($load, 2), $environment['loadAverageEnd'] ?? [])),
+            ($environment['quietBeforeSeries']['attempts'] ?? 0) === 0 ? 'no' : $environment['quietBeforeSeries']['attempts'] . ' times' . ($environment['quietBeforeSeries']['quiet'] ? '' : ', then ran above the limit'),
+            $differences === 0 && (int) $report['failures'] === 0 ? 'every file' : $differences . ' differences, ' . (int) $report['failures'] . ' failed checks',
+        );
+    }
+    echo "\n";
+    $groups = [];
+    foreach ($first['sets'] as $set => $entry) {
+        $groups[] = [
+            'title'  => sprintf('%s: %s files, %s bytes (median %s, largest %s), %s labels', $set, number_format($entry['files']), number_format($entry['bytes']), number_format($entry['medianBytes']), number_format($entry['maxBytes']), number_format($entry['labels'])),
+            'files'  => (int) $entry['files'],
+            'lookup' => static fn (array $report): array => $report['sets'][$set]['timings'] ?? [],
+        ];
+    }
+    foreach ($first['files'] as $position => $entry) {
+        $groups[] = [
+            'title'  => sprintf('The %s file: %s, %s bytes, %s', $position, $entry['file'], number_format($entry['bytes']), $entry['labels'] === 1 ? 'one label' : number_format($entry['labels']) . ' labels'),
+            'files'  => 1,
+            'lookup' => static fn (array $report): array => $report['files'][$position]['timings'] ?? [],
+        ];
+    }
+    foreach ($groups as $group) {
+        printf("### %s\n\n", $group['title']);
+        echo '| Implementation | ' . implode(' | ', $names) . " | against PHP | per file | elapsed | spread in rounds |\n|---|" . str_repeat('---|', count($names) + 4) . "\n";
+        foreach (array_keys(($group['lookup'])($first)) as $label) {
+            $cells   = [];
+            $factors = [];
+            $medians = [];
+            $elapsed = [];
+            $rounds  = 0.0;
+            foreach ($labels as $report) {
+                $timings = ($group['lookup'])($report);
+                $timing  = $timings[$label] ?? null;
+                if ($timing === null) {
+                    $cells[] = '–';
+
+                    continue;
+                }
+                $cells[]   = formatDuration((float) $timing['cpu_median_ns']);
+                $medians[] = (float) $timing['cpu_median_ns'];
+                $elapsed[] = (float) $timing['median_ns'];
+                $rounds    = max($rounds, ($timing['cpu_max_ns'] - $timing['cpu_min_ns']) / $timing['cpu_median_ns']);
+                if ($label !== $reference && isset($timings[$reference]) && !str_starts_with($label, 'rest:') && !str_starts_with($label, 'ffi floor:')) {
+                    $factors[] = $timings[$reference]['cpu_median_ns'] / $timing['cpu_median_ns'];
+                }
+            }
+            printf(
+                "| %s | %s | %s | %s | %s | %s |\n",
+                cell($label),
+                implode(' | ', $cells),
+                factorRange($factors),
+                $medians === [] ? '–' : formatDuration(middle($medians) / $group['files']),
+                $elapsed === [] ? '–' : formatDuration(middle($elapsed)),
+                $medians === [] ? '–' : number_format(100 * $rounds, 0) . ' %',
+            );
+        }
+        echo "\n";
+    }
+    echo "\"Rest\" serializes each result of the PHP port and writes it to a file, as the cache of Core's labels does after a parse; it is no implementation of the parse and has no factor. ";
+    echo "\"FFI floor\" copies each document into the library and back and parses nothing.\n\n";
 }
 
 /*

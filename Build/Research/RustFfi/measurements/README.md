@@ -8,7 +8,8 @@ These are the JSON reports of the runs that
 its [evaluation](../../../../Documentation/Development/NativeCode.rst) quote.
 They are exploratory measurements on one shared virtual machine on
 2026-12-06 and no qualification evidence. The scripts that wrote them are in
-the parent directory; its `README.md` has the commands.
+the parent directory; its `README.md` has the commands. The reports of the
+payload study (`payload-*`) have a section of their own at the end.
 
 ## Files
 
@@ -146,3 +147,24 @@ cargo tree -e normal --target x86_64-unknown-linux-gnu --prefix none | sed 's/ (
 Both results include the crate itself, so one is subtracted: 51 locked
 packages and 26 normal dependencies for the target with ureq, 172 and 94 with
 reqwest. The crates and lock files are not kept.
+
+## Reports of the payload study
+
+The second prototype in `../payload/` wrote these reports. Its `README.md`
+has the commands, its `RESULTS.md` reads the figures, and
+`payload-summary.md` holds every figure series by series.
+
+| File | Written by | Run |
+| --- | --- | --- |
+| `payload-plain-1.json` to `payload-plain-5.json` | `compare-payload.php` | Five plain series of the workloads, started 11:01 to 11:37 UTC. |
+| `payload-jit.json` | `compare-payload.php` with OPcache and the tracing JIT | One series, 11:08 UTC. |
+| `payload-unsettled.json` | `compare-payload.php` without returning memory between implementations | One series, 11:29 UTC. |
+| `payload-db-plain-1.json` to `payload-db-plain-3.json`, `payload-db-jit.json` | `measure-db-share.php` | The database share, each directly after the workload series of the same name, 11:04 to 11:25 UTC. |
+| `payload-memory.json` | `measure-payload-memory.php` | Peak memory, one process per implementation, 11:32 UTC. |
+| `payload-wire.json` | `measure-wire-sizes.php` | Bytes on the wire and decompression, 12:00 UTC. |
+| `payload-labels-1.json` to `payload-labels-3.json` | `measure-label-files.php` | The label files of TYPO3 Core at commit `9da8f0d`, three series from 12:39 to 12:41 UTC. |
+| `payload-summary.md` | `summarize-payload.php` | Generated from all `payload-*.json` reports; not edited by hand. |
+
+The workload and label reports record the native library they loaded:
+1,686,856 bytes, SHA-256
+`45d9dcf19979edc8eac84825a302be9311613a2d7d0d8fa08f7e8dab796bcb2e`.

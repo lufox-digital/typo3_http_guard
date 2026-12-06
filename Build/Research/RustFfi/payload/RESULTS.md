@@ -47,6 +47,11 @@ implementations and how the figures are taken.
   are the fastest (0.37 ms for 100 kB) but are no parser. html5ever through
   FFI is ×2.0–3.3 faster than `DOMDocument`, whose HTML 4 parser builds
   other trees than browsers do.
+- **Many small label files: a factor without weight.** Core's 213 label
+  files take PHP 16.9 ms of CPU per pass, and Core parses them only when
+  its label cache is cold. The extension reads them ×2.52–2.67 faster, FFI
+  ×1.67–1.76; the saving is 6.5–10.8 ms per pass. Writing the results to
+  the cache takes 23 ms.
 - **Native readers are no drop-in replacement.** On 46 of 120 small inputs
   at least one PHP implementation returns something else than the native
   path.
@@ -426,6 +431,88 @@ PHP would be about a tenth of that import; the extension would shorten it
 by about 5 %, FFI by about 2 %. Two machines and two databases: an order
 of magnitude, nothing more.
 
+## Many small files: the label files of TYPO3 Core
+
+The XML that every TYPO3 installation parses is not a response but its own
+labels: XLIFF documents of a few kilobytes, a few hundred of them in Core
+alone. `measure-label-files.php` parses the label files of TYPO3 Core main
+at commit `9da8f0d` (2026-12-05, version 15.0.0-dev) with three
+implementations. Their results are equal for all 330 files, key for key
+and in the same order:
+
+- **PHP**: a port of Core's `XliffLoader` at that commit:
+  `simplexml_load_string()`, XLIFF 1.2 and 2.0, `xml:space`, `approved`
+  and units marked with `x-unused-since`. Core turns plural groups into
+  ICU strings; no file of Core has one, so the port leaves them out.
+- **FFI**: the native XML record reader through FFI, one row per
+  `trans-unit` (in XLIFF 2.0 per `segment`) with the language of the file
+  as an inherited value, `json_decode()` of the rows, and the same mapping
+  to labels in PHP.
+- **extension**: the same reader as a PHP extension that returns the rows
+  as arrays, and the same mapping.
+
+Two sets, each timed as one pass over all its files, in three series of
+15 rounds:
+
+- **labels**: every `*.xlf` below `typo3/sysext` except tests, the
+  styleguide extension and the ISO lists. 213 files, 953,811 bytes (median
+  1,829, largest 70,441), 6,880 labels; 192 files in XLIFF 1.2, 21 in 2.0.
+  None of them is a translation: translations come as language packs.
+- **iso**: the country and language names of `EXT:core`, the two English
+  files and 115 translations. 117 files, 7,173,136 bytes (median 66,010,
+  largest 78,396), 48,157 labels.
+
+| Set | PHP, CPU per pass (per file) | FFI: rows + `json_decode()` + mapping | extension: rows as arrays + mapping | FFI floor: copy each file, parse nothing | Cache write after the parse: elapsed (CPU) |
+|---|---|---|---|---|---|
+| labels, 213 files | 16.9 ms (79 µs) | 9.8 ms, × 1.67–1.76 | 6.5 ms, × 2.52–2.67 | 0.17 ms (0.8 µs per file) | 22.7 ms (7.7 ms) |
+| iso, 117 files | 111 ms (950 µs) | 74 ms, × 1.47–1.53 | 48 ms, × 2.24–2.34 | 0.70 ms (6 µs per file) | 15.9 ms (6.8 ms) |
+
+Single files of the label set:
+
+| File | PHP, CPU | FFI | extension |
+|---|---|---|---|
+| smallest: `frontend/…/general.xlf`, 258 bytes, one label | 20 µs | 3.6 µs, × 5.52–5.66 | 2.1 µs, × 9.68–9.77 |
+| median: `redirects/…/Modules/qrcodes.xlf`, 1,829 bytes, 13 labels | 29 µs | 16 µs, × 1.74–1.80 | 11 µs, × 2.52–2.65 |
+| largest: `form/…/Database.xlf`, 70,441 bytes, 455 labels | 794 µs | 569 µs, × 1.39–1.40 | 370 µs, × 2.15 |
+
+The cache write is what Core does next with each result: the cache `l10n`
+(`VariableFrontend` with `SimpleFileBackend`) serializes the array and
+writes it to a file. The script times `serialize()` and
+`file_put_contents()` of the PHP results; Core builds a Symfony message
+catalogue from each file and converts it back before it writes
+(`LocalizationFactory`), and that part is not measured.
+
+- **The native readers are faster on every file, and the smaller the
+  file, the larger the factor.** PHP pays 20 µs for the single label of
+  the smallest file, the native readers 2–4 µs.
+- **The boundary is cheap here.** Copying a label file through FFI and
+  back costs 0.8 µs. The two native variants differ only in how the rows
+  reach PHP: JSON text and `json_decode()` cost 3.2–3.4 ms of the 9.8 ms
+  per pass.
+- **The saving is milliseconds.** One pass over Core's labels saves
+  9.8–10.8 ms of CPU with the extension and 6.5–7.5 ms through FFI.
+  Loading the library through FFI costs 0.15 ms once per process, the
+  saving of about five files.
+- **The cache write takes longer than the native parse.** For the label
+  set the write takes 22.4–23.7 ms per pass, two thirds of it outside the
+  CPU time of the process. Parse and write together get ×1.36–1.37
+  shorter with the extension and ×1.22–1.23 shorter through FFI. For the
+  ISO lists, whose median file is 36 times as large, the parse dominates:
+  ×1.94–2.02 with the extension, ×1.39–1.45 through FFI. Core's catalogue
+  building would make both factors smaller.
+- **Core parses a label file only when its cache entry is missing**:
+  after the system caches are flushed, in `typo3 cache:warmup`, and for a
+  language and file that nobody requested since. A warm installation
+  reads serialized arrays and parses no XLIFF.
+
+Where the native mapping is narrower than Core: it refuses plural groups
+and units inside groups, both of which Core reads; the native variants
+recognize XLIFF 2.0 by the root element; and the native reader returns
+the text of every descendant of `source` and `target`, where SimpleXML
+returns only the element's own text. None of this occurs in Core's files,
+so the results are equal there. Label files of other extensions can
+differ.
+
 ## Peak memory
 
 One process per implementation and one run each. "Process" is the peak
@@ -542,6 +629,12 @@ difference needs a decision before a native reader can replace a PHP one:
 - OPcache with the tracing JIT makes the PHP writers 1.16–1.27 times as
   fast (`XMLWriter`, `DOMDocument`, concatenation) and changes the readers
   little. No conclusion changes with it.
+- The three series of the label files ran from 12:39 to 12:41 UTC, at a
+  one-minute load average of 0.30–1.08 at their starts. Between them the
+  medians of a whole pass differ by at most 7 %, except the FFI floor and
+  the cache write of the ISO lists (19 % and 27 %). The single files spread
+  more: one series is 31–42 % slower on one file, for every
+  implementation alike, so the factors stay within 0.15 of each other.
 
 ## What this does not show
 
@@ -549,8 +642,9 @@ difference needs a decision before a native reader can replace a PHP one:
 - A transfer over a network. Every transfer time is computed from the
   bytes for an assumed bandwidth, without latency.
 - A database server. SQLite runs in the same process.
-- Real documents. All inputs are generated; the extension index is
-  synthetic, because the real one could not be downloaded here.
+- Real documents, except Core's label files. All other inputs are
+  generated; the extension index is synthetic, because the real one could
+  not be downloaded here.
 - PHP 8.4 (`Dom\HTMLDocument`, `XML_OPTION_PARSE_HUGE`), a web server, or
   another machine.
 - Production-grade native code: the readers were neither fuzzed nor

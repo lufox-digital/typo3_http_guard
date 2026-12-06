@@ -39,6 +39,7 @@ listed.
 | `measure-db-share.php` | Two imports into SQLite: which part is parsing, which part is the database. |
 | `measure-payload-memory.php` | Peak memory, one process per implementation. |
 | `measure-wire-sizes.php` | Bytes of every document as it is and compressed with gzip, and the CPU time of decompressing it. |
+| `measure-label-files.php` | The label files of a TYPO3 Core checkout: a port of Core's XLIFF loader against the native reader through FFI and as an extension, per file and per set, with the cache write that follows a parse. |
 | `run-series.sh` | Runs the series and writes the reports to `../measurements/`. |
 | `summarize-payload.php` | Turns the reports into the tables of `../measurements/payload-summary.md`. |
 | `RESULTS.md` | What the committed series show, workload by workload, and what they leave open. |
@@ -286,6 +287,13 @@ Repository could not be downloaded from this machine. The generator writes
 every element that Core reads; 70 % of the versions are older than the date
 before which Core skips them, as Core's source says of the real index.
 
+`measure-label-files.php` reads real files instead: the label files of a
+TYPO3 Core checkout. It takes every `*.xlf` below `typo3/sysext` except
+tests and the styleguide extension, in two sets: the labels (213 files at
+commit `9da8f0d`) and the ISO lists of country and language names
+(117 files). It times each set as one pass over all its files and three
+single files: the smallest, the median and the largest label file.
+
 ## Run
 
 One run of all workloads and edge cases; `--quick` uses small sizes:
@@ -352,6 +360,30 @@ php -d extension="$HGP_EXTENSION" -d extension="$HGP_SIMDJSON" Build/Research/Ru
 php Build/Research/RustFfi/payload/measure-wire-sizes.php
 ```
 
+The label files need a checkout of TYPO3 Core at the measured commit,
+`9da8f0d25fe967060ab033f365dc3579a0f85e1b` of the branch main
+(2026-12-05). The path `../typo3-core` is an example:
+
+```bash
+git clone https://github.com/TYPO3/typo3.git ../typo3-core
+```
+
+```bash
+git -C ../typo3-core checkout 9da8f0d25fe967060ab033f365dc3579a0f85e1b
+```
+
+Three series ran one after the other, `labels-1` to `labels-3`, after the
+wire sizes; each like this:
+
+```bash
+php -d extension="$HGP_EXTENSION" Build/Research/RustFfi/payload/measure-label-files.php --core=../typo3-core --series=labels-1 --rounds=15 --report=Build/Research/RustFfi/measurements/payload-labels-1.json
+```
+
+The script first compares the labels of every file between all
+implementations and times only a set without differences. Without the
+extension it times PHP and FFI only. `--skip-timings` runs the comparison
+alone.
+
 The summary is generated from all reports in `../measurements/`:
 
 ```bash
@@ -411,7 +443,8 @@ array. The binary is not part of the repository.
   `ffi.enable=true` or a preloaded class that hands out the library; the
   parent README describes that route. Every script of a request that can
   reach such a class can call into the library.
-- All inputs are generated. The extension index is not the real one.
+- All inputs except Core's label files are generated. The extension index
+  is not the real one.
 - The database is SQLite in the same process. No MySQL or MariaDB server
   exists on this machine. With a database server every statement costs
   more, so the share of parsing in an import is smaller there than here.
