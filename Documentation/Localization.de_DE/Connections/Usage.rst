@@ -159,18 +159,21 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
 
         Löscht eine Datei.
 
-Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung
-mit neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im
-Modus :literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst,
-innerhalb der kurzen Zwischenspeicherung des Resolvers. Es gibt kein
-Umbenennen, kein Anlegen von Verzeichnissen und keinen atomaren Upload: Ein
-unterbrochener Upload kann eine unvollständige Datei hinterlassen. Ein
-Upload, den der Client wegen des Zertifikats der Datenverbindung ablehnt,
-sendet keine Dateidaten und kann dennoch eine leere Datei hinterlassen, weil
-das Upload-Kommando den Server erreicht, bevor der Client dieses Zertifikat
-geprüft hat. Dürfen Leser nie eine unvollständige oder leere Datei sehen,
-ist mit dem Betreiber des Servers eine Markerdatei oder ein serverseitiger
-Mechanismus zu vereinbaren.
+Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung mit
+neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
+:literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst, innerhalb
+der kurzen Zwischenspeicherung des Resolvers. Es gibt kein Umbenennen, kein
+Anlegen von Verzeichnissen und keinen atomaren Upload. Viele Server leeren die
+Zieldatei, sobald das Upload-Kommando eintrifft, bevor Daten fließen. Ein
+Upload, der danach scheitert oder unterbrochen wird, hinterlässt eine leere
+oder unvollständige Datei, und eine vorhandene Datei dieses Namens verliert
+ihren bisherigen Inhalt. Das gilt auch für einen Upload, den der Client wegen
+des Zertifikats der Datenverbindung ablehnt: Er sendet keine Dateidaten, aber
+das Upload-Kommando hat den Server erreicht, bevor der Client dieses
+Zertifikat prüft. Kommt es auf die bisherige Fassung an, erhält jeder Upload
+einen neuen Namen, etwa mit Datum oder laufender Nummer. Dürfen Leser nie eine
+unvollständige oder leere Datei sehen, ist mit dem Betreiber des Servers eine
+Markerdatei oder ein serverseitiger Mechanismus zu vereinbaren.
 
 .. _connections-usage-paths:
 

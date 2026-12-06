@@ -91,11 +91,15 @@ The following service uses the profile :literal:`erp-files` from
 Every call is one policy decision and one connection of its own with a new
 login; no connection is kept or reused. In :literal:`enforce` mode the host
 is resolved again for every call, within the resolver's short memoization.
-There is no rename, no directory creation and no atomic upload: an
-interrupted upload can leave a partial file. An upload that the client
-refuses for the certificate of the data connection sends no file data and
-can still leave an empty file, because the upload command reaches the server
-before the client has checked that certificate. If readers must never see a
+There is no rename, no directory creation and no atomic upload. Many
+servers empty the target file when the upload command arrives, before any
+data flows. An upload that fails or is interrupted after that point leaves
+an empty or partial file, and an existing file of that name loses its
+previous contents. This includes an upload that the client refuses for the
+certificate of the data connection: it sends no file data, but the upload
+command has reached the server before the client checks that certificate.
+Where the previous version matters, give every upload a new name, for
+example with a date or a sequence number. If readers must never see a
 partial or empty file, agree on a marker file or a server-side mechanism
 with the operator of the server.
 
