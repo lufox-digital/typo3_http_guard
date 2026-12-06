@@ -138,9 +138,8 @@ final class TransferLease
             }
             $this->drive();
         } catch (Throwable $error) {
-            if ($error instanceof PolicyException && !$this->policyFailureReported) {
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
-                $this->policyFailureReported = true;
+            if ($error instanceof PolicyException) {
+                $this->reportPolicyFailure($error);
             }
             $this->inner?->cancel();
 
@@ -263,6 +262,11 @@ final class TransferLease
                 $this->release();
             },
             function ($reason): void {
+                // The native handler settles the transfer with the failure of its completion, such as
+                // the check of the connected address or a refused second native handle.
+                if ($reason instanceof PolicyException) {
+                    $this->reportPolicyFailure($reason);
+                }
                 if ($this->outer->getState() === PromiseInterface::PENDING) {
                     $this->outer->reject($reason);
                 }
@@ -367,6 +371,16 @@ final class TransferLease
         return false;
     }
     private bool $policyFailureReported = false;
+
+    /** Reports the policy failure that ends this attempt once, whether it leaves a tick or settles the native transfer. */
+    private function reportPolicyFailure(PolicyException $error): void
+    {
+        if ($this->policyFailureReported) {
+            return;
+        }
+        $this->policyFailureReported = true;
+        $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+    }
 
     private function planRequest(RequestInterface $request): ConnectionPlan
     {

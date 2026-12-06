@@ -57,6 +57,18 @@ abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
 Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
 fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
 
+Eine Ablehnung durch die Policy, die einen Transfer im nativen Handler
+beendet, wird als :literal:`deny` gemeldet, etwa die Prüfung der verbundenen
+Adresse nach einer Antwort, die Ablehnung eines zweiten nativen Handles, wenn
+Guzzle einen Transfer wiederholt, oder eine :php:`PolicyException` aus einem
+:literal:`on_stats`-Callback. Der Request scheiterte mit der
+:php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
+:literal:`allow`. Eine Ablehnung, die den nativen Tick verlässt, etwa eine
+:php:`PolicyException` aus :literal:`progress` unter Guzzle 7, wurde schon
+bisher gemeldet. Einen Fehler aus :literal:`on_headers`, :literal:`on_trailers`
+und unter Guzzle 8 aus :literal:`progress` verpackt Guzzle in eine eigene
+Exception, die nicht gemeldet wird. Siehe :ref:`operations-reasons`.
+
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
 Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable

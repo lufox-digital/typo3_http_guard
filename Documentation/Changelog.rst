@@ -53,6 +53,17 @@ causes such a failure, and it ends the transfer that is driven or awaited at
 that moment, which need not be the one whose callback failed. See
 :ref:`api-sdk-options`.
 
+A policy refusal that ends a transfer inside the native handler is reported
+as :literal:`deny`, such as the check of the connected address after a
+response, the refusal of a second native handle when Guzzle repeats a
+transfer, or a :php:`PolicyException` from an :literal:`on_stats` callback.
+The request failed with the :php:`PolicyException`, but only its
+:literal:`allow` decision was reported. A refusal that leaves the native
+tick, such as a :php:`PolicyException` from :literal:`progress` on Guzzle 7,
+was already reported. Guzzle wraps a failure of :literal:`on_headers`,
+:literal:`on_trailers` and, on Guzzle 8, :literal:`progress` in its own
+exception, which is not reported. See :ref:`operations-reasons`.
+
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
 request, so an empty request variable hid a proxy variable of the process with

@@ -11,12 +11,14 @@ namespace Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures;
 
 use Closure;
 use DateTimeImmutable;
+use GuzzleHttp\Exception\{RequestException, ResponseException};
 use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\TransferStats;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, PolicyEngine, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
+use Netresearch\HttpGuard\Transport\RuntimeSupport;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
 
@@ -25,7 +27,10 @@ use Throwable;
  *
  * Like the native handler, a tick first runs the promise queue, so callbacks of other transfers
  * run inside it. The duringTick hook stands for such queue work. Caller callbacks (on_headers,
- * progress, on_trailers, on_stats) stand for callbacks the native layer invokes. libcurl reports
+ * progress, on_trailers, on_stats) stand for callbacks the native layer invokes. As there, a
+ * failure of such a callback settles the transfer: a failure of on_headers or on_trailers, and on
+ * Guzzle 8 one of progress, rejects it wrapped in the exception Guzzle uses, a failure of on_stats
+ * rejects it as it is, and on Guzzle 7 a failure of progress leaves the tick. libcurl reports
  * progress once more while it removes a connected transfer; emitProgressOnCancel stands for that.
  */
 final class OfflineCurlMultiHandler
@@ -46,10 +51,11 @@ final class OfflineCurlMultiHandler
     public static bool $drainAfterCompletion   = false;
     public static bool $emitProgressOnCancel   = false;
 
-    public array $leaf                = [];
-    public ?RequestInterface $request = null;
-    public ?Promise $inner            = null;
-    public ?TransferStats $stats      = null;
+    public array $leaf                 = [];
+    public ?RequestInterface $request  = null;
+    public ?Promise $inner             = null;
+    public ?TransferStats $stats       = null;
+    public ?Throwable $callbackFailure = null;
     public ResponseInterface $response;
     public int $ticks             = 0;
     public int $cancellations     = 0;
@@ -110,13 +116,13 @@ final class OfflineCurlMultiHandler
                 return;
             }
             if (self::$emitHeaders) {
-                $this->leaf['on_headers']($this->response, 'native-header-context');
+                $this->callback('on_headers', $this->response, 'native-header-context');
             }
-            if (isset($this->leaf['progress'])) {
-                $this->leaf['progress'](0, 0, 0, 0);
+            if ($this->callbackFailure === null && isset($this->leaf['progress'])) {
+                $this->callback('progress', 0, 0, 0, 0);
             }
-            if (isset($this->leaf['on_trailers'])) {
-                $this->leaf['on_trailers']([], $this->response, $this->request);
+            if ($this->callbackFailure === null && isset($this->leaf['on_trailers'])) {
+                $this->callback('on_trailers', [], $this->response, $this->request);
             }
             $this->stats = new TransferStats(
                 $this->request,
@@ -126,10 +132,16 @@ final class OfflineCurlMultiHandler
                 ['primary_ip' => self::$primaryIp],
             );
             if (self::$emitStats) {
-                $this->leaf['on_stats']($this->stats);
+                try {
+                    $this->leaf['on_stats']($this->stats);
+                } catch (Throwable $error) {
+                    $this->callbackFailure = $error;
+                }
             }
             if ($this->inner->getState() === PromiseInterface::PENDING) {
-                if (self::$reject) {
+                if ($this->callbackFailure instanceof Throwable) {
+                    $this->inner->reject($this->callbackFailure);
+                } elseif (self::$reject) {
                     $this->inner->reject(self::$reason);
                 } else {
                     $this->inner->resolve($this->response);
@@ -141,6 +153,24 @@ final class OfflineCurlMultiHandler
             }
         } finally {
             $this->insideTick = $outer;
+        }
+    }
+
+    private function callback(string $name, mixed ...$arguments): void
+    {
+        try {
+            $this->leaf[$name](...$arguments);
+        } catch (Throwable $error) {
+            $major = RuntimeSupport::major();
+            if ($name === 'progress' && $major !== 8) {
+                throw $error;
+            }
+            $message               = 'An error was encountered during the ' . $name . ' event';
+            $this->callbackFailure = match (true) {
+                $major !== 8         => new RequestException($message, $this->request, $this->response, $error),
+                $name === 'progress' => new RequestException($message, $this->request, 0, $error),
+                default              => new ResponseException($message, $this->request, $this->response, $error),
+            };
         }
     }
 
