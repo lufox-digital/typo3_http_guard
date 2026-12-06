@@ -102,6 +102,11 @@ cannot prove that another method of the profile is permitted. A host
 name without a static entry is resolved with DNS unless
 :literal:`--no-dns` is given; see :ref:`operations-cli-policy-check`.
 
+Each :literal:`policy-check` run writes a decision event like a real
+request; the metadata check writes one with
+:literal:`metadata_hard_deny` at every deployment. Keep these runs out
+of the alerts; see :ref:`admin-auditing-analysis`.
+
 .. _developer-testing-staging:
 
 End-to-end check on a staging system

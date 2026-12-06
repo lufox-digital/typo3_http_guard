@@ -179,6 +179,14 @@ legitimate TYPO3 function requests these addresses. Such an alert does
 not cover the cases described above; they are only part of the count of
 denials.
 
+Every run of :literal:`http-guard:policy-check` writes the same decision
+event as a real request, without a marker. The metadata check of the
+release pipeline in :ref:`developer-testing-pipeline` therefore logs
+:literal:`metadata_hard_deny` at every deployment if the pipeline writes
+to the monitored log. Exclude these runs from the alerts by the time of
+the deployment, or run the checks where their log does not feed the
+alerts.
+
 .. _admin-auditing-revision:
 
 Verifying the active policy

@@ -238,8 +238,12 @@ auf enforce eine Entscheidung:
         :literal:`scheme_forbidden`
       - Der aufrufende Code erzeugt eine URL, die der Durchsetzungsmodus
         ablehnt. Den Code korrigieren. Ein RequestFactory-Aufruf
-        protokolliert dieses Ereignis im Modus :literal:`observe`
-        zweimal.
+        protokolliert dieses Ereignis im Modus :literal:`observe` meist
+        zweimal. Bei einer URL, die das Parsen repariert, zum Beispiel mit
+        einem Backslash oder einem Leerzeichen, ist das zweite Ereignis
+        die Entscheidung für die reparierte URL, etwa
+        :literal:`would_deny address_forbidden` für eine interne Adresse;
+        siehe :ref:`operations-events-decisions`.
     * - :literal:`unverifiable resolution_unverified`
       - Der Resolver des Guards konnte den Namen nicht auflösen. DNS
         prüfen oder einen statischen Hosteintrag ergänzen; siehe

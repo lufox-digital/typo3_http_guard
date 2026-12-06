@@ -150,10 +150,16 @@ Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
 wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
 ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
 :literal:`unverifiable` zu seinen Anfrageoptionen und, bei einem
-RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL scheitert
-(ein Fragment, ein anderes Schema als HTTP oder HTTPS), zweimal dasselbe
-Ereignis :literal:`would_deny`. Zählungen aus einer Beobachtungsphase
-enthalten solche Aufrufe deshalb mehrfach. Ereignisse außer
+RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL scheitert,
+eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
+oder einem anderen Schema als HTTP oder HTTPS ist es dasselbe Ereignis
+:literal:`would_deny` noch einmal. Bei einer URL, die das Parsen
+repariert, etwa mit einem Backslash, einem Leerzeichen, einem leeren
+Fragmentzeichen :literal:`#` oder einem Port mit führender Null, ist es
+die Entscheidung für die reparierte URL, zum Beispiel
+:literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus
+einer Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach.
+Ereignisse außer
 :literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
 je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
 
@@ -239,6 +245,10 @@ Wann Felder oder Ereignisse fehlen
     Anfrage existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
     für :literal:`http-guard:policy-check`.
+*   Ereignisse außer :literal:`allow` über
+    :literal:`logging.denyRateLimitPerMinute` je Minute und PHP-Prozess
+    hinaus werden verworfen. Die Zähler enthalten sie trotzdem; siehe
+    :ref:`operations-events-counters`.
 *   Ein fehlschlagender Log-Writer ändert nie eine Entscheidung. Der
     Fehler wird im Reporter gezählt und sonst nirgends gemeldet.
 

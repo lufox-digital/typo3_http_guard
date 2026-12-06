@@ -394,10 +394,15 @@ Nein. Sie schützt den registrierten HTTP-Pfad von TYPO3. Siehe
 ### Kann ich testen, ohne etwas zu blockieren?
 
 Ja. Im Modus `observe` bewertet der Guard Ziel und Optionen jeder Anfrage und
-protokolliert `would_deny`, sendet die Anfrage aber. Die Redirect-Regeln wendet
-er nicht an; Redirects, die `enforce` verweigern würde, bleiben deshalb
+sendet die Anfrage trotzdem. Er protokolliert `would_deny` für eine Anfrage, die
+`enforce` ablehnen würde, und `unverifiable` für einen Proxy, eine nicht
+unterstützte Anfrageoption oder Laufzeitumgebung und einen Hostnamen, der sich
+nicht auflösen lässt; beide schlagen in `enforce` fehl. Die Redirect-Regeln
+wendet er nicht an; Redirects, die `enforce` verweigern würde, bleiben deshalb
 unsichtbar. Dieser Modus bietet weder Schutz noch eine Bindung an geprüfte
-Adressen.
+Adressen. Schritt 3 der
+[Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
+erklärt, wie die Ereignisse auszuwerten sind.
 
 ### Gibt es ein Backend-Modul oder ein Dashboard?
 

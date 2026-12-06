@@ -77,6 +77,13 @@ The signs are indications, not proof. A new deployment can also contain
 a new vulnerability, and a broken integration can produce
 :literal:`address_forbidden`.
 
+Every run of :literal:`http-guard:policy-check` writes the same event as
+a real request. The metadata check of a release pipeline (see
+:ref:`developer-testing-pipeline`) therefore logs
+:literal:`metadata_hard_deny` with :literal:`resolverSource`
+:literal:`literal` at every deployment. Compare such events with the
+times of the deployments before treating them as an attack.
+
 .. list-table:: First measure by reason code
     :header-rows: 1
     :widths: 35 65

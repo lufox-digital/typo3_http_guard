@@ -78,6 +78,14 @@ Die Anzeichen sind Hinweise, keine Beweise. Auch ein neues Deployment
 kann eine neue Schwachstelle enthalten, und auch eine unterbrochene
 Integration kann :literal:`address_forbidden` erzeugen.
 
+Jeder Lauf von :literal:`http-guard:policy-check` schreibt dasselbe
+Ereignis wie eine echte Anfrage. Die Prüfung der Metadatenadresse in
+einer Release-Pipeline (siehe :ref:`developer-testing-pipeline`)
+protokolliert deshalb bei jedem Deployment :literal:`metadata_hard_deny`
+mit :literal:`resolverSource` :literal:`literal`. Solche Ereignisse mit
+den Zeitpunkten der Deployments vergleichen, bevor sie als Angriff
+behandelt werden.
+
 .. list-table:: Erste Maßnahme nach Ursachencode
     :header-rows: 1
     :widths: 35 65

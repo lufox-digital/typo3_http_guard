@@ -197,8 +197,12 @@ switch to enforce:
     * - :literal:`would_deny invalid_target` or
         :literal:`scheme_forbidden`
       - The calling code builds a URL that enforce mode rejects. Correct
-        the code. A RequestFactory call logs this event twice in
-        :literal:`observe` mode.
+        the code. A RequestFactory call usually logs this event twice in
+        :literal:`observe` mode. For a URL that parsing repairs, for
+        example one with a backslash or a space, the second event is the
+        decision for the repaired URL, such as
+        :literal:`would_deny address_forbidden` for an internal address;
+        see :ref:`operations-events-decisions`.
     * - :literal:`unverifiable resolution_unverified`
       - The guard's resolver could not resolve the name. Check DNS or
         add a static host entry; see :ref:`admin-pitfalls`.

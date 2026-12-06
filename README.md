@@ -375,9 +375,14 @@ No. It protects TYPO3's registered HTTP path. See [Limitations](#limitations).
 ### Can I test without blocking anything?
 
 Yes. In `observe` mode the guard evaluates the target and the options of each
-request and logs `would_deny`, but sends the request. It does not apply the
-redirect rules, so redirects that `enforce` would refuse stay invisible. This
-mode provides no protection and no address pinning.
+request and sends the request anyway. It logs `would_deny` for a request that
+`enforce` would deny, and `unverifiable` for a proxy, an unsupported request
+option or runtime and a host name that cannot be resolved; both fail in
+`enforce` mode. It does not apply the redirect rules, so redirects that
+`enforce` would refuse stay invisible. This mode provides no protection and no
+address pinning. Step 3 of the
+[rollout guide](Documentation/AdministratorGuide/Setup.rst) explains how to
+evaluate the events.
 
 ### Is there a backend module or a dashboard?
 

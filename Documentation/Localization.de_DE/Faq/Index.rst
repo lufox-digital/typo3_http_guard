@@ -190,9 +190,17 @@ Was passiert, wenn eine Anfrage abgelehnt wird?
 
 Der aufrufende Code erhält eine
 :php:`Netresearch\HttpGuard\PolicyException` mit einem stabilen
-Ursachencode, und ein Entscheidungsereignis wird in das Log geschrieben.
-Das Ziel wird geprüft, bevor eine Verbindung aufgebaut wird; ein
-verbotener Redirect wird verweigert, wenn seine Antwort eintrifft. Die
+Ursachencode. Für eine Anfrage wird außerdem ein Entscheidungsereignis in
+das Log geschrieben, höchstens :literal:`logging.denyRateLimitPerMinute`
+Ablehnungen je Minute und PHP-Prozess. Zwei Aufrufe werfen, bevor eine
+Anfrage existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
+einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
+abgelaufenen, und Public Fetch mit einer anderen Methode als
+:literal:`GET` oder :literal:`HEAD`; siehe
+:ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine
+Verbindung aufgebaut wird. Ein verbotener Redirect wird verweigert, wenn
+seine Antwort eintrifft, eine Option :literal:`allow_redirects` oberhalb
+von :literal:`redirects.max`, bevor die Anfrage gesendet wird. Die
 dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 
 Wo sehe ich, welche Anfragen abgelehnt wurden?

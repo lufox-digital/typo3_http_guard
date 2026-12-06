@@ -179,11 +179,18 @@ What happens when a request is denied?
 --------------------------------------
 
 The calling code receives a
-:php:`Netresearch\HttpGuard\PolicyException` with a stable reason code,
-and a decision event is written to the log. The target is checked before
-a connection is opened; a forbidden redirect is refused when its
-response arrives. See :ref:`operations-reasons` for the thirteen reason
-codes.
+:php:`Netresearch\HttpGuard\PolicyException` with a stable reason code.
+For a request, a decision event is written to the log as well, at most
+:literal:`logging.denyRateLimitPerMinute` denials per minute and PHP
+process. Two calls throw before a request exists and write no event:
+:php:`forEndpoint()` with an unknown profile, in :literal:`enforce` mode
+also with an expired one, and Public Fetch with a method other than
+:literal:`GET` or :literal:`HEAD`; see :ref:`operations-events-missing`.
+The target is checked before a connection is opened. A forbidden
+redirect is refused when its response arrives, an
+:literal:`allow_redirects` option above :literal:`redirects.max` before
+the request is sent. See :ref:`operations-reasons` for the thirteen
+reason codes.
 
 Where do I see which requests were denied?
 ------------------------------------------

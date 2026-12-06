@@ -202,6 +202,15 @@ verdienen einen eigenen Alarm: Keine legitime TYPO3-Funktion ruft diese
 Adressen auf. Ein solcher Alarm erfasst die oben beschriebenen Fälle
 nicht; sie gehen nur in die Zählung der Ablehnungen ein.
 
+Jeder Lauf von :literal:`http-guard:policy-check` schreibt dasselbe
+Entscheidungsereignis wie eine echte Anfrage, ohne Kennzeichnung. Die
+Prüfung der Metadatenadresse in der Release-Pipeline aus
+:ref:`developer-testing-pipeline` protokolliert deshalb bei jedem
+Deployment :literal:`metadata_hard_deny`, wenn die Pipeline in das
+überwachte Log schreibt. Diese Läufe über den Zeitpunkt des Deployments
+von den Alarmen ausnehmen oder die Prüfungen dort ausführen, wo ihr Log
+keine Alarme speist.
+
 .. _admin-auditing-revision:
 
 Die aktive Policy überprüfen

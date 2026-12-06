@@ -146,9 +146,14 @@ Every attempt is evaluated separately. A request that is redirected
 produces one event per hop. In :literal:`observe` mode one hop can
 produce more than one event: a second, :literal:`unverifiable` event
 about its request options, and for a RequestFactory call whose URL fails
-the raw URL check (a fragment, a scheme other than HTTP or HTTPS) the
-same :literal:`would_deny` event twice. Counts from an observation phase
-therefore include such calls more than once. Events other than
+the raw URL check a second decision. For credentials in the URL, a
+fragment or a scheme other than HTTP or HTTPS it is the same
+:literal:`would_deny` event again. For a URL that parsing repairs, such
+as a backslash, a space, an empty fragment marker :literal:`#` or a port
+with a leading zero, it is the decision for the repaired URL, for
+example :literal:`would_deny` with :literal:`address_forbidden`. Counts
+from an observation phase therefore include such calls more than once.
+Events other than
 :literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute`
 per PHP process; see :ref:`configuration-logging`.
 
@@ -230,6 +235,10 @@ When fields or events are missing
     exception is raised before a request exists.
 *   No event is written in mode :literal:`disabled`, except for
     :literal:`http-guard:policy-check`.
+*   Events other than :literal:`allow` beyond
+    :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
+    are dropped. The counters still include them; see
+    :ref:`operations-events-counters`.
 *   A failing log writer never changes a decision. The error is counted
     inside the reporter and not reported elsewhere.
 

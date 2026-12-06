@@ -230,6 +230,11 @@ ist. Ein Hostname ohne statischen Eintrag wird über DNS aufgelöst, sofern
 nicht :literal:`--no-dns` angegeben ist; siehe
 :ref:`operations-cli-policy-check`.
 
+Jeder Lauf von :literal:`policy-check` schreibt ein Entscheidungsereignis
+wie eine echte Anfrage; die Prüfung der Metadatenadresse schreibt bei
+jedem Deployment eines mit :literal:`metadata_hard_deny`. Diese Läufe
+aus den Alarmen heraushalten; siehe :ref:`admin-auditing-analysis`.
+
 .. _developer-testing-staging:
 
 Ende-zu-Ende-Prüfung auf einem Staging-System
