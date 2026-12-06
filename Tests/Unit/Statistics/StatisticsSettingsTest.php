@@ -34,6 +34,24 @@ final class StatisticsSettingsTest extends TestCase
         }
     }
 
+    public function testTheConfigurationTemplateGivesEveryInstallationTheDocumentedDefaults(): void
+    {
+        // TYPO3 writes these values into the settings of an installation: they, not the fallbacks
+        // of the class, are what a new installation runs with.
+        $template = file_get_contents(dirname(__DIR__, 3) . '/ext_conf_template.txt');
+        self::assertIsString($template);
+        preg_match_all('/^(\w+) = (.*)$/m', $template, $matches, PREG_SET_ORDER);
+        $values = [];
+        foreach ($matches as [, $name, $value]) {
+            $values[$name] = $value;
+        }
+        self::assertSame(
+            ['statisticsEnabled' => '1', 'statisticsRecordDestinations' => '1', 'statisticsDeriveDestinationKey' => '0', 'statisticsRetentionDays' => '30', 'statisticsMaxRowsPerHour' => '500'],
+            $values,
+        );
+        self::assertEquals(new StatisticsSettings(), StatisticsSettings::fromArray($values));
+    }
+
     /** @param array{bool,int,int,bool,bool} $expected */
     #[DataProvider('inputs')]
     public function testInvalidValuesFallBackAndNumbersAreClamped(mixed $raw, array $expected): void

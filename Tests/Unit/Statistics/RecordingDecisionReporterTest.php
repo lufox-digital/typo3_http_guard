@@ -44,6 +44,8 @@ final class RecordingDecisionReporterTest extends TestCase
     {
         $this->harness?->close();
         $this->fixture?->restore();
+        $this->harness = null;
+        $this->fixture = null;
     }
 
     public function testTheDecisionLogReceivesTheUnchangedEventAndTheStatisticsCountIt(): void
@@ -265,6 +267,8 @@ final class RecordingDecisionReporterTest extends TestCase
     /** @param array<string,mixed> $extension */
     private function harness(array $extension = [], ?StatisticsSettings $settings = null): RecorderHarness
     {
+        $this->harness?->close();
+        $this->fixture?->restore();
         $this->fixture = new AdapterRuntimeFixture(array_replace_recursive(['logging' => ['hostMode' => 'plain']], $extension), [], false);
 
         return $this->harness = new RecorderHarness(

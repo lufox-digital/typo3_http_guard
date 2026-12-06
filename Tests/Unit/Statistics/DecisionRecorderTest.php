@@ -31,6 +31,19 @@ final class DecisionRecorderTest extends TestCase
     {
         $this->harness?->close();
         $this->fixture?->restore();
+        $this->harness = null;
+        $this->fixture = null;
+    }
+
+    public function testEveryHarnessIsUndoneBeforeTheNextOneAndAfterTheTest(): void
+    {
+        $globals = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $proxies = self::proxyVariables();
+        $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: '');
+        $this->harness();
+        $this->tearDown();
+        self::assertSame($globals, $GLOBALS['TYPO3_CONF_VARS'] ?? null);
+        self::assertSame($proxies, self::proxyVariables());
     }
 
     public function testDecisionsAreBufferedAndStoredOnceWhenTheProcessEnds(): void
@@ -125,10 +138,8 @@ final class DecisionRecorderTest extends TestCase
         $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
         $harness->shutdown();
         self::assertSame(['', 'none', 443], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode'], (int) $harness->rows()[0]['port']]);
-        $harness->close();
 
-        $this->harness = null;
-        $harness       = $this->harness(['logging' => ['hostMode' => 'plain']], new StatisticsSettings(recordDestinations: false));
+        $harness = $this->harness(['logging' => ['hostMode' => 'plain']], new StatisticsSettings(recordDestinations: false));
         $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
         $harness->shutdown();
         self::assertSame(['', 'none'], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode']]);
@@ -285,10 +296,21 @@ final class DecisionRecorderTest extends TestCase
     /** @param array<string,mixed> $extension */
     private function harness(array $extension = [], ?StatisticsSettings $settings = null, ?CallerResolver $callers = null, string $encryptionKey = 'installation secret'): RecorderHarness
     {
+        // A second harness of a test starts from what the test found, not from the first one.
+        $this->harness?->close();
+        $this->fixture?->restore();
         $this->fixture                                      = new AdapterRuntimeFixture(array_replace_recursive(['logging' => ['hostMode' => 'plain']], $extension), [], false);
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = $encryptionKey;
 
         return $this->harness = new RecorderHarness($callers ?? $this->callers(), $settings, $this->fixture->loader);
+    }
+
+    /** @return array<string,string> */
+    private static function proxyVariables(): array
+    {
+        $variables = array_filter(getenv(null, true), static fn (string $name): bool => in_array(strtolower($name), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true), ARRAY_FILTER_USE_KEY);
+
+        return $variables + ['$_SERVER[HTTP_PROXY]' => (string) ($_SERVER['HTTP_PROXY'] ?? '')];
     }
 
     private function callers(): CallerResolver

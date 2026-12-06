@@ -191,6 +191,47 @@ final class StatisticsRepositoryTest extends TestCase
         );
     }
 
+    public function testAllowedDecisionsWrittenEarlierLeaveTheShareOfAllOtherDecisionsUntouched(): void
+    {
+        // An earlier request filled the allowed share of the hour up to its hard stop.
+        $this->repository->add([$this->entry(), $this->entry(['host' => 'b.example']), $this->entry(['host' => 'c.example']), $this->entry(['caller' => 'other', 'host' => 'd.example'])], 2);
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['host' => '10.0.0.5', 'port' => 8080, 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4']),
+                $this->entry(['host' => 'observed.example', 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'endpoint_mismatch']),
+                // The share of these decisions is full now: the third one loses its destination.
+                $this->entry(['host' => 'third.example', 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'hits' => 5]),
+            ],
+            2,
+        );
+        self::assertSame(0, $dropped);
+        self::assertSame(
+            [['', 'folded', 0, 'unverifiable', 5], ['10.0.0.5', 'plain', 8080, 'deny', 1], ['observed.example', 'plain', 443, 'would_deny', 1]],
+            array_map(
+                static fn (array $row): array => [$row['host'], $row['host_mode'], (int) $row['port'], $row['decision'], (int) $row['hits']],
+                array_values(array_filter($this->database->rows(), static fn (array $row): bool => $row['decision'] !== 'allow')),
+            ),
+        );
+    }
+
+    public function testDecisionsThatFailedThePolicyWrittenEarlierLeaveTheAllowedShareUntouched(): void
+    {
+        $failed = ['decision' => 'deny', 'reasonCode' => 'address_forbidden'];
+        $this->repository->add(
+            [$this->entry(['host' => 'x.example'] + $failed), $this->entry(['host' => 'y.example'] + $failed), $this->entry(['host' => 'z.example'] + $failed), $this->entry(['caller' => 'other', 'host' => 'w.example'] + $failed)],
+            2,
+        );
+        $dropped = $this->repository->add([$this->entry(), $this->entry(['host' => 'b.example', 'port' => 8443]), $this->entry(['host' => 'c.example', 'hits' => 3])], 2);
+        self::assertSame(0, $dropped);
+        self::assertSame(
+            [['', 'folded', 0, 3], ['a.example', 'plain', 443, 1], ['b.example', 'plain', 8443, 1]],
+            array_map(
+                static fn (array $row): array => [$row['host'], $row['host_mode'], (int) $row['port'], (int) $row['hits']],
+                array_values(array_filter($this->database->rows(), static fn (array $row): bool => $row['decision'] === 'allow')),
+            ),
+        );
+    }
+
     public function testCountersWithoutADestinationDoNotUseTheRoomOfCountersWithOne(): void
     {
         $none = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];

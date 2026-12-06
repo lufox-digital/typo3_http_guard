@@ -35,6 +35,8 @@ final class DecisionRecorderBoundsTest extends TestCase
     {
         $this->harness?->close();
         $this->fixture?->restore();
+        $this->harness = null;
+        $this->fixture = null;
     }
 
     public function testADiagnosticEvaluationIsNotCountedAtAll(): void
@@ -48,6 +50,16 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame(0, $harness->database->queryBuilders);
         self::assertSame([], $harness->rows());
         self::assertSame([], $harness->logs);
+    }
+
+    public function testTheDocumentedLimitsOfAProcess(): void
+    {
+        // The manual states these numbers: 200 counters with a destination per kind, 400 in all,
+        // a write after five minutes, six expired hours per write and three final writes.
+        self::assertSame(
+            [200, 300, 6, 3],
+            [DecisionRecorder::MAX_KEYS, DecisionRecorder::MAX_AGE_SECONDS, DecisionRecorder::PRUNE_HOURS, DecisionRecorder::FINAL_ROUNDS],
+        );
     }
 
     #[DataProvider('callerLabels')]
@@ -590,6 +602,8 @@ final class DecisionRecorderBoundsTest extends TestCase
 
     private function harness(?string $caller = 'news', ?StatisticsSettings $settings = null): RecorderHarness
     {
+        $this->harness?->close();
+        $this->fixture?->restore();
         $this->fixture                                      = new AdapterRuntimeFixture(['logging' => ['hostMode' => 'plain']], [], false);
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'installation secret';
         $callers                                            = new class ($caller) implements CallerResolverInterface {
