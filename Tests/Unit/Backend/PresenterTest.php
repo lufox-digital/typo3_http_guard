@@ -343,8 +343,9 @@ final class PresenterTest extends TestCase
                 'searchHelp' => '[filter.search.extensions]',
                 'selects'    => [
                     [
+                        // Here the filter selects rows: a row keeps all of its decisions.
                         'name'    => 'decision',
-                        'label'   => '[filter.decision]',
+                        'label'   => '[filter.decision.rows]',
                         'options' => [
                             $any,
                             ['value' => 'allow', 'label' => '[decision.allow]', 'selected' => false],
@@ -433,6 +434,9 @@ final class PresenterTest extends TestCase
             self::assertSame('[lead.' . $view . ']', $model['lead']);
         }
         $filtered = $this->presenter->denials(new ViewQuery(caller: 'news'), self::storage(), $empty, ['news']);
+        // In the denials the filter restricts what is counted, and the label says so.
+        self::assertSame(['[filter.caller]', '[filter.decision.counted]'], array_column(self::list(self::map($filtered['filter'])['selects']), 'label'));
+        self::assertSame('[filter.decision.rows]', self::list(self::map($this->presenter->destinations(new ViewQuery(), self::storage(), $empty, [])['filter'])['selects'])[1]['label']);
         self::assertSame('[empty.filtered]', self::map($filtered['table'])['empty']);
         self::assertTrue(self::map($filtered['filter'])['active']);
     }

@@ -330,8 +330,11 @@
             <trans-unit id="filter.caller" resname="filter.caller">
                 <source>Extension or package</source>
             </trans-unit>
-            <trans-unit id="filter.decision" resname="filter.decision">
-                <source>Decision</source>
+            <trans-unit id="filter.decision.rows" resname="filter.decision.rows">
+                <source>With at least one decision</source>
+            </trans-unit>
+            <trans-unit id="filter.decision.counted" resname="filter.decision.counted">
+                <source>Count only</source>
             </trans-unit>
             <trans-unit id="filter.level" resname="filter.level">
                 <source>Risk indicator</source>

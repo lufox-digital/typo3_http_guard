@@ -403,7 +403,8 @@ final readonly class Presenter
                 ],
             ];
         }
-        $decisions = $this->decisions($query, ['deny', 'would_deny', 'unverifiable']);
+        // Here the filter restricts the counted decisions; in the other lists it selects rows.
+        $decisions = $this->decisions($query, ['deny', 'would_deny', 'unverifiable'], 'filter.decision.counted');
 
         return $this->listing($view, $query, $storage, $page, $columns, $rows, [], [$this->callers($query, $callers), $decisions]);
     }
@@ -828,17 +829,18 @@ final readonly class Presenter
 
     /**
      * @param list<string> $decisions
+     * @param string       $label     "filter.decision.rows" where the filter selects rows that keep all their decisions
      *
      * @return array<string,mixed>
      */
-    private function decisions(ViewQuery $query, array $decisions = ViewQuery::DECISIONS): array
+    private function decisions(ViewQuery $query, array $decisions = ViewQuery::DECISIONS, string $label = 'filter.decision.rows'): array
     {
         $options = [['value' => '', 'label' => $this->labels->get('filter.any'), 'selected' => $query->decision === '']];
         foreach ($decisions as $decision) {
             $options[] = ['value' => $decision, 'label' => $this->labels->get('decision.' . $decision), 'selected' => $decision === $query->decision];
         }
 
-        return ['name' => 'decision', 'label' => $this->labels->get('filter.decision'), 'options' => $options];
+        return ['name' => 'decision', 'label' => $this->labels->get($label), 'options' => $options];
     }
 
     /** @return array<string,mixed> */

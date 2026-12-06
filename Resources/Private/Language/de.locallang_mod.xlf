@@ -439,9 +439,13 @@
                 <source>Extension or package</source>
                 <target>Extension oder Paket</target>
             </trans-unit>
-            <trans-unit id="filter.decision" resname="filter.decision">
-                <source>Decision</source>
-                <target>Entscheidung</target>
+            <trans-unit id="filter.decision.rows" resname="filter.decision.rows">
+                <source>With at least one decision</source>
+                <target>Mit mindestens einer Entscheidung</target>
+            </trans-unit>
+            <trans-unit id="filter.decision.counted" resname="filter.decision.counted">
+                <source>Count only</source>
+                <target>Nur zählen</target>
             </trans-unit>
             <trans-unit id="filter.level" resname="filter.level">
                 <source>Risk indicator</source>
