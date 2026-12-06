@@ -51,6 +51,16 @@ guarded request fail with :literal:`proxy_unsupported`. An installation
 that reaches the internet only through a forward proxy cannot use
 version 0.1.4 in :literal:`enforce` mode.
 
+Under PHP-FPM the guard also counts the FastCGI parameters of the
+current request. A web server that passes a client's :literal:`Proxy`
+request header on as :literal:`HTTP_PROXY` therefore lets any client
+make the guarded requests of its own PHP request fail with
+:literal:`proxy_unsupported`. Set this parameter to an empty value in
+the web server, for example with
+:literal:`fastcgi_param HTTP_PROXY "";` in nginx.
+:literal:`http-guard:doctor` runs on the command line and does not see
+these parameters.
+
 **The guard has its own DNS resolver.** It reads the name servers from
 :file:`/etc/resolv.conf` and needs one to three numeric name server
 entries that answer on port 53 with UDP and TCP. It does not read
@@ -220,6 +230,9 @@ Checklist for every policy change
 2.  Run :literal:`http-guard:config-check` in the pipeline.
 3.  Evaluate new or changed profiles with
     :literal:`http-guard:policy-check <url> --endpoint <profile-id>`.
+    The command tests :literal:`GET` only; a profile without
+    :literal:`GET` answers with :literal:`endpoint_mismatch` and needs a
+    request on the staging system instead.
 4.  Deploy, rebuild the caches and restart PHP-FPM and all workers.
 5.  Compare the :literal:`policyRevision` of all servers.
 6.  Watch the denials for the following hours.

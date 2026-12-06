@@ -131,9 +131,10 @@ The bound client reports grant_invalid
     :file:`Configuration/Services.yaml` and the policy.
 *   The profile has passed its :literal:`expiresAt` timestamp.
 
-A worker that still holds an older policy does not report this error: it
-keeps applying that policy, including removed profiles, until it is
-restarted.
+A worker keeps the policy that it loaded until it is restarted. It keeps
+applying removed profiles, and after a renewal it keeps reporting this
+error for a profile that has expired in its policy. Restart PHP-FPM and
+all long-running workers after every policy change.
 
 In :literal:`enforce` mode the same code is reported when a request
 passes one of the request options :literal:`nr_http_guard_context`,

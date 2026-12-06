@@ -150,6 +150,10 @@ Environment
     :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` and :literal:`NO_PROXY`
     in every letter case from the environment of PHP-FPM, the web server
     and the command line, including container images and systemd units.
+    Set the FastCGI parameter :literal:`HTTP_PROXY` to an empty value in
+    the web server, so that a client's :literal:`Proxy` request header
+    does not reach PHP-FPM as a proxy variable; see
+    :ref:`admin-pitfalls-network`.
 *   **DNS.** The PHP processes need a readable :file:`/etc/resolv.conf`
     with one to three numeric name servers that they can reach with
     UDP and TCP on port 53. The file may contain only the directives

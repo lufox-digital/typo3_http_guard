@@ -134,9 +134,11 @@ Der gebundene Client meldet grant_invalid
 *   Das Profil hat seinen Zeitstempel in :literal:`expiresAt`
     überschritten.
 
-Ein Worker, der noch eine ältere Policy hält, meldet diesen Fehler
-nicht: Er wendet diese Policy einschließlich entfernter Profile weiter
-an, bis er neu gestartet wird.
+Ein Worker behält die geladene Policy, bis er neu gestartet wird. Er
+wendet entfernte Profile weiter an und meldet nach einer Verlängerung
+diesen Fehler weiter für ein Profil, das in seiner Policy abgelaufen
+ist. Nach jeder Policyänderung PHP-FPM und alle langlebigen Worker neu
+starten.
 
 Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn ein Request
 eine der Request-Optionen :literal:`nr_http_guard_context`,

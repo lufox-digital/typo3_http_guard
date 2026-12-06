@@ -98,8 +98,11 @@ until the policy is switched to :literal:`enforce`. Add the
 :ref:`admin-setup-enforce`.
 
 :literal:`policy-check` evaluates the request as :literal:`GET`. It
-cannot prove that another method of the profile is permitted. A host
-name without a static entry is resolved with DNS unless
+cannot prove that another method of the profile is permitted, and for a
+profile without :literal:`GET` it answers with
+:literal:`endpoint_mismatch` and exit code 2, which fails the step.
+Check such a profile with a request on the staging system instead. A
+host name without a static entry is resolved with DNS unless
 :literal:`--no-dns` is given; see :ref:`operations-cli-policy-check`.
 
 Each :literal:`policy-check` run writes a decision event like a real

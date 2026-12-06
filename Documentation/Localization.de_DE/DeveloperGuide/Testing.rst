@@ -226,8 +226,11 @@ aufnehmen; siehe :ref:`admin-setup-enforce`.
 
 :literal:`policy-check` bewertet die Anfrage als :literal:`GET`. Der
 Befehl kann nicht belegen, dass eine andere Methode des Profils erlaubt
-ist. Ein Hostname ohne statischen Eintrag wird über DNS aufgelöst, sofern
-nicht :literal:`--no-dns` angegeben ist; siehe
+ist, und antwortet für ein Profil ohne :literal:`GET` mit
+:literal:`endpoint_mismatch` und dem Exitcode 2, sodass der Schritt
+fehlschlägt. Ein solches Profil stattdessen mit einer Anfrage auf dem
+Staging-System prüfen. Ein Hostname ohne statischen Eintrag wird über
+DNS aufgelöst, sofern nicht :literal:`--no-dns` angegeben ist; siehe
 :ref:`operations-cli-policy-check`.
 
 Jeder Lauf von :literal:`policy-check` schreibt ein Entscheidungsereignis

@@ -52,6 +52,16 @@ Umgebung des PHP-Prozesses oder ein Wert in der TYPO3-Einstellung
 Internet nur über einen Forward-Proxy erreicht, kann die Version 0.1.4
 nicht im Modus :literal:`enforce` verwenden.
 
+Unter PHP-FPM zählt der Guard auch die FastCGI-Parameter der aktuellen
+Anfrage. Ein Webserver, der den Anfrage-Header :literal:`Proxy` eines
+Clients als :literal:`HTTP_PROXY` weitergibt, lässt deshalb jeden Client
+die geschützten Anfragen seiner eigenen PHP-Anfrage mit
+:literal:`proxy_unsupported` scheitern. Diesen Parameter im Webserver
+auf einen leeren Wert setzen, zum Beispiel mit
+:literal:`fastcgi_param HTTP_PROXY "";` in nginx.
+:literal:`http-guard:doctor` läuft auf der Kommandozeile und sieht diese
+Parameter nicht.
+
 **Der Guard hat einen eigenen DNS-Resolver.** Er liest die Nameserver aus
 :file:`/etc/resolv.conf` und benötigt ein bis drei numerische
 Nameserver-Einträge, die auf Port 53 über UDP und TCP antworten. Er liest
@@ -232,7 +242,9 @@ Checkliste für jede Policyänderung
 2.  :literal:`http-guard:config-check` in der Pipeline ausführen.
 3.  Neue oder geänderte Profile mit
     :literal:`http-guard:policy-check <url> --endpoint <profil-id>`
-    bewerten.
+    bewerten. Der Befehl prüft nur :literal:`GET`; ein Profil ohne
+    :literal:`GET` antwortet mit :literal:`endpoint_mismatch` und
+    braucht stattdessen eine Anfrage auf dem Staging-System.
 4.  Ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle Worker neu
     starten.
 5.  Die :literal:`policyRevision` aller Server vergleichen.

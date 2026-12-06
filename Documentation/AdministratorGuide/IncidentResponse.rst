@@ -98,16 +98,23 @@ times of the deployments before treating them as an attack.
         of the first event, or run :literal:`http-guard:policy-check`
         with :literal:`--endpoint` for each profile and its origin; an
         expired profile answers with :literal:`grant_invalid`. Renew the
-        profile only after its review. Workers that still run with an
-        old policy do not produce this code; find them by their
+        profile only after its review. After a renewal, workers that
+        still run with the old policy keep producing this code until
+        they are restarted; find them by their
         :literal:`policyRevision`.
     * - :literal:`resolution_unverified`
       - Check the name servers from the PHP host and
         :file:`/etc/resolv.conf`. A failure of DNS affects all host
         names at once.
     * - :literal:`proxy_unsupported`
-      - Find the proxy variable that was added to the environment:
-        :literal:`http-guard:doctor` lists the names.
+      - Find the source: a proxy variable in the environment of PHP-FPM
+        or of the command line, TYPO3's :literal:`HTTP.proxy` setting or
+        a :literal:`proxy` request option in the code.
+        :literal:`http-guard:doctor` lists only the variables of its own
+        command-line process; check the PHP-FPM pool separately. Under
+        PHP-FPM, a client's :literal:`Proxy` request header that the web
+        server passes on as :literal:`HTTP_PROXY` causes the same
+        denial; see :ref:`admin-pitfalls-network`.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
       - Compare the installed versions and the policy with the last
@@ -119,6 +126,17 @@ times of the deployments before treating them as an attack.
         :literal:`scheme_forbidden`, :literal:`redirect_forbidden`
       - Treat as a possible attack until a legitimate caller is
         identified.
+
+An expired or unknown profile does not always produce an event.
+:php:`forEndpoint()` throws :literal:`grant_invalid` without writing one
+for an unknown profile in every mode and for an expired profile in
+:literal:`enforce` mode. With the service configuration from
+:ref:`developer-first-integration` this happens when the service is
+created, with PHP-FPM in every request that creates the service. Only
+clients created before the expiry, typically in long-running workers,
+log the code. Watch the TYPO3 log for the exception message
+:literal:`Outbound HTTP policy: grant_invalid` as well, and check
+:literal:`expiresAt` before it is reached; see :ref:`admin-setup-after`.
 
 .. _admin-incident-attack:
 

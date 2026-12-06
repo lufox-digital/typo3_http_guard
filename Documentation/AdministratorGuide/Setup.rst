@@ -260,8 +260,13 @@ Check every profile without contacting the target:
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
 
 In :literal:`observe` mode the output shows :literal:`"mode":"observe"`
-and :literal:`"decision":"allow"` for a correct profile. Repeat step 3
-until only expected denials remain.
+and :literal:`"decision":"allow"` for a correct profile. The command
+evaluates the request as :literal:`GET`: for a profile that does not
+permit :literal:`GET`, a correct profile also yields
+:literal:`endpoint_mismatch` and exit code 2, and the run logs that
+event. Verify such a profile with a real request on the staging system
+instead, and do not add :literal:`GET` to the profile only to pass the
+check. Repeat step 3 until only expected denials remain.
 
 .. _admin-setup-enforce:
 
@@ -299,6 +304,14 @@ Step 6: operate
 *   Evaluate :literal:`warnings.overdueEndpointReviews` from
     :literal:`http-guard:config-check` regularly, for example in a
     scheduled pipeline.
+*   Check :literal:`expiresAt` of every profile before it is reached.
+    :literal:`config-check` and :literal:`doctor` do not evaluate it,
+    and in :literal:`enforce` mode an expired profile makes
+    :php:`forEndpoint()` throw without a decision event; see
+    :ref:`admin-incident-classify`. Set :literal:`reviewAfter` before
+    :literal:`expiresAt` so that the review warning appears in time,
+    and alert on the message
+    :literal:`Outbound HTTP policy: grant_invalid` in the TYPO3 log.
 *   Run :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor` in every deployment.
 *   Repeat the inventory when extensions are added or updated.

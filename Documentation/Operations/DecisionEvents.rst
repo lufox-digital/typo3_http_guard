@@ -229,8 +229,9 @@ When fields or events are missing
     and :literal:`profileId`. A :literal:`grant_invalid` event for an
     expired profile has :literal:`profileId` set to :literal:`null`,
     because its binding is no longer valid.
-*   No event is written when :php:`forEndpoint()` rejects an unknown or
-    expired profile with :literal:`grant_invalid`, or when Public Fetch
+*   No event is written when :php:`forEndpoint()` rejects an unknown
+    profile, or in :literal:`enforce` mode an expired one, with
+    :literal:`grant_invalid`, or when Public Fetch
     rejects a method other than :literal:`GET` or :literal:`HEAD`. The
     exception is raised before a request exists.
 *   No event is written in mode :literal:`disabled`, except for

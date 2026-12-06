@@ -61,10 +61,10 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`grant_invalid`
       - Unbekannte, fremde oder abgelaufene Bindung.
       - Profil-ID und Gültigkeit des Profils prüfen und den Client
-        korrekt neu erzeugen. Ein Worker, der noch eine ältere Policy
-        hält, meldet diesen Code nicht: Er wendet diese Policy
-        einschließlich entfernter Profile weiter an, bis er neu
-        gestartet wird.
+        korrekt neu erzeugen. Ein Worker behält die geladene Policy, bis
+        er neu gestartet wird: Er wendet entfernte Profile weiter an und
+        meldet nach einer Verlängerung diesen Code weiter für ein Profil,
+        das in seiner Policy abgelaufen ist.
     * - :literal:`transport_unsupported`
       - cURL oder cURL-Multi fehlt, nicht unterstützte Hauptversion oder
         Untergrenze einer Dependency, inkompatible Core- oder SDK-API

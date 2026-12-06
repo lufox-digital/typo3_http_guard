@@ -239,8 +239,9 @@ Wann Felder oder Ereignisse fehlen
     hat in :literal:`profileId` den Wert :literal:`null`, weil seine
     Bindung nicht mehr gültig ist.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
-    unbekanntes oder abgelaufenes Profil mit :literal:`grant_invalid`
-    ablehnt oder wenn Public Fetch eine andere Methode als :literal:`GET`
+    unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
+    Profil mit :literal:`grant_invalid` ablehnt oder wenn Public Fetch
+    eine andere Methode als :literal:`GET`
     oder :literal:`HEAD` ablehnt. Die Exception entsteht, bevor eine
     Anfrage existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer

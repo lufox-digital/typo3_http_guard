@@ -101,16 +101,23 @@ behandelt werden.
         :literal:`http-guard:policy-check` mit :literal:`--endpoint`
         für jedes Profil und dessen Origin ausführen; ein abgelaufenes
         Profil antwortet mit :literal:`grant_invalid`. Das Profil erst
-        nach seinem Review verlängern. Worker, die noch mit einer alten
-        Policy laufen,
-        erzeugen diesen Code nicht; sie lassen sich an ihrer
+        nach seinem Review verlängern. Nach einer Verlängerung erzeugen
+        Worker, die noch mit der alten Policy laufen, diesen Code weiter,
+        bis sie neu gestartet werden; sie lassen sich an ihrer
         :literal:`policyRevision` erkennen.
     * - :literal:`resolution_unverified`
       - Die Nameserver vom PHP-Host aus und :file:`/etc/resolv.conf`
         prüfen. Ein DNS-Ausfall betrifft alle Hostnamen zugleich.
     * - :literal:`proxy_unsupported`
-      - Die Proxyvariable finden, die in die Umgebung gelangt ist:
-        :literal:`http-guard:doctor` nennt die Namen.
+      - Die Quelle finden: eine Proxyvariable in der Umgebung von PHP-FPM
+        oder der Kommandozeile, die TYPO3-Einstellung
+        :literal:`HTTP.proxy` oder eine Anfrageoption :literal:`proxy` im
+        Code. :literal:`http-guard:doctor` nennt nur die Variablen seines
+        eigenen Kommandozeilenprozesses; den PHP-FPM-Pool gesondert
+        prüfen. Unter PHP-FPM führt ein Anfrage-Header :literal:`Proxy`
+        eines Clients, den der Webserver als :literal:`HTTP_PROXY`
+        weitergibt, zur selben Ablehnung; siehe
+        :ref:`admin-pitfalls-network`.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
       - Die installierten Versionen und die Policy mit dem letzten
@@ -122,6 +129,19 @@ behandelt werden.
         :literal:`scheme_forbidden`, :literal:`redirect_forbidden`
       - Als möglichen Angriff behandeln, bis ein berechtigter Aufrufer
         gefunden ist.
+
+Ein abgelaufenes oder unbekanntes Profil erzeugt nicht immer ein
+Ereignis. :php:`forEndpoint()` wirft :literal:`grant_invalid`, ohne eines
+zu schreiben, für ein unbekanntes Profil in jedem Modus und für ein
+abgelaufenes Profil im Modus :literal:`enforce`. Mit der
+Service-Konfiguration aus :ref:`developer-first-integration` geschieht
+das beim Erzeugen des Service, unter PHP-FPM in jeder Anfrage, die den
+Service erzeugt. Nur Clients, die vor dem Ablauf erzeugt wurden,
+typischerweise in langlebigen Workern, protokollieren den Code. Das
+TYPO3-Log zusätzlich auf die Meldung
+:literal:`Outbound HTTP policy: grant_invalid` überwachen und
+:literal:`expiresAt` prüfen, bevor der Zeitpunkt erreicht ist; siehe
+:ref:`admin-setup-after`.
 
 .. _admin-incident-attack:
 

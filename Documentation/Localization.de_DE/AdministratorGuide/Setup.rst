@@ -306,7 +306,13 @@ Jedes Profil prüfen, ohne das Ziel zu kontaktieren:
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
 
 Im Modus :literal:`observe` zeigt die Ausgabe für ein korrektes Profil
-:literal:`"mode":"observe"` und :literal:`"decision":"allow"`. Schritt 3
+:literal:`"mode":"observe"` und :literal:`"decision":"allow"`. Der Befehl
+bewertet die Anfrage als :literal:`GET`: Bei einem Profil, das
+:literal:`GET` nicht erlaubt, liefert auch ein korrektes Profil
+:literal:`endpoint_mismatch` und den Exitcode 2, und der Lauf
+protokolliert dieses Ereignis. Ein solches Profil stattdessen mit einer
+echten Anfrage auf dem Staging-System prüfen und :literal:`GET` nicht nur
+deshalb in das Profil aufnehmen, damit die Prüfung besteht. Schritt 3
 wiederholen, bis nur noch erwartete Ablehnungen übrig sind.
 
 .. _admin-setup-enforce:
@@ -347,6 +353,15 @@ Schritt 6: Betreiben
 *   :literal:`warnings.overdueEndpointReviews` aus
     :literal:`http-guard:config-check` regelmäßig auswerten, zum Beispiel
     in einer zeitgesteuerten Pipeline.
+*   :literal:`expiresAt` jedes Profils prüfen, bevor der Zeitpunkt
+    erreicht ist. :literal:`config-check` und :literal:`doctor` werten
+    den Wert nicht aus, und im Modus :literal:`enforce` wirft
+    :php:`forEndpoint()` bei einem abgelaufenen Profil ohne
+    Entscheidungsereignis; siehe :ref:`admin-incident-classify`.
+    :literal:`reviewAfter` vor :literal:`expiresAt` legen, damit die
+    Review-Warnung rechtzeitig erscheint, und auf die Meldung
+    :literal:`Outbound HTTP policy: grant_invalid` im TYPO3-Log
+    alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.
 *   Die Bestandsaufnahme wiederholen, wenn Extensions hinzukommen oder
