@@ -52,11 +52,12 @@ that reaches the internet only through a forward proxy cannot use
 version 0.1.4 in :literal:`enforce` mode.
 
 Under PHP-FPM the guard also counts the FastCGI parameters of the
-current request. A web server that passes a client's :literal:`Proxy`
-request header on as :literal:`HTTP_PROXY` therefore lets any client
-make the guarded requests of its own PHP request fail with
-:literal:`proxy_unsupported`. Set this parameter to an empty value in
-the web server, for example with
+current request. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every
+release from 8.4 on list a client's :literal:`Proxy` request header
+among them as :literal:`HTTP_PROXY`; earlier releases leave it out.
+With these releases any client can make the guarded requests of its
+own PHP request fail with :literal:`proxy_unsupported`. Set this
+parameter to an empty value in the web server, for example with
 :literal:`fastcgi_param HTTP_PROXY "";` in nginx.
 :literal:`http-guard:doctor` runs on the command line and does not see
 these parameters.

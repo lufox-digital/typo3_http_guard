@@ -111,10 +111,10 @@ times of the deployments before treating them as an attack.
         or of the command line, TYPO3's :literal:`HTTP.proxy` setting or
         a :literal:`proxy` request option in the code.
         :literal:`http-guard:doctor` lists only the variables of its own
-        command-line process; check the PHP-FPM pool separately. Under
-        PHP-FPM, a client's :literal:`Proxy` request header that the web
-        server passes on as :literal:`HTTP_PROXY` causes the same
-        denial; see :ref:`admin-pitfalls-network`.
+        command-line process; check the PHP-FPM pool separately. With
+        the PHP-FPM releases named in :ref:`admin-pitfalls-network`, a
+        client's :literal:`Proxy` request header that the web server
+        passes on as :literal:`HTTP_PROXY` causes the same denial.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
       - Compare the installed versions and the policy with the last

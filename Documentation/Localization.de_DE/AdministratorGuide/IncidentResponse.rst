@@ -114,10 +114,10 @@ behandelt werden.
         :literal:`HTTP.proxy` oder eine Anfrageoption :literal:`proxy` im
         Code. :literal:`http-guard:doctor` nennt nur die Variablen seines
         eigenen Kommandozeilenprozesses; den PHP-FPM-Pool gesondert
-        prüfen. Unter PHP-FPM führt ein Anfrage-Header :literal:`Proxy`
-        eines Clients, den der Webserver als :literal:`HTTP_PROXY`
-        weitergibt, zur selben Ablehnung; siehe
-        :ref:`admin-pitfalls-network`.
+        prüfen. Mit den unter :ref:`admin-pitfalls-network` genannten
+        PHP-FPM-Releases führt ein Anfrage-Header :literal:`Proxy` eines
+        Clients, den der Webserver als :literal:`HTTP_PROXY` weitergibt,
+        zur selben Ablehnung.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
       - Die installierten Versionen und die Policy mit dem letzten

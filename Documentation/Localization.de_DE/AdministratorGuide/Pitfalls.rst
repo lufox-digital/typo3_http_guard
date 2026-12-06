@@ -53,11 +53,12 @@ Internet nur über einen Forward-Proxy erreicht, kann die Version 0.1.4
 nicht im Modus :literal:`enforce` verwenden.
 
 Unter PHP-FPM zählt der Guard auch die FastCGI-Parameter der aktuellen
-Anfrage. Ein Webserver, der den Anfrage-Header :literal:`Proxy` eines
-Clients als :literal:`HTTP_PROXY` weitergibt, lässt deshalb jeden Client
-die geschützten Anfragen seiner eigenen PHP-Anfrage mit
-:literal:`proxy_unsupported` scheitern. Diesen Parameter im Webserver
-auf einen leeren Wert setzen, zum Beispiel mit
+Anfrage. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jedes Release ab 8.4
+führen den Anfrage-Header :literal:`Proxy` eines Clients darunter als
+:literal:`HTTP_PROXY`; frühere Releases lassen ihn weg. Mit diesen
+Releases kann jeder Client die geschützten Anfragen seiner eigenen
+PHP-Anfrage mit :literal:`proxy_unsupported` scheitern lassen. Diesen
+Parameter im Webserver auf einen leeren Wert setzen, zum Beispiel mit
 :literal:`fastcgi_param HTTP_PROXY "";` in nginx.
 :literal:`http-guard:doctor` läuft auf der Kommandozeile und sieht diese
 Parameter nicht.
