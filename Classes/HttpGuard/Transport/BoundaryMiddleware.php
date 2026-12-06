@@ -152,7 +152,7 @@ final class BoundaryMiddleware
             if (!$response instanceof ResponseInterface) {
                 throw new PolicyException('transport_unsupported');
             }
-            if (in_array($options['allow_redirects'] ?? false, [false, []], true) || !$response->hasHeader('Location') || !in_array($response->getStatusCode(), [301, 302, 303, 307, 308], true)) {
+            if (in_array($options['allow_redirects'] ?? false, [false, []], true) || !$response->hasHeader('Location') || !$this->followsRedirectStatus($response->getStatusCode())) {
                 return $response;
             }
             $profile = $this->policyRegistry->validateContext($this->context);
@@ -178,6 +178,17 @@ final class BoundaryMiddleware
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
             throw $error;
         }
+    }
+
+    /**
+     * Mirrors the redirect trigger of the installed Guzzle major, so every response the
+     * redirect middleware will follow is judged here first. Guzzle 8 follows only the five
+     * redirect status codes. Guzzle 7 follows each 3xx response that carries Location,
+     * including 300, 304, 305 and unassigned codes; that wider rule is the default.
+     */
+    private function followsRedirectStatus(int $status): bool
+    {
+        return RuntimeSupport::major() === 8 ? in_array($status, [301, 302, 303, 307, 308], true) : str_starts_with((string) $status, '3');
     }
 
     private function published(?Promise $promise): Promise

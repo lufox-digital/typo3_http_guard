@@ -102,9 +102,17 @@ Response-Middleware darf eine Location verändern; die Guard-Grenze prüft
 die tatsächliche Location danach und vor dem SDK-Folgeversand. Gewöhnliche
 Requests bleiben auf derselben Origin und dürfen kein HTTPS auf HTTP
 herabstufen. Dies gilt auch für 307/308 mit erhaltener Methode und Body.
-Ein Profil kann Redirects ganz verbieten. Public Fetch verwendet eigene
-Requests ohne Integrationsgeheimnisse und kann öffentliche Originwechsel
-unter derselben Adresspolicy gestatten. PSR-18 bleibt ohne Redirect-Folgen.
+Ein Profil kann Redirects ganz verbieten.
+
+Die Guard-Grenze beurteilt jede Antwort, der die installierte
+Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
+Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
+erhält der Aufrufer ohne weiteren Request zurück.
+
+Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
+öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
+bleibt ohne Redirect-Folgen.
 
 TLS-Verifikation, CA-Bundles und mTLS bleiben Transportoptionen unter der
 zusätzlichen TLS-Policy. HTTP Guard ist kein Ersatz für korrekt konfigurierte

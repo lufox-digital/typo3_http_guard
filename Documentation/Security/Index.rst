@@ -104,6 +104,13 @@ the resulting Location afterwards, before the SDK's next send.
 Ordinary requests remain on the same origin and cannot downgrade
 HTTPS to HTTP. This also applies to 307 and 308 responses preserving
 method and body. A profile can forbid redirects altogether.
+
+The boundary judges every response that the installed Guzzle major would
+follow. Guzzle 7 follows each 3xx response that carries a Location header,
+including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
+301, 302, 303, 307 and 308; it returns any other 3xx response to the
+caller without a further request.
+
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
 PSR-18 does not follow redirects.
