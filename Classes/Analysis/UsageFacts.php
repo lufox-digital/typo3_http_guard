@@ -70,7 +70,7 @@ final class UsageFacts
         return $facts;
     }
 
-    public function add(StatisticsEntry $entry): void
+    private function add(StatisticsEntry $entry): void
     {
         $hits = $entry->hits;
         $this->total += $hits;

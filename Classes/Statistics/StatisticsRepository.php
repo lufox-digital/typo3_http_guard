@@ -324,7 +324,7 @@ final readonly class StatisticsRepository
             }
         }
         $known = [];
-        foreach (array_chunk(array_values(array_unique($keys)), self::LOOKUP_CHUNK) as $chunk) {
+        foreach (array_chunk(array_unique($keys), self::LOOKUP_CHUNK) as $chunk) {
             $query  = $this->select();
             $hashes = $query
                 ->select('key_hash')

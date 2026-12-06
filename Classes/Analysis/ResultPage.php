@@ -38,7 +38,7 @@ final readonly class ResultPage
      *
      * @return self<R>
      */
-    public static function of(array $rows, int $page, int $pageSize, bool $truncated, int $observed = 0): self
+    public static function of(array $rows, int $page, int $pageSize, bool $truncated, int $observed): self
     {
         $total = count($rows);
         $pages = max(1, (int) ceil($total / max(1, $pageSize)));
