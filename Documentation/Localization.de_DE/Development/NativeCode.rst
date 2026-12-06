@@ -1753,11 +1753,12 @@ DNS-Wire-Codec oder Resolver in Rust
 ------------------------------------
 
 * **Nutzen:** 3,6–4,6× beim Dekodieren, das sind 7,16–8,49 µs für eine
-  gewöhnliche Antwort und 101–130 µs für 64 AAAA-Einträge. Für einen Host,
-  der auf 64 Adressen auflöst, sind das geschätzt 5,8–6,1 % der CPU-Zeit des
-  Requests und zusammen mit einer nativen Klassifikation 21,6–22,4 %; siehe
-  :ref:`native-code-request-share`. Ein Resolver selbst wartet auf das
-  Netzwerk; seine Socket-Aufrufe sind in PHP bereits C-Code.
+  gewöhnliche Antwort und 113–130 µs für die Antwort mit 64 AAAA-Einträgen aus
+  der Vergleichstabelle. Für einen Host, der auf 64 Adressen auflöst, sparte
+  natives Dekodieren in der dritten Messreihe 101–102 µs, geschätzt 5,8–6,1 %
+  der CPU-Zeit des Requests, und zusammen mit einer nativen Klassifikation
+  21,6–22,4 %; siehe :ref:`native-code-request-share`. Ein Resolver selbst
+  wartet auf das Netzwerk; seine Socket-Aufrufe sind in PHP bereits C-Code.
 * **Kosten und Risiko:** wie oben, für einen Parser nicht vertrauenswürdiger
   Netzwerkeingaben, dessen Annahmeregeln Teil von :ref:`adr-0017` sind.
 * **Urteil:** nein, nicht für sich allein. Sein Gewinn zählt nur bei Hosts
