@@ -4,6 +4,35 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+The guard boundary judges every redirect response that the installed Guzzle
+major follows. Guzzle 7 follows each 3xx response with a Location header,
+including 300, 304, 305 and unassigned codes, while the boundary judged only
+301, 302, 303, 307 and 308. Such a response could leave the request origin,
+downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
+address policy still applied to the following request. Guzzle 8 follows only
+those five statuses and was not affected. See :ref:`security-redirects`.
+
+A resolver, decision reporter, log writer or transfer callback may send its own
+guarded request through the same client. The waiting transfer is prepared and
+sent exactly once; previously the nested request re-entered it, so it was
+resolved and sent twice. A transfer awaited through the transfer driver from
+one of its own callbacks is rejected with a :php:`LogicException` instead of
+looping without progress. See :ref:`api-sdk-options`.
+
+A transfer that its caller awaits synchronously from its start while no other
+transfer is pending waits up to 10 ms for socket activity instead of polling
+every millisecond; transfers driven by manual ticks and concurrent transfers
+keep the 1 ms poll. The address classifier parses each allocated IPv6 prefix
+once, and the internal native-warning marker is created only when a native
+warning occurs. A single backslash in a host is detected at the dedicated
+check; decisions are unchanged because later validation already rejected such
+hosts.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

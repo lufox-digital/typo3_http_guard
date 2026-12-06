@@ -4,6 +4,38 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
+Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
+beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
+die Origin des Requests verlassen, HTTPS auf HTTP herabstufen oder ein
+Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
+Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
+nicht betroffen. Siehe :ref:`security-redirects`.
+
+Ein Resolver, Decision-Reporter, Log-Writer oder Transfer-Callback darf über
+denselben Client einen eigenen geschützten Request senden. Der wartende
+Transfer wird genau einmal vorbereitet und gesendet; bisher trat der
+verschachtelte Request erneut in ihn ein, sodass er zweimal aufgelöst und
+gesendet wurde. Ein Transfer, auf den einer seiner eigenen Callbacks über den
+Transfertreiber wartet, wird mit einer :php:`LogicException` abgewiesen, statt
+ohne Fortschritt zu kreisen. Siehe :ref:`api-sdk-options`.
+
+Ein Transfer, auf den sein Aufrufer von Beginn an synchron wartet, während
+kein anderer Transfer aussteht, wartet bis zu 10 ms auf Socket-Aktivität, statt
+jede Millisekunde abzufragen; manuell getaktete und parallele Transfers
+behalten die Abfrage im Millisekundentakt. Der Adressklassifizierer liest jedes
+zugewiesene IPv6-Präfix nur einmal ein, und der interne Marker für native
+Warnungen entsteht erst, wenn eine Warnung auftritt. Ein einzelner Backslash
+im Host wird bereits an der dafür vorgesehenen Prüfung erkannt; die
+Entscheidungen bleiben gleich, weil die spätere Validierung solche Hosts schon
+bisher abgelehnt hat.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

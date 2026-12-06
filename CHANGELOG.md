@@ -2,6 +2,23 @@
 
 All notable changes to HTTP Guard for TYPO3 are recorded here.
 
+## [Unreleased]
+
+### Security
+
+- Judge every redirect response that the installed Guzzle major follows. Guzzle 7 follows each 3xx response with a `Location` header, including 300, 304, 305 and unassigned codes, while the guard boundary judged only 301, 302, 303, 307 and 308. Such a response could leave the request origin, downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The address policy still applied to the following request. Guzzle 8 follows only those five statuses and was not affected.
+- Prepare and send a transfer exactly once when a resolver, decision reporter, log writer or transfer callback sends its own guarded request through the same client. The nested request re-entered the waiting transfer, which was then resolved and sent twice.
+
+### Fixed
+
+- Reject a transfer that is awaited through the transfer driver from one of its own callbacks with a `LogicException` instead of looping without progress.
+- Detect a single backslash in a host at the dedicated check. Decisions are unchanged because later validation already rejected such hosts with `invalid_target`.
+
+### Changed
+
+- Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously from its start and no other transfer is pending. Transfers driven by manual ticks and concurrent transfers keep the 1 ms poll.
+- Parse each allocated IPv6 prefix once when the address classifier is built, and create the internal native-warning marker only when a native warning occurs.
+
 ## [0.1.4] - 2026-10-18
 
 Alpha maintenance release with documentation updates and expanded regression coverage.
