@@ -24,6 +24,7 @@ use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
+use PHPUnit\Framework\Attributes\{PreserveGlobalState, RunInSeparateProcess};
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
 use ReflectionMethod;
@@ -686,44 +687,75 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(0, $binding->driver->counters()['active']);
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testAwaitFromAnOwnNativeCallbackFailsAndStopsTheTransfer(): void
     {
-        // A regression would spin; the CPU limit turns that into a visible failure.
-        set_time_limit(30);
+        // A regression would spin. The CPU limit then fails this test alone, in a process of its own.
+        set_time_limit(5);
         try {
             foreach (['on_headers', 'progress', 'on_stats'] as $callback) {
                 [$factory] = $this->fixture();
                 $binding   = $factory->createTransport();
                 $promise   = null;
                 $caught    = null;
-                $calls     = 0;
-                $promise   = $binding->client->requestAsync(
+                $received  = 0;
+                $completed = 0;
+                $await     = static function () use (&$promise, &$caught): void {
+                    if ($caught !== null) {
+                        return;
+                    }
+                    try {
+                        $promise->wait();
+                    } catch (LogicException $error) {
+                        $caught = $error;
+                    }
+                };
+                // /slow sends its headers and the first 6 of its 17 bytes at once, the rest 0.3 s and 0.6 s later.
+                $promise = $binding->client->requestAsync(
                     'GET',
-                    'http://guard.test:8090/echo?' . $callback,
+                    'http://guard.test:8090/' . ($callback === 'on_stats' ? 'echo' : 'slow') . '?await-' . $callback,
                     [
-                        $callback => static function () use (&$promise, &$caught, &$calls): void {
-                            if ($calls++ > 0) {
-                                return;
+                        'on_headers' => static function () use ($callback, $await): void {
+                            if ($callback === 'on_headers') {
+                                $await();
                             }
-                            try {
-                                $promise->wait();
-                            } catch (LogicException $error) {
-                                $caught = $error;
+                        },
+                        'progress' => static function (int $total, int $downloaded) use ($callback, $await, &$received): void {
+                            $received = max($received, $downloaded);
+                            if ($callback === 'progress' && $downloaded > 0) {
+                                $await();
+                            }
+                        },
+                        'on_stats' => static function () use ($callback, $await, &$completed): void {
+                            ++$completed;
+                            if ($callback === 'on_stats') {
+                                $await();
                             }
                         },
                     ],
                 );
-                // A slower synchronous request drives the pending transfer into its callback.
-                $binding->client->request('GET', 'http://guard.test:8090/slow?driver');
+                $deadline = hrtime(true) + 2000000000;
+                while ($caught === null && hrtime(true) < $deadline) {
+                    $binding->driver->tick();
+                }
                 self::assertInstanceOf(LogicException::class, $caught, $callback);
+                self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $caught->getMessage());
+                // A transfer that was not stopped runs on to its end within the deadline.
+                while ($binding->driver->counters()['active'] > 0 && hrtime(true) < $deadline) {
+                    $binding->driver->tick();
+                }
+                if ($callback !== 'on_stats') {
+                    self::assertLessThan(17, $received, $callback . ': the stopped transfer received the rest of its body');
+                    self::assertSame(0, $completed, $callback . ': the stopped transfer completed');
+                }
                 try {
                     $promise->wait();
                     self::fail('A transfer that was awaited from ' . $callback . ' completed');
                 } catch (LogicException $error) {
                     self::assertSame($caught, $error, $callback);
-                    self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
                 }
-                self::assertSame(2, $binding->driver->counters()['nativeConstructed'], $callback);
+                self::assertSame(1, $binding->driver->counters()['nativeConstructed'], $callback);
                 self::assertSame(0, $binding->driver->counters()['active'], $callback);
             }
         } finally {
