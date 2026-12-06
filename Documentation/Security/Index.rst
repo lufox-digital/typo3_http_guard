@@ -104,6 +104,24 @@ the resulting Location afterwards, before the SDK's next send.
 Ordinary requests remain on the same origin and cannot downgrade
 HTTPS to HTTP. This also applies to 307 and 308 responses preserving
 method and body. A profile can forbid redirects altogether.
+
+The boundary judges every response that the installed Guzzle major would
+follow. Guzzle 7 follows each 3xx response that carries a Location header,
+including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
+301, 302, 303, 307 and 308; it returns any other 3xx response to the
+caller without a further request.
+
+No response is judged when Guzzle follows no redirect at all: when
+:literal:`allow_redirects` is off or its maximum is 0 or null. With
+:literal:`redirects.max` set to 0, clients built by the kernel and Public
+Fetch pass a maximum of 0 and the TYPO3 Core defaults switch redirects off,
+so every redirect response reaches the caller unchanged.
+
+In :literal:`observe` mode the boundary judges the same responses but
+refuses none: it reports each one that :literal:`enforce` mode would refuse
+as :literal:`would_deny` with :literal:`redirect_forbidden`, and the redirect
+is followed. The request that follows is evaluated on its own.
+
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
 PSR-18 does not follow redirects.
@@ -123,6 +141,27 @@ The guard reads process variables locally rather than trusting the
 incoming :literal:`Proxy` HTTP header as proxy configuration.
 PHP SAPIs may remove that header from :php:`$_SERVER`; SAPI sanitization
 and the independent process check are different mechanisms.
+
+A variable counts only when the environment of the PHP process itself holds it
+with a value that is not empty. PHP-FPM also lists the variables of the
+current request. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release
+from 8.4 on list an incoming :literal:`Proxy` header there as
+:literal:`HTTP_PROXY`; earlier releases list a copy of :php:`$_SERVER` or
+:php:`$_ENV`, from which PHP removes the header. Such an entry is not a proxy
+variable, and it does not hide one of the process. A FastCGI parameter
+:literal:`HTTPS_PROXY` or :literal:`NO_PROXY` that the web server sets acts
+only through Guzzle, which reads both from :php:`$_SERVER` and turns them into
+a proxy option for a client whose configuration has no :literal:`proxy` key.
+The guard refuses that option with :literal:`proxy_unsupported`. TYPO3 passes
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, null by default, to each
+client it creates, and the clients of this extension take that configuration
+over. With that default Guzzle derives no option, the two parameters have no
+effect and requests are sent without a proxy. A client built by the kernel
+without a :literal:`proxy` option, or an installation that removed the
+setting, gets the option and the refusal. Under plain CGI every request header
+is a variable of the PHP process. There the web server has to drop the
+:literal:`Proxy` header; the guard cannot tell the two apart and refuses the
+request.
 
 .. _security-coverage:
 

@@ -102,9 +102,28 @@ Response-Middleware darf eine Location verändern; die Guard-Grenze prüft
 die tatsächliche Location danach und vor dem SDK-Folgeversand. Gewöhnliche
 Requests bleiben auf derselben Origin und dürfen kein HTTPS auf HTTP
 herabstufen. Dies gilt auch für 307/308 mit erhaltener Methode und Body.
-Ein Profil kann Redirects ganz verbieten. Public Fetch verwendet eigene
-Requests ohne Integrationsgeheimnisse und kann öffentliche Originwechsel
-unter derselben Adresspolicy gestatten. PSR-18 bleibt ohne Redirect-Folgen.
+Ein Profil kann Redirects ganz verbieten.
+
+Die Guard-Grenze beurteilt jede Antwort, der die installierte
+Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
+Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
+erhält der Aufrufer ohne weiteren Request zurück.
+
+Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort: wenn
+:literal:`allow_redirects` ausgeschaltet ist oder sein Maximum 0 oder null
+beträgt. Mit :literal:`redirects.max` 0 übergeben vom Kernel gebaute Clients
+und Public Fetch ein Maximum von 0, und die Core-Vorgaben von TYPO3 schalten
+Redirects aus; jede Redirect-Antwort erreicht den Aufrufer dann unverändert.
+
+Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
+aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
+sie als :literal:`would_deny` mit :literal:`redirect_forbidden`, und der
+Redirect wird befolgt. Der folgende Request wird für sich bewertet.
+
+Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
+öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
+bleibt ohne Redirect-Folgen.
 
 TLS-Verifikation, CA-Bundles und mTLS bleiben Transportoptionen unter der
 zusätzlichen TLS-Policy. HTTP Guard ist kein Ersatz für korrekt konfigurierte
@@ -122,6 +141,28 @@ der Guard Prozessvariablen lokal und übernimmt nicht den eingehenden
 PHP-SAPIs können diesen Header in :php:`$_SERVER` entfernen; eine solche
 SAPI-Bereinigung und die unabhängige Prozessprüfung sind unterschiedliche
 Mechanismen.
+
+Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
+einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen des
+aktuellen Requests auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
+ab 8.4 führen dort einen eingehenden :literal:`Proxy`-Header als
+:literal:`HTTP_PROXY` auf; frühere Versionen listen eine Kopie von
+:php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt. Ein
+solcher Eintrag ist keine Proxyvariable, und er verbirgt auch keine des
+Prozesses. Ein FastCGI-Parameter :literal:`HTTPS_PROXY` oder
+:literal:`NO_PROXY`, den der Webserver setzt, wirkt nur über Guzzle: Guzzle
+liest beide aus :php:`$_SERVER` und macht daraus eine Proxyoption für einen
+Client, dessen Konfiguration keinen Schlüssel :literal:`proxy` hat. Diese
+Option lehnt der Guard mit :literal:`proxy_unsupported` ab. TYPO3 übergibt
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig null, an
+jeden Client, den es erzeugt, und die Clients dieser Extension übernehmen
+diese Konfiguration. Mit diesem Standard leitet Guzzle keine Option ab, die
+beiden Parameter bleiben wirkungslos, und Requests gehen ohne Proxy hinaus.
+Ein vom Kernel gebauter Client ohne Option :literal:`proxy` oder eine
+Installation, die die Einstellung entfernt hat, erhält die Option und die
+Ablehnung. Unter klassischem CGI ist jeder Request-Header eine Variable des
+PHP-Prozesses. Dort muss der Webserver den :literal:`Proxy`-Header entfernen;
+der Guard kann beides nicht unterscheiden und lehnt den Request ab.
 
 .. _security-coverage:
 

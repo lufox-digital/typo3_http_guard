@@ -24,7 +24,9 @@ Mode and addresses
 
     :literal:`enforce` controls the transport and blocks denied requests.
     :literal:`observe` evaluates and reports decisions but does not block
-    additional requests or provide verified transport binding.
+    additional requests or provide verified transport binding. A redirect
+    response that :literal:`enforce` would refuse is reported as
+    :literal:`would_deny` with :literal:`redirect_forbidden` and followed.
     :literal:`disabled` disables the additional protection. The mode never
     changes automatically on error. Existing Core or Vault checks remain
     effective in their respective adapter.
@@ -101,6 +103,8 @@ Redirects and TLS
     Range: 0 to 10. Upper limit for supported redirect paths. Endpoint
     profiles may additionally forbid redirects entirely. PSR-18
     :php:`sendRequest()` never follows redirects, regardless of this value.
+    With 0 no redirect is followed, and a redirect response reaches the
+    caller unchanged.
 
 .. confval:: tls.requireVerification
     :type: boolean

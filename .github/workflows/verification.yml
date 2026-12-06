@@ -79,7 +79,9 @@ jobs:
   native-transport:
     name: Native transport (${{ matrix.label }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.coverage-id == '8.3.0' && 60 || 15 }}
+    # The 8.3.0 cell runs the full native mutation measurement outside pull requests. A lower per-mutant
+    # timeout would end it sooner, but Infection would report more slow mutants as skipped and raise the score.
+    timeout-minutes: ${{ matrix.coverage-id == '8.3.0' && 75 || 15 }}
     permissions:
       contents: read
     strategy:

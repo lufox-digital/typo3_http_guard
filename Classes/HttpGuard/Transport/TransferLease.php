@@ -37,7 +37,9 @@ final class TransferLease
     private readonly PromiseInterface $outer;
     private ?ConnectionPlan $plan = null;
     private bool $done            = false;
-    private bool $executing       = false;
+    private int $frames           = 0;
+    private bool $driving         = false;
+    private int $callbacks        = 0;
     private bool $releasePending  = false;
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
@@ -53,11 +55,7 @@ final class TransferLease
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
-            function (): void {
-                $this->cancelled = true;
-                $this->inner?->cancel();
-                $this->release();
-            },
+            $this->abandon(...),
         );
         $this->driver->register($this);
     }
@@ -72,12 +70,50 @@ final class TransferLease
         return $this->done;
     }
 
+    /** True while this attempt still has to be driven before its promise can settle. */
+    public function pending(): bool
+    {
+        return !$this->done && !$this->releasePending;
+    }
+
+    /**
+     * True while this attempt cannot be driven from the current call stack: its preparation, its
+     * failure handling, its cancellation or one of its own native callbacks is running and has to
+     * return first. The promise queue that the native handler runs is not such a frame; the
+     * handler supports a tick from there.
+     */
+    public function busy(): bool
+    {
+        return $this->frames > 0 && (!$this->driving || $this->callbacks > 0);
+    }
+
+    /**
+     * Stops this attempt for good, as a cancellation does: nothing more is prepared or sent and
+     * its native transfer is cancelled. A frame of this attempt that is still running releases it.
+     */
+    public function abandon(): void
+    {
+        $this->cancelled = true;
+        // The native layer may invoke a callback of this attempt while it removes the transfer.
+        // The cancellation is a frame of its own, so a tick from there cannot release the handle.
+        ++$this->frames;
+        try {
+            $this->inner?->cancel();
+        } finally {
+            --$this->frames;
+        }
+        $this->release();
+    }
+
     public function tick(): void
     {
-        if ($this->done) {
+        // A callback that sends its own guarded request ticks the shared driver. Such a nested
+        // tick must not repeat the preparation and cannot drive the attempt from inside one of
+        // its own native callbacks. From the promise queue of the native tick it drives on.
+        if (!$this->pending() || $this->busy()) {
             return;
         }
-        $this->executing = true;
+        ++$this->frames;
         try {
             if (!$this->inner instanceof PromiseInterface) {
                 $this->prepare();
@@ -100,11 +136,10 @@ final class TransferLease
                 }
                 $this->startedNetwork = true;
             }
-            $this->handler?->tick();
+            $this->drive();
         } catch (Throwable $error) {
-            if ($error instanceof PolicyException && !$this->policyFailureReported) {
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
-                $this->policyFailureReported = true;
+            if ($error instanceof PolicyException) {
+                $this->reportPolicyFailure($error);
             }
             $this->inner?->cancel();
 
@@ -113,11 +148,41 @@ final class TransferLease
             }
             $this->release();
         } finally {
-            $this->executing = false;
-            if ($this->releasePending) {
+            --$this->frames;
+            if ($this->frames === 0 && $this->releasePending) {
                 $this->releaseNow();
             }
         }
+    }
+
+    private function drive(): void
+    {
+        $outer         = $this->driving;
+        $this->driving = true;
+        try {
+            $this->handler?->tick();
+        } finally {
+            $this->driving = $outer;
+        }
+    }
+
+    /**
+     * Marks the frames of a caller callback that the native handler invokes for this attempt.
+     *
+     * @param callable(mixed...):mixed $callback
+     *
+     * @return Closure(mixed...):mixed
+     */
+    private function ownCallback(callable $callback): Closure
+    {
+        return function (mixed ...$arguments) use ($callback): mixed {
+            ++$this->callbacks;
+            try {
+                return $callback(...$arguments);
+            } finally {
+                --$this->callbacks;
+            }
+        };
     }
 
     private function prepare(): void
@@ -143,7 +208,7 @@ final class TransferLease
             [
                 'handle_factory'    => new SingleUseCurlFactory(new CurlFactory(0)),
                 'transport_sharing' => 'none',
-                'select_timeout'    => 0.001,
+                'select_timeout'    => $this->driver->selectTimeout($this),
             ],
         );
         $this->handler = $handler;
@@ -156,8 +221,13 @@ final class TransferLease
         if ($plan->target->literalIp === null) {
             $raw[CURLOPT_RESOLVE] = [self::pin($plan)];
         }
-        $leaf['curl']       = $raw;
-        $leaf['proxy']      = '';
+        $leaf['curl']  = $raw;
+        $leaf['proxy'] = '';
+        foreach (['on_headers', 'on_stats', 'on_trailers', 'progress'] as $name) {
+            if (is_callable($leaf[$name] ?? null)) {
+                $leaf[$name] = $this->ownCallback($leaf[$name]);
+            }
+        }
         $userHeaders        = $leaf['on_headers'] ?? null;
         $leaf['on_headers'] = static function (...$arguments) use ($userHeaders): void {
             if ($userHeaders !== null) {
@@ -196,6 +266,12 @@ final class TransferLease
                     $this->outer->reject($reason);
                 }
                 $this->release();
+                // The native handler settles the transfer with the failure of its completion, such as the check of
+                // the connected address or a refused second native handle. The report comes last: the promise
+                // library drops a failure of this callback, which must not leave the transfer pending.
+                if ($reason instanceof PolicyException) {
+                    $this->reportPolicyFailure($reason);
+                }
             },
         );
     }
@@ -205,7 +281,7 @@ final class TransferLease
         if ($this->done) {
             return;
         }
-        if ($this->executing) {
+        if ($this->frames > 0) {
             $this->releasePending = true;
 
             return;
@@ -296,6 +372,16 @@ final class TransferLease
         return false;
     }
     private bool $policyFailureReported = false;
+
+    /** Reports the policy failure that ends this attempt once, whether it leaves a tick or settles the native transfer. */
+    private function reportPolicyFailure(PolicyException $error): void
+    {
+        if ($this->policyFailureReported) {
+            return;
+        }
+        $this->policyFailureReported = true;
+        $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+    }
 
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
