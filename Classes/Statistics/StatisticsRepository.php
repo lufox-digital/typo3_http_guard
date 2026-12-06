@@ -59,8 +59,9 @@ final readonly class StatisticsRepository
      *
      * The limit applies twice in every bucket: to the counters of allowed decisions and,
      * separately, to the counters of all other decisions. Each of the two kinds keeps at most
-     * $maxRowsPerHour counters with a destination. Further new counters lose destination and
-     * port, and beyond twice the limit they are not stored at all.
+     * $maxRowsPerHour counters with a destination; counters without one do not count towards
+     * that. Further new counters lose destination and port, and beyond twice the limit of
+     * counters of a kind, with or without destination, they are not stored at all.
      *
      * @param array<StatisticsEntry> $entries
      * @param StoreTally|null        $tally   receives what was stored, also when the call fails
@@ -250,7 +251,7 @@ final readonly class StatisticsRepository
         $new     = array_diff_key($counters, $known);
         if ($new !== []) {
             $sizes               = $this->sizes($bucket);
-            $tally->opened       = $tally->opened || $sizes === self::EMPTY_HOUR;
+            $tally->opened       = $tally->opened || $sizes['counters'] === self::EMPTY_HOUR;
             [$inserts, $updates] = $this->allot($new, $known, $updates, $sizes, $maxRowsPerHour, $tally);
         }
         foreach (array_chunk($updates, self::WRITE_CHUNK) as $chunk) {
@@ -270,19 +271,20 @@ final readonly class StatisticsRepository
      * Decides what becomes of the counters an hour does not have yet: each is created, added
      * to the counter without destination of its kind, or left out because the hour is full.
      *
-     * @param array<string,StatisticsEntry> $new     counters without a row, by key hash
-     * @param array<string,true>            $known   key hashes that have a row
-     * @param array<string,StatisticsEntry> $updates counters to add to their rows, by key hash
-     * @param array{allowed:int,other:int}  $sizes   rows of the hour by kind
+     * @param array<string,StatisticsEntry>                                                          $new     counters without a row, by key hash
+     * @param array<string,true>                                                                     $known   key hashes that have a row
+     * @param array<string,StatisticsEntry>                                                          $updates counters to add to their rows, by key hash
+     * @param array{counters:array{allowed:int,other:int},destinations:array{allowed:int,other:int}} $sizes   rows of the hour by kind, and those of them with a destination
      *
      * @return array{0:array<string,StatisticsEntry>,1:array<string,StatisticsEntry>} counters to create, and all counters to add to their rows
      */
     private function allot(array $new, array $known, array $updates, array $sizes, int $maxRowsPerHour, StoreTally $tally): array
     {
-        $inserts = [];
+        ['counters' => $counters, 'destinations' => $destinations] = $sizes;
+        $inserts                                                   = [];
         foreach ($new as $key => $entry) {
             $kind = $entry->violation() ? 'other' : 'allowed';
-            if ($entry->specific() && $sizes[$kind] >= $maxRowsPerHour) {
+            if ($entry->specific() && $destinations[$kind] >= $maxRowsPerHour) {
                 $entry = $entry->folded();
                 $key   = $entry->key();
             }
@@ -290,10 +292,11 @@ final readonly class StatisticsRepository
                 $updates[$key] = isset($updates[$key]) ? $updates[$key]->merged($entry) : $entry;
             } elseif (isset($inserts[$key])) {
                 $inserts[$key] = $inserts[$key]->merged($entry);
-            } elseif ($sizes[$kind] >= 2 * $maxRowsPerHour) {
+            } elseif ($counters[$kind] >= 2 * $maxRowsPerHour) {
                 $tally->dropped += $entry->hits;
             } else {
-                ++$sizes[$kind];
+                ++$counters[$kind];
+                $destinations[$kind] += $entry->specific() ? 1 : 0;
                 $inserts[$key] = $entry;
             }
         }
@@ -449,21 +452,34 @@ final readonly class StatisticsRepository
         );
     }
 
-    /** @return array{allowed:int,other:int} counters of an hour: of allowed decisions and of all others */
+    /**
+     * Counters of an hour, of allowed decisions and of all others, and how many of them have a
+     * destination: a host or a port that was not folded, as StatisticsEntry::specific() says.
+     *
+     * @return array{counters:array{allowed:int,other:int},destinations:array{allowed:int,other:int}}
+     */
     private function sizes(int $bucket): array
     {
-        $query = $this->select();
-        $rows  = $query
+        $query       = $this->select();
+        $destination = $query->quoteIdentifier('host_mode') . ' <> ' . $query->createNamedParameter(StatisticsEntry::HOST_FOLDED)
+            . ' AND (' . $query->quoteIdentifier('host') . ' <> ' . $query->createNamedParameter('')
+            . ' OR ' . $query->quoteIdentifier('port') . ' <> ' . $query->createNamedParameter(0, Connection::PARAM_INT) . ')';
+        $rows = $query
             ->select('decision')
-            ->addSelectLiteral('COUNT(*) AS ' . $query->quoteIdentifier('counters'))
+            ->addSelectLiteral(
+                'COUNT(*) AS ' . $query->quoteIdentifier('counters'),
+                'SUM(' . $this->either($destination, '1', '0') . ') AS ' . $query->quoteIdentifier('destinations'),
+            )
             ->from(self::TABLE)
             ->where($query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)))
             ->groupBy('decision')
             ->executeQuery()
             ->fetchAllAssociative();
-        $sizes = self::EMPTY_HOUR;
+        $sizes = ['counters' => self::EMPTY_HOUR, 'destinations' => self::EMPTY_HOUR];
         foreach ($rows as $row) {
-            $sizes[StoredValue::text($row['decision'] ?? null) === 'allow' ? 'allowed' : 'other'] += StoredValue::number($row['counters'] ?? null);
+            $kind = StoredValue::text($row['decision'] ?? null) === 'allow' ? 'allowed' : 'other';
+            $sizes['counters'][$kind] += StoredValue::number($row['counters'] ?? null);
+            $sizes['destinations'][$kind] += StoredValue::number($row['destinations'] ?? null);
         }
 
         return $sizes;

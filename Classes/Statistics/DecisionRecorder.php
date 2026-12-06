@@ -29,7 +29,8 @@ final class DecisionRecorder
     /**
      * Counters kept with their destination before further ones are folded: this many for
      * allowed decisions and as many again for all other decisions. Allowed requests can
-     * therefore not use up the room of the decisions that failed the policy.
+     * therefore not use up the room of the decisions that failed the policy, and counters
+     * without a destination use up none of it.
      */
     public const MAX_KEYS = 200;
 
@@ -48,7 +49,10 @@ final class DecisionRecorder
     private array $buffer = [];
 
     /** @var array{allowed:int,other:int} counters in the buffer: of allowed decisions and of all others */
-    private array $held        = self::NOTHING_HELD;
+    private array $held = self::NOTHING_HELD;
+
+    /** @var array{allowed:int,other:int} the counters among them that have a destination */
+    private array $specific    = self::NOTHING_HELD;
     private bool $scheduled    = false;
     private bool $ending       = false;
     private bool $flushing     = false;
@@ -122,6 +126,7 @@ final class DecisionRecorder
         $entries        = $this->buffer;
         $this->buffer   = [];
         $this->held     = self::NOTHING_HELD;
+        $this->specific = self::NOTHING_HELD;
         $this->oldest   = null;
         $tally          = new StoreTally();
         $failure        = null;
@@ -171,7 +176,7 @@ final class DecisionRecorder
         $key = $this->slot($entry);
         if (!isset($this->buffer[$key])) {
             $kind = $entry->violation() ? 'other' : 'allowed';
-            if ($entry->specific() && $this->held[$kind] >= self::MAX_KEYS) {
+            if ($entry->specific() && $this->specific[$kind] >= self::MAX_KEYS) {
                 $entry = $entry->folded();
                 $key   = $this->slot($entry);
             }
@@ -182,6 +187,9 @@ final class DecisionRecorder
                     return;
                 }
                 ++$this->held[$kind];
+                if ($entry->specific()) {
+                    ++$this->specific[$kind];
+                }
             }
         }
         $this->buffer[$key] = isset($this->buffer[$key]) ? $this->buffer[$key]->merged($entry) : $entry;

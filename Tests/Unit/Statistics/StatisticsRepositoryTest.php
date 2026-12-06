@@ -191,6 +191,31 @@ final class StatisticsRepositoryTest extends TestCase
         );
     }
 
+    public function testCountersWithoutADestinationDoNotUseTheRoomOfCountersWithOne(): void
+    {
+        $none = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];
+        // Two denials without a target, for example of addresses that could not be read.
+        $this->repository->add([$this->entry(['caller' => 'one'] + $none), $this->entry(['caller' => 'two'] + $none)], 2);
+        $failed  = ['decision' => 'deny', 'reasonCode' => 'address_forbidden'];
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['host' => 'b.example'] + $failed),
+                $this->entry(['host' => 'c.example', 'port' => 8443] + $failed),
+                // Two counters with a destination fill that room. Folded, this one would need a fifth row: twice the limit is the hard stop.
+                $this->entry(['host' => 'd.example', 'hits' => 3] + $failed),
+            ],
+            2,
+        );
+        self::assertSame(3, $dropped);
+        self::assertSame(
+            [['one', '', 'none', 0], ['two', '', 'none', 0], ['news', 'b.example', 'plain', 443], ['news', 'c.example', 'plain', 8443]],
+            array_map(
+                static fn (array $row): array => [$row['caller'], $row['host'], $row['host_mode'], (int) $row['port']],
+                $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeQuery('SELECT * FROM ' . StatisticsRepository::TABLE . ' ORDER BY host, caller')->fetchAllAssociative(),
+            ),
+        );
+    }
+
     public function testATallyReceivesWhatWasStoredAndWhatWasLeftOut(): void
     {
         $tally   = new StoreTally();

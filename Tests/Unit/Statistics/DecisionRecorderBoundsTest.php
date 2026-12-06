@@ -232,6 +232,23 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertSame([], $harness->logs);
     }
 
+    public function testDecisionsWithoutADestinationDoNotUseTheRoomOfThoseWithOne(): void
+    {
+        $harness = $this->harness();
+        for ($index = 0; $index < 200; ++$index) {
+            // Denials without a target, for example of addresses that could not be read: each is a counter of its own.
+            $harness->recorder->record(RecorderHarness::event('deny', null, 'option_forbidden', scheme: null, port: null, addressClass: 'class-' . $index));
+        }
+        $harness->recorder->record(RecorderHarness::event('deny', 'internal.example', 'address_forbidden', port: 8080, addressClass: 'private_ipv4'));
+        self::assertSame(201, $harness->recorder->metrics()['buffered']);
+        $harness->shutdown();
+        self::assertSame(
+            [['internal.example', 'plain', 8080]],
+            self::pick($harness->rows(), static fn (array $row): bool => $row['host_mode'] !== 'none', ['host', 'host_mode', 'port']),
+        );
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+    }
+
     public function testDenialsKeepTheirDestinationWhenAllowedRequestsUsedUpTheBudgetOfTheProcess(): void
     {
         $harness = $this->harness();
