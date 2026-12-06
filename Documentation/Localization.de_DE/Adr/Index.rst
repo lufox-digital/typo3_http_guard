@@ -79,9 +79,9 @@ Ursprüngliche Quellen
 
 Jeder historische ADR verweist auf seinen unveränderlichen Originalstand
 und die ursprünglichen Spezifikationen. Der `ursprüngliche ADR-Index
-<https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/README.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/README.md>`_
 und das `Quellenverzeichnis S01-S23
-<https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_
 bewahren die Herkunft der Vorschläge. Wiederhergestellte ADRs machen aus
 damals spezifizierten Tests keine ausgeführten Prüfungen und aus
 historischen Vorschlägen keine angenommenen heutigen Entscheidungen.

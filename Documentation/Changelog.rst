@@ -94,7 +94,7 @@ The first tag's publisher was blocked before artifacts and TER publication;
 version 0.1.1 retained the protection behavior and corrected that workflow.
 
 The repository's `complete changelog
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 keeps the original entries. Verification counts apply to their recorded source,
 not automatically to a later version. Alpha status does not establish human
 security review, an operator pilot, certification or external manual approval.

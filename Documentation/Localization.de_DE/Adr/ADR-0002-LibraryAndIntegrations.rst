@@ -9,7 +9,7 @@ ADR-0002: Gemeinsame Bibliothek statt Vault-Abhängigkeit aller Extensions
 :Entscheidungsträger im Original: Projektverantwortliche Architektur/Security; Freigabe noch ausstehend
 :Anforderungen: HG-006, HG-036, HG-037, HG-041, HG-045
 :Ablösung im Original: keine; neue Entscheidung für das vorgeschlagene Produkt
-:Originalquelle: `Unveränderter ADR-0002 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0002-bibliothek-und-integrationen.md>`_
+:Originalquelle: `Unveränderter ADR-0002 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0002-bibliothek-und-integrationen.md>`_
 
 .. note::
 
@@ -79,7 +79,7 @@ Nachweis und Abnahme
 ====================
 
 T007, T069, T070, T072, T076, T080. Details und erwartete Ergebnisse stehen in
-`06 Tests und Abnahme <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im Rahmen dieser
+`06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im Rahmen dieser
 Dokumentlieferung ausgeführt.
 
 .. _adr-0002-reassessment-trigger:
@@ -96,5 +96,5 @@ implizit erlaubt.
 Zugehörige Dokumente
 ====================
 
-`Produktanforderungen <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
+`Produktanforderungen <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
 :ref:`ADR-Index <adr-index>`.

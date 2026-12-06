@@ -102,7 +102,7 @@ Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
 blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
 Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
 belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine

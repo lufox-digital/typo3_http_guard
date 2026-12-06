@@ -9,7 +9,7 @@ ADR-0011: Vault-Streaming erhalten, ohne zum PHP-Streamhandler auszuweichen
 :Entscheidungsträger im Original: Projektverantwortliche Architektur/Security; Freigabe noch ausstehend
 :Anforderungen: HG-028, HG-029, HG-030, HG-036, HG-037
 :Ablösung im Original: keine; neue Entscheidung für das vorgeschlagene Produkt
-:Originalquelle: `Unveränderter ADR-0011 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0011-vault-streaming-und-cancellation.md>`_
+:Originalquelle: `Unveränderter ADR-0011 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/ADR-0011-vault-streaming-und-cancellation.md>`_
 
 .. note::
 
@@ -81,7 +81,7 @@ Nachweis und Abnahme
 ====================
 
 T058, T059, T060, T061, T069, T070, T071, T072. Details und erwartete Ergebnisse
-stehen in `06 Tests und Abnahme <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im Rahmen
+stehen in `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im Rahmen
 dieser Dokumentlieferung ausgeführt.
 
 .. _adr-0011-reassessment-trigger:
@@ -98,5 +98,5 @@ Guzzle-Schalter freizugeben.
 Zugehörige Dokumente
 ====================
 
-`Produktanforderungen <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/netresearch/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
+`Produktanforderungen <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/01-product-requirements.md>`_, `Sicherheitsmodell <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/02-security-model.md>`_, `Architektur <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/03-architecture.md>`_, `Quellen S01-S23 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_,
 :ref:`ADR-Index <adr-index>`.
