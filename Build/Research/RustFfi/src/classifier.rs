@@ -591,6 +591,32 @@ mod tests {
         }
     }
 
+    /// PHP refuses every byte from 0x80 up (`Cidr::address()` accepts only
+    /// hexadecimal digits, colons and dots). A parser that dropped such bytes
+    /// or mapped look-alike characters to ASCII would classify these texts.
+    #[test]
+    fn non_ascii_text_is_refused() {
+        for invalid in [
+            &b"93.184.216.34\xC2\xA0"[..],
+            b"\xC2\xA093.184.216.34",
+            b"2606:2800:220:1:248:1893:25c8:1946\xE3\x80\x80",
+            b"\xEF\xBB\xBF8.8.8.8",
+            b"\xEF\xBC\x91\xEF\xBC\x92\xEF\xBC\x97.0.0.1",
+            b"169\xE3\x80\x82254\xE3\x80\x82169\xE3\x80\x82254",
+            b"::\xEF\xBC\x91",
+            b"\xFF",
+            b"10.0.0.1\xFF",
+            b"\xA01.2.3.4",
+            b"fe80::1\x80",
+        ] {
+            assert_eq!(
+                Address::parse(invalid),
+                Err(ClassifierError::InvalidTarget),
+                "{invalid:?}"
+            );
+        }
+    }
+
     #[test]
     fn canonical_text_reports_bytes_that_do_not_fit() {
         let longest = Address::V6([0xFF; 16]).canonical();

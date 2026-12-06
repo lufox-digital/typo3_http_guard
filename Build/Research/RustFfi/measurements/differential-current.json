@@ -2,16 +2,16 @@
     "schemaVersion": 1,
     "purpose": "ADR-0020 research: native prototype compared with the PHP kernel; local exploratory run",
     "environment": {
-        "timestamp": "2026-12-06T11:21:57+00:00",
+        "timestamp": "2026-12-06T13:44:57+00:00",
         "php": "8.3.6",
         "sapi": "cli",
         "threadSafe": false,
         "os": "Linux 6.18.44-fc-v1252 x86_64",
         "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
         "loadAverage": [
-            1.76611328125,
-            1.99609375,
-            1.65771484375
+            0.4541015625,
+            0.4853515625,
+            0.65087890625
         ],
         "opcacheEnabled": false,
         "jit": false,
@@ -34,30 +34,36 @@
             "bytes": 472352,
             "sha256": "e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420"
         },
-        "headerSha256": "98715c37b1d77da62d86bb6e84d74389905e084f7c354a98b0dbb964b2af15c7",
+        "headerSha256": "9a0dd968af7c2883ab4eb621370187a7ec33bf4bf2c368e4fe37715802b50d91",
         "inputSeed": 20261206,
         "scale": 1
     },
     "differential": {
         "differences": 0,
+        "cases": 227563,
+        "comparisons": 305587,
         "domains": {
             "classify-text": {
-                "cases": 73002,
-                "distinct": 68869,
+                "cases": 78025,
+                "comparisons": 156050,
+                "distinct": 73874,
                 "accepted": 39356,
-                "rejected": 33646
+                "rejected": 38669
             },
             "classify-packed": {
                 "cases": 41128,
+                "comparisons": 41128,
                 "ipv4": 7661,
                 "ipv6": 25806,
                 "mapped": 7661
             },
             "classify-single": {
-                "cases": 41128
+                "cases": 41128,
+                "comparisons": 41128
             },
             "dns-decode": {
                 "cases": 65196,
+                "comparisons": 65196,
                 "distinct": 61324,
                 "records": 8670,
                 "truncated": 6,
@@ -67,14 +73,17 @@
             },
             "aggregate": {
                 "cases": 36,
+                "comparisons": 36,
                 "inputs": 12,
                 "eventLines": 200000
             },
             "boundary": {
-                "cases": 2
+                "cases": 2,
+                "comparisons": 1
             },
             "adapters": {
                 "cases": 2048,
+                "comparisons": 2048,
                 "adapters": 256
             }
         },

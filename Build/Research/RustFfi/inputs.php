@@ -19,8 +19,8 @@ const INPUT_SEED = 20261206;
 
 /**
  * Address texts: the corpus cases, the boundaries of every corpus network,
- * hand-written syntax edge cases, random addresses in several spellings and
- * random mutations of valid spellings.
+ * hand-written syntax edge cases, random addresses in several spellings,
+ * random mutations of valid spellings and texts with bytes from 0x80 up.
  *
  * @return list<string>
  */
@@ -87,8 +87,70 @@ function addressInputs(string $root, int $scale): array
         }
         $inputs[] = $text;
     }
+    // Bytes from 0x80 up. PHP refuses every one of them; a native parser that
+    // dropped them or read a look-alike character as ASCII would not. These
+    // texts have a seed of their own, so the texts above stay what they were.
+    array_push($inputs, ...nonAsciiEdgeCases());
+    mt_srand(INPUT_SEED + 1);
+    $lookAlikes = lookAlikes();
+    $invisible  = ["\u{A0}", "\u{3000}", "\u{FEFF}", "\u{200B}", "\u{2007}"];
+    for ($index = 0; $index < 5000 * $scale; ++$index) {
+        $text     = $valid[mt_rand(0, count($valid) - 1)];
+        $position = mt_rand(0, strlen($text) - 1);
+        $inputs[] = match (mt_rand(0, 3)) {
+            // One character replaced by a look-alike, when it has one.
+            0 => substr($text, 0, $position) . ($lookAlikes[$text[$position]] ?? chr(mt_rand(0x80, 0xFF))) . substr($text, $position + 1),
+            // One byte from 0x80 to 0xFF inserted.
+            1 => substr($text, 0, $position) . chr(mt_rand(0x80, 0xFF)) . substr($text, $position),
+            // A space or an invisible character at either end.
+            2 => mt_rand(0, 1) === 0 ? $invisible[mt_rand(0, 4)] . $text : $text . $invisible[mt_rand(0, 4)],
+            // A random two-byte UTF-8 sequence inserted.
+            default => substr($text, 0, $position) . chr(mt_rand(0xC2, 0xDF)) . chr(mt_rand(0x80, 0xBF)) . substr($text, $position),
+        };
+    }
 
     return $inputs;
+}
+
+/**
+ * Address texts with bytes from 0x80 up: spaces and invisible characters,
+ * full-width digits, letters and separators, lone bytes and UTF-8 sequences.
+ *
+ * @return list<string>
+ */
+function nonAsciiEdgeCases(): array
+{
+    $lookAlikes = lookAlikes();
+    $replaceAll = static fn (string $text): string => strtr($text, $lookAlikes);
+
+    return [
+        "93.184.216.34\u{A0}", "\u{A0}93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946\u{3000}", "\u{FEFF}8.8.8.8",
+        "8.8.8.8\u{200B}", $replaceAll('127.0.0.1'), $replaceAll('169.254.169.254'), $replaceAll('::1'),
+        $replaceAll('2001:db8::1'), $replaceAll('fe80::1'), "\u{FF11}\u{FF12}\u{FF17}.0.0.1",
+        "169\u{3002}254\u{3002}169\u{3002}254", "2001\u{FF1A}db8::1", "::\u{FF11}", "\xFF", "\x80", "10.0.0.1\xFF",
+        "\xA01.2.3.4", "fe80::1\x80", "1.2.3.4\xC0\xAE", "::ffff:1.2.3.4\xE2\x80\xA8", "\xC2\xA0", "\u{FEFF}",
+    ];
+}
+
+/**
+ * Characters that look like the hexadecimal digits, the colon and the dot.
+ *
+ * @return array<string, string>
+ */
+function lookAlikes(): array
+{
+    // UTF-8 of a code point from U+0800 to U+FFFF.
+    $utf8       = static fn (int $codePoint): string => chr(0xE0 | ($codePoint >> 12)) . chr(0x80 | (($codePoint >> 6) & 0x3F)) . chr(0x80 | ($codePoint & 0x3F));
+    $lookAlikes = [':' => $utf8(0xFF1A), '.' => $utf8(0x3002)];
+    foreach (str_split('0123456789') as $offset => $digit) {
+        $lookAlikes[$digit] = $utf8(0xFF10 + $offset);
+    }
+    foreach (str_split('abcdef') as $offset => $letter) {
+        $lookAlikes[$letter]             = $utf8(0xFF41 + $offset);
+        $lookAlikes[strtoupper($letter)] = $utf8(0xFF21 + $offset);
+    }
+
+    return $lookAlikes;
 }
 
 /**

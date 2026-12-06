@@ -123,6 +123,8 @@ $outcome = static function (callable $operation): mixed {
         return $exception::class . ':' . $exception->getMessage();
     }
 };
+// Per domain, `cases` counts the inputs and `comparisons` the comparisons of
+// a PHP result with a native result.
 $summary = [];
 
 // 1. Address text: canonical text, class and the three flags, or invalid_target.
@@ -158,7 +160,8 @@ foreach ($addresses as $address) {
         ++$kinds['rejected'];
     }
 }
-$summary['classify-text'] = ['cases' => count($addresses), 'distinct' => count(array_unique($addresses))] + $kinds;
+// Every text is compared twice: as drop-in result and as record.
+$summary['classify-text'] = ['cases' => count($addresses), 'comparisons' => 2 * count($addresses), 'distinct' => count(array_unique($addresses))] + $kinds;
 
 // 2. Packed addresses: every accepted address in one call per length and in a
 // call of its own. Every IPv4 address is also sent as the 16 bytes of its
@@ -200,8 +203,8 @@ foreach ($batches as $length => $entries) {
         $note('classify-packed', 'batch of ' . $length . '-byte addresses', count($keys), count($results));
     }
 }
-$summary['classify-packed'] = ['cases' => $batchCases, 'ipv4' => count($packed[4]), 'ipv6' => count($packed[6]), 'mapped' => count($packed[4])];
-$summary['classify-single'] = ['cases' => $singleCases];
+$summary['classify-packed'] = ['cases' => $batchCases, 'comparisons' => $batchCases, 'ipv4' => count($packed[4]), 'ipv6' => count($packed[6]), 'mapped' => count($packed[4])];
+$summary['classify-single'] = ['cases' => $singleCases, 'comparisons' => $singleCases];
 
 // 3. DNS responses: the records, the truncation flag or the reason code.
 $dns      = dnsInputs($scale);
@@ -224,7 +227,7 @@ foreach ($dns['cases'] as $index => $case) {
     };
     ++$kinds[isset($kinds[$kind]) ? $kind : 'other'];
 }
-$summary['dns-decode'] = ['cases' => count($dns['cases']), 'distinct' => count($distinct)] + $kinds;
+$summary['dns-decode'] = ['cases' => count($dns['cases']), 'comparisons' => count($dns['cases']), 'distinct' => count($distinct)] + $kinds;
 
 // 4. Grouping of records. The reference is phpAggregateLines() in inputs.php,
 // written for this test; the PHP kernel has no such operation.
@@ -239,7 +242,7 @@ foreach ($groupings as $lines) {
         }
     }
 }
-$summary['aggregate'] = ['cases' => count($groupings) * 3, 'inputs' => count($groupings), 'eventLines' => substr_count($events, "\n")];
+$summary['aggregate'] = ['cases' => count($groupings) * 3, 'comparisons' => count($groupings) * 3, 'inputs' => count($groupings), 'eventLines' => substr_count($events, "\n")];
 
 // 5. Stated sizes: a count of 2^60 addresses must be answered with a status.
 // The first version of the prototype reserved memory for it and ended PHP.
@@ -251,7 +254,8 @@ $actualBoundary = $outcome(static fn (): array => $native->hostileBatchCalls());
 if ($expectedBoundary !== $actualBoundary) {
     $note('boundary', 'batch call with a stated count of 2^60', $expectedBoundary, $actualBoundary);
 }
-$summary['boundary'] = ['cases' => count($expectedBoundary)];
+// The two calls are compared as one result.
+$summary['boundary'] = ['cases' => count($expectedBoundary), 'comparisons' => 1];
 
 // 6. Adapters created one after the other in one process, with other
 // allocations in between. PHP caches the lookup of a struct field by the
@@ -295,7 +299,7 @@ for ($round = 0; $round < $adapters; ++$round) {
         $garbage = array_slice($garbage, $next(count($garbage) + 1));
     }
 }
-$summary['adapters'] = ['cases' => $adapters * count($probes), 'adapters' => $adapters];
+$summary['adapters'] = ['cases' => $adapters * count($probes), 'comparisons' => $adapters * count($probes), 'adapters' => $adapters];
 
 echo "Differential test (PHP kernel is the reference)\n";
 foreach ($summary as $domain => $numbers) {
@@ -305,7 +309,12 @@ foreach ($summary as $domain => $numbers) {
     }
     printf("  %-18s %s\n", $domain, implode(', ', $parts));
 }
-printf("  differences: %d\n", $differences);
+printf(
+    "  cases: %s, comparisons: %s, differences: %d\n",
+    number_format(array_sum(array_column($summary, 'cases'))),
+    number_format(array_sum(array_column($summary, 'comparisons'))),
+    $differences,
+);
 foreach ($findings as $finding) {
     printf("    [%s] input %s\n      PHP:    %s\n      native: %s\n", $finding['domain'], $finding['input'], json_encode($finding['php'], JSON_PARTIAL_OUTPUT_ON_ERROR), json_encode($finding['native'], JSON_PARTIAL_OUTPUT_ON_ERROR));
 }
@@ -511,9 +520,15 @@ writeReport((string) $options['report'], [
     'schemaVersion' => 1,
     'purpose'       => 'ADR-0020 research: native prototype compared with the PHP kernel; local exploratory run',
     'environment'   => $environment,
-    'differential'  => ['differences' => $differences, 'domains' => $summary, 'findings' => $findings],
-    'timings'       => $timings,
-    'ratios'        => $ratios,
+    'differential'  => [
+        'differences' => $differences,
+        'cases'       => array_sum(array_column($summary, 'cases')),
+        'comparisons' => array_sum(array_column($summary, 'comparisons')),
+        'domains'     => $summary,
+        'findings'    => $findings,
+    ],
+    'timings' => $timings,
+    'ratios'  => $ratios,
 ]);
 if ($differences !== 0) {
     fwrite(STDERR, "\nThe native prototype differs from the PHP kernel.\n");
