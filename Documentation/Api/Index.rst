@@ -10,6 +10,10 @@ PSR-18 clients or Public Fetch. The internal Guzzle client and its
 progress and cancellation driver belong together; they do not provide
 an additional public credential API.
 
+This chapter is the reference of the client APIs. For a guided start
+with complete examples, see :ref:`developer-guide`; for task-oriented
+recipes, see :ref:`developer-howto`.
+
 .. _api-core:
 
 Ordinary Core requests

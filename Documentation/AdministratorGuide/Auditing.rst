@@ -1,0 +1,198 @@
+.. _admin-auditing:
+
+=============================
+Auditing with decision events
+=============================
+
+HTTP Guard reports every evaluated outbound request as a decision event.
+This chapter shows how to collect these events, how to correlate hashed
+host names, how to answer typical audit questions with standard tools
+and what the data cannot prove. The field reference is
+:ref:`operations-events`. All commands were executed against log files
+written by HTTP Guard 0.1.4.
+
+.. _admin-auditing-routing:
+
+Collecting the events
+=====================
+
+Events go to TYPO3's logging framework under the component
+:literal:`Netresearch.HttpGuard`. Denials have the level
+:literal:`warning`, allowed decisions the level :literal:`info`.
+
+With TYPO3's default log configuration, warnings are written to
+:file:`var/log/typo3_<hash>.log` together with all other TYPO3 messages.
+Allowed decisions are discarded there, because the default writer starts
+at the level :literal:`warning`.
+
+The following configuration writes all decision events to their own
+file. Add it to :file:`config/system/additional.php`:
+
+.. literalinclude:: _LogRouting.php
+    :language: php
+    :caption: Route decision events to var/log/typo3_http_guard_<hash>.log
+
+Allowed decisions appear only when
+:literal:`logging.allowedSampleRate` is greater than zero. Any other
+TYPO3 log writer can be used in the same way, for example a syslog
+writer that feeds a central log system. On installations with several
+servers, collect the events centrally: each server only knows its own
+requests.
+
+.. _admin-auditing-hosts:
+
+Correlating hashed host names
+=============================
+
+With :literal:`logging.hostMode` :literal:`hash`, the :literal:`host`
+field contains the HMAC-SHA256 of the canonical host name, keyed with
+the value of the environment variable from
+:literal:`logging.hostHmacKeyEnv`. The same host always yields the same
+value, so events can be grouped without storing the name.
+
+To find out whether an event belongs to a known host, compute the value
+for that host with the same key:
+
+.. code-block:: bash
+    :caption: Compute the hash of a known host name
+
+    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "$HTTP_GUARD_LOG_HMAC_KEY"
+
+    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY")), PHP_EOL;'
+
+Use the canonical form of the host: lower case, without a trailing dot
+and, for IPv6, without square brackets. :literal:`EXAMPLE.org.` is
+hashed as :literal:`example.org`, an IP address as its canonical text.
+The port is not part of the hash; it is a separate field.
+
+*   Anyone who knows the key can test guesses of host names against the
+    log. Protect the key like a credential.
+*   A new key produces new values. Keep the old key as long as old
+    events must be correlated.
+*   Without a readable key the events contain no :literal:`host` field.
+    The key is read from the environment of the PHP process. Check an
+    event from a real web request after every change of the web server
+    or PHP-FPM configuration.
+
+.. _admin-auditing-analysis:
+
+Answering audit questions
+=========================
+
+The examples read the file from the routing example. The first command
+extracts the JSON data of each event; the others reuse it.
+
+.. code-block:: bash
+    :caption: Extract the event data as JSON lines
+
+    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_http_guard_*.log > events.jsonl
+
+.. code-block:: bash
+    :caption: How many decisions of each kind were made?
+
+    jq -r '[.decision, (.reasonCode // "-"), (.profileId // "-")] | @tsv' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+.. code-block:: bash
+    :caption: Which hosts were denied most often?
+
+    jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
+        | sort | uniq -c | sort -rn | head
+
+.. code-block:: bash
+    :caption: How many denials occurred per hour?
+
+    jq -r 'select(.decision == "deny") | .time[0:13]' events.jsonl | sort | uniq -c
+
+.. code-block:: bash
+    :caption: Did anything try to reach a cloud metadata address?
+
+    jq -c 'select(.addressClass == "metadata_hard_deny") | {time, decision, reasonCode, host, port}' events.jsonl
+
+.. code-block:: bash
+    :caption: Which endpoint profiles are in use?
+
+    jq -r 'select(.decision == "allow" and .profileId != null) | .profileId' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+Without :literal:`jq`, simple counts work on the log file directly:
+
+.. code-block:: bash
+    :caption: Counts with grep and awk
+
+    grep -c '"decision":"deny"' var/log/typo3_http_guard_*.log
+
+    grep -o '"reasonCode":"[a-z_]*"' var/log/typo3_http_guard_*.log | sort | uniq -c | sort -rn
+
+    awk -F'[][]' '/Netresearch.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
+        var/log/typo3_http_guard_*.log
+
+For alerting, count events with :literal:`"decision":"deny"` per time
+interval in the log system and alert on a threshold that fits the
+installation. Events with :literal:`metadata_hard_deny` deserve an alert
+of their own: no legitimate TYPO3 function requests these addresses.
+
+.. _admin-auditing-revision:
+
+Verifying the active policy
+===========================
+
+Every event and every diagnostic command carries the
+:literal:`policyRevision`. All servers and workers of one release must
+report the same value.
+
+.. code-block:: bash
+    :caption: Revisions seen in the events and on this server
+
+    jq -r '.policyRevision' events.jsonl | sort | uniq -c
+
+    vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
+
+More than one revision after a deployment means that a server was not
+updated or that a long-running worker still holds the old policy.
+Restart it. The revision changes with every change of the policy and
+with every change of the address rules that ship with the extension.
+
+.. _admin-auditing-retention:
+
+Retention and data protection
+=============================
+
+A decision event contains the time, the decision, the reason, the
+profile ID, the policy revision, the address class, the scheme, the port
+and, depending on the configuration, a hashed or clear host name. It
+contains no URL path, no query, no headers, no body, no credentials, no
+resolved IP address and no information about the visitor or backend
+user who triggered the request.
+
+*   TYPO3's file writer adds its own request ID to each line. It groups
+    the events of one PHP request, but is not linked to a person by
+    HTTP Guard.
+*   Host names can be sensitive, for example names of internal systems
+    or of business partners. This is the reason for the default
+    :literal:`hash`.
+*   Define the retention period with the organization's logging policy.
+    HTTP Guard neither rotates nor deletes log files; configure rotation
+    in the log system or the operating system.
+*   Restrict read access to the log files and the HMAC key.
+
+.. _admin-auditing-limits:
+
+What the data cannot prove
+==========================
+
+*   **Not every request appears.** Allowed decisions are sampled, other
+    events are rate limited per PHP process, and a failing log writer
+    loses events without affecting the decision.
+*   **Only guarded paths appear.** Connections that bypass TYPO3's HTTP
+    client leave no event; see :ref:`security-coverage`.
+*   :literal:`allow` **is not success.** It states that the policy
+    permitted the attempt, not that the target answered.
+*   **No caller.** An event does not name the extension, class or user
+    that sent the request.
+*   **No statistics in the product.** The in-memory counters of a PHP
+    process are neither persisted nor exposed; see
+    :ref:`operations-events-counters`.
+*   **No tamper protection.** The events are ordinary log entries.
+    Forward them to a system with its own integrity protection if audit
+    requirements demand it.

@@ -1,0 +1,77 @@
+.. _admin-guide:
+
+===================
+Administrator guide
+===================
+
+This guide is written for administrators, DevOps engineers and security
+officers who operate HTTP Guard in a TYPO3 installation. It leads from
+the first installation to the enforce mode, explains how to configure
+every security-relevant option, shows how to audit outbound connections
+with the decision data and lists the pitfalls that matter in operation.
+The commands and outputs were produced with HTTP Guard 0.1.4.
+
+.. list-table:: Chapters of the administrator guide
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Chapter
+      - Question it answers
+    * - :ref:`admin-setup`
+      - How do I roll out HTTP Guard step by step without breaking
+        existing integrations?
+    * - :ref:`admin-configuration`
+      - Which values should the security-relevant options have, and why?
+    * - :ref:`admin-auditing`
+      - Where do the decision events go, what do they contain and how do
+        I analyze them?
+    * - :ref:`admin-pitfalls`
+      - What must I watch out for, and what does a go-live checklist
+        look like?
+    * - :ref:`admin-incident`
+      - What do I do when denials suddenly increase?
+
+.. _admin-guide-capabilities:
+
+What the extension does for operations
+======================================
+
+*   It evaluates every guarded outbound HTTP request and denies requests
+    to internal, special-purpose and metadata addresses.
+*   It writes a redacted decision event with a stable reason code to
+    TYPO3's logging framework.
+*   It provides four diagnostic commands that send no HTTP request; see
+    :ref:`operations-cli`.
+*   It fails closed: an invalid policy or an unsupported runtime denies
+    requests instead of sending them unguarded.
+
+.. _admin-guide-limits:
+
+What the extension does not do
+==============================
+
+State these limits in an operating concept, so that nobody relies on a
+function that does not exist:
+
+*   It has no backend module, dashboard or report. Policies are PHP
+    configuration; evaluations are done with the log data.
+*   It does not store statistics. Counters exist only in the memory of a
+    PHP process; see :ref:`operations-events-counters`.
+*   It does not support HTTP proxies. A proxy in the environment makes
+    guarded requests fail.
+*   It does not cover connections that bypass TYPO3's HTTP client, and
+    no protocols other than HTTP and HTTPS; see :ref:`security-coverage`.
+*   It does not replace a network firewall, egress filtering or network
+    segmentation. Use it in addition to them.
+*   Version 0.1.4 is an alpha release for evaluation. No independent
+    human security review and no operator pilot are claimed; see
+    :ref:`security-alpha`.
+
+.. toctree::
+    :maxdepth: 1
+
+    Setup
+    SecureConfiguration
+    Auditing
+    Pitfalls
+    IncidentResponse

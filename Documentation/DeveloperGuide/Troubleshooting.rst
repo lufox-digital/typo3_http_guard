@@ -1,0 +1,192 @@
+.. _developer-troubleshooting:
+
+==========================
+Troubleshooting by symptom
+==========================
+
+This page maps typical symptoms of HTTP Guard to their causes and to the
+check that confirms the cause. Start with the symptom you see. The
+reason codes are explained in :ref:`operations-reasons`, the commands in
+:ref:`operations-cli`.
+
+.. _developer-troubleshooting-first:
+
+First checks
+============
+
+.. code-block:: bash
+    :caption: Three commands that answer most questions
+
+    vendor/bin/typo3 http-guard:doctor
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:policy-check <url> [--endpoint <profile-id>]
+
+:literal:`doctor` describes the process in which it runs. A command-line
+process and PHP-FPM can have different environment variables. When a
+problem appears only in web requests, compare the environment of the web
+server process with the command line.
+
+.. _developer-troubleshooting-symptoms:
+
+Symptoms
+========
+
+A request fails with "Outbound HTTP policy: ..."
+------------------------------------------------
+
+The text after the colon is the reason code. The request was denied
+before or instead of a connection.
+
+.. list-table:: Most frequent reason codes in application code
+    :header-rows: 1
+    :widths: 28 72
+
+    * - Reason code
+      - Typical cause
+    * - :literal:`address_forbidden`
+      - The host resolves to an internal or special address and the
+        request was not sent through a bound client.
+    * - :literal:`endpoint_mismatch`
+      - The bound client was used for another origin, port, method or
+        address than its profile permits.
+    * - :literal:`redirect_forbidden`
+      - The target answered with a redirect to another origin.
+    * - :literal:`invalid_target`
+      - The URL contains credentials, a fragment, whitespace, an
+        underscore in the host name or a non-canonical IP address.
+    * - :literal:`option_forbidden`
+      - The request uses an unsupported option such as
+        :literal:`stream`, :literal:`curl` or :literal:`debug`.
+
+Every outbound request fails after the deployment
+-------------------------------------------------
+
+Run :literal:`http-guard:doctor` and read :literal:`reasonCode`.
+
+*   :literal:`proxy_unsupported`: the process environment contains a
+    proxy variable, listed by name under
+    :literal:`proxy.processVariablesPresent`, or TYPO3's
+    :literal:`HTTP.proxy` is set. HTTP Guard does not support proxies.
+*   :literal:`transport_unsupported`: :literal:`ext-curl`, libcurl or the
+    installed TYPO3 or Guzzle version is outside the supported range;
+    see :ref:`compatibility-runtime`.
+
+TYPO3 stops with configuration_invalid
+--------------------------------------
+
+The extension fails closed when its registration is not valid. Web
+requests and commands then end with
+:literal:`Outbound HTTP policy: configuration_invalid`. The four
+diagnostic commands still run and report the state.
+
+*   The policy in :literal:`EXTCONF.nr_http_guard` is invalid: an unknown
+    key, a wrong type or a value outside its range. Compare with
+    :ref:`configuration-options`.
+*   Another extension replaces
+    :php:`TYPO3\CMS\Core\Http\RequestFactory` through
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does
+    not overwrite a foreign mapping and does not run beside it.
+*   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` contains an
+    entry that is not callable, or an entry under one of the keys
+    :literal:`nr/http-guard-boundary` and :literal:`nr/http-guard-terminal`.
+
+An internal host is denied with address_forbidden
+-------------------------------------------------
+
+Ordinary :php:`RequestFactory` calls and Public Fetch never reach
+internal addresses. An endpoint profile alone does not change that. The
+request must be sent with the client from
+:php:`forEndpoint('<profile-id>')`; see
+:ref:`developer-first-integration`. Addresses such as
+:literal:`169.254.169.254` are denied for every client.
+
+The bound client reports endpoint_mismatch
+------------------------------------------
+
+Compare the request with the profile field by field:
+
+.. code-block:: bash
+    :caption: The same URL with and without the profile
+
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders
+
+*   Scheme, host and port must equal :literal:`origin`. A missing port
+    means 443 for HTTPS and 80 for HTTP.
+*   The method must be listed in :literal:`methods` in the same letter
+    case.
+*   Every address the host resolves to must be inside
+    :literal:`allowedCidrs`. A host with several A or AAAA records is
+    denied when one of them is outside.
+
+The bound client reports grant_invalid
+--------------------------------------
+
+*   The profile ID does not exist. Check the spelling in
+    :file:`Configuration/Services.yaml` and the policy.
+*   The profile has passed its :literal:`expiresAt` timestamp.
+*   The client was created by a process that still holds an older
+    policy. Restart long-running workers after a policy change.
+
+A redirect ends with redirect_forbidden
+---------------------------------------
+
+Ordinary requests follow redirects only within the same scheme, host and
+port. Request the final URL directly, or use Public Fetch for public
+documents. A redirect from HTTPS to HTTP is denied for every client. See
+:ref:`developer-howto-redirects`.
+
+A host name ends with resolution_unverified
+-------------------------------------------
+
+The guard could not obtain a complete DNS answer.
+
+*   The name exists only in :file:`/etc/hosts` or is completed by a
+    search domain. Add it to :literal:`resolver.staticHosts`.
+*   The PHP process cannot reach the name servers from
+    :file:`/etc/resolv.conf` on port 53 with UDP and TCP, or the file is
+    missing or lists more than three name servers.
+*   The name does not exist or has neither an A nor an AAAA record.
+
+Requests are not blocked at all
+-------------------------------
+
+*   The mode is :literal:`observe` or :literal:`disabled`.
+    :literal:`http-guard:doctor` then reports
+    :literal:`"protected":false` with exit code 2.
+*   The request does not use a guarded path. Clients created with
+    :php:`new \GuzzleHttp\Client()`, direct cURL calls and SDKs with
+    their own HTTP stack are not covered; see :ref:`security-coverage`.
+
+No decision events appear in the log
+------------------------------------
+
+*   Allowed decisions are logged only when
+    :literal:`logging.allowedSampleRate` is greater than zero, and with
+    the level :literal:`info`. TYPO3's default configuration writes
+    warnings and above. See :ref:`admin-auditing-routing`.
+*   Denials are written as warnings to TYPO3's log, by default
+    :file:`var/log/typo3_<hash>.log`, with the component
+    :literal:`Netresearch.HttpGuard`.
+*   A denial that is raised before the guard middleware, for example
+    :literal:`grant_invalid` from :php:`forEndpoint()` with an unknown
+    ID, produces no event; see :ref:`operations-events-missing`.
+
+Requests are slow or hang
+-------------------------
+
+*   Each DNS query waits up to one second per name server. Unreachable
+    name servers add up; see :ref:`security-dns`.
+*   TYPO3's default :literal:`HTTP.timeout` is :literal:`0`, which means
+    no limit. Set :literal:`timeout` and :literal:`connect_timeout`.
+
+.. _developer-troubleshooting-report:
+
+Reporting a problem
+===================
+
+Include the output of :literal:`http-guard:doctor`, the reason code and
+the decision event in a report. These contain no URLs, credentials or
+request bodies. Remove host names if :literal:`logging.hostMode` is
+:literal:`plain`. Report suspected vulnerabilities privately as described
+in the repository's :file:`SECURITY.md`.

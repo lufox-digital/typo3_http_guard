@@ -42,7 +42,7 @@ Local checks
 
 Development dependencies come from :file:`composer.json` and install under
 :file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3`
-and :literal:`netresearch/typo3-ci-workflows:^1.12` provide the shared tools.
+and :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` provide the shared tools.
 The development directory and tool configurations are excluded from the
 classic extension package.
 

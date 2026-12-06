@@ -1,0 +1,136 @@
+.. _developer-testing:
+
+========================
+Testing your integration
+========================
+
+An integration with HTTP Guard can be tested on three levels: unit tests
+of the service with a substitute PSR-18 client, functional tests with a
+booted TYPO3 that prove the policy decision, and policy assertions in
+the deployment pipeline. None of these tests needs a connection to the
+real target system. The test classes on this page were executed with
+PHPUnit 11.5 against HTTP Guard 0.1.4.
+
+.. _developer-testing-unit:
+
+Unit tests with a substitute client
+===================================
+
+A service that receives :php:`Psr\Http\Client\ClientInterface` can be
+tested without HTTP Guard. The test covers the two outcomes that matter
+for application code: a successful response and a denial by the policy.
+An anonymous class that implements
+:php:`OutboundPolicyExceptionInterface` stands in for the real exception.
+
+.. literalinclude:: _ErpOrderServiceTest.php
+    :language: php
+    :caption: Tests/Unit/Service/ErpOrderServiceTest.php
+
+The test belongs to the service from :ref:`developer-first-integration`.
+Result of the run: :literal:`OK (2 tests, 5 assertions)`.
+
+.. _developer-testing-functional:
+
+Functional tests with a booted TYPO3
+====================================
+
+A functional test with :literal:`typo3/testing-framework` boots TYPO3
+with the extension and a test policy. It proves three things without
+network traffic: an ordinary request cannot reach the internal endpoint,
+the container delivers a bound client, and an unknown profile is
+rejected. The first request is denied before a connection is opened,
+because the host name resolves statically to a private address.
+
+.. literalinclude:: _OutboundPolicyTest.php
+    :language: php
+    :caption: Tests/Functional/OutboundPolicyTest.php
+
+Add the project's own extensions to :php:`$testExtensionsToLoad`. The
+example passed with typo3/testing-framework 9.7.0, TYPO3 14.3.12 and
+SQLite, started with the framework's functional test configuration:
+
+.. code-block:: bash
+    :caption: Run the functional test with SQLite; adjust the vendor path
+
+    typo3DatabaseDriver=pdo_sqlite vendor/bin/phpunit \
+        --configuration vendor/typo3/testing-framework/Resources/Core/Build/FunctionalTests.xml \
+        Tests/Functional/OutboundPolicyTest.php
+
+Result of the run: :literal:`OK (3 tests, 3 assertions)`.
+
+.. _developer-testing-pipeline:
+
+Policy assertions in the pipeline
+=================================
+
+The diagnostic commands return exit codes that a deployment pipeline can
+evaluate. They send no HTTP request to the target. The following
+commands fail the pipeline when the policy is invalid, when the bound
+endpoint would be denied or when the metadata address would be allowed.
+
+.. code-block:: bash
+    :caption: Shell steps for a release pipeline
+
+    set -e
+    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
+
+    if vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/; then
+        echo "The metadata address must be denied." >&2
+        exit 1
+    fi
+
+:literal:`policy-check` evaluates the request as :literal:`GET`. It
+cannot prove that another method of the profile is permitted. A host
+name without a static entry is resolved with DNS unless
+:literal:`--no-dns` is given; see :ref:`operations-cli-policy-check`.
+
+.. _developer-testing-staging:
+
+End-to-end check on a staging system
+====================================
+
+Diagnostics and substitute clients do not prove that the real client
+path is guarded. Before a release, exercise the application's own code
+path on a staging system:
+
+1.  Trigger a request to a permitted public destination and confirm
+    that the feature works.
+2.  Trigger a request to a forbidden internal destination through the
+    same feature, for example by entering
+    :literal:`http://169.254.169.254/` where the application accepts a
+    URL. The request must fail.
+3.  Confirm that the decision event with :literal:`"decision":"deny"`
+    appears in the log; see :ref:`admin-auditing-routing`.
+4.  Where the target system offers access logs or counters, confirm that
+    the denied request did not arrive there.
+
+.. _developer-testing-pitfalls:
+
+Pitfalls in test environments
+=============================
+
+Proxy variables
+    A process environment with :literal:`HTTP_PROXY`,
+    :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` or :literal:`NO_PROXY`
+    makes every guarded request fail with :literal:`proxy_unsupported`.
+    The functional test above then reports this reason code instead of
+    :literal:`address_forbidden`. The names are matched in upper and
+    lower case. Start the tests without these variables, for example
+    with :literal:`env -u HTTP_PROXY -u HTTPS_PROXY -u NO_PROXY -u http_proxy
+    -u https_proxy -u no_proxy vendor/bin/phpunit`.
+
+DNS
+    Tests should not depend on a DNS server. Give every host name of a
+    test a :literal:`resolver.staticHosts` entry.
+
+Test doubles on localhost
+    An HTTP server on :literal:`127.0.0.1` is a loopback destination. It
+    is reachable for a bound client only, with a profile that sets
+    :literal:`allowLoopback` and one single address; see
+    :ref:`developer-howto-local`.
+
+Weakened test policies
+    A test policy with :literal:`mode` set to :literal:`observe` or
+    :literal:`disabled` does not test what production enforces. Keep the
+    mode of the test instance at :literal:`enforce`.

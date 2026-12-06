@@ -4,6 +4,12 @@
 Operations
 ==========
 
+This chapter describes how to operate HTTP Guard: diagnostics, rollout,
+policy changes, decision logs and rollback. Administrators find a
+step-by-step procedure in :ref:`admin-guide`. Three reference pages
+complete the chapter: :ref:`operations-cli`, :ref:`operations-events`
+and :ref:`operations-reasons`.
+
 .. _operations-diagnostics:
 
 Diagnostic commands
@@ -35,8 +41,10 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         coverage. :literal:`protected` applies only in supported enforce
         mode without a proxy conflict.
     * - :literal:`legacy-report`
-      - Inventory of existing HTTP contexts, host lists and options.
-        Does not create profiles or automatic permissions.
+      - Number of entries in TYPO3's :literal:`HTTP.allowed_hosts`
+        setting, separately for the flat list and for named contexts.
+        Prints no host names and does not create profiles or automatic
+        permissions.
     * - :literal:`policy-check <url>`
       - Current diagnostic evaluation as GET, optionally with a named
         profile. Does not grant a transferable transport permission.
@@ -66,7 +74,7 @@ that an application will subsequently be protected automatically.
 .. _operations-rollout:
 
 Rollout in an operator project
-=============================
+==============================
 
 1. Inventory outbound HTTP paths: Core RequestFactory, bound PSR-18
    clients, Vault, external SDKs, direct Guzzle or cURL calls and early
@@ -92,7 +100,7 @@ with the operator's actual endpoints.
 .. _operations-changes:
 
 Changing or revoking policy
-==========================
+===========================
 
 Configuration, registry, engine and clients have an immutable snapshot.
 After changes, rebuild TYPO3 system and DI caches and restart long-lived
@@ -155,4 +163,6 @@ in the pilot.
 .. toctree::
     :maxdepth: 1
 
+    Cli
+    DecisionEvents
     Reasons

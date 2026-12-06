@@ -4,6 +4,11 @@
 Configuration
 =============
 
+HTTP Guard needs no configuration to protect public requests: without
+any entry it runs in :literal:`enforce` mode with the defaults from
+:ref:`configuration-options`. A policy is required to permit internal
+endpoints, to tighten the defaults or to select another mode.
+
 The policy is configured exclusively in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
 It is loaded as an immutable snapshot. Changes to
@@ -14,6 +19,54 @@ Add the examples to the project configuration, for example
 :file:`config/system/additional.php` or, in a matching classic project
 layout, :file:`typo3conf/AdditionalConfiguration.php`. HTTP Guard does
 not provide a backend editor for security permissions.
+
+.. warning::
+    An invalid policy fails closed. TYPO3 then stops during boot with
+    :literal:`configuration_invalid`: web requests and all commands except
+    the four :literal:`http-guard:*` diagnostic commands fail until the
+    policy is corrected. Run :literal:`http-guard:config-check` in the
+    deployment pipeline before a release receives traffic; see
+    :ref:`operations-cli-config-check`.
+
+.. _configuration-structure:
+
+Structure of the policy
+=======================
+
+.. list-table:: Top-level keys of EXTCONF.nr_http_guard
+    :header-rows: 1
+    :widths: 25 50 25
+
+    * - Key
+      - Purpose
+      - Reference
+    * - :literal:`schemaVersion`
+      - Version of the policy schema; always :literal:`1`.
+      - :ref:`configuration-mode`
+    * - :literal:`mode`
+      - :literal:`enforce`, :literal:`observe` or :literal:`disabled`.
+      - :ref:`configuration-mode`
+    * - :literal:`deniedCidrs`
+      - Additional networks that are always denied.
+      - :ref:`configuration-mode`
+    * - :literal:`endpoints`
+      - Named endpoint profiles for internal integrations.
+      - :ref:`configuration-endpoints`
+    * - :literal:`resolver`
+      - Static host entries and DNS limits.
+      - :ref:`configuration-resolver`
+    * - :literal:`redirects`
+      - Upper limit for redirect hops.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`tls`
+      - Whether callers may disable TLS verification.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`logging`
+      - Sampling, rate limit and host representation of decision events.
+      - :ref:`configuration-logging`
+
+Every key is optional. Unknown keys are rejected, so a typing error
+cannot silently weaken the policy.
 
 .. _configuration-example:
 
@@ -33,6 +86,11 @@ is used. Every resolved address must match the permitted network. A
 valid public candidate alongside a forbidden private candidate does
 not make the response acceptable.
 
+Further complete examples: an observation policy and a hardened
+production policy are part of :ref:`admin-setup` and
+:ref:`admin-configuration`. The matching service wiring for the client is
+shown in :ref:`developer-first-integration`.
+
 .. _configuration-schema:
 
 Schema and validation
@@ -50,6 +108,11 @@ determine the revision. Equivalent forms are normalized. Changing the
 rule file produces a different revision. To use a new revision,
 recreate the registry, engine and clients. This does not automatically
 revoke clients in existing workers.
+
+The revision is a 64-character hexadecimal value. It appears as
+:literal:`policyRevision` in the output of the diagnostic commands and in
+every decision event, which makes it possible to verify that all servers
+and workers run the same policy; see :ref:`admin-auditing-revision`.
 
 .. toctree::
     :maxdepth: 1
