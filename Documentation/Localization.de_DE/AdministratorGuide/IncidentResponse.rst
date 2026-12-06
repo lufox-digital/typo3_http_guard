@@ -1,0 +1,191 @@
+.. _admin-incident:
+
+=======================================================
+Vorfallsbehandlung: plötzlicher Anstieg der Ablehnungen
+=======================================================
+
+Ein plötzlicher Anstieg abgelehnter ausgehender Anfragen hat eine von
+zwei Ursachen: Ein Angreifer versucht, den Server für Anfragen an interne
+Systeme zu missbrauchen (SSRF), oder eine Änderung hat eine berechtigte
+Integration unterbrochen. Dieser Ablaufplan hilft, beides schnell zu
+unterscheiden und zu reagieren, ohne den Schutz aufzugeben. Er ist an den
+Vorfallsprozess der Organisation anzupassen.
+
+.. _admin-incident-facts:
+
+Schritt 1: Fakten sammeln
+=========================
+
+Die Ereignisse extrahieren und Ursachencodes, Zeit und Ziele betrachten.
+Die Befehle sind unter :ref:`admin-auditing-analysis` erklärt.
+
+.. code-block:: bash
+    :caption: Ablehnungen nach Ursachencode, nach Stunde und nach Adressklasse
+
+    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_http_guard_*.log > events.jsonl
+
+    jq -r 'select(.decision == "deny") | .reasonCode' events.jsonl | sort | uniq -c | sort -rn
+
+    jq -r 'select(.decision == "deny") | .time[0:13]' events.jsonl | sort | uniq -c
+
+    jq -r 'select(.decision == "deny") | [(.addressClass // "-"), (.resolverSource // "-"), (.host // "-")] | @tsv' events.jsonl \
+        | sort | uniq -c | sort -rn | head -20
+
+Außerdem festhalten:
+
+*   den Zeitpunkt der ersten Ablehnung der Serie,
+*   die letzten Deployments, Policyänderungen, DNS-Änderungen und
+    Infrastrukturänderungen vor diesem Zeitpunkt,
+*   die Ausgabe von :literal:`http-guard:doctor` und
+    :literal:`http-guard:config-check` auf einem betroffenen Server.
+
+.. _admin-incident-classify:
+
+Schritt 2: Einordnen
+====================
+
+.. list-table:: Anzeichen für eine Regression und für einen Angriff
+    :header-rows: 1
+    :widths: 50 50
+
+    * - Eher eine unterbrochene Integration
+      - Eher ein Angriff oder ein Scan
+    * - Die Serie beginnt unmittelbar nach einem Deployment oder einer
+        Infrastrukturänderung.
+      - Der Serie ging keine Änderung voraus.
+    * - Ein Host oder ein Profil ist betroffen.
+      - Viele verschiedene Hosts oder Adressen sind betroffen.
+    * - Ursachencodes :literal:`grant_invalid`,
+        :literal:`endpoint_mismatch`,
+        :literal:`resolution_unverified`,
+        :literal:`proxy_unsupported`,
+        :literal:`transport_unsupported`,
+        :literal:`configuration_invalid`.
+      - Ursachencodes :literal:`address_forbidden`,
+        :literal:`invalid_target`, :literal:`scheme_forbidden`,
+        :literal:`redirect_forbidden`.
+    * - Das Ziel ist ein bekanntes internes System.
+      - Adressklassen :literal:`metadata_hard_deny`,
+        :literal:`loopback`, :literal:`link_local` oder
+        :literal:`private_ipv4`; :literal:`resolverSource` ist
+        :literal:`literal`.
+    * - Die Rate folgt der normalen Nutzung einer Funktion.
+      - Die Rate folgt den Anfragen einzelner Clients im Webserver-Log.
+
+Die Anzeichen sind Hinweise, keine Beweise. Auch ein neues Deployment
+kann eine neue Schwachstelle enthalten, und auch eine unterbrochene
+Integration kann :literal:`address_forbidden` erzeugen.
+
+.. list-table:: Erste Maßnahme nach Ursachencode
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Vorherrschender Ursachencode
+      - Erste Maßnahme
+    * - :literal:`grant_invalid`
+      - :literal:`expiresAt` des Profils prüfen und klären, ob Worker
+        noch mit einer alten Policy laufen. Das Profil erst nach seinem
+        Review verlängern.
+    * - :literal:`resolution_unverified`
+      - Die Nameserver vom PHP-Host aus und :file:`/etc/resolv.conf`
+        prüfen. Ein DNS-Ausfall betrifft alle Hostnamen zugleich.
+    * - :literal:`proxy_unsupported`
+      - Die Proxyvariable finden, die in die Umgebung gelangt ist:
+        :literal:`http-guard:doctor` nennt die Namen.
+    * - :literal:`configuration_invalid`,
+        :literal:`transport_unsupported`
+      - Die installierten Versionen und die Policy mit dem letzten
+        funktionierenden Release vergleichen; die Änderung zurückrollen.
+    * - :literal:`endpoint_mismatch`
+      - Das Zielsystem ist umgezogen, oder der Code ruft einen anderen
+        Origin oder eine andere Methode auf. Mit dem Profil vergleichen.
+    * - :literal:`address_forbidden`, :literal:`invalid_target`,
+        :literal:`scheme_forbidden`, :literal:`redirect_forbidden`
+      - Als möglichen Angriff behandeln, bis ein berechtigter Aufrufer
+        gefunden ist.
+
+.. _admin-incident-attack:
+
+Schritt 3a: Einen vermuteten Angriff eindämmen
+==============================================
+
+Die abgelehnten Anfragen haben den Server nicht verlassen. Die Aufgabe
+ist, die Funktion zu finden, die die Eingabe des Angreifers annimmt, denn
+dieselbe Funktion kann erlaubte Ziele erreichen oder einen ungeschützten
+Pfad verwenden.
+
+1.  Den Modus :literal:`enforce` beibehalten. Die Policy nicht ändern.
+2.  Die Spuren sichern: das Entscheidungslog, das TYPO3-Log und das
+    Webserver-Log des Zeitraums kopieren, bevor die Rotation sie löscht.
+3.  Den Einstiegspunkt finden. Die Logzeile des File-Writers von TYPO3
+    enthält eine Request-ID, die für alle Logeinträge einer PHP-Anfrage
+    gleich ist. Die Zeiten der Ereignisse mit dem Webserver-Log
+    vergleichen: Welche URLs wurden in denselben Sekunden aufgerufen und
+    von welchem Client? Typische Kandidaten sind Funktionen, die eine URL
+    aus Benutzereingaben abrufen, zum Beispiel Importe, Feeds,
+    Linkprüfungen, Vorschauen oder Webhooks.
+4.  Diese Funktion abschalten oder einschränken, bis sie korrigiert ist.
+5.  Prüfen, was der Client sonst getan hat: erlaubte Entscheidungen im
+    selben Zeitraum, sofern sie in der Stichprobe liegen, und Anfragen an
+    andere Funktionen.
+6.  Die ungeschützten Pfade der betroffenen Funktion prüfen; siehe
+    :ref:`admin-pitfalls-coverage`.
+7.  Den Vorfall nach den Regeln der Organisation melden. Deutet das
+    Verhalten auf eine Schwachstelle in HTTP Guard selbst hin, diese
+    vertraulich melden; siehe :ref:`security-alpha`.
+
+.. _admin-incident-regression:
+
+Schritt 3b: Eine unterbrochene Integration reparieren
+=====================================================
+
+1.  Die Änderung ermitteln, die der Serie vorausging, und sie
+    zurückrollen oder korrigieren: die Policy, die Version der Extension,
+    den Dependency-Lock, DNS oder die Umgebung.
+2.  Bei einem abgelaufenen Profil die Integration prüfen und ein neues
+    :literal:`expiresAt` setzen.
+3.  Bei einem umgezogenen Ziel :literal:`origin`,
+    :literal:`allowedCidrs` und :literal:`resolver.staticHosts` gemeinsam
+    korrigieren.
+4.  Mit :literal:`http-guard:config-check`,
+    :literal:`http-guard:policy-check` und einer echten Anfrage
+    überprüfen.
+5.  PHP-FPM und alle Worker neu starten.
+
+.. warning::
+    :literal:`disabled` entfernt die Bewertung und die Ereignisse, und
+    :literal:`observe` blockiert nicht mehr. Beides lässt den Server
+    ungeschützt, solange die Ursache unbekannt ist. Vorzuziehen ist, die
+    Änderung zurückzurollen. Ist ein ungeschützter Modus unvermeidbar,
+    :literal:`observe` verwenden, damit weiterhin Ereignisse geschrieben
+    werden, den Zeitraum begrenzen und die Entscheidung festhalten.
+
+.. _admin-incident-avoid:
+
+Was zu unterlassen ist
+======================
+
+*   :literal:`allowedCidrs` nicht erweitern und kein Profil für ein Ziel
+    anlegen, das niemand erklären kann.
+*   Die TLS-Prüfung nicht abschalten, damit eine Integration wieder
+    funktioniert.
+*   Die Logs nicht löschen oder kürzen, um Plattenplatz zu gewinnen,
+    bevor sie gesichert sind.
+*   Fehlende Ereignisse nicht als Beleg dafür werten, dass nichts
+    geschehen ist: Ereignisse sind ratenbegrenzt, und ungeschützte Pfade
+    schreiben keine.
+
+.. _admin-incident-followup:
+
+Schritt 4: Nachbereiten
+=======================
+
+*   Die Ursache, den zeitlichen Ablauf und die Maßnahmen festhalten.
+*   Einen Test für die korrigierte Funktion ergänzen; siehe
+    :ref:`developer-testing`.
+*   Den Schwellwert des Alarms anpassen, wenn der Alarm zu spät oder zu
+    oft kam.
+*   Die Bestandsaufnahme und die Profile aktualisieren; siehe
+    :ref:`admin-setup-inventory`.
+*   Prüfen, ob Netzwerkmaßnahmen den Vorfall unabhängig von HTTP Guard
+    begrenzt hätten.

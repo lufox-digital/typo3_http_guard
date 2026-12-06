@@ -1,7 +1,8 @@
 <?php
 
-declare (strict_types=1);
-// Replace this synthetic endpoint with the approved production origin and address.
+declare(strict_types=1);
+
+// Diesen synthetischen Endpunkt durch den freigegebenen produktiven Origin und seine Adresse ersetzen.
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
     'schemaVersion' => 1,
     'mode' => 'enforce',

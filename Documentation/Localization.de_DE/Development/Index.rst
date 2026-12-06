@@ -7,7 +7,7 @@ Entwicklung und Tests
 .. _development-layout:
 
 Eine Extension, zwei interne Namespaces
-======================================
+=======================================
 
 .. list-table:: Layout des Extension-Quellverzeichnisses
     :header-rows: 1
@@ -42,7 +42,7 @@ Lokale Prüfungen
 
 Die Entwicklungswerkzeuge werden mit :literal:`composer install` unter
 :file:`.Build/vendor/` installiert. PHPUnit :literal:`^11.5`, PHPStan
-:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12` stellen
+:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` stellen
 die gemeinsam gepflegten Werkzeuge bereit. Sie gehören nicht zur
 klassischen Extension-Runtime.
 
@@ -151,7 +151,7 @@ ausgeführten Quellen und Graphen gebunden. Einzelheiten stehen unter
 .. _development-mutation-scope:
 
 Mutationsumfang in CI
-====================
+=====================
 
 Bei Pull Requests werden seit dem validierten Basiscommit hinzugefügte,
 geänderte oder umbenannte produktive PHP-Dateien ausgewählt. Die mit NUL
@@ -172,7 +172,7 @@ gemessenen Wert. Eine konfigurierte Grenze belegt keinen bestandenen Lauf.
 .. _development-evidence:
 
 Nachweise und Wiederholung
-=========================
+==========================
 
 Die technische Prüfung unterscheidet Policyergebnisse, native
 Transferkonstruktion sowie tatsächlich neue TCP- und HTTP-Kontakte.
@@ -214,7 +214,7 @@ Quell-/Laufzeitgrenzen unter :ref:`assessment-reconciliation`.
 .. _development-docs:
 
 Handbuch rendern
-===============
+================
 
 Die Quellen unter :file:`Documentation/` verwenden die aktuelle
 phpDocumentor-Guides-Konfiguration. :file:`Settings.cfg` wird nicht benötigt.

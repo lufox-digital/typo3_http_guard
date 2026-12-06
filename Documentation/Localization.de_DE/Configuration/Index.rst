@@ -4,52 +4,121 @@
 Konfiguration
 =============
 
-Die Policy liegt ausschließlich unter
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
-Sie wird als unveränderlicher Snapshot geladen. Änderungen an
-:literal:`HTTP.allowed_hosts` oder Vaults bisherigen Hostlisten erzeugen
-keine HTTP-Guard-Endpoint-Freigabe.
+HTTP Guard braucht keine Konfiguration, um öffentliche Anfragen zu
+schützen: Ohne Eintrag läuft die Extension im Modus :literal:`enforce`
+mit den Standardwerten aus :ref:`configuration-options`. Eine Policy ist
+nötig, um interne Endpunkte freizugeben, die Standardwerte zu verschärfen
+oder einen anderen Modus zu wählen.
 
-Die Beispiele gehören in die Projektkonfiguration, etwa
-:file:`config/system/additional.php` oder bei entsprechendem klassischem
-Projektlayout in :file:`typo3conf/AdditionalConfiguration.php`.
-HTTP Guard bietet keinen Backend-Editor für Sicherheitsfreigaben.
+Die Policy wird ausschließlich in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
+konfiguriert. Sie wird als unveränderlicher Stand geladen. Änderungen an
+:literal:`HTTP.allowed_hosts` oder an den bisherigen Hostlisten von Vault
+erzeugen keine Endpunktfreigabe in HTTP Guard.
+
+Die Beispiele gehören in die Projektkonfiguration, zum Beispiel in
+:file:`config/system/additional.php` oder, bei entsprechendem klassischem
+Projektaufbau, in :file:`typo3conf/AdditionalConfiguration.php`. HTTP
+Guard stellt keinen Backend-Editor für Sicherheitsfreigaben bereit.
+
+.. warning::
+    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
+    dann beim Start mit :literal:`configuration_invalid`: Webanfragen und
+    alle Befehle außer den vier Diagnosebefehlen :literal:`http-guard:*`
+    schlagen fehl, bis die Policy korrigiert ist.
+    :literal:`http-guard:config-check` in der Deployment-Pipeline
+    ausführen, bevor ein Release Verkehr erhält; siehe
+    :ref:`operations-cli-config-check`.
+
+.. _configuration-structure:
+
+Aufbau der Policy
+=================
+
+.. list-table:: Schlüssel der obersten Ebene von EXTCONF.nr_http_guard
+    :header-rows: 1
+    :widths: 25 50 25
+
+    * - Schlüssel
+      - Zweck
+      - Referenz
+    * - :literal:`schemaVersion`
+      - Version des Policy-Schemas; immer :literal:`1`.
+      - :ref:`configuration-mode`
+    * - :literal:`mode`
+      - :literal:`enforce`, :literal:`observe` oder :literal:`disabled`.
+      - :ref:`configuration-mode`
+    * - :literal:`deniedCidrs`
+      - Zusätzliche Netze, die immer gesperrt sind (Sperrliste).
+      - :ref:`configuration-mode`
+    * - :literal:`endpoints`
+      - Benannte Endpunktprofile für interne Integrationen.
+      - :ref:`configuration-endpoints`
+    * - :literal:`resolver`
+      - Statische Hosteinträge und DNS-Grenzen.
+      - :ref:`configuration-resolver`
+    * - :literal:`redirects`
+      - Obergrenze für Redirect-Schritte.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`tls`
+      - Ob Aufrufer die TLS-Prüfung abschalten dürfen.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`logging`
+      - Stichprobe, Ratenbegrenzung und Darstellung des Hosts in
+        Entscheidungsereignissen.
+      - :ref:`configuration-logging`
+
+Jeder Schlüssel ist optional. Unbekannte Schlüssel werden abgelehnt,
+damit ein Tippfehler die Policy nicht unbemerkt schwächen kann.
 
 .. _configuration-example:
 
-Internes Endpoint-Beispiel
-=========================
+Beispiel für einen internen Endpunkt
+====================================
 
-Der Beispielhost und seine Adresse sind durch die konkret genehmigte
-Produktionsintegration zu ersetzen. Das Profil wirkt nur für einen Client,
-den die vertrauenswürdige Serviceverdrahtung an :literal:`erp-orders` bindet.
+Den Beispielhost und die Beispieladresse durch die freigegebene
+Produktionsintegration ersetzen. Das Profil gilt nur für einen Client,
+den eine vertrauenswürdige Service-Verdrahtung an :literal:`erp-orders`
+bindet.
 
 .. literalinclude:: _Policy.php
     :language: php
     :caption: Projektkonfiguration für einen gebundenen ERP-Client
 
-Die statische Auflösung ist optional. Ohne sie erfolgt die kontrollierte
-DNS-Auflösung. Alle gefundenen IP-Adressen müssen zum erlaubten Netz passen.
-Ein gültiger öffentlicher Kandidat neben einem verbotenen privaten Kandidaten
-macht die Antwort nicht zulässig.
+Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
+DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
+liegen. Ein gültiger öffentlicher Kandidat neben einem verbotenen
+privaten Kandidaten macht die Antwort nicht akzeptabel.
+
+Weitere vollständige Beispiele: Eine Beobachtungspolicy und eine
+gehärtete Produktionspolicy gehören zu :ref:`admin-setup` und
+:ref:`admin-configuration`. Die passende Service-Verdrahtung für den
+Client zeigt :ref:`developer-first-integration`.
 
 .. _configuration-schema:
 
 Schema und Validierung
 ======================
 
-Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
-zu :literal:`configuration_invalid`. Zeichenketten wie :literal:`"5"` oder
-:literal:`"true"` ersetzen keine Integer oder Boolean. :literal:`CONNECT`
-ist als Endpoint-Methode verboten. Profil-IDs bestehen aus höchstens 64
-ASCII-Zeichen; erlaubt sind Buchstaben, Ziffern, Punkt, Unterstrich und
-Bindestrich, beginnend mit Buchstabe oder Ziffer.
+Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs
+führen zu :literal:`configuration_invalid`. Strings wie :literal:`"5"`
+oder :literal:`"true"` ersetzen keine Ganzzahlen oder booleschen Werte.
+:literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen
+aus höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten,
+Unterstrichen und Bindestrichen, beginnend mit einem Buchstaben oder
+einer Ziffer.
 
-Die normalisierte Policy und der SHA-256-Hash der mitgelieferten Adressregeln
-bestimmen die Revision. Gleichwertige Schreibweisen werden normalisiert.
-Eine geänderte Regeldatei erzeugt eine andere Revision. Zur Verwendung neuer
-Revisionen müssen Registry, Engine und Clients neu erzeugt werden; daraus
-folgt keine automatische Widerrufsfunktion für alte Worker.
+Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
+Adressregeln bestimmen die Revision. Gleichwertige Schreibweisen werden
+normalisiert. Eine Änderung der Regeldatei ergibt eine andere Revision.
+Um eine neue Revision zu verwenden, sind Registry, Engine und Clients neu
+zu erzeugen. Clients in bestehenden Workern werden dadurch nicht
+automatisch widerrufen.
+
+Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
+:literal:`policyRevision` in der Ausgabe der Diagnosebefehle und in jedem
+Entscheidungsereignis. So lässt sich überprüfen, dass alle Server und
+Worker dieselbe Policy verwenden; siehe :ref:`admin-auditing-revision`.
 
 .. toctree::
     :maxdepth: 1

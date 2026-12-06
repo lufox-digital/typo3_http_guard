@@ -10,6 +10,10 @@ PSR-18-Clients oder Public Fetch injizieren. Der interne Guzzle-Client und
 sein Fortschritts-/Abbruchtreiber gehören zusammen und bilden keine
 zusätzliche öffentliche Credential-API.
 
+Dieses Kapitel ist die Referenz der Client-APIs. Einen geführten Einstieg mit
+vollständigen Beispielen bietet :ref:`developer-guide`; aufgabenorientierte
+Rezepte enthält :ref:`developer-howto`.
+
 .. _api-core:
 
 Gewöhnliche Core-Anfragen

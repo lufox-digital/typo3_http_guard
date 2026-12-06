@@ -1,64 +1,139 @@
 .. _operations-reasons:
 
-========================
+==========================
 Ablehnungsgründe verstehen
-========================
+==========================
 
-Reason-Codes sind feste technische Werte. Die folgende Zuordnung beschreibt
-die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
+Jede Ablehnung von HTTP Guard trägt einen von dreizehn stabilen
+Ursachencodes. Der Code erscheint in der Meldung der Exception
+(:literal:`Outbound HTTP policy: <code>`), in
+:php:`OutboundPolicyExceptionInterface::reasonCode()`, in
+Entscheidungsereignissen und in der Ausgabe der Diagnosebefehle. Diese
+Referenz nennt zu jedem Code die Ursache und die Abhilfe.
 
-.. list-table:: Codes von PolicyException
+Ursachencodes sind feste technische Werte. Die Zuordnung dient der
+Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
+
+.. list-table:: Codes der PolicyException
     :header-rows: 1
     :widths: 25 38 37
 
     * - Code
       - Auslöser
-      - Nächster Prüfschritt
+      - Nächste Prüfung
     * - :literal:`invalid_target`
-      - Ungültige URI, verbotene rohe Syntax, Userinfo oder Fragment.
-      - Ursprünglichen String vor PSR-7-Erstellung untersuchen.
+      - Ungültige URI, verbotene Rohsyntax, Userinfo oder Fragment; ein
+        Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
+        kanonische IP-Schreibweise; ein ungültiger Port oder ein
+        ungültiges Methoden-Token; die Methode :literal:`CONNECT`.
+      - Den ursprünglichen String vor der PSR-7-Erzeugung prüfen.
+        Internationalisierte Namen in ihrer :literal:`xn--`-Form
+        schreiben.
     * - :literal:`scheme_forbidden`
-      - Anderes Scheme als HTTP/HTTPS.
-      - Tatsächlichen Anwendungspfad korrigieren.
+      - Anderes Schema als HTTP oder HTTPS.
+      - Den tatsächlichen Anwendungspfad korrigieren.
     * - :literal:`authority_mismatch`
-      - Host-Header passt nicht zur kanonischen URI-Authority.
-      - Host-/Port-Overrides im aufrufenden Code entfernen.
+      - Der Host-Header passt nicht zur kanonischen Authority der URI,
+        oder eine Middleware hat den Origin einer Anfrage nach ihrer
+        Prüfung geändert.
+      - Host- oder Port-Überschreibungen aus dem aufrufenden Code
+        entfernen.
     * - :literal:`address_forbidden`
-      - Verbotene Adressklasse, Betreiber-Sperre oder Kandidat außerhalb
-        eines gebundenen Netzes.
-      - Vollständige IP-Liste und exaktes Profil prüfen.
+      - Verbotene Adressklasse, Betreibersperre in
+        :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne
+        gebundenen Client. Loopback ohne :literal:`allowLoopback`.
+      - Die vollständige IP-Liste prüfen. Interne Ziele benötigen ein
+        Endpunktprofil und dessen gebundenen Client.
     * - :literal:`resolution_unverified`
       - DNS unvollständig, ungültig, leer, nicht erreichbar oder nicht
-        überprüfbar; bei Offline-Diagnose kein statischer Eintrag.
-      - DNS-Serverkonfiguration und statische Hostdaten prüfen.
+        überprüfbar; kein statischer Eintrag bei der Offline-Diagnose.
+      - Die Konfiguration der DNS-Server und die statischen Hostdaten
+        prüfen.
     * - :literal:`resolution_limit`
-      - Adress-/CNAME-Grenze oder Zyklus.
-      - DNS-Kette beheben; keine Kandidaten abschneiden.
+      - Adress- oder CNAME-Grenze überschritten oder ein Zyklus.
+      - Die DNS-Kette korrigieren; Kandidaten nicht abschneiden.
     * - :literal:`endpoint_mismatch`
-      - Origin oder Methode entspricht nicht dem gebundenen Profil.
-      - Servicebindung, Zielport und Methode abgleichen.
+      - Origin oder Methode weichen vom gebundenen Profil ab, oder eine
+        aufgelöste Adresse liegt außerhalb der :literal:`allowedCidrs`
+        des Profils.
+      - Service-Bindung, Zielport, Methode und aufgelöste Adressen mit
+        dem Profil vergleichen.
     * - :literal:`grant_invalid`
-      - Unbekannte, fremde oder abgelaufene Bindung.
-      - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
+      - Unbekannte, fremde oder abgelaufene Bindung; ein Client, der zu
+        einer älteren Policy gehört.
+      - Die Gültigkeit des Profils prüfen und den Client korrekt neu
+        erzeugen. Langlebige Worker nach Policyänderungen neu starten.
     * - :literal:`transport_unsupported`
-      - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
-        Untergrenze, inkompatible Core-/SDK-API oder zweiter nativer
-        Versuch derselben Lease.
-      - :literal:`doctor`, Versionsbereiche, APIs und PHP-Funktionen prüfen.
+      - cURL oder cURL-Multi fehlt, nicht unterstützte Hauptversion oder
+        Untergrenze einer Dependency, inkompatible Core- oder SDK-API
+        oder ein zweiter nativer Versuch in einer Lease.
+      - :literal:`doctor`, die unterstützten Bereiche, APIs und
+        PHP-Funktionen prüfen.
     * - :literal:`proxy_unsupported`
-      - Explizite Proxyoption oder echte Proxy-Prozessvariable.
-      - Deployment-Umgebung und Proxyanforderung mit Betreiber klären.
+      - Ausdrückliche Proxyoption, TYPO3-Einstellung
+        :literal:`HTTP.proxy` oder eine tatsächliche Proxyvariable des
+        Prozesses.
+      - Die Deployment-Umgebung und den Proxybedarf mit dem Betreiber
+        klären.
     * - :literal:`option_forbidden`
-      - Unbekannte oder unkontrollierte SDK-/Transportoption.
-      - RequestFactory-Defaults und Requestoptionen prüfen.
+      - Unbekannte oder nicht kontrollierte SDK- oder Transportoption;
+        :literal:`verify=false`, während die Policy die Prüfung
+        verlangt; eine nicht lesbare Zertifikats-, Schlüssel- oder
+        CA-Datei; Public Fetch mit einer anderen Methode als GET oder
+        HEAD.
+      - Die Standardwerte der RequestFactory und die Anfrageoptionen
+        prüfen.
     * - :literal:`redirect_forbidden`
-      - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
-      - Tatsächliche Location und Profilregeln untersuchen.
+      - Verbotener Redirect-Origin, Downgrade oder ungültige
+        Redirectoption; ein Redirect-Limit über :literal:`redirects.max`.
+      - Die tatsächliche Location und die Profilregeln prüfen.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition.
-      - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
-        prüfen; fehlerhaften Deploymentstand beheben.
+      - Schemafehler, inkonsistente Registry oder Middleware-Position;
+        eine konkurrierende Ersetzung der RequestFactory.
+      - :literal:`config-check`, :literal:`doctor` und die
+        Service-Verdrahtung prüfen; die ungültige
+        Deployment-Konfiguration korrigieren.
 
-Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
-:literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein
-vollständiger Netzwerkdiagnosebericht und enthält absichtlich keine Secrets.
+Interne DNS-Fehler können an der Resolvergrenze zu
+:literal:`resolution_unverified` zusammengefasst werden. Ein Ursachencode
+ist kein vollständiger Netzwerkdiagnosebericht und enthält bewusst keine
+Geheimnisse.
+
+.. _operations-reasons-exit:
+
+Ursachencodes und Exitcodes
+===========================
+
+:literal:`http-guard:policy-check` bildet den Ursachencode auf seinen
+Exitcode ab: :literal:`configuration_invalid`,
+:literal:`transport_unsupported` und :literal:`proxy_unsupported` ergeben
+den Exitcode 3, :literal:`resolution_unverified` ergibt den Exitcode 4,
+und jede andere Ablehnung ergibt den Exitcode 2. Siehe
+:ref:`operations-cli-exit-codes`.
+
+.. _operations-reasons-first-step:
+
+Womit beginnen
+==============
+
+.. list-table:: Erster Schritt nach Gruppe von Ursachencodes
+    :header-rows: 1
+    :widths: 40 60
+
+    * - Ursachencodes
+      - Erster Schritt
+    * - :literal:`configuration_invalid`,
+        :literal:`transport_unsupported`, :literal:`proxy_unsupported`
+      - :literal:`http-guard:doctor` ausführen. Diese Codes beschreiben
+        die Installation, nicht eine einzelne Anfrage.
+    * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
+        :literal:`grant_invalid`
+      - :literal:`http-guard:policy-check` mit und ohne
+        :literal:`--endpoint` ausführen und mit dem Profil vergleichen.
+    * - :literal:`resolution_unverified`, :literal:`resolution_limit`
+      - DNS vom PHP-Host aus prüfen; siehe :ref:`security-dns`.
+    * - :literal:`invalid_target`, :literal:`scheme_forbidden`,
+        :literal:`authority_mismatch`, :literal:`option_forbidden`,
+        :literal:`redirect_forbidden`
+      - Den aufrufenden Code und die Anfrageoptionen prüfen; siehe
+        :ref:`developer-troubleshooting`.

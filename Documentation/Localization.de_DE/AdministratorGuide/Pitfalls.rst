@@ -1,0 +1,250 @@
+.. _admin-pitfalls:
+
+=============================
+Stolperfallen und Checklisten
+=============================
+
+Dieses Kapitel sammelt die Punkte, die im Betrieb von HTTP Guard am
+häufigsten überraschen, nach Themen geordnet, und endet mit Checklisten
+für die Inbetriebnahme, für Policyänderungen und für Updates. Jede
+Aussage beschreibt das Verhalten der Version 0.1.4.
+
+.. _admin-pitfalls-deployment:
+
+Aktivierung und Deployment
+==========================
+
+**Die Extension setzt sofort durch.** Ohne Konfiguration gilt der Modus
+:literal:`enforce`. Anfragen an interne Systeme, die bisher funktioniert
+haben, schlagen ab der ersten Anfrage nach der Aktivierung fehl. Zuerst
+auf einem Staging-System testen oder zusammen mit der Extension eine
+Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
+
+**Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
+falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
+Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Nur die
+vier :literal:`http-guard`-Befehle starten noch, damit sich die Ursache
+finden lässt. :literal:`http-guard:config-check` in der
+Deployment-Pipeline ausführen, bevor das Release Verkehr erhält.
+
+**Andere Ersetzungen der RequestFactory kollidieren.** Ein XCLASS oder
+eine zweite Service-Dekoration der :php:`RequestFactory` von TYPO3 sowie
+ein nicht aufrufbarer Eintrag in :literal:`HTTP.handler` enden ebenfalls
+in :literal:`configuration_invalid`. Das ist zu prüfen, wenn eine andere
+Extension den HTTP-Client von TYPO3 verändert.
+
+**Exitcode 2 ist kein Erfolg.** :literal:`http-guard:doctor` liefert in
+den Modi :literal:`observe` und :literal:`disabled` den Exitcode 2. Eine
+Produktionspipeline muss jeden Exitcode ungleich null als Fehler
+behandeln.
+
+.. _admin-pitfalls-network:
+
+Netzwerkumgebung
+================
+
+**Proxys werden nicht unterstützt.** Eine nicht leere Proxyvariable
+(:literal:`HTTP_PROXY`, :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY`,
+:literal:`NO_PROXY`, in beliebiger Groß- und Kleinschreibung) in der
+Umgebung des PHP-Prozesses oder ein Wert in der TYPO3-Einstellung
+:literal:`HTTP.proxy` lässt jede geschützte Anfrage mit
+:literal:`proxy_unsupported` fehlschlagen. Eine Installation, die das
+Internet nur über einen Forward-Proxy erreicht, kann die Version 0.1.4
+nicht im Modus :literal:`enforce` verwenden.
+
+**Der Guard hat einen eigenen DNS-Resolver.** Er liest die Nameserver aus
+:file:`/etc/resolv.conf` und benötigt ein bis drei numerische
+Nameserver-Einträge, die auf Port 53 über UDP und TCP antworten. Er liest
+:file:`/etc/hosts` nicht, verwendet den Name Service Switch des
+Betriebssystems nicht und wendet keine Suchdomänen an. Ein Kurzname wie
+:literal:`printer` und sogar :literal:`localhost` enden deshalb in
+:literal:`resolution_unverified`. Vollqualifizierte Namen verwenden oder
+den Namen in :literal:`resolver.staticHosts` definieren.
+
+**Jede Adresse einer DNS-Antwort zählt.** Löst ein Name gleichzeitig auf
+eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
+:literal:`address_forbidden` abgelehnt. Das betrifft Split-DNS-Aufbauten,
+in denen derselbe Name interne und externe Einträge hat.
+
+**Zeitlimits kommen von TYPO3.** HTTP Guard begrenzt weder die Dauer noch
+die Größe einer Antwort. Der Standardwert von TYPO3 für
+:literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung.
+Einen endlichen Wert setzen.
+
+.. _admin-pitfalls-coverage:
+
+Abdeckung
+=========
+
+**Nur der HTTP-Client von TYPO3 ist geschützt.** Anfragen über
+:php:`RequestFactory`, über Clients der :php:`GuzzleClientFactory` von
+TYPO3, über gebundene Clients und über Public Fetch werden bewertet. Ein
+Client, den Code selbst mit :php:`new \GuzzleHttp\Client()` erzeugt,
+direkte cURL-Aufrufe, PHP-Stream-Funktionen wie
+:php:`file_get_contents()`, SOAP-Clients und Bibliotheken mit eigenem
+Transport umgehen den Guard ohne jedes Ereignis.
+
+**Nur HTTP und HTTPS.** Verbindungen für E-Mail, Datenbanken, FTP, SFTP,
+SSH, LDAP oder Redis liegen außerhalb des Umfangs dieser Version.
+
+**Eine Anfrageoption kann den Handler-Stack ersetzen.** Mit Guzzle 7
+sendet Code, der eine eigene Anfrageoption :literal:`handler` übergibt,
+die Anfrage ohne den Guard. Guzzle 8.6.2, mit dem die Tests für dieses
+Handbuch liefen, lehnt diese Option ab. Verwendet die Installation
+Guzzle 7, den Projektcode nach dieser Option durchsuchen.
+
+Diese Lücken werden mit Netzwerkmaßnahmen geschlossen: Egress-Filter auf
+dem Host oder im Netz und keine Route vom Webserver zu Systemen, die er
+nicht braucht. Siehe :ref:`security-coverage`.
+
+.. _admin-pitfalls-processes:
+
+Prozesse, Server und Caches
+===========================
+
+**Eine Policy lebt so lange wie ihr PHP-Prozess.** Webanfragen lesen die
+Policy bei jeder Anfrage. Langlebige Worker und Befehle behalten die
+Policy, mit der sie gestartet sind; ein Client, der unter einer älteren
+Policy erzeugt wurde, schlägt mit :literal:`grant_invalid` fehl. Worker
+nach jeder Policyänderung neu starten.
+
+**OPcache kann eine Änderung verdecken.** Prüft OPcache laut seiner
+Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
+:file:`additional.php` erst nach einem Reload von PHP-FPM.
+
+**Jeder Server hat seine eigene Policy.** Nach einem Deployment die
+:literal:`policyRevision` aller Server vergleichen; siehe
+:ref:`admin-auditing-revision`.
+
+**Die Kommandozeile ist nicht der Webserver.** Die Diagnosebefehle
+beschreiben den Prozess, in dem sie laufen. Proxyvariablen, der
+HMAC-Schlüssel, :file:`/etc/resolv.conf` und das installierte cURL können
+sich zwischen Kommandozeile und PHP-FPM unterscheiden, besonders in
+Containern. Den Webkontext mit einer echten Anfrage über die Anwendung
+überprüfen.
+
+.. _admin-pitfalls-profiles:
+
+Profile und Termine
+===================
+
+**Ein Profil allein ändert nichts.** Nur ein Client, der an das Profil
+gebunden wurde, kann es nutzen. Bestehende :php:`RequestFactory`-Aufrufe
+an dasselbe Ziel bleiben abgelehnt, bis der Code den gebundenen Client
+verwendet.
+
+**Ein Profil erlaubt den gesamten Origin.** Pfade und Query-Strings
+werden nicht eingeschränkt. Jeder Pfad des Dienstes auf dieser Adresse
+und diesem Port ist mit den erlaubten Methoden erreichbar.
+
+:literal:`expiresAt` **ist ein harter Stopp.** Ab diesem Zeitpunkt
+schlägt die Integration mit :literal:`grant_invalid` fehl. Das Review vor
+dem Datum einplanen und eine Erinnerung außerhalb des Systems führen.
+
+:literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in
+der Ausgabe von :literal:`http-guard:config-check` sichtbar. Nichts wird
+blockiert und nichts protokolliert. Das Feld in einem zeitgesteuerten Job
+auswerten.
+
+**Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
+:literal:`resolver.staticHosts`, unabhängig von DNS. Zieht das Ziel um,
+muss auch der Eintrag geändert werden; sonst schlagen Anfragen fehl oder
+erreichen das System, das nun die alte Adresse verwendet.
+
+.. _admin-pitfalls-logging:
+
+Logging
+=======
+
+**Das Standardlog verwirft erlaubte Entscheidungen.** Der Standard-Writer
+von TYPO3 schreibt ab der Stufe :literal:`warning`; erlaubte
+Entscheidungen haben die Stufe :literal:`info`. Ohne einen Writer für die
+Komponente werden keine Nutzungsdaten aufgezeichnet, unabhängig von der
+Stichprobenrate.
+
+**Ein Komponenten-Writer ersetzt den globalen.** Mit dem Routing-Beispiel
+aus :ref:`admin-auditing-routing` erscheinen Entscheidungsereignisse
+nicht mehr in der allgemeinen TYPO3-Logdatei. Die Überwachung auf die
+neue Datei ausrichten.
+
+**Kein Schlüssel, kein Host.** Mit :literal:`hostMode` :literal:`hash`
+und ohne lesbaren Schlüssel enthalten Ereignisse kein Feld
+:literal:`host`. Die Auswertung nach Hosts ist dann nachträglich nicht
+mehr möglich.
+
+**Die Ratenbegrenzung gilt je Prozess.** Unter PHP-FPM bearbeitet ein
+Prozess jeweils eine Anfrage, und die Begrenzung beginnt mit jeder
+Anfrage neu. Sie begrenzt die Ereignisse einer Anfrage oder eines
+Workers, nicht das gesamte Logvolumen einer stark genutzten Site. Das
+Volumen zusätzlich im Logsystem begrenzen.
+
+**Alles zu protokollieren ist teuer.** Mit
+:literal:`logging.allowedSampleRate` :literal:`1` schreibt jede
+ausgehende Anfrage eine Logzeile. Diesen Wert nur für die
+Beobachtungsphase verwenden.
+
+.. _admin-pitfalls-checklist:
+
+Checkliste für die Inbetriebnahme
+=================================
+
+1.  Die Bestandsaufnahme der ausgehenden Verbindungen ist vollständig,
+    und jede interne Integration hat eine verantwortliche Stelle; siehe
+    :ref:`admin-setup-inventory`.
+2.  Die Policy liegt in der Versionsverwaltung und wurde von einer
+    zweiten Person geprüft.
+3.  :literal:`mode` ist :literal:`enforce` und
+    :literal:`tls.requireVerification` ist :literal:`true`, oder die
+    Abweichung ist dokumentiert.
+4.  Jedes Profil hat das engste Netz, nur die verwendeten Methoden,
+    einen :literal:`purpose`, einen :literal:`owner` und ein Datum in
+    :literal:`reviewAfter`.
+5.  In der Umgebung von PHP-FPM und der Kommandozeile gibt es keine
+    Proxyvariablen, und :literal:`HTTP.proxy` ist nicht gesetzt.
+6.  :literal:`HTTP.timeout` hat einen endlichen Wert.
+7.  :literal:`http-guard:config-check` liefert den Exitcode 0 ohne
+    Warnungen, die niemand bewertet hat.
+8.  :literal:`http-guard:doctor` liefert auf jedem Server den Exitcode 0
+    und :literal:`"protected":true`.
+9.  Eine öffentliche Anfrage, eine gebundene interne Anfrage und eine
+    verbotene Anfrage verhalten sich über die Webanwendung wie erwartet.
+10. Entscheidungsereignisse kommen im Logsystem an, enthalten ein Feld
+    :literal:`host` und tragen auf allen Servern dieselbe
+    :literal:`policyRevision`.
+11. Ein Alarm für Ablehnungen existiert, und jemand erhält ihn.
+12. Egress-Filter decken die Verbindungen ab, die HTTP Guard nicht sieht.
+13. Der Rollback ist beschrieben und wurde auf Staging erprobt; siehe
+    :ref:`operations-rollback`.
+
+.. _admin-pitfalls-change-checklist:
+
+Checkliste für jede Policyänderung
+==================================
+
+1.  Die Policy in der Versionsverwaltung ändern und prüfen lassen.
+2.  :literal:`http-guard:config-check` in der Pipeline ausführen.
+3.  Neue oder geänderte Profile mit
+    :literal:`http-guard:policy-check <url> --endpoint <profil-id>`
+    bewerten.
+4.  Ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle Worker neu
+    starten.
+5.  Die :literal:`policyRevision` aller Server vergleichen.
+6.  Die Ablehnungen in den folgenden Stunden beobachten.
+
+.. _admin-pitfalls-update-checklist:
+
+Checkliste für Updates der Extension
+====================================
+
+1.  Das Changelog lesen; siehe :ref:`changelog`. Ein Release kann die
+    Adressregeln, die Standardwerte oder die unterstützten Versionen
+    ändern.
+2.  Auf Staging aktualisieren und :literal:`http-guard:config-check`
+    sowie :literal:`http-guard:doctor` ausführen.
+3.  Mit einer neuen :literal:`policyRevision` rechnen, wenn sich die
+    Adressregeln geändert haben, auch bei unveränderter Policy.
+4.  Die drei Testanfragen der Checkliste für die Inbetriebnahme
+    wiederholen.
+5.  Die Produktion aktualisieren und alle Worker neu starten.
+6.  Für einen Rollback die Extension, den Dependency-Lock und die Policy
+    gemeinsam wiederherstellen.

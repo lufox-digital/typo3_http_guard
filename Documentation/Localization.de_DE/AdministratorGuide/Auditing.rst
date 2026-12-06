@@ -1,0 +1,208 @@
+.. _admin-auditing:
+
+========================================
+Auditierung mit Entscheidungsereignissen
+========================================
+
+HTTP Guard meldet jede bewertete ausgehende Anfrage als
+Entscheidungsereignis. Dieses Kapitel zeigt, wie diese Ereignisse
+gesammelt werden, wie sich gehashte Hostnamen zuordnen lassen, wie
+typische Auditfragen mit Standardwerkzeugen beantwortet werden und was
+die Daten nicht belegen können. Die Feldreferenz ist
+:ref:`operations-events`. Alle Befehle wurden gegen Logdateien ausgeführt,
+die HTTP Guard 0.1.4 geschrieben hat.
+
+.. _admin-auditing-routing:
+
+Ereignisse sammeln
+==================
+
+Die Ereignisse gehen an das Logging-Framework von TYPO3 unter der
+Komponente :literal:`Netresearch.HttpGuard`. Ablehnungen haben die Stufe
+:literal:`warning`, erlaubte Entscheidungen die Stufe :literal:`info`.
+
+Mit der Standard-Logkonfiguration von TYPO3 stehen Warnungen zusammen mit
+allen anderen TYPO3-Meldungen in :file:`var/log/typo3_<hash>.log`.
+Erlaubte Entscheidungen werden dort verworfen, weil der Standard-Writer
+erst ab der Stufe :literal:`warning` schreibt.
+
+Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
+eigene Datei. Sie gehört in :file:`config/system/additional.php`:
+
+.. literalinclude:: _LogRouting.php
+    :language: php
+    :caption: Entscheidungsereignisse nach var/log/typo3_http_guard_<hash>.log leiten
+
+Erlaubte Entscheidungen erscheinen nur, wenn
+:literal:`logging.allowedSampleRate` größer als null ist. Jeder andere
+Log-Writer von TYPO3 lässt sich auf dieselbe Weise verwenden, zum
+Beispiel ein Syslog-Writer, der ein zentrales Logsystem beliefert. Bei
+Installationen mit mehreren Servern die Ereignisse zentral sammeln: Jeder
+Server kennt nur seine eigenen Anfragen.
+
+.. _admin-auditing-hosts:
+
+Gehashte Hostnamen zuordnen
+===========================
+
+Mit :literal:`logging.hostMode` :literal:`hash` enthält das Feld
+:literal:`host` den HMAC-SHA256 des kanonischen Hostnamens, berechnet mit
+dem Wert der Umgebungsvariablen aus :literal:`logging.hostHmacKeyEnv`.
+Derselbe Host ergibt immer denselben Wert, sodass sich Ereignisse
+gruppieren lassen, ohne den Namen zu speichern.
+
+Um festzustellen, ob ein Ereignis zu einem bekannten Host gehört, den
+Wert für diesen Host mit demselben Schlüssel berechnen:
+
+.. code-block:: bash
+    :caption: Den Hash eines bekannten Hostnamens berechnen
+
+    printf '%s' 'erp.internal.example' | openssl dgst -sha256 -hmac "$HTTP_GUARD_LOG_HMAC_KEY"
+
+    php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY")), PHP_EOL;'
+
+Die kanonische Form des Hosts verwenden: Kleinbuchstaben, ohne
+abschließenden Punkt und bei IPv6 ohne eckige Klammern.
+:literal:`EXAMPLE.org.` wird als :literal:`example.org` gehasht, eine
+IP-Adresse als ihr kanonischer Text. Der Port gehört nicht zum Hash; er
+ist ein eigenes Feld.
+
+*   Wer den Schlüssel kennt, kann vermutete Hostnamen gegen das Log
+    testen. Den Schlüssel wie ein Zugangsdatum schützen.
+*   Ein neuer Schlüssel erzeugt neue Werte. Den alten Schlüssel
+    aufbewahren, solange alte Ereignisse zugeordnet werden müssen.
+*   Ohne lesbaren Schlüssel enthalten die Ereignisse kein Feld
+    :literal:`host`. Der Schlüssel wird aus der Umgebung des PHP-Prozesses
+    gelesen. Nach jeder Änderung an der Konfiguration des Webservers oder
+    von PHP-FPM ein Ereignis aus einer echten Webanfrage prüfen.
+
+.. _admin-auditing-analysis:
+
+Auditfragen beantworten
+=======================
+
+Die Beispiele lesen die Datei aus dem Routing-Beispiel. Der erste Befehl
+extrahiert die JSON-Daten jedes Ereignisses; die übrigen verwenden sie
+weiter.
+
+.. code-block:: bash
+    :caption: Die Ereignisdaten als JSON-Zeilen extrahieren
+
+    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_http_guard_*.log > events.jsonl
+
+.. code-block:: bash
+    :caption: Wie viele Entscheidungen welcher Art gab es?
+
+    jq -r '[.decision, (.reasonCode // "-"), (.profileId // "-")] | @tsv' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+.. code-block:: bash
+    :caption: Welche Hosts wurden am häufigsten abgelehnt?
+
+    jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
+        | sort | uniq -c | sort -rn | head
+
+.. code-block:: bash
+    :caption: Wie viele Ablehnungen gab es pro Stunde?
+
+    jq -r 'select(.decision == "deny") | .time[0:13]' events.jsonl | sort | uniq -c
+
+.. code-block:: bash
+    :caption: Hat etwas versucht, eine Cloud-Metadatenadresse zu erreichen?
+
+    jq -c 'select(.addressClass == "metadata_hard_deny") | {time, decision, reasonCode, host, port}' events.jsonl
+
+.. code-block:: bash
+    :caption: Welche Endpunktprofile werden verwendet?
+
+    jq -r 'select(.decision == "allow" and .profileId != null) | .profileId' events.jsonl \
+        | sort | uniq -c | sort -rn
+
+Ohne :literal:`jq` funktionieren einfache Zählungen direkt auf der
+Logdatei:
+
+.. code-block:: bash
+    :caption: Zählungen mit grep und awk
+
+    grep -c '"decision":"deny"' var/log/typo3_http_guard_*.log
+
+    grep -o '"reasonCode":"[a-z_]*"' var/log/typo3_http_guard_*.log | sort | uniq -c | sort -rn
+
+    awk -F'[][]' '/Netresearch.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
+        var/log/typo3_http_guard_*.log
+
+Für die Alarmierung im Logsystem die Ereignisse mit
+:literal:`"decision":"deny"` je Zeitintervall zählen und ab einem
+Schwellwert alarmieren, der zur Installation passt. Ereignisse mit
+:literal:`metadata_hard_deny` verdienen einen eigenen Alarm: Keine
+legitime TYPO3-Funktion ruft diese Adressen auf.
+
+.. _admin-auditing-revision:
+
+Die aktive Policy überprüfen
+============================
+
+Jedes Ereignis und jeder Diagnosebefehl trägt die
+:literal:`policyRevision`. Alle Server und Worker eines Releases müssen
+denselben Wert melden.
+
+.. code-block:: bash
+    :caption: Revisionen in den Ereignissen und auf diesem Server
+
+    jq -r '.policyRevision' events.jsonl | sort | uniq -c
+
+    vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
+
+Mehr als eine Revision nach einem Deployment bedeutet, dass ein Server
+nicht aktualisiert wurde oder dass ein langlebiger Worker noch die alte
+Policy hält. Dieser ist neu zu starten. Die Revision ändert sich mit
+jeder Änderung der Policy und mit jeder Änderung der Adressregeln, die
+mit der Extension ausgeliefert werden.
+
+.. _admin-auditing-retention:
+
+Aufbewahrung und Datenschutz
+============================
+
+Ein Entscheidungsereignis enthält die Zeit, die Entscheidung, die
+Ursache, die Profil-ID, die Policyrevision, die Adressklasse, das Schema,
+den Port und je nach Konfiguration einen gehashten Hostnamen oder einen
+Hostnamen im Klartext. Es enthält keinen URL-Pfad, keine Query, keine
+Header, keinen Body, keine Zugangsdaten, keine aufgelöste IP-Adresse und
+keine Angabe zu der Person, die die Anfrage als Besucher oder
+Backend-Benutzer ausgelöst hat.
+
+*   Der File-Writer von TYPO3 ergänzt in jeder Zeile seine eigene
+    Request-ID. Sie fasst die Ereignisse einer PHP-Anfrage zusammen, wird
+    von HTTP Guard aber nicht mit einer Person verknüpft.
+*   Hostnamen können schutzwürdig sein, zum Beispiel Namen interner
+    Systeme oder von Geschäftspartnern. Deshalb ist :literal:`hash` der
+    Standard.
+*   Die Aufbewahrungsfrist nach der Logging-Richtlinie der Organisation
+    festlegen. HTTP Guard rotiert und löscht keine Logdateien; die
+    Rotation im Logsystem oder im Betriebssystem konfigurieren.
+*   Den Lesezugriff auf die Logdateien und auf den HMAC-Schlüssel
+    einschränken.
+
+.. _admin-auditing-limits:
+
+Was die Daten nicht belegen
+===========================
+
+*   **Nicht jede Anfrage erscheint.** Erlaubte Entscheidungen werden nur
+    als Stichprobe protokolliert, andere Ereignisse sind je PHP-Prozess
+    ratenbegrenzt, und ein fehlschlagender Log-Writer verliert
+    Ereignisse, ohne die Entscheidung zu beeinflussen.
+*   **Nur geschützte Pfade erscheinen.** Verbindungen, die den
+    HTTP-Client von TYPO3 umgehen, hinterlassen kein Ereignis; siehe
+    :ref:`security-coverage`.
+*   :literal:`allow` **bedeutet nicht Erfolg.** Es besagt, dass die
+    Policy den Versuch erlaubt hat, nicht dass das Ziel geantwortet hat.
+*   **Kein Aufrufer.** Ein Ereignis nennt weder die Extension noch die
+    Klasse noch den Benutzer, von dem die Anfrage stammt.
+*   **Keine Statistik im Produkt.** Die Zähler im Speicher eines
+    PHP-Prozesses werden weder gespeichert noch bereitgestellt; siehe
+    :ref:`operations-events-counters`.
+*   **Kein Manipulationsschutz.** Die Ereignisse sind gewöhnliche
+    Logeinträge. Verlangen Auditanforderungen mehr, sind sie an ein
+    System mit eigenem Integritätsschutz weiterzuleiten.

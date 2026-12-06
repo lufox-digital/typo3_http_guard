@@ -1,0 +1,223 @@
+.. _developer-guide:
+
+===========================================
+Einstieg für Entwicklerinnen und Entwickler
+===========================================
+
+Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions und
+Site Packages schreiben oder pflegen, die ausgehende HTTP-Anfragen
+senden. Er beschreibt das Denkmodell in einfachen Worten, zeigt, welche
+API zu welcher Aufgabe passt, und führt durch eine erste Integration. Die
+Beispiele wurden mit HTTP Guard 0.1.4 ausgeführt.
+
+.. _developer-mental-model:
+
+Das Denkmodell
+==============
+
+HTTP Guard beantwortet für jede ausgehende HTTP-Anfrage einer
+TYPO3-Installation eine Frage: *Darf dieser Code eine Verbindung zu
+dieser Adresse aufbauen?* Die Antwort hängt nicht allein vom Text der URL
+ab. Sie hängt von den IP-Adressen ab, auf die der Hostname tatsächlich
+auflöst, denn ein harmlos aussehender Hostname kann auf
+:literal:`127.0.0.1`, auf einen internen Dienst oder auf eine
+Cloud-Metadatenadresse zeigen. Dieser Angriff heißt Server-Side Request
+Forgery (SSRF).
+
+Drei Gedanken genügen, um mit der Extension zu arbeiten:
+
+**Ein geschützter Pfad.**
+    TYPO3 baut seine HTTP-Clients aus der Handler-Liste in
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`. HTTP Guard
+    setzt eine Middleware vor diese Liste und eine dahinter. Middlewares
+    des Projekts bleiben dazwischen. Die erste prüft die Anfrage und
+    jeden Redirect; die letzte löst den Hostnamen auf, prüft jede Adresse
+    und sendet die Anfrage mit cURL, gebunden an genau diese Adressen.
+
+**Drei Arten von Clients.**
+    Ein gewöhnlicher :php:`RequestFactory`-Aufruf darf nur öffentliche
+    Internetadressen erreichen. Ein *gebundener Client* darf zusätzlich
+    einen internen Endpunkt erreichen, den eine Administratorin oder ein
+    Administrator in einem Endpunktprofil freigegeben hat. *Public Fetch*
+    ruft ein öffentliches Dokument von einer nicht vertrauenswürdigen URL
+    ab, ohne Zugangsdaten zu senden.
+
+**Ablehnen statt ausweichen.**
+    Lehnt die Policy eine Anfrage im Modus :literal:`enforce` ab, schlägt
+    die Anfrage mit einer Exception fehl, die einen stabilen Ursachencode
+    trägt. HTTP Guard wiederholt nie über einen ungeschützten Transport,
+    und Anwendungscode sollte das ebenfalls nicht tun.
+
+.. _developer-which-api:
+
+Welche API für welche Aufgabe
+=============================
+
+.. list-table:: Den Client wählen
+    :header-rows: 1
+    :widths: 34 33 33
+
+    * - Aufgabe
+      - Verwenden
+      - Zu beachten
+    * - Eine öffentliche API aufrufen oder von einer festen öffentlichen
+        URL herunterladen.
+      - :php:`TYPO3\CMS\Core\Http\RequestFactory`, wie bisher.
+      - Redirects werden nur innerhalb desselben Origins verfolgt.
+    * - Ein internes System aufrufen, zum Beispiel ein ERP, einen
+        Suchserver oder einen internen Microservice.
+      - Einen PSR-18-Client aus
+        :php:`EndpointClientFactoryInterface::forEndpoint()`.
+      - Benötigt ein Endpunktprofil. Folgt nie Redirects; gibt 4xx- und
+        5xx-Antworten zurück, statt eine Exception zu werfen.
+    * - Eine URL abrufen, die ein Benutzer, eine Redakteurin oder ein
+        Import geliefert hat.
+      - :php:`PublicFetchClientInterface::fetch()`.
+      - Nur GET und HEAD; keine Zugangsdaten, Cookies oder eigenen
+        Header; darf Redirects auf andere öffentliche Origins folgen.
+    * - Eine URL prüfen, ohne eine Anfrage zu senden.
+      - Den Befehl :literal:`http-guard:policy-check`.
+      - Nur diagnostisch; siehe :ref:`operations-cli-policy-check`.
+
+Die vollständige API-Referenz steht unter :ref:`api`.
+
+.. _developer-first-integration:
+
+Eine erste Integration in vier Schritten
+========================================
+
+Das Beispiel verbindet ein Site Package mit einem internen ERP-System
+unter :literal:`https://erp.internal.example:8443`.
+
+**Schritt 1: Das Endpunktprofil ergänzen.** Das Profil gehört zur
+Projektkonfiguration und wird in der Regel von der Administration
+geprüft. Es nennt den Origin, die erlaubten Methoden und das enge Netz
+des ERP-Systems. Das vollständige Beispiel zeigt
+:ref:`configuration-example`.
+
+**Schritt 2: Einen Client in der Service-Konfiguration binden.** Die
+Profil-ID steht genau einmal in der Dependency-Injection-Konfiguration.
+Sie wird nie aus einer Anfrage übernommen.
+
+.. literalinclude:: _Services.yaml
+    :language: yaml
+    :caption: Configuration/Services.yaml des Site Packages
+
+**Schritt 3: Den Client verwenden.** Der Service erhält einen
+gewöhnlichen PSR-18-Client. Er behandelt die beiden Fehlerarten getrennt:
+eine Ablehnung durch die Policy und einen Netzwerkfehler.
+
+.. literalinclude:: _ErpOrderService.php
+    :language: php
+    :caption: Classes/Service/ErpOrderService.php
+
+**Schritt 4: Die Entscheidung überprüfen.** Nach dem Leeren der Caches
+bewertet der Diagnosebefehl die Policy für die URL, ohne das ERP-System
+zu kontaktieren:
+
+.. code-block:: bash
+    :caption: Den gebundenen Endpunkt bewerten, ohne HTTP zu senden
+
+    vendor/bin/typo3 cache:flush
+    vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
+
+.. code-block:: json
+    :caption: Ausgabe für das Profil aus dem Konfigurationsbeispiel
+
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"5ddf3399af40a01e3f2ab5b9ce007f06b0a3bf7bb3056256c09e2c3c159c3442","httpSent":false,"diagnosticOnly":true}
+
+Dieselbe URL ohne :literal:`--endpoint` wird mit
+:literal:`address_forbidden` abgelehnt: Das Profil öffnet die interne
+Adresse nicht für gewöhnliche Anfragen. Der Wert von
+:literal:`policyRevision` hängt von der Policy ab.
+
+.. _developer-existing-code:
+
+Was sich für bestehenden Code ändert
+====================================
+
+Bestehende :php:`RequestFactory`-Aufrufe an öffentliche Ziele
+funktionieren unverändert weiter. Im Modus :literal:`enforce` sind für
+Anwendungscode die folgenden Unterschiede zu einem ungeschützten TYPO3
+sichtbar:
+
+.. list-table:: Verhalten geschützter RequestFactory-Aufrufe
+    :header-rows: 1
+    :widths: 40 60
+
+    * - Situation
+      - Ergebnis
+    * - Der Host löst auf eine private Adresse, eine Loopback-,
+        Link-Local- oder Metadatenadresse oder eine andere nicht
+        öffentliche Adresse auf.
+      - :literal:`address_forbidden`
+    * - Die URL enthält Zugangsdaten (:literal:`user:pass@`), ein
+        Fragment (:literal:`#`), Leerraum, Steuerzeichen oder einen
+        Backslash oder ist länger als 8192 Byte.
+      - :literal:`invalid_target`
+    * - Der Hostname enthält einen Unterstrich oder Nicht-ASCII-Zeichen,
+        oder die IP-Adresse ist dezimal, oktal oder hexadezimal
+        geschrieben.
+      - :literal:`invalid_target`. Internationalisierte Domainnamen in
+        ihrer :literal:`xn--`-Form schreiben.
+    * - Das Schema ist weder :literal:`http` noch :literal:`https`.
+      - :literal:`scheme_forbidden`
+    * - Ein Redirect zeigt auf ein anderes Schema, einen anderen Host
+        oder einen anderen Port. Dazu zählen auch der Wechsel von HTTP zu
+        HTTPS und ein Redirect von :literal:`example.org` zu
+        :literal:`www.example.org`.
+      - :literal:`redirect_forbidden`. Die endgültige URL direkt
+        anfragen oder für öffentliche Dokumente Public Fetch verwenden.
+    * - Die Anfrage setzt einen :literal:`Host`-Header, der von der URL
+        abweicht.
+      - :literal:`authority_mismatch`
+    * - Die Anfrage verwendet :literal:`proxy`, oder in der
+        Prozessumgebung ist eine Proxyvariable gesetzt.
+      - :literal:`proxy_unsupported`
+    * - Die Anfrage verwendet :literal:`stream`, :literal:`curl`,
+        :literal:`debug`, :literal:`delay` oder eine unbekannte Option.
+      - :literal:`option_forbidden`
+
+Drei weitere Punkte werden leicht übersehen:
+
+*   :php:`PolicyException` wird unverändert geworfen. Sie implementiert
+    das PSR-18-Interface
+    :php:`Psr\Http\Client\ClientExceptionInterface`, ist aber keine
+    :php:`GuzzleHttp\Exception\GuzzleException`. Ein Block
+    :php:`catch (GuzzleException $e)` fängt eine Ablehnung nicht.
+*   Eine erlaubte Entscheidung bedeutet, dass die Policy den Versuch
+    zugelassen hat. Die Anfrage kann trotzdem an einem DNS-,
+    Verbindungs-, TLS- oder Zeitüberschreitungsfehler scheitern.
+*   HTTP Guard begrenzt weder die Größe der Antwort noch die
+    Gesamtdauer. :literal:`timeout` und :literal:`connect_timeout`
+    setzen und Größen in der Anwendung prüfen.
+
+Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
+verwenden dieselbe Handler-Liste und werden ebenfalls bewertet. Die
+strenge Prüfung des unveränderten URL-Strings gehört zur dekorierten
+:php:`RequestFactory`; sie bleibt deshalb der empfohlene Einstiegspunkt.
+
+Ein mit :php:`new \GuzzleHttp\Client()` erzeugter Client und SDKs von
+Drittanbietern mit eigenem HTTP-Stack liegen außerhalb des Guards.
+Dasselbe gilt für eine Anfrage, die mit Guzzle 7 eine eigene
+Anfrageoption :literal:`handler` übergibt: Die Option ersetzt die gesamte
+Handler-Liste. Guzzle 8, getestet mit der Version 8.6.2, lehnt diese
+Anfrageoption selbst ab. Die vollständige Liste steht unter
+:ref:`security-coverage`.
+
+.. _developer-next:
+
+Weiterlesen
+===========
+
+.. toctree::
+    :maxdepth: 1
+
+    HowTo
+    Testing
+    Troubleshooting
+
+:ref:`developer-howto` enthält Rezepte für typische Aufgaben,
+:ref:`developer-testing` zeigt, wie sich eine Integration testen lässt,
+und :ref:`developer-troubleshooting` ordnet Symptomen ihre Ursachen zu.
+Wer an HTTP Guard selbst arbeiten möchte, liest :ref:`development`.

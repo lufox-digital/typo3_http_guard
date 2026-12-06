@@ -1,0 +1,198 @@
+.. _admin-configuration:
+
+=====================
+Sichere Konfiguration
+=====================
+
+Dieses Kapitel empfiehlt für jede sicherheitsrelevante Einstellung von
+HTTP Guard einen Wert und begründet ihn. Die Referenz mit allen Typen und
+Wertebereichen ist :ref:`configuration-options`. Bereits die
+Standardwerte lehnen jedes interne Ziel ab; die Empfehlungen schärfen die
+Punkte, die die Standardwerte dem Betreiber überlassen.
+
+.. literalinclude:: _HardenedPolicy.php
+    :language: php
+    :caption: Beispiel einer geprüften Produktionspolicy mit einem Endpunkt
+
+.. _admin-configuration-options:
+
+Optionen der Policy
+===================
+
+.. list-table:: Empfohlene Werte für sicherheitsrelevante Optionen
+    :header-rows: 1
+    :widths: 28 22 50
+
+    * - Option
+      - Empfehlung
+      - Begründung
+    * - :literal:`mode`
+      - :literal:`enforce`
+      - Nur dieser Modus blockiert und bindet Verbindungen an geprüfte
+        Adressen. :literal:`observe` und :literal:`disabled` sind
+        ungeschützte Zustände.
+    * - :literal:`tls.requireVerification`
+      - :literal:`true`
+      - Verhindert, dass Anwendungscode oder die TYPO3-Einstellung
+        :literal:`HTTP.verify` die Zertifikatsprüfung abschalten.
+    * - :literal:`deniedCidrs`
+      - Netze, die TYPO3 nie erreichen darf
+      - Bleibt wirksam, auch wenn später jemand ein Endpunktprofil für
+        eine Adresse in diesen Netzen ergänzt. Typische Einträge sind
+        Management-, Datenbank- und Backup-Netze.
+    * - :literal:`redirects.max`
+      - So niedrig, wie die Integrationen es zulassen, zum Beispiel
+        :literal:`3`
+      - Jeder Schritt ist eine weitere Verbindung zu einem Host, den das
+        Ziel bestimmt hat.
+    * - :literal:`resolver.staticHosts`
+      - Für interne Namen gebundener Endpunkte
+      - Die Entscheidung hängt dann nicht von einer DNS-Antwort ab. Der
+        Eintrag muss gepflegt werden, wenn sich die Adresse ändert.
+    * - :literal:`resolver.maxAddresses`,
+        :literal:`resolver.maxCnameHops`
+      - Standardwerte oder niedriger
+      - Niedrigere Werte weisen ungewöhnlich große DNS-Antworten früher
+        ab.
+    * - :literal:`logging.hostMode`
+      - :literal:`hash` mit Schlüssel
+      - Hostnamen bleiben vergleichbar, ohne im Klartext gespeichert zu
+        werden. Ohne Schlüssel enthalten Ereignisse gar keinen Host.
+    * - :literal:`logging.allowedSampleRate`
+      - :literal:`0` bis :literal:`0.01` in der Produktion
+      - Ablehnungen werden immer gemeldet. Erlaubte Entscheidungen
+        werden nur für Nutzungsstatistiken gebraucht.
+    * - :literal:`logging.denyRateLimitPerMinute`
+      - Standardwert
+      - Begrenzt das Logvolumen, nie die Durchsetzung.
+
+.. _admin-configuration-profiles:
+
+Endpunktprofile
+===============
+
+Ein Profil ist eine in PHP geschriebene Firewall-Ausnahme und wird auch
+so behandelt.
+
+*   **Ein Profil je Integration.** Ein Profil nicht für einen zweiten
+    Zweck wiederverwenden; :literal:`purpose` und :literal:`owner` müssen
+    genau eine Verantwortung beschreiben.
+*   **Engstes Netz.** Für einen einzelnen Server :literal:`/32` oder
+    :literal:`/128` verwenden. Das Schema lehnt IPv4-Netze ab, die weiter
+    als :literal:`/24` sind, und IPv6-Netze, die weiter als
+    :literal:`/64` sind.
+*   **Nur die verwendeten Methoden.** Eine rein lesende Integration
+    erhält :literal:`['GET']`.
+*   **HTTPS.** Wo das Ziel es unterstützt, einen Origin mit
+    :literal:`https://` verwenden, zusammen mit
+    :literal:`tls.requireVerification`.
+*   **Review und Ablauf.** Für jedes Profil :literal:`reviewAfter`
+    setzen, für befristete Integrationen zusätzlich
+    :literal:`expiresAt`. Ein abgelaufenes Profil lehnt Anfragen mit
+    :literal:`grant_invalid` ab; die Verlängerung rechtzeitig vor diesem
+    Datum einplanen.
+*   **Kein Loopback in der Produktion,** außer ein lokaler Dienst ist
+    tatsächlich das Ziel. :literal:`allowLoopback` erlaubt genau eine
+    Adresse.
+*   **Profil-IDs sind keine Geheimnisse,** dürfen aber nie aus
+    Benutzereingaben stammen. Sie gehören in
+    :file:`Configuration/Services.yaml`.
+
+Ein Profil schränkt weder Pfade noch Query-Parameter ein. Bietet das
+Zielsystem Funktionen an, die die Integration nicht aufrufen darf, sind
+sie am Zielsystem mit dessen eigener Autorisierung einzuschränken.
+
+.. _admin-configuration-typo3:
+
+HTTP-Einstellungen von TYPO3
+============================
+
+Geschützte Clients übernehmen :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`.
+Diese Einstellungen gehören zu einer sicheren Konfiguration:
+
+.. list-table:: TYPO3-HTTP-Einstellungen, die für HTTP Guard wichtig sind
+    :header-rows: 1
+    :widths: 28 22 50
+
+    * - Einstellung
+      - Empfehlung
+      - Begründung
+    * - :literal:`HTTP.timeout`
+      - Ein endlicher Wert, zum Beispiel :literal:`30`
+      - Der Standardwert von TYPO3 ist :literal:`0` und bedeutet: keine
+        Begrenzung. HTTP Guard begrenzt weder die Dauer noch die Größe
+        einer Antwort.
+    * - :literal:`HTTP.connect_timeout`
+      - Wenige Sekunden
+      - Begrenzt die Zeit für Verbindungsversuche zu allen erlaubten
+        Adressen.
+    * - :literal:`HTTP.verify`
+      - :literal:`true` oder der Pfad eines CA-Bundles
+      - :literal:`false` schaltet die Zertifikatsprüfung für alle
+        Anfragen ab, sofern :literal:`tls.requireVerification` das nicht
+        ablehnt.
+    * - :literal:`HTTP.proxy`
+      - Nicht gesetzt
+      - Proxys werden nicht unterstützt; ein Wert führt zu
+        :literal:`proxy_unsupported`.
+    * - :literal:`HTTP.allowed_hosts`
+      - Unabhängig von HTTP Guard
+      - HTTP Guard liest diese TYPO3-Einstellung nicht als Freigabe. Ein
+        Eintrag dort erlaubt nie den Zugriff auf ein internes Ziel.
+    * - :literal:`HTTP.handler`
+      - Nur aufrufbare Middlewares
+      - Ein nicht aufrufbarer Eintrag stoppt TYPO3 mit
+        :literal:`configuration_invalid`. Projekteigene Middlewares
+        laufen zwischen den beiden Guard-Middlewares.
+
+.. _admin-configuration-environment:
+
+Umgebung
+========
+
+*   **Keine Proxyvariablen.** :literal:`HTTP_PROXY`,
+    :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` und :literal:`NO_PROXY`
+    in jeder Groß- und Kleinschreibung aus der Umgebung von PHP-FPM, des
+    Webservers und der Kommandozeile entfernen, auch aus
+    Container-Images und systemd-Units.
+*   **DNS.** Die PHP-Prozesse benötigen eine lesbare
+    :file:`/etc/resolv.conf` mit höchstens drei numerischen Nameservern,
+    die sie über UDP und TCP auf Port 53 erreichen. Resolver verwenden,
+    die die Organisation kontrolliert.
+*   **HMAC-Schlüssel.** Den in :literal:`logging.hostHmacKeyEnv`
+    benannten Schlüssel als echte Umgebungsvariable jedes PHP-Prozesses
+    bereitstellen, der Anfragen sendet. Das Ergebnis prüfen: Ereignisse
+    aus Webanfragen müssen ein Feld :literal:`host` enthalten. Den
+    Schlüssel nie in die Policy oder in das Repository schreiben.
+*   **Uhrzeit.** :literal:`expiresAt` und :literal:`reviewAfter`
+    verwenden die Uhr des Servers. Sie muss synchronisiert sein.
+*   **Konfiguration als Code.** Die Policy in der Versionsverwaltung
+    führen, jede Änderung von einer zweiten Person prüfen lassen und
+    :literal:`http-guard:config-check` in der Pipeline ausführen, bevor
+    ein Release Verkehr erhält. Eine ungültige Policy stoppt TYPO3.
+
+.. _admin-configuration-avoid:
+
+Einstellungen, die zu vermeiden sind
+====================================
+
+.. list-table:: Riskante Einstellungen und ihre Folge
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Einstellung
+      - Folge
+    * - :literal:`'mode' => 'disabled'` als schnelle Abhilfe
+      - Der gesamte Schutz ist aus, und Anfragen werden nicht mehr
+        protokolliert. Stattdessen die Ursache beheben oder die Änderung
+        zurückrollen; siehe :ref:`admin-incident`.
+    * - :literal:`'mode' => 'observe'` in der Produktion ohne Enddatum
+      - Das System wirkt überwacht, ist aber ungeschützt.
+    * - :literal:`'hostMode' => 'plain'`
+      - Zielhostnamen stehen in jedem Logziel im Klartext. Bewusst
+        entscheiden und dokumentieren.
+    * - :literal:`HTTP.verify` mit dem Wert :literal:`false`
+      - Jede HTTPS-Verbindung akzeptiert ein beliebiges Zertifikat.
+    * - Ein Profil für eine Adresse, die sich viele Dienste teilen
+      - Der gebundene Client erreicht jeden Dienst auf dieser Adresse
+        und diesem Port, unabhängig vom Pfad.
