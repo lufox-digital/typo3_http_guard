@@ -4,6 +4,22 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+:ref:`adr-0020` proposes to keep the request path in PHP and to consider
+native code only for offline bulk work, once measured criteria are met. It is
+a proposal and not accepted. :ref:`native-code-evaluation` records the
+measurements behind it: a research prototype in Rust behind a C interface was
+compared with the PHP kernel and timed on one machine.
+
+The prototype and its scripts are in :file:`Build/Research/RustFfi/`. No
+package includes them, and CI neither builds the prototype nor runs the
+scripts. The extension neither builds nor loads native code. HTTP protection
+behavior and dependency constraints are unchanged.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)
