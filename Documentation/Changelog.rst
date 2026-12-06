@@ -9,9 +9,11 @@ Changelog
 Unreleased
 ==========
 
-:ref:`adr-0020` proposes to keep the request path in PHP and to consider
-native code only for offline bulk work, once the stated criteria are met. It
-is a proposal and not accepted. :ref:`native-code-evaluation` records the
+:ref:`adr-0020` proposes to keep the request path in PHP and to optimise it
+there first. Native code may come as an optional command-line helper for
+offline bulk work once the stated criteria are met; in the request path it
+stays possible only through Phase 3 of the plan and a new ADR. It is a
+proposal and not accepted. :ref:`native-code-evaluation` records the
 measurements behind it: a research prototype in Rust behind a C interface was
 compared with the PHP kernel and timed on one machine.
 
@@ -27,9 +29,10 @@ consider a reader as a PHP extension in a separate package.
 The prototypes, their scripts and the reports of the quoted measurement runs
 are in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the
 PHP scripts and checks their coding style, and the static analysis and secret
-scan of the Security workflow cover them; eight findings of the analysis,
-three in :file:`measure-php-baseline.php` and five in the scripts of the
-payload study, are suppressed inline with a reason. CI neither builds the
+scan of the Security workflow cover them; ten findings of the analysis,
+three in :file:`measure-php-baseline.php`, two in
+:file:`measure-like-for-like.php` and five in the scripts of the payload
+study, are suppressed inline with a reason. CI neither builds the
 prototypes nor runs the scripts. The extension neither builds nor loads
 native code. HTTP protection behavior and dependency constraints are
 unchanged.

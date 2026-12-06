@@ -27,12 +27,15 @@ Ein Forschungsprototyp implementiert Adressklassifikation, das Dekodieren von
 DNS-Antworten und eine Gruppierung von Zeilen in Rust hinter einer
 C-Schnittstelle. Er wurde auf einer Maschine mit dem PHP-Kern verglichen und
 gemessen. :ref:`native-code-evaluation` hält Methode, alle Werte und ihre
-Grenzen fest. Die Spannen unten sind die dreier aufeinanderfolgender Läufe;
-ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
+Grenzen fest. Jede Spanne unten umfasst die drei aufeinanderfolgenden Läufe
+einer Messreihe, der ersten, wenn keine andere genannt ist; ein späterer Lauf
+unter anderer Last lag außerhalb mehrerer Spannen der ersten Messreihe. In
+Kürze:
 
-* In 171.701 Vergleichen mit 130.205 verschiedenen deterministischen Eingaben
-  lieferte der Prototyp dasselbe wie der PHP-Kern. Bei gleichem Ergebnis
-  klassifizierte, dekodierte und gruppierte er 3,3- bis 8,3-mal so schnell.
+* Im Differenzialtest seines aktuellen Stands, mit 305.587 Vergleichen auf
+  135.210 verschiedenen deterministischen Eingaben, lieferte der Prototyp
+  dasselbe wie der PHP-Kern. Bei gleichem Ergebnis klassifizierte, dekodierte
+  und gruppierte er 3,3- bis 8,3-mal so schnell.
   Der Aufbau der Regeltabellen gewann 1,1× nur ohne die Schemaprüfung des
   PHP-Konstruktors; mit ihr war der native Aufbau langsamer.
 * Ein geschützter Request über Loopback dauerte 656–715 µs. Seine
@@ -42,11 +45,16 @@ ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
   Der spätere Lauf ergab 512 µs für den geschützten Request und 78,5 µs für
   den direkten Aufruf.
 * Die Einsparung einer nativen Klassifikation wächst mit der Zahl der
-  Adressen, auf die ein Host auflöst. Bei einer Adresse beträgt sie rund
-  0,5 % der CPU-Zeit des geschützten Requests. Bei 64 Adressen, so vielen,
-  wie eine Auflösung höchstens trägt, sind es geschätzt 16–23 %, und die
-  Klassifikation in PHP beansprucht 20–29 %. Requests mit vielen Adressen
-  wurden nicht Ende zu Ende gemessen.
+  Adressen, auf die ein Host auflöst, und hängt von den Adressen ab. Bei
+  einer Adresse beträgt sie weniger als 1 % der CPU-Zeit des geschützten
+  Requests. Bei 64 Adressen, so vielen, wie eine Auflösung höchstens trägt,
+  schätzt die dritte Messreihe 24,8–26,7 % für öffentliche IPv6-Adressen in
+  den /12-Blöcken der regionalen Vergabestellen, mit einem Anteil der
+  Klassifikation in PHP von 28,7–30,9 %, und 19,5–21,5 % für Adressen, die
+  der PHP-Klassifikator im ersten Durchlauf findet, mit einem Anteil von
+  23,6–26,0 %. Für einen Host, den DNS auflöst, würden native Klassifikation
+  und natives Dekodieren zusammen geschätzt 21,6–22,4 % einsparen. Requests
+  mit vielen Adressen wurden nicht Ende zu Ende gemessen.
 * Der Klassifikator baut seine Tabellen in 401–434 µs auf. Die
   Service-Verdrahtung erzeugt ihn beim Start von TYPO3. Ein bloßes
   :literal:`require` der Tabellen als vorkompilierte PHP-Datei dauerte mit
@@ -156,10 +164,10 @@ davon umgesetzt.
    der der Studie zu Nutzdaten in :file:`Build/Research/RustFfi/payload/`.
    Kein Paket enthält sie. Die CI prüft ihre PHP-Skripte auf Syntax und
    Coding-Style, und die statische Analyse und die Secret-Suche des
-   Security-Workflows erfassen sie; acht Befunde der Analyse sind im Code mit
-   Begründung unterdrückt, drei in :file:`measure-php-baseline.php` und fünf
-   in den Skripten der Studie zu Nutzdaten. Die CI baut nichts davon und führt
-   nichts davon aus.
+   Security-Workflows erfassen sie; zehn Befunde der Analyse sind im Code mit
+   Begründung unterdrückt, drei in :file:`measure-php-baseline.php`, zwei in
+   :file:`measure-like-for-like.php` und fünf in den Skripten der Studie zu
+   Nutzdaten. Die CI baut nichts davon und führt nichts davon aus.
 
 .. _adr-0020-alternatives:
 
@@ -167,11 +175,14 @@ Verworfene Alternativen
 =======================
 
 * **Rust-Policy-Primitive über FFI im Request-Pfad:** würde bei einer Adresse
-  rund 0,5 % der CPU-Zeit eines geschützten Requests sparen und bei 64
-  geschätzt 16–23 %, läuft mit den PHP-Standardwerten nicht in Web-Requests
-  und fügt eine zweite Implementierung sicherheitskritischen Parsings hinzu.
-* **Rust-DNS-Codec oder -Resolver:** würde geschätzt 7,16–8,49 µs je
-  gewöhnlicher Antwort sparen; der Resolver selbst wartet auf das Netzwerk.
+  weniger als 1 % der CPU-Zeit eines geschützten Requests sparen und bei 64
+  geschätzt 19,5–26,7 %, je nach Adressen, läuft mit den PHP-Standardwerten
+  nicht in Web-Requests und fügt eine zweite Implementierung
+  sicherheitskritischen Parsings hinzu.
+* **Rust-DNS-Codec oder -Resolver:** würde 7,16–8,49 µs je gewöhnlicher
+  Antwort sparen und 101–130 µs bei 64 Einträgen, geschätzt 5,8–6,1 % eines
+  solchen Requests; der Resolver selbst wartet auf das Netzwerk. Sein Gewinn
+  zählt nur zusammen mit dem Klassifikator.
 * **Rust-HTTP- oder API-Client über FFI:** Die Protokollarbeit ist bereits
   nativ. Eine zweite HTTP- und TLS-Implementierung braucht die
   Transportqualifikation erneut, und ein Client, der die Policy nicht
@@ -186,8 +197,9 @@ Verworfene Alternativen
 * **Ein Sidecar oder Egress-Proxy anstelle des Guards:** Infrastruktur des
   Betreibers. Er ist eine nützliche zusätzliche Verteidigungsebene, aber der
   Guard lehnt Proxyrouten heute ab, und die Extension kann ihn nicht liefern.
-* **Ein Hilfsprozess je Request:** Der Start eines Prozesses dauerte
-  816–912 µs, in jedem Lauf mehr als ein geschützter Request.
+* **Ein Hilfsprozess je Request:** Einen Prozess zu starten und auf ihn zu
+  warten, dauerte 732–923 µs Wanduhrzeit, etwa so lange wie ein ganzer
+  geschützter Request (512–858 µs).
 * **WebAssembly:** PHP bringt keine Runtime dafür mit; zuerst müsste also eine
   native Runtime geladen werden.
 * **Transformationen von Nutzdaten über FFI:** Request-Bodys gewinnen nichts,
@@ -244,31 +256,32 @@ der Vergleich, :file:`Build/Research/RustFfi/measure-php-baseline.php` die
 PHP-Basismessung, und :file:`Build/Research/RustFfi/README.md` nennt die
 Befehle.
 
-Die Werte stammen aus drei aufeinanderfolgenden Läufen in einer Sitzung auf
-einer geteilten virtuellen Maschine am 2026-12-06 mit PHP 8.3.6, glibc 2.39
-und rustc 1.97.0, auf dem Branch :literal:`main` bei Commit
+Die Werte stammen aus Messreihen von je drei aufeinanderfolgenden Läufen in
+einer Sitzung auf einer geteilten virtuellen Maschine am 2026-12-06 mit PHP
+8.3.6, glibc 2.39 und rustc 1.97.0, auf dem Branch :literal:`main` bei Commit
 :literal:`417121d`. Ein späterer Lauf auf derselben Maschine ergab mehrere
 Werte außerhalb ihrer Spannen. Die Berichte aller Läufe liegen in
 :file:`Build/Research/RustFfi/measurements/`. Die Werte sind explorativ und
-kein Qualifikationsnachweis. Die meisten Zeiten wurden mit dem ersten Stand
-des Prototyps gemessen. Eine automatisierte Prüfung fand, dass dessen
-Batch-Aufruf den PHP-Prozess beenden konnte; der aktuelle Stand lehnt einen
-solchen Aufruf ab. Er wurde erneut mit dem PHP-Kern verglichen und in einer
-späteren Messreihe am selben Tag für die Vergleiche mit denselben PHP-Werten
-und die Anteile an einem geschützten Request gemessen, mit
-:file:`Build/Research/RustFfi/measure-like-for-like.php`. Der
-Differenzialtest vergleicht deterministische Eingaben mit einer C-Bibliothek;
-er ist kein Äquivalenzbeweis. Dass TYPO3 den Klassifikator beim Start erzeugt,
-wurde aus der Service-Verdrahtung gelesen und nicht in einer laufenden Instanz
-gemessen. PHP-FPM, threadsicheres PHP, langlebige Worker, aarch64 und musl
-wurden nicht getestet. Lizenzfragen und Ladebeschränkungen wie
-:literal:`noexec`-Mounts und SELinux wurden nicht untersucht; siehe
-:ref:`native-code-open-points`. Es wurde kein HTTP-Client und kein Resolver
-gebaut und keine PHP-Erweiterung des Policy-Kerns; die Studie zu Nutzdaten
-baute ihre Leser als eine solche. Die CI prüft die PHP-Skripte der
-Untersuchung auf Syntax und Coding-Style und durchsucht sie mit der
-statischen Analyse und der Secret-Suche des Security-Workflows; sie führt sie
-nicht aus und baut die Prototypen nicht.
+kein Qualifikationsnachweis. Die meisten Zeiten wurden mit dem ersten Stand des
+Prototyps gemessen. Eine automatisierte Prüfung fand, dass dessen Batch-Aufruf
+den PHP-Prozess beenden konnte; der aktuelle Stand lehnt einen solchen Aufruf
+ab. Er wurde erneut mit dem PHP-Kern verglichen und in zwei späteren Messreihen
+am selben Tag für die Vergleiche mit denselben PHP-Werten und die Anteile an
+einem geschützten Request gemessen, mit
+:file:`Build/Research/RustFfi/measure-like-for-like.php`; die dritte Messreihe
+ergänzte eine zweite Adressform, einen Host, den ein DNS-Server auf Loopback
+auflöst, und das erste Laden der Bibliothek. Der Differenzialtest vergleicht
+deterministische Eingaben mit einer C-Bibliothek; er ist kein Äquivalenzbeweis.
+Dass TYPO3 den Klassifikator beim Start erzeugt, wurde aus der
+Service-Verdrahtung gelesen und nicht in einer laufenden Instanz gemessen.
+PHP-FPM, threadsicheres PHP, langlebige Worker, aarch64 und musl wurden nicht
+getestet. Lizenzfragen und Ladebeschränkungen wie :literal:`noexec`-Mounts und
+SELinux wurden nicht untersucht; siehe :ref:`native-code-open-points`. Es wurde
+kein HTTP-Client und kein Resolver gebaut und keine PHP-Erweiterung des
+Policy-Kerns; die Studie zu Nutzdaten baute ihre Leser als eine solche. Die CI
+prüft die PHP-Skripte der Untersuchung auf Syntax und Coding-Style und
+durchsucht sie mit der statischen Analyse und der Secret-Suche des
+Security-Workflows; sie führt sie nicht aus und baut die Prototypen nicht.
 
 Die Studie zu Nutzdaten liegt in :file:`Build/Research/RustFfi/payload/`.
 Ihre :file:`RESULTS.md` liest die Messreihen; die Berichte sind die Dateien
