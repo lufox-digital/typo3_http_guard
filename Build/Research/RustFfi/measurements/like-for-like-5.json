@@ -1,0 +1,634 @@
+{
+    "schemaVersion": 2,
+    "purpose": "ADR-0020 research: like-for-like comparisons and shares of a guarded request; local exploratory run",
+    "environment": {
+        "timestamp": "2026-12-06T14:00:02+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1252 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "loadAverage": [
+            2.19287109375,
+            2.0859375,
+            1.47021484375
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 472352,
+            "sha256": "e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420"
+        },
+        "headerSha256": "9a0dd968af7c2883ab4eb621370187a7ec33bf4bf2c368e4fe37715802b50d91",
+        "loadAverageStart": "2.19 2.09 1.47 2/151 17869",
+        "loadAverageEnd": "2.00 2.04 1.48 2/148 20611"
+    },
+    "baselineReport": "baseline-8.json",
+    "guardedRequestCpuNs": 544556.6666666666,
+    "timings": {
+        "batch64/php": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 244380,
+                "p25_ns": 239667.5,
+                "p75_ns": 245675,
+                "min_ns": 234920,
+                "max_ns": 334420
+            },
+            "wall": {
+                "median_ns": 245102.5175,
+                "p25_ns": 239648.1525,
+                "p75_ns": 247100.6825,
+                "min_ns": 235074.335,
+                "max_ns": 335649.8125
+            }
+        },
+        "batch64/native-per-address": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 42502.5,
+                "p25_ns": 42390,
+                "p75_ns": 42745,
+                "min_ns": 40830,
+                "max_ns": 55910
+            },
+            "wall": {
+                "median_ns": 42513.59,
+                "p25_ns": 42379.105,
+                "p75_ns": 42919.8325,
+                "min_ns": 40824.105,
+                "max_ns": 55996.5375
+            }
+        },
+        "batch64/php 2600::/12": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 312270,
+                "p25_ns": 308590,
+                "p75_ns": 318972.5,
+                "min_ns": 300977.5,
+                "max_ns": 346052.5
+            },
+            "wall": {
+                "median_ns": 312489.3025,
+                "p25_ns": 309139.625,
+                "p75_ns": 322734.2775,
+                "min_ns": 300973.4425,
+                "max_ns": 346337.19
+            }
+        },
+        "batch64/native-per-address 2600::/12": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 42835,
+                "p25_ns": 41910,
+                "p75_ns": 42950,
+                "min_ns": 40577.5,
+                "max_ns": 45162.5
+            },
+            "wall": {
+                "median_ns": 42886.1925,
+                "p25_ns": 41905.2625,
+                "p75_ns": 43090.895,
+                "min_ns": 40574.7925,
+                "max_ns": 46362.0375
+            }
+        },
+        "batch64/native-one-call": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 43282.5,
+                "p25_ns": 42457.5,
+                "p75_ns": 43590,
+                "min_ns": 40997.5,
+                "max_ns": 44375
+            },
+            "wall": {
+                "median_ns": 43280.155,
+                "p25_ns": 42567.2175,
+                "p75_ns": 43685.33,
+                "min_ns": 40994.205,
+                "max_ns": 44435.0525
+            }
+        },
+        "batch64/native-one-call-as-published": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 20277.5,
+                "p25_ns": 20155,
+                "p75_ns": 20420,
+                "min_ns": 19317.5,
+                "max_ns": 24542.5
+            },
+            "wall": {
+                "median_ns": 20355.2525,
+                "p25_ns": 20152.3025,
+                "p75_ns": 20460.3775,
+                "min_ns": 19314.0975,
+                "max_ns": 24535.73
+            }
+        },
+        "tables/php": {
+            "iterations": 100,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 379390,
+                "p25_ns": 374210,
+                "p75_ns": 383650,
+                "min_ns": 368140,
+                "max_ns": 391710
+            },
+            "wall": {
+                "median_ns": 379792.18,
+                "p25_ns": 374184.78,
+                "p75_ns": 385056.54,
+                "min_ns": 368655.75,
+                "max_ns": 395286.4
+            }
+        },
+        "tables/native-as-published": {
+            "iterations": 100,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 348630,
+                "p25_ns": 345350,
+                "p75_ns": 350140,
+                "min_ns": 335950,
+                "max_ns": 369210
+            },
+            "wall": {
+                "median_ns": 349218.23,
+                "p25_ns": 345751.78,
+                "p75_ns": 350628.45,
+                "min_ns": 335931.55,
+                "max_ns": 370642.95
+            }
+        },
+        "tables/native-after-validation": {
+            "iterations": 100,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 430240,
+                "p25_ns": 426120,
+                "p75_ns": 435560,
+                "min_ns": 418630,
+                "max_ns": 566910
+            },
+            "wall": {
+                "median_ns": 430291.82,
+                "p25_ns": 427666.8,
+                "p75_ns": 436037.05,
+                "min_ns": 418950.81,
+                "max_ns": 566871.15
+            }
+        },
+        "evaluate/1": {
+            "iterations": 4000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 20756.25,
+                "p25_ns": 20653,
+                "p75_ns": 20873,
+                "min_ns": 20099.25,
+                "max_ns": 24509
+            },
+            "wall": {
+                "median_ns": 20766.936,
+                "p25_ns": 20652.60325,
+                "p75_ns": 20933.94175,
+                "min_ns": 20099.01025,
+                "max_ns": 24520.63375
+            }
+        },
+        "evaluate/4": {
+            "iterations": 2000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 41768.5,
+                "p25_ns": 41606.5,
+                "p75_ns": 42058,
+                "min_ns": 40543,
+                "max_ns": 43630
+            },
+            "wall": {
+                "median_ns": 41870.98,
+                "p25_ns": 41675.967,
+                "p75_ns": 42078.1315,
+                "min_ns": 40542.1805,
+                "max_ns": 45054.64
+            }
+        },
+        "evaluate/16": {
+            "iterations": 600,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 117886.66666666667,
+                "p25_ns": 117068.33333333333,
+                "p75_ns": 118700,
+                "min_ns": 112395,
+                "max_ns": 124450
+            },
+            "wall": {
+                "median_ns": 117882.87,
+                "p25_ns": 117076.015,
+                "p75_ns": 118755.60833333334,
+                "min_ns": 112390.48833333333,
+                "max_ns": 128842.605
+            }
+        },
+        "evaluate/64": {
+            "iterations": 150,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 415020,
+                "p25_ns": 411560,
+                "p75_ns": 419233.3333333333,
+                "min_ns": 398320,
+                "max_ns": 529720
+            },
+            "wall": {
+                "median_ns": 414999.9866666667,
+                "p25_ns": 412225.7266666667,
+                "p75_ns": 419206.81333333335,
+                "min_ns": 398306.5733333333,
+                "max_ns": 552083.6733333333
+            }
+        },
+        "evaluate/1 2600::/12": {
+            "iterations": 4000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 22304.25,
+                "p25_ns": 21773.75,
+                "p75_ns": 22477.25,
+                "min_ns": 21537.75,
+                "max_ns": 30389.75
+            },
+            "wall": {
+                "median_ns": 22317.1105,
+                "p25_ns": 21777.675,
+                "p75_ns": 22482.34625,
+                "min_ns": 21537.28075,
+                "max_ns": 30398.75475
+            }
+        },
+        "evaluate/4 2600::/12": {
+            "iterations": 2000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 46365.5,
+                "p25_ns": 46026,
+                "p75_ns": 46926.5,
+                "min_ns": 43802,
+                "max_ns": 59415.5
+            },
+            "wall": {
+                "median_ns": 46450.0505,
+                "p25_ns": 46024.8185,
+                "p75_ns": 46958.4635,
+                "min_ns": 43829.412,
+                "max_ns": 59438.453
+            }
+        },
+        "evaluate/16 2600::/12": {
+            "iterations": 600,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 136165,
+                "p25_ns": 134691.66666666666,
+                "p75_ns": 138513.33333333334,
+                "min_ns": 129376.66666666667,
+                "max_ns": 157851.66666666666
+            },
+            "wall": {
+                "median_ns": 136719.275,
+                "p25_ns": 135128.615,
+                "p75_ns": 139302.13166666665,
+                "min_ns": 129458.79666666666,
+                "max_ns": 158541.89166666666
+            }
+        },
+        "evaluate/64 2600::/12": {
+            "iterations": 150,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 487586.6666666667,
+                "p25_ns": 484566.6666666667,
+                "p75_ns": 492080,
+                "min_ns": 462006.6666666667,
+                "max_ns": 633306.6666666666
+            },
+            "wall": {
+                "median_ns": 488583.4733333333,
+                "p25_ns": 484557.38666666666,
+                "p75_ns": 497614.6066666667,
+                "min_ns": 461989.2866666667,
+                "max_ns": 633760.4533333334
+            }
+        },
+        "evaluate-dns/1": {
+            "iterations": 150,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 184240,
+                "p25_ns": 176866.66666666666,
+                "p75_ns": 188806.66666666666,
+                "min_ns": 168140,
+                "max_ns": 247480
+            },
+            "wall": {
+                "median_ns": 253250.26666666666,
+                "p25_ns": 235802.00666666665,
+                "p75_ns": 263319.18,
+                "min_ns": 221632.24666666667,
+                "max_ns": 317482.9066666667
+            }
+        },
+        "evaluate-dns/64": {
+            "iterations": 150,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 1134346.6666666667,
+                "p25_ns": 1079833.3333333333,
+                "p75_ns": 1190620,
+                "min_ns": 1035760,
+                "max_ns": 1536826.6666666667
+            },
+            "wall": {
+                "median_ns": 1297965.0066666666,
+                "p25_ns": 1264807.4466666668,
+                "p75_ns": 1381492.68,
+                "min_ns": 1202889.8733333333,
+                "max_ns": 1774515.0466666666
+            }
+        },
+        "decode/1/php": {
+            "iterations": 2000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 8541,
+                "p25_ns": 8367,
+                "p75_ns": 8671,
+                "min_ns": 8091.5,
+                "max_ns": 9544.5
+            },
+            "wall": {
+                "median_ns": 8559.833,
+                "p25_ns": 8377.8585,
+                "p75_ns": 8698.159,
+                "min_ns": 8096.2835,
+                "max_ns": 9550.4775
+            }
+        },
+        "decode/1/native-drop-in": {
+            "iterations": 2000,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 3823,
+                "p25_ns": 3705.5,
+                "p75_ns": 3869,
+                "min_ns": 3612,
+                "max_ns": 4294
+            },
+            "wall": {
+                "median_ns": 3827.2665,
+                "p25_ns": 3704.8935,
+                "p75_ns": 3868.3335,
+                "min_ns": 3611.6095,
+                "max_ns": 4291.9335
+            }
+        },
+        "decode/64/php": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 139187.5,
+                "p25_ns": 137242.5,
+                "p75_ns": 145637.5,
+                "min_ns": 132607.5,
+                "max_ns": 177492.5
+            },
+            "wall": {
+                "median_ns": 140285.075,
+                "p25_ns": 137511.065,
+                "p75_ns": 145630.7075,
+                "min_ns": 132605.8775,
+                "max_ns": 182426.2125
+            }
+        },
+        "decode/64/native-drop-in": {
+            "iterations": 400,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 37465,
+                "p25_ns": 36927.5,
+                "p75_ns": 37892.5,
+                "min_ns": 35220,
+                "max_ns": 67277.5
+            },
+            "wall": {
+                "median_ns": 37460.7025,
+                "p25_ns": 36920.565,
+                "p75_ns": 38032.465,
+                "min_ns": 35217.97,
+                "max_ns": 67332.8825
+            }
+        },
+        "ffi/first-load in a new process": {
+            "iterations": 1,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 229000,
+                "p25_ns": 190000,
+                "p75_ns": 270000,
+                "min_ns": 171000,
+                "max_ns": 360000
+            },
+            "wall": {
+                "median_ns": 225280,
+                "p25_ns": 187042,
+                "p75_ns": 264594,
+                "min_ns": 167328,
+                "max_ns": 349229
+            }
+        },
+        "ffi/further loads in that process": {
+            "iterations": 200,
+            "rounds": 21,
+            "cpu": {
+                "median_ns": 56000,
+                "p25_ns": 56000,
+                "p75_ns": 58000,
+                "min_ns": 54000,
+                "max_ns": 89000
+            },
+            "wall": {
+                "median_ns": 55619,
+                "p25_ns": 54627,
+                "p75_ns": 57258,
+                "min_ns": 53706,
+                "max_ns": 87225
+            }
+        }
+    },
+    "ratios": {
+        "cpu": {
+            "batch64 per address": 5.749779424739721,
+            "batch64 one call": 5.646161843701265,
+            "batch64 one call as published": 12.051781531253853,
+            "tables as published": 1.0882310759257665,
+            "tables after the validation of the corpus": 0.8818101524730383
+        },
+        "wall": {
+            "batch64 per address": 5.765274527509909,
+            "batch64 one call": 5.663161730820973,
+            "batch64 one call as published": 12.041241812156347,
+            "tables as published": 1.0875496963603533,
+            "tables after the validation of the corpus": 0.882638624178354
+        }
+    },
+    "noise": {
+        "baselineSpread": 1.1897468234700634,
+        "limit": 1.25,
+        "tooNoisy": false
+    },
+    "forms": {
+        "2001:4860:abcd:1::n": {
+            "prefix": "2001:4860:abcd:1::",
+            "suffix": "",
+            "allocatedPrefix": "2001:4800::/23",
+            "pass": 1,
+            "passes": 7,
+            "perAddress": {
+                "phpNs": 3818.4375,
+                "savingDropInNs": 3154.3359375,
+                "savingOneCallNs": 3142.1484375,
+                "addressesPayingTheFirstLoad": 72.59848175254795
+            },
+            "shares": {
+                "1": {
+                    "requestCpuNs": 544556.6666666666,
+                    "classification": 0.007012011299711692,
+                    "savingDropIn": 0.005792484291503181
+                },
+                "4": {
+                    "requestCpuNs": 565568.9166666666,
+                    "classification": 0.0270059926383861,
+                    "savingDropIn": 0.022309118090088346
+                },
+                "16": {
+                    "requestCpuNs": 641687.0833333333,
+                    "classification": 0.09520995760524505,
+                    "savingDropIn": 0.07865106889456115
+                },
+                "64": {
+                    "requestCpuNs": 938820.4166666666,
+                    "classification": 0.26030537434164946,
+                    "savingDropIn": 0.21503313777173394
+                }
+            }
+        },
+        "2600:4860:abcd:1::n": {
+            "prefix": "2600:4860:abcd:1::",
+            "suffix": " 2600::/12",
+            "allocatedPrefix": "2600::/12",
+            "pass": 7,
+            "passes": 7,
+            "perAddress": {
+                "phpNs": 4879.21875,
+                "savingDropInNs": 4209.921875,
+                "addressesPayingTheFirstLoad": 54.39530870154211
+            },
+            "shares": {
+                "1": {
+                    "requestCpuNs": 544556.6666666666,
+                    "classification": 0.008959983503400321,
+                    "savingDropIn": 0.0077309160509772485
+                },
+                "4": {
+                    "requestCpuNs": 568617.9166666666,
+                    "classification": 0.034323355680403435,
+                    "savingDropIn": 0.02961511940868319
+                },
+                "16": {
+                    "requestCpuNs": 658417.4166666666,
+                    "classification": 0.11856840056757309,
+                    "savingDropIn": 0.10230402218248329
+                },
+                "64": {
+                    "requestCpuNs": 1009839.0833333333,
+                    "classification": 0.3092274850060682,
+                    "savingDropIn": 0.26680983579149453
+                }
+            }
+        }
+    },
+    "dns": {
+        "form": "2600:4860:abcd:1::n",
+        "hosts": {
+            "1": "dns1.benchmark.test",
+            "64": "dns64.benchmark.test"
+        },
+        "responses": {
+            "1": 3,
+            "64": 4
+        },
+        "resolutionCpuNs": {
+            "1": 161935.75,
+            "64": 646760
+        },
+        "decode": {
+            "1": {
+                "phpNs": 8541,
+                "nativeNs": 3823,
+                "savingNs": 4718
+            },
+            "64": {
+                "phpNs": 139187.5,
+                "nativeNs": 37465,
+                "savingNs": 101722.5
+            }
+        },
+        "shares": {
+            "1": {
+                "requestCpuNs": 706492.4166666666,
+                "resolution": 0.22921088207009535,
+                "classification": 0.00690625778125243,
+                "decoding": 0.012089301737020297,
+                "savingClassification": 0.0059589059637228945,
+                "savingDecoding": 0.006678061772071392,
+                "savingBoth": 0.012636967735794287
+            },
+            "64": {
+                "requestCpuNs": 1656599.0833333335,
+                "resolution": 0.3904143172037853,
+                "classification": 0.1885006475867803,
+                "decoding": 0.08402002717515286,
+                "savingClassification": 0.16264345592770407,
+                "savingDecoding": 0.06140441644777359,
+                "savingBoth": 0.22404787237547766
+            }
+        }
+    }
+}
