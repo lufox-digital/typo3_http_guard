@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
 use Closure;
+use Doctrine\DBAL\Types\StringType;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\Connection;
@@ -63,7 +64,12 @@ final class StatisticsDatabase extends ConnectionPool
     private mixed $originalGlobals = null;
     private bool $hadGlobals       = false;
 
-    public static function create(bool $withTable = true): self
+    /**
+     * @param bool $caseInsensitive gives every text column the collation NOCASE, so that SQLite
+     *                              compares and groups text without regard to case, as MySQL and
+     *                              MariaDB do with the collation of a TYPO3 installation
+     */
+    public static function create(bool $withTable = true, bool $caseInsensitive = false): self
     {
         $pool                       = new self();
         $pool->hadGlobals           = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
@@ -85,6 +91,13 @@ final class StatisticsDatabase extends ConnectionPool
             $tables = (new Parser(new Lexer()))->parse(trim((string) preg_replace('/^#.*$/m', '', $definition)));
             if (count($tables) !== 1 || $tables[0]->getName() !== StatisticsRepository::TABLE) {
                 throw new RuntimeException('ext_tables.sql must define exactly the statistics table');
+            }
+            if ($caseInsensitive) {
+                foreach ($tables[0]->getColumns() as $column) {
+                    if ($column->getType() instanceof StringType) {
+                        $column->setPlatformOption('collation', 'NOCASE');
+                    }
+                }
             }
             foreach ($connection->getDatabasePlatform()->getCreateTableSQL($tables[0]) as $statement) {
                 $connection->executeStatement($statement);

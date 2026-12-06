@@ -177,7 +177,9 @@ final readonly class StatisticsRepository
             )
             ->from(self::TABLE)
             ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
-            ->groupBy(...self::DIMENSIONS)
+            // The key tells counters apart by the exact text of their values. The dimensions alone
+            // would merge endpoint ids that differ only in case on databases that ignore case.
+            ->groupBy('key_hash', ...self::DIMENSIONS)
             ->orderBy('allowed_last', 'ASC')
             ->addOrderBy('hits_sum', 'DESC')
             ->setMaxResults($limit + 1)

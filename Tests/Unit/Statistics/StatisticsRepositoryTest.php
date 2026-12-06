@@ -216,6 +216,17 @@ final class StatisticsRepositoryTest extends TestCase
         );
     }
 
+    public function testEndpointIdsThatDifferOnlyInCaseStayApartWhereTheDatabaseIgnoresCase(): void
+    {
+        // MySQL and MariaDB compare the text columns of a TYPO3 table without regard to case.
+        $this->database->close();
+        $this->database   = StatisticsDatabase::create(caseInsensitive: true);
+        $this->repository = new StatisticsRepository($this->database);
+        $this->repository->add([$this->entry(['profileId' => 'ERP', 'hits' => 9]), $this->entry(['profileId' => 'erp', 'hits' => 5]), $this->entry(['bucket' => 7200, 'profileId' => 'erp', 'hits' => 2])], 1000);
+        $merged = array_map(static fn (StatisticsEntry $entry): array => [$entry->profileId, $entry->hits], $this->repository->collapsed(0, 10)['entries']);
+        self::assertSame([['ERP', 9], ['erp', 7]], $merged);
+    }
+
     public function testATallyReceivesWhatWasStoredAndWhatWasLeftOut(): void
     {
         $tally   = new StoreTally();
