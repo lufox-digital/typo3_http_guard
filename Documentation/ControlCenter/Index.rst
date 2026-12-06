@@ -38,7 +38,10 @@ Code that bypasses the guard is invisible
     third-party SDKs that are not created by the guarded factories are not
     evaluated and therefore not counted. The module **cannot detect
     unguarded connections**. An extension that is missing from the list has
-    either sent nothing or has sent it past the guard.
+    no decision attributed to it: it sent nothing through the guard, its
+    requests were attributed to another package
+    (:ref:`control-center-attribution`), they were not counted
+    (:ref:`control-center-limits`), or it sent them past the guard.
     :ref:`security-coverage` lists what is covered.
 
 Nothing is recorded in disabled mode
@@ -66,8 +69,13 @@ The figures are a lower bound
     Counters are kept in memory and written when the web request or the
     command-line run ends. A process that is killed loses its counters,
     and counters beyond the documented limits are summarised or dropped.
-    The module does not show how many decisions were lost; the TYPO3 log
-    does. See :ref:`control-center-storage`.
+    The module does not show how many decisions were lost. The TYPO3 log
+    states their number for each process, except for a process that is
+    killed, for decisions taken after a storage failure paused the
+    recording, and for a process whose statistics recorder is only created
+    after PHP ran its shutdown functions, for example when a destructor at
+    the very end makes the first guarded request. See
+    :ref:`control-center-storage`.
 
 .. _control-center-setup:
 
@@ -80,10 +88,13 @@ the guard and the recording work as before and only the module is absent.
 
 After installing or updating the extension:
 
-1.  Update the database schema, either with
-    :guilabel:`Admin Tools > Maintenance > Analyze Database Structure` or
-    with the command :literal:`extension:setup`. This creates the table
-    :literal:`tx_nrhttpguard_decision_stat`.
+1.  Update the database schema, which creates the table
+    :literal:`tx_nrhttpguard_decision_stat`, either with
+    :guilabel:`Analyze Database Structure` in the Maintenance module or
+    with the command :literal:`extension:setup`. The Maintenance module is
+    found under :guilabel:`System > Maintenance` on TYPO3 14.3 and under
+    :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4; only system
+    maintainers can open it.
 2.  Flush all caches.
 3.  Open :guilabel:`System > HTTP Guard` as an administrator.
 
@@ -137,13 +148,39 @@ Times are shown in the time zone of the server.
           date, expiry and the decisions recorded for them. Profiles that
           are unused in the period, expired, about to expire or overdue
           for review are marked, as are profile identifiers that were
-          recorded but are no longer configured.
+          recorded but are no longer configured. Whether a profile was used
+          is judged from all decisions of the period, whatever extension
+          the filter selects.
 
 The four list views are paged with 25 rows per page and can be sorted by
 their figures and by name. Each offers the filters that apply to it: a
 search term in every view, the decision in Extensions, Destinations and
 Denials, the risk level in Extensions and Destinations, and the extension
 in Destinations, Denials and Endpoint profiles.
+
+The decision filter works differently per view. In Extensions and
+Destinations it selects the rows with at least one decision of that kind,
+and their figures still count all their decisions. In Denials it counts
+only the decisions of that kind.
+
+An expired endpoint profile is never marked as unused. After its expiry
+no decision names the profile: in :literal:`enforce` mode a client for it
+can no longer be created, and nothing is recorded, while the requests of a
+client created before the expiry, and in :literal:`observe` mode all its
+requests, are counted under the reason code :literal:`grant_invalid`
+without the profile. Whether an expired profile is still in use can
+therefore not be told from the statistics.
+
+The chart of the overview has one column per hour for 24 hours and one
+per day for 7 and 30 days. A period ends now and begins at the same hour
+24 hours, 7 or 30 days earlier, so the first and the last column cover
+only part of their hour or day. Such a column is drawn lighter, and its
+tooltip and the table below the chart name the time it covers. Days before
+the retention period (:literal:`statisticsRetentionDays`) are drawn as a
+dashed outline: their hours have been removed and nothing is counted for
+them. When the period reaches back further than the retention period, a
+notice says so, and every figure of the view covers only the hours within
+the retention period.
 
 A search for a destination matches part of the host name. For
 pseudonymised destinations it matches the exact host name, the first six
@@ -162,6 +199,12 @@ that a spreadsheet would read as a formula (it starts with :literal:`=`,
 :literal:`+`, :literal:`-` or :literal:`@`, or with a tab, carriage return
 or line feed) is prefixed with an apostrophe. The export is a GET request that is
 protected by the backend route token like every module link.
+
+The last column, :literal:`analysis_complete`, says :literal:`yes` or
+:literal:`no`. When the analysis of the period was shortened
+(:ref:`control-center-limits`), every row says :literal:`no` and the file
+name ends in :file:`-incomplete.csv`: figures and rows may then be
+missing.
 
 .. _control-center-risk:
 
@@ -187,11 +230,19 @@ blocked.
           :literal:`metadata_hard_deny` or :literal:`platform_hard_deny`
         - 50
         - 80
+    *   - DNS answer with addresses of several classes, possibly a
+          metadata address
+        - Reason :literal:`address_forbidden` with address class
+          :literal:`mixed`. The decision does not say which class the
+          forbidden address had.
+        - 50
+        - 80
     *   - Internal network address as target
         - Reason :literal:`address_forbidden` with address class
-          :literal:`loopback`, :literal:`link_local`,
-          :literal:`private_ipv4`, :literal:`unique_local_ipv6`,
-          :literal:`shared_cgnat` or :literal:`mixed`
+          :literal:`loopback`, :literal:`unspecified_or_this_network`
+          (:literal:`0.0.0.0` or :literal:`::`, which reach services of
+          the local host), :literal:`link_local`, :literal:`private_ipv4`,
+          :literal:`unique_local_ipv6` or :literal:`shared_cgnat`
         - 30
         - 55
     *   - Other forbidden address as target
@@ -334,10 +385,14 @@ Not stored: URLs, paths, query strings, headers, bodies, credentials,
 resolved IP addresses, correlation identifiers, and anything about the
 visitor or backend user on whose behalf a request was made.
 
-The destination host is stored as :literal:`logging.hostMode`
-(:ref:`configuration-logging`) prescribes for the decision log. Unless
-:literal:`statisticsDeriveDestinationKey` is switched on, the statistics
-keep no more about a destination than the decision log does:
+The destination host is stored in the form that
+:literal:`logging.hostMode` (:ref:`configuration-logging`) prescribes for
+the decision log. Unless :literal:`statisticsDeriveDestinationKey` is
+switched on, the statistics use no other form than the log. They keep the
+destination of every decision, however: also of allowed decisions, which
+the log does not sample by default, and of denials beyond its rate limit.
+When destinations are recorded, the statistics therefore name more
+destinations than the log:
 
 .. list-table:: Destination identifiers
     :header-rows: 1
@@ -372,6 +427,16 @@ key with :literal:`logging.hostHmacKeyEnv`, switch on
 :literal:`plain`. The first two store pseudonyms, the third stores host
 names in clear text in the decision log and in the statistics.
 
+A counter keeps its destination in the form it was recorded in. After a
+switch from :literal:`plain` to :literal:`hash`, or after
+:literal:`statisticsRecordDestinations` was switched off, host names
+recorded in clear text stay in the table until the retention period
+removes them. The list views mark every destination with its form, and a
+notice says when the period still holds host names in clear text. To
+remove them at once, delete all counters with
+:literal:`http-guard:statistics-prune --all`
+(:ref:`control-center-retention`).
+
 A pseudonymised identifier cannot be read back. Anyone who knows the key
 can test whether a given host name matches an identifier; the module uses
 this for its search, so an administrator can confirm a host name that
@@ -399,55 +464,91 @@ Limits
 
 *   **Per process:** a process is one web request or one command-line
     run here. Counters are collected in memory and written once, when the
-    process ends. A process that runs longer writes them with the first
-    decision after five minutes. A process that is killed loses the
-    counters it has not written. A decision that is taken after that
-    write, for example for a request that a shutdown function or a
-    destructor sends, is written at once.
+    process ends; the shutdown function for this write is registered when
+    the statistics recorder is created, before the first decision. A
+    process that runs longer writes them with the first decision after
+    five minutes. A process that is killed loses the counters it has not
+    written. A decision that is taken after that write, for example for a
+    request that a later shutdown function or a destructor sends, is
+    written at once. Decisions that the final write itself causes, for
+    example through a log writer that sends a guarded request, are written
+    by up to two further writes; what is still held after the third write
+    is lost and counted as lost. A process whose recorder is only created
+    after PHP ran its shutdown functions neither stores nor counts its
+    decisions.
 *   **Two kinds of decisions:** the limits per process and per hour apply
     twice, once to the counters of allowed decisions and once to the
     counters of all other decisions, the blocked and the not blocked
     ones. Many allowed requests to different hosts can therefore not
     displace the destinations of decisions that failed the policy.
 *   **Per process and kind:** between two writes a process keeps at most
-    200 different counters with their destination. Further ones lose
-    destination and port and appear as "Further destinations". Beyond 400
-    counters, decisions that need a new counter are not counted until the
-    next write. A decision without destination and port, for example a
-    denial of a URL that could not be read, keeps its own counter and is
-    never shown as "Further destinations".
+    200 different counters with a destination. Further ones lose
+    destination and port and appear as "Further destinations". Counters
+    without destination and port, for example of a denial of a URL that
+    could not be read, do not use up this room and are never shown as
+    "Further destinations". Beyond 400 counters, with or without
+    destination, decisions that need a new counter are not counted until
+    the next write.
 *   **Transactions:** counters are never written while the calling code
     has a database transaction open on the connection of the statistics
-    table. They stay in memory until the next decision outside the
-    transaction or until the process ends. A process that ends with an
-    open transaction loses them.
+    table. They stay in memory for a later write outside the transaction.
+    A process that ends with the transaction still open loses them; they
+    are counted as lost decisions.
 *   **Per hour and kind:** an hour keeps at most
     :literal:`statisticsMaxRowsPerHour` rows with a destination. Further
     new counters of that hour lose destination and port and appear as
-    "Further destinations". Beyond twice the limit new counters of that
-    hour are not stored. The limit is checked without a lock: processes
-    that write at the same moment can exceed it by the counters they
-    write at that moment.
+    "Further destinations"; rows without a destination do not count
+    towards this limit. Beyond twice the limit, counting all rows of the
+    kind, new counters of that hour are not stored. The limit is checked
+    without a lock: processes that write at the same moment can exceed it
+    by the counters they write at that moment.
 *   **Writes:** a web request whose counter exists already, which is the
-    usual case, ends with one :literal:`UPDATE`. Several counters are
-    written together: for each hour one lookup, one :literal:`UPDATE` for
-    up to 50 existing counters and one :literal:`INSERT` for up to 50 new
-    ones. The statements run at the end of the request. A lock on the
-    table, for example during a backup or a schema change, delays that
-    end until the database grants or refuses the lock; in a long-running
-    process it delays the outbound request that triggered the write.
+    usual case, ends with one :literal:`UPDATE`. A single new counter
+    takes four statements: that :literal:`UPDATE`, which finds no row, a
+    lookup, a count of the rows of its hour and an :literal:`INSERT`.
+    Several counters are written together: for each hour one lookup for up
+    to 500 counters, one count when new counters are among them, one
+    :literal:`UPDATE` for up to 50 existing counters and one
+    :literal:`INSERT` for up to 50 new ones. The process that stores the
+    first counter of an hour also queries the oldest stored hour and, if
+    hours have expired, deletes at most six of them
+    (:ref:`control-center-retention`).
+*   **Locks:** the statements run at the end of the request and set no
+    lock timeout of their own. A lock on the table, for example during a
+    backup that locks tables or during a schema change, delays that end
+    until the database grants the lock or ends the statement when its
+    lock timeout expires; some databases set no such timeout by default.
+    Output that PHP still holds in its output buffer (setting
+    :literal:`output_buffering`, 4096 bytes in the :file:`php.ini` files
+    that PHP ships) reaches the client only after the write, and a client
+    or proxy whose timeout runs out first gives up on the request. In a
+    long-running process the lock delays the outbound request that
+    triggered the write.
 *   **Per analysis:** a view reads at most 20000 counters of the selected
     period, policy failures first. If there are more, the view says that
-    the analysis was shortened.
+    the analysis was shortened, and its CSV export says so on every row and
+    in its file name (:ref:`control-center-export`).
 *   **Failure:** if storing fails, recording stops for the rest of that
     process and one warning with the exception class and the number of
-    lost decisions is written to the TYPO3 log. As long as the cause
+    lost decisions is written to the TYPO3 log. Decisions taken after the
+    failure are neither recorded nor counted. As long as the cause
     remains, each further process that causes a policy decision writes
-    one such warning. No request fails because of the statistics.
-*   **Lost decisions:** a process that could not count decisions because
-    a limit was reached writes one warning, "HTTP Guard decision
-    statistics are incomplete", with their number to the TYPO3 log. The
-    module does not show these numbers.
+    one such warning. If only the removal of expired hours fails, a
+    warning of its own says so; the counters were stored and recording
+    goes on. An error of the statistics never makes a request fail; a
+    write that waits for a lock delays it as described under
+    **Locks**.
+*   **Lost decisions:** decisions that a process could not count, because
+    a limit was reached, because a transaction was still open at its end
+    or because the final writes left them behind, are reported to the
+    TYPO3 log with the warning "HTTP Guard decision statistics are
+    incomplete" and their number: the first time with the write that
+    follows the first loss, and once more at the end of the process if
+    further decisions were lost. A failed write reports its losses in its
+    own warning. Together these warnings give the number of decisions
+    the process lost, except in the cases named under "The figures are a
+    lower bound" (:ref:`control-center-scope`). The module does not show
+    these numbers.
 
 .. _control-center-size:
 
@@ -489,14 +590,19 @@ example daily from cron or with the scheduler task
 one statement:
 
 .. code-block:: bash
-    :caption: Remove counters older than the retention period
+    :caption: Remove counters older than the retention period, or all of them
 
     vendor/bin/typo3 http-guard:statistics-prune
     vendor/bin/typo3 http-guard:statistics-prune --days 30
+    vendor/bin/typo3 http-guard:statistics-prune --all
 
 The command prints one line of JSON. :literal:`--days` accepts 1 to 730
 and replaces the configured period for that run. The hour that contains
-the cut-off is kept completely.
+the cut-off is kept completely. :literal:`--all` removes every counter,
+the current hour included, for example to delete host names that were
+recorded in clear text before destinations were pseudonymised or switched
+off (:ref:`control-center-privacy`). It cannot be combined with
+:literal:`--days`.
 
 .. list-table:: Exit codes of :literal:`http-guard:statistics-prune`
     :header-rows: 1
@@ -506,7 +612,8 @@ the cut-off is kept completely.
     *   - 0
         - Done; :literal:`removedCounters` holds the number of removed rows.
     *   - 2
-        - :literal:`--days` is not a whole number from 1 to 730.
+        - :literal:`--days` is not a whole number from 1 to 730, or
+          :literal:`--all` was combined with :literal:`--days`.
     *   - 3
         - The table could not be changed, for example because it does not
           exist yet.
@@ -516,10 +623,12 @@ the cut-off is kept completely.
 Extension settings
 ==================
 
-The statistics are configured in the extension configuration
-(:guilabel:`Admin Tools > Settings > Extension Configuration`), not in the
-guard policy. An invalid value falls back to its default and never affects
-a policy decision.
+The statistics are configured in the extension configuration, not in the
+guard policy: :guilabel:`System > Settings > Extension Configuration` on
+TYPO3 14.3 and :guilabel:`Admin Tools > Settings > Extension
+Configuration` on TYPO3 13.4, which only system maintainers can open. An
+invalid value falls back to its default and never affects a policy
+decision.
 
 .. confval:: statisticsEnabled
     :type: boolean
@@ -534,8 +643,10 @@ a policy decision.
     :default: true
 
     Record the destination host with each counter, in the form described
-    under :ref:`control-center-privacy`. When switched off, the
-    Destinations view only shows decisions without destination.
+    under :ref:`control-center-privacy`. When switched off, new decisions
+    are counted without a destination. Counters recorded before keep
+    theirs until the retention period removes them or
+    :literal:`http-guard:statistics-prune --all` deletes all counters.
 
 .. confval:: statisticsDeriveDestinationKey
     :type: boolean
@@ -554,19 +665,25 @@ a policy decision.
     :type: integer
     :default: 30
 
-    Days after which counters are removed. Values from 1 to 730; other
-    numbers are limited to that range. The module shows at most the last
+    Days after which counters are removed. Values from 1 to 730. A whole
+    number outside this range is raised or lowered to it; any other value
+    falls back to the default, also text such as :literal:`-5` or a
+    number with more than nine digits. The module shows at most the last
     30 days. Counters that are kept longer can only be read from the
-    table itself.
+    table itself. With a retention period shorter than the selected
+    period, every figure of a view covers only the retained hours; the
+    view says so in a notice, and the chart marks the days before.
 
 .. confval:: statisticsMaxRowsPerHour
     :type: integer
     :default: 500
 
     Rows of one hour that keep their destination, counted separately for
-    allowed decisions and for all other decisions. Values from 50 to
-    20000; other numbers are limited to that range. See
-    :ref:`control-center-size` for the size of the table that results.
+    allowed decisions and for all other decisions; rows without a
+    destination do not count. Values from 50 to 20000, read like
+    :literal:`statisticsRetentionDays`: a whole number outside the range is
+    raised or lowered to it, any other value falls back to the default.
+    See :ref:`control-center-size` for the size of the table that results.
 
 .. _control-center-troubleshooting:
 
@@ -596,6 +713,10 @@ Troubleshooting
     *   - Destinations show identifiers instead of host names.
         - :literal:`logging.hostMode` is :literal:`hash`. See
           :ref:`control-center-privacy`.
+    *   - Destinations show host names although :literal:`logging.hostMode`
+          is :literal:`hash` or destinations are switched off.
+        - They were recorded before the switch and stay until the retention
+          period removes them. See :ref:`control-center-privacy`.
     *   - Many decisions appear as "Further destinations", or figures are
           lower than expected.
         - A limit was reached. See :ref:`control-center-limits` and look

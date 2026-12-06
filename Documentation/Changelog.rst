@@ -36,7 +36,8 @@ New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsDeriveDestinationKey`,
 :literal:`statisticsRetentionDays` and
 :literal:`statisticsMaxRowsPerHour`, the command
-:literal:`http-guard:statistics-prune` and :ref:`adr-0021`.
+:literal:`http-guard:statistics-prune`, which removes expired counters or,
+with :literal:`--all`, all of them, and :ref:`adr-0021`.
 
 Policy decisions, the decision log and the security core are unchanged.
 The module only sees requests that pass through the guard; it cannot detect

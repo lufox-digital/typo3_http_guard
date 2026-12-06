@@ -9,7 +9,7 @@
             </trans-unit>
             <trans-unit id="mlang_labels_tabdescr" resname="mlang_labels_tabdescr">
                 <source>Control center for outbound HTTP connections: recorded policy decisions per extension, destination, reason code and endpoint profile.</source>
-                <target>Schaltzentrale für ausgehende HTTP-Verbindungen: aufgezeichnete Policy-Entscheidungen je Extension, Ziel, Reason-Code und Endpunktprofil.</target>
+                <target>Schaltzentrale für ausgehende HTTP-Verbindungen: aufgezeichnete Policy-Entscheidungen je Extension, Ziel, Reason-Code und Endpoint-Profil.</target>
             </trans-unit>
             <trans-unit id="mlang_labels_tablabel" resname="mlang_labels_tablabel">
                 <source>Outbound connections and their risk indicators</source>
@@ -49,7 +49,7 @@
             </trans-unit>
             <trans-unit id="tab.profiles" resname="tab.profiles">
                 <source>Endpoint profiles</source>
-                <target>Endpunktprofile</target>
+                <target>Endpoint-Profile</target>
             </trans-unit>
             <trans-unit id="period.24h" resname="period.24h">
                 <source>Last 24 hours</source>
@@ -68,8 +68,8 @@
                 <target>Statistiktabelle nicht verfügbar</target>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
-                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema (Admin Tools &gt; Maintenance &gt; Analyze Database Structure, or the command "extension:setup"). Until then no decision is recorded and the views stay empty.</source>
-                <target>Die Tabelle tx_nrhttpguard_decision_stat kann nicht gelesen werden. Datenbankschema aktualisieren (Admin Tools &gt; Maintenance &gt; Analyze Database Structure oder das Kommando „extension:setup“). Bis dahin wird keine Entscheidung aufgezeichnet und die Ansichten bleiben leer.</target>
+                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema: Analyze Database Structure in the Maintenance module (System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4, for system maintainers only), or the command "extension:setup". Until then no decision is recorded and the views stay empty.</source>
+                <target>Die Tabelle tx_nrhttpguard_decision_stat kann nicht gelesen werden. Datenbankschema aktualisieren: Analyze Database Structure im Modul Maintenance (unter TYPO3 14.3 System &gt; Maintenance, unter TYPO3 13.4 Admin Tools &gt; Maintenance, nur für System-Maintainer) oder das Kommando „extension:setup“. Bis dahin wird keine Entscheidung aufgezeichnet und die Ansichten bleiben leer.</target>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
                 <source>Recording is switched off</source>
@@ -97,7 +97,7 @@
             </trans-unit>
             <trans-unit id="notice.observeMode.title" resname="notice.observeMode.title">
                 <source>Observe mode in this period</source>
-                <target>Observe-Modus in diesem Zeitraum</target>
+                <target>Modus observe in diesem Zeitraum</target>
             </trans-unit>
             <trans-unit id="notice.observeMode.text" resname="notice.observeMode.text">
                 <source>Decisions taken in observe mode in the selected period: %s. In this mode the guard reports its decisions but does not enforce them: a request it would deny is still sent. The figures of this period therefore include decisions that were only observed.</source>
@@ -125,7 +125,7 @@
             </trans-unit>
             <trans-unit id="notice.destinationsPseudonymised.text" resname="notice.destinationsPseudonymised.text">
                 <source>logging.hostMode is "hash": new decisions store host names as keyed HMAC-SHA256 identifiers, which cannot be read back. Search for an exact host name, the beginning of an identifier (at least 6 characters) or an endpoint profile.</source>
-                <target>logging.hostMode ist „hash“: Neue Entscheidungen speichern Hostnamen als schlüsselbasierte HMAC-SHA256-Kennungen, die sich nicht zurücklesen lassen. Suche nach einem exakten Hostnamen, dem Anfang einer Kennung (mindestens 6 Zeichen) oder einem Endpunktprofil.</target>
+                <target>logging.hostMode ist „hash“: Neue Entscheidungen speichern Hostnamen als schlüsselbasierte HMAC-SHA256-Kennungen, die sich nicht zurücklesen lassen. Suche nach einem exakten Hostnamen, dem Anfang einer Kennung (mindestens 6 Zeichen) oder einem Endpoint-Profil.</target>
             </trans-unit>
             <trans-unit id="notice.destinationsPlainKept.title" resname="notice.destinationsPlainKept.title">
                 <source>Host names in clear text are still stored</source>
@@ -225,7 +225,7 @@
             </trans-unit>
             <trans-unit id="column.unreviewed" resname="column.unreviewed">
                 <source>Sent without endpoint profile</source>
-                <target>Ohne Endpunktprofil gesendet</target>
+                <target>Ohne Endpoint-Profil gesendet</target>
             </trans-unit>
             <trans-unit id="column.destinations" resname="column.destinations">
                 <source>Destinations</source>
@@ -409,7 +409,7 @@
             </trans-unit>
             <trans-unit id="lead.profiles" resname="lead.profiles">
                 <source>Configured endpoint profiles with their review state and the decisions recorded for them in the selected period.</source>
-                <target>Konfigurierte Endpunktprofile mit ihrem Review-Status und den im gewählten Zeitraum für sie aufgezeichneten Entscheidungen.</target>
+                <target>Konfigurierte Endpoint-Profile mit ihrem Review-Status und den im gewählten Zeitraum für sie aufgezeichneten Entscheidungen.</target>
             </trans-unit>
             <trans-unit id="filter.search" resname="filter.search">
                 <source>Search</source>
@@ -421,7 +421,7 @@
             </trans-unit>
             <trans-unit id="filter.search.destinations" resname="filter.search.destinations">
                 <source>Part of a host name. For pseudonymised destinations: the exact host name, the beginning of the identifier or an endpoint profile.</source>
-                <target>Teil eines Hostnamens. Bei pseudonymisierten Zielen: der exakte Hostname, der Anfang der Kennung oder ein Endpunktprofil.</target>
+                <target>Teil eines Hostnamens. Bei pseudonymisierten Zielen: der exakte Hostname, der Anfang der Kennung oder ein Endpoint-Profil.</target>
             </trans-unit>
             <trans-unit id="filter.search.denials" resname="filter.search.denials">
                 <source>Part of a reason code.</source>
@@ -509,7 +509,7 @@
             </trans-unit>
             <trans-unit id="empty.profiles" resname="empty.profiles">
                 <source>No endpoint profile is configured and none was used in this period.</source>
-                <target>Es ist kein Endpunktprofil konfiguriert und in diesem Zeitraum wurde keines verwendet.</target>
+                <target>Es ist kein Endpoint-Profil konfiguriert und in diesem Zeitraum wurde keines verwendet.</target>
             </trans-unit>
             <trans-unit id="pagination.label" resname="pagination.label">
                 <source>Pages</source>
@@ -593,7 +593,7 @@
             </trans-unit>
             <trans-unit id="destination.profiles" resname="destination.profiles">
                 <source>Endpoint profiles with this host: %s</source>
-                <target>Endpunktprofile mit diesem Host: %s</target>
+                <target>Endpoint-Profile mit diesem Host: %s</target>
             </trans-unit>
             <trans-unit id="destination.none" resname="destination.none">
                 <source>No destination</source>
@@ -681,7 +681,7 @@
             </trans-unit>
             <trans-unit id="factor.policy_violation" resname="factor.policy_violation">
                 <source>Endpoint profile or redirect rule violated</source>
-                <target>Endpunktprofil oder Redirect-Regel verletzt</target>
+                <target>Endpoint-Profil oder Redirect-Regel verletzt</target>
             </trans-unit>
             <trans-unit id="factor.policy_violation.evidence" resname="factor.policy_violation.evidence">
                 <source>%1$s blocked, %2$s not blocked</source>
@@ -729,7 +729,7 @@
             </trans-unit>
             <trans-unit id="factor.unreviewed_destination" resname="factor.unreviewed_destination">
                 <source>Requests sent without an endpoint profile</source>
-                <target>Requests ohne Endpunktprofil gesendet</target>
+                <target>Requests ohne Endpoint-Profil gesendet</target>
             </trans-unit>
             <trans-unit id="factor.unreviewed_destination.evidence" resname="factor.unreviewed_destination.evidence">
                 <source>Decisions under the general policy only: %2$s</source>
@@ -745,7 +745,7 @@
             </trans-unit>
             <trans-unit id="factor.review_overdue" resname="factor.review_overdue">
                 <source>Endpoint profile with overdue review in use</source>
-                <target>Endpunktprofil mit überfälligem Review in Verwendung</target>
+                <target>Endpoint-Profil mit überfälligem Review in Verwendung</target>
             </trans-unit>
             <trans-unit id="factor.review_overdue.evidence" resname="factor.review_overdue.evidence">
                 <source>Decisions: %2$s</source>
@@ -861,7 +861,7 @@
             </trans-unit>
             <trans-unit id="health.overdue" resname="health.overdue">
                 <source>Review overdue for endpoint profiles: %s</source>
-                <target>Review überfällig für Endpunktprofile: %s</target>
+                <target>Review überfällig für Endpoint-Profile: %s</target>
             </trans-unit>
             <trans-unit id="health.tls" resname="health.tls">
                 <source>The policy does not require TLS certificate verification (tls.requireVerification is off).</source>

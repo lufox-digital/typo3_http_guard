@@ -52,7 +52,7 @@
                 <source>Statistics table not available</source>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
-                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema (Admin Tools &gt; Maintenance &gt; Analyze Database Structure, or the command "extension:setup"). Until then no decision is recorded and the views stay empty.</source>
+                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema: Analyze Database Structure in the Maintenance module (System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4, for system maintainers only), or the command "extension:setup". Until then no decision is recorded and the views stay empty.</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
                 <source>Recording is switched off</source>

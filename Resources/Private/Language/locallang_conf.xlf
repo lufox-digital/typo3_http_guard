@@ -7,7 +7,7 @@
                 <source>Record decision statistics: Counts every policy decision per hour for the backend module "HTTP Guard". Switching it off stops recording; policy decisions are not affected.</source>
             </trans-unit>
             <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
-                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes: plain text, or a keyed pseudonym when a key is available. Off: decisions are counted without a destination.</source>
+                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes: plain text, or a keyed pseudonym when a key is available. Off: new decisions are counted without a destination; counters recorded before keep theirs until the retention period removes them or the command "http-guard:statistics-prune --all" deletes all counters.</source>
             </trans-unit>
             <trans-unit id="statisticsDeriveDestinationKey" resname="statisticsDeriveDestinationKey">
                 <source>Derive a key for destinations: Applies when logging.hostMode is "hash" and the key named by logging.hostHmacKeyEnv is not set. The decision log then keeps no destination. On: the statistics keep a keyed pseudonym whose key is derived from the TYPO3 encryption key. Off: the statistics keep no destination either.</source>

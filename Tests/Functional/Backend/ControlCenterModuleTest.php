@@ -228,7 +228,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringNotContainsString('Guard state', $overview);
         $extensions = (string) $this->dispatch('system_httpguard.extensions')->getBody();
         self::assertStringContainsString('In diesem Zeitraum wurde keine Entscheidung aufgezeichnet.', $extensions);
-        self::assertStringContainsString('Endpunktprofile', $extensions);
+        self::assertStringContainsString('Endpoint-Profile', $extensions);
     }
 
     /**
