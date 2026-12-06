@@ -513,6 +513,62 @@ Parsing and row building alone, without a database (CPU time):
 | plain-3 | 1883.87 ms | 808.06 ms (× 2.33) | 359.19 ms (× 5.24) |
 | jit | 1873.76 ms | 786.13 ms (× 2.38) | 327.49 ms (× 5.72) |
 
+## Core's label files
+
+Read from the `payload-labels-*.json` reports: the label files of TYPO3 Core at commit 9da8f0d, written by `measure-label-files.php`. A set is timed as one pass over all its files, a single file as one parse. Times are medians of the CPU time. "Against PHP" divides the median of the port of Core's XliffLoader by the median of the row, both from the same series; the range covers the series. "Per file" is the middle of the medians divided by the number of files; "elapsed" is the middle of the elapsed-time medians.
+
+| Series | PHP | Load average at start (1, 5, 15 min) | at end | Waited for a quiet machine | Results equal to PHP |
+|---|---|---|---|---|---|
+| labels-1 | 8.3.6 | 0.30, 0.65, 0.70 | 0.82, 0.75, 0.73 | no | every file |
+| labels-2 | 8.3.6 | 0.82, 0.75, 0.73 | 1.08, 0.83, 0.76 | no | every file |
+| labels-3 | 8.3.6 | 1.08, 0.83, 0.76 | 1.30, 0.93, 0.80 | no | every file |
+
+### labels: 213 files, 953,811 bytes (median 1,829, largest 70,441), 6,880 labels
+
+| Implementation | labels-1 | labels-2 | labels-3 | against PHP | per file | elapsed | spread in rounds |
+|---|---|---|---|---|---|---|---|
+| php: SimpleXML (port of Core XliffLoader) | 16.92 ms | 16.28 ms | 17.34 ms | – | 79.42 µs | 16.96 ms | 46 % |
+| ffi: rows as JSON, json_decode(), mapping | 9.61 ms | 9.77 ms | 9.84 ms | × 1.67–1.76 | 45.87 µs | 9.80 ms | 50 % |
+| extension: rows as arrays, mapping | 6.45 ms | 6.47 ms | 6.49 ms | × 2.52–2.67 | 30.36 µs | 6.47 ms | 22 % |
+| ffi floor: copy each document, parse nothing | 171.14 µs | 175.23 µs | 173.32 µs | – | 814 ns | 173.18 µs | 55 % |
+| rest: serialize() and file write, as cache l10n does | 7.71 ms | 7.24 ms | 7.70 ms | – | 36.15 µs | 22.71 ms | 41 % |
+
+### iso: 117 files, 7,173,136 bytes (median 66,010, largest 78,396), 48,157 labels
+
+| Implementation | labels-1 | labels-2 | labels-3 | against PHP | per file | elapsed | spread in rounds |
+|---|---|---|---|---|---|---|---|
+| php: SimpleXML (port of Core XliffLoader) | 111.17 ms | 110.64 ms | 113.44 ms | – | 950.17 µs | 111.17 ms | 34 % |
+| ffi: rows as JSON, json_decode(), mapping | 73.69 ms | 75.06 ms | 74.04 ms | × 1.47–1.53 | 632.79 µs | 74.05 ms | 49 % |
+| extension: rows as arrays, mapping | 48.36 ms | 49.41 ms | 48.40 ms | × 2.24–2.34 | 413.71 µs | 48.60 ms | 57 % |
+| ffi floor: copy each document, parse nothing | 697.50 µs | 675.00 µs | 803.75 µs | – | 5.96 µs | 696.01 µs | 65 % |
+| rest: serialize() and file write, as cache l10n does | 5.54 ms | 6.77 ms | 7.04 ms | – | 57.87 µs | 15.93 ms | 107 % |
+
+### The smallest file: typo3/sysext/frontend/Resources/Private/Language/general.xlf, 258 bytes, one label
+
+| Implementation | labels-1 | labels-2 | labels-3 | against PHP | per file | elapsed | spread in rounds |
+|---|---|---|---|---|---|---|---|
+| php: SimpleXML (port of Core XliffLoader) | 19.97 µs | 19.86 µs | 26.12 µs | – | 19.97 µs | 19.97 µs | 69 % |
+| ffi: rows as JSON, json_decode(), mapping | 3.53 µs | 3.60 µs | 4.63 µs | × 5.52–5.66 | 3.60 µs | 3.59 µs | 74 % |
+| extension: rows as arrays, mapping | 2.04 µs | 2.05 µs | 2.68 µs | × 9.68–9.77 | 2.05 µs | 2.05 µs | 73 % |
+
+### The median file: typo3/sysext/redirects/Resources/Private/Language/Modules/qrcodes.xlf, 1,829 bytes, 13 labels
+
+| Implementation | labels-1 | labels-2 | labels-3 | against PHP | per file | elapsed | spread in rounds |
+|---|---|---|---|---|---|---|---|
+| php: SimpleXML (port of Core XliffLoader) | 28.86 µs | 28.11 µs | 38.86 µs | – | 28.86 µs | 28.87 µs | 39 % |
+| ffi: rows as JSON, json_decode(), mapping | 16.03 µs | 16.07 µs | 22.34 µs | × 1.74–1.80 | 16.07 µs | 16.07 µs | 46 % |
+| extension: rows as arrays, mapping | 10.88 µs | 10.94 µs | 15.43 µs | × 2.52–2.65 | 10.94 µs | 10.94 µs | 45 % |
+
+### The largest file: typo3/sysext/form/Resources/Private/Language/Database.xlf, 70,441 bytes, 455 labels
+
+| Implementation | labels-1 | labels-2 | labels-3 | against PHP | per file | elapsed | spread in rounds |
+|---|---|---|---|---|---|---|---|
+| php: SimpleXML (port of Core XliffLoader) | 787.77 µs | 1.09 ms | 794.31 µs | – | 794.31 µs | 794.25 µs | 64 % |
+| ffi: rows as JSON, json_decode(), mapping | 562.02 µs | 782.87 µs | 569.43 µs | × 1.39–1.40 | 569.43 µs | 569.34 µs | 85 % |
+| extension: rows as arrays, mapping | 366.44 µs | 508.43 µs | 369.60 µs | × 2.15 | 369.60 µs | 369.53 µs | 135 % |
+
+"Rest" serializes each result of the PHP port and writes it to a file, as the cache of Core's labels does after a parse; it is no implementation of the parse and has no factor. "FFI floor" copies each document into the library and back and parses nothing.
+
 ## Peak memory, one run per process
 
 "Process" is the peak resident set size above the level before the operation; "PHP allocator" is the peak of `memory_get_peak_usage()` above that level, the part `memory_limit` sees; "kept" is what the result occupies in PHP afterwards.
