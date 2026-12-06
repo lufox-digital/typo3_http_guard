@@ -444,6 +444,40 @@ final class BoundaryResponseContractTest extends TestCase
         yield 'omitted redirect option' => [[]];
         yield 'explicit false' => [['allow_redirects' => false]];
         yield 'empty settings' => [['allow_redirects' => []]];
+        yield 'maximum of zero' => [['allow_redirects' => ['max' => 0]]];
+        yield 'maximum of zero as the redirect middleware passes it on' => [[
+            'allow_redirects' => ['max' => 0, 'protocols' => ['http', 'https'], 'strict' => false, 'referer' => false, 'track_redirects' => false],
+        ]];
+        yield 'maximum of null' => [['allow_redirects' => ['max' => null]]];
+        yield 'maximum of null beside other settings' => [['allow_redirects' => ['strict' => true, 'max' => null]]];
+    }
+
+    #[DataProvider('followingOptions')]
+    public function testRedirectResponseIsJudgedForEverySettingTheRedirectMiddlewareFollows(mixed $redirects): void
+    {
+        [$boundary, $invocations, $policy] = $this->boundary('none');
+        $inner                             = new Promise();
+        $outer                             = $boundary(static fn (): PromiseInterface => $inner)(
+            new Request('GET', 'https://public.example/path'),
+            ['allow_redirects' => $redirects],
+        );
+        $inner->resolve(new Response(302, ['Location' => '/next']));
+        Utils::queue()->run();
+        $error = $this->rejection($outer);
+        self::assertInstanceOf(PolicyException::class, $error);
+        self::assertSame('redirect_forbidden', $error->reasonCode());
+        self::assertSame(0, $invocations->activeCount());
+        self::assertSame(['redirect_forbidden'], array_column($policy->reporter->events, 'reasonCode'));
+    }
+
+    public static function followingOptions(): iterable
+    {
+        yield 'true' => [true];
+        yield 'maximum of one' => [['max' => 1]];
+        yield 'settings without a maximum' => [['strict' => true]];
+        yield 'settings as the redirect middleware passes them on' => [
+            ['max' => 5, 'protocols' => ['http', 'https'], 'strict' => false, 'referer' => false, 'track_redirects' => false],
+        ];
     }
 
     public function testDefaultBoundaryIsAnEndpointBoundaryWithSameOriginRedirectRestriction(): void

@@ -15,7 +15,12 @@ including 300, 304, 305 and unassigned codes, while the boundary judged only
 301, 302, 303, 307 and 308. Such a response could leave the request origin,
 downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
 address policy still applied to the following request. Guzzle 8 follows only
-those five statuses and was not affected. See :ref:`security-redirects`.
+those five statuses and was not affected. When no redirect is followed because
+the maximum is 0, as for clients built by the kernel and for Public Fetch with
+:literal:`redirects.max` 0, the caller receives the redirect response
+unjudged; previously the boundary refused a 301, 302, 303, 307 or 308
+response with a Location header with :literal:`redirect_forbidden`, although
+Guzzle would not have followed it. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a

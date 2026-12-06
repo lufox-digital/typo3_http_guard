@@ -101,6 +101,8 @@ Redirects and TLS
     Range: 0 to 10. Upper limit for supported redirect paths. Endpoint
     profiles may additionally forbid redirects entirely. PSR-18
     :php:`sendRequest()` never follows redirects, regardless of this value.
+    With 0 no redirect is followed, and a redirect response reaches the
+    caller unchanged.
 
 .. confval:: tls.requireVerification
     :type: boolean
