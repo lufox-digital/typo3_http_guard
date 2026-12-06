@@ -22,9 +22,12 @@ payload study (`payload-*`) have a section of their own at the end.
 | `policy-1.json` to `policy-3.json` | `Build/Scripts/benchmark-policy.php` | Three runs. |
 | `web-sapi-series.json` | Summary of `web-sapi-probe.php` responses | 15 requests per configuration with PHP's built-in web server. |
 | `rerun-native.json`, `rerun-baseline.json` | The two measurement scripts | One later run, started 02:42 and 02:43 UTC during an automated review of the proposal. |
-| `differential-current.json` | `compare-native.php --skip-timings` | The differential test with the current revision of the prototype. |
+| `differential-current.json` | `compare-native.php --skip-timings` | The differential test with the current revision of the prototype and the address texts with bytes from 0x80 up. |
 | `baseline-4.json` to `baseline-6.json` | `measure-php-baseline.php --end-to-end` | The later series with the current revision, 11:11 to 11:17 UTC; each run directly before the like-for-like run with the same position. |
 | `like-for-like-1.json` to `like-for-like-3.json` | `measure-like-for-like.php --rounds=21 --baseline=baseline-N.json` | The later series: comparisons with the same PHP values and the shares of a guarded request, 11:12 to 11:18 UTC. |
+| `baseline-7.json` to `baseline-9.json` | `measure-php-baseline.php --end-to-end` | The third series, 13:55 to 14:00 UTC; each run directly before the like-for-like run with the same position. |
+| `like-for-like-4.json` to `like-for-like-6.json` | `measure-like-for-like.php --rounds=21 --baseline=baseline-N.json` (`schemaVersion` 2) | The third series, 13:56 to 14:01 UTC: as the later series, plus a second address form, a host resolved through a DNS server on loopback and the first load of the library in a new process. |
+| `replaced/` | The same two scripts | The runs that the noise limit replaced, as the scripts wrote them: `baseline-5-attempt-1.json`, `baseline-6-attempt-1.json`, `like-for-like-2-attempt-1.json` and `like-for-like-3-attempt-1.json` of the later series, `baseline-7-attempt-1.json`, `baseline-8-attempt-1.json`, `like-for-like-4-attempt-1.json` and `like-for-like-5-attempt-1.json` of the third. |
 | `web-sapi-helper.json` | One response of `web-sapi-probe.php` | Request code that uses the library through the two methods of the preloaded helper, with `opcache.preload_user=root`. |
 
 `web-sapi-series.json` is not written by a script of this repository. A shell
@@ -36,18 +39,24 @@ belongs to `ffi.enable=true`, `preload_*` to the preload script with
 20 requests to a router that created a classifier per request and never
 released it; that router is not part of the repository.
 
-In the later series, `measure-like-for-like.php` runs all its variants in the
-same rounds in a rotating order and records, per variant, the CPU time of the
-process (`getrusage()`) and wall time per iteration. Its `timings` give the
-median, the 25th and 75th percentile and the extremes of 21 rounds. Each
-series ran `measure-php-baseline.php --end-to-end` first and then
-`measure-like-for-like.php` with that report as `--baseline`. A series was
+In the later and the third series, `measure-like-for-like.php` runs all its
+variants in the same rounds in a rotating order and records, per variant, the
+CPU time of the process (`getrusage()`) and wall time per iteration. Its
+`timings` give the median, the 25th and 75th percentile and the extremes of
+21 rounds. Each run started `measure-php-baseline.php --end-to-end` first and
+then `measure-like-for-like.php` with that report as `--baseline`. A run was
 repeated when the CPU time of the guarded request in the baseline report
 differed by more than a factor of 1.25 between its fastest and its slowest
-round. That held for the second and third series of the first attempt, with
-factors of 1.43 and 1.83 and medians of 513 µs and 661 µs; the repetitions
-replaced their reports, which are not in the repository. The 1-minute load
-average at the start of the published runs was 1.6 to 3.8; every report
+round. In the later series that held for the second and third run of the
+first attempt, with factors of 1.43 and 1.83 and medians of 513 µs and
+661 µs; both repeats raised the median, to 705 µs and 808 µs. In the third
+series the script applied the limit itself (`noise` in its report, exit
+status 3). It held for the first and second run, with 1.32 and 1.38 and
+medians of 648 µs and 631 µs, and both repeats lowered the median, to 639 µs
+and 545 µs. The replaced reports are in `replaced/`. The first series was not
+held to this limit: its baseline reports give factors of 1.089, 1.318 and
+1.251. The 1-minute load average at the start of the published runs was
+1.6 to 3.8 in the later series and 2.0 to 2.7 in the third; every report
 records it, the like-for-like reports as the whole line of `/proc/loadavg` at
 the start and at the end.
 
@@ -64,7 +73,7 @@ changed in any file.
 | Revision | Size | SHA-256 | Used for |
 | --- | --- | --- | --- |
 | First revision of the prototype | 469,792 bytes | `b8c088360ef979d6162d247fcca788d811403058b7b3118ced882f1acd4eef43` | The series and the run at 02:42 UTC, timings and differential test. |
-| Current revision | 472,352 bytes | `e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420` | `differential-current.json` and the later series (`like-for-like-*.json`). |
+| Current revision | 472,352 bytes | `e5d6c0a96f7915ffb027ed57eee63d1059fec7ca5b879a3eb46cf98d31735420` | `differential-current.json` and the later two series (`like-for-like-*.json` and those in `replaced/`). |
 
 The current revision checks the handle and the output capacity before the
 batch call reserves memory, refuses a classification result whose text does
@@ -105,13 +114,20 @@ from the ends of two published ranges.
 | Saving for 64 addresses | `batch64/php` minus `batch64/native-per-address` |
 | One call for 64 addresses without canonical text | `batch64/native-batch-from-text`; not like for like |
 | Classifications that pay for `FFI::cdef()` | `cdef+abi` divided by the saving per classification |
+| Classifications that pay for the first `FFI::cdef()` of a web request | Not a figure per run: the lowest `true_first` of `web-sapi-series.json` divided by the highest saving per classification of the first series, and the highest divided by the lowest |
+| Helper process against a guarded request | `start a helper process and wait for it (/bin/true)` and `guarded endpoint client (wall)` of `baseline-1.json` to `baseline-9.json` and `rerun-baseline.json`, each range over these ten runs |
 | Lines that PHP groups in ten seconds | Ten seconds divided by (`aggregate/php` divided by 200,000) |
 | Speed-up like for like | Lowest and highest of `ratios` without `tables`, `batch64 one call` and `bulk10k one call` |
-| Total of differential comparisons | Sum of `cases` of the four domains in `native-*.json` |
-| Distinct inputs of the differential test | `distinct` of `classify-text` plus `distinct` of `dns-decode` in `differential-current.json`, plus the 12 grouping inputs; the packed addresses repeat accepted texts |
-| Like for like in the later series | `ratios.cpu` of `like-for-like-*.json`: `batch64 per address`, `batch64 one call` and `tables after the validation of the corpus`; `batch64 one call as published` and `tables as published` repeat the variants of `compare-native.php` |
-| Share of a guarded request with `n` addresses | `shares.<n>` of `like-for-like-*.json`: `n` times the saving per address, divided by G + E(n) − E(1). The saving per address is `perAddress.savingDropInNs`, (`batch64/php` minus `batch64/native-per-address`) divided by 64; G is `guarded endpoint client (CPU of this process)` of the baseline report; E(n) is `evaluate/<n>`. `classification` uses `perAddress.phpNs` instead of the saving |
+| Comparisons of the series | Sum of `cases` of the four domains in `native-*.json`; that test compared each case once |
+| Distinct inputs of the series | `distinct` of `classify-text` in `native-*.json` plus `distinct` of `dns-decode` in `differential-current.json` (the same DNS inputs), plus the 12 grouping inputs; the packed addresses repeat accepted texts |
+| Cases and comparisons of the current test | `differential.cases` and `differential.comparisons` of `differential-current.json`; its distinct inputs are `distinct` of `classify-text` plus `distinct` of `dns-decode`, plus the 12 grouping inputs |
+| Like for like in the later and the third series | `ratios.cpu` of `like-for-like-*.json`: `batch64 per address`, `batch64 one call` and `tables after the validation of the corpus`; `batch64 one call as published` and `tables as published` repeat the variants of `compare-native.php` |
+| Share of a guarded request with `n` addresses, later series | `shares.<n>` of `like-for-like-1.json` to `-3.json` (`schemaVersion` 1): `n` times the saving per address, divided by G + E(n) − E(1). The saving per address is `perAddress.savingDropInNs`, (`batch64/php` minus `batch64/native-per-address`) divided by 64; G is `guarded endpoint client (CPU of this process)` of the baseline report; E(n) is `evaluate/<n>`. `classification` uses `perAddress.phpNs` instead of the saving |
 | The same share for the first series | The same formula with `native-N.json` for the saving, `baseline-N.json` for G and `PolicyEngine::evaluate(), n address(es), 128 profiles` for E(n), within each N |
+| Share with `n` addresses of a form, third series | `forms.<form>.shares.<n>` of `like-for-like-4.json` to `-6.json` (`schemaVersion` 2): `n` times `forms.<form>.perAddress.savingDropInNs`, divided by G + E(n) − E(1). E(n) is `evaluate/<n>` for the form `2001:4860:abcd:1::n` and `evaluate/<n> 2600::/12` for `2600:4860:abcd:1::n`; the saving per address is (`batch64/php` minus `batch64/native-per-address`) divided by 64, with the suffix ` 2600::/12` for the second form. `classification` uses `perAddress.phpNs` |
+| Share for a host resolved by DNS, third series | `dns.shares.<n>` for 1 and 64 records of the second form: the request is G + `evaluate-dns/<n>` − `evaluate/1 2600::/12`; `resolution` is (`evaluate-dns/<n>` minus `evaluate/<n> 2600::/12`) divided by the request, `decoding` is `decode/<n>/php` divided by it, `savingDecoding` is `decode/<n>/php` minus `decode/<n>/native-drop-in`, and `savingBoth` adds `n` times the saving per address of the second form |
+| First load of the library, third series | `ffi/first-load in a new process` (one load per round in a new process) and `ffi/further loads in that process` (median of 200 loads in it); `forms.<form>.perAddress.addressesPayingTheFirstLoad` is the median first load divided by the saving per address of the form |
+| Noise of a run | `noise.baselineSpread` of `like-for-like-4.json` to `-6.json` and of the third series' reports in `replaced/`: `max_ns` divided by `min_ns` of `guarded endpoint client (CPU of this process)` in the baseline report; above `noise.limit` (1.25) the run is too noisy. For earlier baseline reports the same quotient of their values |
 
 The figure for precompiled tables with the opcode cache is the value
 `what-if: require precompiled tables (opcache on)` of `baseline-opcache.json`
