@@ -156,26 +156,32 @@ only through unit tests with a substitute view and a static check of the
 templates. The suite was run in the development container on TYPO3 14.3
 and 13.4 with SQLite.
 
-The unit tests of the statistics and the analysis were also run against a
-local PostgreSQL 16.15. All passed except two test probes that use SQLite
-syntax. In a trial on that server, six processes wrote 9000 batches of 1
-to 120 counters into two hours at the same time, once creating 38004
-rows and once against a limit of 300 rows per hour and kind. Every
-decision was accounted for, and the server reported no error and no
-deadlock. Under the limit the two kinds ended with 302 and 316 rows with
-a destination, because concurrent processes check the limit without a
-lock. No test ran against MySQL or MariaDB, none against a database
-cluster and none under production load.
+The unit tests of the statistics, the analysis and the backend module
+were also run against a local PostgreSQL 16.15. All passed except two
+test probes that use SQLite syntax. In a trial on that server, six
+processes wrote 9000 batches of 1 to 120 counters into two hours at the
+same time, once creating 38004 rows and once against a limit of 300 rows
+per hour and kind. Every decision was accounted for, no write failed, and
+the server recorded no deadlock. In the first run the database rejected
+310 :literal:`INSERT` statements because another process had just
+created one of their counters; those counters were added to instead.
+Under the limit the two kinds ended with 300 and 303 rows with a
+destination, in an earlier run with 302 and 316, because concurrent
+processes check the limit without a lock. No test ran against MySQL or
+MariaDB, none against a database cluster and none under production load.
 
 A micro-benchmark in the development container (PHP 8.3.6, 81 packages)
 measured 5 to 7 microseconds for recording one decision at call stack
 depths of 9 and 44 frames. Writing 200 new counters took about 2
 milliseconds on SQLite in memory and about 9 on the local PostgreSQL;
-with one statement per counter it had taken 21 and 45. Adding to 200
-existing counters took about 11 milliseconds on SQLite, where single
-statements had taken 7, and about 10 instead of 22 on PostgreSQL. The
-PostgreSQL server ran on the same machine without synchronous disk
-writes. These are not production figures.
+with one statement per counter it took about 17 and 60. Adding to 200
+existing counters took about 7 milliseconds on SQLite, as long as with
+single statements, and about 10 instead of 27 on PostgreSQL. Adding to
+one existing counter, the usual case of a web request, became slower,
+because it uses the statement that also serves several counters: about
+0.09 milliseconds instead of 0.04 on SQLite and about 0.4 instead of 0.14
+on PostgreSQL. The PostgreSQL server ran on the same machine without
+synchronous disk writes. These are not production figures.
 
 .. _adr-0021-reassessment-trigger:
 

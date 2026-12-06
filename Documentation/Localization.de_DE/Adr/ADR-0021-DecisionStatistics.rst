@@ -171,28 +171,34 @@ deshalb nur über Unit-Tests mit einer Ersatz-View und eine statische
 Prüfung der Templates ab. Die Suite lief im Entwicklungscontainer auf
 TYPO3 14.3 und 13.4 mit SQLite.
 
-Die Unit-Tests der Statistik und der Auswertung liefen außerdem gegen ein
-lokales PostgreSQL 16.15. Alle bestanden, bis auf zwei Testsonden, die
-SQLite-Syntax verwenden. In einem Versuch auf diesem Server schrieben
-sechs Prozesse gleichzeitig 9000 Stapel von 1 bis 120 Zählern in zwei
-Stunden, einmal mit 38004 neuen Zeilen und einmal gegen eine Grenze von
-300 Zeilen je Stunde und Art. Jede Entscheidung fand sich in der Tabelle
-wieder, und der Server meldete weder einen Fehler noch einen Deadlock.
-Unter der Grenze endeten die beiden Arten bei 302 und 316 Zeilen mit
-Ziel, weil parallele Prozesse die Grenze ohne Sperre prüfen. Kein Test
-lief gegen MySQL oder MariaDB, keiner gegen einen Datenbank-Cluster und
-keiner unter Produktionslast.
+Die Unit-Tests der Statistik, der Auswertung und des Backend-Moduls
+liefen außerdem gegen ein lokales PostgreSQL 16.15. Alle bestanden, bis
+auf zwei Testsonden, die SQLite-Syntax verwenden. In einem Versuch auf
+diesem Server schrieben sechs Prozesse gleichzeitig 9000 Stapel von 1 bis
+120 Zählern in zwei Stunden, einmal mit 38004 neuen Zeilen und einmal
+gegen eine Grenze von 300 Zeilen je Stunde und Art. Jede Entscheidung
+fand sich in der Tabelle wieder, kein Schreibvorgang schlug fehl, und der
+Server verzeichnete keinen Deadlock. Im ersten Lauf wies die Datenbank
+310 :literal:`INSERT`-Statements ab, weil ein anderer Prozess einen ihrer
+Zähler gerade angelegt hatte; zu diesen Zählern wurde stattdessen
+addiert. Unter der Grenze endeten die beiden Arten bei 300 und 303 Zeilen
+mit Ziel, in einem früheren Lauf bei 302 und 316, weil parallele Prozesse
+die Grenze ohne Sperre prüfen. Kein Test lief gegen MySQL oder MariaDB,
+keiner gegen einen Datenbank-Cluster und keiner unter Produktionslast.
 
 Ein Mikro-Benchmark im Entwicklungscontainer (PHP 8.3.6, 81 Pakete) maß
 5 bis 7 Mikrosekunden für das Aufzeichnen einer Entscheidung bei
 Aufrufstapeln von 9 und 44 Ebenen. Das Schreiben von 200 neuen Zählern
 dauerte etwa 2 Millisekunden auf SQLite im Arbeitsspeicher und etwa 9 auf
-dem lokalen PostgreSQL; mit einem Statement je Zähler waren es 21 und 45.
-Das Addieren zu 200 vorhandenen Zählern dauerte etwa 11 Millisekunden auf
-SQLite, wo einzelne Statements 7 gebraucht hatten, und etwa 10 statt 22
-auf PostgreSQL. Der PostgreSQL-Server lief auf derselben Maschine ohne
-synchrone Schreibvorgänge auf die Platte. Das sind keine
-Produktionswerte.
+dem lokalen PostgreSQL; mit einem Statement je Zähler waren es etwa 17
+und 60. Das Addieren zu 200 vorhandenen Zählern dauerte etwa 7
+Millisekunden auf SQLite, so lange wie mit einzelnen Statements, und etwa
+10 statt 27 auf PostgreSQL. Das Addieren zu einem vorhandenen Zähler, der
+übliche Fall eines Web-Requests, wurde langsamer, weil es das Statement
+verwendet, das auch mehrere Zähler bedient: etwa 0,09 Millisekunden statt
+0,04 auf SQLite und etwa 0,4 statt 0,14 auf PostgreSQL. Der
+PostgreSQL-Server lief auf derselben Maschine ohne synchrone
+Schreibvorgänge auf die Platte. Das sind keine Produktionswerte.
 
 .. _adr-0021-reassessment-trigger:
 
