@@ -26,12 +26,12 @@
 //!   memory left.
 //! * The library owns no memory that the caller frees. Callers pass buffers
 //!   with explicit lengths; classifiers are named by checked integer handles
-//!   instead of pointers, so a stale or forged handle is an error and not a
-//!   use-after-free while the library stays loaded. The table of classifiers
-//!   is a static of the library. After an unload and a second load the
-//!   handle values start again, so a handle of the first load can name a
-//!   classifier of the second; the table itself, and every classifier that
-//!   was not released before the unload, stays allocated.
+//!   instead of pointers, so a stale handle is not a use-after-free. It is not
+//!   always refused: handles are predictable (the first is 0x100000000), the
+//!   32-bit generation of a slot wraps after 2^32 - 1 creations in that slot,
+//!   and the table of handles is a static of the library, so after an unload
+//!   and a second load an old handle can name a new classifier. What was not
+//!   released before an unload stays allocated.
 //! * Only this file contains `unsafe`; the logic modules forbid it.
 
 #![forbid(unsafe_op_in_unsafe_fn)]
