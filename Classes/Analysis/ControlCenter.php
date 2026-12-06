@@ -262,6 +262,11 @@ final class ControlCenter
         foreach ($this->group($bound, static fn (StatisticsEntry $entry): string => $entry->profileId) as [$id, $entries]) {
             $usage[$id] = [$id, $entries];
         }
+        // Whether a profile was used in the period does not depend on the extension filter.
+        $used = [];
+        foreach ($data['entries'] as $entry) {
+            $used[$entry->profileId] = true;
+        }
         $now   = $this->clock->now();
         $today = $now->format('Y-m-d');
         $rows  = [];
@@ -279,7 +284,9 @@ final class ControlCenter
             if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $today) {
                 $statuses[] = ProfileReport::STATUS_REVIEW_OVERDUE;
             }
-            if ($facts->total === 0) {
+            // After its expiry a profile is never named in a decision: the guard rejects the grant
+            // first. Whether it is still in use cannot be told, so it is not called unused.
+            if (!isset($used[$id]) && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
                 $statuses[] = ProfileReport::STATUS_UNUSED;
             }
             $rows[] = new ProfileReport(

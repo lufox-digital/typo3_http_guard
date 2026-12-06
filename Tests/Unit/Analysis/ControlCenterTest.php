@@ -428,15 +428,18 @@ final class ControlCenterTest extends TestCase
         $this->seed(
             $this->at(0, ['profileId' => 'erp', 'host' => 'erp.test', 'hits' => 9, 'lastSeen' => self::NOW - 5]),
             $this->at(1, ['profileId' => 'erp', 'host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'redirect_forbidden', 'addressClass' => 'unknown', 'hits' => 1]),
-            $this->at(0, ['profileId' => 'archive', 'host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'addressClass' => 'unknown', 'hits' => 2]),
+            // A client bound to an expired profile: the guard rejects the grant before it names the
+            // profile, so the decision carries none. This is how the engine records such a call.
+            $this->at(0, ['profileId' => '', 'host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'addressClass' => 'unknown', 'hits' => 2]),
             $this->at(0, ['profileId' => 'removed', 'host' => 'gone.example', 'hits' => 3]),
             $this->at(0, ['profileId' => '', 'host' => 'public.example', 'hits' => 50]),
         );
         $page = $center->profiles(new ViewQuery());
         self::assertSame(
             [
-                ['archive', true, ['expired', 'review_overdue'], 2],
-                ['gone', true, ['expired', 'unused'], 0],
+                // Use after expiry cannot be attributed: an expired profile is never reported as unused.
+                ['archive', true, ['expired', 'review_overdue'], 0],
+                ['gone', true, ['expired'], 0],
                 ['legacy', true, ['review_overdue', 'unused'], 0],
                 ['removed', false, ['not_configured'], 3],
                 ['erp', true, ['ok'], 10],
@@ -465,12 +468,14 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['later'], $ids(new ViewQuery(search: 'later.example:8443')));
         self::assertSame(['erp', 'removed', 'archive', 'gone', 'later', 'legacy', 'soon', 'today'], $ids(new ViewQuery(sort: 'total')));
         self::assertSame(['archive', 'erp', 'gone', 'later', 'legacy', 'removed', 'soon', 'today'], $ids(new ViewQuery(sort: 'label', descending: false)));
-        self::assertSame(['archive', 'erp', 'gone'], array_slice($ids(new ViewQuery(sort: 'blocked')), 0, 3));
-        self::assertSame(['erp', 'archive'], array_slice($ids(new ViewQuery(sort: 'lastSeen')), 0, 2));
-        // Another caller did not use any profile: configured profiles stay listed as unused.
-        $unused = $center->profiles(new ViewQuery(caller: 'nobody', sort: 'label', descending: false))->rows;
-        self::assertSame(['archive', 'erp', 'gone', 'later', 'legacy', 'soon', 'today'], array_column($unused, 'id'));
-        self::assertSame(['unused'], $unused[1]->statuses);
+        self::assertSame(['erp', 'archive', 'gone'], array_slice($ids(new ViewQuery(sort: 'blocked')), 0, 3));
+        self::assertSame(['erp', 'removed'], array_slice($ids(new ViewQuery(sort: 'lastSeen')), 0, 2));
+        // Another extension used no profile: its rows count nothing, but whether a profile was used
+        // at all in the period does not depend on the extension filter.
+        $filtered = $center->profiles(new ViewQuery(caller: 'nobody', sort: 'label', descending: false))->rows;
+        self::assertSame(['archive', 'erp', 'gone', 'later', 'legacy', 'soon', 'today'], array_column($filtered, 'id'));
+        self::assertSame([['ok'], 0], [$filtered[1]->statuses, $filtered[1]->facts->total]);
+        self::assertSame([['unused'], 0], [$filtered[6]->statuses, $filtered[6]->facts->total]);
     }
 
     public function testATrafficFactorNamesTheOverdueProfileItRunsThrough(): void
