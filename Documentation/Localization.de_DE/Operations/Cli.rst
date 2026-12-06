@@ -8,10 +8,12 @@ HTTP Guard stellt vier Diagnosebefehle für die TYPO3-Kommandozeile
 bereit: :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
 :literal:`http-guard:policy-check` und :literal:`http-guard:legacy-report`.
 Jeder Befehl gibt eine Zeile JSON aus und meldet sein Ergebnis über den
-Exitcode. Keiner sendet eine HTTP-Anfrage an ein Ziel oder ändert die
-Policy. Die Beispielausgaben auf dieser Seite sind echte Ausgaben von
-HTTP Guard 0.1.4; Versionsnummern und Revisionen unterscheiden sich je
-Installation.
+Exitcode. Einen Aufruf mit ungültigen Argumenten oder Optionen
+beantwortet stattdessen die Konsole, mit einem Fehlertext und dem
+Exitcode 1. Keiner der Befehle sendet eine HTTP-Anfrage an ein Ziel oder
+ändert die Policy. Die Beispielausgaben auf dieser Seite sind echte
+Ausgaben von HTTP Guard 0.1.4; Versionsnummern und Revisionen
+unterscheiden sich je Installation.
 
 In einem Composer-Projekt werden die Befehle mit :file:`vendor/bin/typo3`
 gestartet, in einer klassischen Installation in der Regel mit
@@ -39,6 +41,10 @@ Exitcodes
     * - 0
       - Die Prüfung war erfolgreich, oder :literal:`policy-check` hat
         :literal:`allow` geliefert.
+    * - 1
+      - Aufruffehler: eine fehlende :literal:`<url>`, eine Option ohne
+        ihren Wert, eine unbekannte Option oder ein überzähliges
+        Argument. Die Konsole gibt einen Fehlertext statt JSON aus.
     * - 2
       - :literal:`policy-check`: Die Anfrage wird abgelehnt oder würde
         abgelehnt. :literal:`doctor`: Der Modus ist :literal:`observe`
@@ -171,8 +177,13 @@ http-guard:policy-check
 =======================
 
 Bewertet eine URL gegen die aktive Policy als :literal:`GET`-Anfrage,
-genau so, wie eine neue Anfrage bewertet würde, aber ohne eine Verbindung
-zum Ziel aufzubauen.
+ohne eine Verbindung zum Ziel aufzubauen. Der Befehl prüft die
+URL-Syntax, das Schema, das Endpunktprofil, die Namensauflösung und die
+Adressregeln. Proxyeinstellungen, Anfrageoptionen wie :literal:`verify`
+und Redirects prüft er nicht. Eine Anfrage an eine URL, die der Befehl
+mit :literal:`allow` meldet, kann deshalb trotzdem mit
+:literal:`proxy_unsupported`, :literal:`option_forbidden` oder
+:literal:`redirect_forbidden` abgelehnt werden.
 
 .. code-block:: bash
     :caption: Aufruf

@@ -130,17 +130,24 @@ Decisions and log levels
         :literal:`enforce` mode. It was sent.
     * - :literal:`unverifiable`
       - warning
-      - The decision could not be completed, for example because the
-        host name could not be resolved or, in mode :literal:`observe`,
-        because the request uses options that the controlled transport
-        does not support.
+      - The decision could not be completed. Mode :literal:`observe`:
+        the host name could not be resolved, or the request uses options
+        that the controlled transport does not support.
+        :literal:`http-guard:policy-check` logs this decision in every
+        mode when the name resolution fails. A request in
+        :literal:`enforce` mode never gets this decision: an
+        unresolvable host name is logged as :literal:`deny` with
+        :literal:`resolution_unverified`.
 
 Every attempt is evaluated separately. A request that is redirected
 produces one event per hop. In :literal:`observe` mode one hop can
-produce a second, :literal:`unverifiable` event about its request
-options. Events other than :literal:`allow` are
-limited by :literal:`logging.denyRateLimitPerMinute` per PHP process;
-see :ref:`configuration-logging`.
+produce more than one event: a second, :literal:`unverifiable` event
+about its request options, and for a RequestFactory call whose URL fails
+the raw URL check (a fragment, a scheme other than HTTP or HTTPS) the
+same :literal:`would_deny` event twice. Counts from an observation phase
+therefore include such calls more than once. Events other than
+:literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute`
+per PHP process; see :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
 

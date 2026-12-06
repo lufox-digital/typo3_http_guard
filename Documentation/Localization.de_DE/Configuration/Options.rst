@@ -108,7 +108,9 @@ Modus und Adressen
           - Nein
           - Nein
         * - Entscheidungsereignisse
-          - :literal:`allow`, :literal:`deny`
+          - :literal:`allow`, :literal:`deny`. Nur
+            :literal:`http-guard:policy-check` protokolliert auch
+            :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
             :literal:`unverifiable`
           - Keine für Anfragen

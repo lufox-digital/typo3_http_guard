@@ -132,17 +132,26 @@ Entscheidungen und Logstufen
         :literal:`enforce` abgelehnt. Sie wurde gesendet.
     * - :literal:`unverifiable`
       - warning
-      - Die Entscheidung ließ sich nicht abschließen, zum Beispiel weil
-        der Hostname nicht aufgelöst werden konnte oder weil die Anfrage
-        im Modus :literal:`observe` Optionen verwendet, die der
-        kontrollierte Transport nicht unterstützt.
+      - Die Entscheidung ließ sich nicht abschließen. Modus
+        :literal:`observe`: Der Hostname konnte nicht aufgelöst werden,
+        oder die Anfrage verwendet Optionen, die der kontrollierte
+        Transport nicht unterstützt. :literal:`http-guard:policy-check`
+        protokolliert diese Entscheidung in jedem Modus, wenn die
+        Namensauflösung fehlschlägt. Eine Anfrage im Modus
+        :literal:`enforce` erhält diese Entscheidung nie: Ein nicht
+        auflösbarer Hostname wird als :literal:`deny` mit
+        :literal:`resolution_unverified` protokolliert.
 
 Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
 wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
-ein Schritt ein zweites Ereignis :literal:`unverifiable` zu seinen
-Anfrageoptionen erzeugen. Ereignisse außer :literal:`allow`
-werden durch :literal:`logging.denyRateLimitPerMinute` je PHP-Prozess
-begrenzt; siehe :ref:`configuration-logging`.
+ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
+:literal:`unverifiable` zu seinen Anfrageoptionen und, bei einem
+RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL scheitert
+(ein Fragment, ein anderes Schema als HTTP oder HTTPS), zweimal dasselbe
+Ereignis :literal:`would_deny`. Zählungen aus einer Beobachtungsphase
+enthalten solche Aufrufe deshalb mehrfach. Ereignisse außer
+:literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
+je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
 

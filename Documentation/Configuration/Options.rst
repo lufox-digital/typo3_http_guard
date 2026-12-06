@@ -78,7 +78,9 @@ Mode and addresses
           - No.
           - No.
         * - Decision events
-          - :literal:`allow`, :literal:`deny`.
+          - :literal:`allow`, :literal:`deny`. Only
+            :literal:`http-guard:policy-check` also logs
+            :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
             :literal:`unverifiable`.
           - None for requests.

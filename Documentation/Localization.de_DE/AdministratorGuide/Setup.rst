@@ -230,7 +230,9 @@ auf enforce eine Entscheidung:
     * - :literal:`would_deny invalid_target` oder
         :literal:`scheme_forbidden`
       - Der aufrufende Code erzeugt eine URL, die der Durchsetzungsmodus
-        ablehnt. Den Code korrigieren.
+        ablehnt. Den Code korrigieren. Ein RequestFactory-Aufruf
+        protokolliert dieses Ereignis im Modus :literal:`observe`
+        zweimal.
     * - :literal:`unverifiable resolution_unverified`
       - Der Resolver des Guards konnte den Namen nicht auflösen. DNS
         prüfen oder einen statischen Hosteintrag ergänzen; siehe

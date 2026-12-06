@@ -191,7 +191,8 @@ switch to enforce:
     * - :literal:`would_deny invalid_target` or
         :literal:`scheme_forbidden`
       - The calling code builds a URL that enforce mode rejects. Correct
-        the code.
+        the code. A RequestFactory call logs this event twice in
+        :literal:`observe` mode.
     * - :literal:`unverifiable resolution_unverified`
       - The guard's resolver could not resolve the name. Check DNS or
         add a static host entry; see :ref:`admin-pitfalls`.

@@ -8,9 +8,11 @@ HTTP Guard provides four diagnostic commands for the TYPO3 command line:
 :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
 :literal:`http-guard:policy-check` and :literal:`http-guard:legacy-report`.
 Every command prints one line of JSON and reports its result through the
-exit code. None of them sends an HTTP request to a target or changes the
-policy. The sample outputs on this page are real outputs of HTTP Guard
-0.1.4; version numbers and revisions differ per installation.
+exit code. A call with invalid arguments or options is answered by the
+console instead, with an error text and exit code 1. None of the
+commands sends an HTTP request to a target or changes the policy. The
+sample outputs on this page are real outputs of HTTP Guard 0.1.4;
+version numbers and revisions differ per installation.
 
 In a Composer project the commands are started with
 :file:`vendor/bin/typo3`, in a classic installation usually with
@@ -37,6 +39,10 @@ Exit codes
     * - 0
       - The check succeeded, or :literal:`policy-check` returned
         :literal:`allow`.
+    * - 1
+      - Usage error: a missing :literal:`<url>`, an option without its
+        value, an unknown option or a surplus argument. The console
+        prints an error text instead of JSON.
     * - 2
       - :literal:`policy-check`: the request is denied or would be
         denied. :literal:`doctor`: the mode is :literal:`observe` or
@@ -163,9 +169,14 @@ the transport; use :literal:`doctor` for that.
 http-guard:policy-check
 =======================
 
-Evaluates one URL against the active policy as a :literal:`GET` request,
-exactly as a new request would be evaluated, but without opening a
-connection to the target.
+Evaluates one URL against the active policy as a :literal:`GET` request
+without opening a connection to the target. The command checks the URL
+syntax, the scheme, the endpoint profile, the name resolution and the
+address rules. It does not check proxy settings, request options such
+as :literal:`verify` or redirects. A request to a URL that the command
+reports as :literal:`allow` can therefore still be denied with
+:literal:`proxy_unsupported`, :literal:`option_forbidden` or
+:literal:`redirect_forbidden`.
 
 .. code-block:: bash
     :caption: Synopsis

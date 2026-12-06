@@ -94,10 +94,13 @@ Reason codes and exit codes
 ===========================
 
 :literal:`http-guard:policy-check` maps the reason code to its exit
-code: :literal:`configuration_invalid`, :literal:`transport_unsupported`
-and :literal:`proxy_unsupported` yield exit code 3,
+code: :literal:`configuration_invalid` and
+:literal:`transport_unsupported` yield exit code 3,
 :literal:`resolution_unverified` yields exit code 4 and every other
-denial yields exit code 2. See :ref:`operations-cli-exit-codes`.
+denial yields exit code 2. The command does not evaluate proxy settings
+and never reports :literal:`proxy_unsupported`;
+:literal:`http-guard:doctor` reports a proxy with exit code 3. See
+:ref:`operations-cli-exit-codes`.
 
 .. _operations-reasons-first-step:
 
@@ -112,8 +115,14 @@ Where to start
       - First step
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`, :literal:`proxy_unsupported`
-      - Run :literal:`http-guard:doctor`. These codes describe the
-        installation, not a single request.
+      - Run :literal:`http-guard:doctor`. If it reports the code, the
+        fault lies in the installation. If it reports no fault, the code
+        belongs to a single request or to another process:
+        :literal:`proxy_unsupported` to a request with its own
+        :literal:`proxy` option, :literal:`transport_unsupported` for
+        example to a transfer whose connected address did not match the
+        checked addresses. :literal:`doctor` describes the process that
+        runs it, not the web server; see :ref:`operations-cli-doctor`.
     * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
         :literal:`grant_invalid`
       - Run :literal:`http-guard:policy-check` with and without

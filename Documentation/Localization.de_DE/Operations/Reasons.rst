@@ -107,10 +107,12 @@ Ursachencodes und Exitcodes
 ===========================
 
 :literal:`http-guard:policy-check` bildet den Ursachencode auf seinen
-Exitcode ab: :literal:`configuration_invalid`,
-:literal:`transport_unsupported` und :literal:`proxy_unsupported` ergeben
-den Exitcode 3, :literal:`resolution_unverified` ergibt den Exitcode 4,
-und jede andere Ablehnung ergibt den Exitcode 2. Siehe
+Exitcode ab: :literal:`configuration_invalid` und
+:literal:`transport_unsupported` ergeben den Exitcode 3,
+:literal:`resolution_unverified` ergibt den Exitcode 4, und jede andere
+Ablehnung ergibt den Exitcode 2. Der Befehl bewertet keine
+Proxyeinstellungen und meldet :literal:`proxy_unsupported` nie; einen
+Proxy meldet :literal:`http-guard:doctor` mit dem Exitcode 3. Siehe
 :ref:`operations-cli-exit-codes`.
 
 .. _operations-reasons-first-step:
@@ -126,8 +128,16 @@ Womit beginnen
       - Erster Schritt
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`, :literal:`proxy_unsupported`
-      - :literal:`http-guard:doctor` ausführen. Diese Codes beschreiben
-        die Installation, nicht eine einzelne Anfrage.
+      - :literal:`http-guard:doctor` ausführen. Meldet der Befehl den
+        Code, liegt der Fehler in der Installation. Meldet er keinen
+        Fehler, gehört der Code zu einer einzelnen Anfrage oder zu einem
+        anderen Prozess: :literal:`proxy_unsupported` zu einer Anfrage
+        mit eigener Option :literal:`proxy`,
+        :literal:`transport_unsupported` zum Beispiel zu einer
+        Übertragung, deren verbundene Adresse nicht zu den geprüften
+        Adressen passte. :literal:`doctor` beschreibt den Prozess, der
+        ihn ausführt, nicht den Webserver; siehe
+        :ref:`operations-cli-doctor`.
     * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
         :literal:`grant_invalid`
       - :literal:`http-guard:policy-check` mit und ohne
