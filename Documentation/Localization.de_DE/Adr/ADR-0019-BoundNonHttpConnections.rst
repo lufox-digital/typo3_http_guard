@@ -289,9 +289,11 @@ abgeschaltetem Schutz erreicht diese Adresse.
 Kein Test kontaktiert einen echten FTP-, SFTP- oder SSH-Server, und keiner
 nutzt IPv6-Transport. Die Integration mit phpseclib ergibt sich aus dem Lesen
 der Quellen von phpseclib 3.0 (Branch-Stand vom 5. Dezember 2026,
-Changelog-Stand 3.0.59) und wurde nicht gegen einen SSH-Server ausgeführt.
-Dieser Eintrag dokumentiert einen von einem Agenten geschriebenen Entwurf mit
-Selbstreview. Er ist kein menschliches Security-Review.
+Changelog-Stand 3.0.59). Kein automatisierter Test führt sie aus; im Review
+dieser Änderung lief sie mit phpseclib 3.0.59 gegen einen lokalen Testserver
+auf Basis von libssh 0.10.6, für einen entfernten Befehl. Dieser Eintrag
+dokumentiert einen von einem Agenten geschriebenen Entwurf mit Selbstreview.
+Er ist kein menschliches Security-Review.
 
 .. _adr-0019-reassessment-trigger:
 

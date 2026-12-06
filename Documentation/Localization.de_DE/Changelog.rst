@@ -30,9 +30,11 @@ listet die Profile und bewertet eines, ohne eine Verbindung zu öffnen.
 
 Installationen ohne Verbindungsprofile behalten Verhalten und
 Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
-geschützten Socket; HTTP Guard liefert keine SSH-Implementierung, und die
-dokumentierte phpseclib-Abfolge wurde nicht gegen einen SSH-Server
-ausgeführt. Siehe :ref:`connections` und :ref:`adr-0019`.
+geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Die
+dokumentierte phpseclib-Abfolge lief im Review nur gegen einen lokalen
+Testserver (phpseclib 3.0.59, libssh 0.10.6, ein entfernter Befehl); kein
+automatisierter Test führt sie aus. Siehe :ref:`connections` und
+:ref:`adr-0019`.
 
 .. _changelog-014:
 

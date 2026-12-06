@@ -10,7 +10,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Add the `http-guard:connection-check` command, which lists connection profiles and evaluates one without opening a connection.
 - Add ADR-0019 and a manual chapter on non-HTTP connections in English and German.
 
-Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation, and the documented phpseclib sequence was not executed against an SSH server.
+Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. The documented phpseclib sequence ran during review against a local test server only (phpseclib 3.0.59, libssh 0.10.6, a remote command); no automated test runs it.
 
 ## [0.1.4] - 2026-10-18
 

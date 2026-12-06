@@ -131,8 +131,10 @@ Felder
     :literal:`ecdsa-sha2-nistp256`, :literal:`ecdsa-sha2-nistp384` und
     :literal:`ecdsa-sha2-nistp521`. Ein Fingerabdruck, ein Zertifikat oder
     eine known-hosts-Zeile wird nicht angenommen. Öffentliche Schlüssel
-    sind keine Geheimnisse. Beschaffung und Wechsel beschreibt
-    :ref:`connections-ssh-host-keys`.
+    sind keine Geheimnisse. Welchen Schlüssel des Servers die Verbindung
+    verwendet, wählt die SSH-Bibliothek, nicht der Guard; daher jeden
+    Schlüssel pinnen, den der Server anbietet. Beschaffung und Wechsel
+    beschreibt :ref:`connections-ssh-host-keys`.
 
 .. confval:: caFile
     :name: connections-caFile

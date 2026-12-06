@@ -266,9 +266,11 @@ bare libcurl handle and the protection switched off does reach that address.
 
 No test contacts a real FTP, SFTP or SSH server, and none uses IPv6
 transport. The phpseclib integration follows from reading the phpseclib 3.0
-sources (branch state of 5 December 2026, changelog head 3.0.59) and was not
-executed against an SSH server. This record documents an agent-written design
-and self-review. It is not a human security review.
+sources (branch state of 5 December 2026, changelog head 3.0.59). No
+automated test runs it; during the review of this change it ran with
+phpseclib 3.0.59 against a local test server based on libssh 0.10.6, for a
+remote command. This record documents an agent-written design and
+self-review. It is not a human security review.
 
 .. _adr-0019-reassessment-trigger:
 

@@ -29,9 +29,10 @@ and evaluates one without opening a connection.
 
 Installations without connection profiles keep their behavior and policy
 revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
-Guard ships no SSH implementation, and the documented phpseclib sequence was
-not executed against an SSH server. See :ref:`connections` and
-:ref:`adr-0019`.
+Guard ships no SSH implementation. The documented phpseclib sequence ran
+during review against a local test server only (phpseclib 3.0.59, libssh
+0.10.6, a remote command); no automated test runs it. See
+:ref:`connections` and :ref:`adr-0019`.
 
 .. _changelog-014:
 

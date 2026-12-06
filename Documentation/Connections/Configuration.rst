@@ -92,8 +92,10 @@ Fields
     :literal:`ssh-rsa` with a modulus of 2048 to 16384 bits and
     :literal:`ecdsa-sha2-nistp256`, :literal:`ecdsa-sha2-nistp384` and
     :literal:`ecdsa-sha2-nistp521`. A fingerprint, a certificate or a
-    known-hosts line is not accepted. Public keys are not secrets. See
-    :ref:`connections-ssh-host-keys` for obtaining and rotating them.
+    known-hosts line is not accepted. Public keys are not secrets. The SSH
+    library, not the guard, chooses which of the server's keys is used, so
+    pin every key the server offers. See :ref:`connections-ssh-host-keys`
+    for obtaining and rotating them.
 
 .. confval:: caFile
     :name: connections-caFile
