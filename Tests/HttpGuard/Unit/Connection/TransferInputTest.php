@@ -224,6 +224,7 @@ final class TransferInputTest extends TestCase
         }
         try {
             new TransferCredentials("transfer-account\n", 'fixture-secret-value');
+            self::fail('A user name with a line feed was accepted');
         } catch (PolicyException $error) {
             // The constructor arguments are marked sensitive: a trace holds placeholders only.
             self::assertSecretFree($error, ['fixture-secret-value', 'transfer-account']);
