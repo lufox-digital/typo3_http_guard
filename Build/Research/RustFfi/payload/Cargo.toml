@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+#
+# ADR-0020 research prototype for payload work around outbound HTTP. It is
+# not part of the extension, is not shipped in any package and is not built
+# by CI. See README.md in this directory.
+
+[package]
+name = "http-guard-payload-research"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.97"
+publish = false
+license = "GPL-2.0-or-later"
+description = "Research prototype: payload transformations behind a C ABI for PHP FFI"
+
+[lib]
+name = "http_guard_payload"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pull parser for XML; no DTD processing, no network access.
+quick-xml = { version = "0.42", default-features = false }
+# RFC 4180 reader.
+csv = "1.4"
+# Visitor interface of the JSON parser; needed to skip and to copy values.
+serde = { version = "1", default-features = false, features = ["std"] }
+# JSON parser and string escaping; raw_value copies a value's text verbatim.
+serde_json = { version = "1", default-features = false, features = ["std", "raw_value"] }
+# HTML parser of the Servo project: WHATWG tokenizer and tree construction.
+html5ever = "0.40"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+overflow-checks = true
+debug = false
