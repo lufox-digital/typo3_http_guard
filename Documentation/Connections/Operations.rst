@@ -252,7 +252,12 @@ fixed values. The message of the exception contains nothing else.
 For file transfers the category is derived from the libcurl error number,
 which :php:`nativeCode()` returns. A server decides freely which reply it sends,
 so do not derive security decisions from the difference between
-:literal:`remote_not_found` and :literal:`remote_denied`.
+:literal:`remote_not_found` and :literal:`remote_denied`. A certificate that
+the client refuses on the data connection of :literal:`ftps` or
+:literal:`ftpes` is reported as :literal:`tls_failed` or, depending on
+timing, as :literal:`transfer_failed`: libcurl may first ask the server for
+another data connection and then reports an unexpected reply to that
+request. The refused connection carries no file data in either case.
 
 .. _connections-operations-modes:
 

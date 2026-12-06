@@ -164,9 +164,13 @@ mit neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im
 Modus :literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst,
 innerhalb der kurzen Zwischenspeicherung des Resolvers. Es gibt kein
 Umbenennen, kein Anlegen von Verzeichnissen und keinen atomaren Upload: Ein
-unterbrochener Upload kann eine unvollständige Datei hinterlassen. Dürfen
-Leser nie eine unvollständige Datei sehen, ist mit dem Betreiber des Servers
-eine Markerdatei oder ein serverseitiger Mechanismus zu vereinbaren.
+unterbrochener Upload kann eine unvollständige Datei hinterlassen. Ein
+Upload, den der Client wegen des Zertifikats der Datenverbindung ablehnt,
+sendet keine Dateidaten und kann dennoch eine leere Datei hinterlassen, weil
+das Upload-Kommando den Server erreicht, bevor der Client dieses Zertifikat
+geprüft hat. Dürfen Leser nie eine unvollständige oder leere Datei sehen,
+ist mit dem Betreiber des Servers eine Markerdatei oder ein serverseitiger
+Mechanismus zu vereinbaren.
 
 .. _connections-usage-paths:
 

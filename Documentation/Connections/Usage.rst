@@ -92,9 +92,12 @@ Every call is one policy decision and one connection of its own with a new
 login; no connection is kept or reused. In :literal:`enforce` mode the host
 is resolved again for every call, within the resolver's short memoization.
 There is no rename, no directory creation and no atomic upload: an
-interrupted upload can leave a partial file. If readers must never see a
-partial file, agree on a marker file or a server-side mechanism with the
-operator of the server.
+interrupted upload can leave a partial file. An upload that the client
+refuses for the certificate of the data connection sends no file data and
+can still leave an empty file, because the upload command reaches the server
+before the client has checked that certificate. If readers must never see a
+partial or empty file, agree on a marker file or a server-side mechanism
+with the operator of the server.
 
 .. _connections-usage-paths:
 
