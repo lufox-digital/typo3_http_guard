@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf" date="2026-12-06T00:00:00Z" product-name="nr_http_guard">
+        <header/>
+        <body>
+            <trans-unit id="statisticsEnabled" resname="statisticsEnabled">
+                <source>Record decision statistics: Counts every policy decision per hour for the backend module "HTTP Guard". Switching it off stops recording; policy decisions are not affected.</source>
+            </trans-unit>
+            <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
+                <source>Record destinations: Keeps the destination host with each counter, in the form logging.hostMode prescribes (plain text or keyed pseudonym). Off: decisions are counted without a destination.</source>
+            </trans-unit>
+            <trans-unit id="statisticsRetentionDays" resname="statisticsRetentionDays">
+                <source>Retention in days (1 to 730): Older hour buckets are removed while recording and by the command "http-guard:statistics-prune".</source>
+            </trans-unit>
+            <trans-unit id="statisticsMaxRowsPerHour" resname="statisticsMaxRowsPerHour">
+                <source>Counters per hour (50 to 20000): Above this number new counters of an hour lose destination and port; above twice the number they are not stored.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

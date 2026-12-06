@@ -1,0 +1,273 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+
+use Netresearch\HttpGuard\DecisionEvent;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Statistics\CallerResolver;
+use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
+use PHPUnit\Framework\TestCase;
+
+final class DecisionRecorderTest extends TestCase
+{
+    use PackageStubs;
+
+    private ?AdapterRuntimeFixture $fixture = null;
+    private ?RecorderHarness $harness       = null;
+
+    protected function tearDown(): void
+    {
+        $this->harness?->close();
+        $this->fixture?->restore();
+    }
+
+    public function testDecisionsAreBufferedAndStoredOnceWhenTheProcessEnds(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->record(RecorderHarness::event(time: '2026-10-09T12:59:59.000+00:00'));
+        $harness->recorder->record(RecorderHarness::event('deny', 'erp.test', 'address_forbidden', addressClass: 'private_ipv4'));
+        self::assertSame([], $harness->rows(), 'nothing is written while the request runs');
+        self::assertSame(0, $harness->database->queryBuilders);
+        self::assertCount(1, $harness->scheduled, 'one shutdown hook, however many decisions');
+        self::assertSame(['buffered' => 2, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+
+        $harness->shutdown();
+        $rows = $harness->rows();
+        self::assertCount(2, $rows);
+        self::assertEquals(
+            [
+                'bucket'        => 1791547200,
+                'caller'        => 'nr_http_guard',
+                'host'          => 'api.example',
+                'host_mode'     => 'plain',
+                'scheme'        => 'https',
+                'port'          => 443,
+                'guard_mode'    => 'enforce',
+                'decision'      => 'allow',
+                'reason_code'   => '',
+                'profile_id'    => '',
+                'address_class' => 'ordinary_global_unicast',
+                'hits'          => 2,
+                'first_seen'    => 1791547210,
+                'last_seen'     => 1791550799,
+            ],
+            array_diff_key($rows[0], ['key_hash' => true]),
+        );
+        self::assertSame(['erp.test', 'deny', 'address_forbidden', 'private_ipv4', 1], [$rows[1]['host'], $rows[1]['decision'], $rows[1]['reason_code'], $rows[1]['address_class'], (int) $rows[1]['hits']]);
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+
+        // A second shutdown run, or a flush without new decisions, writes nothing.
+        $queries = $harness->database->queryBuilders;
+        $harness->shutdown();
+        $harness->recorder->flush();
+        self::assertSame($queries, $harness->database->queryBuilders);
+        self::assertCount(1, $harness->scheduled);
+    }
+
+    public function testEveryDimensionIsReducedToItsKnownValues(): void
+    {
+        $harness = $this->harness(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
+        $harness->recorder->record(new DecisionEvent(1, 'not a time', 'surprise', 'approve', 'made_up_reason', 'erp', 'r', "class\nwith break", 'gopher', 70000, 'dns', 'x', "evil.example\r\nInjected: 1"));
+        $harness->recorder->record(new DecisionEvent(1, '2026-10-09T12:00:10.000+00:00', 'observe', 'would_deny', 'endpoint_mismatch', 'unknown-profile', 'r', null, null, null, 'none', 'x', null));
+        $harness->recorder->record(new DecisionEvent(1, '2026-10-09T12:00:10.000+00:00', 'observe', 'unverifiable', null, 'erp', 'r', 'mixed', 'http', 0, 'none', 'x', 'ERP.test.'));
+        $harness->shutdown();
+        $rows = array_map(static fn (array $row): array => array_diff_key($row, ['key_hash' => true, 'bucket' => true, 'first_seen' => true, 'last_seen' => true, 'hits' => true, 'caller' => true]), $harness->rows());
+        self::assertEqualsCanonicalizing(
+            [
+                ['host' => '', 'host_mode' => 'none', 'scheme' => '', 'port' => 0, 'guard_mode' => 'enforce', 'decision' => 'unverifiable', 'reason_code' => 'configuration_invalid', 'profile_id' => 'erp', 'address_class' => ''],
+                ['host' => '', 'host_mode' => 'none', 'scheme' => '', 'port' => 0, 'guard_mode' => 'observe', 'decision' => 'would_deny', 'reason_code' => 'endpoint_mismatch', 'profile_id' => '', 'address_class' => ''],
+                ['host' => 'erp.test', 'host_mode' => 'plain', 'scheme' => 'http', 'port' => 0, 'guard_mode' => 'observe', 'decision' => 'unverifiable', 'reason_code' => '', 'profile_id' => 'erp', 'address_class' => 'mixed'],
+            ],
+            $rows,
+        );
+        // The unparsable time falls back to the recorder clock.
+        self::assertContains($harness->now - $harness->now % 3600, array_map(static fn (array $row): int => (int) $row['bucket'], $harness->rows()));
+    }
+
+    public function testHashModeStoresOnlyAKeyedIdentifier(): void
+    {
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: 'installation secret');
+        $harness->recorder->record(RecorderHarness::event(host: 'Secret-Partner.example'));
+        $harness->shutdown();
+        $row = $harness->rows()[0];
+        self::assertSame('hmac', $row['host_mode']);
+        self::assertSame($harness->destinations->identify('secret-partner.example')[0], $row['host']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', (string) $row['host']);
+        self::assertStringNotContainsStringIgnoringCase('partner', json_encode($harness->rows(), JSON_THROW_ON_ERROR));
+    }
+
+    public function testHashModeWithoutAnyKeyAndDisabledDestinationsStoreNoDestination(): void
+    {
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], encryptionKey: '');
+        $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
+        $harness->shutdown();
+        self::assertSame(['', 'none', 443], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode'], (int) $harness->rows()[0]['port']]);
+        $harness->close();
+
+        $this->harness = null;
+        $harness       = $this->harness(['logging' => ['hostMode' => 'plain']], new StatisticsSettings(recordDestinations: false));
+        $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
+        $harness->shutdown();
+        self::assertSame(['', 'none'], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode']]);
+    }
+
+    public function testDisabledStatisticsRecordNothing(): void
+    {
+        $harness = $this->harness([], new StatisticsSettings(enabled: false));
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->shutdown();
+        $harness->recorder->flush();
+        self::assertSame([], $harness->rows());
+        self::assertSame([], $harness->scheduled);
+        self::assertSame(0, $harness->database->queryBuilders);
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+    }
+
+    public function testDestinationsBeyondTheKeyLimitAreFoldedAndFurtherKeysDropped(): void
+    {
+        $harness = $this->harness();
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS + 25; ++$index) {
+            $harness->recorder->record(RecorderHarness::event(host: 'host-' . $index . '.example', port: 1000 + $index));
+        }
+        self::assertSame(DecisionRecorder::MAX_KEYS + 1, $harness->recorder->metrics()['buffered']);
+        // A known destination is still counted exactly after the limit was reached.
+        $harness->recorder->record(RecorderHarness::event(host: 'host-0.example', port: 1000));
+        self::assertSame(DecisionRecorder::MAX_KEYS + 1, $harness->recorder->metrics()['buffered']);
+        // Folded counters differ only in bounded dimensions; twice the limit is the hard stop.
+        for ($index = 0; $index < DecisionRecorder::MAX_KEYS + 10; ++$index) {
+            $harness->recorder->record(RecorderHarness::event('deny', 'x.example', 'address_forbidden', addressClass: 'class-' . $index));
+        }
+        self::assertSame(['buffered' => 2 * DecisionRecorder::MAX_KEYS, 'dropped' => 11, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+
+        $harness->shutdown();
+        $rows   = $harness->rows();
+        $folded = array_values(array_filter($rows, static fn (array $row): bool => $row['host_mode'] === 'folded' && $row['decision'] === 'allow'));
+        self::assertCount(2 * DecisionRecorder::MAX_KEYS, $rows);
+        self::assertCount(1, $folded);
+        self::assertSame(['', 0, 25], [$folded[0]['host'], (int) $folded[0]['port'], (int) $folded[0]['hits']]);
+        self::assertSame(
+            2,
+            (int) array_values(array_filter($rows, static fn (array $row): bool => $row['host'] === 'host-0.example'))[0]['hits'],
+        );
+    }
+
+    public function testAStorageFailurePausesRecordingForTheProcessAndNeverThrows(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->record(RecorderHarness::event('deny', 'erp.test', 'address_forbidden'));
+        $harness->database->dropTable();
+        $harness->shutdown();
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertCount(1, $harness->logs);
+        self::assertSame('warning', $harness->logs[0]['level']);
+        self::assertStringContainsString('recording is paused', $harness->logs[0]['message']);
+        self::assertSame(['exception', 'code'], array_keys($harness->logs[0]['context']));
+        self::assertStringNotContainsString('api.example', json_encode($harness->logs, JSON_THROW_ON_ERROR));
+
+        $queries = $harness->database->queryBuilders;
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        $harness->shutdown();
+        self::assertSame($queries, $harness->database->queryBuilders, 'a paused recorder does not touch the database again');
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        self::assertCount(1, $harness->logs);
+    }
+
+    public function testAFailingLogWriterDoesNotEscapeTheFlush(): void
+    {
+        $harness             = $this->harness();
+        $harness->logFailure = true;
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->database->dropTable();
+        $harness->shutdown();
+        self::assertTrue($harness->recorder->metrics()['paused']);
+        self::assertSame([], $harness->logs);
+    }
+
+    public function testALongRunningProcessStoresItsCountersAfterTheMaximumAge(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->now += DecisionRecorder::MAX_AGE_SECONDS - 1;
+        $harness->recorder->record(RecorderHarness::event());
+        self::assertSame([], $harness->rows());
+        ++$harness->now;
+        $harness->recorder->record(RecorderHarness::event());
+        self::assertSame(3, (int) $harness->rows()[0]['hits']);
+        self::assertSame(0, $harness->recorder->metrics()['buffered']);
+        // The age starts again with the next decision.
+        $harness->now += 10;
+        $harness->recorder->record(RecorderHarness::event());
+        self::assertSame(3, (int) $harness->rows()[0]['hits']);
+        $harness->shutdown();
+        self::assertSame(4, (int) $harness->rows()[0]['hits']);
+        self::assertCount(1, $harness->scheduled);
+    }
+
+    public function testAFlushPrunesExpiredHoursOnlyWhenChosen(): void
+    {
+        $harness = $this->harness([], new StatisticsSettings(retentionDays: 2));
+        $old     = gmdate('Y-m-d\TH:i:s.000+00:00', $harness->now - 3 * 86400);
+        $harness->recorder->record(RecorderHarness::event(time: $old));
+        $harness->recorder->flush();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        self::assertCount(2, $harness->rows(), 'no pruning unless the flush is chosen for it');
+
+        $harness->prune = true;
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        $rows = $harness->rows();
+        self::assertCount(1, $rows);
+        self::assertSame(2, (int) $rows[0]['hits']);
+    }
+
+    public function testAnInvalidGuardConfigurationDropsTheDecisionQuietly(): void
+    {
+        $this->fixture                                          = new AdapterRuntimeFixture([], [], false);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['unknownKey' => true];
+        $harness                                                = $this->harness = new RecorderHarness($this->callers(), null, new ConfigurationLoader());
+        $harness->recorder->record(RecorderHarness::event(profile: 'erp'));
+        $harness->shutdown();
+        self::assertSame([], $harness->rows());
+        self::assertSame([], $harness->scheduled);
+        self::assertSame(['buffered' => 0, 'dropped' => 1, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+    }
+
+    public function testTheCallerIsTheAttributedPackage(): void
+    {
+        $root    = dirname(__DIR__, 3);
+        $harness = $this->harness([], null, new CallerResolver($this->packageManager(['site_package' => ['path' => $root]])));
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->shutdown();
+        self::assertSame('site_package', $harness->rows()[0]['caller']);
+    }
+
+    /** @param array<string,mixed> $extension */
+    private function harness(array $extension = [], ?StatisticsSettings $settings = null, ?CallerResolver $callers = null, string $encryptionKey = 'installation secret'): RecorderHarness
+    {
+        $this->fixture                                      = new AdapterRuntimeFixture(array_replace_recursive(['logging' => ['hostMode' => 'plain']], $extension), [], false);
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = $encryptionKey;
+
+        return $this->harness = new RecorderHarness($callers ?? $this->callers(), $settings, $this->fixture->loader);
+    }
+
+    private function callers(): CallerResolver
+    {
+        return new CallerResolver($this->packageManager(['nr_http_guard' => ['path' => dirname(__DIR__, 3)]]));
+    }
+}

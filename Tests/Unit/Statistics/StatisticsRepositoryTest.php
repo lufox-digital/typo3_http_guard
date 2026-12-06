@@ -1,0 +1,289 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+
+use Doctrine\DBAL\Exception\TableNotFoundException;
+use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use PHPUnit\Framework\TestCase;
+
+final class StatisticsRepositoryTest extends TestCase
+{
+    private StatisticsDatabase $database;
+    private StatisticsRepository $repository;
+
+    protected function setUp(): void
+    {
+        $this->database   = StatisticsDatabase::create();
+        $this->repository = new StatisticsRepository($this->database);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->database->close();
+    }
+
+    public function testTheShippedTableDefinitionCreatesTheTableTheRepositoryUses(): void
+    {
+        // The fixture created the table from ext_tables.sql through the Core schema parser.
+        $columns = $this->database
+            ->getConnectionForTable(StatisticsRepository::TABLE)
+            ->executeQuery('PRAGMA table_info(' . StatisticsRepository::TABLE . ')')
+            ->fetchAllAssociative();
+        self::assertSame(StatisticsDatabase::COLUMNS, array_column($columns, 'name'));
+        $primary = array_filter($columns, static fn (array $column): bool => (int) $column['pk'] > 0);
+        usort($primary, static fn (array $left, array $right): int => (int) $left['pk'] <=> (int) $right['pk']);
+        self::assertSame(['bucket', 'key_hash'], array_column($primary, 'name'));
+        foreach ($columns as $column) {
+            self::assertSame(1, (int) $column['notnull'], (string) $column['name']);
+        }
+        self::assertSame(1, substr_count((string) file_get_contents(dirname(__DIR__, 3) . '/ext_tables.sql'), 'CREATE TABLE'));
+    }
+
+    public function testAddCreatesACounterAndLaterAddsToIt(): void
+    {
+        self::assertSame(0, $this->repository->add([$this->entry(['hits' => 2, 'firstSeen' => 3700, 'lastSeen' => 3800])], 1000));
+        self::assertSame(0, $this->repository->add([$this->entry(['hits' => 5, 'firstSeen' => 3650, 'lastSeen' => 3750])], 1000));
+        self::assertSame(0, $this->repository->add([$this->entry(['hits' => 1, 'firstSeen' => 3900, 'lastSeen' => 3950])], 1000));
+        $rows = $this->database->rows();
+        self::assertCount(1, $rows);
+        self::assertEquals(
+            [
+                'bucket'        => 3600,
+                'key_hash'      => $this->entry()->key(),
+                'caller'        => 'news',
+                'host'          => 'a.example',
+                'host_mode'     => 'plain',
+                'scheme'        => 'https',
+                'port'          => 443,
+                'guard_mode'    => 'enforce',
+                'decision'      => 'allow',
+                'reason_code'   => '',
+                'profile_id'    => '',
+                'address_class' => 'ordinary_global_unicast',
+                'hits'          => 8,
+                'first_seen'    => 3650,
+                'last_seen'     => 3950,
+            ],
+            $rows[0],
+        );
+    }
+
+    public function testTheSameCounterInAnotherHourIsAnotherRow(): void
+    {
+        $this->repository->add([$this->entry(), $this->entry(['bucket' => 7200]), $this->entry(['bucket' => 7200, 'hits' => 3])], 1000);
+        self::assertSame([[3600, 1], [7200, 4]], array_map(static fn (array $row): array => [(int) $row['bucket'], (int) $row['hits']], $this->database->rows()));
+    }
+
+    public function testAFullHourFoldsNewDestinationsButStillCountsKnownOnes(): void
+    {
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['host' => 'a.example']),
+                $this->entry(['host' => 'b.example']),
+                $this->entry(['host' => 'c.example', 'port' => 8443, 'hits' => 2]),
+                $this->entry(['host' => 'd.example', 'hits' => 3]),
+                $this->entry(['host' => 'a.example', 'hits' => 4]),
+                // Another hour has its own limit.
+                $this->entry(['bucket' => 7200, 'host' => 'c.example']),
+            ],
+            2,
+        );
+        self::assertSame(0, $dropped);
+        $rows = array_map(
+            static fn (array $row): array => [(int) $row['bucket'], $row['host'], $row['host_mode'], (int) $row['port'], (int) $row['hits']],
+            $this->database->rows(),
+        );
+        self::assertSame(
+            [
+                [3600, '', 'folded', 0, 5],
+                [3600, 'a.example', 'plain', 443, 5],
+                [3600, 'b.example', 'plain', 443, 1],
+                [7200, 'c.example', 'plain', 443, 1],
+            ],
+            $rows,
+        );
+    }
+
+    public function testBeyondTwiceTheLimitNewCountersAreDroppedAndReported(): void
+    {
+        $dropped = $this->repository->add(
+            [
+                $this->entry(['caller' => 'one', 'host' => 'a.example']),
+                $this->entry(['caller' => 'two', 'host' => 'b.example']),
+                $this->entry(['caller' => 'three', 'host' => 'c.example', 'hits' => 7]),
+                $this->entry(['caller' => 'four', 'host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'hits' => 2]),
+                $this->entry(['caller' => 'two', 'host' => 'z.example', 'hits' => 5]),
+            ],
+            1,
+        );
+        self::assertSame(9, $dropped);
+        self::assertSame(
+            [['one', 'a.example', 'plain', 1], ['two', '', 'folded', 6]],
+            array_map(static fn (array $row): array => [$row['caller'], $row['host'], $row['host_mode'], (int) $row['hits']], $this->database->rows()),
+        );
+    }
+
+    public function testCountersWithoutADestinationAreKeptAsTheyAreInAFullHour(): void
+    {
+        $none = ['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'port' => 0, 'scheme' => '', 'decision' => 'deny', 'reasonCode' => 'option_forbidden'];
+        $this->repository->add([$this->entry(), $this->entry($none), $this->entry(['caller' => 'other'] + $none)], 1);
+        self::assertSame(
+            [['news', 'none'], ['news', 'plain']],
+            array_map(static fn (array $row): array => [$row['caller'], $row['host_mode']], $this->database->rows()),
+            'the second destination-less counter exceeds twice the limit and is dropped',
+        );
+    }
+
+    public function testACounterCreatedConcurrentlyIsIncrementedInsteadOfFailing(): void
+    {
+        $entry                          = $this->entry(['hits' => 2]);
+        $this->database->onQueryBuilder = function (int $number) use ($entry): void {
+            // After the first UPDATE matched nothing, another process inserts the same counter.
+            if ($number === 2) {
+                $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(
+                    'INSERT INTO ' . StatisticsRepository::TABLE . ' (bucket, key_hash, caller, hits, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$entry->bucket, $entry->key(), 'news', 40, 3601, 3602],
+                );
+            }
+        };
+        self::assertSame(0, $this->repository->add([$entry], 1000));
+        $rows = $this->database->rows();
+        self::assertCount(1, $rows);
+        self::assertSame([42, 3601, 3620], [(int) $rows[0]['hits'], (int) $rows[0]['first_seen'], (int) $rows[0]['last_seen']]);
+    }
+
+    public function testValuesAreBoundAndNeverInterpretedAsSql(): void
+    {
+        $hostile = "x'; DROP TABLE " . StatisticsRepository::TABLE . '; --';
+        $entry   = $this->entry(['caller' => $hostile, 'host' => '" OR 1=1 --', 'reasonCode' => "\\'", 'profileId' => '%_', 'addressClass' => '`']);
+        $this->repository->add([$entry, $entry], 1000);
+        $rows = $this->database->rows();
+        self::assertCount(1, $rows);
+        self::assertSame([$hostile, '" OR 1=1 --', "\\'", '%_', '`', 2], [$rows[0]['caller'], $rows[0]['host'], $rows[0]['reason_code'], $rows[0]['profile_id'], $rows[0]['address_class'], (int) $rows[0]['hits']]);
+        $collapsed = $this->repository->collapsed(0, 10)['entries'];
+        self::assertSame($hostile, $collapsed[0]->caller);
+        self::assertSame($entry->key(), $collapsed[0]->key());
+    }
+
+    public function testPruneRemovesOnlyHoursThatEndedBeforeTheGivenTime(): void
+    {
+        $this->repository->add([$this->entry(['bucket' => 3600]), $this->entry(['bucket' => 7200]), $this->entry(['bucket' => 10800])], 1000);
+        self::assertSame(0, $this->repository->prune(3600));
+        self::assertSame(0, $this->repository->prune(7199));
+        self::assertSame(1, $this->repository->prune(7200));
+        self::assertSame(1, $this->repository->prune(14399));
+        self::assertSame([10800], array_map(static fn (array $row): int => (int) $row['bucket'], $this->database->rows()));
+    }
+
+    public function testDecisionsByHourSumsPerBucketAndDecisionFromTheStart(): void
+    {
+        $this->repository->add(
+            [
+                $this->entry(['bucket' => 3600, 'hits' => 5]),
+                $this->entry(['bucket' => 7200, 'hits' => 2]),
+                $this->entry(['bucket' => 7200, 'host' => 'b.example', 'hits' => 3]),
+                $this->entry(['bucket' => 7200, 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'hits' => 4]),
+                $this->entry(['bucket' => 10800, 'decision' => 'would_deny', 'reasonCode' => 'invalid_target', 'guardMode' => 'observe']),
+            ],
+            1000,
+        );
+        self::assertSame(
+            [7200 => ['allow' => 5, 'deny' => 4], 10800 => ['would_deny' => 1]],
+            $this->repository->decisionsByHour(7200),
+        );
+        self::assertSame([], $this->repository->decisionsByHour(14400));
+    }
+
+    public function testCollapsedMergesHoursAndKeepsViolationsWhenTheResultIsTruncated(): void
+    {
+        $this->repository->add(
+            [
+                $this->entry(['bucket' => 3600, 'hits' => 100, 'firstSeen' => 3601, 'lastSeen' => 3602]),
+                $this->entry(['bucket' => 7200, 'hits' => 50, 'firstSeen' => 7201, 'lastSeen' => 7202]),
+                $this->entry(['bucket' => 7200, 'host' => 'b.example', 'hits' => 70]),
+                $this->entry(['bucket' => 7200, 'host' => 'c.example', 'hits' => 60]),
+                $this->entry(['bucket' => 7200, 'host' => '10.0.0.1', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4', 'hits' => 1, 'firstSeen' => 7300, 'lastSeen' => 7300]),
+                $this->entry(['bucket' => 10800, 'host' => '10.0.0.1', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4', 'hits' => 2, 'firstSeen' => 10900, 'lastSeen' => 10950]),
+            ],
+            1000,
+        );
+        $all = $this->repository->collapsed(0, 10);
+        self::assertFalse($all['truncated']);
+        self::assertSame(
+            [['10.0.0.1', 'deny', 3, 7300, 10950], ['a.example', 'allow', 150, 3601, 7202], ['b.example', 'allow', 70, 3610, 3620], ['c.example', 'allow', 60, 3610, 3620]],
+            array_map(static fn (StatisticsEntry $entry): array => [$entry->host, $entry->decision, $entry->hits, $entry->firstSeen, $entry->lastSeen], $all['entries']),
+        );
+        self::assertSame(0, $all['entries'][0]->bucket);
+
+        $recent = $this->repository->collapsed(7200, 10);
+        self::assertSame([3, 70, 60, 50], array_map(static fn (StatisticsEntry $entry): int => $entry->hits, $recent['entries']));
+
+        $limited = $this->repository->collapsed(0, 2);
+        self::assertTrue($limited['truncated']);
+        self::assertSame(['10.0.0.1', 'a.example'], array_map(static fn (StatisticsEntry $entry): string => $entry->host, $limited['entries']));
+
+        self::assertFalse($this->repository->collapsed(0, 4)['truncated']);
+        self::assertTrue($this->repository->collapsed(0, 3)['truncated']);
+        self::assertSame(['entries' => [], 'truncated' => false], $this->repository->collapsed(20000, 10));
+    }
+
+    public function testSummaryDescribesTheStoredRange(): void
+    {
+        self::assertSame(['rows' => 0, 'oldest' => null, 'newest' => null], $this->repository->summary());
+        $this->repository->add([$this->entry(['bucket' => 7200, 'lastSeen' => 7300]), $this->entry(['bucket' => 3600, 'host' => 'b.example', 'lastSeen' => 3700])], 1000);
+        self::assertSame(['rows' => 2, 'oldest' => 3600, 'newest' => 7300], $this->repository->summary());
+    }
+
+    public function testAMissingTableSurfacesAsAnExceptionForTheCallerToContain(): void
+    {
+        $this->database->dropTable();
+        foreach (
+            [
+                fn () => $this->repository->add([$this->entry()], 1000),
+                fn () => $this->repository->summary(),
+                fn () => $this->repository->collapsed(0, 10),
+                fn () => $this->repository->decisionsByHour(0),
+                fn () => $this->repository->prune(7200),
+            ] as $operation
+        ) {
+            try {
+                $operation();
+                self::fail('The missing table must not be hidden by the repository');
+            } catch (TableNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    /** @param array<string,int|string> $overrides */
+    private function entry(array $overrides = []): StatisticsEntry
+    {
+        $values = $overrides + [
+            'bucket'       => 3600,
+            'caller'       => 'news',
+            'host'         => 'a.example',
+            'hostMode'     => StatisticsEntry::HOST_PLAIN,
+            'scheme'       => 'https',
+            'port'         => 443,
+            'guardMode'    => 'enforce',
+            'decision'     => 'allow',
+            'reasonCode'   => '',
+            'profileId'    => '',
+            'addressClass' => 'ordinary_global_unicast',
+            'hits'         => 1,
+            'firstSeen'    => 3610,
+            'lastSeen'     => 3620,
+        ];
+
+        return new StatisticsEntry(...$values);
+    }
+}

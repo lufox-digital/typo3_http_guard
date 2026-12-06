@@ -1,0 +1,80 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <f:be.pageRenderer includeCssFiles="{0: 'EXT:nr_http_guard/Resources/Public/Css/control-center.css'}" />
+    <div class="hg">
+        <f:render partial="ControlCenter/Frame" arguments="{_all}" />
+
+        <section class="hg-section" aria-labelledby="hg-health">
+            <h2 id="hg-health">{ui.health_title}</h2>
+            <p class="hg-health"><span class="badge badge-{health.state}">{health.stateLabel}</span> {health.headline}</p>
+            <f:if condition="{health.items}">
+                <dl class="hg-facts">
+                    <f:for each="{health.items}" as="item">
+                        <div class="hg-facts__item">
+                            <dt>{item.label}</dt>
+                            <dd><code>{item.value}</code> <span class="hg-detail">{item.detail}</span></dd>
+                        </div>
+                    </f:for>
+                </dl>
+            </f:if>
+            <f:if condition="{health.warnings}">
+                <h3>{ui.health_warnings}</h3>
+                <ul class="hg-warnings">
+                    <f:for each="{health.warnings}" as="warning">
+                        <li>{warning}</li>
+                    </f:for>
+                </ul>
+            </f:if>
+        </section>
+
+        <section class="hg-section" aria-labelledby="hg-trend">
+            <h2 id="hg-trend">{ui.trend_title}</h2>
+            <div class="hg-tiles">
+                <f:for each="{tiles}" as="tile">
+                    <div class="hg-tile">
+                        <div class="hg-tile__label">
+                            <f:if condition="{tile.series}"><span class="hg-swatch hg-swatch--{tile.series}" aria-hidden="true"></span></f:if>{tile.label}
+                        </div>
+                        <div class="hg-tile__value">{tile.value}</div>
+                        <div class="hg-tile__detail">{tile.detail}</div>
+                    </div>
+                </f:for>
+            </div>
+            <f:render partial="ControlCenter/Chart" arguments="{chart: chart}" />
+            <details class="hg-details">
+                <summary>{ui.trend_table}</summary>
+                <f:render partial="ControlCenter/Table" arguments="{table: trendTable, ui: ui}" />
+            </details>
+        </section>
+
+        <section class="hg-section" aria-labelledby="hg-totals">
+            <h2 id="hg-totals">{ui.totals_title}</h2>
+            <f:render partial="ControlCenter/Table" arguments="{table: totals, ui: ui}" />
+        </section>
+
+        <f:for each="{top}" as="list" iteration="position">
+            <section class="hg-section" aria-labelledby="hg-top-{position.cycle}">
+                <h2 id="hg-top-{position.cycle}">{list.title}</h2>
+                <f:render partial="ControlCenter/Table" arguments="{table: list.table, ui: ui}" />
+                <p><a href="{list.url}">{ui.top_all}</a></p>
+            </section>
+        </f:for>
+        <p class="hg-note">{ui.risk_note}</p>
+
+        <section class="hg-section" aria-labelledby="hg-storage">
+            <h2 id="hg-storage">{ui.storage_title}</h2>
+            <dl class="hg-facts">
+                <f:for each="{storage}" as="item">
+                    <div class="hg-facts__item">
+                        <dt>{item.label}</dt>
+                        <dd>{item.value}</dd>
+                    </div>
+                </f:for>
+            </dl>
+        </section>
+        <p class="hg-note">{timeZone}</p>
+    </div>
+</f:section>
+</html>

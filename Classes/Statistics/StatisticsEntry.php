@@ -1,0 +1,119 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Statistics;
+
+/**
+ * One aggregated counter: all policy decisions of one hour that share the same caller,
+ * destination identifier, scheme, port, mode, decision, reason, profile and address class.
+ * Empty strings and port 0 mean "not known for this decision".
+ */
+final readonly class StatisticsEntry
+{
+    public const HOST_PLAIN  = 'plain';
+    public const HOST_HMAC   = 'hmac';
+    public const HOST_NONE   = 'none';
+    public const HOST_FOLDED = 'folded';
+
+    public function __construct(
+        public int $bucket,
+        public string $caller,
+        public string $host,
+        public string $hostMode,
+        public string $scheme,
+        public int $port,
+        public string $guardMode,
+        public string $decision,
+        public string $reasonCode,
+        public string $profileId,
+        public string $addressClass,
+        public int $hits,
+        public int $firstSeen,
+        public int $lastSeen,
+    ) {}
+
+    /** Identifies the counter inside its hour bucket. */
+    public function key(): string
+    {
+        return hash(
+            'sha256',
+            implode(
+                "\x1f",
+                [
+                    $this->caller,
+                    $this->host,
+                    $this->hostMode,
+                    $this->scheme,
+                    (string) $this->port,
+                    $this->guardMode,
+                    $this->decision,
+                    $this->reasonCode,
+                    $this->profileId,
+                    $this->addressClass,
+                ],
+            ),
+        );
+    }
+
+    /**
+     * The same decision without its destination and port. Destination and port are the only
+     * dimensions a request URL controls, so folding them bounds the number of counters.
+     */
+    public function folded(): self
+    {
+        return new self(
+            $this->bucket,
+            $this->caller,
+            '',
+            self::HOST_FOLDED,
+            $this->scheme,
+            0,
+            $this->guardMode,
+            $this->decision,
+            $this->reasonCode,
+            $this->profileId,
+            $this->addressClass,
+            $this->hits,
+            $this->firstSeen,
+            $this->lastSeen,
+        );
+    }
+
+    public function merged(self $other): self
+    {
+        return new self(
+            $this->bucket,
+            $this->caller,
+            $this->host,
+            $this->hostMode,
+            $this->scheme,
+            $this->port,
+            $this->guardMode,
+            $this->decision,
+            $this->reasonCode,
+            $this->profileId,
+            $this->addressClass,
+            $this->hits + $other->hits,
+            min($this->firstSeen, $other->firstSeen),
+            max($this->lastSeen, $other->lastSeen),
+        );
+    }
+
+    /** True when the request was not stopped: allowed, or only observed in observe mode. */
+    public function sent(): bool
+    {
+        return $this->decision !== 'deny';
+    }
+
+    /** True for every decision that is not a plain allow. */
+    public function violation(): bool
+    {
+        return $this->decision !== 'allow';
+    }
+}

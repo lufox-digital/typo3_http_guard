@@ -1,0 +1,102 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+
+use Netresearch\NrHttpGuard\Analysis\TrendChart;
+use Netresearch\NrHttpGuard\Analysis\TrendPoint;
+use PHPUnit\Framework\TestCase;
+
+final class TrendChartTest extends TestCase
+{
+    public function testColumnsAreStackedFromTheBaselineWithGapsAndARoundedUpperEnd(): void
+    {
+        $chart = TrendChart::build(
+            [
+                new TrendPoint(100, '10:00', 50, 30, 20),
+                new TrendPoint(200, '11:00', 0, 0, 0),
+                new TrendPoint(300, '12:00', 40, 0, 0),
+            ],
+        );
+        self::assertSame(
+            [120, 150, 48, 120, 8, 128, 143, 100],
+            [$chart['width'], $chart['height'], $chart['left'], $chart['right'], $chart['top'], $chart['baseline'], $chart['labelY'], $chart['max']],
+        );
+        self::assertSame([['value' => 0, 'y' => 128], ['value' => 50, 'y' => 68], ['value' => 100, 'y' => 8]], $chart['ticks']);
+
+        $first = $chart['bars'][0];
+        self::assertSame([48, 52, 60, '10:00', true, 100, 100], [$first['slot'], $first['x'], $first['center'], $first['label'], $first['showLabel'], $first['start'], $first['total']]);
+        // 116 units carry the values, the rest is the two gaps of a full stack.
+        self::assertSame(
+            [
+                ['series' => 'allowed', 'x' => 52, 'y' => 70, 'width' => 16, 'height' => 58, 'path' => ''],
+                ['series' => 'blocked', 'x' => 52, 'y' => 33, 'width' => 16, 'height' => 35, 'path' => ''],
+                ['series' => 'not-blocked', 'x' => 52, 'y' => 8, 'width' => 16, 'height' => 23, 'path' => 'M52,31 V12 Q52,8 56,8 H64 Q68,8 68,12 V31 Z'],
+            ],
+            $first['segments'],
+        );
+        self::assertSame([], $chart['bars'][1]['segments']);
+        // A single series is its own upper end.
+        self::assertSame(
+            [['series' => 'allowed', 'x' => 100, 'y' => 82, 'width' => 16, 'height' => 46, 'path' => 'M100,128 V86 Q100,82 104,82 H112 Q116,82 116,86 V128 Z']],
+            $chart['bars'][2]['segments'],
+        );
+    }
+
+    public function testASmallShareStaysVisibleAndTheStackNeverLeavesThePlot(): void
+    {
+        $chart = TrendChart::build([new TrendPoint(1, 'a', 998, 1, 1), new TrendPoint(2, 'b', 1, 0, 999)]);
+        self::assertSame(1000, $chart['max']);
+        foreach ($chart['bars'] as $bar) {
+            $top = $chart['baseline'];
+            foreach ($bar['segments'] as $segment) {
+                self::assertGreaterThanOrEqual(TrendChart::MIN_SEGMENT, $segment['height']);
+                self::assertSame($top - $segment['height'], $segment['y'], 'segments follow each other separated by the gap');
+                $top = $segment['y'] - TrendChart::GAP;
+                self::assertGreaterThanOrEqual($chart['top'], $segment['y']);
+                self::assertLessThanOrEqual($chart['baseline'], $segment['y'] + $segment['height']);
+            }
+        }
+        self::assertSame([112, 2, 2], array_column($chart['bars'][0]['segments'], 'height'));
+        self::assertSame(['allowed', 'not-blocked'], array_column($chart['bars'][1]['segments'], 'series'));
+        // A two-unit segment is rounded with a two-unit radius.
+        self::assertSame('M28,10 V10 Q28,8 30,8 H42 Q44,8 44,10 V10 Z', str_replace(['M52', '52,', ' 54,', 'H66', 'Q68,', ' 68,'], ['M28', '28,', ' 30,', 'H42', 'Q44,', ' 44,'], $chart['bars'][0]['segments'][2]['path']));
+    }
+
+    public function testTheAxisEndsAtARoundValueWithAWholeNumberInTheMiddle(): void
+    {
+        $expected = [0 => 2, 1 => 2, 2 => 2, 3 => 4, 4 => 4, 5 => 10, 10 => 10, 11 => 20, 21 => 40, 41 => 50, 51 => 100, 101 => 200, 399 => 400, 401 => 500, 501 => 1000, 12345 => 20000, 999999 => 1000000];
+        foreach ($expected as $max => $axis) {
+            self::assertSame($axis, TrendChart::axisMaximum($max), (string) $max);
+            self::assertSame(0, $axis % 2);
+            self::assertGreaterThanOrEqual($max, $axis);
+        }
+        self::assertSame(PHP_INT_MAX - 1 + 2, TrendChart::axisMaximum(PHP_INT_MAX - 1) + 2 - (PHP_INT_MAX - 1) % 2);
+    }
+
+    public function testAxisLabelsAreThinnedOutForLongPeriods(): void
+    {
+        $points = [];
+        for ($index = 0; $index < 31; ++$index) {
+            $points[] = new TrendPoint($index, (string) $index, $index, 0, 0);
+        }
+        $chart = TrendChart::build($points);
+        self::assertSame([0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30], array_keys(array_filter(array_column($chart['bars'], 'showLabel'))));
+        self::assertSame(TrendChart::LEFT + 31 * TrendChart::SLOT, $chart['width']);
+        self::assertCount(12, array_filter(array_column(TrendChart::build(array_slice($points, 0, 24))['bars'], 'showLabel')));
+    }
+
+    public function testAnEmptyTrendStillHasAValidDrawingArea(): void
+    {
+        $chart = TrendChart::build([]);
+        self::assertSame([TrendChart::LEFT + TrendChart::SLOT, 150, 2, []], [$chart['width'], $chart['height'], $chart['max'], $chart['bars']]);
+        self::assertSame([0, 1, 2], array_column($chart['ticks'], 'value'));
+        self::assertSame([], TrendChart::build([new TrendPoint(1, 'a', 0, 0, 0)])['bars'][0]['segments']);
+    }
+}

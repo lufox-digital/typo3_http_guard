@@ -1,0 +1,30 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<h1>{ui.title}</h1>
+<p class="hg-intro">{ui.intro}</p>
+<nav aria-label="{ui.views}">
+    <ul class="nav nav-tabs hg-tabs">
+        <f:for each="{tabs}" as="tab">
+            <li class="nav-item">
+                <f:if condition="{tab.active}">
+                    <f:then><a class="nav-link active" aria-current="page" href="{tab.url}">{tab.label}</a></f:then>
+                    <f:else><a class="nav-link" href="{tab.url}">{tab.label}</a></f:else>
+                </f:if>
+            </li>
+        </f:for>
+    </ul>
+</nav>
+<div class="hg-periods">
+    <span class="hg-periods__label" id="hg-periods-label">{ui.period}</span>
+    <div class="btn-group" role="group" aria-labelledby="hg-periods-label">
+        <f:for each="{periods}" as="period">
+            <f:if condition="{period.active}">
+                <f:then><a class="btn btn-default active" aria-current="true" href="{period.url}">{period.label}</a></f:then>
+                <f:else><a class="btn btn-default" href="{period.url}">{period.label}</a></f:else>
+            </f:if>
+        </f:for>
+    </div>
+</div>
+<f:for each="{notices}" as="notice">
+    <f:be.infobox title="{notice.title}" state="{notice.state}">{notice.text}</f:be.infobox>
+</f:for>
+</html>

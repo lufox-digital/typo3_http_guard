@@ -18,7 +18,12 @@
   "require-dev": {
     "netresearch/typo3-ci-workflows": "^1.12 || ^2.0",
     "phpstan/phpstan": "^2.3",
-    "phpunit/phpunit": "^11.5"
+    "phpunit/phpunit": "^11.5",
+    "typo3/cms-backend": "^13.4.12 || ^14.3",
+    "typo3/cms-fluid": "^13.4.12 || ^14.3"
+  },
+  "suggest": {
+    "typo3/cms-backend": "Adds the backend module \"HTTP Guard\", the control center for outbound connections"
   },
   "autoload": {
     "psr-4": {

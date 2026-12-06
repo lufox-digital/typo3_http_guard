@@ -1,0 +1,38 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<figure class="hg-chart">
+    <f:if condition="{chart.empty}">
+        <f:then><p class="hg-empty">{chart.emptyText}</p></f:then>
+        <f:else>
+            <ul class="hg-legend">
+                <f:for each="{chart.legend}" as="entry">
+                    <li><span class="hg-swatch hg-swatch--{entry.series}" aria-hidden="true"></span>{entry.label}</li>
+                </f:for>
+            </ul>
+            <div class="hg-chart__scroll">
+                <svg class="hg-chart__svg" viewBox="0 0 {chart.width} {chart.height}" width="{chart.width}" height="{chart.height}" role="img" aria-label="{chart.description}">
+                    <f:for each="{chart.ticks}" as="tick">
+                        <line class="hg-chart__grid" x1="{chart.left}" x2="{chart.right}" y1="{tick.y}" y2="{tick.y}" />
+                        <text class="hg-chart__text" x="{chart.tickX}" y="{tick.labelY}" text-anchor="end">{tick.label}</text>
+                    </f:for>
+                    <f:for each="{chart.bars}" as="bar">
+                        <g class="hg-chart__bar">
+                            <title>{bar.tooltip}</title>
+                            <rect class="hg-chart__hit" x="{bar.slot}" y="{chart.top}" width="{chart.slot}" height="{chart.plotHeight}" />
+                            <f:for each="{bar.segments}" as="segment">
+                                <f:if condition="{segment.path}">
+                                    <f:then><path class="hg-series hg-series--{segment.series}" d="{segment.path}" /></f:then>
+                                    <f:else><rect class="hg-series hg-series--{segment.series}" x="{segment.x}" y="{segment.y}" width="{segment.width}" height="{segment.height}" /></f:else>
+                                </f:if>
+                            </f:for>
+                            <f:if condition="{bar.showLabel}">
+                                <text class="hg-chart__text" x="{bar.center}" y="{chart.labelY}" text-anchor="middle">{bar.label}</text>
+                            </f:if>
+                        </g>
+                    </f:for>
+                </svg>
+            </div>
+        </f:else>
+    </f:if>
+    <figcaption class="visually-hidden">{chart.description}</figcaption>
+</figure>
+</html>

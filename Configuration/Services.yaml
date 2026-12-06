@@ -11,6 +11,22 @@ services:
       - '../Classes/Diagnostics/DiagnosticResult.php'
       - '../Classes/Http/GuardedRequestFactory13.php'
       - '../Classes/Http/GuardedRequestFactory14.php'
+      # Value objects, and classes that need optional Core packages (see Services.php).
+      - '../Classes/Statistics/StatisticsEntry.php'
+      - '../Classes/Statistics/StatisticsSettings.php'
+      - '../Classes/Analysis/DenialReport.php'
+      - '../Classes/Analysis/HealthInterface.php'
+      - '../Classes/Analysis/Period.php'
+      - '../Classes/Analysis/ProfileReport.php'
+      - '../Classes/Analysis/ResultPage.php'
+      - '../Classes/Analysis/RiskAssessment.php'
+      - '../Classes/Analysis/RiskFactor.php'
+      - '../Classes/Analysis/SubjectReport.php'
+      - '../Classes/Analysis/TrendChart.php'
+      - '../Classes/Analysis/TrendPoint.php'
+      - '../Classes/Analysis/UsageFacts.php'
+      - '../Classes/Analysis/ViewQuery.php'
+      - '../Classes/Backend/'
 
   Netresearch\HttpGuard\GuardConfig:
     factory: ['@Netresearch\NrHttpGuard\Configuration\ConfigurationLoader', 'load']
@@ -19,9 +35,31 @@ services:
   Netresearch\HttpGuard\ClockInterface:
     alias: Netresearch\HttpGuard\SystemClock
 
-  Netresearch\HttpGuard\DecisionReporterInterface:
+  # The decision log keeps its sampling and rate limits. The recording reporter passes every
+  # event on to it unchanged and counts it for the control center statistics.
+  nr_http_guard.decision_log:
     class: Netresearch\HttpGuard\DecisionReporter
     factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'reporter']
+
+  Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter:
+    arguments:
+      $inner: '@nr_http_guard.decision_log'
+
+  Netresearch\HttpGuard\DecisionReporterInterface:
+    alias: Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter
+
+  Netresearch\NrHttpGuard\Statistics\DecisionRecorder:
+    arguments:
+      $scheduler: ~
+      $now: ~
+      $pruneNow: ~
+
+  Netresearch\NrHttpGuard\Statistics\CallerResolver:
+    arguments:
+      $ownRoot: ~
+
+  Netresearch\NrHttpGuard\Analysis\HealthInterface:
+    alias: Netresearch\NrHttpGuard\Analysis\GuardHealth
 
   Netresearch\HttpGuard\ResolverInterface:
     class: Netresearch\HttpGuard\StaticThenDnsResolver

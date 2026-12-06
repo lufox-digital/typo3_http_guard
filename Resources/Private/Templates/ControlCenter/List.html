@@ -1,0 +1,57 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <f:be.pageRenderer includeCssFiles="{0: 'EXT:nr_http_guard/Resources/Public/Css/control-center.css'}" />
+    <div class="hg">
+        <f:render partial="ControlCenter/Frame" arguments="{_all}" />
+        <h2>{heading}</h2>
+        <p>{lead}</p>
+        <form action="{filter.url}" method="post" class="hg-filter">
+            <div class="hg-filter__fields">
+                <div class="hg-filter__field hg-filter__field--search">
+                    <label class="form-label" for="hg-filter-search">{ui.filter_search}</label>
+                    <input class="form-control" type="search" id="hg-filter-search" name="search" value="{filter.search}" maxlength="255" aria-describedby="hg-filter-search-help" />
+                </div>
+                <f:for each="{filter.selects}" as="select">
+                    <div class="hg-filter__field">
+                        <label class="form-label" for="hg-filter-{select.name}">{select.label}</label>
+                        <select class="form-select" id="hg-filter-{select.name}" name="{select.name}">
+                            <f:for each="{select.options}" as="option">
+                                <f:if condition="{option.selected}">
+                                    <f:then><option value="{option.value}" selected="selected">{option.label}</option></f:then>
+                                    <f:else><option value="{option.value}">{option.label}</option></f:else>
+                                </f:if>
+                            </f:for>
+                        </select>
+                    </div>
+                </f:for>
+                <div class="hg-filter__field hg-filter__field--actions">
+                    <button type="submit" class="btn btn-primary">{ui.filter_apply}</button>
+                    <f:if condition="{filter.active}">
+                        <a class="btn btn-default" href="{filter.url}">{ui.filter_reset}</a>
+                    </f:if>
+                </div>
+            </div>
+            <p class="form-text" id="hg-filter-search-help">{filter.searchHelp}</p>
+        </form>
+        <f:render partial="ControlCenter/Table" arguments="{table: table, ui: ui}" />
+        <nav class="hg-pagination" aria-label="{ui.pagination_label}">
+            <span class="hg-pagination__summary">{pagination.summary}</span>
+            <f:if condition="{pagination.previousUrl}">
+                <a class="btn btn-default btn-sm" href="{pagination.previousUrl}" rel="prev">{ui.pagination_previous}</a>
+            </f:if>
+            <f:if condition="{pagination.nextUrl}">
+                <a class="btn btn-default btn-sm" href="{pagination.nextUrl}" rel="next">{ui.pagination_next}</a>
+            </f:if>
+            <f:if condition="{exportUrl}">
+                <a class="btn btn-default btn-sm" href="{exportUrl}" title="{ui.export_help}">{ui.export_csv}</a>
+            </f:if>
+        </nav>
+        <f:if condition="{riskNote}">
+            <p class="hg-note">{ui.risk_note}</p>
+        </f:if>
+        <p class="hg-note">{timeZone}</p>
+    </div>
+</f:section>
+</html>
