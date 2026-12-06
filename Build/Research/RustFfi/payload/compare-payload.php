@@ -400,11 +400,7 @@ if (in_array('xliff', $only, true)) {
  * CSV: to PHP rows, to NDJSON in memory, and from file to file.
  */
 if (in_array('csv', $only, true)) {
-    $directory = rtrim((string) $options['work-dir'], '/') . '/hgp-payload-' . getmypid();
-    if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
-        fwrite(STDERR, "Cannot create the work directory.\n");
-        exit(2);
-    }
+    $directory = scratchDirectory((string) $options['work-dir'], 'payload');
     foreach (sizeList((string) $options['csv-rows']) as $records) {
         $csv  = csvTable($records);
         $rows = [
@@ -450,8 +446,7 @@ if (in_array('csv', $only, true)) {
             },
         ]);
     }
-    array_map(unlink(...), glob($directory . '/*') ?: []);
-    rmdir($directory);
+    removeScratchDirectory($directory);
 }
 
 /*
@@ -491,11 +486,7 @@ if (in_array('form', $only, true)) {
         ]);
         unset($fields);
     }
-    $directory = rtrim((string) $options['work-dir'], '/') . '/hgp-form-' . getmypid();
-    if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
-        fwrite(STDERR, "Cannot create {$directory}\n");
-        exit(2);
-    }
+    $directory = scratchDirectory((string) $options['work-dir'], 'form');
     foreach (sizeList((string) $options['multipart-bytes']) as $bytes) {
         $fields     = formFields(0);
         $attachment = attachment($bytes);
@@ -508,7 +499,7 @@ if (in_array('form', $only, true)) {
             'floor: one copy of the attachment in PHP'                    => ['floor', static fn (): string => $attachment . "\r\n", false],
         ]);
         unset($attachment);
-        unlink($file);
+        removeScratchFile($file);
     }
     rmdir($directory);
 }

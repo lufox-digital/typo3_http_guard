@@ -177,12 +177,8 @@ if ($options['child'] !== '') {
 /*
  * The parent: inputs to files, then one child per implementation.
  */
-$directory = rtrim((string) $options['work-dir'], '/') . '/hgp-memory-' . getmypid();
-if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-    fwrite(STDERR, "Cannot create the work directory {$directory}.\n");
-    exit(2);
-}
-$sizes = [
+$directory = scratchDirectory((string) $options['work-dir'], 'memory');
+$sizes     = [
     'json.decode'        => [(int) $options['json-objects'], 'objects', static fn (int $size): string => productList($size)],
     'json.project'       => [(int) $options['project-objects'], 'objects', static fn (int $size): string => productList($size)],
     'ter.rows'           => [(int) $options['ter-versions'], 'versions', static fn (int $size): string => terIndex($size)],
@@ -203,6 +199,8 @@ $environment = environment($root) + ['series' => (string) $options['series'], 'l
 $workloads   = [];
 $failures    = 0;
 // The parent may run without the extensions; the children decide what exists.
+// Runs this PHP binary with the extension paths of the command line, each argument escaped.
+// nosemgrep: php.lang.security.exec-use.exec-use
 $available = (array) json_decode((string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . implode(' ', array_map(escapeshellarg(...), $flags)) . ' -r ' . escapeshellarg('echo json_encode([function_exists("simdjson_decode"), function_exists("hgp_ext_xml_rows")]);')), true);
 foreach (explode(',', (string) $options['only']) as $workload) {
     if (!isset($sizes[$workload])) {
@@ -221,6 +219,8 @@ foreach (explode(',', (string) $options['only']) as $workload) {
         $command = array_merge(['timeout', '900', PHP_BINARY], $flags, [__FILE__, '--library=' . $library, '--child=' . $workload, '--variant=' . $variant, '--input=' . $input, '--size=' . $size]);
         $output  = [];
         $status  = 0;
+        // Runs this script again as a child under timeout(1) with the same PHP binary; every argument is escaped.
+        // nosemgrep: php.lang.security.exec-use.exec-use
         exec(implode(' ', array_map(escapeshellarg(...), $command)) . ' 2>&1', $output, $status);
         $result = $status === 0 ? json_decode((string) end($output), true) : null;
         if (!is_array($result)) {
@@ -242,7 +242,7 @@ foreach (explode(',', (string) $options['only']) as $workload) {
     }
     $workloads[] = $entry;
     foreach (glob($directory . '/*') ?: [] as $file) {
-        unlink($file);
+        removeScratchFile($file);
     }
     echo "\n";
 }

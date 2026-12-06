@@ -284,3 +284,44 @@ function settleMemory(?bool $enable = null): bool
 
     return $state['libc'] !== null;
 }
+
+/**
+ * Makes the directory for the files of one run under $parent: a new name
+ * with a random part, readable only by this user. mkdir() fails when the
+ * name exists, so a run never writes into, or empties, a directory it did
+ * not make.
+ */
+function scratchDirectory(string $parent, string $purpose): string
+{
+    $directory = rtrim($parent, '/') . '/hgp-' . $purpose . '-' . bin2hex(random_bytes(8));
+    if (!mkdir($directory, 0700, true)) {
+        throw new RuntimeException('Cannot create the work directory ' . $directory . '.');
+    }
+
+    return $directory;
+}
+
+/**
+ * Deletes a file that a run wrote directly into its directory from
+ * scratchDirectory(). Any other path is refused; a missing file is no error.
+ */
+function removeScratchFile(string $file): void
+{
+    if (preg_match('/^hgp-[a-z0-9]+-[0-9a-f]{16}$/', basename(dirname($file))) !== 1) {
+        throw new RuntimeException('Refusing to delete a file outside a scratch directory: ' . $file);
+    }
+    if (is_file($file) || is_link($file)) {
+        // The path lies directly in a directory that this run made under a random name.
+        // nosemgrep: php.lang.security.unlink-use.unlink-use
+        unlink($file);
+    }
+}
+
+/** Deletes a directory from scratchDirectory() with the files a run wrote into it. */
+function removeScratchDirectory(string $directory): void
+{
+    foreach (glob($directory . '/*') ?: [] as $file) {
+        removeScratchFile($file);
+    }
+    rmdir($directory);
+}

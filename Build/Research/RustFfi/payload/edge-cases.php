@@ -22,7 +22,10 @@ use Throwable;
  */
 
 /**
- * @return array{text: string, hash: string}
+ * The key is the serialized outcome, so equal outcomes are compared
+ * exactly and not through a digest.
+ *
+ * @return array{text: string, key: string}
  */
 function outcome(callable $run): array
 {
@@ -32,17 +35,17 @@ function outcome(callable $run): array
     try {
         $value = $run();
         $text  = shorten($value, 300);
-        $hash  = sha1(serialize($value));
+        $key   = serialize($value);
     } catch (Throwable $failure) {
         // Paths in messages are kept relative to the repository root.
         $message = str_replace(dirname(__DIR__, 4) . '/', '', $failure->getMessage());
         $text    = 'error: ' . trim(shorten(strtok($message, "\n") ?: $failure::class, 220), '"');
-        $hash    = 'error';
+        $key     = 'error';
     } finally {
         restore_error_handler();
     }
 
-    return ['text' => $text, 'hash' => $hash];
+    return ['text' => $text, 'key' => $key];
 }
 
 /**
@@ -60,7 +63,7 @@ function edgeCase(string $domain, string $label, string $input, array $implement
         $outcomes[$name] = $result['text'];
         $reference ??= $result;
         // Two refusals count as the same outcome; the wording of the reasons is not compared.
-        if ($result['hash'] !== $reference['hash']) {
+        if ($result['key'] !== $reference['key']) {
             $differing[] = $name;
         }
     }

@@ -88,16 +88,15 @@ if (!extension_loaded('ffi') || !is_file($library)) {
     fwrite(STDERR, "FFI is not loaded or the native library is missing: {$library}\nBuild it first: cargo build --release --locked\n");
     exit(2);
 }
-$timed    = $options['skip-timings'] === false;
-$rounds   = max(1, (int) $options['rounds']);
-$hasExt   = function_exists('hgp_ext_xml_rows');
+$timed  = $options['skip-timings'] === false;
+$rounds = max(1, (int) $options['rounds']);
+$hasExt = function_exists('hgp_ext_xml_rows');
+// Asks git for the commit of the Core checkout named on the command line; the path is escaped.
+// nosemgrep: php.lang.security.exec-use.exec-use
 $coreHead = trim((string) shell_exec('git -C ' . escapeshellarg($core) . ' rev-parse HEAD 2>/dev/null'));
 $quiet    = $timed ? waitForQuietMachine(3.0, 5, max(1, (int) $options['wait-seconds'])) : ['attempts' => 0, 'load' => null, 'quiet' => true];
 $native   = PayloadNative::load($library, $header);
-$cacheDir = rtrim((string) $options['work-dir'], '/') . '/hgp-l10n-' . getmypid();
-if (!is_dir($cacheDir) && !mkdir($cacheDir, 0700) && !is_dir($cacheDir)) {
-    throw new RuntimeException('Cannot create the cache directory.');
-}
+$cacheDir = scratchDirectory((string) $options['work-dir'], 'l10n');
 
 $sets     = ['labels' => [], 'iso' => []];
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($core . '/typo3/sysext', FilesystemIterator::SKIP_DOTS));
@@ -287,10 +286,7 @@ if ($timed && $report['sets']['labels']['differences'] === []) {
     }
 }
 
-foreach (glob($cacheDir . '/entry*') ?: [] as $entryFile) {
-    unlink($entryFile);
-}
-rmdir($cacheDir);
+removeScratchDirectory($cacheDir);
 
 $report['environment']['loadAverageEnd'] = sys_getloadavg();
 $report['failures']                      = $failed;
