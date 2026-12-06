@@ -116,10 +116,11 @@ only.
 
 Complete example files of the English manual are stored next to the page as
 `_Name.php` or `_Name.yaml` and included with `literalinclude`. The German
-pages carry the same examples inline as `code-block` with translated comments
-instead of a second file: SonarCloud analyses `Documentation/` as source code
-and reports a copied example file as duplicated new code. Keep the code of
-both languages identical.
+pages carry the same examples inline as `code-block` instead of a second
+file: SonarCloud analyses `Documentation/` as source code and reports a
+copied example file as duplicated new code. Translate only comments and
+descriptive values such as `purpose` and `owner`; keep the rest of the code
+identical in both languages.
 
 State only what the code on the branch does: verify commands, option names,
 defaults and reason codes against the source or by running them, and do not

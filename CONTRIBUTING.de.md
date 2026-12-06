@@ -132,10 +132,11 @@ Werkzeuge gebundene Dateien werden nur auf Englisch gepflegt.
 
 Vollständige Beispieldateien des englischen Handbuchs liegen als `_Name.php`
 oder `_Name.yaml` neben der Seite und werden mit `literalinclude` eingebunden.
-Die deutschen Seiten enthalten dieselben Beispiele direkt als `code-block` mit
-übersetzten Kommentaren statt als zweite Datei: SonarCloud analysiert
-`Documentation/` als Quellcode und meldet eine kopierte Beispieldatei als
-duplizierten neuen Code. Der Code beider Sprachen bleibt identisch.
+Die deutschen Seiten enthalten dieselben Beispiele direkt als `code-block`
+statt als zweite Datei: SonarCloud analysiert `Documentation/` als Quellcode
+und meldet eine kopierte Beispieldatei als duplizierten neuen Code. Nur
+Kommentare und beschreibende Werte wie `purpose` und `owner` übersetzen; der
+übrige Code bleibt in beiden Sprachen identisch.
 
 Nur beschreiben, was der Code des Branches tut: Befehle, Optionsnamen,
 Standardwerte und Ursachencodes am Quelltext oder durch Ausführen prüfen und
