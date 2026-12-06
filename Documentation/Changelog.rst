@@ -15,14 +15,24 @@ is a proposal and not accepted. :ref:`native-code-evaluation` records the
 measurements behind it: a research prototype in Rust behind a C interface was
 compared with the PHP kernel and timed on one machine.
 
-The prototype, its scripts and the reports of the quoted measurement runs are
-in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the PHP
-scripts and checks their coding style, and the static analysis and secret scan
-of the Security workflow cover them; three findings of the analysis in
-:file:`measure-php-baseline.php` are suppressed inline with a reason. CI
-neither builds the prototype nor runs the scripts. The extension neither
-builds nor loads native code. HTTP protection behavior and dependency
-constraints are unchanged.
+A second study, :ref:`native-code-payload`, covers payload work: building
+request bodies from arrays, table rows or CSV, and reading JSON, XML and HTML
+responses into arrays or rows. It surveys 165 flows in TYPO3 Core, the code of
+TER, community extensions and public repositories, measures a second
+prototype, through FFI and as a PHP extension, against the fastest PHP, and
+reads the Rust work recorded for TextDB. For imports, :ref:`adr-0020` now sets
+an order: batch the database writes, use PHP's C functions, and only then
+consider a reader as a PHP extension in a separate package.
+
+The prototypes, their scripts and the reports of the quoted measurement runs
+are in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the
+PHP scripts and checks their coding style, and the static analysis and secret
+scan of the Security workflow cover them; eight findings of the analysis,
+three in :file:`measure-php-baseline.php` and five in the scripts of the
+payload study, are suppressed inline with a reason. CI neither builds the
+prototypes nor runs the scripts. The extension neither builds nor loads
+native code. HTTP protection behavior and dependency constraints are
+unchanged.
 
 .. _changelog-014:
 

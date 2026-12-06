@@ -65,6 +65,35 @@ ein späterer Lauf unter anderer Last lag außerhalb mehrerer davon. In Kürze:
 * Nativer Code braucht eine Binärdatei je CPU-Architektur und C-Bibliothek.
   Der Release-Nachweis deckt Quellarchive ab.
 
+Eine zweite Studie fragte dasselbe für die Arbeit rund um einen Request:
+JSON-, XML- oder Formular-Bodys aus Arrays, Tabellenzeilen oder CSV bauen und
+JSON-, XML- oder HTML-Antworten, Fehlerantworten eingeschlossen, in Arrays
+oder Zeilen lesen. Sie las 165 Flüsse in TYPO3 Core, im Code des TER, in
+Community-Extensions und in öffentlichen Repositorys, maß einen zweiten
+Prototyp am schnellsten PHP jeder Arbeitslast und las die Rust-Arbeit, die
+das Repository von TextDB festhält. :ref:`native-code-payload` hält Methode,
+Werte und ihre Grenzen fest. In Kürze:
+
+* Request-Bodys zu bauen bringt nichts: Die Kodierer für JSON, Formulare und
+  XML sind C-Code, und den String zu erzeugen ist die Arbeit. Die Ausnahme,
+  CSV, das gelesen und als NDJSON geschrieben wird, lief über FFI
+  8,25–11,2× so schnell.
+* FFI kann keine PHP-Arrays anlegen. Jedes Ergebnis, das PHP als Arrays
+  braucht, kostet ein :literal:`json_decode()`, daher erreichten XML-Leser
+  über FFI 0,97–1,35×. Dieselben Rust-Leser als PHP-Erweiterung erreichten
+  2,0–2,5× für XML und 7,5–11× für CSV.
+* Ganze Aufgaben ändern sich weniger. Mit Dekomprimierung und einem aus der
+  Bytezahl berechneten Transfer bei 100 Mbit/s machte der beste native Leser
+  JSON- und XML-Aufgaben 1,03–1,35× so schnell. Der Import des
+  Extension-Index durch den Core, so geschrieben, wie der Core schreibt, lief
+  über FFI 1,00–1,08× und mit der Erweiterung 1,26–1,40× so schnell.
+* In den Aufzeichnungen von TextDB kam jeder große Gewinn vom Bündeln der
+  Schreibvorgänge in die Datenbank, 18× und 33× in PHP. In seinem ganz in
+  Rust geschriebenen Import war das Parsen 1,5–4,0 % der Zeit.
+* Ein Durchlauf über die 213 Label-Dateien des Core dauerte in PHP 16,9 ms.
+  Native Leser würden davon 6,5–10,8 ms sparen, und nur, solange der
+  Label-Cache kalt ist.
+
 .. _adr-0020-decision:
 
 Entscheidung
@@ -103,6 +132,15 @@ davon umgesetzt.
 #. Die Schwellen in den beiden vorstehenden Punkten sind Festlegungen. Sie
    sagen, wie viel Gewinn die Kosten einer Binärdatei rechtfertigt, und sind
    nicht aus den Messungen abgeleitet.
+#. Nativer Code zum Bauen von Request-Bodys oder Lesen von Antworten ist kein
+   Teil dieser Extension. Für Importe großer Dokumente gilt die Reihenfolge:
+   die Schreibvorgänge in die Datenbank bündeln, die C-Funktionen von PHP
+   nutzen, etwa ext/xml mit SAX-Handlern, :literal:`fgetcsv()` und
+   :literal:`json_decode()`, und erst dann einen Leser als PHP-Erweiterung in
+   einem getrennten Paket erwägen, unter Kriterien wie denen von
+   :ref:`native-code-plan`. FFI ist nicht das Mittel für Ergebnisse, die PHP
+   als Arrays braucht. Diese Reihenfolge folgt aus den Messungen von
+   :ref:`native-code-payload` und setzt keine eigene Schwelle.
 #. Jede native Komponente ist Opt-in, und der PHP-Kern bleibt die Referenz.
    Eine Offline-Komponente trifft keine Policy-Entscheidungen. Eine native
    Stufe im Request-Pfad würde an ihnen mitwirken; Phase 3 legt fest, was sie
@@ -114,12 +152,14 @@ davon umgesetzt.
    Differenzialtest mit der PHP-Referenz verglichen, wird gefuzzt, wird mit
    festgelegter Toolchain reproduzierbar gebaut und trägt je Binärdatei eine
    Signatur und Provenance.
-#. Der Prototyp bleibt als Beleg unter :file:`Build/Research/RustFfi/`. Kein
-   Paket enthält ihn. Die CI prüft seine PHP-Skripte auf Syntax und
+#. Die Prototypen bleiben als Beleg unter :file:`Build/Research/RustFfi/`,
+   der der Studie zu Nutzdaten in :file:`Build/Research/RustFfi/payload/`.
+   Kein Paket enthält sie. Die CI prüft ihre PHP-Skripte auf Syntax und
    Coding-Style, und die statische Analyse und die Secret-Suche des
-   Security-Workflows erfassen ihn; drei Befunde der Analyse in
-   :file:`measure-php-baseline.php` sind im Code mit Begründung unterdrückt.
-   Die CI baut nichts davon und führt nichts davon aus.
+   Security-Workflows erfassen sie; acht Befunde der Analyse sind im Code mit
+   Begründung unterdrückt, drei in :file:`measure-php-baseline.php` und fünf
+   in den Skripten der Studie zu Nutzdaten. Die CI baut nichts davon und führt
+   nichts davon aus.
 
 .. _adr-0020-alternatives:
 
@@ -150,6 +190,17 @@ Verworfene Alternativen
   816–912 µs, in jedem Lauf mehr als ein geschützter Request.
 * **WebAssembly:** PHP bringt keine Runtime dafür mit; zuerst müsste also eine
   native Runtime geladen werden.
+* **Transformationen von Nutzdaten über FFI:** Request-Bodys gewinnen nichts,
+  weil die Kodierer von PHP C-Code sind. Leser verlieren ihren Gewinn an das
+  :literal:`json_decode()` ihres Ergebnisses und erreichten 0,97–1,35× für
+  XML; nur Ergebnisse, die Text bleiben, etwa CSV zu NDJSON, gewannen
+  deutlich.
+* **Ein ganz in nativem Code geschriebener Import**, wie auf einem Branch
+  von TextDB: Die Bibliothek parst und schreibt über eine eigene
+  Datenbankverbindung. Sie verlässt die Datenbankschicht von TYPO3, deren
+  Verbindungseinstellungen und Transaktionen und bringt einen eigenen
+  Datenbank-Client mit; im aufgezeichneten Import war das Parsen 1,5–4,0 %
+  der Zeit, und das Bündeln der Schreibvorgänge brachte den Gewinn.
 
 .. _adr-0020-consequences:
 
@@ -168,6 +219,12 @@ Der Prototyp zeigt, dass sich die Primitive des Kerns in Rust nachbilden
 lassen, und zu welchem Preis. Er wird nicht als zweite Implementierung
 gepflegt und kann entfernt werden, sobald dieser Vorschlag abgelehnt oder
 ersetzt ist.
+
+Für Arbeit an Nutzdaten legt der ADR eine Reihenfolge statt einer Komponente
+fest: zuerst gebündelte Schreibvorgänge in die Datenbank, dann die
+C-Funktionen von PHP, zuletzt ein Leser als PHP-Erweiterung in einem
+getrennten Paket. :ref:`native-code-payload-verdict` gibt das Urteil für jede
+Klasse von Arbeitslasten.
 
 Die Annahme dieses ADR schließt nativen Code nicht für immer aus. Sie legt
 fest, was ein späterer Vorschlag zeigen muss.
@@ -206,11 +263,25 @@ wurde aus der Service-Verdrahtung gelesen und nicht in einer laufenden Instanz
 gemessen. PHP-FPM, threadsicheres PHP, langlebige Worker, aarch64 und musl
 wurden nicht getestet. Lizenzfragen und Ladebeschränkungen wie
 :literal:`noexec`-Mounts und SELinux wurden nicht untersucht; siehe
-:ref:`native-code-open-points`. Es wurde kein HTTP-Client, kein Resolver und
-keine PHP-Erweiterung gebaut. Die CI prüft die PHP-Skripte der Untersuchung
-auf Syntax und Coding-Style und durchsucht sie mit der statischen Analyse und
-der Secret-Suche des Security-Workflows; sie führt sie nicht aus und baut den
-Prototyp nicht.
+:ref:`native-code-open-points`. Es wurde kein HTTP-Client und kein Resolver
+gebaut und keine PHP-Erweiterung des Policy-Kerns; die Studie zu Nutzdaten
+baute ihre Leser als eine solche. Die CI prüft die PHP-Skripte der
+Untersuchung auf Syntax und Coding-Style und durchsucht sie mit der
+statischen Analyse und der Secret-Suche des Security-Workflows; sie führt sie
+nicht aus und baut die Prototypen nicht.
+
+Die Studie zu Nutzdaten liegt in :file:`Build/Research/RustFfi/payload/`.
+Ihre :file:`RESULTS.md` liest die Messreihen; die Berichte sind die Dateien
+:file:`payload-*.json` in :file:`Build/Research/RustFfi/measurements/`, und
+:file:`payload-summary.md` dort fasst sie zusammen. Die Messreihen liefen
+zwischen 11:01 und 12:41 UTC am 2026-12-06 auf derselben Maschine mit
+PHP 8.3.6; die Berichte halten keinen Commit dieses Repositorys fest. Die
+Eingaben sind erzeugt, außer den Label-Dateien von TYPO3 Core bei Commit
+:literal:`9da8f0d`, und der Extension-Index ist synthetisch. Transferzeiten
+sind aus Bytezahlen berechnet, und die Datenbank ist SQLite im selben
+Prozess, kein Datenbankserver. Die Erhebung las Code bei den Commits, die sie
+nennt, und führte keinen davon aus. Die Werte von TextDB sind die eigenen
+dieses Repositorys und wurden nicht wiederholt.
 
 .. _adr-0020-reassessment-trigger:
 
@@ -220,6 +291,8 @@ Anlass für Neubewertung
 Eine echte Offline-Arbeitslast oberhalb der genannten Schwellen, ein Profil
 nach den PHP-Optimierungen, das eine CPU-gebundene Stufe des Kerns mit
 mindestens 20 % der CPU-Zeit geschützter Requests zeigt, wie eine echte
-Installation sie sendet, eine Änderung der FFI-Standardwerte von PHP oder ein
-Verteilungskanal für TYPO3-Extensions, der Plattform-Binärdateien trägt,
-verlangt eine neue Bewertung anhand der Kriterien dieses ADR.
+Installation sie sendet, eine Änderung der FFI-Standardwerte von PHP, ein
+Verteilungskanal für TYPO3-Extensions, der Plattform-Binärdateien trägt, oder
+Messungen von Arbeit an Nutzdaten mit echten Dokumenten, einem echten
+Netzwerk oder einem Datenbankserver, die der genannten Reihenfolge
+widersprechen, verlangt eine neue Bewertung anhand der Kriterien dieses ADR.
