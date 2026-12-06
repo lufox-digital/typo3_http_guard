@@ -23,9 +23,67 @@ durch die Policy. Eine anonyme Klasse, die
 :php:`OutboundPolicyExceptionInterface` implementiert, vertritt die echte
 Exception.
 
-.. literalinclude:: _ErpOrderServiceTest.php
-    :language: php
+.. code-block:: php
     :caption: Tests/Unit/Service/ErpOrderServiceTest.php
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Tests\Unit\Service;
+
+    use GuzzleHttp\Psr7\Response;
+    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+    use PHPUnit\Framework\Attributes\Test;
+    use PHPUnit\Framework\TestCase;
+    use Psr\Http\Client\ClientInterface;
+    use Psr\Http\Message\RequestInterface;
+    use Psr\Http\Message\ResponseInterface;
+    use Psr\Log\NullLogger;
+    use RuntimeException;
+    use Vendor\SitePackage\Service\ErpOrderService;
+
+    final class ErpOrderServiceTest extends TestCase
+    {
+        #[Test]
+        public function sendsTheOrderToTheConfiguredOrigin(): void
+        {
+            $client = new class implements ClientInterface {
+                public ?RequestInterface $request = null;
+
+                public function sendRequest(RequestInterface $request): ResponseInterface
+                {
+                    $this->request = $request;
+
+                    return new Response(201, ['Content-Type' => 'application/json'], '{"id":42}');
+                }
+            };
+
+            $result = (new ErpOrderService($client, new NullLogger()))->sendOrder(['sku' => 'A-1']);
+
+            self::assertSame('{"id":42}', $result);
+            self::assertSame('POST', $client->request?->getMethod());
+            self::assertSame('https://erp.internal.example:8443/orders', (string) $client->request?->getUri());
+        }
+
+        #[Test]
+        public function reportsAPolicyDenialWithoutFallback(): void
+        {
+            $denial = new class ('Outbound HTTP policy: endpoint_mismatch') extends RuntimeException implements OutboundPolicyExceptionInterface {
+                public function reasonCode(): string
+                {
+                    return 'endpoint_mismatch';
+                }
+            };
+            $client = $this->createStub(ClientInterface::class);
+            $client->method('sendRequest')->willThrowException($denial);
+
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionCode(1765000001);
+
+            (new ErpOrderService($client, new NullLogger()))->sendOrder(['sku' => 'A-1']);
+        }
+    }
 
 Der Test gehört zum Service aus :ref:`developer-first-integration`.
 Ergebnis des Laufs: :literal:`OK (2 tests, 5 assertions)`.
@@ -43,9 +101,73 @@ und ein unbekanntes Profil wird abgelehnt. Die erste Anfrage wird
 abgelehnt, bevor eine Verbindung aufgebaut wird, weil der Hostname
 statisch auf eine private Adresse auflöst.
 
-.. literalinclude:: _OutboundPolicyTest.php
-    :language: php
+.. code-block:: php
     :caption: Tests/Functional/OutboundPolicyTest.php
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Tests\Functional;
+
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+    use PHPUnit\Framework\Attributes\Test;
+    use Psr\Http\Client\ClientInterface;
+    use TYPO3\CMS\Core\Http\RequestFactory;
+    use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+    final class OutboundPolicyTest extends FunctionalTestCase
+    {
+        protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+
+        protected array $configurationToUseInTestInstance = [
+            'EXTCONF' => [
+                'nr_http_guard' => [
+                    'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
+                    'endpoints' => [
+                        'erp-orders' => [
+                            'origin' => 'https://erp.internal.example:8443',
+                            'allowedCidrs' => ['10.23.4.12/32'],
+                            'methods' => ['GET', 'POST'],
+                            'purpose' => 'ERP order reconciliation',
+                            'owner' => 'Integration platform team',
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        #[Test]
+        public function ordinaryRequestsCannotReachTheInternalEndpoint(): void
+        {
+            try {
+                $this->get(RequestFactory::class)->request('https://erp.internal.example:8443/orders');
+                self::fail('The request must be denied before a connection is opened.');
+            } catch (OutboundPolicyExceptionInterface $exception) {
+                self::assertSame('address_forbidden', $exception->reasonCode());
+            }
+        }
+
+        #[Test]
+        public function theContainerProvidesABoundClient(): void
+        {
+            $client = $this->get(EndpointClientFactoryInterface::class)->forEndpoint('erp-orders');
+
+            self::assertInstanceOf(ClientInterface::class, $client);
+        }
+
+        #[Test]
+        public function anUnknownProfileIsRejected(): void
+        {
+            try {
+                $this->get(EndpointClientFactoryInterface::class)->forEndpoint('does-not-exist');
+                self::fail('An unknown profile ID must be rejected.');
+            } catch (OutboundPolicyExceptionInterface $exception) {
+                self::assertSame('grant_invalid', $exception->reasonCode());
+            }
+        }
+    }
 
 Die projekteigenen Extensions in :php:`$testExtensionsToLoad` ergänzen.
 Das Beispiel war mit typo3/testing-framework 9.7.0, TYPO3 14.3.12 und

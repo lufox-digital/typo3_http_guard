@@ -85,17 +85,49 @@ Schritt 2: Im Beobachtungsmodus installieren
 Die Extension zusammen mit dieser Policy auf ein Staging-System
 ausrollen, das der Produktion entspricht:
 
-.. literalinclude:: _ObservePolicy.php
-    :language: php
+.. code-block:: php
     :caption: config/system/additional.php während der Beobachtungsphase
+
+    <?php
+
+    declare(strict_types=1);
+
+    // Beobachtungsphase: bewerten und protokollieren, aber weder blockieren noch binden.
+    // Zusammen mit der Extension ausrollen, wenn der Start nicht im Modus enforce erfolgen soll.
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        'schemaVersion' => 1,
+        'mode' => 'observe',
+        'logging' => [
+            // Während der Bestandsaufnahme jede erlaubte Entscheidung protokollieren; danach wieder senken.
+            'allowedSampleRate' => 1,
+            // Hosts mit einem Schlüssel aus der Prozessumgebung pseudonymisieren.
+            'hostMode' => 'hash',
+            'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY',
+        ],
+    ];
 
 Die Ereignisse in eine eigene Logdatei leiten, damit auch erlaubte
 Entscheidungen erhalten bleiben. Die Standardkonfiguration von TYPO3
 schreibt nur Warnungen:
 
-.. literalinclude:: _LogRouting.php
-    :language: php
+.. code-block:: php
     :caption: config/system/additional.php: Log-Routing für Entscheidungsereignisse
+
+    <?php
+
+    declare(strict_types=1);
+
+    use Psr\Log\LogLevel;
+    use TYPO3\CMS\Core\Log\Writer\FileWriter;
+
+    // Alle Entscheidungsereignisse von HTTP Guard nach var/log/typo3_http_guard_<hash>.log schreiben.
+    // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
+    // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
+        LogLevel::INFO => [
+            FileWriter::class => ['logFileInfix' => 'http_guard'],
+        ],
+    ];
 
 Den HMAC-Schlüssel für Hostnamen als Umgebungsvariable der PHP-Prozesse
 bereitstellen, zum Beispiel :literal:`HTTP_GUARD_LOG_HMAC_KEY`, mit einem

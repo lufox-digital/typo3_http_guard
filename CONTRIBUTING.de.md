@@ -130,6 +130,13 @@ und `SECURITY.md` haben deutsche Fassungen mit der Endung `.de.md`; sie werden
 gemeinsam aktualisiert. `AGENTS.md`, `CHANGELOG.md`, `LICENSES.md` und an
 Werkzeuge gebundene Dateien werden nur auf Englisch gepflegt.
 
+Vollständige Beispieldateien des englischen Handbuchs liegen als `_Name.php`
+oder `_Name.yaml` neben der Seite und werden mit `literalinclude` eingebunden.
+Die deutschen Seiten enthalten dieselben Beispiele direkt als `code-block` mit
+übersetzten Kommentaren statt als zweite Datei: SonarCloud analysiert
+`Documentation/` als Quellcode und meldet eine kopierte Beispieldatei als
+duplizierten neuen Code. Der Code beider Sprachen bleibt identisch.
+
 Nur beschreiben, was der Code des Branches tut: Befehle, Optionsnamen,
 Standardwerte und Ursachencodes am Quelltext oder durch Ausführen prüfen und
 keine unveröffentlichten oder geplanten Funktionen als verfügbar darstellen.

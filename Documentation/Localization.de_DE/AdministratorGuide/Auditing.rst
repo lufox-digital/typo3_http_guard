@@ -29,9 +29,24 @@ erst ab der Stufe :literal:`warning` schreibt.
 Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
 eigene Datei. Sie gehört in :file:`config/system/additional.php`:
 
-.. literalinclude:: _LogRouting.php
-    :language: php
+.. code-block:: php
     :caption: Entscheidungsereignisse nach var/log/typo3_http_guard_<hash>.log leiten
+
+    <?php
+
+    declare(strict_types=1);
+
+    use Psr\Log\LogLevel;
+    use TYPO3\CMS\Core\Log\Writer\FileWriter;
+
+    // Alle Entscheidungsereignisse von HTTP Guard nach var/log/typo3_http_guard_<hash>.log schreiben.
+    // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
+    // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
+        LogLevel::INFO => [
+            FileWriter::class => ['logFileInfix' => 'http_guard'],
+        ],
+    ];
 
 Erlaubte Entscheidungen erscheinen nur, wenn
 :literal:`logging.allowedSampleRate` größer als null ist. Jeder andere

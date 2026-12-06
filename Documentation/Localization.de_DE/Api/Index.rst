@@ -56,9 +56,37 @@ Dependency-Injection-Konfiguration. Sie wird nicht aus der jeweiligen
 Benutzeranfrage übernommen. Das folgende Beispiel verwendet das Profil
 aus :ref:`configuration-example`:
 
-.. literalinclude:: _ErpClient.php
-    :language: php
+.. code-block:: php
     :caption: Classes/Service/ErpClient.php im Sitepackage
+
+    <?php
+
+    declare (strict_types=1);
+    namespace Vendor\SitePackage\Service;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Psr\Http\Message\ResponseInterface;
+    final readonly class ErpClient
+    {
+        private ClientInterface $client;
+        public function __construct(EndpointClientFactoryInterface $factory)
+        {
+            $this->client = $factory->forEndpoint('erp-orders');
+        }
+        public function sendOrder(array $order): ResponseInterface
+        {
+            return $this->client->sendRequest(
+                new Request(
+                    'POST',
+                    'https://erp.internal.example:8443/orders',
+                    ['Content-Type' => 'application/json'],
+                    json_encode($order, JSON_THROW_ON_ERROR)
+                )
+            );
+        }
+    }
 
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
@@ -87,9 +115,29 @@ zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
 Erlaubte öffentliche Redirects können eine andere Origin erreichen, ohne
 dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 
-.. literalinclude:: _PublicDocument.php
-    :language: php
+.. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
+
+    <?php
+
+    declare (strict_types=1);
+    namespace Vendor\SitePackage\Service;
+
+    use GuzzleHttp\Psr7\Uri;
+    use Netresearch\HttpGuard\PublicFetchClientInterface;
+    use Netresearch\HttpGuard\TargetNormalizer;
+    use Psr\Http\Message\ResponseInterface;
+    final readonly class PublicDocument
+    {
+        public function __construct(private PublicFetchClientInterface $client)
+        {
+        }
+        public function fetch(string $rawUrl): ResponseInterface
+        {
+            (new TargetNormalizer())->assertRawUri($rawUrl);
+            return $this->client->fetch(new Uri($rawUrl));
+        }
+    }
 
 Für einen Benutzerabruf wird keine Endpunkt-ID akzeptiert. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein gleichnamiges internes

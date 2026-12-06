@@ -114,6 +114,13 @@ counterparts with the suffix `.de.md`; update them together. `AGENTS.md`,
 `CHANGELOG.md`, `LICENSES.md` and tool-bound files are maintained in English
 only.
 
+Complete example files of the English manual are stored next to the page as
+`_Name.php` or `_Name.yaml` and included with `literalinclude`. The German
+pages carry the same examples inline as `code-block` with translated comments
+instead of a second file: SonarCloud analyses `Documentation/` as source code
+and reports a copied example file as duplicated new code. Keep the code of
+both languages identical.
+
 State only what the code on the branch does: verify commands, option names,
 defaults and reason codes against the source or by running them, and do not
 describe unreleased or planned features as available. German terminology

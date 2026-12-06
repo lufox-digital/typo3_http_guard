@@ -99,17 +99,86 @@ des ERP-Systems. Das vollständige Beispiel zeigt
 Profil-ID steht genau einmal in der Dependency-Injection-Konfiguration.
 Sie wird nie aus einer Anfrage übernommen.
 
-.. literalinclude:: _Services.yaml
-    :language: yaml
+.. code-block:: yaml
     :caption: Configuration/Services.yaml des Site Packages
+
+    services:
+      _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+      Vendor\SitePackage\:
+        resource: '../Classes/*'
+
+      # Ein PSR-18-Client, der dauerhaft an das Endpunktprofil "erp-orders" gebunden ist.
+      vendor.site_package.erp_client:
+        class: Psr\Http\Client\ClientInterface
+        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        arguments: ['erp-orders']
+
+      Vendor\SitePackage\Service\ErpOrderService:
+        arguments:
+          $erpClient: '@vendor.site_package.erp_client'
 
 **Schritt 3: Den Client verwenden.** Der Service erhält einen
 gewöhnlichen PSR-18-Client. Er behandelt die beiden Fehlerarten getrennt:
 eine Ablehnung durch die Policy und einen Netzwerkfehler.
 
-.. literalinclude:: _ErpOrderService.php
-    :language: php
+.. code-block:: php
     :caption: Classes/Service/ErpOrderService.php
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Service;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+    use Psr\Http\Client\ClientExceptionInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Psr\Log\LoggerInterface;
+    use RuntimeException;
+
+    final readonly class ErpOrderService
+    {
+        public function __construct(
+            // In Configuration/Services.yaml an das Endpunktprofil "erp-orders" gebunden.
+            private ClientInterface $erpClient,
+            private LoggerInterface $logger,
+        ) {}
+
+        /** @param array<string, mixed> $order */
+        public function sendOrder(array $order): string
+        {
+            $request = new Request(
+                'POST',
+                'https://erp.internal.example:8443/orders',
+                ['Content-Type' => 'application/json', 'Accept' => 'application/json'],
+                json_encode($order, JSON_THROW_ON_ERROR),
+            );
+
+            try {
+                $response = $this->erpClient->sendRequest($request);
+            } catch (OutboundPolicyExceptionInterface $exception) {
+                // Die Policy hat die Anfrage abgelehnt, bevor eine Verbindung geöffnet wurde.
+                // Den stabilen Ursachencode protokollieren; nie über einen anderen Client wiederholen.
+                $this->logger->error('ERP request denied by outbound policy', ['reasonCode' => $exception->reasonCode()]);
+                throw new RuntimeException('The ERP request was not permitted.', 1765000001, $exception);
+            } catch (ClientExceptionInterface $exception) {
+                // DNS-, Verbindungs-, TLS- oder Zeitüberschreitungsfehler, nachdem die Policy den Versuch erlaubt hat.
+                throw new RuntimeException('The ERP system could not be reached.', 1765000002, $exception);
+            }
+
+            // PSR-18 gibt 4xx- und 5xx-Antworten zurück, statt eine Exception zu werfen.
+            if ($response->getStatusCode() !== 201) {
+                throw new RuntimeException('Unexpected ERP status ' . $response->getStatusCode(), 1765000003);
+            }
+
+            return (string) $response->getBody();
+        }
+    }
 
 **Schritt 4: Die Entscheidung überprüfen.** Nach dem Leeren der Caches
 bewertet der Diagnosebefehl die Policy für die URL, ohne das ERP-System

@@ -81,9 +81,33 @@ Produktionsintegration ersetzen. Das Profil gilt nur für einen Client,
 den eine vertrauenswürdige Service-Verdrahtung an :literal:`erp-orders`
 bindet.
 
-.. literalinclude:: _Policy.php
-    :language: php
+.. code-block:: php
     :caption: Projektkonfiguration für einen gebundenen ERP-Client
+
+    <?php
+
+    declare(strict_types=1);
+
+    // Diesen synthetischen Endpunkt durch den freigegebenen produktiven Origin und seine Adresse ersetzen.
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        'schemaVersion' => 1,
+        'mode' => 'enforce',
+        'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
+        'tls' => ['requireVerification' => true],
+        'endpoints' => [
+            'erp-orders' => [
+                'origin' => 'https://erp.internal.example:8443',
+                'allowedCidrs' => ['10.23.4.12/32'],
+                'methods' => ['GET', 'POST'],
+                'redirects' => 'none',
+                'allowLoopback' => false,
+                'purpose' => 'Bestellabgleich mit dem internen ERP',
+                'owner' => 'ERP-Team',
+                'reviewAfter' => '2027-01-15',
+                'expiresAt' => '2027-04-01T00:00:00Z',
+            ],
+        ],
+    ];
 
 Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
 DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
