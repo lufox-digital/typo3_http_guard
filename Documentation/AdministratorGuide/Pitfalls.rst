@@ -56,9 +56,11 @@ version 0.1.4 in :literal:`enforce` mode.
 entries that answer on port 53 with UDP and TCP. It does not read
 :file:`/etc/hosts`, does not use the name service switch of the
 operating system and does not apply search domains. A short name such as
-:literal:`printer` and even :literal:`localhost` therefore end in
-:literal:`resolution_unverified`. Use fully qualified names, or define
-the name in :literal:`resolver.staticHosts`.
+:literal:`printer` therefore ends in :literal:`resolution_unverified`.
+:literal:`localhost` ends the same way, or in
+:literal:`address_forbidden` when the DNS server answers it with a
+loopback address. Use fully qualified names, or define the name in
+:literal:`resolver.staticHosts`.
 
 **Every address of a DNS answer counts.** If a name resolves to a public
 and an internal address at the same time, the request is denied with
@@ -102,9 +104,12 @@ Processes, servers and caches
 
 **A policy lives as long as its PHP process.** Web requests read the
 policy at every request. Long-running workers and commands keep the
-policy with which they started; a client that was created under an older
-policy fails with :literal:`grant_invalid`. Restart workers after every
-policy change.
+policy with which they started and keep applying it without any error.
+A removed profile stays usable there, and a new
+:literal:`deniedCidrs` entry has no effect, until the process restarts.
+Restart workers after every policy change. To find stale workers,
+compare the :literal:`policyRevision` in their events with the output
+of :literal:`http-guard:doctor`; see :ref:`admin-auditing-revision`.
 
 **OPcache can hide a change.** If OPcache is configured not to check
 file timestamps, a changed :file:`additional.php` only takes effect
@@ -138,8 +143,9 @@ integration fails with :literal:`grant_invalid`. Plan the review before
 the date and keep a reminder outside the system.
 
 :literal:`reviewAfter` **only warns.** An overdue review is visible only
-in the output of :literal:`http-guard:config-check`. Nothing is blocked
-and nothing is logged. Evaluate the field in a scheduled job.
+in the :literal:`warnings` of :literal:`http-guard:doctor` and
+:literal:`http-guard:config-check`. No request is blocked and no event
+is logged. Evaluate the field in a scheduled job.
 
 **Static hosts become outdated.** The connection goes to the address in
 :literal:`resolver.staticHosts`, whatever DNS says. When the target

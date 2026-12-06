@@ -62,6 +62,10 @@ Mode and addresses
           - Yes.
           - No.
           - No.
+        * - Redirect rules applied
+          - Yes.
+          - No.
+          - No.
         * - Decision events
           - :literal:`allow`, :literal:`deny`.
           - :literal:`allow`, :literal:`would_deny`,
@@ -187,6 +191,11 @@ Redirects and TLS
     RequestFactory calls. A project-specific :literal:`HTTP.allow_redirects`
     array is kept and must respect the limit. Public Fetch follows at most
     this number of redirects.
+
+    In :literal:`observe` mode the default is not replaced. With TYPO3's
+    default of five redirects and a smaller value here, every
+    RequestFactory request additionally produces an
+    :literal:`unverifiable` event with :literal:`redirect_forbidden`.
 
     Example: :php:`'redirects' => ['max' => 3]`.
 

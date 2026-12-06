@@ -117,6 +117,10 @@ weiter.
     jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
         | sort | uniq -c | sort -rn | head
 
+Ereignisse zu Redirects, Anfrageoptionen, einem Proxy und dem Transport
+tragen keinen Host und fehlen in dieser Liste; siehe
+:ref:`operations-events-missing`.
+
 .. code-block:: bash
     :caption: Wie viele Ablehnungen gab es pro Stunde?
 
@@ -157,7 +161,8 @@ legitime TYPO3-Funktion ruft diese Adressen auf.
 Die aktive Policy überprüfen
 ============================
 
-Jedes Ereignis und jeder Diagnosebefehl trägt die
+Jedes Ereignis und die erfolgreiche Ausgabe von :literal:`doctor`,
+:literal:`config-check` und :literal:`policy-check` tragen die
 :literal:`policyRevision`. Alle Server und Worker eines Releases müssen
 denselben Wert melden.
 

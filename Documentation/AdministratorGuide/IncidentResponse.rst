@@ -83,9 +83,10 @@ a new vulnerability, and a broken integration can produce
     * - Dominant reason code
       - First measure
     * - :literal:`grant_invalid`
-      - Check :literal:`expiresAt` of the profile and whether workers
-        still run with an old policy. Renew the profile only after its
-        review.
+      - Check :literal:`expiresAt` of the profile and the profile ID in
+        the service configuration. Renew the profile only after its
+        review. Workers that still run with an old policy do not produce
+        this code; find them by their :literal:`policyRevision`.
     * - :literal:`resolution_unverified`
       - Check the name servers from the PHP host and
         :file:`/etc/resolv.conf`. A failure of DNS affects all host
@@ -110,7 +111,11 @@ a new vulnerability, and a broken integration can produce
 Step 3a: contain a suspected attack
 ===================================
 
-The denied requests did not leave the server. The task is to find the
+The denied requests were not sent to the denied target. Two codes need
+a closer look: with :literal:`redirect_forbidden` the original request
+was sent and answered, and only the redirect was not followed;
+:literal:`transport_unsupported` can be raised after a response when the
+connected address does not match the checked addresses. The task is to find the
 function that accepts the attacker's input, because the same function
 may reach permitted targets or use an unguarded path.
 

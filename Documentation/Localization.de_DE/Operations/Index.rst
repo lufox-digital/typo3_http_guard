@@ -58,8 +58,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Erfolgreiche Prüfung beziehungsweise erlaubte Policyentscheidung.
         :literal:`config-check` allein sagt nichts über geschützten Versand.
     * - 2
-      - Policyablehnung, nicht verifizierbare Beobachtung oder bei
-        :literal:`doctor` ausdrücklich ungeschützter Modus.
+      - Policyablehnung, einschließlich :literal:`would_deny` im Modus
+        :literal:`observe`, oder bei :literal:`doctor` ausdrücklich
+        ungeschützter Modus.
     * - 3
       - Ungültige Konfiguration/Registry oder nicht unterstützter
         Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.

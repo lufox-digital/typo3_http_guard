@@ -119,7 +119,7 @@ system:
 .. code-block:: json
     :caption: Output for the profile from the configuration example
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"5ddf3399af40a01e3f2ab5b9ce007f06b0a3bf7bb3056256c09e2c3c159c3442","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"19e32bec85872a8ed154e3a08e0c31aa97e1a3c8ffe2465e08351f7bbae6595c","httpSent":false,"diagnosticOnly":true}
 
 The same URL without :literal:`--endpoint` is denied with
 :literal:`address_forbidden`: the profile does not open the internal
@@ -176,7 +176,10 @@ Three further points are easy to overlook:
     :php:`GuzzleHttp\Exception\GuzzleException`. A
     :php:`catch (GuzzleException $e)` block does not catch a denial.
 *   An allowed decision means that the policy permitted the attempt. The
-    request can still fail with a DNS, connection, TLS or timeout error.
+    request can still fail with a connection, TLS or timeout error. A
+    DNS failure is different in :literal:`enforce` mode: the guard
+    resolves the name itself, so the failure arrives as a
+    :php:`PolicyException` with :literal:`resolution_unverified`.
 *   HTTP Guard limits neither the response size nor the total duration.
     Set :literal:`timeout` and :literal:`connect_timeout` and check sizes
     in the application.

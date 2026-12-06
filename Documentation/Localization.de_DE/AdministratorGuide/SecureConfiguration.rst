@@ -101,8 +101,9 @@ Optionen der Policy
         werden. Ohne Schlüssel enthalten Ereignisse gar keinen Host.
     * - :literal:`logging.allowedSampleRate`
       - :literal:`0` bis :literal:`0.01` in der Produktion
-      - Ablehnungen werden immer gemeldet. Erlaubte Entscheidungen
-        werden nur für Nutzungsstatistiken gebraucht.
+      - Ablehnungen werden unabhängig von diesem Wert gemeldet, bis zu
+        :literal:`logging.denyRateLimitPerMinute` je Prozess. Erlaubte
+        Entscheidungen werden nur für Nutzungsstatistiken gebraucht.
     * - :literal:`logging.denyRateLimitPerMinute`
       - Standardwert
       - Begrenzt das Logvolumen, nie die Durchsetzung.
@@ -133,8 +134,8 @@ so behandelt.
     :literal:`grant_invalid` ab; die Verlängerung rechtzeitig vor diesem
     Datum einplanen.
 *   **Kein Loopback in der Produktion,** außer ein lokaler Dienst ist
-    tatsächlich das Ziel. :literal:`allowLoopback` erlaubt genau eine
-    Adresse.
+    tatsächlich das Ziel. :literal:`allowLoopback` erlaubt nur einzelne
+    Adressen (/32 oder /128), nie ein Loopback-Netz.
 *   **Profil-IDs sind keine Geheimnisse,** dürfen aber nie aus
     Benutzereingaben stammen. Sie gehören in
     :file:`Configuration/Services.yaml`.
@@ -197,9 +198,13 @@ Umgebung
     Webservers und der Kommandozeile entfernen, auch aus
     Container-Images und systemd-Units.
 *   **DNS.** Die PHP-Prozesse benötigen eine lesbare
-    :file:`/etc/resolv.conf` mit höchstens drei numerischen Nameservern,
-    die sie über UDP und TCP auf Port 53 erreichen. Resolver verwenden,
-    die die Organisation kontrolliert.
+    :file:`/etc/resolv.conf` mit einem bis drei numerischen Nameservern,
+    die sie über UDP und TCP auf Port 53 erreichen. Die Datei darf nur
+    die Direktiven :literal:`nameserver`, :literal:`search`,
+    :literal:`domain`, :literal:`options` und :literal:`sortlist`
+    enthalten; jede andere Direktive lässt jede Auflösung in
+    :literal:`resolution_unverified` enden. Resolver verwenden, die die
+    Organisation kontrolliert.
 *   **HMAC-Schlüssel.** Den in :literal:`logging.hostHmacKeyEnv`
     benannten Schlüssel als echte Umgebungsvariable jedes PHP-Prozesses
     bereitstellen, der Anfragen sendet. Das Ergebnis prüfen: Ereignisse

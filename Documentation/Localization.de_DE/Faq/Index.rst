@@ -190,9 +190,10 @@ Was passiert, wenn eine Anfrage abgelehnt wird?
 
 Der aufrufende Code erhält eine
 :php:`Netresearch\HttpGuard\PolicyException` mit einem stabilen
-Ursachencode, bevor eine Verbindung aufgebaut wird, und ein
-Entscheidungsereignis wird in das Log geschrieben. Die dreizehn
-Ursachencodes stehen unter :ref:`operations-reasons`.
+Ursachencode, und ein Entscheidungsereignis wird in das Log geschrieben.
+Das Ziel wird geprüft, bevor eine Verbindung aufgebaut wird; ein
+verbotener Redirect wird verweigert, wenn seine Antwort eintrifft. Die
+dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 
 Wo sehe ich, welche Anfragen abgelehnt wurden?
 ----------------------------------------------
@@ -205,8 +206,10 @@ beschreibt :ref:`admin-auditing-routing`, die Felder beschreibt
 Kann ich testen, ohne etwas zu blockieren?
 ------------------------------------------
 
-Ja, mit :literal:`'mode' => 'observe'`. Die Extension protokolliert
-dann, was sie ablehnen würde, und blockiert nichts. Dieser Modus schützt
+Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
+und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
+blockiert nichts. Redirects, die der Durchsetzungsmodus verweigern
+würde, zeigt sie nicht; siehe :ref:`admin-setup-evaluate`. Dieser Modus schützt
 nicht und muss zusammen mit der Extension ausgerollt werden, weil der
 Standard :literal:`enforce` ist; siehe :ref:`admin-setup`.
 

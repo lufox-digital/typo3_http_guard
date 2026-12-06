@@ -58,8 +58,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Successful check or allowed policy decision.
         :literal:`config-check` alone says nothing about protected sends.
     * - 2
-      - Policy denial, unverifiable observation or, for :literal:`doctor`,
-        an explicitly unprotected mode.
+      - Policy denial, including :literal:`would_deny` in
+        :literal:`observe` mode, or, for :literal:`doctor`, an explicitly
+        unprotected mode.
     * - 3
       - Invalid configuration or registry, or unsupported transport or
         proxy. The policy is not silently disabled.

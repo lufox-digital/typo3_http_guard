@@ -18,8 +18,11 @@ gestartet, in einer klassischen Installation in der Regel mit
 :file:`typo3/sysext/core/bin/typo3`.
 
 Die Befehle laufen auch dann, wenn sich die Extension wegen einer
-ungültigen Konfiguration nicht registrieren konnte. Sie melden dann die
-Ursache, statt beim Start fehlzuschlagen.
+ungültigen Konfiguration, einer nicht unterstützten Guzzle- oder
+cURL-Laufzeit oder eines Prozess-Proxys nicht registrieren konnte. Sie
+melden dann die Ursache, statt beim Start fehlzuschlagen. Eine nicht
+unterstützte TYPO3-Version hält TYPO3 früher an, beim Laden der
+Extension; dann läuft kein Befehl.
 
 .. _operations-cli-exit-codes:
 
@@ -120,7 +123,7 @@ führt keine DNS-Abfrage aus.
         vorhanden
       - :literal:`"protected":false,"reasonCode":"proxy_unsupported"`
       - 3
-    * - Nicht unterstützte Version von cURL, TYPO3 oder Guzzle
+    * - Nicht unterstützte cURL- oder Guzzle-Laufzeit
       - :literal:`"protected":false,"reasonCode":"transport_unsupported"`
       - 3
     * - Ungültige Policy oder Registrierung
@@ -208,7 +211,7 @@ zum Ziel aufzubauen.
 .. code-block:: json
     :caption: Ein erlaubter gebundener Endpunkt, Exitcode 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"5ddf3399af40a01e3f2ab5b9ce007f06b0a3bf7bb3056256c09e2c3c159c3442","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"00e13db2f51afd13d7c3d7925bd9b8bd54dd61158a4e1d23c45f1a1f4d90d190","httpSent":false,"diagnosticOnly":true}
 
 .. code-block:: json
     :caption: Ein Hostname mit --no-dns und ohne statischen Eintrag, Exitcode 4
@@ -242,9 +245,12 @@ Zu beachten:
 *   Der Befehl bewertet auch im Modus :literal:`disabled` und meldet dann
     :literal:`"mode":"disabled"`. In diesem Modus werden echte Anfragen
     gar nicht bewertet.
-*   Jeder Lauf meldet wie eine echte Anfrage ein Entscheidungsereignis.
-    Es ist unter denselben Bedingungen im Log sichtbar; siehe
-    :ref:`operations-events`.
+*   Jeder Lauf, der die Bewertung erreicht, meldet wie eine echte
+    Anfrage ein Entscheidungsereignis. Es ist unter denselben
+    Bedingungen im Log sichtbar; siehe :ref:`operations-events`. Ein
+    Lauf, der früher scheitert, meldet keines, zum Beispiel bei einer
+    ungültigen URL, einem unbekannten :literal:`--endpoint` oder
+    :literal:`--no-dns` ohne statischen Eintrag.
 *   Das Ergebnis ist diagnostisch. Es reserviert oder erlaubt nichts für
     eine spätere Anfrage.
 

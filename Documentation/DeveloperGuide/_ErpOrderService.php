@@ -32,12 +32,13 @@ final readonly class ErpOrderService
         try {
             $response = $this->erpClient->sendRequest($request);
         } catch (OutboundPolicyExceptionInterface $exception) {
-            // The policy denied the request before any connection was opened.
+            // The policy denied the request. This includes a host name that the
+            // guard could not resolve ("resolution_unverified").
             // Log the stable reason code; never retry through another client.
             $this->logger->error('ERP request denied by outbound policy', ['reasonCode' => $exception->reasonCode()]);
             throw new RuntimeException('The ERP request was not permitted.', 1765000001, $exception);
         } catch (ClientExceptionInterface $exception) {
-            // DNS, connection, TLS or timeout error after the policy allowed the attempt.
+            // Connection, TLS or timeout error after the policy allowed the attempt.
             throw new RuntimeException('The ERP system could not be reached.', 1765000002, $exception);
         }
 

@@ -107,9 +107,11 @@ evidence and synthetic private keys must stay outside the installable package.
 
 The manual lives in `Documentation/` (English, the primary language) and in
 `Documentation/Localization.de_DE/` (German). Change both languages in the same
-pull request and keep the page tree and the reference labels identical. Dated
-evidence pages under `Documentation/Development/` are historical records and
-are not rewritten. `README.md`, `CONTRIBUTING.md` and `SECURITY.md` have German
+pull request and give new or changed pages the same place in the page tree and
+the same reference labels in both languages. Dated evidence pages under
+`Documentation/Development/` are historical records and are not rewritten; the
+German manual condenses them, has no `VerificationSnapshots` page and lacks
+three of their labels. `README.md`, `CONTRIBUTING.md` and `SECURITY.md` have German
 counterparts with the suffix `.de.md`; update them together. `AGENTS.md`,
 `CHANGELOG.md`, `LICENSES.md` and tool-bound files are maintained in English
 only.

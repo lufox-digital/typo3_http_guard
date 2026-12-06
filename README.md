@@ -250,10 +250,11 @@ try {
         ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
     );
 } catch (OutboundPolicyExceptionInterface $exception) {
-    // Denied before a connection was opened, for example "address_forbidden".
+    // Denied by the policy, for example "address_forbidden". A host name that
+    // the guard cannot resolve arrives here as "resolution_unverified".
     throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
 } catch (GuzzleException $exception) {
-    // DNS, connection, TLS or timeout error.
+    // Connection, TLS or timeout error.
     throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
 }
 ```
@@ -372,9 +373,10 @@ No. It protects TYPO3's registered HTTP path. See [Limitations](#limitations).
 
 ### Can I test without blocking anything?
 
-Yes. In `observe` mode the guard evaluates each request and logs `would_deny`,
-but sends the request. This mode provides no protection and no address
-pinning.
+Yes. In `observe` mode the guard evaluates the target and the options of each
+request and logs `would_deny`, but sends the request. It does not apply the
+redirect rules, so redirects that `enforce` would refuse stay invisible. This
+mode provides no protection and no address pinning.
 
 ### Is there a backend module or a dashboard?
 

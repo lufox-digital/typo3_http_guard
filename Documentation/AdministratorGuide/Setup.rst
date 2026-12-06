@@ -32,7 +32,7 @@ in :literal:`enforce` mode on a staging system.
       - Decisions are logged, nothing is blocked.
     * - 3
       - :ref:`Evaluate the decisions <admin-setup-evaluate>`
-      - List of requests that enforce mode would deny.
+      - List of the targets and options that enforce mode would deny.
     * - 4
       - :ref:`Create endpoint profiles <admin-setup-profiles>`
       - Internal integrations use bound clients.
@@ -139,7 +139,6 @@ events by decision, reason code and profile:
 
           5 would_deny address_forbidden -
           4 allow - -
-          2 would_deny redirect_forbidden -
           1 unverifiable resolution_unverified -
 
 Every line that is not :literal:`allow` needs a decision before the
@@ -155,9 +154,6 @@ switch to enforce:
       - A request to an internal address. If the integration is
         legitimate, create a profile in step 4. If nobody knows the
         connection, investigate it: this is what the extension is for.
-    * - :literal:`would_deny redirect_forbidden`
-      - The target redirects to another origin. Configure the final URL
-        in the calling code.
     * - :literal:`would_deny invalid_target` or
         :literal:`scheme_forbidden`
       - The calling code builds a URL that enforce mode rejects. Correct
@@ -169,9 +165,30 @@ switch to enforce:
         :literal:`proxy_unsupported`
       - The request uses options or a proxy that the controlled
         transport does not support. It will fail in enforce mode.
+    * - :literal:`unverifiable redirect_forbidden`
+      - The request asks for more redirects than
+        :literal:`redirects.max` permits. With TYPO3's default of five
+        redirects and a smaller :literal:`redirects.max`, every
+        RequestFactory request produces this event in observe mode. It
+        disappears in enforce mode, where the guard lowers TYPO3's
+        default. A project-specific :literal:`HTTP.allow_redirects`
+        value or a request option above the limit fails there.
 
-The log shows which hosts are affected; see :ref:`admin-auditing-hosts`
-for hashed host names. It does not show which extension sent a request.
+.. warning::
+    Observe mode does not show redirects that enforce mode would refuse.
+    It evaluates every hop of a redirect chain as a separate request and
+    does not apply the redirect rules. In enforce mode, an ordinary
+    RequestFactory request that is redirected to another scheme, host or
+    port fails with :literal:`redirect_forbidden`, for example a
+    redirect from :literal:`http://` to :literal:`https://` or to a
+    :literal:`www.` host. Test integrations that follow redirects in
+    enforce mode on a staging system before the switch.
+
+For decisions about a target, the log shows which host is affected; see
+:ref:`admin-auditing-hosts` for hashed host names. Events about request
+options, a proxy or redirects carry no host; correlate them by time and
+:literal:`profileId`. The log does not show which extension sent a
+request.
 Use the inventory from step 1 and the time of the event to find the
 caller.
 

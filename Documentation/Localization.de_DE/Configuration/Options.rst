@@ -91,6 +91,10 @@ Modus und Adressen
           - Ja
           - Nein
           - Nein
+        * - Redirect-Regeln angewendet
+          - Ja
+          - Nein
+          - Nein
         * - Entscheidungsereignisse
           - :literal:`allow`, :literal:`deny`
           - :literal:`allow`, :literal:`would_deny`,
@@ -224,6 +228,11 @@ Redirects und TLS
     RequestFactory-Aufrufe ab. Ein projekteigenes Array in
     :literal:`HTTP.allow_redirects` bleibt erhalten und muss das Limit
     einhalten. Public Fetch folgt höchstens dieser Anzahl von Redirects.
+
+    Im Modus :literal:`observe` wird der Standard nicht ersetzt. Mit dem
+    TYPO3-Standard von fünf Redirects und einem kleineren Wert hier
+    erzeugt jede RequestFactory-Anfrage zusätzlich ein Ereignis
+    :literal:`unverifiable` mit :literal:`redirect_forbidden`.
 
     Beispiel: :php:`'redirects' => ['max' => 3]`.
 

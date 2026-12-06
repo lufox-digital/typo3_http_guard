@@ -179,9 +179,11 @@ What happens when a request is denied?
 --------------------------------------
 
 The calling code receives a
-:php:`Netresearch\HttpGuard\PolicyException` with a stable reason code
-before a connection is opened, and a decision event is written to the
-log. See :ref:`operations-reasons` for the thirteen reason codes.
+:php:`Netresearch\HttpGuard\PolicyException` with a stable reason code,
+and a decision event is written to the log. The target is checked before
+a connection is opened; a forbidden redirect is refused when its
+response arrives. See :ref:`operations-reasons` for the thirteen reason
+codes.
 
 Where do I see which requests were denied?
 ------------------------------------------
@@ -194,8 +196,10 @@ Denials have the level :literal:`warning`. See
 Can I test without blocking anything?
 -------------------------------------
 
-Yes, with :literal:`'mode' => 'observe'`. The extension then logs what
-it would deny and blocks nothing. This mode does not protect and must be
+Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates
+the target and the options of every request, logs what it would deny and
+blocks nothing. It does not show redirects that enforce mode would
+refuse; see :ref:`admin-setup-evaluate`. This mode does not protect and must be
 deployed together with the extension, because the default is
 :literal:`enforce`; see :ref:`admin-setup`.
 

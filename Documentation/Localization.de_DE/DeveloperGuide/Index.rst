@@ -162,12 +162,13 @@ eine Ablehnung durch die Policy und einen Netzwerkfehler.
             try {
                 $response = $this->erpClient->sendRequest($request);
             } catch (OutboundPolicyExceptionInterface $exception) {
-                // Die Policy hat die Anfrage abgelehnt, bevor eine Verbindung geöffnet wurde.
+                // Die Policy hat die Anfrage abgelehnt. Dazu gehört ein Hostname, den der
+                // Guard nicht auflösen konnte ("resolution_unverified").
                 // Den stabilen Ursachencode protokollieren; nie über einen anderen Client wiederholen.
                 $this->logger->error('ERP request denied by outbound policy', ['reasonCode' => $exception->reasonCode()]);
                 throw new RuntimeException('The ERP request was not permitted.', 1765000001, $exception);
             } catch (ClientExceptionInterface $exception) {
-                // DNS-, Verbindungs-, TLS- oder Zeitüberschreitungsfehler, nachdem die Policy den Versuch erlaubt hat.
+                // Verbindungs-, TLS- oder Zeitüberschreitungsfehler, nachdem die Policy den Versuch erlaubt hat.
                 throw new RuntimeException('The ERP system could not be reached.', 1765000002, $exception);
             }
 
@@ -193,7 +194,7 @@ zu kontaktieren:
 .. code-block:: json
     :caption: Ausgabe für das Profil aus dem Konfigurationsbeispiel
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"5ddf3399af40a01e3f2ab5b9ce007f06b0a3bf7bb3056256c09e2c3c159c3442","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"00e13db2f51afd13d7c3d7925bd9b8bd54dd61158a4e1d23c45f1a1f4d90d190","httpSent":false,"diagnosticOnly":true}
 
 Dieselbe URL ohne :literal:`--endpoint` wird mit
 :literal:`address_forbidden` abgelehnt: Das Profil öffnet die interne
@@ -255,8 +256,11 @@ Drei weitere Punkte werden leicht übersehen:
     :php:`GuzzleHttp\Exception\GuzzleException`. Ein Block
     :php:`catch (GuzzleException $e)` fängt eine Ablehnung nicht.
 *   Eine erlaubte Entscheidung bedeutet, dass die Policy den Versuch
-    zugelassen hat. Die Anfrage kann trotzdem an einem DNS-,
-    Verbindungs-, TLS- oder Zeitüberschreitungsfehler scheitern.
+    zugelassen hat. Die Anfrage kann trotzdem an einem Verbindungs-,
+    TLS- oder Zeitüberschreitungsfehler scheitern. Ein DNS-Fehler ist im
+    Modus :literal:`enforce` anders gelagert: Der Guard löst den Namen
+    selbst auf, der Fehler kommt deshalb als :php:`PolicyException` mit
+    :literal:`resolution_unverified` an.
 *   HTTP Guard begrenzt weder die Größe der Antwort noch die
     Gesamtdauer. :literal:`timeout` und :literal:`connect_timeout`
     setzen und Größen in der Anwendung prüfen.

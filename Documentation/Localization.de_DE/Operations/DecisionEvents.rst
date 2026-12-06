@@ -120,7 +120,12 @@ Entscheidungen und Logstufen
         :literal:`logging.allowedSampleRate` protokolliert.
     * - :literal:`deny`
       - warning
-      - Die Anfrage wurde abgelehnt und nicht gesendet.
+      - Die Anfrage wurde abgelehnt und nicht an das abgelehnte Ziel
+        gesendet. Bei :literal:`redirect_forbidden` war die
+        vorangehende Anfrage bereits gesendet und beantwortet; nur dem
+        Redirect wurde nicht gefolgt. :literal:`transport_unsupported`
+        kann auf eine Antwort folgen, wenn die verbundene Adresse nicht
+        zu den geprüften Adressen passt.
     * - :literal:`would_deny`
       - warning
       - Modus :literal:`observe`: Die Anfrage würde im Modus
@@ -133,7 +138,9 @@ Entscheidungen und Logstufen
         kontrollierte Transport nicht unterstützt.
 
 Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
-wird, erzeugt ein Ereignis je Schritt. Ereignisse außer :literal:`allow`
+wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
+ein Schritt ein zweites Ereignis :literal:`unverifiable` zu seinen
+Anfrageoptionen erzeugen. Ereignisse außer :literal:`allow`
 werden durch :literal:`logging.denyRateLimitPerMinute` je PHP-Prozess
 begrenzt; siehe :ref:`configuration-logging`.
 
@@ -197,12 +204,18 @@ Wann Felder oder Ereignisse fehlen
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` und für :literal:`endpoint_mismatch`
     bei falschem Origin oder falscher Methode.
-*   Ablehnungen, die von den Guard-Middlewares und nicht von der
-    Policybewertung ausgelöst werden, haben weder :literal:`host` noch
-    :literal:`scheme` und :literal:`port`. Das gilt für
-    :literal:`invalid_target` und :literal:`scheme_forbidden` aus der
-    Prüfung der Roh-URL, für :literal:`proxy_unsupported`,
-    :literal:`option_forbidden` und :literal:`authority_mismatch`.
+*   Ereignisse, die von den Guard-Middlewares oder dem Transport und
+    nicht von der Policybewertung ausgelöst werden, haben weder
+    :literal:`host` noch :literal:`scheme` und :literal:`port`;
+    :literal:`addressClass` ist :literal:`unknown` und
+    :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem
+    Fall für :literal:`redirect_forbidden`, außerdem für
+    :literal:`grant_invalid`, :literal:`transport_unsupported`,
+    :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
+    :literal:`option_forbidden` und :literal:`authority_mismatch` sowie
+    für :literal:`invalid_target` und :literal:`scheme_forbidden` aus
+    der Prüfung der Roh-URL und aus den Middlewares. Diese Ereignisse
+    lassen sich über Zeitpunkt und :literal:`profileId` zuordnen.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes oder abgelaufenes Profil mit :literal:`grant_invalid`
     ablehnt oder wenn Public Fetch eine andere Methode als :literal:`GET`

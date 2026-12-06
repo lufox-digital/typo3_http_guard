@@ -265,10 +265,11 @@ try {
         ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
     );
 } catch (OutboundPolicyExceptionInterface $exception) {
-    // Abgelehnt, bevor eine Verbindung geöffnet wurde, zum Beispiel "address_forbidden".
+    // Von der Policy abgelehnt, zum Beispiel "address_forbidden". Ein Hostname, den
+    // der Guard nicht auflösen kann, kommt hier als "resolution_unverified" an.
     throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
 } catch (GuzzleException $exception) {
-    // DNS-, Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
+    // Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
     throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
 }
 ```
@@ -391,9 +392,11 @@ Nein. Sie schützt den registrierten HTTP-Pfad von TYPO3. Siehe
 
 ### Kann ich testen, ohne etwas zu blockieren?
 
-Ja. Im Modus `observe` bewertet der Guard jede Anfrage und protokolliert
-`would_deny`, sendet die Anfrage aber. Dieser Modus bietet weder Schutz noch
-eine Bindung an geprüfte Adressen.
+Ja. Im Modus `observe` bewertet der Guard Ziel und Optionen jeder Anfrage und
+protokolliert `would_deny`, sendet die Anfrage aber. Die Redirect-Regeln wendet
+er nicht an; Redirects, die `enforce` verweigern würde, bleiben deshalb
+unsichtbar. Dieser Modus bietet weder Schutz noch eine Bindung an geprüfte
+Adressen.
 
 ### Gibt es ein Backend-Modul oder ein Dashboard?
 

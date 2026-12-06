@@ -125,8 +125,13 @@ The bound client reports grant_invalid
 *   The profile ID does not exist. Check the spelling in
     :file:`Configuration/Services.yaml` and the policy.
 *   The profile has passed its :literal:`expiresAt` timestamp.
-*   The client was created by a process that still holds an older
-    policy. Restart long-running workers after a policy change.
+*   The client is used with another registry than the one that created
+    it. This does not happen with the service wiring from
+    :ref:`developer-first-integration`.
+
+A changed policy does not cause this error. A long-running worker keeps
+the policy with which it started and keeps applying it, including
+removed profiles, until it is restarted.
 
 A redirect ends with redirect_forbidden
 ---------------------------------------
@@ -144,8 +149,12 @@ The guard could not obtain a complete DNS answer.
 *   The name exists only in :file:`/etc/hosts` or is completed by a
     search domain. Add it to :literal:`resolver.staticHosts`.
 *   The PHP process cannot reach the name servers from
-    :file:`/etc/resolv.conf` on port 53 with UDP and TCP, or the file is
-    missing or lists more than three name servers.
+    :file:`/etc/resolv.conf` on port 53 with UDP and TCP.
+*   :file:`/etc/resolv.conf` is missing, lists no or more than three
+    name servers, names a server that is not a plain IP address, for
+    example one with a zone ID, or contains a directive other than
+    :literal:`nameserver`, :literal:`search`, :literal:`domain`,
+    :literal:`options` and :literal:`sortlist`.
 *   The name does not exist or has neither an A nor an AAAA record.
 
 Requests are not blocked at all

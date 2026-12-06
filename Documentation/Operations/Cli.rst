@@ -17,8 +17,10 @@ In a Composer project the commands are started with
 :file:`typo3/sysext/core/bin/typo3`.
 
 The commands also run when the extension could not register because of
-an invalid configuration. They then report the reason instead of failing
-during boot.
+an invalid configuration, an unsupported Guzzle or cURL runtime or a
+process proxy. They then report the reason instead of failing during
+boot. An unsupported TYPO3 version stops TYPO3 earlier, when the
+extension is loaded; no command runs then.
 
 .. _operations-cli-exit-codes:
 
@@ -116,7 +118,7 @@ DNS query.
     * - Proxy variable or TYPO3 :literal:`HTTP.proxy` present
       - :literal:`"protected":false,"reasonCode":"proxy_unsupported"`
       - 3
-    * - Unsupported cURL, TYPO3 or Guzzle version
+    * - Unsupported cURL or Guzzle runtime
       - :literal:`"protected":false,"reasonCode":"transport_unsupported"`
       - 3
     * - Invalid policy or registration
@@ -202,7 +204,7 @@ connection to the target.
 .. code-block:: json
     :caption: An allowed bound endpoint, exit code 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"5ddf3399af40a01e3f2ab5b9ce007f06b0a3bf7bb3056256c09e2c3c159c3442","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"19e32bec85872a8ed154e3a08e0c31aa97e1a3c8ffe2465e08351f7bbae6595c","httpSent":false,"diagnosticOnly":true}
 
 .. code-block:: json
     :caption: A host name with --no-dns and without a static entry, exit code 4
@@ -236,9 +238,11 @@ Points to keep in mind:
 *   The command also evaluates in :literal:`disabled` mode and then
     reports :literal:`"mode":"disabled"`. In that mode real requests are
     not evaluated at all.
-*   Each run reports one decision event, like a real request. It is
-    visible in the log under the same conditions; see
-    :ref:`operations-events`.
+*   Each run that reaches the evaluation reports one decision event,
+    like a real request. It is visible in the log under the same
+    conditions; see :ref:`operations-events`. A run that fails earlier
+    reports none, for example with an invalid URL, an unknown
+    :literal:`--endpoint` or :literal:`--no-dns` without a static entry.
 *   The result is diagnostic. It does not reserve or grant anything for
     a later request.
 

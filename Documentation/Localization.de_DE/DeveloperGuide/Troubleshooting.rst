@@ -129,8 +129,13 @@ Der gebundene Client meldet grant_invalid
     :file:`Configuration/Services.yaml` und in der Policy prüfen.
 *   Das Profil hat seinen Zeitstempel in :literal:`expiresAt`
     überschritten.
-*   Der Client wurde von einem Prozess erzeugt, der noch eine ältere
-    Policy hält. Langlebige Worker nach einer Policyänderung neu starten.
+*   Der Client wird mit einer anderen Registry verwendet als der, die
+    ihn erzeugt hat. Mit der Service-Konfiguration aus
+    :ref:`developer-first-integration` kommt das nicht vor.
+
+Eine geänderte Policy löst diesen Fehler nicht aus. Ein langlebiger
+Worker behält die Policy, mit der er gestartet ist, und wendet sie
+einschließlich entfernter Profile weiter an, bis er neu gestartet wird.
 
 Ein Redirect endet mit redirect_forbidden
 -----------------------------------------
@@ -148,8 +153,12 @@ Der Guard konnte keine vollständige DNS-Antwort erhalten.
 *   Der Name existiert nur in :file:`/etc/hosts` oder wird durch eine
     Suchdomäne ergänzt. Ihn in :literal:`resolver.staticHosts` eintragen.
 *   Der PHP-Prozess erreicht die Nameserver aus :file:`/etc/resolv.conf`
-    nicht über UDP und TCP auf Port 53, oder die Datei fehlt oder nennt
-    mehr als drei Nameserver.
+    nicht über UDP und TCP auf Port 53.
+*   :file:`/etc/resolv.conf` fehlt, nennt keinen oder mehr als drei
+    Nameserver, nennt einen Server, der keine reine IP-Adresse ist, zum
+    Beispiel einen mit Zonen-ID, oder enthält eine andere Direktive als
+    :literal:`nameserver`, :literal:`search`, :literal:`domain`,
+    :literal:`options` und :literal:`sortlist`.
 *   Der Name existiert nicht oder hat weder einen A- noch einen
     AAAA-Eintrag.
 

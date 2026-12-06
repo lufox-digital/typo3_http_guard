@@ -83,9 +83,11 @@ Integration kann :literal:`address_forbidden` erzeugen.
     * - Vorherrschender Ursachencode
       - Erste Maßnahme
     * - :literal:`grant_invalid`
-      - :literal:`expiresAt` des Profils prüfen und klären, ob Worker
-        noch mit einer alten Policy laufen. Das Profil erst nach seinem
-        Review verlängern.
+      - :literal:`expiresAt` des Profils und die Profil-ID in der
+        Service-Konfiguration prüfen. Das Profil erst nach seinem Review
+        verlängern. Worker, die noch mit einer alten Policy laufen,
+        erzeugen diesen Code nicht; sie lassen sich an ihrer
+        :literal:`policyRevision` erkennen.
     * - :literal:`resolution_unverified`
       - Die Nameserver vom PHP-Host aus und :file:`/etc/resolv.conf`
         prüfen. Ein DNS-Ausfall betrifft alle Hostnamen zugleich.
@@ -109,7 +111,12 @@ Integration kann :literal:`address_forbidden` erzeugen.
 Schritt 3a: Einen vermuteten Angriff eindämmen
 ==============================================
 
-Die abgelehnten Anfragen haben den Server nicht verlassen. Die Aufgabe
+Die abgelehnten Anfragen wurden nicht an das abgelehnte Ziel gesendet.
+Zwei Codes verdienen einen genaueren Blick: Bei
+:literal:`redirect_forbidden` wurde die ursprüngliche Anfrage gesendet
+und beantwortet, nur dem Redirect wurde nicht gefolgt;
+:literal:`transport_unsupported` kann nach einer Antwort entstehen, wenn
+die verbundene Adresse nicht zu den geprüften Adressen passt. Die Aufgabe
 ist, die Funktion zu finden, die die Eingabe des Angreifers annimmt, denn
 dieselbe Funktion kann erlaubte Ziele erreichen oder einen ungeschützten
 Pfad verwenden.

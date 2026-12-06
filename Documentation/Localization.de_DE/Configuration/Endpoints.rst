@@ -112,8 +112,9 @@ Felder
     :type: boolean
     :default: false
 
-    Loopback erfordert sowohl :literal:`true` als auch genau eine
-    erlaubte IPv4-Adresse mit /32 oder IPv6-Adresse mit /128. Das gesamte
+    Loopback erfordert sowohl :literal:`true` als auch Loopback-Einträge,
+    die einzelne Adressen sind: /32 für IPv4 oder /128 für IPv6. Ein
+    Profil darf mehrere solche Einträge nennen. Das gesamte
     Netz :literal:`127.0.0.0/8` bleibt ungültig. Diese Einstellung
     erlaubt keine anderen besonderen Adressen oder Metadatenadressen.
 
@@ -175,7 +176,7 @@ Adressklassen und Widerruf
 ==========================
 
 Eine gebundene Freigabe kann enge RFC1918-, ULA- und CGNAT-Netze
-erlauben. Für Loopback gilt zusätzlich die Regel der einzelnen Adresse.
+erlauben. Loopback-Einträge müssen zusätzlich einzelne Adressen sein.
 Link-Local, Multicast, Dokumentationsnetze, besondere reservierte
 Bereiche und bekannte Metadatenadressen erhalten keine allgemeine
 Ausnahme.
@@ -197,7 +198,7 @@ Ausnahme.
         enges Netz aufführt.
     * - Loopback (:literal:`127.0.0.0/8`, :literal:`::1`)
       - Nur für einen gebundenen Client mit :literal:`allowLoopback` und
-        einer einzelnen erlaubten Adresse.
+        erlaubten einzelnen Adressen (/32 oder /128).
     * - Link-Local, Multicast, Dokumentation, Benchmark, reservierte
         Bereiche, Übersetzungsbereiche und andere besondere Bereiche
         sowie IPv6-Adressen außerhalb der zugewiesenen globalen

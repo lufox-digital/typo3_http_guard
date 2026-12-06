@@ -33,7 +33,8 @@ Modus :literal:`enforce` beginnen.
       - Entscheidungen werden protokolliert, nichts wird blockiert.
     * - 3
       - :ref:`Entscheidungen auswerten <admin-setup-evaluate>`
-      - Liste der Anfragen, die der Durchsetzungsmodus ablehnen würde.
+      - Liste der Ziele und Optionen, die der Durchsetzungsmodus ablehnen
+        würde.
     * - 4
       - :ref:`Endpunktprofile anlegen <admin-setup-profiles>`
       - Interne Integrationen verwenden gebundene Clients.
@@ -174,7 +175,6 @@ zusammenfassen:
 
           5 would_deny address_forbidden -
           4 allow - -
-          2 would_deny redirect_forbidden -
           1 unverifiable resolution_unverified -
 
 Jede Zeile, die nicht :literal:`allow` lautet, braucht vor der Umstellung
@@ -190,9 +190,6 @@ auf enforce eine Entscheidung:
       - Eine Anfrage an eine interne Adresse. Ist die Integration
         berechtigt, in Schritt 4 ein Profil anlegen. Kennt niemand die
         Verbindung, ist sie zu untersuchen: Dafür gibt es die Extension.
-    * - :literal:`would_deny redirect_forbidden`
-      - Das Ziel leitet auf einen anderen Origin weiter. Die endgültige
-        URL im aufrufenden Code konfigurieren.
     * - :literal:`would_deny invalid_target` oder
         :literal:`scheme_forbidden`
       - Der aufrufende Code erzeugt eine URL, die der Durchsetzungsmodus
@@ -206,9 +203,33 @@ auf enforce eine Entscheidung:
       - Die Anfrage verwendet Optionen oder einen Proxy, die der
         kontrollierte Transport nicht unterstützt. Im Durchsetzungsmodus
         schlägt sie fehl.
+    * - :literal:`unverifiable redirect_forbidden`
+      - Die Anfrage verlangt mehr Redirects, als
+        :literal:`redirects.max` erlaubt. Mit dem TYPO3-Standard von fünf
+        Redirects und einem kleineren :literal:`redirects.max` erzeugt
+        jede RequestFactory-Anfrage im Beobachtungsmodus dieses Ereignis.
+        Im Durchsetzungsmodus verschwindet es, weil der Guard dort den
+        TYPO3-Standard senkt. Ein projekteigener Wert in
+        :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb
+        des Limits schlägt dort fehl.
 
-Das Log zeigt, welche Hosts betroffen sind; zu gehashten Hostnamen siehe
-:ref:`admin-auditing-hosts`. Es zeigt nicht, welche Extension eine Anfrage
+.. warning::
+    Der Beobachtungsmodus zeigt keine Redirects, die der
+    Durchsetzungsmodus verweigern würde. Er bewertet jeden Schritt einer
+    Redirect-Kette als eigene Anfrage und wendet die Redirect-Regeln
+    nicht an. Im Durchsetzungsmodus scheitert eine gewöhnliche
+    RequestFactory-Anfrage, die auf ein anderes Schema, einen anderen
+    Host oder einen anderen Port weitergeleitet wird, mit
+    :literal:`redirect_forbidden`, zum Beispiel ein Redirect von
+    :literal:`http://` auf :literal:`https://` oder auf einen
+    :literal:`www.`-Host. Integrationen, die Redirects folgen, vor der
+    Umstellung im Durchsetzungsmodus auf einem Staging-System testen.
+
+Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen
+ist; zu gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse
+zu Anfrageoptionen, einem Proxy oder Redirects tragen keinen Host; sie
+lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Das Log
+zeigt nicht, welche Extension eine Anfrage
 gesendet hat. Die Bestandsaufnahme aus Schritt 1 und der Zeitpunkt des
 Ereignisses helfen, den Aufrufer zu finden.
 

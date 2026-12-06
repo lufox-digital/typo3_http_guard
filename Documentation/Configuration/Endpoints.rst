@@ -105,8 +105,9 @@ Fields
     :type: boolean
     :default: false
 
-    Loopback requires both :literal:`true` and exactly one permitted
-    /32 IPv4 or /128 IPv6 address. The entire :literal:`127.0.0.0/8`
+    Loopback requires both :literal:`true` and loopback entries that are
+    single addresses: /32 for IPv4 or /128 for IPv6. A profile may list
+    several such entries. The entire :literal:`127.0.0.0/8`
     network remains invalid. This setting does not permit other special
     or metadata addresses.
 
@@ -167,7 +168,7 @@ Address classes and revocation
 ==============================
 
 A bound permission can allow narrow RFC1918, ULA and CGNAT networks.
-Loopback has the additional single-address rule. Link-local, multicast,
+Loopback entries must additionally be single addresses. Link-local, multicast,
 documentation networks, special reserved ranges and known metadata
 addresses do not receive a general exception.
 
@@ -187,8 +188,8 @@ addresses do not receive a general exception.
       - Only for a bound client whose profile lists a matching narrow
         network.
     * - Loopback (:literal:`127.0.0.0/8`, :literal:`::1`)
-      - Only for a bound client with :literal:`allowLoopback` and one
-        single permitted address.
+      - Only for a bound client with :literal:`allowLoopback` and
+        permitted single addresses (/32 or /128).
     * - Link-local, multicast, documentation, benchmark, reserved,
         translation and other special-purpose ranges, and IPv6 addresses
         outside the allocated global unicast prefixes

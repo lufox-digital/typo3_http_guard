@@ -99,6 +99,10 @@ extracts the JSON data of each event; the others reuse it.
     jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
         | sort | uniq -c | sort -rn | head
 
+Events about redirects, request options, a proxy and the transport carry
+no host and are missing from this list; see
+:ref:`operations-events-missing`.
+
 .. code-block:: bash
     :caption: How many denials occurred per hour?
 
@@ -137,7 +141,8 @@ of their own: no legitimate TYPO3 function requests these addresses.
 Verifying the active policy
 ===========================
 
-Every event and every diagnostic command carries the
+Every event and the successful output of :literal:`doctor`,
+:literal:`config-check` and :literal:`policy-check` carry the
 :literal:`policyRevision`. All servers and workers of one release must
 report the same value.
 

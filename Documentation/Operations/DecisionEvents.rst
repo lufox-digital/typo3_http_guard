@@ -119,7 +119,11 @@ Decisions and log levels
         :literal:`logging.allowedSampleRate`.
     * - :literal:`deny`
       - warning
-      - The request was denied and not sent.
+      - The request was denied and not sent to the denied target. With
+        :literal:`redirect_forbidden` the preceding request had already
+        been sent and answered; only the redirect was not followed.
+        :literal:`transport_unsupported` can follow a response when the
+        connected address does not match the checked addresses.
     * - :literal:`would_deny`
       - warning
       - Mode :literal:`observe`: the request would be denied in
@@ -132,7 +136,9 @@ Decisions and log levels
         does not support.
 
 Every attempt is evaluated separately. A request that is redirected
-produces one event per hop. Events other than :literal:`allow` are
+produces one event per hop. In :literal:`observe` mode one hop can
+produce a second, :literal:`unverifiable` event about its request
+options. Events other than :literal:`allow` are
 limited by :literal:`logging.denyRateLimitPerMinute` per PHP process;
 see :ref:`configuration-logging`.
 
@@ -195,12 +201,17 @@ When fields or events are missing
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` and to :literal:`endpoint_mismatch`
     for a wrong origin or method.
-*   Denials that are raised by the guard middlewares instead of the
-    policy evaluation have neither :literal:`host` nor
-    :literal:`scheme` and :literal:`port`. This applies to
+*   Events that are raised by the guard middlewares or the transport
+    instead of the policy evaluation have neither :literal:`host` nor
+    :literal:`scheme` and :literal:`port`; :literal:`addressClass` is
+    :literal:`unknown` and :literal:`resolverSource` is :literal:`none`.
+    This applies to :literal:`redirect_forbidden` in every case, to
+    :literal:`grant_invalid`, :literal:`transport_unsupported`,
+    :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
+    :literal:`option_forbidden` and :literal:`authority_mismatch`, and to
     :literal:`invalid_target` and :literal:`scheme_forbidden` from the
-    raw URL check, :literal:`proxy_unsupported`,
-    :literal:`option_forbidden` and :literal:`authority_mismatch`.
+    raw URL check and the middlewares. Correlate these events by time
+    and :literal:`profileId`.
 *   No event is written when :php:`forEndpoint()` rejects an unknown or
     expired profile with :literal:`grant_invalid`, or when Public Fetch
     rejects a method other than :literal:`GET` or :literal:`HEAD`. The

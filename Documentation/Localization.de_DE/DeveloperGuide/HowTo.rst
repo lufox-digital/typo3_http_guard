@@ -48,10 +48,11 @@ Guzzle-Exception fangen, weil eine Ablehnung keine
                     ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
                 );
             } catch (OutboundPolicyExceptionInterface $exception) {
-                // Die Ablehnung durch die Policy zuerst fangen: Sie ist keine GuzzleException.
+                // Die Ablehnung durch die Policy zuerst fangen: Sie ist keine GuzzleException. Ein
+                // Hostname, den der Guard nicht auflösen kann, kommt hier an ("resolution_unverified").
                 throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
             } catch (GuzzleException $exception) {
-                // DNS-, Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
+                // Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
                 throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
             }
 
@@ -287,10 +288,13 @@ Zugangsdaten in der URL (:literal:`https://user:secret@host/`) werden mit
 :literal:`invalid_target` abgelehnt. HTTP Guard speichert, injiziert und
 rotiert keine Zugangsdaten.
 
-Gebundene Clients und Public Fetch übernehmen die globalen
+Gebundene Clients übernehmen die globalen
 TYPO3-Einstellungen aus :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, zum
 Beispiel :literal:`timeout`, :literal:`connect_timeout`,
-:literal:`verify` und den Header :literal:`User-Agent`.
+:literal:`verify` und die Standard-Header einschließlich
+:literal:`User-Agent`. Public Fetch übernimmt :literal:`timeout`,
+:literal:`connect_timeout` und :literal:`verify`, sendet aber einen
+eigenen festen :literal:`User-Agent` und keine konfigurierten Header.
 :php:`forEndpoint()` nimmt keine Anfrageoptionen an. Optionen für einen
 einzelnen Endpunkt, etwa ein eigenes Client-Zertifikat, lassen sich über
 die öffentliche API dieser Version nicht setzen.
@@ -300,8 +304,8 @@ die öffentliche API dieser Version nicht setzen.
 Wie erreiche ich einen Dienst auf meinem Entwicklungsrechner?
 =============================================================
 
-Eine Loopback-Adresse braucht ein Profil mit :literal:`allowLoopback` und
-genau einer Adresse:
+Eine Loopback-Adresse braucht ein Profil mit :literal:`allowLoopback`.
+Jeder Loopback-Eintrag muss eine einzelne Adresse sein (/32 oder /128):
 
 .. code-block:: php
     :caption: Profil für einen lokalen Dienst in einem Entwicklungskontext

@@ -58,8 +58,9 @@ Policy options
         Without a key, events contain no host at all.
     * - :literal:`logging.allowedSampleRate`
       - :literal:`0` to :literal:`0.01` in production
-      - Denials are always reported. Allowed decisions are only needed
-        for usage statistics.
+      - Denials are reported whatever this value is, up to
+        :literal:`logging.denyRateLimitPerMinute` per process. Allowed
+        decisions are only needed for usage statistics.
     * - :literal:`logging.denyRateLimitPerMinute`
       - Default
       - Limits log volume. It never limits enforcement.
@@ -86,7 +87,8 @@ A profile is a firewall exception written in PHP. Treat it like one.
     profile denies requests with :literal:`grant_invalid`; plan the
     renewal before that date.
 *   **No loopback in production** unless a local service really is the
-    target. :literal:`allowLoopback` permits exactly one address.
+    target. :literal:`allowLoopback` permits single addresses only
+    (/32 or /128), never a loopback network.
 *   **Profile IDs are not secrets,** but they must never come from user
     input. They belong in :file:`Configuration/Services.yaml`.
 
@@ -145,9 +147,12 @@ Environment
     in every letter case from the environment of PHP-FPM, the web server
     and the command line, including container images and systemd units.
 *   **DNS.** The PHP processes need a readable :file:`/etc/resolv.conf`
-    with at most three numeric name servers that they can reach with
-    UDP and TCP on port 53. Use resolvers that the organization
-    controls.
+    with one to three numeric name servers that they can reach with
+    UDP and TCP on port 53. The file may contain only the directives
+    :literal:`nameserver`, :literal:`search`, :literal:`domain`,
+    :literal:`options` and :literal:`sortlist`; any other directive
+    makes every lookup end in :literal:`resolution_unverified`. Use
+    resolvers that the organization controls.
 *   **HMAC key.** Provide the key named in
     :literal:`logging.hostHmacKeyEnv` as a real environment variable of
     every PHP process that sends requests. Verify the result: events of

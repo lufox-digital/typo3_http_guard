@@ -194,10 +194,13 @@ Credentials in the URL (:literal:`https://user:secret@host/`) are
 rejected with :literal:`invalid_target`. HTTP Guard does not store,
 inject or rotate credentials.
 
-Bound clients and Public Fetch inherit the global TYPO3 settings from
+Bound clients inherit the global TYPO3 settings from
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, for example
 :literal:`timeout`, :literal:`connect_timeout`, :literal:`verify` and the
-:literal:`User-Agent` header. :php:`forEndpoint()` accepts no request
+default headers including :literal:`User-Agent`. Public Fetch inherits
+:literal:`timeout`, :literal:`connect_timeout` and :literal:`verify`, but
+sends its own fixed :literal:`User-Agent` and no configured headers.
+:php:`forEndpoint()` accepts no request
 options. Options for a single endpoint, such as its own client
 certificate, cannot be set through the public API of this version.
 
@@ -206,8 +209,8 @@ certificate, cannot be set through the public API of this version.
 How do I reach a service on my development machine?
 ===================================================
 
-A loopback address needs a profile with :literal:`allowLoopback` and
-exactly one address:
+A loopback address needs a profile with :literal:`allowLoopback`. Each
+loopback entry must be a single address (/32 or /128):
 
 .. code-block:: php
     :caption: Profile for a local service in a development context

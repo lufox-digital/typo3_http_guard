@@ -57,8 +57,10 @@ nicht im Modus :literal:`enforce` verwenden.
 Nameserver-Einträge, die auf Port 53 über UDP und TCP antworten. Er liest
 :file:`/etc/hosts` nicht, verwendet den Name Service Switch des
 Betriebssystems nicht und wendet keine Suchdomänen an. Ein Kurzname wie
-:literal:`printer` und sogar :literal:`localhost` enden deshalb in
-:literal:`resolution_unverified`. Vollqualifizierte Namen verwenden oder
+:literal:`printer` endet deshalb in :literal:`resolution_unverified`.
+:literal:`localhost` endet ebenso oder in :literal:`address_forbidden`,
+wenn der DNS-Server den Namen mit einer Loopback-Adresse beantwortet.
+Vollqualifizierte Namen verwenden oder
 den Namen in :literal:`resolver.staticHosts` definieren.
 
 **Jede Adresse einer DNS-Antwort zählt.** Löst ein Name gleichzeitig auf
@@ -104,9 +106,13 @@ Prozesse, Server und Caches
 
 **Eine Policy lebt so lange wie ihr PHP-Prozess.** Webanfragen lesen die
 Policy bei jeder Anfrage. Langlebige Worker und Befehle behalten die
-Policy, mit der sie gestartet sind; ein Client, der unter einer älteren
-Policy erzeugt wurde, schlägt mit :literal:`grant_invalid` fehl. Worker
-nach jeder Policyänderung neu starten.
+Policy, mit der sie gestartet sind, und wenden sie ohne jeden Fehler
+weiter an. Ein entferntes Profil bleibt dort nutzbar, und ein neuer
+Eintrag in :literal:`deniedCidrs` wirkt nicht, bis der Prozess neu
+startet. Worker nach jeder Policyänderung neu starten. Veraltete Worker
+lassen sich finden, indem die :literal:`policyRevision` ihrer Ereignisse
+mit der Ausgabe von :literal:`http-guard:doctor` verglichen wird; siehe
+:ref:`admin-auditing-revision`.
 
 **OPcache kann eine Änderung verdecken.** Prüft OPcache laut seiner
 Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
@@ -142,8 +148,9 @@ schlägt die Integration mit :literal:`grant_invalid` fehl. Das Review vor
 dem Datum einplanen und eine Erinnerung außerhalb des Systems führen.
 
 :literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in
-der Ausgabe von :literal:`http-guard:config-check` sichtbar. Nichts wird
-blockiert und nichts protokolliert. Das Feld in einem zeitgesteuerten Job
+den :literal:`warnings` von :literal:`http-guard:doctor` und
+:literal:`http-guard:config-check` sichtbar. Keine Anfrage wird blockiert
+und kein Ereignis protokolliert. Das Feld in einem zeitgesteuerten Job
 auswerten.
 
 **Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
