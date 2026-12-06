@@ -147,7 +147,7 @@ final class DecisionRecorder
         }
         if ($this->ending && $this->buffer !== []) {
             // Held in a transaction of the calling code, or caused by the last write: lost.
-            $this->dropped += self::hits($this->buffer);
+            $this->dropped += $this->hits($this->buffer);
             $this->clear();
         }
         $this->flushing = false;
@@ -178,7 +178,7 @@ final class DecisionRecorder
             $this->paused = true;
             ++$this->failures;
             // Recording stops here, so the decisions taken during the write are lost as well.
-            $lost = self::hits($entries) - $tally->stored + self::hits($this->buffer);
+            $lost = $this->hits($entries) - $tally->stored + $this->hits($this->buffer);
             $this->clear();
             $this->dropped += $lost;
             $this->reported += $lost;
@@ -189,7 +189,7 @@ final class DecisionRecorder
 
             return;
         }
-        $this->dropped += self::hits($entries) - $tally->stored;
+        $this->dropped += $this->hits($entries) - $tally->stored;
         if ($tally->opened) {
             // A new hour began: remove a bounded number of expired hours in passing.
             $this->prune($settings);
@@ -236,7 +236,7 @@ final class DecisionRecorder
     }
 
     /** @param array<StatisticsEntry> $entries */
-    private static function hits(array $entries): int
+    private function hits(array $entries): int
     {
         return array_sum(array_map(static fn (StatisticsEntry $entry): int => $entry->hits, $entries));
     }

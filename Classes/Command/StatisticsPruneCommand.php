@@ -56,7 +56,7 @@ final class StatisticsPruneCommand extends Command
                 ? $this->remove(fn (): int => $this->repository->removeAll(), ['status' => 'ok', 'removed' => 'all'])
                 : [2, ['status' => 'error', 'reason' => 'all_with_days']];
         } else {
-            $days            = $option === null ? $this->configuration->settings()->retentionDays : self::days($option);
+            $days            = $option === null ? $this->configuration->settings()->retentionDays : $this->days($option);
             [$code, $result] = $days === null
                 ? [2, ['status' => 'error', 'reason' => 'invalid_days']]
                 : $this->remove(
@@ -70,7 +70,7 @@ final class StatisticsPruneCommand extends Command
     }
 
     /** The number of days in the option, null unless it is a whole number within the allowed range. */
-    private static function days(mixed $option): ?int
+    private function days(mixed $option): ?int
     {
         $days = is_string($option) && preg_match('/^[0-9]{1,4}$/D', $option) === 1 ? (int) $option : null;
 
