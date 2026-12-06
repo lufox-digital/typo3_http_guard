@@ -108,10 +108,14 @@ final class DecisionRecorder
         }
     }
 
-    /** Stores and empties the buffer. Safe to call at any time, including during shutdown. */
+    /**
+     * Stores and empties the buffer. Safe to call at any time, including during shutdown.
+     * Inside a database transaction of the calling code nothing is written: the counters stay
+     * in the buffer for a later call.
+     */
     public function flush(): void
     {
-        if ($this->flushing || $this->buffer === []) {
+        if ($this->flushing || $this->buffer === [] || $this->repository->inTransaction()) {
             return;
         }
         $this->flushing = true;

@@ -161,6 +161,22 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertSame([42, 3601, 3620], [(int) $rows[0]['hits'], (int) $rows[0]['first_seen'], (int) $rows[0]['last_seen']]);
     }
 
+    public function testAnOpenTransactionOfTheCallingCodeIsReported(): void
+    {
+        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertFalse($this->repository->inTransaction());
+        $connection->beginTransaction();
+        self::assertTrue($this->repository->inTransaction());
+        $connection->commit();
+        self::assertFalse($this->repository->inTransaction());
+    }
+
+    public function testWithoutAConnectionThereIsNoTransactionToRespect(): void
+    {
+        $this->database->unavailable = true;
+        self::assertFalse($this->repository->inTransaction());
+    }
+
     public function testValuesAreBoundAndNeverInterpretedAsSql(): void
     {
         $hostile = "x'; DROP TABLE " . StatisticsRepository::TABLE . '; --';

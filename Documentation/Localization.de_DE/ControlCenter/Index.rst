@@ -66,9 +66,10 @@ Der Risikoindikator ist eine Sortierhilfe
 
 Die Zahlen sind eine Untergrenze
     Zähler liegen im Arbeitsspeicher und werden geschrieben, wenn der
-    PHP-Prozess endet. Ein Prozess, der hart beendet wird, verliert seine
-    Zähler, und Zähler jenseits der dokumentierten Grenzen werden
-    zusammengefasst oder verworfen. Siehe :ref:`control-center-storage`.
+    Web-Request oder der Kommandozeilenaufruf endet. Ein Prozess, der hart
+    beendet wird, verliert seine Zähler, und Zähler jenseits der
+    dokumentierten Grenzen werden zusammengefasst oder verworfen. Siehe
+    :ref:`control-center-storage`.
 
 .. _control-center-setup:
 
@@ -89,11 +90,14 @@ Nach Installation oder Update der Extension:
 3.  :guilabel:`System > HTTP Guard` als Administrator öffnen.
 
 Die Aufzeichnung ist standardmäßig eingeschaltet. Solange die Tabelle
-fehlt, scheitert der erste Versuch eines PHP-Prozesses, seine Zähler zu
+fehlt, scheitert jeder Web-Request und jeder Kommandozeilenaufruf, der
+eine Policy-Entscheidung auslöst, einmal daran, seine Zähler zu
 speichern. Er schreibt eine Warnung in das TYPO3-Log und pausiert die
-Aufzeichnung für diesen Prozess. Requests und Policy-Entscheidungen sind
-davon nicht betroffen. Das Modul zeigt dann den Hinweis
-„Statistiktabelle nicht verfügbar“.
+Aufzeichnung für seine restliche Laufzeit. Requests und
+Policy-Entscheidungen sind davon nicht betroffen. Das Modul zeigt dann
+den Hinweis „Statistiktabelle nicht verfügbar“. Das Schema sollte bald
+nach der Installation aktualisiert werden, damit es bei wenigen Warnungen
+bleibt.
 
 .. _control-center-views:
 
@@ -158,8 +162,8 @@ aktuellen Sortierung als CSV: UTF-8 ohne Byte Order Mark, jedes Feld in
 Anführungszeichen, Zeilenende CRLF, Spaltennamen unabhängig von der
 Backend-Sprache auf Englisch. Ein Feld, das eine Tabellenkalkulation als
 Formel lesen würde (es beginnt mit :literal:`=`, :literal:`+`,
-:literal:`-` oder :literal:`@`, oder mit Tabulator oder Wagenrücklauf),
-erhält einen vorangestellten Apostroph. Der Export ist ein GET-Request,
+:literal:`-` oder :literal:`@`, oder mit Tabulator, Wagenrücklauf oder
+Zeilenvorschub), erhält einen vorangestellten Apostroph. Der Export ist ein GET-Request,
 der wie jeder Modullink durch das Routen-Token des Backends geschützt ist.
 
 .. _control-center-risk:
@@ -373,14 +377,21 @@ passt; das Modul nutzt das für seine Suche. Die Adressklasse, zum Beispiel
 Grenzen
 -------
 
-*   **Je Prozess:** Zähler werden im Arbeitsspeicher gesammelt und einmal
-    geschrieben, wenn der PHP-Prozess endet. Ein länger laufender Prozess
-    schreibt sie mit der ersten Entscheidung nach fünf Minuten. Ein Prozess
+*   **Je Prozess:** Ein Prozess ist hier ein Web-Request oder ein
+    Kommandozeilenaufruf. Zähler werden im Arbeitsspeicher gesammelt und
+    einmal geschrieben, wenn der Prozess endet. Ein länger laufender
+    Prozess schreibt sie mit der ersten Entscheidung nach fünf Minuten. Ein Prozess
     hält höchstens 200 verschiedene Zähler mit ihrem Ziel; weitere
     verlieren Ziel und Port, und jenseits von 400 Zählern werden
     Entscheidungen bis zum nächsten Schreiben nicht mehr gezählt. Ein
     Prozess, der hart beendet wird, verliert die noch nicht geschriebenen
     Zähler.
+*   **Transaktionen:** Zähler werden nie geschrieben, solange der
+    aufrufende Code auf der Verbindung der Statistiktabelle eine
+    Datenbanktransaktion offen hält. Sie bleiben im Arbeitsspeicher bis
+    zur nächsten Entscheidung außerhalb der Transaktion oder bis zum Ende
+    des Prozesses. Ein Prozess, der mit offener Transaktion endet,
+    verliert sie.
 *   **Je Stunde:** Eine Stunde behält höchstens
     :literal:`statisticsMaxRowsPerHour` Zeilen mit einem Ziel. Weitere
     neue Zähler dieser Stunde verlieren Ziel und Port und erscheinen als
@@ -390,9 +401,10 @@ Grenzen
     gewählten Zeitraums, Policy-Verstöße zuerst. Sind es mehr, weist die
     Ansicht darauf hin, dass die Auswertung gekürzt wurde.
 *   **Fehler:** Scheitert das Speichern, endet die Aufzeichnung für den
-    Rest dieses PHP-Prozesses, und eine Warnung mit der Klasse der
-    Exception wird in das TYPO3-Log geschrieben. Kein Request scheitert
-    wegen der Statistik.
+    Rest dieses Prozesses, und eine Warnung mit der Klasse der Exception
+    wird in das TYPO3-Log geschrieben. Solange die Ursache besteht,
+    schreibt jeder weitere Prozess, der eine Policy-Entscheidung auslöst,
+    eine solche Warnung. Kein Request scheitert wegen der Statistik.
 
 .. _control-center-retention:
 

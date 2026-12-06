@@ -35,11 +35,11 @@ The TYPO3 adapter counts decisions; the security core is not changed.
 *   :php:`RecordingDecisionReporter` implements the core's
     :php:`DecisionReporterInterface`, passes every event unchanged to the
     existing decision log and then hands it to the recorder.
-*   :php:`DecisionRecorder` counts in memory and writes once per PHP
-    process, in a shutdown function, or with the first decision after five
-    minutes in a long-running process. It never throws. After the first
-    storage failure it stops for the rest of the process and logs one
-    warning.
+*   :php:`DecisionRecorder` counts in memory and writes once per
+    process, which is one web request or one command-line run, in a
+    shutdown function, or with the first decision after five minutes in a
+    long-running process. It never throws. After the first storage failure
+    it stops for the rest of the process and logs one warning.
 *   The store is one table of hourly counters. A counter is identified by
     caller, destination identifier, scheme, port, guard mode, decision,
     reason code, endpoint profile and address class. URLs, paths, headers,
@@ -93,13 +93,18 @@ extension. The manual states these limits under
 :ref:`control-center-scope`.
 
 Installations need a database schema update for the new table. Until then
-recording pauses for each process after one logged warning.
+recording pauses for each process after one logged warning, so every web
+request that causes a policy decision adds one warning to the TYPO3 log.
 
 Each process that made outbound requests ends with a small batch of
 statements: one :literal:`UPDATE` per counter, one :literal:`INSERT` for
 each counter that is new, and one :literal:`COUNT` for each hour that
 receives a new counter. The statements are not wrapped in a transaction,
-so concurrent processes cannot deadlock on the order of their rows.
+so concurrent processes cannot deadlock on the order of their rows. For
+the same reason nothing is written while the calling code has a
+transaction open on that connection: the counters wait in memory, so
+that they neither hold locks until that transaction ends nor can a
+failing statement abort it.
 
 .. _adr-0021-verification:
 

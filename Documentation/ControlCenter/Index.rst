@@ -61,10 +61,10 @@ The risk indicator is a ranking aid
     safe. See :ref:`control-center-risk`.
 
 The figures are a lower bound
-    Counters are kept in memory and written when the PHP process ends. A
-    process that is killed loses its counters, and counters beyond the
-    documented limits are summarised or dropped. See
-    :ref:`control-center-storage`.
+    Counters are kept in memory and written when the web request or the
+    command-line run ends. A process that is killed loses its counters,
+    and counters beyond the documented limits are summarised or dropped.
+    See :ref:`control-center-storage`.
 
 .. _control-center-setup:
 
@@ -84,11 +84,13 @@ After installing or updating the extension:
 2.  Flush all caches.
 3.  Open :guilabel:`System > HTTP Guard` as an administrator.
 
-Recording is switched on by default. Until the table exists, the first
-attempt of a PHP process to store its counters fails, writes one warning
-to the TYPO3 log and pauses recording for that process. Requests and
-policy decisions are not affected. The module then shows the notice
-"Statistics table not available".
+Recording is switched on by default. Until the table exists, every web
+request and every command-line run that causes a policy decision fails
+once to store its counters, writes one warning to the TYPO3 log and
+pauses recording for its remaining time. Requests and policy decisions
+are not affected. The module then shows the notice "Statistics table not
+available". Update the schema soon after the installation to keep these
+warnings few.
 
 .. _control-center-views:
 
@@ -149,8 +151,8 @@ Each list view exports all rows of the current filter and sorting as CSV:
 UTF-8 without a byte order mark, every field quoted, lines ending in
 CRLF, column names in English regardless of the backend language. A field
 that a spreadsheet would read as a formula (it starts with :literal:`=`,
-:literal:`+`, :literal:`-` or :literal:`@`, or with a tab or carriage
-return) is prefixed with an apostrophe. The export is a GET request that is
+:literal:`+`, :literal:`-` or :literal:`@`, or with a tab, carriage return
+or line feed) is prefixed with an apostrophe. The export is a GET request that is
 protected by the backend route token like every module link.
 
 .. _control-center-risk:
@@ -357,13 +359,19 @@ this for its search. The address class, for example
 Limits
 ------
 
-*   **Per process:** counters are collected in memory and written once,
-    when the PHP process ends. A process that runs longer writes them
-    with the first decision after five minutes. A process keeps at most 200
+*   **Per process:** a process is one web request or one command-line
+    run here. Counters are collected in memory and written once, when the
+    process ends. A process that runs longer writes them with the first
+    decision after five minutes. A process keeps at most 200
     different counters with their destination; further ones lose
     destination and port, and beyond 400 counters decisions are no longer
     counted until the next write. A process that is killed loses the
     counters it has not written.
+*   **Transactions:** counters are never written while the calling code
+    has a database transaction open on the connection of the statistics
+    table. They stay in memory until the next decision outside the
+    transaction or until the process ends. A process that ends with an
+    open transaction loses them.
 *   **Per hour:** an hour keeps at most
     :literal:`statisticsMaxRowsPerHour` rows with a destination. Further
     new counters of that hour lose destination and port and appear as
@@ -372,9 +380,11 @@ Limits
 *   **Per analysis:** a view reads at most 20000 counters of the selected
     period, policy failures first. If there are more, the view says that
     the analysis was shortened.
-*   **Failure:** if storing fails, recording stops for the rest of that PHP
+*   **Failure:** if storing fails, recording stops for the rest of that
     process and one warning with the exception class is written to the
-    TYPO3 log. No request fails because of the statistics.
+    TYPO3 log. As long as the cause remains, each further process that
+    causes a policy decision writes one such warning. No request fails
+    because of the statistics.
 
 .. _control-center-retention:
 

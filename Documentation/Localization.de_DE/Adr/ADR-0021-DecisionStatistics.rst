@@ -39,10 +39,11 @@ geändert.
     unverändert an das bestehende Entscheidungslog weiter und übergibt es
     danach dem Recorder.
 *   :php:`DecisionRecorder` zählt im Arbeitsspeicher und schreibt einmal je
-    PHP-Prozess, in einer Shutdown-Funktion, oder in einem lange laufenden
-    Prozess mit der ersten Entscheidung nach fünf Minuten. Er wirft nie
-    eine Exception. Nach dem ersten Speicherfehler endet die Aufzeichnung
-    für den Rest des Prozesses, und eine Warnung wird protokolliert.
+    Prozess, also je Web-Request oder Kommandozeilenaufruf, in einer
+    Shutdown-Funktion, oder in einem lange laufenden Prozess mit der
+    ersten Entscheidung nach fünf Minuten. Er wirft nie eine Exception.
+    Nach dem ersten Speicherfehler endet die Aufzeichnung für den Rest des
+    Prozesses, und eine Warnung wird protokolliert.
 *   Der Speicher ist eine Tabelle stündlicher Zähler. Ein Zähler ist durch
     Aufrufer, Zielkennung, Scheme, Port, Guard-Modus, Entscheidung,
     Reason-Code, Endpunktprofil und Adressklasse bestimmt. URLs, Pfade,
@@ -102,14 +103,19 @@ Grenzen unter :ref:`control-center-scope`.
 
 Installationen benötigen für die neue Tabelle eine Aktualisierung des
 Datenbankschemas. Bis dahin pausiert die Aufzeichnung je Prozess nach einer
-protokollierten Warnung.
+protokollierten Warnung; jeder Web-Request, der eine Policy-Entscheidung
+auslöst, fügt dem TYPO3-Log also eine Warnung hinzu.
 
 Jeder Prozess, der ausgehende Requests gesendet hat, endet mit einer
 kleinen Folge von Statements: ein :literal:`UPDATE` je Zähler, ein
 :literal:`INSERT` für jeden neuen Zähler und ein :literal:`COUNT` für jede
 Stunde, die einen neuen Zähler erhält. Die Statements laufen nicht in
 einer Transaktion; parallele Prozesse können deshalb nicht über die
-Reihenfolge ihrer Zeilen in einen Deadlock geraten.
+Reihenfolge ihrer Zeilen in einen Deadlock geraten. Aus demselben Grund
+wird nichts geschrieben, solange der aufrufende Code auf dieser
+Verbindung eine Transaktion offen hält: Die Zähler warten im
+Arbeitsspeicher, sodass sie weder Sperren bis zum Ende dieser Transaktion
+halten noch ein fehlschlagendes Statement sie abbrechen kann.
 
 .. _adr-0021-verification:
 

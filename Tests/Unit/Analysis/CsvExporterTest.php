@@ -47,6 +47,8 @@ final class CsvExporterTest extends TestCase
         yield 'formula after a line break' => ["\n=cmd|' /C calc'!A0", "'\n=cmd|' /C calc'!A0"];
         yield 'leading tab' => ["\tvalue", "'\tvalue"];
         yield 'leading carriage return' => ["\rvalue", "'\rvalue"];
+        yield 'leading line feed' => ["\nvalue", "'\nvalue"];
+        yield 'line feed inside the value' => ["line one\nline two", "line one\nline two"];
         yield 'tab before a formula' => ["\t=1+1", "'\t=1+1"];
         yield 'null bytes are removed before the check' => ["\0=1+1", "'=1+1"];
         yield 'null byte inside' => ["a\0b", 'ab'];

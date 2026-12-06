@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
@@ -191,6 +192,30 @@ final class DecisionRecorderBoundsTest extends TestCase
         $harness->recorder->flush();
         self::assertSame([['first.example'], ['second.example']], self::pick($harness->rows(), null, ['host']));
         self::assertSame(0, $harness->recorder->metrics()['buffered']);
+    }
+
+    public function testCountersAreNeverWrittenIntoATransactionOfTheCallingCode(): void
+    {
+        $harness    = $this->harness();
+        $connection = $harness->database->getConnectionForTable(StatisticsRepository::TABLE);
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        $connection->beginTransaction();
+        $harness->shutdown();
+        self::assertSame([], $harness->rows());
+        self::assertSame(['buffered' => 1, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+
+        // A long-running process stores its counters with a later decision, but not in here.
+        $harness->now += DecisionRecorder::MAX_AGE_SECONDS;
+        $harness->recorder->record(RecorderHarness::event(host: 'second.example'));
+        self::assertSame([], $harness->rows());
+        self::assertSame(2, $harness->recorder->metrics()['buffered']);
+        $connection->rollBack();
+        self::assertSame([], $harness->rows());
+
+        $harness->recorder->record(RecorderHarness::event(host: 'second.example'));
+        self::assertSame([['first.example', 1], ['second.example', 2]], self::pick($harness->rows(), null, ['host', 'hits']));
+        self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame([], $harness->logs);
     }
 
     public function testDecisionsThatCouldNotBeStoredAddUpOverTheWholeProcess(): void

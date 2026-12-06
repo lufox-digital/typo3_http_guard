@@ -13,8 +13,8 @@ namespace Netresearch\NrHttpGuard\Analysis;
  * Writes RFC 4180 CSV that a spreadsheet opens as data only.
  *
  * Every field is quoted. A field whose first character, after leading white space, would
- * start a formula (= + - @) or that starts with a tab or carriage return is prefixed with an
- * apostrophe, so a spreadsheet shows it as text instead of evaluating it.
+ * start a formula (= + - @) or that starts with a tab, carriage return or line feed is
+ * prefixed with an apostrophe, so a spreadsheet shows it as text instead of evaluating it.
  */
 final class CsvExporter
 {
@@ -39,7 +39,7 @@ final class CsvExporter
         }
         $value = str_replace("\0", '', $value);
         $first = ltrim($value, " \t\r\n")[0] ?? '';
-        if (in_array($first, ['=', '+', '-', '@'], true) || in_array($value[0] ?? '', ["\t", "\r"], true)) {
+        if (in_array($first, ['=', '+', '-', '@'], true) || in_array($value[0] ?? '', ["\t", "\r", "\n"], true)) {
             $value = "'" . $value;
         }
 

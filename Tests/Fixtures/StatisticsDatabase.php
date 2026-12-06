@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 use Closure;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use RuntimeException;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\DriverMiddlewareService;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
@@ -55,8 +56,11 @@ final class StatisticsDatabase extends ConnectionPool
     /** @var (Closure(int):void)|null called with the running number of each query builder request */
     public ?Closure $onQueryBuilder = null;
     public int $queryBuilders       = 0;
-    private mixed $originalGlobals  = null;
-    private bool $hadGlobals        = false;
+
+    /** True makes every request for a connection fail, as with a database that cannot be reached. */
+    public bool $unavailable       = false;
+    private mixed $originalGlobals = null;
+    private bool $hadGlobals       = false;
 
     public static function create(bool $withTable = true): self
     {
@@ -87,6 +91,15 @@ final class StatisticsDatabase extends ConnectionPool
         }
 
         return $pool;
+    }
+
+    public function getConnectionForTable(string $tableName): Connection
+    {
+        if ($this->unavailable) {
+            throw new RuntimeException('database unavailable');
+        }
+
+        return parent::getConnectionForTable($tableName);
     }
 
     public function getQueryBuilderForTable(string $tableName): QueryBuilder

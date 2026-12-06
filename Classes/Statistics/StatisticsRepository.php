@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Statistics;
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -80,6 +81,21 @@ final readonly class StatisticsRepository
         }
 
         return $dropped;
+    }
+
+    /**
+     * True while the calling code has a transaction open on the connection of the statistics
+     * table. Counters written now would become part of it: their rows stay locked until it
+     * ends, they disappear with a rollback, and a statement that fails can abort it.
+     */
+    public function inTransaction(): bool
+    {
+        try {
+            return $this->connectionPool->getConnectionForTable(self::TABLE)->isTransactionActive();
+        } catch (Throwable) {
+            // Without a connection there is no transaction; storing then fails for the same reason.
+            return false;
+        }
     }
 
     /** Removes all buckets that ended before the given time. */
