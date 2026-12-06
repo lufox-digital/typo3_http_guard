@@ -249,14 +249,10 @@ if (!extension_loaded('ffi') || !extension_loaded('pdo_sqlite') || !is_file($lib
     fwrite(STDERR, "FFI or pdo_sqlite is not loaded, or the native library is missing: {$library}\n");
     exit(2);
 }
-$native    = PayloadNative::load($library, __DIR__ . '/http_guard_payload.h');
-$hasExt    = function_exists('hgp_ext_xml_rows');
-$rounds    = max(1, (int) $options['rounds']);
-$directory = rtrim((string) $options['work-dir'], '/') . '/hgp-db-' . getmypid();
-if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-    fwrite(STDERR, "Cannot create the work directory {$directory}.\n");
-    exit(2);
-}
+$native       = PayloadNative::load($library, __DIR__ . '/http_guard_payload.h');
+$hasExt       = function_exists('hgp_ext_xml_rows');
+$rounds       = max(1, (int) $options['rounds']);
+$directory    = scratchDirectory((string) $options['work-dir'], 'db');
 $databaseFile = $directory . '/import.sqlite';
 
 $quiet       = waitForQuietMachine(3.0, 5, max(1, (int) $options['wait-seconds']));
@@ -306,9 +302,7 @@ $import = static function (string $target, callable $feed, string $table, array 
     $database = null;
     if ($target !== 'none') {
         foreach ([$databaseFile, $databaseFile . '-journal'] as $file) {
-            if (is_file($file)) {
-                unlink($file);
-            }
+            removeScratchFile($file);
         }
         $database = new PDO('sqlite:' . ($target === 'memory' ? ':memory:' : $databaseFile), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         createSchema($database);
@@ -540,13 +534,10 @@ foreach (sizeList((string) $options['csv-rows']) as $records) {
     $entry = $series('csv.import', $records, 'records', (int) filesize($source), $feeds, PRODUCT_TABLE, PRODUCT_COLUMNS, false);
     $failures += $entry['tablesEqual'] ? 0 : 1;
     $imports[] = $entry;
-    unlink($source);
+    removeScratchFile($source);
 }
 
-foreach (glob($directory . '/*') ?: [] as $file) {
-    unlink($file);
-}
-rmdir($directory);
+removeScratchDirectory($directory);
 
 writeReport((string) $options['report'], [
     'environment' => $environment + ['loadAverageEnd' => sys_getloadavg()],

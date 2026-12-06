@@ -15,10 +15,13 @@ It is research material, not a feature:
 - CI lints the PHP files here and checks their coding style, because both
   checks scan `Build/`. The Security workflow runs its static analysis
   (Opengrep) and its secret scan (Betterleaks) on every pull request, and
-  neither excludes this directory. Three findings of the analysis in
-  `measure-php-baseline.php`, two process starts and one file deletion, are
-  suppressed inline with a reason. CI does not build the Rust crate and runs
-  neither its tests nor these scripts.
+  neither excludes this directory. Eight findings of the analysis are
+  suppressed inline with a reason: in `measure-php-baseline.php` two process
+  starts and one file deletion, in `payload/` three process starts, one file
+  deletion and one `unserialize()` call that admits no objects, as Core's
+  parser of the extension index makes it. The scripts delete files only in
+  work directories they made themselves. CI does not build the Rust crates
+  and runs neither their tests nor these scripts.
 - Build output (`target/`) and binaries are never committed.
 
 The PHP kernel under `Classes/HttpGuard/` is the only reference. The prototype

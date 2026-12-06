@@ -170,7 +170,9 @@ final class CoreIndexReader
 
     private static function convertDependencies(string $serialized): string
     {
-        $newDependencies   = [];
+        $newDependencies = [];
+        // Core's ExtensionXmlParser makes this call too; allowed_classes => false admits no object.
+        // nosemgrep: php.lang.security.unserialize-use.unserialize-use
         $dependenciesArray = @unserialize($serialized, ['allowed_classes' => false]);
         if (is_array($dependenciesArray)) {
             foreach ($dependenciesArray as $version) {

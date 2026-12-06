@@ -54,19 +54,14 @@ $rounds = max(1, (int) $options['rounds']);
  */
 function multipartDocument(int $size): string
 {
-    $directory = sys_get_temp_dir() . '/hgp-wire-' . getmypid();
-    if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
-        throw new RuntimeException('Cannot create the directory ' . $directory . '.');
-    }
-    $file = $directory . '/label.pdf';
+    $directory = scratchDirectory(sys_get_temp_dir(), 'wire');
+    $file      = $directory . '/label.pdf';
     try {
         file_put_contents($file, attachment($size));
 
         return multipartByHand(formFields(0), $file, MULTIPART_BOUNDARY);
     } finally {
-        if (is_file($file)) {
-            unlink($file);
-        }
+        removeScratchFile($file);
         rmdir($directory);
     }
 }
