@@ -14,11 +14,11 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
+use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
+use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, ObservedRequest, RuntimeSupport, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -256,14 +256,150 @@ final class ObserveRedirectTest extends TestCase
     }
 
     /**
+     * Enforce mode switches redirects off by default for a client of an endpoint whose profile forbids them,
+     * and returns a redirect response unfollowed without refusing anything. Observe mode follows as Guzzle
+     * does by default and reports nothing for it. A setting of the client or of the request is judged.
+     *
+     * @param array<string,mixed> $clientOptions
+     * @param array<string,mixed> $requestOptions
+     * @param list<string>        $events
+     */
+    #[DataProvider('redirectSettingsOfAnEndpointWithoutRedirects')]
+    public function testObserveModeReportsARedirectOfAnEndpointWithoutRedirectsOnlyWhereEnforceModeRefusesIt(
+        array $clientOptions,
+        array $requestOptions,
+        array $events,
+    ): void {
+        $policy = new LifecyclePolicy('none', false, 'observe');
+        $mock   = new MockHandler([new Response(302, ['Location' => '/next']), new Response(200, [], 'second hop')]);
+        $client = $this->factoryClient($policy, $mock, $clientOptions);
+        self::assertSame('200 second hop', $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $requestOptions)));
+        self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
+        self::assertSame($events, $this->events($policy));
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,array<string,mixed>,list<string>}> */
+    public static function redirectSettingsOfAnEndpointWithoutRedirects(): iterable
+    {
+        yield 'default of the client' => [[], [], ['allow:-', 'allow:-']];
+        yield 'set by the request' => [[], ['allow_redirects' => true], ['allow:-', 'would_deny:redirect_forbidden', 'allow:-']];
+        yield 'maximum set by the request' => [[], ['allow_redirects' => ['max' => 2]], ['allow:-', 'would_deny:redirect_forbidden', 'allow:-']];
+        yield 'set by the client' => [['allow_redirects' => true], [], ['allow:-', 'would_deny:redirect_forbidden', 'allow:-']];
+    }
+
+    public function testOnlyAClientThatEnforceModeLetsFollowNothingGetsTheObservedDefault(): void
+    {
+        foreach ([['none', 'observe', 5, true], ['same-origin', 'observe', 5, false], [null, 'observe', 5, false], [null, 'observe', 0, true], [null, 'observe', 1, false], ['same-origin', 'observe', 0, true], ['none', 'disabled', 5, false], [null, 'disabled', 0, false]] as [$profile, $mode, $maximum, $marked]) {
+            $policy = new LifecyclePolicy($profile, false, $mode, $maximum);
+            $mock   = new MockHandler([new Response(200), new Response(200)]);
+            $client = $this->factoryClient($policy, $mock, [], $profile !== null);
+            $client->request('GET', 'https://public.example/path');
+            $setting = $mock->getLastOptions()['allow_redirects'] ?? null;
+            self::assertSame($marked, ObservedRequest::unfollowedInEnforceMode($setting), json_encode([$profile, $mode, $maximum]));
+            // Guzzle completes the setting as it completes its own default.
+            self::assertSame(5, $setting['max'] ?? null);
+            $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 1]]);
+            self::assertFalse(ObservedRequest::unfollowedInEnforceMode($mock->getLastOptions()['allow_redirects']));
+        }
+        // A client that sets its own redirects keeps them.
+        $policy = new LifecyclePolicy('none', false, 'observe', 0);
+        $mock   = new MockHandler([new Response(200)]);
+        $this->factoryClient($policy, $mock, ['allow_redirects' => ['max' => 3]])->request('GET', 'https://public.example/path');
+        self::assertSame(3, $mock->getLastOptions()['allow_redirects']['max']);
+        self::assertFalse(ObservedRequest::unfollowedInEnforceMode($mock->getLastOptions()['allow_redirects']));
+    }
+
+    /**
+     * Enforce mode refuses these requests before sending them, so it never receives their redirect. The
+     * terminal reports the refusal in observe mode, and the boundary does not judge the redirect again.
+     *
+     * @param list<string> $events
+     */
+    #[DataProvider('requestsEnforceModeRefusesBeforeSending')]
+    public function testTheRedirectOfARequestThatEnforceModeRefusesBeforeSendingIsNotJudged(string $case, array $events): void
+    {
+        $policy  = new LifecyclePolicy($case === 'expired endpoint' ? 'same-origin' : null, $case === 'expired endpoint', 'observe');
+        $options = ['allow_redirects' => true];
+        if ($case === 'expired endpoint') {
+            $policy->clock->seconds = 1;
+        } else {
+            $policy->resolver->addresses = ['10.1.2.3'];
+        }
+        $responses                = static fn (): array => [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses(), $case === 'expired endpoint' ? 'same-origin' : null, false, 'observe', $policy);
+        self::assertSame('200 second hop', $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options)));
+        self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
+        self::assertArrayNotHasKey(ObservedRequest::OPTION, $mock->getLastOptions(), 'The terminal removes the record');
+        self::assertSame($events, $this->events($policy));
+    }
+
+    /** @return iterable<string,array{string,list<string>}> */
+    public static function requestsEnforceModeRefusesBeforeSending(): iterable
+    {
+        yield 'expired endpoint' => ['expired endpoint', ['would_deny:grant_invalid', 'would_deny:grant_invalid']];
+        yield 'forbidden address' => ['forbidden address', ['would_deny:address_forbidden', 'would_deny:address_forbidden']];
+    }
+
+    /**
+     * With redirects.max set to 0, enforce mode switches redirects off by default and returns a redirect
+     * response unfollowed. Observe mode follows as Guzzle does by default and reports neither the redirect
+     * nor its default setting. A setting of the request that follows is one that enforce mode refuses
+     * before sending: the terminal reports it, and the boundary judges the redirect that is followed.
+     *
+     * @param array<string,mixed> $options
+     * @param list<string>        $events
+     */
+    #[DataProvider('settingsWithAMaximumOfZero')]
+    public function testWithAMaximumOfZeroObserveModeReportsOnlyARedirectSettingOfTheCaller(array $options, array $events): void
+    {
+        $policy = new LifecyclePolicy(null, false, 'observe', 0);
+        $mock   = new MockHandler([new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')]);
+        $client = $this->factoryClient($policy, $mock, [], false);
+        self::assertSame('200 second hop', $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options)));
+        self::assertCount(0, $mock);
+        self::assertSame($events, $this->events($policy));
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,list<string>}> */
+    public static function settingsWithAMaximumOfZero(): iterable
+    {
+        yield 'default of the client' => [[], ['allow:-', 'allow:-']];
+        yield 'set by the request' => [
+            ['allow_redirects' => true],
+            ['allow:-', 'unverifiable:redirect_forbidden', 'would_deny:redirect_forbidden', 'allow:-', 'unverifiable:redirect_forbidden'],
+        ];
+    }
+
+    /** @param array<string,mixed> $clientOptions */
+    private function factoryClient(LifecyclePolicy $policy, MockHandler $mock, array $clientOptions, bool $endpoint = true): Client
+    {
+        $provider = new class ($mock) implements ClientStackProviderInterface {
+            public function __construct(private readonly MockHandler $mock) {}
+
+            public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration
+            {
+                $stack = HandlerStack::create($this->mock);
+                $stack->push($boundary, 'nr/http-guard-boundary');
+                $stack->push($terminal, 'nr/http-guard-terminal');
+
+                return new ClientStackConfiguration($stack);
+            }
+        };
+
+        return (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry, $provider))
+            ->createTransport(['http_errors' => false] + $clientOptions, $endpoint ? 'fixture' : null)
+            ->client;
+    }
+
+    /**
      * @param list<Response> $responses
      *
      * @return array{Client, MockHandler, LifecyclePolicy}
      */
-    private function observedClient(array $responses, ?string $profile = null, bool $publicFetch = false, string $mode = 'observe'): array
+    private function observedClient(array $responses, ?string $profile = null, bool $publicFetch = false, string $mode = 'observe', ?LifecyclePolicy $policy = null): array
     {
-        $policy = new LifecyclePolicy($profile, false, $mode);
-        $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(
+        $policy ??= new LifecyclePolicy($profile, false, $mode);
+        $pair = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(
             $profile !== null ? 'fixture' : null,
             $publicFetch,
         );

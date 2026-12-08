@@ -248,7 +248,7 @@ final readonly class LifecyclePolicy
     public PolicyRegistry $registry;
     public PolicyEngine $engine;
 
-    public function __construct(?string $redirects = null, bool $expiring = false, ?string $mode = null)
+    public function __construct(?string $redirects = null, bool $expiring = false, ?string $mode = null, ?int $maxRedirects = null)
     {
         $this->clock    = new LifecycleClock();
         $this->resolver = new LifecycleResolver();
@@ -256,6 +256,9 @@ final readonly class LifecyclePolicy
         $data           = [];
         if ($mode !== null) {
             $data['mode'] = $mode;
+        }
+        if ($maxRedirects !== null) {
+            $data['redirects'] = ['max' => $maxRedirects];
         }
         if ($redirects !== null || $expiring) {
             $data['endpoints']['fixture'] = [
