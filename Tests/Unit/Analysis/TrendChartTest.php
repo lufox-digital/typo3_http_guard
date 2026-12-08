@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
 use Netresearch\NrHttpGuard\Analysis\TrendChart;
 use Netresearch\NrHttpGuard\Analysis\TrendPoint;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class TrendChartTest extends TestCase
@@ -110,6 +111,72 @@ final class TrendChartTest extends TestCase
         self::assertSame('M28,10 V10 Q28,8 30,8 H42 Q44,8 44,10 V10 Z', str_replace(['M52', '52,', ' 54,', 'H66', 'Q68,', ' 68,'], ['M28', '28,', ' 30,', 'H42', 'Q44,', ' 44,'], $chart['bars'][0]['segments'][2]['path']));
     }
 
+    /**
+     * @return iterable<string, array{int, array{int, int, int}, list<int>, int}>
+     */
+    public static function apportionedColumns(): iterable
+    {
+        // 201 decisions on an axis of 400 are 60 units; two gaps leave 56. The two units of the smallest
+        // value leave 54 for 100 and 99 (27.14 and 26.86): the larger remainder goes to 99.
+        yield 'a smaller value never stands higher' => [400, [100, 99, 2], [27, 27, 2], 68];
+        yield 'equal values: the lower segment takes the spare unit first' => [4, [1, 1, 1], [29, 29, 28], 38];
+        yield 'equal values that share the spare units equally' => [100, [30, 40, 30], [35, 46, 35], 8];
+        yield 'equal values without a spare unit' => [100, [33, 33, 34], [38, 38, 40], 8];
+        yield 'equal values apart from each other' => [4, [2, 0, 2], [59, 59], 8];
+        // Six units: after the minimum for 1, the share of 3 (1.6 units) is below the minimum as well.
+        yield 'the minimum is applied again to what is left' => [1000, [1, 3, 5], [2, 2, 2], 118];
+    }
+
+    /**
+     * @param array{int, int, int} $values
+     * @param list<int>            $heights
+     */
+    #[DataProvider('apportionedColumns')]
+    public function testSegmentsAreApportionedByLargestRemainders(int $axis, array $values, array $heights, int $top): void
+    {
+        $chart = TrendChart::build([new TrendPoint(1, 'a', ...$values), new TrendPoint(2, 'b', $axis, 0, 0)]);
+        self::assertSame($axis, $chart['max']);
+        self::assertSame($heights, array_column($chart['bars'][0]['segments'], 'height'));
+        self::assertSame($top, min(array_column($chart['bars'][0]['segments'], 'y')));
+    }
+
+    public function testSegmentHeightsFollowTheirValuesAndFillTheColumnExactly(): void
+    {
+        $samples = [0, 1, 2, 3, 5, 8, 13, 21, 50, 99, 100, 133, 200, 333];
+        foreach ([10, 40, 100, 400, 1000] as $axis) {
+            $points = [new TrendPoint(0, 'axis', $axis, 0, 0)];
+            foreach ($samples as $allowed) {
+                foreach ($samples as $blocked) {
+                    foreach ($samples as $notBlocked) {
+                        if ($allowed + $blocked + $notBlocked <= $axis) {
+                            $points[] = new TrendPoint(count($points), 'p', $allowed, $blocked, $notBlocked);
+                        }
+                    }
+                }
+            }
+            $chart = TrendChart::build($points);
+            self::assertSame($axis, $chart['max']);
+            foreach ($chart['bars'] as $bar) {
+                $values   = array_values(array_filter([$bar['allowed'], $bar['blocked'], $bar['notBlocked']], static fn (int $value): bool => $value > 0));
+                $heights  = array_column($bar['segments'], 'height');
+                $context  = sprintf('axis %d, values %s, heights %s', $axis, implode('/', $values), implode('/', $heights));
+                $gaps     = (count($values) - 1) * TrendChart::GAP;
+                $expected = $values === [] ? 0 : max((int) round($bar['total'] * TrendChart::PLOT_HEIGHT / $axis), count($values) * TrendChart::MIN_SEGMENT + $gaps);
+                self::assertSame($expected, $values === [] ? 0 : array_sum($heights) + $gaps, $context);
+                foreach ($values as $i => $value) {
+                    self::assertGreaterThanOrEqual(TrendChart::MIN_SEGMENT, $heights[$i], $context);
+                    foreach ($values as $j => $other) {
+                        if ($value < $other) {
+                            self::assertLessThanOrEqual($heights[$j], $heights[$i], $context);
+                        } elseif ($value === $other) {
+                            self::assertLessThanOrEqual(1, abs($heights[$i] - $heights[$j]), $context);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public function testTheAxisEndsAtARoundValueWithAWholeNumberInTheMiddle(): void
     {
         $expected = [0 => 2, 1 => 2, 2 => 2, 3 => 4, 4 => 4, 5 => 10, 10 => 10, 11 => 20, 21 => 40, 41 => 50, 51 => 100, 101 => 200, 399 => 400, 401 => 500, 501 => 1000, 12345 => 20000, 999999 => 1000000];
@@ -131,12 +198,16 @@ final class TrendChartTest extends TestCase
         self::assertSame([0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30], array_keys(array_filter(array_column($chart['bars'], 'showLabel'))));
         self::assertSame(TrendChart::LEFT + 31 * TrendChart::SLOT, $chart['width']);
         self::assertCount(12, array_filter(array_column(TrendChart::build(array_slice($points, 0, 24))['bars'], 'showLabel')));
+        // 25 columns need every third label (25 / 12 rounded up), a short trend every second one.
+        self::assertSame([0, 3, 6, 9, 12, 15, 18, 21, 24], array_keys(array_filter(array_column(TrendChart::build(array_slice($points, 0, 25))['bars'], 'showLabel'))));
+        self::assertSame([0, 2, 4], array_keys(array_filter(array_column(TrendChart::build(array_slice($points, 0, 5))['bars'], 'showLabel'))));
     }
 
     public function testAnEmptyTrendStillHasAValidDrawingArea(): void
     {
         $chart = TrendChart::build([]);
-        self::assertSame([TrendChart::LEFT + TrendChart::SLOT, 150, 2, []], [$chart['width'], $chart['height'], $chart['max'], $chart['bars']]);
+        self::assertSame([TrendChart::LEFT + TrendChart::SLOT, TrendChart::LEFT + TrendChart::SLOT, 150, 2, []], [$chart['width'], $chart['right'], $chart['height'], $chart['max'], $chart['bars']]);
+        self::assertSame(TrendChart::LEFT + TrendChart::SLOT, TrendChart::build([new TrendPoint(1, 'a', 1, 0, 0)])['right']);
         self::assertSame([0, 1, 2], array_column($chart['ticks'], 'value'));
         self::assertSame([], TrendChart::build([new TrendPoint(1, 'a', 0, 0, 0)])['bars'][0]['segments']);
     }

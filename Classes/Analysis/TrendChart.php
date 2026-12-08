@@ -129,22 +129,13 @@ final class TrendChart
         $total = $point->total();
         $gaps  = (count($stack) - 1) * self::GAP;
         // A value above zero stays visible, however small its share is: the column then stands higher than its total.
-        $room    = max((int) round($total * self::PLOT_HEIGHT / $scale), count($stack) * self::MIN_SEGMENT + $gaps) - $gaps;
-        $heights = [];
-        $largest = 0;
-        foreach ($stack as $index => [, $value]) {
-            $heights[] = max(self::MIN_SEGMENT, (int) round($value * $room / $total));
-            if ($value > $stack[$largest][1]) {
-                $largest = $index;
-            }
-        }
-        // Rounding and the minimum height change the sum: the largest segment takes up the difference.
-        $excess   = $room - array_sum($heights);
+        $room     = max((int) round($total * self::PLOT_HEIGHT / $scale), count($stack) * self::MIN_SEGMENT + $gaps) - $gaps;
+        $heights  = self::apportion(array_column($stack, 1), $room);
         $segments = [];
         $y        = $baseline;
         $last     = count($stack) - 1;
         foreach ($stack as $index => [$series]) {
-            $height = $index === $largest ? max(self::MIN_SEGMENT, $heights[$index] + $excess) : $heights[$index];
+            $height = $heights[$index];
             $y -= $height;
             $segments[] = [
                 'series' => $series,
@@ -158,6 +149,55 @@ final class TrendChart
         }
 
         return $segments;
+    }
+
+    /**
+     * Splits the room of a column among its values by largest remainders (Hamilton). Every value gets
+     * at least MIN_SEGMENT; a value whose share is smaller is set to that minimum and the rest of the
+     * room is shared again among the others. The heights add up to the room exactly, a larger value is
+     * never drawn lower than a smaller one and equal values differ by at most one unit.
+     *
+     * @param list<int> $values positive values
+     *
+     * @return list<int>
+     */
+    private static function apportion(array $values, int $room): array
+    {
+        $heights = array_fill(0, count($values), self::MIN_SEGMENT);
+        $open    = array_keys($values);
+        $share   = $room;
+        $sum     = 0;
+        // Each round sets at least one more value to the minimum or ends the search; the largest
+        // value always keeps its share. There are therefore at most as many rounds as values.
+        foreach ($values as $ignored) {
+            $share = $room - self::MIN_SEGMENT * (count($values) - count($open));
+            $sum   = 0;
+            foreach ($open as $index) {
+                $sum += $values[$index];
+            }
+            $kept = [];
+            foreach ($open as $index) {
+                if (self::MIN_SEGMENT * $sum <= $values[$index] * $share) {
+                    $kept[] = $index;
+                }
+            }
+            if ($kept === $open) {
+                break;
+            }
+            $open = $kept;
+        }
+        $rest       = $share;
+        $remainders = [];
+        foreach ($open as $index) {
+            $heights[$index] = intdiv($values[$index] * $share, $sum);
+            $rest -= $heights[$index];
+            $remainders[$index] = $values[$index] * $share % $sum;
+        }
+        // Equal remainders: the larger value first, then the lower segment.
+        uksort($remainders, static fn (int $a, int $b): int => [$remainders[$b], $values[$b], $a] <=> [$remainders[$a], $values[$a], $b]);
+        $spare = array_flip(array_slice(array_keys($remainders), 0, $rest));
+
+        return array_map(static fn (int $index): int => $heights[$index] + (int) isset($spare[$index]), array_keys($values));
     }
 
     /** Outline of a column end: rounded at the top, square towards the baseline. */
