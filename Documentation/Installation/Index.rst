@@ -104,8 +104,12 @@ Requirements
 Composer supports TYPO3 :literal:`^13.4.12 || ^14.3` and PHP
 :literal:`^8.2`. Core 13.4.12 is the first 13.4 release whose
 :literal:`RequestFactory::request()` accepts the :literal:`$context` argument that
-the guarded factory requires. PHP must also meet the selected Core's
-requirements.
+the guarded factory requires. These ranges and the classic metadata
+below are those of the main branch, which is not released yet. The
+published release 0.1.4 requires TYPO3 :literal:`^13.4.36 || ^14.3.8`
+(classic metadata 13.4.36–14.3.99), and its runtime check rejects older
+Core patch releases; see :ref:`compatibility-releases`. PHP must also meet
+the selected Core's requirements.
 Compatible updates within these ranges do not require a new HTTP Guard
 release. The runtime checks the actual Core parent API and SDK capabilities
 and rejects incompatible APIs before a native send.

@@ -4,20 +4,61 @@
 Compatibility matrix
 ====================
 
-HTTP Guard 0.1.4 runs on TYPO3 13.4 (from 13.4.12) and TYPO3 14 (from
-14.3) with PHP 8.2 or newer and Guzzle 7 or Guzzle 8. This page lists the
-declared version constraints, the checks the extension performs at runtime
-and the combinations that the project's continuous integration is
-configured to test. The constraints come from :file:`composer.json` and
+HTTP Guard runs on TYPO3 13.4 and TYPO3 14 with PHP 8.2 or newer and
+Guzzle 7 or Guzzle 8. The lowest TYPO3 patch release depends on the
+version: the published release 0.1.4 needs TYPO3 13.4.36 or 14.3.8, the
+main branch, which is not released yet, accepts TYPO3 13.4.12 or 14.3.0;
+see :ref:`compatibility-releases`. This page lists the declared version
+constraints, the checks the extension performs at runtime and the
+combinations that the project's continuous integration is configured to
+test. The constraints come from :file:`composer.json` and
 :file:`ext_emconf.php`; the test combinations come from the workflow files
 under :file:`.github/workflows/`.
+
+.. _compatibility-releases:
+
+Published release and main branch
+=================================
+
+Only the TYPO3 range differs between the published releases and the main
+branch. All other constraints and runtime checks on this page are the
+same in both.
+
+.. list-table:: TYPO3 range by version
+    :header-rows: 1
+    :widths: 28 36 36
+
+    * - Where
+      - Releases 0.1.0 to 0.1.4
+      - Main branch, not released
+    * - :literal:`typo3/cms-core` in :file:`composer.json`
+      - :literal:`^13.4.36 || ^14.3.8`
+      - :literal:`^13.4.12 || ^14.3`
+    * - TYPO3 in :file:`ext_emconf.php`
+      - :literal:`13.4.36-14.3.99`
+      - :literal:`13.4.12-14.3.99`
+    * - TYPO3 version accepted at runtime
+      - From 13.4.36 up to, but not including, 14.0.0, or from 14.3.8 up
+        to, but not including, 15.0.0.
+      - From 13.4.12 up to, but not including, 14.0.0, or from 14.3.0 up
+        to, but not including, 15.0.0.
+
+:literal:`composer require netresearch/nr-http-guard:^0.1` and the TER
+install 0.1.4, the newest published release, so on TYPO3 13.4.12 to
+13.4.35 and 14.3.0 to 14.3.7 they find no installable version. Update
+TYPO3 to 13.4.36 or 14.3.8 or later. The wider range applies from the
+first release made from the main branch. Until then
+:file:`ext_emconf.php` on the main branch still declares the version
+number 0.1.4.
+
+The tables in the rest of this page show the main branch.
 
 .. _compatibility-constraints:
 
 Declared version constraints
 ============================
 
-.. list-table:: Composer requirements of netresearch/nr-http-guard 0.1.4
+.. list-table:: Composer requirements of netresearch/nr-http-guard on the main branch
     :header-rows: 1
     :widths: 30 30 40
 
@@ -64,9 +105,10 @@ Declared version constraints
     * - Component
       - Constraint
     * - TYPO3
-      - :literal:`13.4.12-14.3.99`. The contiguous notation cannot express
-        the separate TYPO3 14 minimum; the runtime rejects TYPO3 14.0 to
-        14.2.
+      - :literal:`13.4.12-14.3.99` on the main branch,
+        :literal:`13.4.36-14.3.99` in 0.1.4. The contiguous notation
+        cannot express the separate TYPO3 14 minimum; the runtime rejects
+        TYPO3 14.0 to 14.2, and 0.1.4 also 14.3.0 to 14.3.7.
     * - PHP
       - :literal:`8.2.0-8.99.99`
 
@@ -94,8 +136,8 @@ depends on the requirement:
     * - TYPO3 version
       - A release version in the form :literal:`X.Y.Z` from 13.4.12 up to,
         but not including, 14.0.0, or from 14.3.0 up to, but not including,
-        15.0.0. Development versions such as :literal:`14.3.x-dev` are
-        rejected.
+        15.0.0; in 0.1.4 from 13.4.36 and from 14.3.8. Development versions
+        such as :literal:`14.3.x-dev` are rejected.
       - TYPO3 stops with :literal:`transport_unsupported` while it loads
         the extension, in every mode. No request is handled and no
         command runs, including :literal:`http-guard:doctor`.
@@ -189,8 +231,9 @@ source-bound test runs and their limits.
 Not supported
 =============
 
-* TYPO3 12 and older, TYPO3 14.0 to 14.2 and development versions of the
-  Core.
+* TYPO3 12 and older, TYPO3 13.0 to 13.4.11, TYPO3 14.0 to 14.2 and
+  development versions of the Core. Release 0.1.4 also does not support
+  TYPO3 13.4.12 to 13.4.35 and 14.3.0 to 14.3.7.
 * PHP 8.1 and older.
 * Guzzle 6 and older, and Guzzle majors newer than 8.
 * HTTP proxies, including corporate forward proxies; see

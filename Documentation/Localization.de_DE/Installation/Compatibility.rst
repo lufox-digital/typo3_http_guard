@@ -4,20 +4,62 @@
 Kompatibilitätsmatrix
 =====================
 
-HTTP Guard 0.1.4 läuft mit TYPO3 13.4 (ab 13.4.12) und TYPO3 14 (ab 14.3),
-mit PHP 8.2 oder neuer und mit Guzzle 7 oder Guzzle 8. Diese Seite nennt
+HTTP Guard läuft mit TYPO3 13.4 und TYPO3 14, mit PHP 8.2 oder neuer
+und mit Guzzle 7 oder Guzzle 8. Das niedrigste TYPO3-Patch-Release hängt
+von der Version ab: Das veröffentlichte Release 0.1.4 benötigt TYPO3
+13.4.36 oder 14.3.8, der noch nicht veröffentlichte main-Branch
+akzeptiert TYPO3 13.4.12 oder 14.3.0; siehe
+:ref:`compatibility-releases`. Diese Seite nennt
 die deklarierten Versionsbedingungen, die Prüfungen der Extension zur
 Laufzeit und die Kombinationen, für die die Continuous Integration des
 Projekts konfiguriert ist. Die Bedingungen stammen aus
 :file:`composer.json` und :file:`ext_emconf.php`, die Testkombinationen
 aus den Workflow-Dateien unter :file:`.github/workflows/`.
 
+.. _compatibility-releases:
+
+Veröffentlichtes Release und main-Branch
+========================================
+
+Zwischen den veröffentlichten Releases und dem main-Branch unterscheidet
+sich nur der TYPO3-Bereich. Alle anderen Bedingungen und
+Laufzeitprüfungen auf dieser Seite sind in beiden gleich.
+
+.. list-table:: TYPO3-Bereich nach Version
+    :header-rows: 1
+    :widths: 28 36 36
+
+    * - Ort
+      - Releases 0.1.0 bis 0.1.4
+      - main-Branch, nicht veröffentlicht
+    * - :literal:`typo3/cms-core` in :file:`composer.json`
+      - :literal:`^13.4.36 || ^14.3.8`
+      - :literal:`^13.4.12 || ^14.3`
+    * - TYPO3 in :file:`ext_emconf.php`
+      - :literal:`13.4.36-14.3.99`
+      - :literal:`13.4.12-14.3.99`
+    * - Zur Laufzeit akzeptierte TYPO3-Version
+      - Ab 13.4.36 bis ausschließlich 14.0.0 oder ab 14.3.8 bis
+        ausschließlich 15.0.0.
+      - Ab 13.4.12 bis ausschließlich 14.0.0 oder ab 14.3.0 bis
+        ausschließlich 15.0.0.
+
+:literal:`composer require netresearch/nr-http-guard:^0.1` und das TER
+installieren 0.1.4, das neueste veröffentlichte Release. Unter TYPO3
+13.4.12 bis 13.4.35 und 14.3.0 bis 14.3.7 finden sie daher keine
+installierbare Version. TYPO3 auf 13.4.36 oder 14.3.8 oder neuer
+aktualisieren. Der größere Bereich gilt ab dem ersten Release aus dem
+main-Branch. Bis dahin nennt :file:`ext_emconf.php` im main-Branch
+weiterhin die Versionsnummer 0.1.4.
+
+Die übrigen Tabellen dieser Seite zeigen den main-Branch.
+
 .. _compatibility-constraints:
 
 Deklarierte Versionsbedingungen
 ===============================
 
-.. list-table:: Composer-Anforderungen von netresearch/nr-http-guard 0.1.4
+.. list-table:: Composer-Anforderungen von netresearch/nr-http-guard im main-Branch
     :header-rows: 1
     :widths: 30 30 40
 
@@ -65,9 +107,11 @@ Deklarierte Versionsbedingungen
     * - Komponente
       - Bedingung
     * - TYPO3
-      - :literal:`13.4.12-14.3.99`. Die zusammenhängende Schreibweise kann
-        das gesonderte Minimum für TYPO3 14 nicht ausdrücken; die Laufzeit
-        lehnt TYPO3 14.0 bis 14.2 ab.
+      - :literal:`13.4.12-14.3.99` im main-Branch,
+        :literal:`13.4.36-14.3.99` in 0.1.4. Die zusammenhängende
+        Schreibweise kann das gesonderte Minimum für TYPO3 14 nicht
+        ausdrücken; die Laufzeit lehnt TYPO3 14.0 bis 14.2 ab, 0.1.4
+        zusätzlich 14.3.0 bis 14.3.7.
     * - PHP
       - :literal:`8.2.0-8.99.99`
 
@@ -94,8 +138,9 @@ stattdessen geschieht, hängt von der Anforderung ab:
       - Wenn sie nicht erfüllt ist
     * - TYPO3-Version
       - Eine Release-Version der Form :literal:`X.Y.Z` ab 13.4.12 bis
-        ausschließlich 14.0.0 oder ab 14.3.0 bis ausschließlich 15.0.0.
-        Entwicklungsversionen wie :literal:`14.3.x-dev` werden abgelehnt.
+        ausschließlich 14.0.0 oder ab 14.3.0 bis ausschließlich 15.0.0;
+        in 0.1.4 ab 13.4.36 und ab 14.3.8. Entwicklungsversionen wie
+        :literal:`14.3.x-dev` werden abgelehnt.
       - TYPO3 stoppt beim Laden der Extension mit
         :literal:`transport_unsupported`, in jedem Modus. Keine Anfrage
         wird verarbeitet und kein Befehl läuft, auch nicht
@@ -196,8 +241,9 @@ ihre Grenzen fest.
 Nicht unterstützt
 =================
 
-* TYPO3 12 und älter, TYPO3 14.0 bis 14.2 und Entwicklungsversionen des
-  Core.
+* TYPO3 12 und älter, TYPO3 13.0 bis 13.4.11, TYPO3 14.0 bis 14.2 und
+  Entwicklungsversionen des Core. Release 0.1.4 unterstützt außerdem
+  TYPO3 13.4.12 bis 13.4.35 und 14.3.0 bis 14.3.7 nicht.
 * PHP 8.1 und älter.
 * Guzzle 6 und älter sowie Guzzle-Hauptversionen über 8.
 * HTTP-Proxys einschließlich Forward-Proxys in Unternehmensnetzen; siehe

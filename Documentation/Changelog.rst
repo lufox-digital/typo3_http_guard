@@ -20,6 +20,12 @@ commands, decision events and compatibility, a FAQ and a glossary. The option,
 endpoint profile and reason code references were rewritten from the code.
 HTTP protection behavior is unchanged.
 
+The TYPO3 minimum was lowered from :literal:`^13.4.36 || ^14.3.8`
+(release 0.1.4) to :literal:`^13.4.12 || ^14.3`. The classic metadata now
+allows TYPO3 13.4.12 to 14.3.99, and the runtime check accepts Core 13.4.12
+up to, but not including, 14.0.0 and 14.3.0 up to, but not including,
+15.0.0. See :ref:`compatibility-releases`.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

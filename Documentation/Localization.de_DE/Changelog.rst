@@ -21,6 +21,12 @@ Befehlen, Entscheidungsereignissen und Kompatibilität sowie eine FAQ und ein
 Glossar. Die Referenzen der Optionen, Endpunktprofile und Ursachencodes wurden
 anhand des Codes neu geschrieben. Das HTTP-Schutzverhalten bleibt unverändert.
 
+Die TYPO3-Untergrenze wurde von :literal:`^13.4.36 || ^14.3.8` (Release
+0.1.4) auf :literal:`^13.4.12 || ^14.3` gesenkt. Die klassischen Metadaten
+erlauben jetzt TYPO3 13.4.12 bis 14.3.99, und die Laufzeitprüfung
+akzeptiert Core ab 13.4.12 bis ausschließlich 14.0.0 und ab 14.3.0 bis
+ausschließlich 15.0.0. Siehe :ref:`compatibility-releases`.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

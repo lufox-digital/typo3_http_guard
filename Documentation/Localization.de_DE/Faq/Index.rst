@@ -45,8 +45,10 @@ das :ref:`glossary`.
 Welche TYPO3- und PHP-Versionen werden unterstützt?
 ---------------------------------------------------
 
-TYPO3 13.4.12 oder ein späteres 13.4-Release sowie TYPO3 14.3 oder
-spätere 14er-Releases, mit PHP 8.2 oder neuer, der cURL-Erweiterung von
+Die Version 0.1.4 unterstützt TYPO3 13.4.36 oder ein späteres
+13.4-Release sowie TYPO3 14.3.8 oder spätere 14er-Releases. Der noch
+nicht veröffentlichte main-Branch senkt die Untergrenze auf TYPO3 13.4.12
+und 14.3.0. Beide benötigen PHP 8.2 oder neuer, die cURL-Erweiterung von
 PHP und Guzzle 7 (ab 7.15.2) oder Guzzle 8 (ab 8.2). Die genauen
 Bedingungen und die Kombinationen, die die Continuous Integration
 ausführt, stehen unter :ref:`compatibility`.

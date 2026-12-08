@@ -7,6 +7,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 ### Changed
 
 - Restructure and extend the manual, the README and the contribution documents in English and German: developer guide, administrator guide, command, decision event and reason code references, compatibility page, FAQ and glossary. HTTP protection behavior is unchanged.
+- Lower the TYPO3 minimum from `^13.4.36 || ^14.3.8` (release 0.1.4) to `^13.4.12 || ^14.3`; the classic metadata now allows TYPO3 13.4.12–14.3.99, and the runtime check accepts Core 13.4.12 up to, but not including, 14.0.0 and 14.3.0 up to, but not including, 15.0.0.
 
 ## [0.1.4] - 2026-10-18
 

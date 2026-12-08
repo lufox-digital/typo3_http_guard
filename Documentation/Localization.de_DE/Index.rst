@@ -52,9 +52,10 @@ Auf einen Blick
         PSR-18-Clients und Public Fetch. Was **nicht** abgedeckt ist,
         steht unter :ref:`security-coverage`.
     * - Unterstützte Versionen
-      - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Einzelheiten:
-        :ref:`compatibility`.
+      - TYPO3 :literal:`^13.4.36 || ^14.3.8`, PHP :literal:`^8.2`, Guzzle
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Der noch nicht
+        veröffentlichte main-Branch akzeptiert TYPO3
+        :literal:`^13.4.12 || ^14.3`. Einzelheiten: :ref:`compatibility`.
     * - Modi
       - :literal:`enforce` (Standard), :literal:`observe` und
         :literal:`disabled`; siehe :ref:`configuration-mode`.

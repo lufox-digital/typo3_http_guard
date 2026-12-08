@@ -112,7 +112,7 @@ dieser einen Extension enthalten.
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation |
 | Extension-Schlüssel und Paket | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard` |
 | Release-Status | Version 0.1.4, eine Alpha-Version zur Evaluierung |
-| Unterstützte Versionen | TYPO3 `^13.4.12` oder `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl` |
+| Unterstützte Versionen | TYPO3 `^13.4.36` oder `^14.3.8`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl`; der unveröffentlichte main-Branch akzeptiert TYPO3 `^13.4.12` oder `^14.3` |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
@@ -460,6 +460,11 @@ Die vollständige Liste steht unter
 Die Composer-Bereiche sind **TYPO3 `^13.4.12 || ^14.3`** und **PHP `^8.2`**.
 Core 13.4.12 ist das erste 13.4-Release, dessen `RequestFactory::request()` das
 von der geschützten Factory benötigte Argument `$context` annimmt.
+Diese Bereiche und die klassischen Metadaten weiter unten gelten für den noch
+nicht veröffentlichten main-Branch. Das veröffentlichte Release 0.1.4 verlangt
+TYPO3 `^13.4.36 || ^14.3.8` (klassische Metadaten 13.4.36–14.3.99), und seine
+Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe die
+[Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
 PHP muss zusätzlich die Anforderungen des gewählten Core erfüllen. Kompatible
 Updates innerhalb dieser Bereiche lassen sich ohne neue HTTP-Guard-Version
 installieren und betreiben. Die Laufzeitprüfung kontrolliert die tatsächliche
