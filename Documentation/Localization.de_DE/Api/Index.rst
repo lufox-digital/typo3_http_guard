@@ -17,7 +17,7 @@ Rezepte enthält :ref:`developer-howto`.
 .. _api-core:
 
 Gewöhnliche Core-Anfragen
-========================
+=========================
 
 Der registrierte Core-Pfad erhält die öffentliche Standardpolicy. Bereits
 vorhandene unterstützte Core-Middleware und Kontextrestriktionen bleiben
@@ -146,7 +146,7 @@ Endpunktprofil besitzt.
 .. _api-raw-uri:
 
 Roh-URLs und PSR-7
-=================
+==================
 
 Die Methode :php:`assertRawUri(string $rawUri)` von
 :php:`TargetNormalizer` prüft verbotene Syntax, solange die unveränderte
@@ -165,7 +165,7 @@ Vault-Resource-URLs vor Erstellung eines RequestInterface-Objekts.
 .. _api-errors:
 
 Policyfehler behandeln
-=====================
+======================
 
 :php:`PolicyException` implementiert
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
@@ -177,7 +177,7 @@ vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
 .. _api-sdk-options:
 
 SDK-Optionen und Streaming
-=========================
+==========================
 
 Im kontrollierten RequestFactory-/SDK-Pfad bleiben reguläre Request-Bodies,
 Headers und unterstützte Authentifizierung wirksam. :literal:`timeout` und
@@ -210,7 +210,7 @@ Guzzle-Client allein garantiert diese Lebensdauerbindung nicht.
 .. _api-vault:
 
 Optionale nr-vault-Migration
-===========================
+============================
 
 Die Extension liest keine Vault-Secrets und übernimmt Vault nicht
 automatisch. Der historische Referenzpatch ist für seinen aufgezeichneten

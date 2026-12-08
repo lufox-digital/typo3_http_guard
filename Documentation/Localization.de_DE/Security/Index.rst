@@ -1,8 +1,8 @@
 .. _security:
 
-=======================
+========================
 Schutzmodell und Grenzen
-=======================
+========================
 
 Dieses Kapitel beschreibt das Schutzmodell von HTTP Guard für
 Sicherheitsprüfung, Architektur und Betrieb: wie ein Verbindungsversuch
@@ -13,7 +13,7 @@ Alpha-Status bedeutet.
 .. _security-attempt:
 
 Ein Verbindungsversuch
-=====================
+======================
 
 Die äußere Grenze prüft Authority, Kontext, erlaubte Optionen und die
 Registryposition. Danach erreicht jeder neue SDK-Leaf-Versuch das letzte
@@ -42,7 +42,7 @@ wollte. Reguläre Netzwerk-Retries benötigen einen neuen Policyplan.
 .. _security-dns:
 
 DNS und statische Auflösung
-==========================
+===========================
 
 Der Defaultresolver fragt A, AAAA und CNAME für den exakten absoluten
 FQDN ab. Er nutzt weder NSS noch Suchdomain-Erweiterungen oder
@@ -102,7 +102,7 @@ Regression-/Wire-Prüfung; sie gehört nicht in eine spontane Laufzeitfreigabe.
 .. _security-redirects:
 
 Redirects, Credentials und TLS
-=============================
+==============================
 
 Response-Middleware darf eine Location verändern; die Guard-Grenze prüft
 die tatsächliche Location danach und vor dem SDK-Folgeversand. Gewöhnliche
@@ -119,7 +119,7 @@ Zertifikate, CA-Trust oder Secretverwaltung.
 .. _security-proxy:
 
 Proxy und eingehende Header
-==========================
+===========================
 
 Explizite Proxyrouten und echte HTTP-/HTTPS-/ALL-/NO_PROXY-Prozessvariablen
 werden abgelehnt, auch bei einem vermuteten NO_PROXY-Treffer. Dabei liest
@@ -132,7 +132,7 @@ Mechanismen.
 .. _security-coverage:
 
 Abdeckung und Vertrauensgrenze
-=============================
+==============================
 
 Geschützt sind der registrierte Core-RequestFactory-Pfad nach Aktivierung
 und die gebundenen Clients der Guard-Factories. Bei widersprüchlichen

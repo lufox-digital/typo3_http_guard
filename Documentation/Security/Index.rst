@@ -103,7 +103,7 @@ runtime permission change.
 .. _security-redirects:
 
 Redirects, credentials and TLS
-=============================
+==============================
 
 Response middleware may rewrite a Location. The guard boundary checks
 the resulting Location afterwards, before the SDK's next send.
@@ -121,7 +121,7 @@ certificate configuration, CA trust or secret management.
 .. _security-proxy:
 
 Proxies and incoming headers
-===========================
+============================
 
 Explicit proxy routes and actual HTTP, HTTPS, ALL and NO_PROXY process
 variables are rejected, even when a NO_PROXY match is expected.

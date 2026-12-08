@@ -97,7 +97,7 @@ with the same hostname.
 .. _api-raw-uri:
 
 Raw URLs and PSR-7
-=================
+==================
 
 The method :php:`assertRawUri(string $rawUri)` of
 :php:`TargetNormalizer` checks forbidden syntax while the original
@@ -162,7 +162,7 @@ alone does not guarantee that lifecycle binding.
 .. _api-vault:
 
 Optional nr-vault migration
-==========================
+===========================
 
 The extension does not read Vault secrets or automatically integrate
 Vault. The historical reference patch targets its recorded nr-vault
