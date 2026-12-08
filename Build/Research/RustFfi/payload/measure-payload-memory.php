@@ -109,6 +109,8 @@ $variants = static function (?PayloadNative $native): array {
             'php: fgetcsv() on php://memory' => static fn (string $csv): array => csvRowsFromString($csv),
             'ffi: csv_json + json_decode()'  => static fn (string $csv): mixed => json_decode($native?->csvJson($csv) ?? '', true, 8, JSON_THROW_ON_ERROR),
             'extension: rows as PHP arrays'  => static fn (string $csv): array => hgp_ext_csv_rows($csv, ','),
+            // Added after the series of 2026-12-06 (report csv-pcre-memory.json).
+            'php: one preg_match_all() over the text' => static fn (string $csv): array => csvRowsWithPcre($csv),
         ],
         'csv.file-to-ndjson' => [
             'php: fgetcsv() + fwrite() per record' => static fn (string $path): mixed => csvFileToNdjson($path, $path . '.php.ndjson'),

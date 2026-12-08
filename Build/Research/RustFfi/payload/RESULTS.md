@@ -10,25 +10,40 @@ PHP that does the same work, and how much of the whole job (transfer,
 decompression, database) does that change? `README.md` describes the
 implementations and how the figures are taken.
 `../measurements/payload-summary.md` holds every figure, series by series.
+The CSV figures against a reader built on one `preg_match_all()` come from
+three later series (`../measurements/csv-pcre-*.json`, 2026-12-08) on
+another machine, a Xeon at 2.10 GHz instead of 2.30 GHz, while other jobs
+ran on it. Only their ratios within one series are compared; their times
+are not comparable with those of 2026-12-06.
 
 ## In short
 
 - **Building a request: nothing to gain.** `json_encode()`,
   `http_build_query()` and `XMLWriter` are C code already. Through FFI the
   data must first become a string, and making that string is most of the
-  work. Rows to XML through FFI are slower than `XMLWriter` (×0.72–0.99).
+  work. Rows to XML through FFI are slower than the fastest PHP writer
+  (×0.72–0.99); in one series FFI beat `XMLWriter` (×1.03), but not string
+  concatenation.
   For a small form, handing the fields to FFI and copying a result back
   already costs twice `http_build_query()`. A multipart body is a copy of
   the file, which PHP makes within ×1.1–1.5 of the FFI floor. At 100 Mbit/s,
   building these bodies is 0–9 % of the job.
-- **CSV is the exception, in both directions.** `fgetcsv()` costs about
-  10 µs per record of 10 fields. Native code reads CSV ×2.9–3.7 faster
-  through FFI (rows as arrays) and ×7.5–11 faster as a PHP extension, and
-  turns CSV into NDJSON ×8–11 faster. The job gets ×1.3–2.2 shorter at
-  100 Mbit/s and ×2.2–4.6 shorter at 1 Gbit/s.
+- **CSV: `fgetcsv()` is not the fastest PHP.** `fgetcsv()` costs about
+  10 µs per record of 10 fields. One anchored `preg_match_all()` over the
+  whole text returns the same rows ×4.0–4.4 faster for 10,000 records and
+  ×2.3–2.9 faster for 200,000, at a higher memory peak. Against that reader
+  the native rows through FFI are ×0.83–0.85 as fast for 10,000 records
+  and ×1.08–1.48 for 200,000; the extension is ×2.4–2.5 and ×3.2–3.8 as
+  fast. CSV to NDJSON through FFI is ×2.6–3.4 and ×5.0–5.4 as fast, file
+  to file ×3.3–3.6 and ×5.4–6.8. The job gets ×1.08–1.28 shorter with
+  NDJSON through FFI and ×1.23–1.53 with the extension at 100 Mbit/s.
+  Against `fgetcsv()`, the only CSV baseline of the series of 2026-12-06,
+  the factors were ×2.9–3.7 through FFI, ×7.5–11 with the extension and
+  ×8–11 for NDJSON.
 - **Through FFI, PHP arrays are the bottleneck.** FFI returns strings, so
-  arrays cost a `json_decode()` of the result, and that takes about as long
-  as PHP's own XML reader. XML to rows is ×0.97–1.35 through FFI and
+  arrays cost a `json_decode()` of the result, about a third of the time of
+  PHP's own XML reader, and the native reader through FFI was only
+  ×1.6–2.2 as fast as that reader before it. XML to rows is ×0.97–1.35 through FFI and
   ×2.0–2.5 with the same Rust code as an extension. For JSON to arrays FFI
   has nothing to offer; simdjson, an extension, is ×1.5–2.8.
 - **FFI wins where it returns less than it reads.** Picking 3 of 30 members
@@ -37,12 +52,13 @@ implementations and how the figures are taken.
 - **The whole job dilutes every factor.** With gzip and the transfer at
   100 Mbit/s (computed, without latency), the best native reader shortens
   JSON and XML jobs by ×1.03–1.35, on a 1 Gbit/s link by ×1.1–1.8. TYPO3
-  Core's import of the extension index into SQLite, written as Core writes
-  it, gets ×1.00–1.08 shorter through FFI and ×1.26–1.40 shorter with the
+  Core's import of the extension index into SQLite, with Core's
+  transactions and its 50 rows per statement for a database server, gets ×1.00–1.08 shorter through FFI and ×1.26–1.40 shorter with the
   extension; even parsing in no time would give at most ×1.75–2.18.
 - **Error responses: nothing to gain.** Decoding a 288-byte problem
   document takes 0.84 µs. An FFI call that only copies it takes 0.54 µs,
-  and loading the library takes 148 µs per process.
+  and loading the library takes 148 µs again in a process that has loaded
+  it, and 2.0–3.9 times as much the first time in a process.
 - **HTML is a question of correctness, not of speed.** Regular expressions
   are the fastest (0.37 ms for 100 kB) but are no parser. html5ever through
   FFI is ×2.0–3.3 faster than `DOMDocument`, whose HTML 4 parser builds
@@ -113,7 +129,7 @@ arrays like these.
 
 | Input | Fastest PHP, CPU | Compared with, CPU | Speed-up | On the wire | 100 Mbit/s: PHP share, job | 1 Gbit/s: PHP share, job |
 |---|---|---|---|---|---|---|
-| 10,000 records (3.8 MB) | XMLWriter, 35 ms | FFI: json_encode() + json_to_xml, 38 ms | × 0.87–0.99 | 4.4 MB | 9 %, × 0.99 | 49 %, × 0.95 |
+| 10,000 records (3.8 MB) | XMLWriter or concatenation, 35 ms | FFI: json_encode() + json_to_xml, 38 ms | × 0.87–0.99 | 4.4 MB | 9 %, × 0.99 | 49 %, × 0.95 |
 |  |  | FFI: json_to_xml from JSON text that exists, 24 ms | × 1.37–1.54 |  | × 1.03 | × 1.17 |
 |  |  | PHP: DOMDocument, 85 ms | × 0.39–0.44 |  | × 0.89 | × 0.58 |
 | 100,000 records (38 MB) | XMLWriter, 360 ms | FFI: json_encode() + json_to_xml, 424 ms | × 0.72–0.87 | 44 MB | 9 %, × 0.98 | 50 %, × 0.92 |
@@ -121,8 +137,10 @@ arrays like these.
 |  |  | PHP: DOMDocument, 919 ms | × 0.33–0.42 |  | × 0.87 | × 0.56 |
 
 The rows are PHP arrays, so FFI gets them as JSON text first, and
-`json_encode()` plus the native conversion take longer than `XMLWriter`,
-whose output is byte for byte the same. Only where the JSON text already
+`json_encode()` plus the native conversion take longer than the fastest PHP
+writer. That is `XMLWriter`, whose output is byte for byte the same, except
+for 10,000 records in the third series, where concatenation was faster and
+FFI beat `XMLWriter` by ×1.03. Only where the JSON text already
 exists (a JSON response passed on as XML, a JSON column) is the native
 conversion faster, ×1.37–1.54. `DOMDocument` takes 2.3–3 times as long as
 `XMLWriter` and peaks at 420 MiB for 100,000 rows against 85 MiB. String
@@ -158,6 +176,10 @@ by piece while curl sends them. The multipart rows are the noisiest of all
 
 ### CSV to NDJSON
 
+The series of 2026-12-06 compared only with `fgetcsv()`, the fastest of the
+PHP readers measured then but not the fastest PHP; the faster reader
+follows below the table.
+
 | Input | Fastest PHP, CPU | Compared with, CPU | Speed-up | On the wire | 100 Mbit/s: PHP share, job | 1 Gbit/s: PHP share, job |
 |---|---|---|---|---|---|---|
 | 10,000 records (2.7 MB) | fgetcsv() + json_encode() per record, 109 ms | FFI: csv_json to NDJSON, 13 ms | × 8.25–8.62 | 3.7 MB | 27 %, × 1.31 | 78 %, × 3.22 |
@@ -171,6 +193,24 @@ writing one JSON object per record. The output is text, so FFI pays no
 itself, so `open_basedir` and PHP's stream wrappers do not apply to them.
 The NDJSON body is 40 % larger than the CSV; at 100 Mbit/s sending it takes
 2.6–2.8 times as long as PHP takes to build it.
+
+`fgetcsv()` is not the fastest PHP for this. One anchored `preg_match_all()`
+over the whole text (`csvRecordsWithPcre()` in `baselines.php`, which checks
+that the matches cover the input and that every record has as many fields
+as the header) returns the same records, and its NDJSON is byte for byte the
+same. The three series `csv-pcre-1..3` of 2026-12-08 (another machine, see
+above) compare all of them; the speed-up is against that reader:
+
+| Input | PHP: preg_match_all() + json_encode() per record, against fgetcsv() | FFI: csv_json to NDJSON | FFI: csv file to NDJSON file, against file_get_contents() + preg_match_all() + one write | 100 Mbit/s: job, string; file | 1 Gbit/s: job, string; file |
+|---|---|---|---|---|---|
+| 10,000 records | × 2.70–3.68 | × 2.56–3.39 | × 3.29–3.59 | × 1.08–1.12; × 1.10–1.12 | × 1.53–1.81; × 1.72–1.82 |
+| 200,000 records | × 1.91–2.30 | × 5.04–5.41 | × 5.38–6.82 | × 1.21–1.23; × 1.22–1.28 | × 2.41–2.59; × 2.50–2.88 |
+
+Against the faster PHP, FFI keeps a clear factor here, larger for the
+larger input, but the job at 100 Mbit/s gets only ×1.08–1.28 shorter instead
+of ×1.31–1.32, because the PHP share of the job falls to 12–26 %. The PHP
+file variant reads the whole file into memory; `fgetcsv()` with `fwrite()`
+does not.
 
 ## Reading a response
 
@@ -244,14 +284,15 @@ refuses.
 | simdjson: `simdjson_decode()`; `simdjson_key_value()` | 357 ns; 180 ns |
 | FFI: a call that does nothing | 41 ns |
 | FFI floor: the 288 bytes passed in and copied out, nothing parsed | 537 ns |
-| FFI: `FFI::cdef()` with the header and an ABI check, once per process | 148 µs (134–164 µs) |
+| FFI: `FFI::cdef()` with the header and an ABI check, in a process that has loaded the library before | 148 µs (134–164 µs) |
+| FFI: the same, the first time in a new process (2026-12-08, another machine; `ffi-first-load-payload.json`) | 452–696 µs, 2.0–3.9 times a further load in the same process |
 | Decompressing the 206 bytes of gzip | 2.4 µs |
 | Transfer of 206 bytes at 100 Mbit/s, without latency | 16 µs |
 
 An error response is small. An FFI call that only copies it in and out
 already costs two thirds of decoding it with `json_decode()`, before
 anything is parsed, and loading the library costs as much as decoding 175 of
-them. Once the round trip of the request is counted, even one millisecond,
+them in a process that has loaded it before, and 350–700 the first time. Once the round trip of the request is counted, even one millisecond,
 decoding is below 0.1 % of the job. Building a problem document is the same
 picture in the other direction.
 
@@ -308,8 +349,9 @@ times as long; the idiom `json_decode(json_encode(simplexml_load_string()))`
 takes 1.7–3.2 times as long.
 
 Through FFI the native reader returns JSON text, and `json_decode()` of that
-text costs about as much as the whole SAX run in PHP: the FFI path is
-×0.97–1.35. For a caller that stores or passes on JSON text it is ×1.6–2.2.
+text costs about a third of the SAX run in PHP (0.30–0.38 of it, per series,
+for the larger inputs); the native reader itself, which writes JSON text, is
+only ×1.6–2.2 as fast as SAX, so the FFI path is ×0.97–1.35. For a caller that stores or passes on JSON text it is ×1.6–2.2.
 The same Rust reader inside a PHP extension, which builds the arrays itself,
 is ×2.0–2.5, also with Core's conversions applied to every row in PHP. The
 transfer of the compressed index at 100 Mbit/s takes longer than parsing it
@@ -326,6 +368,10 @@ libxml2's push parser refuses such a chunk unless it runs with
 
 ### CSV to rows
 
+The series of 2026-12-06 compared only with `fgetcsv()`, the fastest of the
+PHP readers measured then but not the fastest PHP; the faster reader
+follows below the table.
+
 | Input | Fastest PHP, CPU | Compared with, CPU | Speed-up | On the wire | 100 Mbit/s: PHP share, job | 1 Gbit/s: PHP share, job |
 |---|---|---|---|---|---|---|
 | 10,000 records (2.7 MB) | fgetcsv() on php://memory, escape '', 94 ms | FFI: csv_json + json_decode(), 26 ms | × 3.40–3.71 | 622 kB gzip, gunzip 9.8 ms | 61 %, × 1.79 | 86 %, × 2.65 |
@@ -341,6 +387,26 @@ CSV is where PHP is slowest against native code: `fgetcsv()` with
 ×1.6–1.8 shorter through FFI and ×2.1–2.2 shorter with the extension.
 `str_getcsv()` per line, a common shortcut, cannot read this CSV at all,
 because quoted fields hold line breaks.
+
+`fgetcsv()` is not the fastest PHP reader. One anchored `preg_match_all()`
+over the whole text, with a check that the matches cover the input and that
+every record has as many fields as the header (`csvRecordsWithPcre()` in
+`baselines.php`), returns the same rows. The series `csv-pcre-1..3` of
+2026-12-08 ran on another machine (see above); the speed-up is against that
+reader, and the job uses the wire sizes and gunzip times of 2026-12-06:
+
+| Input | PHP: preg_match_all(), against fgetcsv() | FFI: csv_json + json_decode() | FFI: csv_json, JSON text only | extension: rows as PHP arrays | 100 Mbit/s: PHP share; job FFI, extension | 1 Gbit/s: job FFI, extension |
+|---|---|---|---|---|---|---|
+| 10,000 records | × 4.01–4.40 | × 0.83–0.85 | × 1.87–1.99 | × 2.39–2.48 | 33–34 %; × 0.94–0.95, × 1.23–1.26 | × 0.88–0.90, × 1.62–1.67 |
+| 200,000 records | × 2.25–2.90 | × 1.08–1.48 | × 2.50–2.96 | × 3.23–3.81 | 41–47 %; × 1.03–1.18, × 1.40–1.53 | × 1.05–1.31, × 1.86–2.14 |
+
+Against this reader the rows through FFI and `json_decode()` are slower for
+10,000 records and up to ×1.5 faster for 200,000; the extension stays
+×2.4–3.8 faster, and the job ×1.23–1.53 shorter at 100 Mbit/s instead of
+×2.07–2.24. The regular expression holds the text, the matches and the rows
+at once: for 200,000 records it peaked at 441 MiB, against 291 MiB for
+`fgetcsv()`, 375 MiB for FFI and 239 MiB for the extension
+(`csv-pcre-memory.json`).
 
 ### HTML to fields
 
@@ -360,14 +426,26 @@ uses libxml2's HTML 4 parser, which builds other trees than browsers do
 ISO-8859-1). The native function uses html5ever, a parser that follows the
 WHATWG specification, and is ×2.0–2.1 faster than `DOMDocument` for 100 kB
 and ×3.0–3.3 for 1 MB. PHP 8.4 brings an HTML5 parser of its own
-(`Dom\HTMLDocument`); PHP 8.3, which took these series, has none.
+(`Dom\HTMLDocument`); PHP 8.3, which took these series, has none. TYPO3 Core
+records for it, at commit `9da8f0d`, about 8 ms instead of about 130 ms with
+masterminds/html5 for parsing and serialising about 510 KB on PHP 8.5
+(changelog `Important-111440-HtmlTransformationUsesNativeHtml5Parser.rst`).
 
 ## Imports with a database
 
 Two imports measured end to end into SQLite in the same process: the
 extension index as TYPO3 Core imports it (Core's parser and conversions,
 50 rows of 25 columns per statement, only the versions Core keeps), and
-the CSV table (50 rows of 10 columns per statement). The times here are
+the CSV table (50 rows of 10 columns per statement). 50 rows is Core's
+chunk on MySQL and PostgreSQL. On SQLite Core writes 39 rows per statement,
+because it keeps below SQLite's 999 bound parameters
+(`BulkExtensionRepositoryWriter` and `PlatformInformation` at `9da8f0d`);
+the series used 50 and were not repeated with 39. "As Core" below means
+Core's transactions and statements, with the chunk of a database server.
+The port of Core's conversions omits Core's `?: ''` before the state, the
+category and seven text fields, so a value `"0"` would give state 0 and
+category 0 where Core stores 999 and 4; the synthetic index holds no such
+value, and all three paths share the port, so the tables agree. The times here are
 elapsed times, because SQLite waits for the disk when it commits and that
 wait is part of an import; the CPU share is given beside it. "Outside PDO"
 is parsing, conversions and parameter lists, the part that native code
@@ -400,6 +478,38 @@ extension by ×1.26–1.40, and no parser could do better than ×1.75–2.18. Wi
 one transaction around the import, parsing is two thirds to four fifths of
 it, and the extension reaches ×1.5–1.9 for the index and ×2.2–3.3 for the
 CSV table; FFI helps the CSV import (×1.8–2.3) and not the index import.
+These CSV factors are against `fgetcsv()`; against one `preg_match_all()`
+they shrink, see below.
+
+These factors count every difference in the time inside PDO as a gain of
+the parser, although every path issues the same statements. That time
+differed between the paths of one series by up to 23 % (in the third
+series, CSV of 10,000 records in memory, the native paths spent 21–23 %
+less time in PDO than PHP). Where the measured factor exceeds the Amdahl
+prediction of the report (`derived.<target>.<path>.predictedOverall`), or
+even the bound, as for the CSV import with a commit per statement
+(×1.13–1.34 and ×1.24–1.32 against a bound of ×1.28–1.29, and ×1.05–1.27
+against ×1.23–1.24), the excess is noise of the database and not a gain of
+the parser. Read the upper ends of the ranges with that in mind.
+
+The CSV import was measured again on 2026-12-08 (`csv-pcre-db-1..3.json`,
+another machine, see above) with a fourth feed that reads the rows with one
+`preg_match_all()`. Against that feed, elapsed time, the native paths gain
+little:
+
+| csv.import | FFI | extension |
+|---|---|---|
+| parsing and rows only, 10,000 and 200,000 records | × 0.62–0.88 | × 1.68–1.91 |
+| SQLite in memory, one transaction | × 0.78–1.06 | × 1.07–1.65 |
+| SQLite file, one transaction | × 0.76–1.03 | × 0.98–1.25 |
+| SQLite file, a transaction per statement | × 0.43–1.04 | × 1.01–1.16 |
+
+The ×0.43 is the first series with 10,000 records, where FFI spent 1.73 s
+in PDO against 0.72 s for the regular expression; the database noise of
+the paragraph above is larger than the parser's share there. Without it
+FFI reaches ×0.93–1.04 with a commit per statement. With a fast PHP reader
+the CSV import is no case for FFI, and the extension saves at most two
+fifths of the time.
 
 What writing a row cost in the PHP import, the time inside PDO per row
 written as the middle of the three series, for the smaller and the larger
@@ -491,8 +601,9 @@ catalogue from each file and converts it back before it writes
   per pass.
 - **The saving is milliseconds.** One pass over Core's labels saves
   9.8–10.8 ms of CPU with the extension and 6.5–7.5 ms through FFI.
-  Loading the library through FFI costs 0.15 ms once per process, the
-  saving of about five files.
+  Loading the library through FFI the first time in a process costs
+  2.0–3.9 times the 0.15 ms of a further load, the saving of about 10–20
+  files.
 - **The cache write takes longer than the native parse.** For the label
   set the write takes 22.4–23.7 ms per pass, two thirds of it outside the
   CPU time of the process. Parse and write together get ×1.36–1.37
@@ -539,6 +650,7 @@ memory of libxml2 and of the native library; "PHP allocator" is what
 |  | FFI: `xml_rows` + `json_decode()` | 376 | 376 |
 |  | extension: rows as PHP arrays | 259 | 259 |
 | CSV, 200,000 records (53 MB) | PHP: `fgetcsv()` | 291 | 291 |
+|  | PHP: one `preg_match_all()` (2026-12-08, `csv-pcre-memory.json`) | 441 | 443 |
 |  | FFI: `csv_json` + `json_decode()` | 375 | 375 |
 |  | extension: rows as PHP arrays | 239 | 239 |
 | CSV file to NDJSON file, 200,000 records | PHP: `fgetcsv()` + `fwrite()` per record; FFI: file to file | 0 | 0 |
@@ -553,8 +665,10 @@ The FFI path to arrays needs more memory than PHP's own readers, because
 the JSON text and the arrays exist at the same time. The extension needs
 less. Memory that libxml2 or the native library allocates is not counted
 against `memory_limit`: SimpleXML holds the 102 MB XLIFF document in
-949 MiB, of which PHP sees 272 MiB. Streaming from file to file needs no
-memory that grows with the input, in PHP as in native code.
+949 MiB, of which PHP sees 272 MiB. Streaming from file to file needs
+memory that grows with the longest record, not with the input, in PHP as
+in native code; the native file variant has no limit on that record (see
+`README.md`, "Known defects").
 
 ## The boundary
 
@@ -572,9 +686,13 @@ CPU per call, the middle of the plain series:
 A call into the library costs five empty PHP method calls. A string is
 passed to the library without a copy. Returning a result of 1 MiB, one copy
 in the library and one into a PHP string, costs about 0.1 ms. `FFI::cdef()`
-with the header and an ABI check costs 148 µs per process (134–164 µs over
-the series); a web request pays it every time unless a preloaded class hands
-out the library.
+with the header and an ABI check costs 148 µs (134–164 µs over the series)
+in a process that has loaded the library before. The series time it in a
+loop, so the first load is not among them; `measure-first-load.php`, run on
+2026-12-08 on another machine under the load of other jobs, found it
+2.0–3.9 times a further load in the same process (452–696 µs against
+154–321 µs, 15 processes). A web request pays the first load every time
+unless a preloaded class hands out the library.
 
 ## Where the implementations disagree
 
@@ -612,6 +730,16 @@ difference needs a decision before a native reader can replace a PHP one:
   one of the wire sizes at 12:00 UTC, on a shared virtual machine with four
   cores.
   The one-minute load average at the starts was 0.8–2.7.
+- The three CSV series `csv-pcre-1..3`, their database share and one of
+  peak memory ran from 09:09 to 09:29 UTC on 2026-12-08 on a Xeon at
+  2.10 GHz, at a one-minute load average of 1.2–2.8 at their starts, while
+  other jobs ran on the machine. Between them the times of one row differ
+  by up to 30 % (the regular expression for 200,000 records: 961–1,227 ms),
+  more than in the plain series; the database rows with files spread more.
+- From 11:12 to 11:18 UTC the later series of the kernel comparison
+  (`like-for-like-1..3.json`) ran on the same machine at the same time as
+  the series `jit`, its database share and `plain-2` of this study, so
+  those three carry that load, and the kernel series carry theirs.
 - Between the five plain series the median row varies by 12 %, three
   quarters of the rows by at most 22 %. The speed-up ranges in the tables
   show it row by row.
@@ -623,7 +751,7 @@ difference needs a decision before a native reader can replace a PHP one:
   The series `unsettled` does not, so each implementation inherits the
   memory that the one before it left, and some factors shift: the XML
   extension falls from ×2.0–2.5 to ×1.2–1.4 against the fastest PHP reader
-  in five of six cases, the CSV extension from ×7.5–11 to ×6.2–6.3, while
+  in five of six cases, the CSV extension from ×7.5–11 to ×6.2–6.3 against `fgetcsv()`, while
   the JSON projection rises from ×2.5–3.1 to ×3.4–3.7. A long-running
   process that does other memory-heavy work can see such shifts.
 - OPcache with the tracing JIT makes the PHP writers 1.16–1.27 times as

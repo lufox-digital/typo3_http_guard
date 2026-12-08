@@ -16,7 +16,10 @@ namespace Netresearch\NrHttpGuard\Research\RustFfi\Payload;
  * `BulkExtensionRepositoryWriter::loadIntoDatabase()`.
  *
  * Kept from Core: the handlers and what they convert, the upload date
- * filter, the version number check, the column order. Left out: the
+ * filter, the version number check, the column order. Not kept: Core's
+ * `?: ''` before the state, the category and seven text fields, so a value
+ * "0" gives state 0 and category 0 here where Core stores 999 and 4; the
+ * synthetic index holds no such value. Left out: the
  * observer dispatch and the 25 getter calls per imported version (the row
  * is built from the properties directly, which favours this PHP path), and
  * the compressed stream: the parser is fed in chunks of 4096 bytes as in
@@ -35,7 +38,11 @@ final class CoreIndexReader
         'update_comment', 'documentation_link', 'distribution_image', 'distribution_welcome_image', 'composer_name',
     ];
 
-    /** Rows per INSERT statement in Core (`$maxRowsPerChunk`). */
+    /**
+     * Rows per INSERT statement in Core (`$maxRowsPerChunk`) on MySQL and
+     * PostgreSQL. On SQLite Core lowers it to 39 (999 bound parameters / 25
+     * columns); the series used 50 there too.
+     */
     public const ROWS_PER_CHUNK = 50;
 
     private const STATES = [

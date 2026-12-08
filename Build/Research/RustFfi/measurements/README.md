@@ -24,7 +24,7 @@ payload study (`payload-*`) have a section of their own at the end.
 | `rerun-native.json`, `rerun-baseline.json` | The two measurement scripts | One later run, started 02:42 and 02:43 UTC during an automated review of the proposal. |
 | `differential-current.json` | `compare-native.php --skip-timings` | The differential test with the current revision of the prototype and the address texts with bytes from 0x80 up. |
 | `baseline-4.json` to `baseline-6.json` | `measure-php-baseline.php --end-to-end` | The later series with the current revision, 11:11 to 11:17 UTC; each run directly before the like-for-like run with the same position. |
-| `like-for-like-1.json` to `like-for-like-3.json` | `measure-like-for-like.php --rounds=21 --baseline=baseline-N.json` | The later series: comparisons with the same PHP values and the shares of a guarded request, 11:12 to 11:18 UTC. |
+| `like-for-like-1.json` to `like-for-like-3.json` | `measure-like-for-like.php --rounds=21 --baseline=baseline-N.json` | The later series: comparisons with the same PHP values and the shares of a guarded request, 11:12 to 11:18 UTC. The payload series `jit`, its database share and `plain-2` ran on the same machine at the same time; `baseline-5.json` and `baseline-6.json` were taken while `plain-2` ran. |
 | `baseline-7.json` to `baseline-9.json` | `measure-php-baseline.php --end-to-end` | The third series, 13:55 to 14:00 UTC; each run directly before the like-for-like run with the same position. |
 | `like-for-like-4.json` to `like-for-like-6.json` | `measure-like-for-like.php --rounds=21 --baseline=baseline-N.json` (`schemaVersion` 2) | The third series, 13:56 to 14:01 UTC: as the later series, plus a second address form, a host resolved through a DNS server on loopback and the first load of the library in a new process. |
 | `replaced/` | The same two scripts | The runs that the noise limit replaced, as the scripts wrote them: `baseline-5-attempt-1.json`, `baseline-6-attempt-1.json`, `like-for-like-2-attempt-1.json` and `like-for-like-3-attempt-1.json` of the later series, `baseline-7-attempt-1.json`, `baseline-8-attempt-1.json`, `like-for-like-4-attempt-1.json` and `like-for-like-5-attempt-1.json` of the third. |
@@ -180,6 +180,14 @@ has the commands, its `RESULTS.md` reads the figures, and
 | `payload-wire.json` | `measure-wire-sizes.php` | Bytes on the wire and decompression, 12:00 UTC. |
 | `payload-labels-1.json` to `payload-labels-3.json` | `measure-label-files.php` | The label files of TYPO3 Core at commit `9da8f0d`, three series from 12:39 to 12:41 UTC. |
 | `payload-summary.md` | `summarize-payload.php` | Generated from all `payload-*.json` reports; not edited by hand. |
+| `csv-pcre-1.json` to `csv-pcre-3.json` | `compare-payload.php --only=csv --csv-pcre` | The CSV workloads with one `preg_match_all()` as a further PHP reader, 2026-12-08, 09:09 to 09:22 UTC, on another machine (Xeon at 2.10 GHz) while other jobs ran on it; only ratios within these series are compared. |
+| `csv-pcre-db-1.json` to `csv-pcre-db-3.json` | `measure-db-share.php --ter-versions=none --csv-pcre` | The CSV import with that reader as a fourth feed, each directly after the series of the same name, 09:11 to 09:29 UTC. |
+| `csv-pcre-memory.json` | `measure-payload-memory.php --only=csv.rows` | Peak memory of the CSV rows with that reader, 09:29 UTC. |
+| `ffi-first-load-payload.json` | `measure-first-load.php` | The first `FFI::cdef()` of the payload library with the ABI check in 15 new processes, and further loads in them, 2026-12-08 on the same machine. |
+
+After these series the comments of `http_guard_payload.h` changed; its
+declarations did not, so the sha256 of the header in the reports of
+2026-12-06 and 2026-12-08 differs from the committed file.
 
 The workload and label reports record the native library they loaded:
 1,686,856 bytes, SHA-256

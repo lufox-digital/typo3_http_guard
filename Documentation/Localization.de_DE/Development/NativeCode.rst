@@ -35,15 +35,17 @@ Ergebnisse in Kürze
   geschützter Request über Loopback dauerte 656–715 µs. Seine Policyprüfung
   dauerte 20,5–24,2 µs, die Klassifikation seiner Adresse etwa 3 µs. Eine
   native Klassifikation würde davon bei einer IPv4-Adresse 1,99–2,70 µs
-  einsparen, bei einer IPv6-Adresse 3,0–5,3 µs, weniger als 1 % der CPU-Zeit
-  des Requests. Ein Host kann auf bis zu 64 Adressen auflösen. Für 64
-  öffentliche IPv6-Adressen aus den /12-Blöcken der regionalen Vergabestellen
-  schätzt die dritte Messreihe den Anteil der Klassifikation in PHP auf
-  28,7–30,9 % der CPU-Zeit und die Einsparung einer nativen Klassifikation auf
-  24,8–26,7 %; für Adressen, die der PHP-Klassifikator im ersten Durchlauf
-  findet, auf 23,6–26,0 % und 19,5–21,5 %. Löst DNS einen solchen Host auf,
-  würden native Klassifikation und natives Dekodieren zusammen geschätzt
-  21,6–22,4 % einsparen; siehe :ref:`native-code-request-share`.
+  einsparen und in der ersten Messreihe bei einer öffentlichen IPv6-Adresse
+  4,33–5,34 µs; die dritte Messreihe ergab 3,15 µs und 4,21–4,28 µs für ihre
+  beiden IPv6-Adressformen. Das sind weniger als 1 % der CPU-Zeit des Requests.
+  Ein Host kann auf bis zu 64 Adressen auflösen. Für 64 öffentliche
+  IPv6-Adressen aus den /12-Blöcken der regionalen Vergabestellen schätzt die
+  dritte Messreihe den Anteil der Klassifikation in PHP auf 28,7–30,9 % der
+  CPU-Zeit und die Einsparung einer nativen Klassifikation auf 24,8–26,7 %; für
+  Adressen, die der PHP-Klassifikator im ersten Durchlauf findet, auf
+  23,6–26,0 % und 19,5–21,5 %. Löst DNS einen solchen Host auf, würden native
+  Klassifikation und natives Dekodieren zusammen geschätzt 21,6–22,4 %
+  einsparen; siehe :ref:`native-code-request-share`.
 * **Die Zeit vergeht im PHP-Prozess rund um den Transfer.** Die
   cURL-Erweiterung von PHP brauchte bei direktem Aufruf 45,1–58,6 µs für
   denselben Request. Der Rest entfällt auf Guzzle und die Transfersteuerung
@@ -71,15 +73,16 @@ Ergebnisse in Kürze
   mit der PHP-Referenz verglichen.
 * **Arbeit an Nutzdaten bringt wenig, und das Mittel entscheidet.**
   Request-Bodys zu bauen bringt nichts: Die Kodierer von PHP sind C-Code. Beim
-  Lesen von Antworten zahlt FFI für jedes Ergebnis, das PHP als Arrays
-  braucht, ein :literal:`json_decode()`, und das dauerte etwa so lange wie
-  der eigene XML-Leser von PHP. Dieselben Rust-Leser als PHP-Erweiterung
-  lasen XML 2,0- bis 2,5-mal und CSV 7,5- bis 11-mal so schnell wie das
-  schnellste PHP. Ganze Aufgaben ändern sich weniger: Der Import der
-  Extensionliste durch TYPO3 Core, so geschrieben, wie der Core schreibt,
-  lief über FFI 1,00- bis 1,08-mal und mit der Erweiterung 1,26- bis
-  1,40-mal so schnell. Bei TextDB machte das Bündeln der Schreibvorgänge in
-  die Datenbank Importe 18- und 33-mal so schnell; siehe
+  Lesen von Antworten zahlt FFI für jedes Ergebnis, das PHP als Arrays braucht,
+  ein :literal:`json_decode()`, ein Drittel der Zeit des eigenen XML-Lesers von
+  PHP. Dieselben Rust-Leser als PHP-Erweiterung lasen XML 2,0- bis 2,5-mal so
+  schnell wie das schnellste PHP und CSV 2,4- bis 3,8-mal so schnell wie ein
+  :literal:`preg_match_all()`, das schnellste dafür gefundene PHP. Ganze
+  Aufgaben ändern sich weniger: Der Import der Extensionliste durch TYPO3 Core,
+  mit den Transaktionen des Core und seinen 50 Zeilen je Anweisung für einen
+  Datenbankserver, lief über FFI 1,00- bis 1,08-mal und mit der Erweiterung
+  1,26- bis 1,40-mal so schnell. Bei TextDB machte das Bündeln der
+  Schreibvorgänge in die Datenbank Importe 18- und 33-mal so schnell; siehe
   :ref:`native-code-payload`.
 
 Die Empfehlung lautet: Der Request-Pfad bleibt in PHP und wird zuerst dort
@@ -132,7 +135,12 @@ wurden wiederholt, weil die CPU-Zeit des geschützten Requests zwischen ihrer
 schnellsten und ihrer langsamsten Runde um den Faktor 1,43 und 1,83 abwich;
 über 1,25 gilt ein Lauf als zu unruhig. Beide Wiederholungen ergaben für den
 geschützten Request eine höhere CPU-Zeit, 705 µs statt 513 µs und 808 µs
-statt 661 µs, was jeden daraus berechneten Anteil senkt. Die Läufe der ersten
+statt 661 µs, was jeden daraus berechneten Anteil senkt. Die Messreihen der
+Nutzdatenstudie aus :ref:`native-code-payload` liefen zur selben Zeit auf
+derselben Maschine: die Messreihe mit JIT, ihr Datenbankanteil und die zweite
+einfache Messreihe, nacheinander von 11:08 bis 11:18 UTC. Beide Wiederholungen
+liefen, während die zweite einfache Messreihe lief. Die spätere Messreihe und
+jeder Vergleich mit ihr tragen diese Last. Die Läufe der ersten
 Messreihe wurden nicht wiederholt, obwohl zwei von ihnen dieselbe Grenze
 überschreiten: Ihre Quotienten betrugen 1,089, 1,318 und 1,251.
 
@@ -668,7 +676,7 @@ Was die Zahlen zeigen:
   4,33–5,34 µs. In der Engine wurde das nicht gemessen, weil
   :literal:`PolicyEngine` nur die finale PHP-Klasse annimmt.
 * Schätzung für 64 Adressen: Nach den Tabellen oben würde eine native
-  Klassifikation 204–230 µs einer Prüfung einsparen, die 434–473 µs dauert,
+  Klassifikation 203–230 µs einer Prüfung einsparen, die 434–473 µs dauert,
   etwa die Hälfte. Das gilt für die Form :literal:`2001:4860:abcd:1::n`, die
   der PHP-Klassifikator im ersten von sieben Durchläufen über die vergebenen
   Präfixe findet. Öffentliche IPv6-Adressen in den /12-Blöcken der regionalen
@@ -758,7 +766,7 @@ beiden 0,66–0,67 µs.
       - 8,3–9,5 %
       - 6,9–7,9 %
     * - 64
-      - 0,94–1,04 ms
+      - 0,94–1,03 ms
       - 23,6–26,0 %
       - 19,5–21,5 %
 
@@ -855,16 +863,21 @@ Geschützte Requests an Hosts mit vielen Adressen wurden nicht Ende zu Ende
 gemessen: Der Loopback-Server antwortete unter einer Adresse, und die Prüfungen
 mit :literal:`n` Adressen liefen ohne Request über das Netzwerk. Bei einer
 Adresse ist der Gewinn vernachlässigbar, und bei 16 oder weniger bleibt er
-unter 11 %. Bei 64 Adressen erreichen die Schätzungen die Schwellen von Phase 3
-in :ref:`native-code-plan`. Die Klassifikation in PHP beansprucht mit dem
-festen Resolver mehr als 20 % der CPU-Zeit und 18,3–18,9 %, wenn DNS den Host
-auflöst. Eine native Klassifikation würde diese Zeit für öffentliche Adressen
-in den /12-Blöcken um 24,8–26,7 % senken und für die erste Form um 19,5–21,5 %,
-zusammen mit nativem Dekodieren für einen Host, den DNS auflöst, um
-21,6–22,4 %. Die Requests liefen über Loopback ohne TLS; ein TLS-Handshake fügt
-jedem Request CPU-Zeit hinzu und senkt jeden Anteil. Ob echte Requests auf so
-viele Adressen auflösen, soll das Profil aus Phase 1 zeigen; Phase 3
-entscheidet mit Messungen solcher Requests.
+unter 11 %. Bei 64 Adressen erreichen die Schätzungen beide Schwellen von Phase
+3 in :ref:`native-code-plan`, eine Stufe von mindestens 20 % und einen Gewinn
+von mindestens 20 %, in jedem Lauf nur für öffentliche Adressen in den
+/12-Blöcken mit dem festen Resolver: Dort beansprucht die Klassifikation in PHP
+28,7–30,9 % der CPU-Zeit, und eine native Klassifikation würde sie um
+24,8–26,7 % senken. Für die erste Form beträgt die Stufe 23,6–26,0 %, und
+der Gewinn liegt um 20 %: 19,5–21,5 %, 19,2 % und 19,7 % in den ersetzten
+Läufen, 16,3–19,5 % in der späteren Messreihe. Löst DNS den Host auf, wie es die
+Standardverdrahtung tut, beträgt die Klassifikation allein 18,3–18,9 %, unter
+der Schwelle der Stufe, und würde 15,8–16,3 % einsparen; native Klassifikation
+und natives Dekodieren zusammen würden 21,6–22,4 % einsparen. Die Requests
+liefen über Loopback ohne TLS; ein TLS-Handshake fügt jedem Request CPU-Zeit
+hinzu und senkt jeden Anteil. Ob echte Requests auf so viele Adressen auflösen,
+soll das Profil aus Phase 1 zeigen; Phase 3 entscheidet mit Messungen solcher
+Requests.
 
 .. _native-code-ffi:
 
@@ -1205,11 +1218,17 @@ Was echter Code sendet und empfängt
 -----------------------------------
 
 Die Erhebung hat am 2026-12-06 im Code von acht Gruppen 165 Flüsse gelesen.
-Ein Fluss ist ein Austausch, den ein Stück Code baut oder liest, mit seinem
+Ein Fluss ist ein Inhalt, den ein Stück Code baut oder liest, mit seinem
 Auslöser, seinem Übertragungsformat, den PHP-Funktionen auf beiden Seiten und
 Größen, wo Code, Fixtures oder Dokumentation sie angeben. Der Code wurde
-gelesen, nicht ausgeführt. 83 Flüsse lesen eine Antwort, 24 bauen einen
-Request und 58 tun beides.
+gelesen, nicht ausgeführt. 83 Flüsse lesen einen Inhalt, 24 bauen einen und
+58 tun beides. Nicht jeder Fluss ist ein ausgehender HTTP-Austausch: Auch die
+XLIFF-Importe von TextDB, JSON, das TER in seiner Datenbank ablegt, seine
+Mails, l10nmgr über FTP und in2publish über SSH sind Flüsse. Die Liste der
+Flüsse ist eine Arbeitsaufzeichnung der Erhebung und nicht Teil des
+Repositorys; die Zählungen dieser Seite lassen sich daher nicht aus dem
+Repository nachprüfen, die unten zitierten Quellen bei den genannten Commits
+schon.
 
 .. list-table::
     :header-rows: 1
@@ -1268,7 +1287,7 @@ varnish, die auf GitLab liegen.
     * - JSON in beide Richtungen, als Arrays oder Objekte
       - Die Clients des Core für die TER-API und FAIR, oEmbed, die
         Versionsprüfung; sechs geplante JSON-Abrufe und die REST-API des
-        TER; 28 PSR-18-Aufrufstellen in den SDKs; LLM- und API-Clients in
+        TER; 26 PSR-18-Aufrufstellen in den SDKs; LLM- und API-Clients in
         Extensions
       - 0,3–122 kB; Agentenverläufe bis etwa 1 MB (abgeleitet)
       - JSON zu Arrays, ein Wert, Fehlerantworten
@@ -1292,17 +1311,19 @@ varnish, die auf GitLab liegen.
       - Yoast SEO, ext-solr, deepltranslate-core, nr-llm
       - Seiten bis 5 MiB; Rich-Text-Felder bis 128 KiB je Request
       - HTML zu Feldern
-    * - Zeilen zu einem Request-Body
+    * - Zeilen zu einem Inhalt
       - Die Webhooks des Core, eine pages-Zeile als signiertes JSON; die
         Solr-Dokumente von ext-solr und kitodo.presentation; der
-        Extension-Index des TER
+        Extension-Index des TER, eine Datei, die der Core herunterlädt, kein
+        Request
       - Solr etwa 14 kB je Dokument und höchstens 20 je Request; der
-        TER-Index etwa 92 MB XML aus etwa 50.000 Zeilen
+        TER-Index etwa 92 MB XML aus etwa 50.000 Zeilen (abgeleitet)
       - Arrays zu JSON, Zeilen zu XML, Formular- und Multipart-Bodys, CSV zu
         NDJSON
     * - Binärdaten als base64 in JSON oder XML
-      - Bilder und PDFs in nr-llm, Versandetiketten in den Paket-SDKs,
-        Uploads ins TER
+      - Bilder und PDFs in nr-llm, Versandetiketten in den Paket-SDKs; das
+        TER kodiert hochgeladene Dateien intern, der Upload selbst ist
+        Multipart mit einem binären Dateiteil
       - bis 27 MB für ein Bild von 20 MB; TER-Uploads bis 30 MiB
       - Nicht gemessen: base64, Hashing und zlib sind in PHP C-Code
     * - Viele kleine Label-Dateien zu Arrays, lokal
@@ -1343,7 +1364,7 @@ Quellen, als Repository, Commit, Datei und Zeilen:
 * Base64: :literal:`lufox-digital/t3x-nr-llm` :literal:`ccd3b07`,
   :file:`Classes/Specialized/Document/DocumentAnalysisService.php` 268–330;
   TER :literal:`99ab26f`,
-  :file:`extensions/ter_rest/Classes/Controller/ExtensionController.php` 203.
+  :file:`extensions/ter_fe2/Classes/Utility/ArchiveUtility.php` 172.
 * Label-Dateien: :literal:`TYPO3/typo3` :literal:`9da8f0d`,
   :file:`typo3/sysext/core/Classes/Localization/Loader/XliffLoader.php`
   71–191 und :file:`typo3/sysext/core/Classes/Localization/CacheWarmer.php`
@@ -1351,10 +1372,12 @@ Quellen, als Repository, Commit, Datei und Zeilen:
 
 Was die Erhebung zeigt:
 
-* **Nach Anzahl überwiegen kleine Austausche.** Im Core, in den SDKs und in
-  den API-Clients senden die meisten Flüsse wenige Parameter oder ein kleines
+* **Nach Anzahl überwiegen kleine Austausche.** In den SDKs und in den
+  API-Clients senden die meisten Flüsse wenige Parameter oder ein kleines
   JSON-Objekt und dekodieren eine JSON-Antwort in Arrays oder Objekte, oft
-  über einen Mapper. Die SDKs haben 28 PSR-18-Aufrufstellen gegenüber sechs
+  über einen Mapper. Die ausgehenden Flüsse des Core sind meist GETs binärer
+  oder XML-Dokumente, dazu drei kleine JSON-Clients. Die SDKs haben 26
+  PSR-18-Aufrufstellen gegenüber sechs
   SOAP-Aufrufstellen; elf der zwanzig Flüsse der API-Clients senden flache
   Parameter oder ein kleines JSON-Objekt und lesen wenige Schlüssel der
   Antwort.
@@ -1365,17 +1388,24 @@ Was die Erhebung zeigt:
 * **TYPO3 Core** hat 15 ausgehende Flüsse und einen eingehenden. Die einzige
   Massentransformation einer HTTP-Nutzlast ist der Import der
   TER-Extensionliste: gzip-komprimiertes XML durch den SAX-Parser von
-  ext/xml, je 4 kB, in Zeilen mit 25 Spalten, 50 je INSERT. Jede Installation
-  parst außerdem lokal Label-Dateien; die Erhebung führte das als Lücke, und
-  diese Studie hat es gemessen.
+  ext/xml, je 4 kB, in Zeilen mit 25 Spalten, 50 je INSERT auf MySQL und
+  PostgreSQL und 39 auf SQLite, dessen Grenze von 999 gebundenen Parametern
+  der Core einhält. Jede Installation parst außerdem lokal Label-Dateien; die
+  Erhebung führte das als Lücke, und diese Studie hat es gemessen.
 * **Der Code des TER** sendet wenig HTTP. Seine schwere Arbeit baut den
   Extension-Index, etwa 92 MB XML aus jeder Versionszeile (DOM, gzip auf
   Stufe 9), und verarbeitet Uploads bis 30 MiB (base64, md5, serialize,
   gzcompress, SHA).
-* **Messungen sind selten.** Außer TextDB und seiner XLIFF-Bibliothek hält
-  kein untersuchtes Repository fest, wie lange eine Transformation selbst
-  dauert. Die Release Notes von ext-solr nennen 493,9 s und später 431,3 s
-  für 59 Seiten, ohne Rendering und Transformation zu trennen.
+* **Messungen sind selten.** Neben TextDB und seiner XLIFF-Bibliothek hält ein
+  untersuchtes Repository fest, wie lange eine Transformation selbst dauert:
+  TYPO3 Core hat bei :literal:`9da8f0d` in seiner HTML-Transformation
+  masterminds/html5 durch PHPs natives :literal:`Dom\HTMLDocument` ersetzt und
+  hält fest, dass Parsen und Serialisieren von etwa 510 KB HTML auf PHP 8.5
+  etwa 8 ms statt etwa 130 ms dauerte, 12- bis 16-mal so schnell
+  (:file:`typo3/sysext/core/Documentation/Changelog/15.0/Important-111440-HtmlTransformationUsesNativeHtml5Parser.rst`
+  29–32). deepltranslate-core parst weiterhin mit masterminds/html5. Die
+  Release Notes von ext-solr nennen 493,9 s und später 431,3 s für 59 Seiten,
+  ohne Rendering und Transformation zu trennen.
 
 .. _native-code-payload-method:
 
@@ -1393,7 +1423,11 @@ Der zweite Prototyp und wie er gemessen wurde
   derselbe native Code ohne die FFI-Grenze erreicht.
 * **PHP.** Für jede Arbeitslast die schnellste PHP-Implementierung, deren
   Ergebnis dem nativen gleicht, einschließlich Portierungen des Parsers des
-  Core für den Extension-Index und seines XLIFF-Loaders.
+  Core für den Extension-Index und seines XLIFF-Loaders. Für CSV hatten die
+  Messreihen vom 2026-12-06 nur :literal:`fgetcsv()`; ein verankertes
+  :literal:`preg_match_all()` über den ganzen Text, das dieselben Zeilen
+  liefert, ist 2,3- bis 4,4-mal so schnell und wurde in drei späteren
+  Messreihen gemessen.
 * **Eingaben.** Aus einem festen Seed erzeugt und nach der Erhebung bemessen,
   außer den Label-Dateien von TYPO3 Core. Der Extension-Index ist
   synthetisch, weil sich der echte hier nicht herunterladen ließ.
@@ -1404,6 +1438,11 @@ Der zweite Prototyp und wie er gemessen wurde
   eine Messreihe ohne Rückgabe von Speicher, eine des Spitzenspeichers, eine
   der Bytes auf der Leitung und drei der Label-Dateien, zwischen 11:01 und
   12:41 UTC am 2026-12-06, mit PHP 8.3.6 auf der oben beschriebenen Maschine.
+  Die CSV-Arbeitslasten mit dem regulären Ausdruck, ihr Datenbankanteil, ihr
+  Spitzenspeicher und das erste Laden der Bibliothek in einem neuen Prozess
+  wurden am 2026-12-08 auf einer anderen Maschine gemessen, einem Xeon mit
+  2,10 GHz, während andere Aufgaben darauf liefen; genutzt werden nur
+  Verhältnisse innerhalb dieser Messreihen.
 * **Die Gesamtaufgabe.** Jede Transformation steht neben der Dekompression
   und dem Transfer der komprimierten Bytes bei 100 Mbit/s und bei 1 Gbit/s.
   Die Transferzeit ist aus der Bytezahl berechnet, ohne Latenz, TLS oder
@@ -1419,7 +1458,9 @@ Ergebnisse
 Die Beschleunigung ist die CPU-Zeit des schnellsten PHP geteilt durch die des
 nativen Wegs, als Spanne über die Messreihen. Der Faktor der Gesamtaufgabe
 wendet die Änderung auf Transformation, Dekompression und den berechneten
-Transfer bei 100 Mbit/s an.
+Transfer bei 100 Mbit/s an. Die CSV-Zeilen geben die Spannen der drei
+Messreihen vom 2026-12-08 gegenüber dem regulären Ausdruck und die vom
+2026-12-06 gegenüber :literal:`fgetcsv()`.
 
 .. list-table::
     :header-rows: 1
@@ -1433,9 +1474,10 @@ Transfer bei 100 Mbit/s an.
       - Keiner gebaut: Den String zu erzeugen ist die Arbeit
       - Das Kodieren ist 2–4 % der Gesamtaufgabe
     * - Zeilen zu XML, 10.000 und 100.000 Zeilen
-      - :literal:`XMLWriter`
-      - FFI mit :literal:`json_encode()` 0,72–0,99×; aus vorhandenem
-        JSON-Text 1,37–1,54×
+      - :literal:`XMLWriter` oder Verkettung, je nachdem, was in der Serie
+        schneller war
+      - FFI mit :literal:`json_encode()` 0,72–0,99×, einmal 1,03× gegen
+        :literal:`XMLWriter`; aus vorhandenem JSON-Text 1,37–1,54×
       - 0,98–1,03×
     * - Formular-Body mit 14 Feldern; mit 1.000 Positionen
       - :literal:`http_build_query()`
@@ -1446,14 +1488,15 @@ Transfer bei 100 Mbit/s an.
       - PHP kommt bis auf 1,1–1,5× an die FFI-Untergrenze heran
       - 1,00×
     * - CSV zu NDJSON, 10.000 und 200.000 Datensätze
-      - :literal:`fgetcsv()` und :literal:`json_encode()` je Datensatz, in
-        einen String oder eine Datei
-      - FFI 8,25–11,2×
-      - 1,31–1,32×, bei 1 Gbit/s 3,2–3,5×
+      - Ein :literal:`preg_match_all()` und :literal:`json_encode()` je
+        Datensatz, in einen String oder eine Datei
+      - FFI 2,56–6,82×; gegenüber :literal:`fgetcsv()` 8,25–11,2×
+      - 1,08–1,28×, bei 1 Gbit/s 1,53–2,88×
     * - Fehlerantwort von 288 Bytes
       - :literal:`json_decode()`, 840 ns
       - Ein FFI-Aufruf, der sie nur kopiert, dauert 537 ns;
-        :literal:`FFI::cdef()` dauert 148 µs, einmal je Prozess
+        :literal:`FFI::cdef()` dauert 148 µs erneut in einem Prozess,
+        beim ersten Mal 2,0- bis 3,9-mal so lange
       - Unter 0,1 % einer Gesamtaufgabe mit 1 ms Round Trip
     * - JSON zu Arrays, 20 kB bis 20 MB
       - :literal:`json_decode()`
@@ -1481,9 +1524,11 @@ Transfer bei 100 Mbit/s an.
       - Spart 6,5–10,8 ms je kaltem Label-Cache; das Schreiben in den Cache
         dauert 22,7 ms
     * - CSV zu Zeilen, 10.000 und 200.000 Datensätze
-      - :literal:`fgetcsv()`
-      - FFI 2,9–3,7×; Erweiterung 7,5–11×
-      - Erweiterung 2,07–2,24×
+      - Ein :literal:`preg_match_all()`, 2,3- bis 4,4-mal so schnell wie
+        :literal:`fgetcsv()`
+      - FFI 0,83–1,48×; Erweiterung 2,39–3,81×; gegenüber
+        :literal:`fgetcsv()` FFI 2,9–3,7×, Erweiterung 7,5–11×
+      - FFI 0,94–1,18×, Erweiterung 1,23–1,53×
     * - HTML zu Feldern, Seiten von 101 kB und 1 MB
       - Reguläre Ausdrücke und :literal:`strip_tags()`, kein Parser
       - html5ever über FFI 0,22–0,26×; gegenüber :literal:`DOMDocument`
@@ -1492,21 +1537,28 @@ Transfer bei 100 Mbit/s an.
 
 Neben der Tabelle:
 
-* **Importe mit Datenbank**, Ende zu Ende in SQLite im selben Prozess. Der
-  Core schreibt den Extension-Index ohne explizite Transaktion, jede
-  Anweisung wird also einzeln festgeschrieben; dort beanspruchte die
-  Datenbank etwa die Hälfte des Imports. FFI machte den Import
-  1,00–1,08× so schnell, die Erweiterung 1,26–1,40×, und ein Parser, der gar
-  keine Zeit bräuchte, käme auf 1,75–2,18×. Mit einer Transaktion um den
-  Import ist das Parsen zwei Drittel bis vier Fünftel davon: Die Erweiterung
-  erreichte 1,5–1,9× für den Index und 2,2–3,3× für eine CSV-Tabelle, und FFI
-  half dem CSV-Import (1,8–2,3×), aber nicht dem Index-Import. Ein
-  Datenbankserver kostet je Anweisung mehr als SQLite im Prozess; diese
-  Anteile des Parsens sind deshalb obere Schätzungen.
+* **Importe mit Datenbank**, Ende zu Ende in SQLite im selben Prozess. Der Core
+  schreibt den Extension-Index ohne explizite Transaktion, jede Anweisung wird
+  also einzeln festgeschrieben; dort beanspruchte die Datenbank etwa die Hälfte
+  des Imports. FFI machte den Import 1,00–1,08× so schnell, die Erweiterung
+  1,26–1,40×, und ein Parser, der gar keine Zeit bräuchte, käme auf 1,75–2,18×.
+  Mit einer Transaktion um den Import ist das Parsen zwei Drittel bis vier
+  Fünftel davon: Die Erweiterung erreichte 1,5–1,9× für den Index. Für eine
+  CSV-Tabelle erreichte sie 2,2–3,3× und FFI 1,8–2,3× gegenüber
+  :literal:`fgetcsv()`, gegenüber einem Leser mit :literal:`preg_match_all()`
+  aber die Erweiterung 0,98–1,65× und FFI 0,76–1,06× in einer Transaktion. Die
+  Zeit in der Datenbank unterschied sich zwischen Wegen, die dieselben
+  Anweisungen absetzen, um bis zu 23 %; die oberen Enden dieser Spannen
+  enthalten also Rauschen der Datenbank, und manche gemessenen Faktoren
+  übersteigen, was Parsen ohne Zeitbedarf erlauben würde. Ein Datenbankserver
+  kostet je Anweisung mehr als SQLite im Prozess; diese Anteile des Parsens
+  sind deshalb obere Schätzungen.
 * **Speicher.** Der FFI-Weg zu Arrays hält den JSON-Text und die Arrays
   gleichzeitig und liegt in der Spitze über den eigenen Lesern von PHP:
   162 MiB gegenüber 112 MiB für den Extension-Index, 375 MiB gegenüber
   291 MiB für CSV. Die Erweiterung liegt darunter, bei 91 MiB und 239 MiB.
+  Der CSV-Leser mit :literal:`preg_match_all()` lag am höchsten, bei
+  441 MiB.
   Speicher, den libxml2 oder eine native Bibliothek belegt, zählt nicht gegen
   :literal:`memory_limit`: SimpleXML hielt das XLIFF-Dokument von 102 MB in
   949 MiB, wovon PHP 272 MiB sah.
@@ -1525,26 +1577,33 @@ Was entscheidet: das Mittel
 
 * **FFI, ein Aufruf je Dokument.** Ein String gelangt ohne Kopie in die
   Bibliothek, und ein Ergebnis kommt als eine Kopie zurück. Ein Aufruf kostet
-  41 ns; das Laden der Bibliothek kostet 148 µs je Prozess. FFI kann keine
+  41 ns; das Laden der Bibliothek kostet 148 µs erneut in einem
+  Prozess und beim ersten Mal 2,0- bis 3,9-mal so viel. FFI kann keine
   PHP-Arrays erzeugen; jedes Ergebnis, das PHP als Arrays braucht, kostet
-  also ein :literal:`json_decode()`, das etwa so lange dauert wie der eigene
-  XML-Leser von PHP. Über FFI gewinnt nativer Code nur, wo sein Ergebnis Text
-  ist oder viel kleiner als seine Eingabe: CSV zu NDJSON, wenige Felder einer
-  JSON-Liste, JSON, das als XML weitergegeben wird.
+  also ein :literal:`json_decode()`, 0,30–0,38 der Zeit, die der eigene
+  XML-Leser von PHP für dieselben Datensätze brauchte, während der native
+  Leser davor nur 1,6- bis 2,2-mal so schnell war wie dieser Leser. Über
+  FFI gewann nativer Code am meisten, wo sein Ergebnis Text ist oder viel
+  kleiner als seine Eingabe: CSV zu NDJSON (2,56–6,82× gegenüber dem
+  schnellsten PHP), wenige Felder einer JSON-Liste (2,5–3,1×). Wo PHP Arrays
+  braucht, gewann er weniger: CSV-Zeilen 0,83–1,48× gegenüber dem
+  schnellsten PHP, XML-Zeilen 0,97–1,35×, die Felder einer HTML-Seite
+  2,0–3,3× gegenüber :literal:`DOMDocument`.
 * **FFI für viele kleine Dokumente.** Die Kosten des Aufrufs sind gegenüber
   einem Parsen klein: Eine Label-Datei über FFI hin und zurück zu kopieren
   dauerte 0,8 µs, sie in PHP zu parsen 79 µs. Es bleiben der JSON-Text der
   Zeilen und sein :literal:`json_decode()`, 3,2–3,4 ms der 9,8 ms, die ein
   Durchlauf über die Labels des Core über FFI dauerte.
-* **Eine PHP-Erweiterung** baut die Arrays selbst. Dieselben Rust-Leser
-  waren für XML 2,0–2,5× so schnell wie PHP, für CSV 7,5–11× und für die
-  Label-Dateien 2,52–2,67×. Eine Erweiterung braucht eine Binärdatei für jede
-  PHP-Minor-Version, jeden Thread-Safety-Modus, jede CPU-Architektur und jede
-  C-Bibliothek, einen Betreiber, der sie installiert, und einen Kanal
-  außerhalb von TER und Composer; siehe :ref:`native-code-alternatives`.
+* **Eine PHP-Erweiterung** baut die Arrays selbst. Dieselben Rust-Leser waren
+  für XML 2,0–2,5× so schnell wie PHP, für CSV 2,39–3,81× und für die
+  Label-Dateien 2,52–2,67×, und schneller als FFI, wo immer beide gemessen
+  wurden. Eine Erweiterung braucht eine Binärdatei für jede PHP-Minor-Version,
+  jeden Thread-Safety-Modus, jede CPU-Architektur und jede C-Bibliothek, einen
+  Betreiber, der sie installiert, und einen Kanal außerhalb von TER und
+  Composer; siehe :ref:`native-code-alternatives`.
 * **Eine vollständig native Pipeline**, wie auf dem TextDB-Branch unten,
   übergibt der Bibliothek einen Dateipfad und die Zugangsdaten der Datenbank;
-  sie parst und schreibt über eine eigene Verbindung. Es entsteht kein
+  sie parst und schreibt über einen eigenen Verbindungspool. Es entsteht kein
   PHP-Array, aber der Import verlässt die Datenbankschicht von TYPO3, ihre
   Verbindungseinstellungen und ihre Transaktionen, und die Bibliothek bringt
   einen eigenen Datenbank-Client mit.
@@ -1573,14 +1632,30 @@ Was scheiterte und wo die Implementierungen abweichen
   XML werden; Zeichensätze und Parse-Regeln in HTML. Jede Abweichung braucht
   eine Entscheidung, bevor ein nativer Leser einen PHP-Leser ersetzen darf.
 * Für die Label-Dateien des Core ist die native Abbildung enger als der
-  Loader des Core: Sie lehnt Plural-Gruppen und Einheiten in Gruppen ab, und
-  sie liefert den Text aller Nachfahren von :literal:`source` und
-  :literal:`target`, wo SimpleXML nur den eigenen Text des Elements liefert.
+  Loader des Core: Sie lehnt Plural-Gruppen und Einheiten in Gruppen ab; sie
+  liefert den Text aller Nachfahren von :literal:`source` und
+  :literal:`target`, wo SimpleXML nur den eigenen Text des Elements liefert;
+  sie nimmt :literal:`xml:space` nur von der Einheit, wo der Core es zuerst
+  an :literal:`source` oder :literal:`target` liest; und sie liest die
+  Einheiten jedes :literal:`file`-Elements, wo der Core nur das erste liest.
   Keine Datei des Core enthält etwas davon, also waren die Ergebnisse für alle
   330 Dateien gleich. Label-Dateien anderer Extensions können abweichen.
 * Die nativen Leser wurden weder gefuzzt noch geprüft. Der XML-Leser ist kein
   konformer XML-Prozessor: Er liest UTF-8 ohne DTD und löst keine
   Namensräume auf.
+* Eine automatisierte Prüfung nach den Messreihen fand Fehler im Prototyp,
+  am 2026-12-08 nachvollzogen und mit ihren Eingaben unter "Known defects" in
+  :file:`Build/Research/RustFfi/payload/README.md` aufgeführt: Eine
+  HTML-Seite von 37 kB ließ den HTML-Baum 614 MiB belegen, und eine größere
+  beendete den PHP-Prozess; wiederholte Namen werden mit jedem früheren Namen
+  verglichen, sodass ein XML-Datensatz mit 40.000 verschiedenen Kindern oder
+  ein CSV-Kopf mit 40.000 Namen 2–3 s dauerte; die Erweiterung bemisst jede
+  Zeile nach der breitesten Zeile davor, sodass ein Dokument von 29 kB
+  39 MiB PHP-Speicher belegte; die Dateivariante des CSV-Lesers hält den
+  längsten Datensatz im Speicher; derselbe Pfad als Quelle und Ziel leert die
+  Quelle; und Zeichenreferenzen in Attributwerten werden nicht geprüft. Sie
+  sind nicht behoben, weil eine Korrektur den Code ändert, dessen Zeiten
+  veröffentlicht sind; die erzeugten Eingaben haben diese Formen nicht.
 
 .. _native-code-payload-textdb:
 
@@ -1610,13 +1685,16 @@ nicht wiederholt.
   dem Branch :literal:`feature/async-import-queue`).
 * **Alles in Rust**, auf dem Branch
   :literal:`feature/rust-ffi-bulk-optimization` bei :literal:`014969e`: Ein
-  FFI-Aufruf übergibt den Dateipfad und die Zugangsdaten der Datenbank an
-  eine Rust-Bibliothek, die mit quick-xml parst und über eine eigene
-  MySQL-Verbindung schreibt. Für 100 MB mit 419.428 Datensätzen hält es
-  68,21 s mit einem UPDATE je Datensatz fest, wovon das Parsen 1,05 s und die
-  Datenbank 66,54 s beanspruchten, und 11,88 s, nachdem aus den 419.428
-  UPDATEs 839 gebündelte geworden waren: Parsen 0,48 s (4,0 %), Umwandlung
-  0,18 s, Datenbank 11,19 s (94,2 %)
+  FFI-Aufruf übergibt den Dateipfad und die Zugangsdaten der Datenbank an eine
+  Rust-Bibliothek, die mit quick-xml parst und über einen eigenen
+  Verbindungspool schreibt: Mit den Voreinstellungen des Crates mysql 25.0.1,
+  das die eingecheckte Bibliothek enthält, öffnet der Pool zehn
+  MySQL-Verbindungen, und der Import nutzt eine davon
+  (:file:`Build/Rust/src/db_import.rs` 486–501). Für 100 MB mit 419.428
+  Datensätzen hält es 68,21 s mit einem UPDATE je Datensatz fest, wovon das
+  Parsen 1,05 s und die Datenbank 66,54 s beanspruchten, und 11,88 s, nachdem
+  aus den 419.428 UPDATEs 839 gebündelte geworden waren: Parsen 0,48 s (4,0 %),
+  Umwandlung 0,18 s, Datenbank 11,19 s (94,2 %)
   (:file:`PERFORMANCE_OPTIMIZATION_JOURNEY.md`).
 * **Ein Streaming-Parser** in PHP, die XMLReader-Bibliothek
   :literal:`t3x-nr-xliff-streaming`, wurde auf dem Branch
@@ -1690,22 +1768,36 @@ Nicht gemessen
 Urteil je Klasse
 ----------------
 
-* **Request-Bodys bauen: nichts zu gewinnen.** Die Kodierer für JSON,
-  Formulare und XML sind C-Code. Über FFI müssen die Daten zuerst ein String
-  werden, und diesen String zu erzeugen ist die Arbeit. Die Ausnahme ist CSV,
-  das gelesen und als NDJSON geschrieben wird.
+* **Request-Bodys bauen: nichts zu gewinnen.** Die Kodierer für JSON, Formulare
+  und XML sind C-Code. Über FFI müssen die Daten zuerst ein String werden, und
+  diesen String zu erzeugen ist die Arbeit. Die Ausnahme ist CSV, das gelesen
+  und als NDJSON geschrieben wird: 2,56–6,82× über FFI gegenüber dem
+  schnellsten PHP, was die Gesamtaufgabe bei 100 Mbit/s 1,08–1,28× so schnell
+  macht.
 * **Kleines JSON und Fehlerantworten: Die Kosten des Aufrufs überwiegen.**
   Ein FFI-Aufruf, der ein Problemdokument nur kopiert, kostet zwei Drittel
   seines Dekodierens, und das Laden der Bibliothek kostet so viel wie
-  175 Dekodiervorgänge.
+  175 Dekodiervorgänge erneut in einem Prozess und 350–700 beim ersten Mal.
 * **Große CSV- und XML-Importe: zuerst die Schreibvorgänge in die Datenbank
-  bündeln.** Mit einem Commit je Anweisung, wie der Core schreibt,
-  beanspruchte die Datenbank etwa die Hälfte des Index-Imports, und die
-  Erweiterung machte ihn 1,26–1,40× so schnell, FFI 1,00–1,08×. Nach dem
-  Bündeln kommt ein Leser als PHP-Erweiterung in einem getrennten Paket in
-  Betracht: 1,5–1,9× für den Index-Import und 2,2–3,3× für den CSV-Import in
-  einer Transaktion. FFI half dem CSV-Import (1,8–2,3×), aber nicht dem
-  Index-Import, weil seine Zeilen erneut dekodiert werden müssen.
+  bündeln.** Mit einem Commit je Anweisung, wie der Core schreibt, beanspruchte
+  die Datenbank etwa die Hälfte des Index-Imports, und die Erweiterung machte
+  ihn 1,26–1,40× so schnell, FFI 1,00–1,08×. CSV zuerst mit einem
+  :literal:`preg_match_all()` statt mit :literal:`fgetcsv()` lesen: Das allein
+  machte das Lesen 2,3- bis 4,4-mal so schnell. Danach kommt ein Leser als
+  PHP-Erweiterung in einem getrennten Paket in Betracht: 1,5–1,9× für den
+  Index-Import in einer Transaktion und 0,98–1,65× für den CSV-Import gegenüber
+  dem regulären Ausdruck. FFI half keinem der beiden Importe gegenüber dem
+  schnellsten PHP, weil seine Zeilen erneut dekodiert werden müssen.
+* **Großes JSON zu Arrays: eine vorhandene Erweiterung.** FFI kann keine
+  Arrays liefern. simdjson, eine vorhandene Erweiterung, dekodierte 1,5- bis
+  2,8-mal so schnell wie :literal:`json_decode()` und machte die
+  Gesamtaufgabe 1,08–1,11× so schnell; für ein Feld eines Dokuments
+  4,8–10×, die Gesamtaufgabe 1,04–1,19×.
+* **Seitenweise Listen, von denen wenige Felder gebraucht werden:
+  Projektion.** 3 von 30 Feldern aus jedem Objekt über FFI zu wählen war
+  2,5- bis 3,1-mal so schnell wie :literal:`json_decode()` mit
+  :literal:`array_column()`, die Gesamtaufgabe 1,13–1,16×, bei einer
+  Spitze von 31 MiB statt 294 MiB.
 * **Viele kleine Label-Dateien: ein Faktor ohne Gewicht.** 2,52–2,67× mit
   einer Erweiterung und 1,67–1,76× über FFI, was 6,5–10,8 ms je Durchlauf
   spart, und nur, solange der Label-Cache kalt ist.
@@ -1745,9 +1837,10 @@ Normalisierung, Adressklassifikation und CIDR-Vergleich.
   Allein der Wrapper um :literal:`inet_pton()` macht 527–548 ns jeder
   Klassifikation aus, und die sechs weiteren Durchläufe der Präfixschleife
   die 1,06–1,13 µs, die eine Adresse in einem /12-Block mehr kostet. Erst
-  Hosts mit vielen Adressen bringen die Einsparung an die Schwellen von
-  Phase 3; ob echte Requests sie haben, soll das Profil aus Phase 1 zeigen,
-  und das Mittel wäre eine PHP-Erweiterung.
+  Hosts mit vielen Adressen bringen die Einsparung in die Nähe der Schwellen
+  von Phase 3, über beide nur für öffentliche Adressen in den /12-Blöcken
+  mit dem festen Resolver; ob echte Requests sie haben, soll das Profil aus
+  Phase 1 zeigen, und das Mittel wäre eine PHP-Erweiterung.
 
 DNS-Wire-Codec oder Resolver in Rust
 ------------------------------------
@@ -1804,15 +1897,15 @@ Request-Bodys bauen und Antworten lesen; Bild-, Dokument-, Kompressions-,
 Hash- oder Serialisierungsarbeit.
 
 * **Nutzen:** für Request- und Response-Bodys in :ref:`native-code-payload`
-  gemessen. Einen Body zu bauen bringt nichts, weil die Kodierer von PHP
-  C-Code sind. XML und CSV in Zeilen zu lesen war über FFI 0,97–3,7× so
-  schnell wie das schnellste PHP und mit denselben Lesern als PHP-Erweiterung
-  2,0–11×. Mit gzip und einem berechneten Transfer bei 100 Mbit/s machte der
-  beste native Leser JSON- und XML-Aufgaben 1,03–1,35× so schnell. Bilder,
-  Dokumente, Kompression und Hashing wurden nicht gemessen; Hashing,
-  Kompression, JSON und reguläre Ausdrücke sind in PHP bereits C-Code, und
-  das Hashen eines Hostnamens dauerte 1,10–1,20 µs. Diese Extension hat keine
-  solche Arbeitslast.
+  gemessen. Einen Body zu bauen bringt nichts, weil die Kodierer von PHP C-Code
+  sind. XML und CSV in Zeilen zu lesen war über FFI 0,83–1,48× so schnell wie
+  das schnellste PHP und mit denselben Lesern als PHP-Erweiterung 2,0–3,81×.
+  Mit gzip und einem berechneten Transfer bei 100 Mbit/s machte der beste
+  native Leser JSON- und XML-Aufgaben 1,03–1,35× so schnell. Bilder, Dokumente,
+  Kompression und Hashing wurden nicht gemessen; Hashing, Kompression, JSON und
+  reguläre Ausdrücke sind in PHP bereits C-Code, und das Hashen eines
+  Hostnamens dauerte 1,10–1,20 µs. Diese Extension hat keine solche
+  Arbeitslast.
 * **Kosten und Risiko:** Ein allgemeiner nativer Werkzeugkasten in einer
   Sicherheits-Extension vergrößert ihre Angriffsfläche und ihren
   Release-Prozess für etwas, das nicht ihr Zweck ist. Über FFI wird jedes
@@ -1872,8 +1965,10 @@ Alternativen zu FFI
   Betreiberseite, kein Ersatz für den Guard und nicht Teil dieser Extension.
 * **Ein Hilfsprozess.** Ein getrenntes Programm isoliert Abstürze und Speicher
   von PHP. Einen zu starten und auf ihn zu warten, dauerte in den
-  veröffentlichten Läufen 732–923 µs Wanduhrzeit, etwa so lange wie ein
-  ganzer geschützter Request (512–858 µs), und er funktioniert nicht, wo
+  veröffentlichten Läufen 732–923 µs Wanduhrzeit, das 0,95- bis 1,48-Fache
+  der Wanduhrzeit eines ganzen geschützten Requests im selben Lauf
+  (512–858 µs); länger war es in acht der zehn Läufe, und er funktioniert
+  nicht, wo
   :literal:`proc_open()` deaktiviert ist. Urteil: nur für Offline-Arbeit
   geeignet.
 * **WebAssembly.** Ein portables Modul würde die Plattformmatrix lösen. PHP
@@ -1914,18 +2009,19 @@ Empfehlungsmatrix
       - Mittel
       - Zurückstellen; Kriterien unten
     * - Request-Bodys in nativem Code bauen
-      - Keiner: Die Kodierer sind C-Code. CSV zu NDJSON 8,25–11,2× ist die
+      - Keiner: Die Kodierer sind C-Code. CSV zu NDJSON 2,56–6,82× ist die
         Ausnahme
       - Hoch für diese Extension
       - Nein
     * - Antwort-Leser über FFI
-      - Zeilen 0,97–3,7×, danach erneut mit :literal:`json_decode()`
+      - Zeilen 0,83–1,48×, danach erneut mit :literal:`json_decode()`
         dekodiert; Index-Import des Core 1,00–1,08×
       - Hoch für diese Extension
       - Nein
     * - Antwort-Leser als PHP-Erweiterung
-      - Zeilen 2,0–11×; Index-Import des Core 1,26–1,40× mit einem Commit je
-        Anweisung, Importe 1,5–3,3× in einer Transaktion
+      - Zeilen 2,0–3,81×; Index-Import des Core 1,26–1,40× mit einem Commit je
+        Anweisung; in einer Transaktion der Index-Import 1,5–1,9×, der
+        CSV-Import 0,98–1,65×
       - Hoch: eine Binärdatei je Plattform, vom Betreiber installiert
       - Nicht hier; ein getrenntes Paket, nach dem Bündeln der
         Schreibvorgänge in die Datenbank
@@ -2055,8 +2151,9 @@ Senkung um 20 %. Der Vorschlag muss alles Folgende erfüllen:
    viele Adressen ihre Hosts auflösen und ob Verbindungen wiederverwendet
    werden. Zeiten sind CPU-Zeiten des PHP-Prozesses, Ende zu Ende gemessen.
    Bei einer Adresse macht die Klassifikation weniger als 1 % dieser Zeit
-   aus; bei 64 Adressen schätzt die dritte Messreihe 23,6–30,9 %, je nach
-   Adressen; siehe :ref:`native-code-request-share`.
+   aus; bei 64 Adressen schätzt die dritte Messreihe 18,3–30,9 %, je nach
+   Adressen und danach, ob DNS den Host auflöst; siehe
+   :ref:`native-code-request-share`.
 #. **Gewinn.** Eine native Implementierung senkt die CPU-Zeit dieser Requests
    um mindestens 20 %, bestätigt auf einer zweiten Maschine. Diese Bedingung
    entscheidet.

@@ -563,7 +563,7 @@ fn csv_file(source: &str, target: &str, delimiter: u8, flags: u32) -> Result<(u6
     }
 }
 
-/// CSV file to NDJSON file with constant memory. The library opens both
+/// CSV file to NDJSON file; memory grows with the longest record. Opens both
 /// paths itself: `open_basedir` and PHP stream wrappers do not apply.
 ///
 /// # Safety
@@ -720,6 +720,17 @@ pub unsafe extern "C" fn hgp_html_extract(
 mod tests {
     use super::*;
 
+    /// The table of results belongs to the process, and the test harness runs
+    /// tests on several threads. A test that fills the table would make the
+    /// others fail with the status "limit", so every test holds this lock.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    fn serial() -> MutexGuard<'static, ()> {
+        SERIAL
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     fn take(handle: u64) -> Vec<u8> {
         let mut data: *const u8 = std::ptr::null();
         let mut length = 0usize;
@@ -742,6 +753,7 @@ mod tests {
 
     #[test]
     fn results_are_handed_out_copied_and_freed() {
+        let _serial = serial();
         let input = b"<r><i a='1'><b>x</b></i></r>";
         let (mut handle, mut length, mut rows) = (0u64, 0usize, 0u64);
         // SAFETY: all pointers refer to live buffers and local variables.
@@ -782,6 +794,7 @@ mod tests {
 
     #[test]
     fn failures_are_statuses_with_a_reason() {
+        let _serial = serial();
         let (mut handle, mut length, mut rows) = (0u64, 0usize, 0u64);
         // SAFETY: all pointers refer to live buffers and local variables, or are null on purpose.
         unsafe {
@@ -884,6 +897,7 @@ mod tests {
 
     #[test]
     fn the_table_of_results_is_bounded() {
+        let _serial = serial();
         let mut handles = Vec::new();
         let (mut handle, mut length) = (0u64, 0usize);
         let mut refused = false;
@@ -903,6 +917,7 @@ mod tests {
 
     #[test]
     fn a_csv_file_becomes_an_ndjson_file() {
+        let _serial = serial();
         let directory = std::env::temp_dir();
         let source = directory.join(format!("hgp-test-{}.csv", std::process::id()));
         let target = directory.join(format!("hgp-test-{}.ndjson", std::process::id()));

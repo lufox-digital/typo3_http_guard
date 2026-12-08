@@ -62,9 +62,12 @@ int32_t hg_classify_text(uint64_t handle, const char *text, size_t text_len, hg_
 int32_t hg_classify_packed(uint64_t handle, const char *address, size_t address_len, hg_classification *out);
 
 /* Per address: class identifier (uint16, little endian), flags (bit 0 public,
- * bit 1 endpoint exceptable, bit 2 hard denied), family. The handle and
- * out_capacity are checked before the addresses are read: an unknown handle
- * is -1, and out_capacity below 4 * count is -5 with the required length.
+ * bit 1 endpoint exceptable, bit 2 hard denied), family. First an
+ * address_len other than 4 or 16, an address_len * count or 4 * count that
+ * overflows size_t, and a null or misaligned out_len are -1, and out_len is
+ * not written. Then the handle and out_capacity are checked before the
+ * addresses are read: an unknown handle is -1, and out_capacity below
+ * 4 * count is -5 with the required length.
  * With a sufficient out_capacity the call reserves 4 * count bytes for its
  * result (-128 when that is refused) and reads address_len * count bytes;
  * count and out_capacity must describe memory that the caller owns. */

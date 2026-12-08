@@ -35,11 +35,13 @@ listed.
 | `baselines.php` | The PHP implementations that the native path is compared with. |
 | `ter-core.php` | Port of the parser and row builder with which TYPO3 Core imports the extension index. |
 | `edge-cases.php` | 120 small inputs on which the implementations can disagree. |
+| `reproduce-defects.php` | Reproduces the defects listed under "Known defects", one case per process. |
 | `compare-payload.php` | Checks that all implementations of a workload agree, times them round by round, runs the edge cases. |
 | `measure-db-share.php` | Two imports into SQLite: which part is parsing, which part is the database. |
 | `measure-payload-memory.php` | Peak memory, one process per implementation. |
 | `measure-wire-sizes.php` | Bytes of every document as it is and compressed with gzip, and the CPU time of decompressing it. |
 | `measure-label-files.php` | The label files of a TYPO3 Core checkout: a port of Core's XLIFF loader against the native reader through FFI and as an extension, per file and per set, with the cache write that follows a parse. |
+| `measure-first-load.php` | The first `FFI::cdef()` with the ABI check in new PHP processes, against further loads in the same process. |
 | `run-series.sh` | Runs the series and writes the reports to `../measurements/`. |
 | `summarize-payload.php` | Turns the reports into the tables of `../measurements/payload-summary.md`. |
 | `RESULTS.md` | What the committed series show, workload by workload, and what they leave open. |
@@ -93,7 +95,7 @@ so results that PHP needs as arrays are JSON text which PHP reads with
 | --- | --- | --- |
 | `hgp_xml_rows` | An XML document, the name of the record element, a list of inherited values | A JSON array with one flat object per record element. |
 | `hgp_csv_json` | CSV with a header line (RFC 4180), a delimiter | A JSON array of objects, or one object per line (NDJSON, the shape of bulk index and import requests). |
-| `hgp_csv_file_ndjson` | Paths of a CSV file and of a target file | The same as NDJSON, read and written in blocks of 64 KiB with constant memory. |
+| `hgp_csv_file_ndjson` | Paths of a CSV file and of a target file | The same as NDJSON, read and written in blocks of 64 KiB. Memory grows with the longest record, not with the file. |
 | `hgp_json_project` | A JSON array of objects, or a document that has one under a given key; the names of the members to keep | The smaller JSON array. Kept values are copied as written. |
 | `hgp_json_to_xml` | A JSON array of flat objects, the names of the root and record elements | An XML document with one element per member. |
 | `hgp_html_extract` | An HTML page | A JSON object with the title, all link targets and the length of the visible text. |
@@ -126,10 +128,13 @@ The reader is quick-xml, a pull parser. It does not process a DTD: the five
 predefined entities and character references are resolved, any other entity
 reference is refused with the status "not supported". Documents must be
 UTF-8. The prototype adds checks that the parser leaves to its caller: one
-root element, no text outside it, character references only to characters
-that XML 1.0 allows. It is still not a conforming XML processor; the edge
-cases found two inputs that libxml2 refuses and this reader accepts (a `<`
-in an attribute value, a raw control character in text).
+root element, no text outside it, and, in text, character references only to
+characters that XML 1.0 allows. Attribute values do not get that last check.
+It is still not a conforming XML processor; the edge cases found two inputs
+that libxml2 refuses and this reader accepts (a `<` in an attribute value, a
+raw control character in text), and a later review found a third: a
+character reference in an attribute value to a character that XML 1.0
+forbids, such as `&#1;` or `&#xFFFE;` (see "Known defects").
 
 ### HTML
 
@@ -137,8 +142,11 @@ The parser is html5ever, the HTML parser of the Servo project. It was chosen
 because it implements the tokenizer and the tree construction of the WHATWG
 HTML standard, is maintained by the Servo project and is the parser below
 the common Rust HTML crates. The prototype brings its own small tree (a
-vector of nodes, indices as handles) instead of the crate `scraper`, which
-would lock 49 packages instead of 29 for the same result. Scripting is off.
+vector of nodes, indices as handles) instead of the crate `scraper`. With
+`scraper` 0.29.0 in place of `html5ever` the normal dependency tree, counted
+as described in `../measurements/README.md`, would hold 49 packages besides
+the crate without default features and 51 with them, instead of 28.
+Scripting is off. The tree has no bound of its own; see "Known defects".
 
 PHP 8.3 parses HTML with libxml2's HTML parser, which predates that
 standard. The two build different trees from the same bytes:
@@ -195,11 +203,13 @@ boundary"):
   `catch_unwind`; a caught panic is the status "internal".
 - Lengths are explicit. Inputs are `const char *` with a length, so PHP
   passes its strings without copying them.
-- Nothing is reserved from a size that the caller merely states. Results
-  grow with the input that was actually read; a failed reservation is the
-  status "limit" and not an abort. Input and result are limited to 1 GiB
-  each. This does not hold inside the parser crates: when their own
-  allocations fail, the process aborts.
+- Nothing is reserved from a size that the caller merely states. A failed
+  reservation of a result is the status "limit" and not an abort. Input and
+  result are limited to 1 GiB each; the file variant of the CSV reader has
+  no input limit. This does not hold inside the parser crates and the HTML
+  tree: when their allocations fail, the process aborts. Memory does not
+  always grow in proportion to the input: the HTML tree can grow far beyond
+  it, see "Known defects".
 - `hgp_abi_version()` is checked by the adapter before anything else.
 - `unsafe` occurs only in `src/lib.rs`, every block with a `SAFETY` comment;
   the lints `unsafe_op_in_unsafe_fn` and `undocumented_unsafe_blocks` are
@@ -213,7 +223,11 @@ A transformation cannot know the size of its result before it has run, and
 running it twice to ask for the length would double its cost. So the result
 stays in the memory of the library and the function returns a handle (a
 64-bit number of a generation counter and a slot index, checked on every
-use) and the length. The adapter then
+use) and the length. The check is not a guarantee: handles are predictable,
+and the 32-bit generation of a slot wraps after 2^32 − 1 results in that
+slot, so a handle freed that long ago then names the result that holds the
+slot, as the header of the first prototype states for its classifiers. A
+caller never uses a handle after freeing it. The adapter then
 
 1. asks for the address with `hgp_result_data()`,
 2. copies the bytes into a PHP string with `FFI::string()`,
@@ -246,7 +260,7 @@ Each is written the way such code is usually written, not slower.
 | JSON | `json_decode()` to arrays and to objects, `json_encode()`. |
 | Projection | `json_decode()`, then `array_map()` with a closure, `array_intersect_key()`, or `array_column()` per field. |
 | Extension index, XLIFF | Handlers of ext/xml (`xml_parser_create()`), which is what TYPO3 Core uses for the index; an `XMLReader` loop; `XMLReader` with SimpleXML per record; SimpleXML for the whole document; the idiom `json_decode(json_encode(simplexml_load_string($xml)), true)`. For the index also a port of Core's own parser with its conversions. |
-| CSV | `fgetcsv()` with `array_combine()`, with the escape character switched off and with its default; `str_getcsv()` per line. |
+| CSV | `fgetcsv()` with `array_combine()`, with the escape character switched off and with its default; `str_getcsv()` per line. With `--csv-pcre` (added after the series of 2026-12-06) also one anchored `preg_match_all()` over the whole text (`csvRecordsWithPcre()`), which checks that the matches cover the input and that every record has as many fields as the header; for NDJSON with `json_encode()` per record, for files with `file_get_contents()` and one write. |
 | Rows to XML | `XMLWriter` in memory, `DOMDocument`, string concatenation with `htmlspecialchars(ENT_XML1)`. |
 | Form bodies | `http_build_query()`; `urlencode()` per field with `implode()`; for multipart bodies Guzzle's `MultipartStream` with the file opened as a stream (guzzlehttp/psr7 3.6.0), and string concatenation with `file_get_contents()`. |
 | HTML | `DOMDocument::loadHTML()` with XPath; regular expressions with `strip_tags()`. |
@@ -393,6 +407,30 @@ php Build/Research/RustFfi/payload/summarize-payload.php > Build/Research/RustFf
 `run-series.sh` reads the paths of the two optional extensions from
 `HGP_EXTENSION` and `HGP_SIMDJSON`. `RESULTS.md` reads the figures.
 
+After a review, two more measurements followed on 2026-12-08, on another
+machine (a Xeon at 2.10 GHz) while other jobs ran on it. They are not
+named `payload-*`, so the summary leaves them out, and only ratios within
+them are compared. The CSV workloads against one `preg_match_all()`, three
+series, each like this, then the peak memory:
+
+```bash
+php -d extension="$HGP_EXTENSION" Build/Research/RustFfi/payload/compare-payload.php --only=csv --csv-pcre --series=csv-pcre-1 --report=Build/Research/RustFfi/measurements/csv-pcre-1.json
+```
+
+```bash
+php -d extension="$HGP_EXTENSION" Build/Research/RustFfi/payload/measure-db-share.php --ter-versions=none --csv-pcre --series=csv-pcre-1 --report=Build/Research/RustFfi/measurements/csv-pcre-db-1.json
+```
+
+```bash
+php Build/Research/RustFfi/payload/measure-payload-memory.php --extension="$HGP_EXTENSION" --only=csv.rows --series=csv-pcre-memory --report=Build/Research/RustFfi/measurements/csv-pcre-memory.json
+```
+
+The first load of the library in a new process, 15 processes:
+
+```bash
+php Build/Research/RustFfi/payload/measure-first-load.php --report=Build/Research/RustFfi/measurements/ffi-first-load-payload.json
+```
+
 ## Two other vehicles
 
 FFI is one way to reach native code. Two others were built to see what the
@@ -420,6 +458,8 @@ php -d extension=$PWD/Build/Research/RustFfi/payload/ext/target/release/libhttp_
 Limits of this vehicle: the arrays are allocated by PHP and count against
 `memory_limit`; when the limit is reached PHP leaves with `longjmp` across
 the Rust frames, and nothing in the extension guards against that. The
+extension sizes every new row like the widest row before it, so a small
+document can reach the limit (see "Known defects"). The
 binary fits one PHP minor version and one thread model. Our own source of
 the extension contains no `unsafe`; the code that the ext-php-rs macros
 generate, and ext-php-rs itself, do.
@@ -434,6 +474,62 @@ code of ours. It was built from
 scripts measure `simdjson_decode()` against `json_decode()` and
 `simdjson_key_value()` for reading one value without building the whole
 array. The binary is not part of the repository.
+
+## Known defects
+
+An automated review of the prototype after the series found the following.
+Each was reproduced on 2026-12-08 with the library built from the committed
+sources (byte-identical to the measured one) and `reproduce-defects.php`;
+the figures below are single runs on the shared machine. None of them is
+fixed, because a fix changes the code whose timings are published; a fix
+would need the affected series again. None of them changes a published
+figure, because the generated inputs do not have these shapes. They are
+the kind of finding that the criteria of the ADR (fuzzing, review) exist
+for.
+
+- **The HTML tree can grow far beyond the input.** html5ever reconstructs
+  the open formatting elements for every new paragraph, and the prototype's
+  tree keeps every created node. `<p>`, then 1,000 `<b id=n>` elements,
+  `</p>` and 1,000 `<p>x</p>` (17,967 bytes) took 0.32 s and 179 MiB of
+  resident memory; 2,000 and 2,000 (36,967 bytes) took 1.0 s and 614 MiB;
+  1,000 and 10,000 under a limit of about 1 GB of address space ended the
+  PHP process with an abort (exit status 134) when a reservation in the
+  tree failed. `DOMDocument::loadHTML()` read the 37 kB page in under 1 ms
+  in 32 MiB. The memory is outside `memory_limit`. (`--case=html`,
+  `--size` and `--repeat` set the two counts.)
+- **Names are compared with every earlier name.** A repeated child name of
+  an XML record and a repeated CSV header name are found by a linear search,
+  so the time grows with the square of the number of distinct names. One
+  XML record with 10,000, 20,000 and 40,000 distinct children (158, 338 and
+  698 kB) took 0.26, 0.64 and 2.2 s, XMLReader at most 0.1 s; a CSV header
+  of 10,000, 20,000 and 40,000 names (79, 169 and 349 kB) took 0.27, 0.60
+  and 3.1 s, `fgetcsv()` at most 0.02 s. The extension shares the code.
+  (`--case=names`)
+- **The extension sizes every row like the widest row before it.** One
+  record with 1,000 children followed by 1,000 records with one child
+  (28,800 bytes) gave rows that hold 39.2 MiB of PHP memory; the same rows
+  from `json_decode()` hold 0.5 MiB. With 4,000 children and 5,000 records
+  and `memory_limit=128M` the process ended with "Hard memory limit of
+  268435456 bytes exhausted" and exit status 137. (`--case=ext-width`)
+- **The file variant of the CSV reader holds the longest record.** A file
+  of 98.9 MB of short records peaked at 33 MiB of resident memory; a file of
+  100 MiB whose only record is one quoted field peaked at 161 MiB. An
+  unclosed quote near the start of a large file has the same effect.
+  (`--case=csv-file`)
+- **The same path as source and target empties the source.** The target is
+  created, and truncated, before the first read: the call reports success
+  with 0 rows and the source has 0 bytes afterwards. (`--case=same-path`)
+- **Character references in attribute values are not checked** against the
+  characters that XML 1.0 allows: `a="x&#1;y"` and `a="x&#xFFFE;y"` are
+  returned, where libxml2 refuses the document; in text the same reference
+  is refused. (`--case=attr-ref`)
+- **Result handles wrap.** See "Large results" above; read from `keep()` in
+  `src/lib.rs`, not run.
+
+The unit tests of the library shared the table of results between test
+threads, so a test that fills the table made another fail from time to time
+(7 of 300 runs of the debug test binary). The tests now hold a lock; the
+library itself is unchanged.
 
 ## Limits of this evidence
 

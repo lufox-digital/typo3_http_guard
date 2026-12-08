@@ -609,6 +609,96 @@ function csvToNdjson(string $csv, string $delimiter = ','): string
 }
 
 /**
+ * CSV read with one regular expression over the whole text: one match per
+ * field, quoted or not, with the separator or line end that follows it.
+ * Added after the series of 2026-12-06 because it is faster than fgetcsv();
+ * see measure-csv-baselines.php. RFC 4180 quoting only, a comma or another
+ * one-byte delimiter, both line endings. Input that the expression does not
+ * cover completely, or a record with another number of fields than the
+ * header, is refused.
+ *
+ * @return array{0: list<string>, 1: list<list<string>>} the header and the records
+ */
+function csvRecordsWithPcre(string $csv, string $delimiter = ','): array
+{
+    if (strlen($delimiter) !== 1 || str_contains("\"\r\n", $delimiter)) {
+        throw new RuntimeException('The delimiter must be one byte other than a quote or a line break.');
+    }
+    $separator = preg_quote($delimiter, '/');
+    $pattern   = '/\G(?:"((?:[^"]++|"")*+)"|([^' . $separator . '"\r\n]*+))(' . $separator . '|\r?\n|\z)/';
+    if (preg_match_all($pattern, $csv, $matches) === false) {
+        throw new RuntimeException('The regular expression failed: ' . preg_last_error_msg());
+    }
+    [$whole, $quoted, $plain, $ends] = $matches;
+    $count                           = count($whole);
+    // The expression matches an empty field at the end of the text; a text
+    // that ends with a line break has no such field.
+    if ($count > 0 && $ends[$count - 1] === '' && $whole[$count - 1] === '' && ($count === 1 || $ends[$count - 2] !== $delimiter)) {
+        --$count;
+    }
+    $covered = 0;
+    for ($index = 0; $index < $count; ++$index) {
+        $covered += strlen($whole[$index]);
+    }
+    if ($covered !== strlen($csv)) {
+        throw new RuntimeException('The text is no CSV that this reader can read: ' . $covered . ' of ' . strlen($csv) . ' bytes matched.');
+    }
+    $records = [];
+    $fields  = [];
+    for ($index = 0; $index < $count; ++$index) {
+        $fields[] = $quoted[$index] !== '' ? str_replace('""', '"', $quoted[$index]) : $plain[$index];
+        if ($ends[$index] !== $delimiter) {
+            // An empty line is no record, as for fgetcsv() and the native reader.
+            if ($fields !== [''] || $whole[$index] !== $ends[$index]) {
+                $records[] = $fields;
+            }
+            $fields = [];
+        }
+    }
+    if ($records === []) {
+        return [[], []];
+    }
+    $header  = array_shift($records);
+    $columns = count($header);
+    foreach ($records as $record) {
+        if (count($record) !== $columns) {
+            throw new RuntimeException('A record has ' . count($record) . ' fields, the header has ' . $columns . '.');
+        }
+    }
+
+    return [$header, $records];
+}
+
+/**
+ * @return list<array<string, string>>
+ */
+function csvRowsWithPcre(string $csv, string $delimiter = ','): array
+{
+    [$header, $records] = csvRecordsWithPcre($csv, $delimiter);
+    $rows               = [];
+    foreach ($records as $record) {
+        $rows[] = array_combine($header, $record);
+    }
+
+    return $rows;
+}
+
+/**
+ * CSV to NDJSON in memory with the regular expression: one json_encode() per
+ * record.
+ */
+function csvToNdjsonWithPcre(string $csv, string $delimiter = ','): string
+{
+    [$header, $records] = csvRecordsWithPcre($csv, $delimiter);
+    $ndjson             = '';
+    foreach ($records as $record) {
+        $ndjson .= json_encode(array_combine($header, $record), JSON_PLAIN) . "\n";
+    }
+
+    return $ndjson;
+}
+
+/**
  * CSV file to NDJSON file with constant memory.
  *
  * @return array{rows: int, bytes: int}

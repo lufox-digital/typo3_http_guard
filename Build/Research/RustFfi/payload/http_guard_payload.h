@@ -23,7 +23,9 @@
  * address. hgp_result_data() reports where its bytes are; that address is
  * valid until hgp_result_free() is called for the handle. hgp_result_copy()
  * copies the bytes into a buffer of the caller instead. Every result must be
- * freed; 0 is never a handle.
+ * freed; 0 is never a handle. Handles are predictable, and the 32-bit
+ * generation of a slot wraps after 2^32 - 1 results in that slot: a handle
+ * freed that long ago then names the result that holds the slot.
  */
 
 uint32_t hgp_abi_version(void);
@@ -57,9 +59,11 @@ int32_t hgp_xml_rows(const char *xml, size_t xml_length, const char *record, siz
 int32_t hgp_csv_json(const char *csv, size_t csv_length, uint8_t delimiter, uint32_t flags, uint64_t *result,
                      size_t *result_length, uint64_t *rows);
 
-/* The same from a file to an NDJSON file, with constant memory. The library
- * opens both paths itself: open_basedir and PHP stream wrappers do not
- * apply, and an existing target file is replaced. */
+/* The same from a file to an NDJSON file. Memory grows with the longest
+ * record, without the input limit of 1 GiB. The library opens both paths
+ * itself: open_basedir and PHP stream wrappers do not apply, and an existing
+ * target file is replaced; the same path as source and target empties the
+ * source and reports 0 rows. */
 int32_t hgp_csv_file_ndjson(const char *source, size_t source_length, const char *target, size_t target_length,
                             uint8_t delimiter, uint32_t flags, uint64_t *rows, uint64_t *bytes);
 
