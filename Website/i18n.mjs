@@ -43,7 +43,7 @@ export const DE = {
  'ADDRESS INTELLIGENCE':'ADRESSBEREICHE','Know the destination':'Das Ziel einordnen',
  'A conservative public profile, with explicit exceptions for selected private endpoints.':'Ein restriktives Profil für öffentliche Ziele, mit gezielten Ausnahmen für ausgewählte private Endpunkte.',
  'Find a range or classification':'Bereich oder Klassifikation suchen','Address family':'Adressfamilie','Address range':'Adressbereich','Classification':'Klassifikation','Endpoint exception':'Endpunkt-Ausnahme',
- 'No matching ranges.':'Keine passenden Bereiche.',
+ 'No matching ranges.':'Keine passenden Bereiche.','Address ranges':'Adressbereiche','Validation results':'Prüfergebnisse',
  'Public IPv6 is deliberate':'Öffentliches IPv6 braucht eine Zuteilung',
  'Public IPv6 must match an allocated global-unicast prefix from the bundled corpus and lie outside special-purpose ranges. Membership in':'Öffentliches IPv6 muss zu einem zugeteilten Global-Unicast-Präfix aus dem Korpus gehören und außerhalb der Spezialbereiche liegen. Die Zugehörigkeit zu',
  'alone does not grant access.':'allein erteilt keine Freigabe.',
