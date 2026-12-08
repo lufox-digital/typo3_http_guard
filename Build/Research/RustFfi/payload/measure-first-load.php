@@ -72,6 +72,8 @@ $processes = [];
 for ($process = 0; $process < max(1, (int) $options['processes']); ++$process) {
     $output = [];
     $status = 0;
+    // Runs this PHP binary on this script with the library path of the command line, each argument escaped.
+    // nosemgrep: php.lang.security.exec-use.exec-use
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --child --library=' . escapeshellarg($library), $output, $status);
     $result = json_decode(implode('', $output), true);
     if ($status !== 0 || !is_array($result)) {
