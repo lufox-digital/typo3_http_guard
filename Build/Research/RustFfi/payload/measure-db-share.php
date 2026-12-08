@@ -36,7 +36,11 @@ use function Netresearch\NrHttpGuard\Research\RustFfi\writeReport;
  *
  * Usage: php measure-db-share.php [--library=PATH] [--report=PATH] [--series=NAME]
  *            [--rounds=N] [--wait-seconds=N] [--ter-versions=A,B] [--csv-rows=A,B]
- *            [--work-dir=PATH]
+ *            [--work-dir=PATH] [--csv-pcre]
+ *
+ * --csv-pcre adds a fourth path to the CSV import: the reader with one
+ * preg_match_all() (baselines.php), added after the series of 2026-12-06.
+ * Use --ter-versions=none to run the CSV import alone.
  */
 
 $root = dirname(__DIR__, 4);
@@ -239,6 +243,7 @@ $options = options($argv, [
     'ter-versions' => '3200,32000',
     'csv-rows'     => '10000,200000',
     'work-dir'     => sys_get_temp_dir(),
+    'csv-pcre'     => false,
 ]);
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This research script runs on the command line only.\n");
@@ -527,6 +532,17 @@ foreach (sizeList((string) $options['csv-rows']) as $records) {
         $feeds['extension'] = static function (ChunkWriter $writer) use ($source): void {
             foreach (hgp_ext_csv_rows((string) file_get_contents($source), ',') as $row) {
                 $writer->add(array_values($row));
+            }
+        };
+    }
+    if ($options['csv-pcre'] === true) {
+        $feeds['pcre'] = static function (ChunkWriter $writer) use ($source): void {
+            [$header, $records] = csvRecordsWithPcre((string) file_get_contents($source));
+            if ($header !== PRODUCT_COLUMNS) {
+                throw new RuntimeException('Unexpected CSV header.');
+            }
+            foreach ($records as $record) {
+                $writer->add($record);
             }
         };
     }

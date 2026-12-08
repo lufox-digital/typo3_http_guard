@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Research\RustFfi\Payload;
 
 use FFI;
 use GuzzleHttp\Psr7\MultipartStream;
+use RuntimeException;
 use Throwable;
 
 use function Netresearch\NrHttpGuard\Research\RustFfi\environment;
@@ -29,7 +30,11 @@ use function Netresearch\NrHttpGuard\Research\RustFfi\writeReport;
  *
  * Usage: php compare-payload.php [--library=PATH] [--report=PATH] [--series=NAME]
  *            [--only=json,project,ter,xliff,csv,rowsxml,form,html,call,edge] [--quick]
- *            [--skip-timings] [--keep-memory] [--rounds=N] [--wait-seconds=N] [size options]
+ *            [--skip-timings] [--keep-memory] [--rounds=N] [--wait-seconds=N] [--csv-pcre] [size options]
+ *
+ * --csv-pcre adds the CSV reader with one preg_match_all() (baselines.php)
+ * to the CSV workloads. It was added after the series of 2026-12-06, which
+ * ran without it; the series csv-pcre-1 to csv-pcre-3 ran with it.
  *
  * With `-d extension=…` for the PHP extension variant or simdjson, the
  * functions they provide are measured as well.
@@ -66,6 +71,7 @@ $options = options($argv, [
     'quick'           => false,
     'skip-timings'    => false,
     'keep-memory'     => false,
+    'csv-pcre'        => false,
 ]);
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This research script runs on the command line only.\n");
@@ -86,6 +92,7 @@ $rounds      = max(1, (int) $options['rounds']);
 $plain       = JSON_PLAIN;
 $hasExtRows  = function_exists('hgp_ext_xml_rows');
 $hasSimdjson = function_exists('simdjson_decode');
+$csvPcre     = $options['csv-pcre'] === true;
 
 $quiet       = $timed ? waitForQuietMachine(3.0, 5, max(1, (int) $options['wait-seconds'])) : ['attempts' => 0, 'load' => null, 'quiet' => true];
 $environment = environment($root) + [
@@ -413,16 +420,23 @@ if (in_array('csv', $only, true)) {
         if ($hasExtRows) {
             $rows['extension: rows as PHP arrays'] = ['extension', static fn (): array => hgp_ext_csv_rows($csv, ','), true];
         }
+        if ($csvPcre) {
+            $rows['php: one preg_match_all() over the text'] = ['php', static fn (): array => csvRowsWithPcre($csv), true];
+        }
         $run('csv.rows', $records, 'records', strlen($csv), $rows);
-        $run('csv.ndjson', $records, 'records', strlen($csv), [
+        $ndjson = [
             'ffi: csv_json to NDJSON'                   => ['ffi', static fn (): string => $native->csvJson($csv, ',', PayloadNative::CSV_NDJSON), true],
             'php: fgetcsv() + json_encode() per record' => ['php', static fn (): string => csvToNdjson($csv), true],
-        ]);
+        ];
+        if ($csvPcre) {
+            $ndjson['php: preg_match_all() + json_encode() per record'] = ['php', static fn (): string => csvToNdjsonWithPcre($csv), true];
+        }
+        $run('csv.ndjson', $records, 'records', strlen($csv), $ndjson);
         $source = $directory . '/input.csv';
         file_put_contents($source, $csv);
         $bytes = strlen($csv);
         unset($csv);
-        $run('csv.file-to-ndjson', $records, 'records', $bytes, [
+        $files = [
             'ffi: csv file to NDJSON file' => ['ffi', static function () use ($native, $source, $directory): array {
                 $native->csvFileToNdjson($source, $directory . '/native.ndjson');
 
@@ -433,7 +447,8 @@ if (in_array('csv', $only, true)) {
 
                 return ['rows' => $done['rows'], 'sha256' => hash_file('sha256', $directory . '/php.ndjson')];
             }, true],
-        ], [
+        ];
+        $fileLoops = [
             'ffi: csv file to NDJSON file' => static function (int $iterations) use ($native, $source, $directory): void {
                 for ($iteration = 0; $iteration < $iterations; ++$iteration) {
                     $native->csvFileToNdjson($source, $directory . '/native.ndjson');
@@ -444,7 +459,25 @@ if (in_array('csv', $only, true)) {
                     csvFileToNdjson($source, $directory . '/php.ndjson');
                 }
             },
-        ]);
+        ];
+        if ($csvPcre) {
+            // Not constant memory: the whole file and all its fields are in memory at once.
+            $pcreFile = static function () use ($source, $directory): int {
+                $ndjson = csvToNdjsonWithPcre((string) file_get_contents($source));
+                if (file_put_contents($directory . '/pcre.ndjson', $ndjson) !== strlen($ndjson)) {
+                    throw new RuntimeException('Cannot write the target file.');
+                }
+
+                return substr_count($ndjson, "\n");
+            };
+            $files['php: file_get_contents() + preg_match_all(), one write']     = ['php', static fn (): array => ['rows' => $pcreFile(), 'sha256' => hash_file('sha256', $directory . '/pcre.ndjson')], true];
+            $fileLoops['php: file_get_contents() + preg_match_all(), one write'] = static function (int $iterations) use ($pcreFile): void {
+                for ($iteration = 0; $iteration < $iterations; ++$iteration) {
+                    $pcreFile();
+                }
+            };
+        }
+        $run('csv.file-to-ndjson', $records, 'records', $bytes, $files, $fileLoops);
     }
     removeScratchDirectory($directory);
 }

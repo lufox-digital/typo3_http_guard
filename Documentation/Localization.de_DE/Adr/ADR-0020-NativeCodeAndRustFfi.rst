@@ -27,10 +27,10 @@ Ein Forschungsprototyp implementiert Adressklassifikation, das Dekodieren von
 DNS-Antworten und eine Gruppierung von Zeilen in Rust hinter einer
 C-Schnittstelle. Er wurde auf einer Maschine mit dem PHP-Kern verglichen und
 gemessen. :ref:`native-code-evaluation` hält Methode, alle Werte und ihre
-Grenzen fest. Jede Spanne unten umfasst die drei aufeinanderfolgenden Läufe
-einer Messreihe, der ersten, wenn keine andere genannt ist; ein späterer Lauf
-unter anderer Last lag außerhalb mehrerer Spannen der ersten Messreihe. In
-Kürze:
+Grenzen fest. Jede Spanne dieser ersten Studie umfasst die drei
+aufeinanderfolgenden Läufe einer Messreihe, der ersten, wenn keine andere
+genannt ist; ein späterer Lauf unter anderer Last lag außerhalb mehrerer
+Spannen der ersten Messreihe. In Kürze:
 
 * Im Differenzialtest seines aktuellen Stands, mit 305.587 Vergleichen auf
   135.210 verschiedenen deterministischen Eingaben, lieferte der Prototyp
@@ -80,20 +80,29 @@ oder Zeilen lesen. Sie las 165 Flüsse in TYPO3 Core, im Code des TER, in
 Community-Extensions und in öffentlichen Repositorys, maß einen zweiten
 Prototyp am schnellsten PHP jeder Arbeitslast und las die Rust-Arbeit, die
 das Repository von TextDB festhält. :ref:`native-code-payload` hält Methode,
-Werte und ihre Grenzen fest. In Kürze:
+Werte und ihre Grenzen fest. Ihre Spannen umfassen die dort genannten
+Messreihen, meist die fünf einfachen Messreihen der Arbeitslasten, und die
+genannten Arbeitslasten und Größen; die Werte von TextDB sind zwei Importe
+jenes Repositorys. In Kürze:
 
 * Request-Bodys zu bauen bringt nichts: Die Kodierer für JSON, Formulare und
   XML sind C-Code, und den String zu erzeugen ist die Arbeit. Die Ausnahme,
   CSV, das gelesen und als NDJSON geschrieben wird, lief über FFI
-  8,25–11,2× so schnell.
+  2,56–6,82× so schnell wie das schnellste PHP, ein
+  :literal:`preg_match_all()` über den Text, und 8,25–11,2× so schnell wie
+  :literal:`fgetcsv()`.
 * FFI kann keine PHP-Arrays anlegen. Jedes Ergebnis, das PHP als Arrays
   braucht, kostet ein :literal:`json_decode()`, daher erreichten XML-Leser
-  über FFI 0,97–1,35×. Dieselben Rust-Leser als PHP-Erweiterung erreichten
-  2,0–2,5× für XML und 7,5–11× für CSV.
+  über FFI 0,97–1,35× und CSV-Zeilen 0,83–1,48× gegenüber dem regulären
+  Ausdruck. Dieselben Rust-Leser als PHP-Erweiterung erreichten 2,0–2,5×
+  für XML und 2,39–3,81× für CSV, schneller als FFI, wo immer beide
+  gemessen wurden. simdjson, eine vorhandene Erweiterung, dekodierte großes
+  JSON 1,5- bis 2,8-mal so schnell wie :literal:`json_decode()`.
 * Ganze Aufgaben ändern sich weniger. Mit Dekomprimierung und einem aus der
   Bytezahl berechneten Transfer bei 100 Mbit/s machte der beste native Leser
   JSON- und XML-Aufgaben 1,03–1,35× so schnell. Der Import des
-  Extension-Index durch den Core, so geschrieben, wie der Core schreibt, lief
+  Extension-Index durch den Core, mit den Transaktionen des Core und seinen
+  50 Zeilen je Anweisung für einen Datenbankserver, lief
   über FFI 1,00–1,08× und mit der Erweiterung 1,26–1,40× so schnell.
 * In den Aufzeichnungen von TextDB kam jeder große Gewinn vom Bündeln der
   Schreibvorgänge in die Datenbank, 18× und 33× in PHP. In seinem ganz in
@@ -142,12 +151,16 @@ davon umgesetzt.
    nicht aus den Messungen abgeleitet.
 #. Nativer Code zum Bauen von Request-Bodys oder Lesen von Antworten ist kein
    Teil dieser Extension. Für Importe großer Dokumente gilt die Reihenfolge:
-   die Schreibvorgänge in die Datenbank bündeln, die C-Funktionen von PHP
-   nutzen, etwa ext/xml mit SAX-Handlern, :literal:`fgetcsv()` und
+   die Schreibvorgänge in die Datenbank bündeln, das schnellste PHP nutzen,
+   etwa ext/xml mit SAX-Handlern, ein :literal:`preg_match_all()` für CSV und
    :literal:`json_decode()`, und erst dann einen Leser als PHP-Erweiterung in
-   einem getrennten Paket erwägen, unter Kriterien wie denen von
-   :ref:`native-code-plan`. FFI ist nicht das Mittel für Ergebnisse, die PHP
-   als Arrays braucht. Diese Reihenfolge folgt aus den Messungen von
+   einem getrennten Paket erwägen, etwa simdjson für JSON, unter Kriterien
+   wie denen von :ref:`native-code-plan`. Für Ergebnisse, die PHP als Arrays
+   braucht, ist das Mittel eine PHP-Erweiterung, nicht FFI: Die Erweiterung
+   schlug FFI, wo immer beide gemessen wurden, die Gewinne von FFI gegenüber
+   dem schnellsten PHP blieben für Zeilen klein (0,83–1,48× für CSV,
+   0,97–1,35× für XML), und FFI ist für Web-Requests standardmäßig
+   geschlossen. Diese Reihenfolge folgt aus den Messungen von
    :ref:`native-code-payload` und setzt keine eigene Schwelle.
 #. Jede native Komponente ist Opt-in, und der PHP-Kern bleibt die Referenz.
    Eine Offline-Komponente trifft keine Policy-Entscheidungen. Eine native
@@ -200,18 +213,24 @@ Verworfene Alternativen
   Betreibers. Er ist eine nützliche zusätzliche Verteidigungsebene, aber der
   Guard lehnt Proxyrouten heute ab, und die Extension kann ihn nicht liefern.
 * **Ein Hilfsprozess je Request:** Einen Prozess zu starten und auf ihn zu
-  warten, dauerte in den veröffentlichten Läufen 732–923 µs Wanduhrzeit, etwa
-  so lange wie ein ganzer geschützter Request (512–858 µs).
+  warten, dauerte in den veröffentlichten Läufen 732–923 µs Wanduhrzeit, das
+  0,95- bis 1,48-Fache der Wanduhrzeit eines ganzen geschützten Requests im
+  selben Lauf (512–858 µs), länger in acht von zehn Läufen.
 * **WebAssembly:** PHP bringt keine Runtime dafür mit; zuerst müsste also eine
   native Runtime geladen werden.
 * **Transformationen von Nutzdaten über FFI:** Request-Bodys gewinnen nichts,
-  weil die Kodierer von PHP C-Code sind. Leser verlieren ihren Gewinn an das
-  :literal:`json_decode()` ihres Ergebnisses und erreichten 0,97–1,35× für
-  XML; nur Ergebnisse, die Text bleiben, etwa CSV zu NDJSON, gewannen
-  deutlich.
+  weil die Kodierer von PHP C-Code sind. Leser verlieren den größten Teil
+  ihres Gewinns an das :literal:`json_decode()` ihres Ergebnisses und
+  erreichten 0,97–1,35× für XML-Zeilen und 0,83–1,48× für CSV-Zeilen
+  gegenüber dem schnellsten PHP. Ergebnisse, die Text bleiben oder kleiner
+  werden, gewannen mehr: CSV zu NDJSON 2,56–6,82×, eine Projektion von
+  JSON-Listen 2,5–3,1× und die Felder einer HTML-Seite 2,0–3,3× gegenüber
+  :literal:`DOMDocument`. Eine Erweiterung, simdjson für JSON oder dieselben
+  Leser als Erweiterung gebaut, gewann mehr, wo immer sie gemessen wurde.
 * **Ein ganz in nativem Code geschriebener Import**, wie auf einem Branch
-  von TextDB: Die Bibliothek parst und schreibt über eine eigene
-  Datenbankverbindung. Sie verlässt die Datenbankschicht von TYPO3, deren
+  von TextDB: Die Bibliothek parst und schreibt über einen eigenen
+  Verbindungspool, mit den Voreinstellungen ihres Datenbank-Crates zehn
+  MySQL-Verbindungen. Sie verlässt die Datenbankschicht von TYPO3, deren
   Verbindungseinstellungen und Transaktionen und bringt einen eigenen
   Datenbank-Client mit; im aufgezeichneten Import war das Parsen 1,5–4,0 %
   der Zeit, und das Bündeln der Schreibvorgänge brachte den Gewinn.
@@ -237,8 +256,9 @@ ersetzt ist.
 Für Arbeit an Nutzdaten legt der ADR eine Reihenfolge statt einer Komponente
 fest: zuerst gebündelte Schreibvorgänge in die Datenbank, dann die
 C-Funktionen von PHP, zuletzt ein Leser als PHP-Erweiterung in einem
-getrennten Paket. :ref:`native-code-payload-verdict` gibt das Urteil für jede
-Klasse von Arbeitslasten.
+getrennten Paket. :ref:`native-code-payload-verdict` gibt das Urteil für die
+gemessenen Klassen von Arbeitslasten, darunter großes JSON (simdjson) und
+seitenweise Listen (eine Projektion).
 
 Die Annahme dieses ADR schließt nativen Code nicht für immer aus. Sie legt
 fest, was ein späterer Vorschlag zeigen muss.
@@ -258,12 +278,16 @@ der Vergleich, :file:`Build/Research/RustFfi/measure-php-baseline.php` die
 PHP-Basismessung, und :file:`Build/Research/RustFfi/README.md` nennt die
 Befehle.
 
-Die Werte stammen aus Messreihen von je drei aufeinanderfolgenden Läufen in
-einer Sitzung auf einer geteilten virtuellen Maschine am 2026-12-06 mit PHP
-8.3.6, glibc 2.39 und rustc 1.97.0, auf dem Branch :literal:`main` bei Commit
-:literal:`417121d`. Ein späterer Lauf auf derselben Maschine ergab mehrere
-Werte außerhalb ihrer Spannen. Die Berichte aller Läufe liegen in
-:file:`Build/Research/RustFfi/measurements/`. Die Werte sind explorativ und
+Die Werte der ersten Studie stammen aus Messreihen von je drei
+aufeinanderfolgenden Läufen auf einer geteilten virtuellen Maschine am
+2026-12-06 mit PHP 8.3.6, glibc 2.39 und rustc 1.97.0. Die erste Messreihe lief
+auf dem Branch :literal:`main` bei Commit :literal:`417121d`. Die Skripte der
+Untersuchung liegen auf dem Branch dieses Vorschlags, und die beiden späteren
+Messreihen liefen dort, mit unverändertem PHP-Kern jenes Commits. Ein späterer
+Lauf auf derselben Maschine ergab mehrere Werte außerhalb der Spannen der
+ersten Messreihe, und die spätere Messreihe lief, während die Messreihen der
+Nutzdatenstudie auf derselben Maschine liefen. Die Berichte aller Läufe liegen
+in :file:`Build/Research/RustFfi/measurements/`. Die Werte sind explorativ und
 kein Qualifikationsnachweis. Die meisten Zeiten wurden mit dem ersten Stand des
 Prototyps gemessen. Eine automatisierte Prüfung fand, dass dessen Batch-Aufruf
 den PHP-Prozess beenden konnte; der aktuelle Stand lehnt einen solchen Aufruf
@@ -291,6 +315,12 @@ Ihre :file:`RESULTS.md` liest die Messreihen; die Berichte sind die Dateien
 :file:`payload-summary.md` dort fasst sie zusammen. Die Messreihen liefen
 zwischen 11:01 und 12:41 UTC am 2026-12-06 auf derselben Maschine mit
 PHP 8.3.6; die Berichte halten keinen Commit dieses Repositorys fest. Die
+CSV-Messreihen gegenüber einem Leser mit :literal:`preg_match_all()`
+(:file:`csv-pcre-*.json`) und das erste Laden der Bibliothek in einem neuen
+Prozess (:file:`ffi-first-load-payload.json`) wurden am 2026-12-08 auf
+einer anderen Maschine gemessen, einem Xeon mit 2,10 GHz, während andere
+Aufgaben darauf liefen; genutzt werden nur Verhältnisse innerhalb dieser
+Messreihen. Die
 Eingaben sind erzeugt, außer den Label-Dateien von TYPO3 Core bei Commit
 :literal:`9da8f0d`, und der Extension-Index ist synthetisch. Transferzeiten
 sind aus Bytezahlen berechnet, und die Datenbank ist SQLite im selben

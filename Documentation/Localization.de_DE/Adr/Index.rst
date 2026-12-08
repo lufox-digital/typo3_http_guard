@@ -1,9 +1,9 @@
 .. _decisions:
 .. _adr-index:
 
-===============================
+================================
 Architekturentscheidungen (ADRs)
-===============================
+================================
 
 ADRs halten Anlass, Alternativen und Folgen einer Architekturentscheidung
 fest. Die Nummerierung gehört zu HTTP Guard und ist unabhängig von den
@@ -83,7 +83,7 @@ Status der Entscheidungen
 .. _adr-original-sources:
 
 Ursprüngliche Quellen
-====================
+=====================
 
 Jeder historische ADR verweist auf seinen unveränderlichen Originalstand
 und die ursprünglichen Spezifikationen. Der `ursprüngliche ADR-Index

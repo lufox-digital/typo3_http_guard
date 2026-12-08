@@ -1,0 +1,611 @@
+{
+    "environment": {
+        "timestamp": "2026-12-08T09:22:39+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1362 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "loadAverage": [
+            1.7939453125,
+            2.345703125,
+            1.79833984375
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 1686856,
+            "sha256": "45d9dcf19979edc8eac84825a302be9311613a2d7d0d8fa08f7e8dab796bcb2e"
+        },
+        "headerSha256": "f139a571ea03280cbc41233fe12e599bc5dd6fcfc509d674868f0232ab3da873",
+        "payloadSeed": 20261206,
+        "series": "csv-pcre-3",
+        "libxml": "2.9.14",
+        "gcEnabled": true,
+        "memoryLimit": "-1",
+        "payloadExtension": true,
+        "simdjson": null,
+        "quietBeforeSeries": {
+            "attempts": 0,
+            "load": 1.7939453125,
+            "quiet": true
+        },
+        "memorySettled": true,
+        "mallocTrim": true,
+        "loadAverageEnd": [
+            2.09521484375,
+            2.27880859375,
+            1.8486328125
+        ]
+    },
+    "options": {
+        "series": "csv-pcre-3",
+        "only": "csv",
+        "rounds": "7",
+        "wait-seconds": "120",
+        "json-objects": "15,1500,15000",
+        "project-objects": "5000,50000",
+        "ter-versions": "3200,32000",
+        "xliff-units": "10000,419428",
+        "csv-rows": "10000,200000",
+        "xml-rows": "10000,100000",
+        "form-items": "0,1000",
+        "multipart-bytes": "1048576,10485760",
+        "html-bytes": "100000,1000000",
+        "call-bytes": "0,1024,1048576",
+        "quick": false,
+        "skip-timings": false,
+        "keep-memory": false,
+        "csv-pcre": true
+    },
+    "cdef": null,
+    "workloads": [
+        {
+            "name": "csv.rows",
+            "size": 10000,
+            "unit": "records",
+            "inputBytes": 2652259,
+            "load": {
+                "start": [
+                    1.7939453125,
+                    2.345703125,
+                    1.79833984375
+                ],
+                "end": [
+                    1.810546875,
+                    2.33984375,
+                    1.7998046875
+                ]
+            },
+            "variants": {
+                "ffi: csv_json + json_decode()": {
+                    "path": "ffi",
+                    "equal": true,
+                    "median_ns": 35965933.5,
+                    "min_ns": 32656182.5,
+                    "max_ns": 40912780,
+                    "cpu_median_ns": 35413500,
+                    "cpu_min_ns": 32607500,
+                    "cpu_max_ns": 40906500,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "ffi: csv_json, JSON text only": {
+                    "path": "ffi",
+                    "equal": null,
+                    "outputBytes": 3740619,
+                    "median_ns": 15811838,
+                    "min_ns": 14985304.5,
+                    "max_ns": 16311202.5,
+                    "cpu_median_ns": 15717000,
+                    "cpu_min_ns": 14989000,
+                    "cpu_max_ns": 15996000,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: fgetcsv() on php://memory, escape ''": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 117979846.5,
+                    "min_ns": 113067815,
+                    "max_ns": 136253593,
+                    "cpu_median_ns": 117558000,
+                    "cpu_min_ns": 112488500,
+                    "cpu_max_ns": 134060500,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: fgetcsv() on php://memory, default escape": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 123037648.5,
+                    "min_ns": 116865058,
+                    "max_ns": 167507993.5,
+                    "cpu_median_ns": 120759500,
+                    "cpu_min_ns": 115821500,
+                    "cpu_max_ns": 166601500,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: explode() + str_getcsv() per line, escape ''": {
+                    "path": "php",
+                    "equal": false,
+                    "error": "RuntimeException: \"A line has 1 fields, the header has 10.\""
+                },
+                "extension: rows as PHP arrays": {
+                    "path": "extension",
+                    "equal": true,
+                    "median_ns": 11816790.5,
+                    "min_ns": 11551468,
+                    "max_ns": 11973687.5,
+                    "cpu_median_ns": 11822000,
+                    "cpu_min_ns": 11557000,
+                    "cpu_max_ns": 11980000,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: one preg_match_all() over the text": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 29580104.5,
+                    "min_ns": 28081557,
+                    "max_ns": 42306203.5,
+                    "cpu_median_ns": 29334000,
+                    "cpu_min_ns": 28053500,
+                    "cpu_max_ns": 42272500,
+                    "iterations": 2,
+                    "rounds": 7
+                }
+            }
+        },
+        {
+            "name": "csv.ndjson",
+            "size": 10000,
+            "unit": "records",
+            "inputBytes": 2652259,
+            "load": {
+                "start": [
+                    1.810546875,
+                    2.33984375,
+                    1.7998046875
+                ],
+                "end": [
+                    1.826171875,
+                    2.333984375,
+                    1.80126953125
+                ]
+            },
+            "variants": {
+                "ffi: csv_json to NDJSON": {
+                    "path": "ffi",
+                    "equal": true,
+                    "outputBytes": 3740618,
+                    "median_ns": 15315059,
+                    "min_ns": 12293961.5,
+                    "max_ns": 18222256.5,
+                    "cpu_median_ns": 15162000,
+                    "cpu_min_ns": 12245000,
+                    "cpu_max_ns": 17830500,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: fgetcsv() + json_encode() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "outputBytes": 3740618,
+                    "sameBytes": true,
+                    "median_ns": 143742920.5,
+                    "min_ns": 130782092,
+                    "max_ns": 154108716,
+                    "cpu_median_ns": 136472500,
+                    "cpu_min_ns": 126934000,
+                    "cpu_max_ns": 152729000,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: preg_match_all() + json_encode() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "outputBytes": 3740618,
+                    "sameBytes": true,
+                    "median_ns": 42245780,
+                    "min_ns": 32758976,
+                    "max_ns": 50561016,
+                    "cpu_median_ns": 42151000,
+                    "cpu_min_ns": 32512000,
+                    "cpu_max_ns": 46703000,
+                    "iterations": 2,
+                    "rounds": 7
+                }
+            }
+        },
+        {
+            "name": "csv.file-to-ndjson",
+            "size": 10000,
+            "unit": "records",
+            "inputBytes": 2652259,
+            "load": {
+                "start": [
+                    1.826171875,
+                    2.333984375,
+                    1.80126953125
+                ],
+                "end": [
+                    1.826171875,
+                    2.333984375,
+                    1.80126953125
+                ]
+            },
+            "variants": {
+                "ffi: csv file to NDJSON file": {
+                    "path": "ffi",
+                    "equal": true,
+                    "median_ns": 14786660.5,
+                    "min_ns": 13001524,
+                    "max_ns": 18833577.5,
+                    "cpu_median_ns": 12476500,
+                    "cpu_min_ns": 10405500,
+                    "cpu_max_ns": 16686000,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: fgetcsv() + fwrite() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 152195556,
+                    "min_ns": 121700242.5,
+                    "max_ns": 169605388.5,
+                    "cpu_median_ns": 140405500,
+                    "cpu_min_ns": 117082000,
+                    "cpu_max_ns": 165298500,
+                    "iterations": 2,
+                    "rounds": 7
+                },
+                "php: file_get_contents() + preg_match_all(), one write": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 44932387.5,
+                    "min_ns": 42320977,
+                    "max_ns": 55630827,
+                    "cpu_median_ns": 43095000,
+                    "cpu_min_ns": 40651500,
+                    "cpu_max_ns": 53937000,
+                    "iterations": 2,
+                    "rounds": 7
+                }
+            }
+        },
+        {
+            "name": "csv.rows",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "load": {
+                "start": [
+                    1.853515625,
+                    2.322265625,
+                    1.80419921875
+                ],
+                "end": [
+                    1.99462890625,
+                    2.29638671875,
+                    1.8203125
+                ]
+            },
+            "variants": {
+                "ffi: csv_json + json_decode()": {
+                    "path": "ffi",
+                    "equal": true,
+                    "median_ns": 893804416,
+                    "min_ns": 857694115,
+                    "max_ns": 961324708,
+                    "cpu_median_ns": 890767000,
+                    "cpu_min_ns": 854182000,
+                    "cpu_max_ns": 958851000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "ffi: csv_json, JSON text only": {
+                    "path": "ffi",
+                    "equal": null,
+                    "outputBytes": 75147379,
+                    "median_ns": 385481400,
+                    "min_ns": 326065040,
+                    "max_ns": 427076797,
+                    "cpu_median_ns": 384677000,
+                    "cpu_min_ns": 322005000,
+                    "cpu_max_ns": 426999000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: fgetcsv() on php://memory, escape ''": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 2803355301,
+                    "min_ns": 2763950543,
+                    "max_ns": 4026489866,
+                    "cpu_median_ns": 2787407000,
+                    "cpu_min_ns": 2744655000,
+                    "cpu_max_ns": 4022356000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: fgetcsv() on php://memory, default escape": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 2726604625,
+                    "min_ns": 2538225155,
+                    "max_ns": 3097807851,
+                    "cpu_median_ns": 2703100000,
+                    "cpu_min_ns": 2533541000,
+                    "cpu_max_ns": 3048206000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: explode() + str_getcsv() per line, escape ''": {
+                    "path": "php",
+                    "equal": false,
+                    "error": "RuntimeException: \"A line has 1 fields, the header has 10.\""
+                },
+                "extension: rows as PHP arrays": {
+                    "path": "extension",
+                    "equal": true,
+                    "median_ns": 297515612,
+                    "min_ns": 295070976,
+                    "max_ns": 419392141,
+                    "cpu_median_ns": 297393000,
+                    "cpu_min_ns": 294798000,
+                    "cpu_max_ns": 418891000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: one preg_match_all() over the text": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 968483519,
+                    "min_ns": 940171264,
+                    "max_ns": 1076683870,
+                    "cpu_median_ns": 960764000,
+                    "cpu_min_ns": 933985000,
+                    "cpu_max_ns": 1068082000,
+                    "iterations": 1,
+                    "rounds": 3
+                }
+            }
+        },
+        {
+            "name": "csv.ndjson",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "load": {
+                "start": [
+                    1.9951171875,
+                    2.291015625,
+                    1.8212890625
+                ],
+                "end": [
+                    2.1728515625,
+                    2.31494140625,
+                    1.841796875
+                ]
+            },
+            "variants": {
+                "ffi: csv_json to NDJSON": {
+                    "path": "ffi",
+                    "equal": true,
+                    "outputBytes": 75147378,
+                    "median_ns": 336631753,
+                    "min_ns": 308205077,
+                    "max_ns": 368558760,
+                    "cpu_median_ns": 323155000,
+                    "cpu_min_ns": 308182000,
+                    "cpu_max_ns": 367051000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: fgetcsv() + json_encode() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "outputBytes": 75147378,
+                    "sameBytes": true,
+                    "median_ns": 3897174761,
+                    "min_ns": 3750216627,
+                    "max_ns": 4087593185,
+                    "cpu_median_ns": 3738008000,
+                    "cpu_min_ns": 3729076000,
+                    "cpu_max_ns": 4070055000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: preg_match_all() + json_encode() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "outputBytes": 75147378,
+                    "sameBytes": true,
+                    "median_ns": 1659539710,
+                    "min_ns": 1485321219,
+                    "max_ns": 1873744075,
+                    "cpu_median_ns": 1627949000,
+                    "cpu_min_ns": 1483711000,
+                    "cpu_max_ns": 1833494000,
+                    "iterations": 1,
+                    "rounds": 3
+                }
+            }
+        },
+        {
+            "name": "csv.file-to-ndjson",
+            "size": 200000,
+            "unit": "records",
+            "inputBytes": 53379535,
+            "load": {
+                "start": [
+                    2.15869140625,
+                    2.3095703125,
+                    1.8427734375
+                ],
+                "end": [
+                    2.103515625,
+                    2.28369140625,
+                    1.84765625
+                ]
+            },
+            "variants": {
+                "ffi: csv file to NDJSON file": {
+                    "path": "ffi",
+                    "equal": true,
+                    "median_ns": 385522267,
+                    "min_ns": 335642145,
+                    "max_ns": 398301753,
+                    "cpu_median_ns": 338319000,
+                    "cpu_min_ns": 291842000,
+                    "cpu_max_ns": 348620000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: fgetcsv() + fwrite() per record": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 3692652075,
+                    "min_ns": 3333305217,
+                    "max_ns": 3881693794,
+                    "cpu_median_ns": 3533432000,
+                    "cpu_min_ns": 3125395000,
+                    "cpu_max_ns": 3727577000,
+                    "iterations": 1,
+                    "rounds": 3
+                },
+                "php: file_get_contents() + preg_match_all(), one write": {
+                    "path": "php",
+                    "equal": true,
+                    "median_ns": 2148767545,
+                    "min_ns": 1979253035,
+                    "max_ns": 2266352994,
+                    "cpu_median_ns": 2088954000,
+                    "cpu_min_ns": 1910430000,
+                    "cpu_max_ns": 2220239000,
+                    "iterations": 1,
+                    "rounds": 3
+                }
+            }
+        }
+    ],
+    "summary": [
+        {
+            "workload": "csv.rows",
+            "size": 10000,
+            "bestPhp": "php: one preg_match_all() over the text",
+            "bestPhp_cpu_median_ns": 29334000,
+            "against": {
+                "ffi: csv_json + json_decode()": {
+                    "cpu_median_ns": 35413500,
+                    "speedup": 0.8283281799313821,
+                    "equal": true
+                },
+                "ffi: csv_json, JSON text only": {
+                    "cpu_median_ns": 15717000,
+                    "speedup": 1.8663867150219509,
+                    "equal": null
+                },
+                "extension: rows as PHP arrays": {
+                    "cpu_median_ns": 11822000,
+                    "speedup": 2.4813060395872104,
+                    "equal": true
+                }
+            }
+        },
+        {
+            "workload": "csv.ndjson",
+            "size": 10000,
+            "bestPhp": "php: preg_match_all() + json_encode() per record",
+            "bestPhp_cpu_median_ns": 42151000,
+            "against": {
+                "ffi: csv_json to NDJSON": {
+                    "cpu_median_ns": 15162000,
+                    "speedup": 2.7800422107901333,
+                    "equal": true
+                }
+            }
+        },
+        {
+            "workload": "csv.file-to-ndjson",
+            "size": 10000,
+            "bestPhp": "php: file_get_contents() + preg_match_all(), one write",
+            "bestPhp_cpu_median_ns": 43095000,
+            "against": {
+                "ffi: csv file to NDJSON file": {
+                    "cpu_median_ns": 12476500,
+                    "speedup": 3.45409369614876,
+                    "equal": true
+                }
+            }
+        },
+        {
+            "workload": "csv.rows",
+            "size": 200000,
+            "bestPhp": "php: one preg_match_all() over the text",
+            "bestPhp_cpu_median_ns": 960764000,
+            "against": {
+                "ffi: csv_json + json_decode()": {
+                    "cpu_median_ns": 890767000,
+                    "speedup": 1.0785805940273945,
+                    "equal": true
+                },
+                "ffi: csv_json, JSON text only": {
+                    "cpu_median_ns": 384677000,
+                    "speedup": 2.4975862866768743,
+                    "equal": null
+                },
+                "extension: rows as PHP arrays": {
+                    "cpu_median_ns": 297393000,
+                    "speedup": 3.230620761080456,
+                    "equal": true
+                }
+            }
+        },
+        {
+            "workload": "csv.ndjson",
+            "size": 200000,
+            "bestPhp": "php: preg_match_all() + json_encode() per record",
+            "bestPhp_cpu_median_ns": 1627949000,
+            "against": {
+                "ffi: csv_json to NDJSON": {
+                    "cpu_median_ns": 323155000,
+                    "speedup": 5.037672324426359,
+                    "equal": true
+                }
+            }
+        },
+        {
+            "workload": "csv.file-to-ndjson",
+            "size": 200000,
+            "bestPhp": "php: file_get_contents() + preg_match_all(), one write",
+            "bestPhp_cpu_median_ns": 2088954000,
+            "against": {
+                "ffi: csv file to NDJSON file": {
+                    "cpu_median_ns": 338319000,
+                    "speedup": 6.174509856082573,
+                    "equal": true
+                }
+            }
+        }
+    ],
+    "edgeCases": [],
+    "failures": 0
+}

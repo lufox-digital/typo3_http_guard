@@ -25,10 +25,10 @@ PHP source without a build step; see :ref:`adr-0015`.
 A research prototype implements address classification, DNS response decoding
 and a grouping of lines in Rust behind a C interface. It was compared with the
 PHP kernel and measured on one machine. :ref:`native-code-evaluation` records
-the method, all figures and their limits. Each range below spans the three
-consecutive runs of one series, the first unless another is named; a later
-run under different load lay outside several ranges of the first series. In
-short:
+the method, all figures and their limits. Each range of this first study
+spans the three consecutive runs of one series, the first unless another is
+named; a later run under different load lay outside several ranges of the
+first series. In short:
 
 * In the differential test of its current revision, with 305,587 comparisons
   on 135,210 distinct deterministic inputs, the prototype returned what the
@@ -73,21 +73,27 @@ HTML responses, error responses included, into arrays or rows. It read 165
 flows in TYPO3 Core, the code of TER, community extensions and public
 repositories, measured a second prototype against the fastest PHP for each
 workload, and read the Rust work that the repository of TextDB records.
-:ref:`native-code-payload` has the method, the figures and their limits. In
-short:
+:ref:`native-code-payload` has the method, the figures and their limits. Its
+ranges span the series named there, mostly the five plain series of the
+workloads, and the workloads and sizes named; the TextDB figures are two
+imports of that repository. In short:
 
 * Building request bodies gains nothing: the encoders for JSON, forms and XML
   are C code, and making the string is the work. The exception, CSV read and
-  written as NDJSON, ran 8.25–11.2× as fast through FFI.
+  written as NDJSON, ran 2.56–6.82× as fast through FFI as the fastest PHP,
+  one :literal:`preg_match_all()` over the text, and 8.25–11.2× as fast as
+  :literal:`fgetcsv()`.
 * FFI cannot create PHP arrays. Every result that PHP needs as arrays costs a
-  :literal:`json_decode()`, so XML readers through FFI reached 0.97–1.35×.
-  The same Rust readers as a PHP extension reached 2.0–2.5× for XML and
-  7.5–11× for CSV.
+  :literal:`json_decode()`, so XML readers through FFI reached 0.97–1.35×
+  and CSV rows 0.83–1.48× against the regular expression. The same Rust
+  readers as a PHP extension reached 2.0–2.5× for XML and 2.39–3.81× for
+  CSV, faster than FFI wherever both were measured. simdjson, an existing
+  extension, decoded large JSON 1.5–2.8× as fast as :literal:`json_decode()`.
 * Whole jobs change less. With decompression and a transfer at 100 Mbit/s
-  computed from the byte count, the best native reader made JSON and XML
-  jobs 1.03–1.35× as fast. Core's import of the extension index, written as
-  Core writes it, ran 1.00–1.08× as fast through FFI and 1.26–1.40× with the
-  extension.
+  computed from the byte count, the best native reader made JSON and XML jobs
+  1.03–1.35× as fast. Core's import of the extension index, with Core's
+  transactions and its 50 rows per statement for a database server, ran
+  1.00–1.08× as fast through FFI and 1.26–1.40× with the extension.
 * In the records of TextDB every large gain came from batching the database
   writes, 18× and 33× in PHP. In its import written entirely in Rust, parsing
   was 1.5–4.0 % of the time.
@@ -132,11 +138,15 @@ of it is implemented.
    measurements.
 #. Native code for building request bodies or reading responses is no part
    of this extension. For imports of large documents the order is: batch the
-   database writes, use PHP's C functions such as ext/xml with SAX handlers,
-   :literal:`fgetcsv()` and :literal:`json_decode()`, and only then consider
-   a reader as a PHP extension in a separate package, under criteria like
-   those of :ref:`native-code-plan`. FFI is not the vehicle for results that
-   PHP needs as arrays. This order follows from the measurements of
+   database writes, use the fastest PHP, such as ext/xml with SAX handlers,
+   one :literal:`preg_match_all()` for CSV and :literal:`json_decode()`, and
+   only then consider a reader as a PHP extension in a separate package,
+   such as simdjson for JSON, under criteria like those of
+   :ref:`native-code-plan`. For results that PHP needs as arrays the vehicle
+   is a PHP extension, not FFI: the extension beat FFI wherever both were
+   measured, FFI's gains against the fastest PHP stayed small for rows
+   (0.83–1.48× for CSV, 0.97–1.35× for XML), and FFI is closed to web
+   requests by default. This order follows from the measurements of
    :ref:`native-code-payload` and sets no threshold of its own.
 #. Every native component is opt-in, and the PHP kernel stays the reference.
    An offline component makes no policy decisions. A native stage in the
@@ -185,16 +195,22 @@ Alternatives considered
   operator. It is useful defense in depth, but the guard rejects proxy routes
   today and the extension cannot supply it.
 * **A helper process per request:** starting a process and waiting for it took
-  732–923 µs of wall time in the published runs, about as long as a whole
-  guarded request (512–858 µs).
+  732–923 µs of wall time in the published runs, 0.95–1.48 times the wall
+  time of a whole guarded request in the same run (512–858 µs), longer in
+  eight of ten runs.
 * **WebAssembly:** PHP ships no runtime for it, so a native runtime would have
   to be loaded first.
 * **Payload transformations through FFI:** request bodies gain nothing,
-  because PHP's encoders are C code. Readers lose their gain to the
-  :literal:`json_decode()` of their result and reached 0.97–1.35× for XML;
-  only results that stay text, such as CSV to NDJSON, gained clearly.
+  because PHP's encoders are C code. Readers lose most of their gain to the
+  :literal:`json_decode()` of their result and reached 0.97–1.35× for XML
+  rows and 0.83–1.48× for CSV rows against the fastest PHP. Results that
+  stay text or shrink gained more: CSV to NDJSON 2.56–6.82×, a projection
+  of JSON lists 2.5–3.1×, and the HTML fields 2.0–3.3× against
+  :literal:`DOMDocument`. An extension, simdjson for JSON or the same
+  readers built as one, gained more wherever it was measured.
 * **An import written entirely in native code**, as on a branch of TextDB:
-  the library parses and writes over a database connection of its own. It
+  the library parses and writes over a connection pool of its own, ten MySQL
+  connections with the defaults of its database crate. It
   leaves TYPO3's database layer, its connection settings and its
   transactions, and brings a database client of its own; in the recorded
   import, parsing was 1.5–4.0 % of the time, and batching the writes gave
@@ -220,7 +236,8 @@ removed once this proposal is rejected or superseded.
 For payload work the record sets an order instead of a component: batched
 database writes first, PHP's C functions second, a reader as a PHP extension
 in a separate package last. :ref:`native-code-payload-verdict` gives the
-verdict for every workload class.
+verdict for the workload classes that were measured, among them large JSON
+(simdjson) and paged lists (a projection).
 
 Accepting this record does not rule out native code for good. It states what a
 later proposal has to show.
@@ -239,10 +256,14 @@ candidate and the phased plan. The prototype is in
 the comparison, :file:`Build/Research/RustFfi/measure-php-baseline.php` the
 PHP baseline, and :file:`Build/Research/RustFfi/README.md` lists the commands.
 
-The figures come from series of three consecutive runs in one session on one
-shared virtual machine on 2026-12-06 with PHP 8.3.6, glibc 2.39 and rustc
-1.97.0, on branch :literal:`main` at commit :literal:`417121d`. A later run on
-the same machine gave several values outside their ranges. The reports of all
+The figures of the first study come from series of three consecutive runs on
+one shared virtual machine on 2026-12-06 with PHP 8.3.6, glibc 2.39 and rustc
+1.97.0. The first series ran on branch :literal:`main` at commit
+:literal:`417121d`. The research scripts are on the branch of this proposal,
+and the two later series ran there, with the PHP kernel of that commit
+unchanged. A later run on the same machine gave several values outside the
+ranges of the first series, and the later series ran while the payload series
+ran on the same machine. The reports of all
 runs are in :file:`Build/Research/RustFfi/measurements/`. The figures are
 exploratory and no qualification evidence. Most timings were taken with the
 first revision of the prototype. An automated review found that its batch call
@@ -266,14 +287,18 @@ them and does not build the prototypes.
 The payload study is in :file:`Build/Research/RustFfi/payload/`. Its
 :file:`RESULTS.md` reads the series; the reports are the files
 :file:`payload-*.json` in :file:`Build/Research/RustFfi/measurements/`, and
-:file:`payload-summary.md` there sums them up. The series ran between 11:01
-and 12:41 UTC on 2026-12-06 on the same machine with PHP 8.3.6; the reports
-record no commit of this repository. The inputs are generated, except the
-label files of TYPO3 Core at commit :literal:`9da8f0d`, and the extension
-index is synthetic. Transfer times are computed from byte counts, and the
-database is SQLite in the same process, not a database server. The survey
-read code at the commits it names and ran none of it. The figures of TextDB
-are that repository's own and were not repeated.
+:file:`payload-summary.md` there sums them up. The series ran between 11:01 and
+12:41 UTC on 2026-12-06 on the same machine with PHP 8.3.6; the reports record
+no commit of this repository. The CSV series against a reader with
+:literal:`preg_match_all()` (:file:`csv-pcre-*.json`) and the first load of the
+library in a new process (:file:`ffi-first-load-payload.json`) were measured on
+2026-12-08 on another machine, a Xeon at 2.10 GHz, while other jobs ran on it;
+only ratios within those series are used. The inputs are generated, except the
+label files of TYPO3 Core at commit :literal:`9da8f0d`, and the extension index
+is synthetic. Transfer times are computed from byte counts, and the database is
+SQLite in the same process, not a database server. The survey read code at the
+commits it names and ran none of it. The figures of TextDB are that
+repository's own and were not repeated.
 
 .. _adr-0020-reassessment-trigger:
 

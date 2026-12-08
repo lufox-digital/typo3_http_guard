@@ -1,0 +1,155 @@
+{
+    "environment": {
+        "timestamp": "2026-12-08T09:29:47+00:00",
+        "php": "8.3.6",
+        "sapi": "cli",
+        "threadSafe": false,
+        "os": "Linux 6.18.44-fc-v1362 x86_64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "loadAverage": [
+            3.0751953125,
+            2.8740234375,
+            2.236328125
+        ],
+        "opcacheEnabled": false,
+        "jit": false,
+        "ffiLoaded": true,
+        "ffiEnable": "preload",
+        "xdebugMode": false,
+        "graph": {
+            "typo3/cms-core": "v14.3.12",
+            "guzzlehttp/guzzle": "8.6.2",
+            "guzzlehttp/promises": "3.2.0",
+            "guzzlehttp/psr7": "3.6.0"
+        },
+        "sources": {
+            "Classes/HttpGuard/AddressClassifier.php": "234726fa98140124ad15bd79005f4c81de0213a2204218affa60ac62e218a33a",
+            "Classes/HttpGuard/Cidr.php": "096a0b6249bf244ed218b07fb0cae05b5a1f0ac4c493628a231bf4ae23f0b8e2",
+            "Classes/HttpGuard/DnsPacketCodec.php": "ede60e89c1600d1a0d93caa3bbe16eedc58090645bdf944d8b1a7f07fa32f8ae",
+            "Resources/Private/HttpGuard/data/security-corpus/address-rules.json": "902487802ef2f9edc3c0b1ecbcd343bb4cadf216ffddb6ebb64d2d7e9f5c585c"
+        },
+        "library": {
+            "bytes": 1686856,
+            "sha256": "45d9dcf19979edc8eac84825a302be9311613a2d7d0d8fa08f7e8dab796bcb2e"
+        },
+        "loadAverageEnd": [
+            3.0751953125,
+            2.8740234375,
+            2.236328125
+        ]
+    },
+    "processes": [
+        {
+            "firstCpuNs": 571000,
+            "firstWallNs": 561611,
+            "repeatedCpuNs": 273000,
+            "repeatedWallNs": 270022
+        },
+        {
+            "firstCpuNs": 672000,
+            "firstWallNs": 662734,
+            "repeatedCpuNs": 281000,
+            "repeatedWallNs": 279022
+        },
+        {
+            "firstCpuNs": 661000,
+            "firstWallNs": 716307,
+            "repeatedCpuNs": 171000,
+            "repeatedWallNs": 169693
+        },
+        {
+            "firstCpuNs": 530000,
+            "firstWallNs": 556847,
+            "repeatedCpuNs": 179000,
+            "repeatedWallNs": 178053
+        },
+        {
+            "firstCpuNs": 602000,
+            "firstWallNs": 592905,
+            "repeatedCpuNs": 154000,
+            "repeatedWallNs": 152850
+        },
+        {
+            "firstCpuNs": 614000,
+            "firstWallNs": 605372,
+            "repeatedCpuNs": 312000,
+            "repeatedWallNs": 308551
+        },
+        {
+            "firstCpuNs": 590000,
+            "firstWallNs": 580480,
+            "repeatedCpuNs": 266000,
+            "repeatedWallNs": 263772
+        },
+        {
+            "firstCpuNs": 452000,
+            "firstWallNs": 444684,
+            "repeatedCpuNs": 172000,
+            "repeatedWallNs": 171296
+        },
+        {
+            "firstCpuNs": 463000,
+            "firstWallNs": 455771,
+            "repeatedCpuNs": 157000,
+            "repeatedWallNs": 155969
+        },
+        {
+            "firstCpuNs": 523000,
+            "firstWallNs": 515647,
+            "repeatedCpuNs": 216000,
+            "repeatedWallNs": 214654
+        },
+        {
+            "firstCpuNs": 507000,
+            "firstWallNs": 497047,
+            "repeatedCpuNs": 189000,
+            "repeatedWallNs": 186991
+        },
+        {
+            "firstCpuNs": 553000,
+            "firstWallNs": 542723,
+            "repeatedCpuNs": 229000,
+            "repeatedWallNs": 226634
+        },
+        {
+            "firstCpuNs": 471000,
+            "firstWallNs": 463465,
+            "repeatedCpuNs": 183000,
+            "repeatedWallNs": 181501
+        },
+        {
+            "firstCpuNs": 696000,
+            "firstWallNs": 685752,
+            "repeatedCpuNs": 321000,
+            "repeatedWallNs": 317059
+        },
+        {
+            "firstCpuNs": 637000,
+            "firstWallNs": 624565,
+            "repeatedCpuNs": 283000,
+            "repeatedWallNs": 279787
+        }
+    ],
+    "summary": {
+        "firstCpu": {
+            "median_ns": 571000,
+            "min_ns": 452000,
+            "max_ns": 696000
+        },
+        "firstWall": {
+            "median_ns": 561611,
+            "min_ns": 444684,
+            "max_ns": 716307
+        },
+        "repeatedCpu": {
+            "median_ns": 216000,
+            "min_ns": 154000,
+            "max_ns": 321000
+        },
+        "repeatedWall": {
+            "median_ns": 214654,
+            "min_ns": 152850,
+            "max_ns": 317059
+        }
+    }
+}
