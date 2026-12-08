@@ -25,6 +25,7 @@ use Throwable;
  * @phpstan-import-type EndpointConfiguration from \Netresearch\HttpGuard\GuardConfig
  *
  * @phpstan-type Totals array{allowed:int,blocked:int,wouldDeny:int,unverifiable:int,total:int}
+ * @phpstan-type Dataset array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool,used:array<string,true>|null,aliases:array<string,string>}
  * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string}
  */
 final class ControlCenter
@@ -34,7 +35,7 @@ final class ControlCenter
 
     private const NO_DECISIONS = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
 
-    /** @var array<int,array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool}> */
+    /** @var array<int,Dataset> */
     private array $datasets = [];
 
     /** @var array<int,array<string,int>>|null */
@@ -167,7 +168,7 @@ final class ControlCenter
         $overdue = $this->overdueProfiles();
         $rows    = [];
         foreach ($this->group($this->entries($data['entries'], $query), static fn (StatisticsEntry $entry): string => $entry->caller) as [$caller, $entries]) {
-            $facts          = UsageFacts::fromEntries($entries);
+            $facts          = UsageFacts::fromEntries($entries, $data['aliases']);
             [$kind, $title] = $this->callers->describe($caller);
             $rows[]         = new SubjectReport($caller, $caller, $kind, $title, $facts, $this->assessor->assess($facts, $overdue));
         }
@@ -193,7 +194,7 @@ final class ControlCenter
             static fn (StatisticsEntry $entry): string => self::destinationKey($entry),
         );
         foreach ($groups as [$key, $entries]) {
-            $facts         = UsageFacts::fromEntries($entries);
+            $facts         = UsageFacts::fromEntries($entries, $data['aliases']);
             [$mode, $host] = explode(':', $key, 2) + ['', ''];
             $rows[]        = new SubjectReport(
                 $key,
@@ -227,7 +228,7 @@ final class ControlCenter
             if ($needle !== '' && !str_contains($reason, $needle)) {
                 continue;
             }
-            $facts   = UsageFacts::fromEntries($entries);
+            $facts   = UsageFacts::fromEntries($entries, $data['aliases']);
             $classes = [];
             foreach ($entries as $entry) {
                 if ($entry->addressClass !== '' && $entry->addressClass !== 'unknown') {
@@ -278,10 +279,7 @@ final class ControlCenter
             $usage[$id] = [$id, $entries];
         }
         // Whether a profile was used in the period does not depend on the extension filter.
-        $used = [];
-        foreach ($data['entries'] as $entry) {
-            $used[$entry->profileId] = true;
-        }
+        $used = $data['used'];
         $now  = $this->clock->now();
         $rows = [];
         foreach ($this->endpoints() as $id => $endpoint) {
@@ -295,13 +293,13 @@ final class ControlCenter
                 $endpoint['redirects'],
                 $endpoint['reviewAfter'] ?? '',
                 $endpoint['expiresAt'] ?? '',
-                $this->statuses($endpoint, isset($used[$id]), $now),
-                UsageFacts::fromEntries($usage[$id][1] ?? []),
+                $this->statuses($endpoint, $used === null ? null : isset($used[$id]), $now),
+                UsageFacts::fromEntries($usage[$id][1] ?? [], $data['aliases']),
             );
             unset($usage[$id]);
         }
         foreach ($usage as [$id, $entries]) {
-            $rows[] = new ProfileReport($id, false, '', '', '', [], '', '', '', [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries));
+            $rows[] = new ProfileReport($id, false, '', '', '', [], '', '', '', [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries, $data['aliases']));
         }
         $needle = self::lower($query->search);
         if ($needle !== '') {
@@ -355,11 +353,11 @@ final class ControlCenter
      * The review and use state of a configured profile, most urgent first.
      *
      * @param EndpointConfiguration $endpoint
-     * @param bool                  $used     whether a decision of the period named the profile
+     * @param bool|null             $used     whether a decision of the period named the profile, null when unknown
      *
      * @return non-empty-list<string> ProfileReport::STATUS_* values
      */
-    private function statuses(array $endpoint, bool $used, DateTimeImmutable $now): array
+    private function statuses(array $endpoint, ?bool $used, DateTimeImmutable $now): array
     {
         $statuses = [];
         $expires  = $endpoint['expiresAt'] === null ? null : $this->instant($endpoint['expiresAt']);
@@ -373,7 +371,8 @@ final class ControlCenter
         }
         // After its expiry a profile is never named in a decision: the guard rejects the grant
         // first. Whether it is still in use cannot be told, so it is not called unused.
-        if (!$used && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
+        // Nor is a profile whose use cannot be told because the counters could not be read.
+        if ($used === false && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
             $statuses[] = ProfileReport::STATUS_UNUSED;
         }
 
@@ -412,31 +411,68 @@ final class ControlCenter
     }
 
     /**
-     * The counters of a period, how many of its decisions were taken in observe mode, and
-     * whether a counter holds a host name in clear text: one recorded in plain mode stays so
-     * after a switch to hash mode or after destinations were turned off.
+     * The counters of a period, how many of its decisions were taken in observe mode, whether
+     * a counter holds a host name in clear text (one recorded in plain mode stays so after a
+     * switch to hash mode or after destinations were turned off), which profiles a decision
+     * named, and the destination each clear-text host has now.
      *
-     * @return array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool}
+     * A truncated analysis takes the observe-mode count, the clear-text flag and the used
+     * profiles from every counter of the period. When that cannot be read, or the store not at
+     * all, the used profiles are unknown (null).
+     *
+     * @return Dataset
      */
     private function dataset(Period $period): array
     {
         $from = $this->from($period, $this->now());
         if (!isset($this->datasets[$from])) {
+            $available = true;
             try {
                 $data = $this->repository->collapsed($from, $this->datasetLimit);
             } catch (Throwable) {
                 // A store that cannot be read gives empty reports; storage() tells that it is unavailable.
-                $data = ['entries' => [], 'truncated' => false];
+                $data      = ['entries' => [], 'truncated' => false];
+                $available = false;
             }
             $observed = 0;
             $plain    = false;
+            $used     = [];
+            $aliases  = [];
             foreach ($data['entries'] as $entry) {
                 if ($entry->guardMode === 'observe') {
                     $observed += $entry->hits;
                 }
-                $plain = $plain || $entry->hostMode === StatisticsEntry::HOST_PLAIN;
+                $used[$entry->profileId] = true;
+                if ($entry->hostMode === StatisticsEntry::HOST_PLAIN) {
+                    $plain = true;
+                    $aliases[self::destinationKey($entry)] ??= $this->destinationKeyFor($entry->host);
+                }
             }
-            $this->datasets[$from] = $data + ['observed' => $observed, 'plainHosts' => $plain];
+            if ($data['truncated']) {
+                try {
+                    $profiles = array_keys($this->endpoints());
+                    $whole    = $this->repository->periodFacts($from, $profiles);
+                    $observed = $whole['observed'];
+                    $plain    = $whole['plainHosts'];
+                    // A database that ignores case names one spelling for all: each of them counts as used.
+                    foreach ($whole['profiles'] as $named) {
+                        foreach ($profiles as $id) {
+                            if (strcasecmp($id, $named) === 0) {
+                                $used[$id] = true;
+                            }
+                        }
+                    }
+                } catch (Throwable) {
+                    $available = false;
+                }
+            }
+            $this->datasets[$from] = $data + [
+                'observed'   => $observed,
+                'plainHosts' => $plain,
+                'used'       => $available ? $used : null,
+                // After a switch to hash mode a host counts as one destination with its old and its new value.
+                'aliases' => array_filter($aliases, static fn (string $current, string $old): bool => $current !== '' && $current !== $old, ARRAY_FILTER_USE_BOTH),
+            ];
         }
 
         return $this->datasets[$from];

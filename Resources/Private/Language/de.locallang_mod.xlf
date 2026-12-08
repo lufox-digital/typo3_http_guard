@@ -68,8 +68,8 @@
                 <target>Statistiktabelle nicht verfügbar</target>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
-                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema: Analyze Database Structure in the Maintenance module (System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4, for system maintainers only), or the command "extension:setup". Until then no decision is recorded and the views stay empty.</source>
-                <target>Die Tabelle tx_nrhttpguard_decision_stat kann nicht gelesen werden. Datenbankschema aktualisieren: Analyze Database Structure im Modul Maintenance (unter TYPO3 14.3 System &gt; Maintenance, unter TYPO3 13.4 Admin Tools &gt; Maintenance, nur für System-Maintainer) oder das Kommando „extension:setup“. Bis dahin wird keine Entscheidung aufgezeichnet und die Ansichten bleiben leer.</target>
+                <source>The table tx_nrhttpguard_decision_stat cannot be read. Update the database schema: Analyze Database Structure in the Maintenance module (System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4, for system maintainers only), or the command "extension:setup". Until then no decision is recorded and the views show no decisions.</source>
+                <target>Die Tabelle tx_nrhttpguard_decision_stat kann nicht gelesen werden. Datenbankschema aktualisieren: Analyze Database Structure im Modul Maintenance (unter TYPO3 14.3 System &gt; Maintenance, unter TYPO3 13.4 Admin Tools &gt; Maintenance, nur für System-Maintainer) oder das Kommando „extension:setup“. Bis dahin wird keine Entscheidung aufgezeichnet, und die Ansichten zeigen keine Entscheidungen.</target>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
                 <source>Recording is switched off</source>
@@ -84,8 +84,8 @@
                 <target>Auswertung gekürzt</target>
             </trans-unit>
             <trans-unit id="notice.truncated.text" resname="notice.truncated.text">
-                <source>The selected period holds more than %s different counters. The analysis read policy failures first and then the counters with the most decisions; figures may be incomplete. Choose a shorter period for complete figures.</source>
-                <target>Der gewählte Zeitraum enthält mehr als %s verschiedene Zähler. Die Auswertung hat zuerst Policy-Verstöße und danach die Zähler mit den meisten Entscheidungen gelesen; Zahlen können unvollständig sein. Für vollständige Zahlen einen kürzeren Zeitraum wählen.</target>
+                <source>The selected period holds more than %s different counters. The analysis read the policy failures whose request was sent first, then the blocked ones and then the allowed decisions, each with the most decisions first; figures may be incomplete. The notices about observe mode and host names in clear text and whether an endpoint profile was used still take every counter of the period into account. Choose a shorter period for complete figures.</source>
+                <target>Der gewählte Zeitraum enthält mehr als %s verschiedene Zähler. Die Auswertung hat zuerst die Policy-Verstöße gelesen, deren Request gesendet wurde, dann die blockierten und dann die erlaubten Entscheidungen, jeweils die mit den meisten Entscheidungen zuerst; Zahlen können unvollständig sein. Die Hinweise zum Modus observe und zu Hostnamen im Klartext und ob ein Endpoint-Profil verwendet wurde, berücksichtigen weiterhin alle Zähler des Zeitraums. Für vollständige Zahlen einen kürzeren Zeitraum wählen.</target>
             </trans-unit>
             <trans-unit id="notice.guardDisabled.title" resname="notice.guardDisabled.title">
                 <source>Guard mode is "disabled"</source>
@@ -886,6 +886,10 @@
             <trans-unit id="totals.title" resname="totals.title">
                 <source>Decisions by period</source>
                 <target>Entscheidungen je Zeitraum</target>
+            </trans-unit>
+            <trans-unit id="totals.retained" resname="totals.retained">
+                <source>%1$s (cut to the retention period, in days: %2$s)</source>
+                <target>%1$s (auf die Aufbewahrungsfrist gekürzt, in Tagen: %2$s)</target>
             </trans-unit>
             <trans-unit id="trend.title" resname="trend.title">
                 <source>Decisions over time</source>

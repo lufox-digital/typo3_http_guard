@@ -222,7 +222,7 @@ final readonly class Presenter
                     'series' => TrendChart::SERIES_NOT_BLOCKED,
                 ],
             ],
-            'totals'     => $this->totals($totals),
+            'totals'     => $this->totals($totals, $storage['retentionDays']),
             'chart'      => $this->chart($trend, $query->period),
             'trendTable' => $this->trendTable($trend, $query->period),
             'top'        => [
@@ -932,7 +932,7 @@ final readonly class Presenter
      *
      * @return Table
      */
-    private function totals(array $totals): array
+    private function totals(array $totals, int $retentionDays): array
     {
         $columns = [];
         foreach (['period' => false, 'allowed' => true, 'blocked' => true, 'wouldDeny' => true, 'unverifiable' => true, 'total' => true] as $label => $numeric) {
@@ -940,10 +940,15 @@ final readonly class Presenter
         }
         $rows = [];
         foreach (Period::cases() as $period) {
-            $sum    = $totals[$period->value] ?? ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
+            $sum   = $totals[$period->value] ?? ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
+            $label = $this->labels->get('period.' . $period->value);
+            // Every row is shown whatever period is selected: a row cut by the retention period says so itself.
+            if ($period->hours() > $retentionDays * 24) {
+                $label = $this->labels->format('totals.retained', [$label, $this->labels->number($retentionDays)]);
+            }
             $rows[] = [
                 'cells' => [
-                    $this->text($this->labels->get('period.' . $period->value)),
+                    $this->text($label),
                     $this->number($sum['allowed']),
                     $this->number($sum['blocked']),
                     $this->number($sum['wouldDeny']),

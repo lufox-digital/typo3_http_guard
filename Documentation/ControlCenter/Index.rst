@@ -150,7 +150,9 @@ Times are shown in the time zone of the server.
           for review are marked, as are profile identifiers that were
           recorded but are no longer configured. Whether a profile was used
           is judged from all decisions of the period, whatever extension
-          the filter selects.
+          the filter selects, also when the analysis was shortened. When
+          the statistics table cannot be read, no profile is marked as
+          unused.
 
 The four list views are paged with 25 rows per page and can be sorted by
 their figures and by name. Each offers the filters that apply to it: a
@@ -172,15 +174,22 @@ without the profile. Whether an expired profile is still in use can
 therefore not be told from the statistics.
 
 The chart of the overview has one column per hour for 24 hours and one
-per day for 7 and 30 days. A period ends now and begins at the same hour
-24 hours, 7 or 30 days earlier, so the first and the last column cover
-only part of their hour or day. Such a column is drawn lighter, and its
-tooltip and the table below the chart name the time it covers. Days before
-the retention period (:literal:`statisticsRetentionDays`) are drawn as a
+per day for 7 and 30 days. A period consists of the current hour and the
+23 hours before it (167 for 7 days, 719 for 30 days); as the current hour
+is still running, a period covers up to one hour less than its name says.
+In the 24-hour chart only the last column, the current hour, covers part
+of its time. In the 7- and 30-day charts the last column, the current day,
+covers part of its day, and so does the first column unless the period
+begins at midnight. Such a column is drawn lighter, and its tooltip and
+the table below the chart name the time it covers. Days before the
+retention period (:literal:`statisticsRetentionDays`) are drawn as a
 dashed outline: their hours have been removed and nothing is counted for
-them. When the period reaches back further than the retention period, a
-notice says so, and every figure of the view covers only the hours within
-the retention period.
+them. When the selected period reaches back further than the retention
+period, a notice says so, and every figure of the view covers only the
+hours within the retention period. The table of decisions by period in
+the overview shows all three periods whatever period is selected; a row
+whose period reaches back further than the retention period says so in
+its first column.
 
 A search for a destination matches part of the host name. For
 pseudonymised destinations it matches the exact host name, the first six
@@ -437,6 +446,15 @@ remove them at once, delete all counters with
 :literal:`http-guard:statistics-prune --all`
 (:ref:`control-center-retention`).
 
+The list of destinations shows a host recorded in both forms twice, once
+in clear text and once as a pseudonym. In the destinations counted for an
+extension or a reason code, and so in the risk factor for many
+destinations, a host recorded in clear text counts under the pseudonym
+it has now, as long as a key is available. Values recorded with an
+earlier key, or as pseudonyms before a switch back to :literal:`plain`,
+cannot be matched: until the retention period removes them, such a host
+counts twice.
+
 A pseudonymised identifier cannot be read back. Anyone who knows the key
 can test whether a given host name matches an identifier; the module uses
 this for its search, so an administrator can confirm a host name that
@@ -525,9 +543,14 @@ Limits
     long-running process the lock delays the outbound request that
     triggered the write.
 *   **Per analysis:** a view reads at most 20000 counters of the selected
-    period, policy failures first. If there are more, the view says that
-    the analysis was shortened, and its CSV export says so on every row and
-    in its file name (:ref:`control-center-export`).
+    period: first the policy failures whose request was sent
+    (:literal:`would_deny`, :literal:`unverifiable`), then the blocked
+    ones, then the allowed decisions, each with the most decisions first.
+    If there are more, the view says that the analysis was shortened, and
+    its CSV export says so on every row and in its file name
+    (:ref:`control-center-export`). The observe-mode and clear-text
+    notices and whether an endpoint profile was used still take every
+    counter of the period into account.
 *   **Failure:** if storing fails, recording stops for the rest of that
     process and one warning with the exception class and the number of
     lost decisions is written to the TYPO3 log. Decisions taken after the

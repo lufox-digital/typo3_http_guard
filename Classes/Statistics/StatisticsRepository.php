@@ -163,9 +163,10 @@ final readonly class StatisticsRepository
     }
 
     /**
-     * All counters since $from with their hour buckets merged, the most frequent first.
-     * Decisions other than "allow" come before the allowed ones, so that a truncated result
-     * still holds every violation it can.
+     * All counters since $from with their hour buckets merged. Policy failures whose request was
+     * sent (would_deny, unverifiable) come first, then blocked ones, then the allowed decisions,
+     * each the most frequent first, so that a truncated result still holds every violation it
+     * can, the sent ones above all. The key hash orders counters with as many decisions.
      *
      * @return array{entries:list<StatisticsEntry>,truncated:bool}
      */
@@ -178,16 +179,20 @@ final readonly class StatisticsRepository
                 $query->expr()->sum('hits', 'hits_sum'),
                 $query->expr()->min('first_seen', 'first_seen_min'),
                 $query->expr()->max('last_seen', 'last_seen_max'),
-                $this->either($query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('allow'), '1', '0')
-                . ' AS ' . $query->quoteIdentifier('allowed_last'),
+                $this->either(
+                    $query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('allow'),
+                    '2',
+                    $this->either($query->quoteIdentifier('decision') . ' = ' . $query->createNamedParameter('deny'), '1', '0'),
+                ) . ' AS ' . $query->quoteIdentifier('failure_rank'),
             )
             ->from(self::TABLE)
             ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
             // The key tells counters apart by the exact text of their values. The dimensions alone
             // would merge endpoint ids that differ only in case on databases that ignore case.
             ->groupBy('key_hash', ...self::DIMENSIONS)
-            ->orderBy('allowed_last', 'ASC')
+            ->orderBy('failure_rank', 'ASC')
             ->addOrderBy('hits_sum', 'DESC')
+            ->addOrderBy('key_hash', 'ASC')
             ->setMaxResults($limit + 1)
             ->executeQuery();
         $entries = [];
@@ -211,6 +216,54 @@ final readonly class StatisticsRepository
         }
 
         return ['entries' => array_slice($entries, 0, $limit), 'truncated' => count($entries) > $limit];
+    }
+
+    /**
+     * What a truncated analysis must still judge from every counter since $from: the decisions
+     * taken in observe mode, whether a counter holds a host name in clear text, and which of the
+     * given profile identifiers a decision named. A database that compares text without regard
+     * to case returns one spelling for identifiers that differ only in case.
+     *
+     * @param list<string> $profiles
+     *
+     * @return array{observed:int,plainHosts:bool,profiles:list<string>}
+     */
+    public function periodFacts(int $from, array $profiles): array
+    {
+        $query = $this->select();
+        $row   = $query
+            ->selectLiteral(
+                'SUM(' . $this->either($query->quoteIdentifier('guard_mode') . ' = ' . $query->createNamedParameter('observe'), $query->quoteIdentifier('hits'), '0')
+                . ') AS ' . $query->quoteIdentifier('observed'),
+                'MAX(' . $this->either($query->quoteIdentifier('host_mode') . ' = ' . $query->createNamedParameter(StatisticsEntry::HOST_PLAIN), '1', '0')
+                . ') AS ' . $query->quoteIdentifier('plain_hosts'),
+            )
+            ->from(self::TABLE)
+            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchAllAssociative()[0] ?? [];
+        $used = [];
+        if ($profiles !== []) {
+            $query  = $this->select();
+            $result = $query
+                ->select('profile_id')
+                ->from(self::TABLE)
+                ->where(
+                    $query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)),
+                    $query->expr()->in('profile_id', $query->createNamedParameter($profiles, Connection::PARAM_STR_ARRAY)),
+                )
+                ->groupBy('profile_id')
+                ->executeQuery();
+            foreach ($result->fetchFirstColumn() as $value) {
+                $used[] = StoredValue::text($value);
+            }
+        }
+
+        return [
+            'observed'   => StoredValue::number($row['observed'] ?? null),
+            'plainHosts' => StoredValue::number($row['plain_hosts'] ?? null) > 0,
+            'profiles'   => $used,
+        ];
     }
 
     /**

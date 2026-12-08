@@ -466,6 +466,77 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertSame(['entries' => [], 'truncated' => false], $this->repository->collapsed(20000, 10));
     }
 
+    public function testCollapsedReadsSentFailuresBeforeBlockedOnesAndBreaksTiesByKey(): void
+    {
+        $deny = ['decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4'];
+        $this->repository->add(
+            [
+                $this->entry(['host' => 'allowed.example', 'hits' => 90]),
+                $this->entry(['host' => 'd1.example', 'hits' => 5] + $deny),
+                $this->entry(['host' => 'd2.example', 'hits' => 2] + $deny),
+                $this->entry(['host' => 'd3.example', 'hits' => 2] + $deny),
+                $this->entry(['host' => 'observed.example', 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'metadata_hard_deny', 'hits' => 1]),
+                $this->entry(['host' => 'unverified.example', 'decision' => 'unverifiable', 'reasonCode' => 'dns_unverifiable', 'hits' => 3]),
+            ],
+            1000,
+        );
+        $hosts = static fn (array $entries): array => array_map(static fn (StatisticsEntry $entry): string => $entry->host, $entries);
+        $ties  = [
+            $this->entry(['host' => 'd2.example', 'hits' => 2] + $deny)->key() => 'd2.example',
+            $this->entry(['host' => 'd3.example', 'hits' => 2] + $deny)->key() => 'd3.example',
+        ];
+        ksort($ties, SORT_STRING);
+        self::assertSame(
+            ['unverified.example', 'observed.example', 'd1.example', ...array_values($ties), 'allowed.example'],
+            $hosts($this->repository->collapsed(0, 10)['entries']),
+        );
+        // However many blocked failures there are, a failure whose request was sent is kept.
+        $cut = $this->repository->collapsed(0, 2);
+        self::assertTrue($cut['truncated']);
+        self::assertSame(['unverified.example', 'observed.example'], $hosts($cut['entries']));
+        self::assertSame(['unverified.example', 'observed.example', 'd1.example', array_values($ties)[0]], $hosts($this->repository->collapsed(0, 4)['entries']));
+    }
+
+    public function testPeriodFactsReadEveryCounterOfThePeriod(): void
+    {
+        self::assertSame(['observed' => 0, 'plainHosts' => false, 'profiles' => []], $this->repository->periodFacts(0, ['payments']));
+        $this->repository->add(
+            [
+                $this->entry(['bucket' => 3600, 'guardMode' => 'observe', 'hits' => 4, 'profileId' => 'old']),
+                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'hits' => 3, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('a', 64), 'profileId' => 'payments']),
+                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'scheme_forbidden', 'hits' => 2, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('b', 64)]),
+                $this->entry(['bucket' => 7200, 'hits' => 50, 'hostMode' => StatisticsEntry::HOST_NONE, 'host' => '', 'profileId' => 'feeds']),
+                $this->entry(['bucket' => 10800, 'hits' => 1, 'hostMode' => StatisticsEntry::HOST_FOLDED, 'host' => '', 'profileId' => 'unknown']),
+            ],
+            1000,
+        );
+        self::assertSame(
+            ['observed' => 9, 'plainHosts' => true, 'profiles' => ['feeds', 'old', 'payments']],
+            self::sortedProfiles($this->repository->periodFacts(0, ['payments', 'feeds', 'old', 'missing'])),
+        );
+        // From the second hour on the clear-text host and the profile "old" are outside the period.
+        self::assertSame(
+            ['observed' => 5, 'plainHosts' => false, 'profiles' => ['feeds', 'payments']],
+            self::sortedProfiles($this->repository->periodFacts(7200, ['payments', 'feeds', 'old'])),
+        );
+        // Only the profiles asked for are looked up; without any, no lookup is made.
+        self::assertSame(['payments'], $this->repository->periodFacts(0, ['payments'])['profiles']);
+        self::assertSame([], $this->repository->periodFacts(0, [])['profiles']);
+        self::assertSame(['observed' => 0, 'plainHosts' => false, 'profiles' => []], $this->repository->periodFacts(14400, ['payments']));
+    }
+
+    /**
+     * @param array{observed:int,plainHosts:bool,profiles:list<string>} $facts
+     *
+     * @return array{observed:int,plainHosts:bool,profiles:list<string>}
+     */
+    private static function sortedProfiles(array $facts): array
+    {
+        sort($facts['profiles'], SORT_STRING);
+
+        return $facts;
+    }
+
     public function testSummaryDescribesTheStoredRange(): void
     {
         self::assertSame(['rows' => 0, 'oldest' => null, 'newest' => null], $this->repository->summary());

@@ -182,6 +182,20 @@ final class PresenterTest extends TestCase
         );
     }
 
+    public function testTotalsRowsCutByTheRetentionPeriodSaySoWhateverPeriodIsSelected(): void
+    {
+        $empty  = new ResultPage([], 0, 1, 1, false);
+        $labels = fn (int $days): array => array_map(
+            static fn (array $row): mixed => self::list(self::map($row)['cells'])[0]['text'] ?? null,
+            self::list(self::map($this->presenter->overview(new ViewQuery(), self::storage(['retentionDays' => $days]), self::health(), [], [], $empty, $empty, $empty)['totals'])['rows']),
+        );
+        self::assertSame(['[period.24h]', '[period.7d]', '[totals.retained|[period.30d]|#7]'], $labels(7));
+        self::assertSame(['[period.24h]', '[period.7d]', '[totals.retained|[period.30d]|#29]'], $labels(29));
+        self::assertSame(['[period.24h]', '[period.7d]', '[period.30d]'], $labels(30));
+        self::assertSame(['[period.24h]', '[totals.retained|[period.7d]|#6]', '[totals.retained|[period.30d]|#6]'], $labels(6));
+        self::assertSame(['[period.24h]', '[totals.retained|[period.7d]|#1]', '[totals.retained|[period.30d]|#1]'], $labels(1));
+    }
+
     public function testTheTrendMarksColumnsThatCoverPartOfTheirTimeOrLieBeforeTheRetentionPeriod(): void
     {
         $hosts   = new ResultPage([], 0, 1, 1, false);

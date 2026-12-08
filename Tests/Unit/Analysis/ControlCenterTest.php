@@ -29,6 +29,7 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
 
@@ -727,6 +728,79 @@ final class ControlCenterTest extends TestCase
         $nobody = $center->extensions(new ViewQuery(caller: 'nobody'));
         self::assertSame([0, 9], [$nobody->total, $nobody->observed]);
         self::assertSame(0, $this->center([], null, ControlCenter::DATASET_LIMIT, false)->extensions($day)->observed);
+    }
+
+    public function testATruncatedAnalysisStillJudgesUseObserveModeAndClearTextFromTheWholePeriod(): void
+    {
+        $profiles = ['payments' => self::endpoint(), 'feeds' => self::endpoint(), 'Payments' => self::endpoint(), 'idle' => self::endpoint()];
+        $center   = $this->center(['endpoints' => $profiles], null, 3);
+        $this->seed(
+            $this->at(0, ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('a', 64), 'profileId' => 'feeds', 'hits' => 50]),
+            $this->at(0, ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('b', 64), 'hits' => 40]),
+            $this->at(0, ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('c', 64), 'hits' => 30]),
+            // The one counter the shortened analysis leaves out.
+            $this->at(1, ['caller' => 'shop', 'host' => 'pay.example', 'guardMode' => 'observe', 'profileId' => 'payments', 'hits' => 1]),
+        );
+        $page = $center->profiles(new ViewQuery());
+        self::assertTrue($page->truncated);
+        self::assertSame([1, true], [$page->observed, $page->plainHosts]);
+        $statuses = array_column(array_map(static fn (ProfileReport $row): array => [$row->id, $row->statuses], $page->rows), 1, 0);
+        ksort($statuses);
+        // A database that ignores case cannot tell "Payments" from "payments": both count as used.
+        self::assertSame(['Payments' => ['ok'], 'feeds' => ['ok'], 'idle' => ['unused'], 'payments' => ['ok']], $statuses);
+
+        $complete = $this->center(['endpoints' => $profiles], null, 4);
+        $this->seed($this->at(1, ['host' => 'pay.example', 'guardMode' => 'observe', 'profileId' => 'payments', 'hits' => 1]));
+        $page = $complete->profiles(new ViewQuery());
+        self::assertFalse($page->truncated);
+        $statuses = array_column(array_map(static fn (ProfileReport $row): array => [$row->id, $row->statuses], $page->rows), 1, 0);
+        ksort($statuses);
+        // Read completely, the counters tell the spellings apart.
+        self::assertSame(['Payments' => ['unused'], 'feeds' => ['unused'], 'idle' => ['unused'], 'payments' => ['ok']], $statuses);
+    }
+
+    public function testAProfileIsNotCalledUnusedWhenTheCountersCannotBeRead(): void
+    {
+        $center = $this->center(['endpoints' => ['payments' => self::endpoint()]], null, ControlCenter::DATASET_LIMIT, false);
+        self::assertSame([['ok']], array_column($center->profiles(new ViewQuery())->rows, 'statuses'));
+
+        // The shortened analysis was read, the look-up over the whole period failed.
+        $center = $this->center(['endpoints' => ['payments' => self::endpoint(), 'feeds' => self::endpoint()]], null, 1);
+        $this->seed($this->at(0, ['profileId' => 'feeds', 'hits' => 5]), $this->at(0, ['host' => 'b.example', 'guardMode' => 'observe', 'hits' => 2]));
+        self::assertInstanceOf(StatisticsDatabase::class, $this->database);
+        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertInstanceOf(RecordingConnection::class, $connection);
+        $connection->failingQuery = '/observed/';
+        $page                     = $center->profiles(new ViewQuery());
+        self::assertSame([true, 0], [$page->truncated, $page->observed]);
+        self::assertSame([['ok'], ['ok']], array_column($page->rows, 'statuses'));
+    }
+
+    public function testAHostRecordedBeforeAndAfterASwitchToHashModeCountsAsOneDestination(): void
+    {
+        $center = $this->center(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true));
+        $erp    = $this->identify('erp.test');
+        $other  = $this->identify('other.example');
+        $this->seed(
+            $this->at(480, ['host' => 'erp.test', 'hits' => 3]),
+            $this->at(480, ['host' => 'other.example', 'hits' => 1]),
+            $this->at(48, ['hostMode' => StatisticsEntry::HOST_HMAC, 'host' => $erp, 'hits' => 2]),
+        );
+        $month = new ViewQuery(Period::Month);
+        $news  = $center->extensions($month)->rows[0];
+        self::assertSame(['hmac:' . $erp => 5, 'hmac:' . $other => 1], $news->facts->destinations);
+        // The list still shows the clear-text value apart from the pseudonym, as the notice says.
+        self::assertSame(['hmac:' . $erp, 'plain:erp.test', 'plain:other.example'], array_column($center->destinations(new ViewQuery(Period::Month, sort: 'label', descending: false))->rows, 'key'));
+        self::assertSame([['hmac:' . $erp => 3], ['hmac:' . $other => 1]], array_map(static fn (SubjectReport $row): array => $row->facts->destinations, array_slice($center->destinations(new ViewQuery(Period::Month, sort: 'label', descending: false))->rows, 1)));
+
+        // Without a key the pseudonym of a host cannot be computed: the values stay apart.
+        $keyless = $this->center(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'NO_SUCH_KEY']]);
+        $this->seed($this->at(480, ['host' => 'erp.test']), $this->at(48, ['hostMode' => StatisticsEntry::HOST_HMAC, 'host' => $erp]));
+        self::assertSame(['plain:erp.test' => 1, 'hmac:' . $erp => 1], $keyless->extensions($month)->rows[0]->facts->destinations);
+        // In plain mode a clear-text host is its own destination.
+        $plain = $this->center();
+        $this->seed($this->at(480, ['host' => 'erp.test']));
+        self::assertSame(['plain:erp.test' => 1], $plain->extensions($month)->rows[0]->facts->destinations);
     }
 
     /** Five callers with one distinguishing behaviour each. */

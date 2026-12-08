@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Result;
+use RuntimeException;
 use TYPO3\CMS\Core\Database\Connection;
 
 /**
@@ -22,9 +23,15 @@ final class RecordingConnection extends Connection
     /** @var list<string> */
     public array $statements = [];
 
+    /** A query whose SQL matches this pattern fails, as a statement the database rejects. */
+    public ?string $failingQuery = null;
+
     public function executeQuery(string $sql, array $params = [], array $types = [], ?QueryCacheProfile $qcp = null): Result
     {
         $this->statements[] = $sql;
+        if ($this->failingQuery !== null && preg_match($this->failingQuery, $sql) === 1) {
+            throw new RuntimeException('The query was rejected.');
+        }
 
         return parent::executeQuery($sql, $params, $types, $qcp);
     }

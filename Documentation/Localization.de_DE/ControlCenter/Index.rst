@@ -162,7 +162,10 @@ Alle Ansichten teilen eine Zeitraumauswahl: die letzten 24 Stunden,
           Review überfällig ist, ebenso Profilkennungen, die aufgezeichnet
           wurden, aber nicht mehr konfiguriert sind. Ob ein Profil
           verwendet wurde, ergibt sich aus allen Entscheidungen des
-          Zeitraums, gleich welche Extension der Filter auswählt.
+          Zeitraums, gleich welche Extension der Filter auswählt, auch
+          wenn die Auswertung gekürzt wurde. Kann die Statistiktabelle
+          nicht gelesen werden, wird kein Profil als nicht verwendet
+          markiert.
 
 Die vier Listenansichten zeigen 25 Zeilen je Seite und lassen sich nach
 ihren Kennzahlen und nach Namen sortieren. Jede bietet die Filter, die zu
@@ -185,16 +188,24 @@ abgelaufenes Profil noch verwendet wird, lässt sich deshalb aus der
 Statistik nicht ablesen.
 
 Das Diagramm der Übersicht zeigt bei 24 Stunden eine Säule je Stunde, bei
-7 und 30 Tagen eine je Tag. Ein Zeitraum endet jetzt und beginnt zur
-selben Stunde 24 Stunden, 7 oder 30 Tage früher; die erste und die letzte
-Säule umfassen deshalb nur einen Teil ihrer Stunde oder ihres Tages. Eine
-solche Säule ist heller gezeichnet, und ihr Tooltip sowie die Tabelle
-unter dem Diagramm nennen die Zeit, die sie umfasst. Tage vor der
-Aufbewahrungsfrist (:literal:`statisticsRetentionDays`) sind gestrichelt
-umrandet: Ihre Stunden wurden entfernt, für sie wird nichts gezählt.
-Reicht der Zeitraum weiter zurück als die Aufbewahrungsfrist, weist ein
-Hinweis darauf hin, und jede Zahl der Ansicht umfasst nur die Stunden
-innerhalb der Aufbewahrungsfrist.
+7 und 30 Tagen eine je Tag. Ein Zeitraum besteht aus der laufenden Stunde
+und den 23 Stunden davor (167 bei 7 Tagen, 719 bei 30 Tagen); da die
+laufende Stunde noch nicht vorbei ist, umfasst ein Zeitraum bis zu eine
+Stunde weniger, als sein Name sagt. Im 24-Stunden-Diagramm umfasst nur
+die letzte Säule, die laufende Stunde, einen Teil ihrer Zeit. In den
+Diagrammen für 7 und 30 Tage umfasst die letzte Säule, der laufende Tag,
+einen Teil ihres Tages, ebenso die erste Säule, sofern der Zeitraum nicht
+um Mitternacht beginnt. Eine solche Säule ist heller gezeichnet, und ihr
+Tooltip sowie die Tabelle unter dem Diagramm nennen die Zeit, die sie
+umfasst. Tage vor der Aufbewahrungsfrist
+(:literal:`statisticsRetentionDays`) sind gestrichelt umrandet: Ihre
+Stunden wurden entfernt, für sie wird nichts gezählt. Reicht der gewählte
+Zeitraum weiter zurück als die Aufbewahrungsfrist, weist ein Hinweis
+darauf hin, und jede Zahl der Ansicht umfasst nur die Stunden innerhalb
+der Aufbewahrungsfrist. Die Tabelle der Entscheidungen je Zeitraum in der
+Übersicht zeigt alle drei Zeiträume, gleich welcher gewählt ist; eine
+Zeile, deren Zeitraum weiter zurückreicht als die Aufbewahrungsfrist,
+sagt das in ihrer ersten Spalte.
 
 Die Suche nach einem Ziel findet Teile des Hostnamens. Bei
 pseudonymisierten Zielen findet sie den exakten Hostnamen, die ersten
@@ -459,6 +470,16 @@ Hostnamen im Klartext enthält. Um sie sofort zu entfernen, alle Zähler mit
 :literal:`http-guard:statistics-prune --all` löschen
 (:ref:`control-center-retention`).
 
+Die Liste der Ziele zeigt einen Host, der in beiden Formen aufgezeichnet
+wurde, zweimal: einmal im Klartext und einmal als Pseudonym. Bei den
+Zielen, die für eine Extension oder einen Reason-Code gezählt werden, und
+damit beim Risikofaktor für viele Ziele, zählt ein im Klartext
+aufgezeichneter Host unter dem Pseudonym, das er jetzt hat, solange ein
+Schlüssel verfügbar ist. Werte, die mit einem früheren Schlüssel oder vor
+einem Wechsel zurück zu :literal:`plain` als Pseudonym aufgezeichnet
+wurden, lassen sich nicht zuordnen: Bis die Aufbewahrungsfrist sie
+entfernt, zählt ein solcher Host doppelt.
+
 Eine pseudonymisierte Kennung lässt sich nicht zurücklesen. Wer den
 Schlüssel kennt, kann prüfen, ob ein bestimmter Hostname zu einer Kennung
 passt; das Modul nutzt das für seine Suche, ein Administrator kann also
@@ -556,10 +577,15 @@ Grenzen
     auf. In einem lange laufenden Prozess verzögert die Sperre den
     ausgehenden Request, der das Schreiben ausgelöst hat.
 *   **Je Auswertung:** Eine Ansicht liest höchstens 20000 Zähler des
-    gewählten Zeitraums, Policy-Verstöße zuerst. Sind es mehr, weist die
-    Ansicht darauf hin, dass die Auswertung gekürzt wurde, und ihr
-    CSV-Export sagt es in jeder Zeile und im Dateinamen
-    (:ref:`control-center-export`).
+    gewählten Zeitraums: zuerst die Policy-Verstöße, deren Request
+    gesendet wurde (:literal:`would_deny`, :literal:`unverifiable`), dann
+    die blockierten, dann die erlaubten Entscheidungen, jeweils die mit den
+    meisten Entscheidungen zuerst. Sind es mehr, weist die Ansicht darauf
+    hin, dass die Auswertung gekürzt wurde, und ihr CSV-Export sagt es in
+    jeder Zeile und im Dateinamen (:ref:`control-center-export`). Die
+    Hinweise zum Modus observe und zu Hostnamen im Klartext und ob ein
+    Endpoint-Profil verwendet wurde, berücksichtigen weiterhin alle Zähler
+    des Zeitraums.
 *   **Fehler:** Scheitert das Speichern, endet die Aufzeichnung für den
     Rest dieses Prozesses, und eine Warnung mit der Klasse der Exception
     und der Anzahl der verlorenen Entscheidungen wird in das TYPO3-Log

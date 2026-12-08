@@ -62,18 +62,22 @@ final class UsageFacts
     /** @var array<int,int> port => decisions */
     public array $ports = [];
 
-    /** @param iterable<StatisticsEntry> $entries */
-    public static function fromEntries(iterable $entries): self
+    /**
+     * @param iterable<StatisticsEntry> $entries
+     * @param array<string,string>      $aliases destination key => key under which it counts, for a host recorded with two values
+     */
+    public static function fromEntries(iterable $entries, array $aliases = []): self
     {
         $facts = new self();
         foreach ($entries as $entry) {
-            $facts->add($entry);
+            $facts->add($entry, $aliases);
         }
 
         return $facts;
     }
 
-    private function add(StatisticsEntry $entry): void
+    /** @param array<string,string> $aliases */
+    private function add(StatisticsEntry $entry, array $aliases): void
     {
         $hits = $entry->hits;
         $this->total += $hits;
@@ -113,6 +117,7 @@ final class UsageFacts
         }
         if ($entry->host !== '' && in_array($entry->hostMode, [StatisticsEntry::HOST_PLAIN, StatisticsEntry::HOST_HMAC], true)) {
             $key                      = $entry->hostMode . ':' . $entry->host;
+            $key                      = $aliases[$key] ?? $key;
             $this->destinations[$key] = ($this->destinations[$key] ?? 0) + $hits;
         }
         if ($entry->profileId !== '') {
