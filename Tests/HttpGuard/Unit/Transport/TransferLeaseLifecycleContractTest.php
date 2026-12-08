@@ -1024,6 +1024,81 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
+    /**
+     * A caller callback that sends a nested request and lets its refusal propagate ends the outer transfer
+     * with a refusal that plan() of the nested request has reported already. It is not reported again as a
+     * deny of the outer request, whether it settles the native transfer (on_stats) or, on Guzzle 7, leaves
+     * the tick (progress). On Guzzle 8 the native handler wraps a failure of progress.
+     */
+    #[DataProvider('rethrowingCallbacks')]
+    public function testANestedRefusalThatACallbackRethrowsIsReportedOnce(string $callback): void
+    {
+        $policy           = new LifecyclePolicy();
+        $nested           = null;
+        [$lease, $driver] = $this->lease(
+            $policy,
+            [
+                $callback => static function () use ($policy, &$nested): void {
+                    try {
+                        $policy->engine->plan(new Request('GET', 'https://10.1.2.3/nested'), $policy->registry->newContext());
+                    } catch (PolicyException $error) {
+                        $nested = $error;
+
+                        throw $error;
+                    }
+                },
+            ],
+        );
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $nested);
+        self::assertSame($nested, $reason instanceof PolicyException ? $reason : $reason->getPrevious());
+        self::assertSame(
+            [['allow', null, 'public.example'], ['deny', 'address_forbidden', '10.1.2.3']],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode, $event->host], $policy->reporter->events),
+        );
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function rethrowingCallbacks(): iterable
+    {
+        yield 'on_stats' => ['on_stats'];
+        yield 'progress' => ['progress'];
+    }
+
+    /**
+     * The refusal settles the attempt before it is reported. A failure of the report, here of the clock,
+     * neither leaves the refused attempt pending nor ends the wait for another transfer.
+     */
+    public function testAFailedReportOfARefusalThatLeavesTheTickStillSettlesItAndSparesOtherWaits(): void
+    {
+        $policy                         = new LifecyclePolicy();
+        [$refused, $driver]             = $this->lease($policy);
+        $policy->reporter->duringReport = static function (DecisionEvent $event) use ($policy): void {
+            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 1) {
+                return;
+            }
+            // The first attempt is allowed; a process proxy then refuses it before it is sent.
+            putenv('https_proxy=http://synthetic.invalid:9');
+            $policy->clock->duringNow = static function () use ($policy): never {
+                putenv('https_proxy');
+                $policy->clock->duringNow = null;
+
+                throw new RuntimeException('clock failure while the refusal is reported');
+            };
+        };
+        $awaited = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/other'), []);
+        $driver->waitFor($awaited);
+        self::assertSame(PromiseInterface::FULFILLED, $awaited->promise()->getState());
+        self::assertTrue($refused->settled());
+        $reason = $this->rejectReason($refused);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('proxy_unsupported', $reason->reasonCode());
+        self::assertNull($policy->clock->duringNow, 'The report of the refusal has to fail');
+        self::assertSame(['allow', 'allow'], array_column($policy->reporter->events, 'decision'));
+        self::assertSame(['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2], $driver->counters());
+    }
+
     #[DataProvider('outerSettlements')]
     public function testExternallySettledOuterPromiseDoesNotChangeOnLaterInnerCompletion(
         bool $outerReject,

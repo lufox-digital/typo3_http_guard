@@ -14,6 +14,7 @@ use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class PolicyBoundaryClock implements ClockInterface
 {
@@ -48,10 +49,14 @@ final class PolicyBoundaryResolver implements ResolverInterface
 final class PolicyBoundaryReporter implements DecisionReporterInterface
 {
     public array $events = [];
+    public bool $fails   = false;
 
     public function report(DecisionEvent $event): void
     {
         $this->events[] = $event;
+        if ($this->fails) {
+            throw new RuntimeException('reporter unavailable');
+        }
     }
 }
 final class PolicyPlanBoundaryContractTest extends TestCase
@@ -107,6 +112,54 @@ final class PolicyPlanBoundaryContractTest extends TestCase
         self::assertCount(1, $reporter->events);
         self::assertSame('deny', $reporter->events[0]->decision);
         self::assertSame('address_forbidden', $reporter->events[0]->reasonCode);
+    }
+
+    public function testAFailingReporterChangesNeitherADecisionNorWhatItsCallerReceives(): void
+    {
+        [$engine, $registry, $resolver, $reporter] = $this->setupEngine(GuardConfig::fromArray([]));
+        $reporter->fails                           = true;
+        $context                                   = $registry->newContext();
+        $allowed                                   = new Request('GET', 'https://public.example/');
+        $refused                                   = new Request('GET', 'http://10.23.4.12/');
+
+        self::assertSame(['203.0.115.7'], $engine->plan($allowed, $context)->addresses);
+        self::assertSame('allow', $engine->evaluate($allowed, $context)->decision);
+        $decision = $engine->evaluate($refused, $context);
+        self::assertSame(['deny', 'address_forbidden'], [$decision->decision, $decision->reasonCode]);
+        try {
+            $engine->plan($refused, $context);
+            self::fail('Private public-client request accepted');
+        } catch (PolicyException $exception) {
+            self::assertSame('address_forbidden', $exception->reasonCode());
+        }
+        $engine->reportDiagnostic($context, 'deny', 'proxy_unsupported');
+        $engine->reportFailure($context, new PolicyException('transport_unsupported'));
+
+        self::assertSame(
+            [['allow', null], ['allow', null], ['deny', 'address_forbidden'], ['deny', 'address_forbidden'], ['deny', 'proxy_unsupported'], ['deny', 'transport_unsupported']],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $reporter->events),
+        );
+    }
+
+    public function testAFailureIsReportedOnceAndNotAgainAfterItsPlan(): void
+    {
+        [$engine, $registry, $resolver, $reporter] = $this->setupEngine(GuardConfig::fromArray([]));
+        $context                                   = $registry->newContext();
+        try {
+            $engine->plan(new Request('GET', 'http://10.23.4.12/'), $context);
+            self::fail('Private public-client request accepted');
+        } catch (PolicyException $planned) {
+        }
+        $engine->reportFailure($context, $planned);
+        $refusal = new PolicyException('transport_unsupported');
+        $engine->reportFailure($context, $refusal);
+        $engine->reportFailure($context, $refusal);
+        $engine->reportFailure($context, new PolicyException('transport_unsupported'));
+
+        self::assertSame(
+            [['deny', 'address_forbidden'], ['deny', 'transport_unsupported'], ['deny', 'transport_unsupported']],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $reporter->events),
+        );
     }
 
     public function testHostPreflightValidatesEveryAddressAndUsesLiteralWithoutDns(): void
