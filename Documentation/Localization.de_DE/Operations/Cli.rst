@@ -295,8 +295,12 @@ keine Endpunktprofile und ändert die Policy nicht.
       - Anzahl der flachen Hosteinträge und der Kontextlisten mit ihren
         Einträgen in :literal:`HTTP.allowed_hosts`.
     * - :literal:`invalidEntries`
-      - Anzahl der Einträge, die weder ein Host-String noch eine Liste
-        von Host-Strings sind.
+      - Anzahl der Werte, die keine Host-Strings sind: jeder Eintrag der
+        obersten Ebene, der weder ein String noch eine Liste ist, jedes
+        Element einer Kontextliste, das kein String ist, und 1, wenn
+        :literal:`HTTP.allowed_hosts` selbst kein Array ist. Die gültigen
+        Hosts einer Liste mit ungültigen Elementen zählen weiterhin unter
+        :literal:`sources`.
     * - :literal:`requiredEndpointFields`
       - Felder, die jedes Endpunktprofil benötigt.
     * - :literal:`missingLegacyFields`

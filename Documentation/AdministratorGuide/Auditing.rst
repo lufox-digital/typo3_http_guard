@@ -48,6 +48,15 @@ writer that feeds a central log system. On installations with several
 servers, collect the events centrally: each server only knows its own
 requests.
 
+The web server user and the command line user must both be able to
+write the log file, also when a command or the log rotation creates
+the file first. TYPO3 opens the file when it creates the
+writer, and HTTP Guard creates its logger while TYPO3 boots. If the file
+cannot be opened, TYPO3 stops with exception 1321804422 for every web
+request and every command, :literal:`http-guard:doctor` included.
+Errors while an event is written do not stop TYPO3; see
+:ref:`operations-events-missing`.
+
 .. _admin-auditing-hosts:
 
 Correlating hashed host names
@@ -267,8 +276,8 @@ What the data cannot prove
 ==========================
 
 *   **Not every request appears.** Allowed decisions are sampled, other
-    events are rate limited per PHP process, and a failing log writer
-    loses events without affecting the decision.
+    events are rate limited per PHP process, and a log writer that fails
+    while writing loses events without affecting the decision.
 *   **Only guarded paths appear.** Connections that bypass TYPO3's HTTP
     client leave no event; see :ref:`security-coverage`.
 *   :literal:`allow` **is not success.** It states that the policy

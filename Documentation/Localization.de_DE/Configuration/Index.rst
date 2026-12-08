@@ -35,6 +35,18 @@ Tag oder eine zweite :php:`declare`-Anweisung ist ein PHP-Fehler, der
 jede Seite und jeden Befehl von TYPO3 stoppt, auch die Diagnosebefehle
 von HTTP Guard.
 
+Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy:
+Es weist das ganze Array
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`
+zu. Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
+Fehlermeldung; zwei vollständige Beispiele in einer Datei hinterlassen
+also nur die letzte Policy. Von einem Beispiel ausgehen und weitere
+Schlüssel, zum Beispiel zusätzliche :literal:`endpoints` oder Einträge
+in :literal:`resolver.staticHosts`, in dieses eine Array einfügen.
+Zeilen, die einen einzelnen Schlüssel setzen, etwa
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [...]`,
+müssen nach der Zuweisung des ganzen Arrays stehen.
+
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
     dann beim Start mit :literal:`configuration_invalid`: Webanfragen und

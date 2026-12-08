@@ -302,6 +302,11 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
 ];
 ```
 
+Dieses Beispiel weist das ganze Policy-Array zu. Eine spätere Zuweisung des
+ganzen Arrays ersetzt es ohne Fehlermeldung. Enthält `additional.php` bereits
+eine Policy, die Einträge für `endpoints` und `resolver.staticHosts` in dieses
+Array einfügen, statt ein zweites anzuhängen.
+
 In der Service-Konfiguration einen PSR-18-Client an das Profil binden. Die
 Profil-ID steht einmal in vertrauenswürdiger Konfiguration und wird nie aus
 einer Anfrage übernommen:

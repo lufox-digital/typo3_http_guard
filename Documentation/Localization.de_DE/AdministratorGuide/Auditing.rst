@@ -64,6 +64,15 @@ Beispiel ein Syslog-Writer, der ein zentrales Logsystem beliefert. Bei
 Installationen mit mehreren Servern die Ereignisse zentral sammeln: Jeder
 Server kennt nur seine eigenen Anfragen.
 
+Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
+die Logdatei beide schreiben können, auch wenn ein Befehl oder die
+Logrotation die Datei zuerst anlegt. TYPO3 öffnet die Datei, wenn es den
+Writer erzeugt, und HTTP Guard erzeugt seinen Logger beim Start von
+TYPO3. Lässt sich die Datei nicht öffnen, stoppt TYPO3 mit der Exception
+1321804422 bei jeder Webanfrage und jedem Befehl, auch bei
+:literal:`http-guard:doctor`. Fehler beim Schreiben eines Ereignisses
+stoppen TYPO3 nicht; siehe :ref:`operations-events-missing`.
+
 .. _admin-auditing-hosts:
 
 Gehashte Hostnamen zuordnen
@@ -298,8 +307,8 @@ Was die Daten nicht belegen
 
 *   **Nicht jede Anfrage erscheint.** Erlaubte Entscheidungen werden nur
     als Stichprobe protokolliert, andere Ereignisse sind je PHP-Prozess
-    ratenbegrenzt, und ein fehlschlagender Log-Writer verliert
-    Ereignisse, ohne die Entscheidung zu beeinflussen.
+    ratenbegrenzt, und ein Log-Writer, der beim Schreiben fehlschlägt,
+    verliert Ereignisse, ohne die Entscheidung zu beeinflussen.
 *   **Nur geschützte Pfade erscheinen.** Verbindungen, die den
     HTTP-Client von TYPO3 umgehen, hinterlassen kein Ereignis; siehe
     :ref:`security-coverage`.

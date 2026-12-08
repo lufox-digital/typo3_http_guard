@@ -32,6 +32,17 @@ and copy only the lines that follow them. A second opening tag or
 :php:`declare` statement is a PHP error that stops every page and every
 command of TYPO3, including the HTTP Guard diagnostics.
 
+Each policy example in this manual is a complete policy: it assigns the
+whole array
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`.
+A later assignment of the whole array replaces an earlier one without
+an error, so two complete examples in one file leave only the last
+policy. Start from one example and merge further keys, for example
+additional :literal:`endpoints` or :literal:`resolver.staticHosts`
+entries, into that one array. Lines that set a single key, such as
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [...]`,
+must come after the assignment of the whole array.
+
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
     :literal:`configuration_invalid`: web requests and all commands except

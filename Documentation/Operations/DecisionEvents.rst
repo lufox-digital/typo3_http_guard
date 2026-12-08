@@ -240,8 +240,16 @@ When fields or events are missing
     :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
     are dropped. The counters still include them; see
     :ref:`operations-events-counters`.
-*   A failing log writer never changes a decision. The error is counted
-    inside the reporter and not reported elsewhere.
+*   A log writer that fails while it writes an event never changes a
+    decision. The error is counted inside the reporter and not reported
+    elsewhere.
+*   A log writer that cannot be created is different. HTTP Guard creates
+    its logger while TYPO3 boots, and TYPO3 creates the configured
+    writers with it. If a writer fails at that point, for example a
+    :php:`FileWriter` whose log file cannot be opened (TYPO3 exception
+    1321804422), TYPO3 stops for every web request and every command,
+    :literal:`http-guard:doctor` included. See
+    :ref:`admin-auditing-routing`.
 
 .. _operations-events-counters:
 

@@ -287,8 +287,12 @@ profiles and does not change the policy.
       - Number of flat host entries and of context lists with their
         entries in :literal:`HTTP.allowed_hosts`.
     * - :literal:`invalidEntries`
-      - Number of entries that are neither a host string nor a list of
-        host strings.
+      - Number of values that are not host strings: each top-level
+        entry that is neither a string nor a list, each item inside a
+        context list that is not a string, and 1 if
+        :literal:`HTTP.allowed_hosts` itself is not an array. The valid
+        hosts of a list with invalid items still count under
+        :literal:`sources`.
     * - :literal:`requiredEndpointFields`
       - Fields that every endpoint profile needs.
     * - :literal:`missingLegacyFields`

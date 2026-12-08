@@ -250,8 +250,16 @@ Wann Felder oder Ereignisse fehlen
     :literal:`logging.denyRateLimitPerMinute` je Minute und PHP-Prozess
     hinaus werden verworfen. Die Zähler enthalten sie trotzdem; siehe
     :ref:`operations-events-counters`.
-*   Ein fehlschlagender Log-Writer ändert nie eine Entscheidung. Der
-    Fehler wird im Reporter gezählt und sonst nirgends gemeldet.
+*   Ein Log-Writer, der beim Schreiben eines Ereignisses fehlschlägt,
+    ändert nie eine Entscheidung. Der Fehler wird im Reporter gezählt
+    und sonst nirgends gemeldet.
+*   Anders ist es, wenn ein Log-Writer nicht erzeugt werden kann. HTTP
+    Guard erzeugt seinen Logger beim Start von TYPO3, und TYPO3 erzeugt
+    dabei die konfigurierten Writer. Schlägt ein Writer dabei fehl, zum
+    Beispiel ein :php:`FileWriter`, dessen Logdatei sich nicht öffnen
+    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jeder
+    Webanfrage und jedem Befehl, auch bei :literal:`http-guard:doctor`.
+    Siehe :ref:`admin-auditing-routing`.
 
 .. _operations-events-counters:
 
