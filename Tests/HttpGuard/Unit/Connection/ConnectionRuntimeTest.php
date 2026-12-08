@@ -358,6 +358,15 @@ final class ConnectionRuntimeTest extends TestCase
         self::assertNull(ConnectionRuntime::secondsLeft(2000000000, 2000000001));
     }
 
+    public function testAnAttemptWithinTwoMillisecondsOfItsDeadlineUsedUpItsBudget(): void
+    {
+        // PHP cuts a connect timeout to whole milliseconds, so an attempt that waited its full share can end early.
+        self::assertTrue(ConnectionRuntime::spent(5000000000, 4998000000));
+        self::assertFalse(ConnectionRuntime::spent(5000000000, 4997999999));
+        self::assertTrue(ConnectionRuntime::spent(5000000000, 5000000000));
+        self::assertTrue(ConnectionRuntime::spent(5000000000, 5000000001));
+    }
+
     /** @param list<string> $approved */
     #[DataProvider('peers')]
     public function testAPeerIsApprovedOnlyAsTheSameAddress(string $peer, array $approved, bool $expected): void

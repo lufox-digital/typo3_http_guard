@@ -105,7 +105,7 @@ final readonly class SocketConnector
             if ($profile->scheme === 'tls' && !$this->handshake($stream, $profile->literalIp())) {
                 $this->close($stream);
                 // The handshake has the share of its attempt again; a silent server exhausts it.
-                throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($now + (int) ($share * 1e9), hrtime(true)) === null ? 'timeout' : 'tls_failed');
+                throw new OutboundConnectionException(ConnectionRuntime::spent($now + (int) ($share * 1e9), hrtime(true)) ? 'timeout' : 'tls_failed');
             }
             // No socket of an SSH profile exists before its server key was found among the pinned keys.
             $hostKey = $keyExchange instanceof Closure ? $this->hostKey($stream, $profile, $keyExchange, $context) : null;
@@ -122,7 +122,7 @@ final readonly class SocketConnector
                 $hostKey?->fingerprint(),
             );
         }
-        throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($deadline, hrtime(true)) === null ? 'timeout' : 'connect_failed');
+        throw new OutboundConnectionException(ConnectionRuntime::spent($deadline, hrtime(true)) ? 'timeout' : 'connect_failed');
     }
 
     /** @return resource|null */
