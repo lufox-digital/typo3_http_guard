@@ -4,6 +4,41 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+:ref:`adr-0020` schlägt vor, den Request-Pfad in PHP zu belassen und zuerst
+dort zu optimieren. Nativer Code kann als optionales Hilfsprogramm für
+Offline-Massenverarbeitung auf der Kommandozeile kommen, sobald die
+festgelegten Kriterien erfüllt sind; im Request-Pfad bleibt er nur über Phase 3
+des Plans und einen neuen ADR möglich. Der ADR ist ein Vorschlag und nicht
+angenommen. :ref:`native-code-evaluation` hält die Messungen dahinter fest: Ein
+Forschungsprototyp in Rust hinter einer C-Schnittstelle wurde auf einer
+Maschine mit dem PHP-Kern verglichen und gemessen.
+
+Eine zweite Studie, :ref:`native-code-payload`, behandelt Arbeit an
+Nutzdaten: Request-Bodys aus Arrays, Tabellenzeilen oder CSV bauen und JSON-,
+XML- und HTML-Antworten in Arrays oder Zeilen lesen. Sie erhebt 165 Flüsse in
+TYPO3 Core, im Code des TER, in Community-Extensions und in öffentlichen
+Repositorys, misst einen zweiten Prototyp, über FFI und als PHP-Erweiterung,
+am schnellsten PHP und liest die für TextDB aufgezeichnete Rust-Arbeit. Für
+Importe legt :ref:`adr-0020` nun eine Reihenfolge fest: die Schreibvorgänge in
+die Datenbank bündeln, die C-Funktionen von PHP nutzen und erst dann einen
+Leser als PHP-Erweiterung in einem getrennten Paket erwägen.
+
+Die Prototypen, ihre Skripte und die Berichte der zitierten Messläufe liegen
+in :file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
+PHP-Skripte auf Syntax und Coding-Style, und die statische Analyse und die
+Secret-Suche des Security-Workflows erfassen sie; elf Befunde der Analyse,
+drei in :file:`measure-php-baseline.php`, zwei in
+:file:`measure-like-for-like.php` und sechs in den Skripten der Studie zu
+Nutzdaten, sind im Code mit Begründung unterdrückt. Die CI baut die
+Prototypen nicht und führt die Skripte nicht aus. Die Extension baut und lädt
+keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben
+unverändert.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

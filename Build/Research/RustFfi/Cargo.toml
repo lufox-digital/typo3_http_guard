@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+#
+# Research prototype for ADR-0020. It is not built, shipped or loaded by the
+# extension. It deliberately has no dependencies besides the Rust standard
+# library.
+[package]
+name = "http-guard-native-research"
+version = "0.0.0"
+edition = "2021"
+# The oldest toolchain this crate was built with. The exact toolchain is not
+# pinned; see README.md.
+rust-version = "1.97"
+publish = false
+license = "GPL-2.0-or-later"
+description = "Research prototype: HTTP Guard primitives behind a C ABI for PHP FFI measurements"
+
+[lib]
+name = "http_guard_native"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+# Entry points convert a panic into an error status instead of unwinding
+# into PHP, so the release profile keeps unwinding and arithmetic checks.
+panic = "unwind"
+overflow-checks = true
+debug = false

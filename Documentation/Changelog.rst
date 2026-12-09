@@ -4,6 +4,39 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+:ref:`adr-0020` proposes to keep the request path in PHP and to optimise it
+there first. Native code may come as an optional command-line helper for
+offline bulk work once the stated criteria are met; in the request path it
+stays possible only through Phase 3 of the plan and a new ADR. It is a
+proposal and not accepted. :ref:`native-code-evaluation` records the
+measurements behind it: a research prototype in Rust behind a C interface was
+compared with the PHP kernel and timed on one machine.
+
+A second study, :ref:`native-code-payload`, covers payload work: building
+request bodies from arrays, table rows or CSV, and reading JSON, XML and HTML
+responses into arrays or rows. It surveys 165 flows in TYPO3 Core, the code of
+TER, community extensions and public repositories, measures a second
+prototype, through FFI and as a PHP extension, against the fastest PHP, and
+reads the Rust work recorded for TextDB. For imports, :ref:`adr-0020` now sets
+an order: batch the database writes, use PHP's C functions, and only then
+consider a reader as a PHP extension in a separate package.
+
+The prototypes, their scripts and the reports of the quoted measurement runs
+are in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the
+PHP scripts and checks their coding style, and the static analysis and secret
+scan of the Security workflow cover them; eleven findings of the analysis,
+three in :file:`measure-php-baseline.php`, two in
+:file:`measure-like-for-like.php` and six in the scripts of the payload
+study, are suppressed inline with a reason. CI neither builds the
+prototypes nor runs the scripts. The extension neither builds nor loads
+native code. HTTP protection behavior and dependency constraints are
+unchanged.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

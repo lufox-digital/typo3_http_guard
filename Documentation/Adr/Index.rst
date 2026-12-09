@@ -23,6 +23,9 @@ address-set and connection-pinning principles remain applicable. The other
 proposals are not superseded merely by the packaging change. Historical
 alternatives remain part of the record and are not current API guidance.
 
+ADR-0020 is a proposal dated 6 December 2026 on native code and Rust through
+FFI. It has not been accepted and changes no runtime behavior.
+
 .. _adr-status:
 
 Record status
@@ -47,6 +50,9 @@ Record status
 * :ref:`adr-0016`: accepted.
 * :ref:`adr-0017`: accepted.
 * :ref:`adr-0018`: accepted.
+* ADR-0019: number reserved for the open proposal on bound non-HTTP
+  connections; that record is not part of this manual yet.
+* :ref:`adr-0020`: proposed; not accepted.
 
 .. toctree::
     :maxdepth: 1
@@ -69,6 +75,7 @@ Record status
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0020-NativeCodeAndRustFfi
 
 .. _adr-original-sources:
 
