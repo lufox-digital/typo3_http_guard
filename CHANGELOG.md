@@ -13,7 +13,7 @@ Alpha maintenance release that publishes the company rename and accepts more TYP
 
 ### Changed
 
-- Name Lufox Digital GmbH, formerly Netresearch DTT GmbH, as author and company in `ext_emconf.php` and `composer.json`, with the contact address typo3@lufox.de, the description suffix "- by Lufox" and links to the `lufox-digital` GitHub organisation. Package name, PHP namespaces and extension key are unchanged.
+- Name Lufox Digital GmbH, formerly Netresearch DTT GmbH, as author and company in `ext_emconf.php` and `composer.json`, with the contact address typo3@lufox.de in `ext_emconf.php`, the description suffix "- by Lufox" and links to the `lufox-digital` GitHub organisation. Package name, PHP namespaces and extension key are unchanged.
 - Replace the extension icon and the heading underline of both manual languages with the Lufox design.
 - Run the CI test matrix on PHP 8.6 as well, and move the exact CI qualification pins to TYPO3 13.4.40 and 14.3.12 with their Guzzle, Promises and PSR-7 releases, because Composer's advisory blocking refuses the earlier pins.
 

@@ -19,9 +19,9 @@ die klassischen Metadaten deklarieren ``13.4.12-14.3.99``. Core 13.4.0 bis
 vierte Parameter ``?string $context`` fehlt. Die Laufzeitprüfung der
 Core-Eltern-API bleibt unverändert.
 
-Als Autorin und Firma nennen ``ext_emconf.php`` und ``composer.json``
-jetzt die Lufox Digital GmbH, vormals Netresearch DTT GmbH, mit der
-Kontaktadresse typo3@lufox.de und Links zur GitHub-Organisation
+Als Autorin und Firma nennen ``ext_emconf.php`` und ``composer.json`` jetzt
+die Lufox Digital GmbH, vormals Netresearch DTT GmbH, mit der Kontaktadresse
+typo3@lufox.de in ``ext_emconf.php`` und Links zur GitHub-Organisation
 ``lufox-digital``. Paketname, PHP-Namespaces und Extension-Schlüssel bleiben
 unverändert. Das Extension-Icon und die Überschriftenlinie beider
 Handbuchsprachen folgen dem Lufox-Design.

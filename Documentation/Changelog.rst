@@ -20,8 +20,8 @@ fourth parameter ``?string $context``. The runtime check of the Core parent
 API is unchanged.
 
 Lufox Digital GmbH, formerly Netresearch DTT GmbH, is named as author and
-company in ``ext_emconf.php`` and ``composer.json``, with the contact
-address typo3@lufox.de and links to the ``lufox-digital`` GitHub
+company in ``ext_emconf.php`` and ``composer.json``, with the contact address
+typo3@lufox.de in ``ext_emconf.php`` and links to the ``lufox-digital`` GitHub
 organisation. Package name, PHP namespaces and extension key are unchanged.
 The extension icon and the heading underline of both manual languages follow
 the Lufox design.
