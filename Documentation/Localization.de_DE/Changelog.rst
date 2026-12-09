@@ -4,6 +4,34 @@
 Changelog
 =========
 
+.. _changelog-015:
+
+Version 0.1.5 (2026-12-09)
+==========================
+
+Diese Alpha-Wartungsversion veröffentlicht die Umfirmierung und akzeptiert
+weitere TYPO3-Patch-Releases. Das HTTP-Schutzverhalten bleibt unverändert.
+
+Die Extension unterstützt jetzt jedes TYPO3-13.4-Release ab 13.4.12 und jedes
+14.3-Release: Composer verlangt ``typo3/cms-core`` ``^13.4.12 || ^14.3``,
+die klassischen Metadaten deklarieren ``13.4.12-14.3.99``. Core 13.4.0 bis
+13.4.11 bleiben ausgeschlossen, weil ihrem ``RequestFactory::request()`` der
+vierte Parameter ``?string $context`` fehlt. Die Laufzeitprüfung der
+Core-Eltern-API bleibt unverändert.
+
+Als Autorin und Firma nennen ``ext_emconf.php`` und ``composer.json``
+jetzt die Lufox Digital GmbH, vormals Netresearch DTT GmbH, mit der
+Kontaktadresse typo3@lufox.de und Links zur GitHub-Organisation
+``lufox-digital``. Paketname, PHP-Namespaces und Extension-Schlüssel bleiben
+unverändert. Das Extension-Icon und die Überschriftenlinie beider
+Handbuchsprachen folgen dem Lufox-Design.
+
+Die CI führt die Testmatrix zusätzlich mit PHP 8.6 aus und qualifiziert
+TYPO3 13.4.40 und 14.3.12 mit den passenden Guzzle-, Promises- und
+PSR-7-Releases. Ein DNS-Wire-Test wählt den Port des Responders neu, wenn die
+TCP-Bindung kollidiert. Ein zweisprachiger Policy-Explorer erscheint über
+GitHub Pages; er gehört nicht zum Extension-Paket.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)
