@@ -1,0 +1,136 @@
+.. _connections:
+
+===========================================================
+Weitere ausgehende Verbindungen: FTP, FTPS, SSH und Sockets
+===========================================================
+
+HTTP Guard kann ausgehende Verbindungen, die kein HTTP sprechen, an dieselbe
+Adress-Policy binden wie HTTP-Anfragen: Dateiübertragungen per FTP und FTPS
+sowie TCP- oder TLS-Streams, die eigener Code oder eine SSH-Bibliothek für
+SFTP, entfernte Befehle oder ein anderes Protokoll nutzt. Im Modus
+:literal:`enforce`, dem Standard, löst der Guard den Host selbst auf, prüft
+jede gefundene Adresse und öffnet die Verbindung nur zu einer freigegebenen
+Adresse. Die anderen Modi melden diese Prüfung oder lassen sie aus und
+verbinden über den Hostnamen; siehe :ref:`connections-operations-modes`.
+
+Diese Verbindungen gibt es **nur für konfigurierte Verbindungsprofile**. Eine
+Installation ohne solche Profile verhält sich exakt wie zuvor. Nichts in
+diesem Kapitel gilt für Verbindungen, die Code selbst mit cURL,
+:php:`fsockopen()`, der FTP-Extension oder einer anderen Bibliothek öffnet.
+
+.. _connections-schemes:
+
+Unterstützte Verbindungsarten
+=============================
+
+.. list-table:: Schemes eines Verbindungsprofils
+    :header-rows: 1
+    :widths: 16 18 66
+
+    * - Scheme
+      - Client
+      - Was der Guard tut
+    * - :literal:`ftp`
+      - Dateiübertragung
+      - Steuerverbindung zu einer freigegebenen Adresse, passive
+        Datenverbindung zur selben Adresse, geprüfte Pfade und
+        Zugangsdaten. Nichts ist verschlüsselt: nur verwenden, wenn dem
+        Netzwerkpfad vertraut wird.
+    * - :literal:`ftpes`
+      - Dateiübertragung
+      - Wie :literal:`ftp`, mit explizitem TLS (AUTH TLS). Das Upgrade ist
+        Pflicht und wird geprüft, bevor Zugangsdaten gesendet werden;
+        Datenverbindungen sind verschlüsselt.
+    * - :literal:`ftps`
+      - Dateiübertragung
+      - Wie :literal:`ftp`, mit implizitem TLS ab dem ersten Byte;
+        Datenverbindungen sind verschlüsselt.
+    * - :literal:`tcp`
+      - Socket
+      - TCP-Stream zu einer freigegebenen Adresse. Das Protokoll darauf
+        liegt beim aufrufenden Code.
+    * - :literal:`tls`
+      - Socket
+      - TCP-Stream zu einer freigegebenen Adresse mit abgeschlossenem
+        Handshake in TLS 1.2 oder 1.3, geprüft gegen den konfigurierten
+        Host.
+    * - :literal:`ssh`, :literal:`sftp`
+      - Socket
+      - TCP-Stream zu einer freigegebenen Adresse für eine SSH-Bibliothek,
+        zusammen mit den im Profil gepinnten Host-Schlüsseln des
+        Servers. Beide Schemes verhalten sich gleich; gewählt wird das,
+        welches die Nutzung benennt.
+
+.. _connections-differences:
+
+Unterschiede zum HTTP-Pfad
+==========================
+
+*   Es gibt keinen Standardschutz und keinen öffentlichen Modus. Der
+    registrierte TYPO3-HTTP-Client wird automatisch geschützt; eine
+    Nicht-HTTP-Verbindung ist nur geschützt, wenn der Code seinen Client
+    von der HTTP-Guard-Factory bezieht.
+*   Aufrufender Code nennt eine Profil-ID. Er kann weder Host noch Port
+    noch URL übergeben.
+*   Jede aufgelöste Adresse muss in den Netzen des Profils liegen, auch
+    wenn der Host öffentlich auflöst. Im Modus :literal:`enforce` wird eine
+    Verbindung sonst abgelehnt; der Modus :literal:`observe` meldet sie nur.
+*   Verbindungsprofil-IDs und HTTP-Endpoint-IDs sind getrennt. Ein
+    Verbindungsprofil lässt sich nicht über
+    :php:`EndpointClientFactoryInterface::forEndpoint()` verwenden, und ein
+    Endpoint-Profil liefert keinen Verbindungsclient.
+
+.. _connections-first-steps:
+
+Erste Schritte
+==============
+
+1.  Die Administration legt ein Verbindungsprofil an:
+    :ref:`connections-configuration`.
+2.  Die Administration prüft es, ohne eine Verbindung zu öffnen:
+
+    .. code-block:: bash
+        :caption: Composer-Projekt; für klassische Projekte CLI-Pfad ersetzen
+
+        vendor/bin/typo3 http-guard:connection-check erp-files
+
+    Ausgabe und Exitcodes beschreibt :ref:`connections-operations`.
+3.  Die Entwicklung injiziert
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` in einen
+    Service und nennt dort das Profil: :ref:`connections-usage`. Für SFTP
+    und entfernte Befehle geht es mit :ref:`connections-ssh` weiter.
+4.  Eine erlaubte Operation und eine Ablehnung über den echten Codepfad
+    testen, wie für HTTP-Integrationen in :ref:`operations-rollout`.
+
+.. _connections-not-covered:
+
+Nicht abgedeckt
+===============
+
+*   SFTP oder SCP über cURL, PHPs SSH2-Extension und PHPs FTP-Extension.
+    Verbindungen damit laufen nicht durch den Guard.
+*   Fertige Clients für SMTP, IMAP, LDAP, Datenbanken oder Redis. Ein
+    solches Protokoll lässt sich selbst über einen :literal:`tcp`- oder
+    :literal:`tls`-Socket sprechen; Befehle, Upgrades und Authentifizierung
+    liegen dann beim aufrufenden Code.
+*   Proxys. Im Modus :literal:`enforce` wird jede Verbindungsart abgelehnt,
+    solange eine der Variablen :literal:`http_proxy`,
+    :literal:`https_proxy`, :literal:`all_proxy`, :literal:`no_proxy`,
+    :literal:`ftp_proxy` oder :literal:`ftps_proxy`, in beliebiger Groß- und
+    Kleinschreibung, in der Umgebung des Prozesses einen Wert hat.
+*   Umbenennen, Anlegen von Verzeichnissen und atomare Uploads auf
+    FTP-Servern.
+
+IPv6-Literale und -Adressen werden von Konfiguration, Optionsaufbau und
+Peer-Vergleich verarbeitet und sind durch Unit-Tests abgedeckt. Kein Test
+der Entwicklungsumgebung hat IPv6 als Transport verwendet.
+:ref:`adr-0019` beschreibt die Entscheidung, ihre Alternativen und ihre
+Grenzen.
+
+.. toctree::
+    :maxdepth: 1
+
+    Configuration
+    Usage
+    Ssh
+    Operations

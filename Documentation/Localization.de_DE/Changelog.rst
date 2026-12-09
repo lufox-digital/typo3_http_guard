@@ -4,6 +4,38 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+.. _changelog-unreleased-connections:
+
+Gebundene Nicht-HTTP-Verbindungen
+---------------------------------
+
+Verbindungsprofile unter dem neuen Konfigurationsschlüssel
+:literal:`connections` binden ausgehende Verbindungen, die kein HTTP sprechen,
+an die Adress-Policy. :php:`ConnectionClientFactoryInterface` erzeugt einen
+Client für Dateiübertragungen per :literal:`ftp`, :literal:`ftpes` und
+:literal:`ftps` sowie geschützte Sockets für :literal:`tcp`, :literal:`tls`,
+:literal:`ssh` und :literal:`sftp`. Ein Socket eines Profils mit
+:literal:`ssh` oder :literal:`sftp` wird erst geliefert, nachdem der von der
+SSH-Bibliothek des Aufrufers gemeldete Serverschlüssel einem im Profil
+gepinnten Schlüssel entsprach. Die Clients verwenden Host-Normalisierung,
+kontrollierte DNS-Auflösung, Adressklassifikation, Betreiber-Sperren, das
+Pinning der Adressen, die drei Modi und Entscheidungsereignisse wieder.
+:literal:`http-guard:connection-check` listet die Profile und bewertet eines,
+ohne eine Verbindung zu öffnen.
+
+Installationen ohne Verbindungsprofile behalten Verhalten und
+Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
+geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Die
+dokumentierte phpseclib-Abfolge lief im Review nur gegen einen lokalen
+Testserver (phpseclib 3.0.59, libssh 0.10.6, ein entfernter Befehl); kein
+automatisierter Test führt sie aus. Siehe :ref:`connections` und
+:ref:`adr-0019`.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

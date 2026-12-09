@@ -145,6 +145,11 @@ Folgende Pfade benötigen eine eigene Integration:
 * Eingehende PSR-15-Middleware und sonstige nicht ausgehende HTTP-Verarbeitung.
 * Vault ohne den bewussten optionalen Adapterpatch.
 
+Verbindungen, die kein HTTP sprechen, sind nur abgedeckt, wenn der Code sie
+über die Verbindungs-Factory für ein konfiguriertes Verbindungsprofil
+bezieht; siehe :ref:`connections`. Anderer FTP-, SSH- und Socket-Code bleibt
+außerhalb des Guards.
+
 Rohe URI-Informationen können bereits vor PSR-18 verloren gehen; die genaue
 Kompositionspflicht steht unter :ref:`api-raw-uri`. Policy-Snapshots werden
 nicht automatisch in alten Workern aktualisiert; siehe

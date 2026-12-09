@@ -146,6 +146,10 @@ paths require their own integration:
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.
 * Vault without deliberate integration of the optional adapter patch.
 
+Connections that are not HTTP are covered only when code obtains them from
+the connection factory for a configured connection profile; see
+:ref:`connections`. Other FTP, SSH and socket code remains outside the guard.
+
 Raw URI information may be lost before PSR-18; see
 :ref:`api-raw-uri` for the caller's validation responsibility.
 Policy snapshots do not update automatically in existing workers;
