@@ -14,7 +14,7 @@
   Install, activate and protect existing RequestFactory calls.
 </p>
 
-<p align="center"><strong>English</strong> · <a href="README.de.md">Deutsch</a></p>
+<p align="center"><strong>English</strong> · <a href="https://github.com/lufox-digital/typo3_http_guard/blob/main/README.de.md">Deutsch</a></p>
 
 <!-- Row 1: CI and coverage -->
 <p align="center">
