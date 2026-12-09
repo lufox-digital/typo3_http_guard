@@ -4,6 +4,138 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+The guard boundary judges every redirect response that the installed Guzzle
+major follows. Guzzle 7 follows each 3xx response with a Location header,
+including 300, 304, 305 and unassigned codes, while the boundary judged only
+301, 302, 303, 307 and 308. Such a response could leave the request origin,
+downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
+address policy still applied to the following request. Guzzle 8 follows only
+those five statuses and was not affected. When no redirect is followed because
+the maximum is 0, as for Public Fetch and, in enforce mode, for clients built
+by the kernel with :literal:`redirects.max` 0, the caller receives the
+redirect response unjudged; previously the boundary refused such a 301, 302,
+303, 307 or 308 response with :literal:`redirect_forbidden` when the profile
+forbids redirects or when its Location was not a single usable URL,
+downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
+Guzzle would not have followed it. In observe mode the boundary reports a
+redirect response that enforce mode refuses as :literal:`would_deny` with
+:literal:`redirect_forbidden` and lets the redirect be followed; previously
+observe mode judged no redirect, so such a redirect showed up only as allowed
+requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
+Core. Where enforce mode installs a default that follows no redirect, for an
+endpoint profile without redirects or with :literal:`redirects.max` 0,
+observe mode marks that default with an :literal:`on_redirect` hook that
+does nothing and follows as before; the redirects it follows by that default
+are not reported, nor is the default itself. A request that sets its own
+redirects is judged. The redirect of a request that the policy refuses or
+cannot verify is not judged either, as enforce mode would not have sent the
+request. See :ref:`security-redirects`.
+
+Code that runs while a transfer is prepared may send its own guarded request
+through the same client: a resolver, a decision reporter, a log writer or a
+request body stream that is read during preparation. The waiting transfer is
+prepared and sent exactly once; previously the nested request re-entered it,
+so it was resolved and prepared a second time. With a resolver, a decision
+reporter or a log writer it could then be sent a second time, also after its
+first send had finished; a request body stream was read twice, but the
+transfer was sent once. Nested requests from :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` and :literal:`on_stats` were not
+affected. A transfer that is awaited synchronously while one of its
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
+:literal:`on_stats` callbacks is running is rejected with a
+:php:`LogicException` and stopped instead of looping without progress. A
+synchronous wait from its own preparation now fails the same way, and the
+transfer is never sent. This changes behavior: such a wait prepared the
+transfer a second time, which could send it twice, and then returned its
+response or, when the code waited on every call, failed with the
+:php:`RejectionException` of the promise library. A wait from a method of a
+caller-supplied body or sink stream that the native handler calls while it
+runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
+PSR-17 :literal:`response_factory`; a request body that is read while the
+transfer is prepared is covered.
+A transfer stays registered until its cancellation has returned; previously,
+when one of its callbacks ran during the cancellation and sent a guarded
+request, the native handle was released inside the cancellation. When a
+failure leaves the promise queue during a synchronous wait, the awaited
+transfer is stopped; previously the wait threw the failure while the
+transfer stayed registered with an open native handle until a later tick.
+With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
+still allows, a promise callback that cancels or waits for its own promise
+causes such a failure, and it ends the transfer that is driven or awaited at
+that moment, which need not be the one whose callback failed. See
+:ref:`api-sdk-options`.
+
+A policy refusal that ends a transfer inside the native handler is reported
+as :literal:`deny`, such as the check of the connected address after a
+response, the refusal of a second native handle when Guzzle repeats a
+transfer, or a :php:`PolicyException` from an :literal:`on_stats` callback.
+The request failed with the :php:`PolicyException`, but only its
+:literal:`allow` decision was reported. A refusal that leaves the native
+tick, such as a :php:`PolicyException` from :literal:`progress` on Guzzle 7,
+was already reported. Guzzle wraps a failure of :literal:`on_headers`,
+:literal:`on_trailers` and, on Guzzle 8, :literal:`progress` in its own
+exception, which is not reported. Each refusal is reported once: when a
+caller callback such as :literal:`on_stats` sends a nested guarded request
+and lets its refusal end its own transfer, the refusal was reported a second
+time, as a :literal:`deny` without host of the outer request, which had been
+allowed and sent. A transfer that a policy refusal stops before it is sent,
+such as one refused with :literal:`proxy_unsupported`, is settled before the
+refusal is reported. When that report failed, for example in a
+caller-supplied clock, the transfer stayed pending and the failure ended the
+synchronous wait for whichever transfer the caller awaited. See
+:ref:`operations-reasons`.
+
+Each native handle switches the process-wide DNS cache of libcurl off. PHP
+8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
+7.59.x and 7.60.x, which the guard accepts, then kept an address that other
+curl code of the same process had cached for the host and port instead of
+the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
+address the policy never approved; the check of the connected address
+refused it only after it was sent. A handle on which the option cannot be set
+is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
+were not affected. See :ref:`security-attempt`.
+
+A proxy variable counts only when the environment of the PHP process itself
+holds it. Under PHP-FPM the check also saw the variables of the current
+request, so an empty request variable hid a proxy variable of the process with
+the same name. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from
+8.4 on also list an incoming :literal:`Proxy` header there as
+:literal:`HTTP_PROXY`. A client that sent this header had every guarded
+request of its web request refused with :literal:`proxy_unsupported`, unless
+the web server dropped the header. Earlier PHP-FPM releases list a copy of
+:php:`$_SERVER` or :php:`$_ENV`, from which PHP removes the header, so
+:literal:`HTTP_PROXY` there is always that of the process. FastCGI parameters
+no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
+and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
+guard refuses, but only for a client whose configuration has no
+:literal:`proxy` key, such as one built by the kernel without that option.
+TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to each
+client it creates, and the clients of this extension take it over. With that
+default the two parameters have no effect: a guarded request that was refused
+with :literal:`proxy_unsupported` when the web server set one of them is now
+sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
+FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
+refused for any client. On Windows, where every spelling of a name finds the
+same variable, the doctor names each proxy variable once instead of under up
+to three spellings. See :ref:`security-proxy`.
+
+A transfer that its caller awaits synchronously waits up to 10 ms for socket
+activity instead of polling every millisecond, provided that no other transfer
+of the client is pending when it is prepared. Every other transfer keeps the
+1 ms poll. The interval is fixed at preparation, so a transfer that a callback
+starts later is driven up to 10 ms later in each round. While the connection
+of such an awaited transfer is idle, its :literal:`progress` callback runs
+correspondingly less often. The address classifier parses each allocated IPv6
+prefix once, and the internal native-warning marker is created only when a
+native warning occurs. A single backslash in a host is detected at the
+dedicated check; decisions are unchanged because later validation already
+rejected such hosts.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

@@ -28,6 +28,16 @@ ausgeschalteter nativer DNS-Cache, feste Protokolle und fehlende externe
 Sharing-Handles verhindern die Übernahme alter Route-/Verbindungszustände.
 Ein versteckter SDK-Rewind-Retry kann den Terminalpfad nicht umgehen.
 
+Jedes native Handle verlässt außerdem den prozessweiten DNS-Cache von
+libcurl, den PHP 8.2 und 8.3 ohne Thread-Sicherheit für jedes Handle
+einschalten. Mit libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, trat
+eine Adresse, die anderer curl-Code desselben Prozesses für Host und Port
+zwischengespeichert hatte, an die Stelle des Pins. Ein Handle, auf dem sich
+die Option nicht setzen lässt, wird mit :literal:`transport_unsupported`
+abgelehnt. libcurl 7.61.0 ersetzt einen solchen Eintrag durch den Pin, ab
+7.62.0 schaltet die Option keinen gemeinsamen Cache mehr ein, und PHP 8.4
+ignoriert sie.
+
 Abbruch, Callbackfehler und Transportfehler räumen die Ressourcen des
 zugehörigen Versuchs auf. Ein Policyfehler widerruft den betreffenden
 Aufruf, selbst wenn eine fremde Retry-Entscheidung unkritisch erneut senden
@@ -102,9 +112,42 @@ Response-Middleware darf eine Location verändern; die Guard-Grenze prüft
 die tatsächliche Location danach und vor dem SDK-Folgeversand. Gewöhnliche
 Requests bleiben auf derselben Origin und dürfen kein HTTPS auf HTTP
 herabstufen. Dies gilt auch für 307/308 mit erhaltener Methode und Body.
-Ein Profil kann Redirects ganz verbieten. Public Fetch verwendet eigene
-Requests ohne Integrationsgeheimnisse und kann öffentliche Originwechsel
-unter derselben Adresspolicy gestatten. PSR-18 bleibt ohne Redirect-Folgen.
+Ein Profil kann Redirects ganz verbieten.
+
+Die Guard-Grenze beurteilt jede Antwort, der die installierte
+Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
+Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
+erhält der Aufrufer ohne weiteren Request zurück.
+
+Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort: wenn
+:literal:`allow_redirects` ausgeschaltet ist oder sein Maximum 0 oder null
+beträgt. Public Fetch übergibt :literal:`redirects.max` als Maximum. Im Modus
+:literal:`enforce` übergeben vom Kernel gebaute Clients, die keine eigenen
+Redirects festlegen, dieses Maximum ebenfalls und folgen für einen Endpoint,
+dessen Profil Redirects verbietet, keinem Redirect; mit
+:literal:`redirects.max` 0 schalten die Core-Vorgaben von TYPO3 Redirects
+aus. Eine Redirect-Antwort erreicht den Aufrufer dann unverändert.
+
+Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
+aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
+sie als :literal:`would_deny` mit :literal:`redirect_forbidden`, und der
+Redirect wird befolgt. Der folgende Request wird für sich bewertet. Der
+Modus observe behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core,
+die bis zu fünf Redirects folgen. Wo der Modus :literal:`enforce` eine
+Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
+Redirects oder mit :literal:`redirects.max` 0, folgt der Modus observe wie
+bisher, meldet aber weder diese Redirects noch die Vorgabe; ein Request, der
+eigene Redirects festlegt, wird beurteilt. Mit :literal:`redirects.max` von
+1 bis 4 meldet das Terminal das Standardmaximum von fünf eines Clients, der
+es behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
+Der Redirect eines Requests, den die Policy ablehnt oder nicht prüfen kann,
+wird nicht beurteilt: Der Modus :literal:`enforce` hätte diesen Request
+nicht gesendet, und seine Ablehnung ist bereits gemeldet.
+
+Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
+öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
+bleibt ohne Redirect-Folgen.
 
 TLS-Verifikation, CA-Bundles und mTLS bleiben Transportoptionen unter der
 zusätzlichen TLS-Policy. HTTP Guard ist kein Ersatz für korrekt konfigurierte
@@ -122,6 +165,28 @@ der Guard Prozessvariablen lokal und übernimmt nicht den eingehenden
 PHP-SAPIs können diesen Header in :php:`$_SERVER` entfernen; eine solche
 SAPI-Bereinigung und die unabhängige Prozessprüfung sind unterschiedliche
 Mechanismen.
+
+Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
+einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen des
+aktuellen Requests auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
+ab 8.4 führen dort einen eingehenden :literal:`Proxy`-Header als
+:literal:`HTTP_PROXY` auf; frühere Versionen listen eine Kopie von
+:php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt. Ein
+solcher Eintrag ist keine Proxyvariable, und er verbirgt auch keine des
+Prozesses. Ein FastCGI-Parameter :literal:`HTTPS_PROXY` oder
+:literal:`NO_PROXY`, den der Webserver setzt, wirkt nur über Guzzle: Guzzle
+liest beide aus :php:`$_SERVER` und macht daraus eine Proxyoption für einen
+Client, dessen Konfiguration keinen Schlüssel :literal:`proxy` hat. Diese
+Option lehnt der Guard mit :literal:`proxy_unsupported` ab. TYPO3 übergibt
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig null, an
+jeden Client, den es erzeugt, und die Clients dieser Extension übernehmen
+diese Konfiguration. Mit diesem Standard leitet Guzzle keine Option ab, die
+beiden Parameter bleiben wirkungslos, und Requests gehen ohne Proxy hinaus.
+Ein vom Kernel gebauter Client ohne Option :literal:`proxy` oder eine
+Installation, die die Einstellung entfernt hat, erhält die Option und die
+Ablehnung. Unter klassischem CGI ist jeder Request-Header eine Variable des
+PHP-Prozesses. Dort muss der Webserver den :literal:`Proxy`-Header entfernen;
+der Guard kann beides nicht unterscheiden und lehnt den Request ab.
 
 .. _security-coverage:
 

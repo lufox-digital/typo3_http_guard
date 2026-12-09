@@ -15,6 +15,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use LogicException;
 use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\NullDecisionReporter;
@@ -25,9 +26,11 @@ use Netresearch\HttpGuard\SystemClock;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\InvocationRegistry;
+use Netresearch\HttpGuard\Transport\ObservedRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use ReflectionMethod;
 use RuntimeException;
 
 final class BoundaryPromiseLifecycleTest extends TestCase
@@ -153,8 +156,13 @@ final class BoundaryPromiseLifecycleTest extends TestCase
             static function (
                 RequestInterface $actualRequest,
                 array $actualOptions,
-            ) use ($request, $options, $inner): PromiseInterface {
+            ) use ($request, $options, $inner, $mode): PromiseInterface {
                 self::assertSame($request, $actualRequest);
+                // Observe mode adds only the record in which the terminal notes a refusal; the terminal removes it.
+                $observation = $actualOptions[ObservedRequest::OPTION] ?? null;
+                unset($actualOptions[ObservedRequest::OPTION]);
+                self::assertSame($mode === 'observe', $observation instanceof ObservedRequest);
+                self::assertFalse($observation?->refused ?? false);
                 self::assertSame($options, $actualOptions);
 
                 return $inner;
@@ -184,6 +192,15 @@ final class BoundaryPromiseLifecycleTest extends TestCase
     {
         yield 'disabled' => ['disabled'];
         yield 'observe' => ['observe'];
+    }
+
+    public function testResultCannotBePublishedBeforeTheOuterPromiseExists(): void
+    {
+        [$boundary] = $this->boundary();
+        $published  = new ReflectionMethod(BoundaryMiddleware::class, 'published');
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Promise not published');
+        $published->invoke($boundary, null);
     }
 
     /** @return array{BoundaryMiddleware,InvocationRegistry} */

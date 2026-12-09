@@ -140,6 +140,54 @@ zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
 Die entsprechende IP-Familienoption kann ausschließlich :literal:`v4` oder
 :literal:`v6` wählen und erweitert keine Adressfreigabe.
 
+Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
+denselben Client einen weiteren geschützten Request senden. Dieser
+verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
+wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
+weiter, sobald der verschachtelte Request beendet ist. Ein Promise-Callback
+darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
+außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
+Callbacks, wie der nächste Absatz beschreibt.
+
+Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
+seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
+einer seiner Callbacks :literal:`on_headers`, :literal:`on_trailers`,
+:literal:`progress` oder :literal:`on_stats` läuft. Ein synchrones Warten
+auf diesen Transfer während eines solchen Aufrufs kann nie bedient werden,
+gleich ob es aus dem Aufruf selbst kommt oder aus Code, der darin läuft. Ein
+Promise-Callback eines anderen Transfers läuft zum Beispiel darin, wenn der
+Decision-Reporter oder Log-Writer des erwarteten Transfers einen
+verschachtelten Request sendet; ob das geschieht, hängt vom zeitlichen
+Ablauf ab. Der Guard beendet das Warten mit einer :php:`LogicException`,
+weist den Transfer ab und bricht ihn wie bei einem Abbruch ab, statt den
+PHP-Prozess zu blockieren. Ein Transfer, der so während seiner Vorbereitung
+scheitert, wird nie gesendet. Drei Fälle liegen außerhalb dieser Prüfung.
+Ein zweites :php:`wait()` auf ein Promise, auf das bereits gewartet wird,
+lässt die Promise-Bibliothek dieses Promise mit einer
+:php:`RejectionException` abweisen, die dann jedes Warten darauf wirft, auch
+das erste. Der Transfer wird dadurch nicht abgebrochen: Fängt der wartende
+Code die Exception ab und läuft weiter, wird der Request trotzdem gesendet
+und seine Antwort verworfen; ein Aufrufer, der den Request nach diesem Fehler
+wiederholt, sendet ihn unter Umständen zweimal. Ein Warten aus einer Methode
+eines vom Aufrufer übergebenen
+Body- oder Sink-Streams, die der native Handler aufruft, während er läuft,
+um den Request-Body zu streamen oder die Antwort zu schreiben, wird nicht
+erkannt und kehrt nicht zurück; ein Request-Body, der während der
+Vorbereitung gelesen wird, wie es Guzzle bei einem Body bekannter Größe
+unter 1.000.000 Byte tut, fällt unter die Prüfung. Unter Guzzle 8 gilt
+dasselbe für ein Warten aus einer vom Aufrufer übergebenen
+PSR-17-:literal:`response_factory` und aus der Antwort, die sie erzeugt,
+weil der native Handler beide aufruft, während er läuft.
+
+Versionen von :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, die
+Composer weiterhin zulässt, lassen den Fehler eines Promise-Callbacks, der
+sein eigenes Promise abbricht oder auf es wartet, aus der Promise-Warteschlange
+entweichen; die Bibliothek hat das in diesen Versionen behoben. Ein solcher
+Fehler beendet den Transfer, den der Guard in diesem Moment antreibt oder auf
+den er wartet, auch wenn der fehlgeschlagene Callback zu einem anderen
+Transfer gehört. Der Guard weist diesen Transfer ab und bricht ihn ab, und ein
+synchrones Warten auf ihn wirft die :php:`LogicException` der Bibliothek.
+
 Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
 Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,
 verzögerter Transportversand, Debug-Dumps, unbekannte Optionen und

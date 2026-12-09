@@ -15,6 +15,7 @@ use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\TransferStats;
+use LogicException;
 use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
 use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
@@ -30,6 +31,9 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     protected function setUp(): void
     {
+        // Each test runs in its own process. A lifecycle regression that spins the offline driver
+        // must fail here within a bounded CPU budget instead of hanging the suite.
+        set_time_limit(5);
         require_once __DIR__ . '/Fixtures/TransferLifecycleHarness.php';
         self::assertFalse(class_exists(CurlMultiHandler::class, false), 'Only the unloaded native leaf may be doubled');
         self::assertTrue(class_alias(OfflineCurlMultiHandler::class, CurlMultiHandler::class));
@@ -78,6 +82,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 array_merge($handler->closeInsideTick, $handler->destructorInsideTick),
                 'Cleanup must wait until the native callback frame exits',
             );
+            self::assertNotContains(true, $handler->cleanupInsideCancel, 'Cleanup must wait until the native cancellation returns');
         }
     }
 
@@ -203,16 +208,19 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 self::assertInstanceOf(Response::class, $lease->promise()->wait());
             } else {
                 self::assertSame(OfflineCurlMultiHandler::$reason, $this->rejectReason($lease));
-                self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->cancellations);
             }
             self::assertSame(1, $calls);
+            self::assertSame([null], array_column($policy->reporter->events, 'reasonCode'));
         } else {
             $error = $this->rejectReason($lease);
             self::assertInstanceOf(PolicyException::class, $error);
             self::assertSame('transport_unsupported', $error->reasonCode());
             self::assertSame(0, $calls);
-            self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+            // The native handler rejects the transfer with the failure of the check, which is reported once.
+            self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
+            self::assertSame([null, 'transport_unsupported'], array_column($policy->reporter->events, 'reasonCode'));
         }
+        self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         $this->assertReleased($lease, $driver);
     }
 
@@ -266,18 +274,616 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     public function testCancellationInsideNativeCallbackDefersCleanupUntilTickReturns(): void
     {
+        $seen             = [];
         [$lease, $driver] = $this->lease(
             new LifecyclePolicy(),
             [
-                'on_headers' => static function () use (&$lease): void {
+                'on_headers' => static function () use (&$lease, &$seen): void {
                     $lease->promise()->cancel();
-                    self::assertFalse($lease->settled());
-                    self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->closes);
+                    // Asserted below: once the promise is cancelled, a failure here no longer reaches the caller.
+                    $handler = OfflineCurlMultiHandler::$instances[0];
+                    $seen    = ['settled' => $lease->settled(), 'cleanups' => $handler->closes + $handler->destructors];
                 },
             ],
         );
         $driver->tick();
+        self::assertSame(['settled' => false, 'cleanups' => 0], $seen, 'The native frame still owns the handler');
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testDriverTickFromAnOwnCallbackDuringTheNativeCancellationLeavesCleanupToTheCancellation(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve          = false;
+        OfflineCurlMultiHandler::$emitProgressOnCancel = true;
+        $seen                                          = [];
+        [$lease, $driver]                              = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'progress' => static function () use (&$seen, &$lease, &$driver): void {
+                    // The native layer reports progress while it removes the cancelled transfer. A
+                    // callback that sends another guarded request from there ticks the shared driver.
+                    $driver->tick();
+                    $handler = OfflineCurlMultiHandler::$instances[0];
+                    // Asserted below: a failure inside a cancellation only rejects the cancelled promise.
+                    $seen[] = [
+                        'busy'     => $lease->busy(),
+                        'settled'  => $lease->settled(),
+                        'cleanups' => $handler->closes + $handler->destructors,
+                        'active'   => $driver->counters()['active'],
+                    ];
+                },
+            ],
+        );
+        $driver->tick();
+        self::assertSame([], $seen, 'The pending transfer of this double reports no progress on its own');
+        $lease->promise()->cancel();
+        self::assertSame([['busy' => true, 'settled' => false, 'cleanups' => 0, 'active' => 1]], $seen);
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations);
+        self::assertFalse($lease->busy());
+        self::assertSame(PromiseInterface::REJECTED, $lease->promise()->getState());
+        $this->assertReleased($lease, $driver);
+    }
+
+    #[DataProvider('preparationCallbacks')]
+    public function testReentrantDriverTickDuringPreparationCannotStartASecondNativeAttempt(string $stage): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$lease, $driver] = $this->lease($policy);
+        $nested           = 0;
+        $seen             = [];
+        $callback         = static function () use (&$nested, &$seen, $driver, $lease): void {
+            if ($nested++ === 0) {
+                // A resolver, reporter, log writer or body stream that sends its own guarded request ticks the shared driver.
+                $driver->tick();
+                // Asserted below: the policy engine contains a failure that a reporter raises.
+                $seen = ['settled' => $lease->settled(), 'busy' => $lease->busy()];
+            }
+        };
+        if ($stage === 'resolver') {
+            $policy->resolver->duringResolve = $callback;
+        } elseif ($stage === 'reporter') {
+            $policy->reporter->duringReport = $callback;
+        } else {
+            OfflineCurlMultiHandler::$duringInvoke = $callback;
+        }
+        $response = $this->complete($lease, $driver);
+        self::assertSame(1, $nested);
+        self::assertSame(['settled' => false, 'busy' => true], $seen, 'The outer preparation frame still owns the attempt');
+        self::assertSame(['public.example'], $policy->resolver->calls);
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
+        self::assertCount(1, OfflineCurlMultiHandler::$instances);
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame($handler->response, $response);
+        self::assertSame(1, $handler->ticks);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function preparationCallbacks(): iterable
+    {
+        foreach (['resolver', 'reporter', 'body preparation'] as $stage) {
+            yield $stage => [$stage];
+        }
+    }
+
+    #[DataProvider('completionCallbackRuns')]
+    public function testDriverTickFromThePromiseQueueOfTheNativeTickDrivesTheAttemptAndDefersCleanup(bool $drain): void
+    {
+        OfflineCurlMultiHandler::$drainAfterCompletion = $drain;
+        [$lease, $driver]                              = $this->lease(new LifecyclePolicy());
+        $nested                                        = 0;
+        $seen                                          = [];
+        OfflineCurlMultiHandler::$duringTick           = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
+            if ($nested++ === 0) {
+                // A promise callback that sends another guarded request ticks the shared driver.
+                self::assertFalse($lease->busy(), 'The native handler supports a tick from its promise queue');
+                $driver->tick();
+                // Asserted below: once the nested tick has fulfilled the promise, a failure here no longer reaches the caller.
+                $seen[] = [
+                    'ticks'    => $handler->ticks,
+                    'state'    => $lease->promise()->getState(),
+                    'pending'  => $lease->pending(),
+                    'settled'  => $lease->settled(),
+                    'cleanups' => $handler->closes + $handler->destructors,
+                ];
+                $driver->tick();
+                $seen[] = ['ticks' => $handler->ticks];
+            }
+        };
+        $response = $this->complete($lease, $driver);
+        $handler  = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(
+            [
+                ['ticks' => 2, 'state' => PromiseInterface::FULFILLED, 'pending' => false, 'settled' => false, 'cleanups' => 0],
+                ['ticks' => 2],
+            ],
+            $seen,
+            'The nested tick drives the attempt once and leaves its handler to the outer native frame',
+        );
+        self::assertSame(2, $nested);
+        self::assertSame($handler->response, $response);
+        self::assertSame(2, $handler->ticks);
+        self::assertFalse($lease->busy());
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function completionCallbackRuns(): iterable
+    {
+        yield 'completion callbacks run after the native tick' => [false];
+        // Guzzle 7.16.3 and 8.6.2 run the completion callbacks that a native tick surfaces inside that tick,
+        // so the nested frame that completes the attempt returns while the outer native frame still runs.
+        yield 'native tick runs its completion callbacks' => [true];
+    }
+
+    #[DataProvider('ownNativeCallbacks')]
+    public function testDriverTickFromAnOwnNativeCallbackCannotReenterTheNativeTick(string $callback): void
+    {
+        $nested           = 0;
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                $callback => static function () use (&$nested, &$lease, &$driver): void {
+                    // A native callback that sends another guarded request ticks the shared driver.
+                    if ($nested++ === 0) {
+                        $driver->tick();
+                    }
+                    self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks, 'The callback has to return first');
+                    self::assertTrue($lease->pending());
+                    self::assertTrue($lease->busy());
+                },
+            ],
+        );
+        $response = $this->complete($lease, $driver);
+        $handler  = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $nested);
+        self::assertSame($handler->response, $response);
+        self::assertSame(1, $handler->ticks);
+        self::assertFalse($lease->busy());
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function ownNativeCallbacks(): iterable
+    {
+        foreach (['on_headers', 'progress', 'on_trailers', 'on_stats'] as $callback) {
+            yield $callback => [$callback];
+        }
+    }
+
+    #[DataProvider('callbackOutcomes')]
+    public function testAttemptCanBeDrivenAgainOnceItsNativeCallbackHasReturned(bool $throws): void
+    {
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'progress' => static function (int $total) use ($throws): void {
+                    if ($throws && $total === 1) {
+                        throw new RuntimeException('offline progress failure');
+                    }
+                },
+            ],
+        );
+        $nested                              = 0;
+        $seen                                = [];
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, &$seen, $driver, $lease): void {
+            if ($nested++ === 0) {
+                try {
+                    // An earlier native callback of this attempt has run and returned.
+                    $handler->leaf['progress'](1, 0, 0, 0);
+                } catch (RuntimeException) {
+                }
+                self::assertFalse($lease->busy(), 'Only a running callback blocks the attempt');
+                $driver->tick();
+                // Asserted below: once the nested tick has fulfilled the promise, a failure here no longer reaches the caller.
+                $seen = ['ticks' => $handler->ticks, 'state' => $lease->promise()->getState()];
+            }
+        };
+        $response = $this->complete($lease, $driver);
+        self::assertSame(['ticks' => 2, 'state' => PromiseInterface::FULFILLED], $seen, 'The nested tick drove the attempt');
+        self::assertSame(OfflineCurlMultiHandler::$instances[0]->response, $response);
+        self::assertSame(2, OfflineCurlMultiHandler::$instances[0]->ticks);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function callbackOutcomes(): iterable
+    {
+        yield 'callback returned' => [false];
+        yield 'callback failed' => [true];
+    }
+
+    public function testDriverTickWhileANativeFailureIsReportedCannotReenterTheNativeTick(): void
+    {
+        $error                              = new PolicyException('option_forbidden');
+        OfflineCurlMultiHandler::$tickError = $error;
+        $policy                             = new LifecyclePolicy();
+        [$lease, $driver]                   = $this->lease($policy);
+        $nested                             = 0;
+        $seen                               = [];
+        $policy->reporter->duringReport     = static function (DecisionEvent $event) use (&$nested, &$seen, $driver, $lease): void {
+            if ($event->decision === 'deny') {
+                // A reporter that sends its own guarded request ticks the shared driver.
+                if ($nested++ === 0) {
+                    $driver->tick();
+                }
+                // Asserted below: the policy engine contains a failure that a reporter raises.
+                $seen[] = ['ticks' => OfflineCurlMultiHandler::$instances[0]->ticks, 'busy' => $lease->busy()];
+            }
+        };
+        $driver->tick();
+        self::assertSame(1, $nested);
+        self::assertSame([['ticks' => 1, 'busy' => true]], $seen);
+        self::assertSame($error, $this->rejectReason($lease));
+        self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitFromAnOwnNativeCallbackFailsInsteadOfSpinning(): void
+    {
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'on_headers' => static function () use (&$lease): void {
+                    $lease->promise()->wait();
+                },
+            ],
+        );
+        $driver->tick();
+        $error = $this->rejectReason($lease);
+        self::assertInstanceOf(LogicException::class, $error);
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
+        self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
+        self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitFromTheResolverStopsTheAttemptBeforeItIsSent(): void
+    {
+        $policy                          = new LifecyclePolicy();
+        [$lease, $driver]                = $this->lease($policy);
+        $caught                          = null;
+        $policy->resolver->duringResolve = static function () use ($lease, &$caught): void {
+            try {
+                $lease->promise()->wait();
+            } catch (LogicException $error) {
+                // A callback that recovers from the failed wait must not keep the rejected attempt alive.
+                $caught = $error;
+            }
+        };
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame($caught, $this->rejectReason($lease));
+        self::assertSame(['public.example'], $policy->resolver->calls);
+        self::assertSame([], OfflineCurlMultiHandler::$instances, 'A rejected attempt must not be sent');
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'), 'A failed wait is not a policy decision');
+        $this->assertReleased($lease, $driver, 0);
+    }
+
+    #[DataProvider('ownNativeCallbacks')]
+    public function testAwaitFromAnOwnNativeCallbackStopsTheAttemptEvenWhenTheCallbackRecovers(string $callback): void
+    {
+        $caught           = null;
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                $callback => static function () use (&$lease, &$caught): void {
+                    try {
+                        $lease->promise()->wait();
+                    } catch (LogicException $error) {
+                        $caught = $error;
+                    }
+                },
+            ],
+        );
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame($caught, $this->rejectReason($lease));
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations, 'The native transfer of a rejected attempt is cancelled');
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitFromThePromiseQueueOfTheNativeTickOfTheAwaitedAttemptCompletesIt(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $second           = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $insideSecond     = null;
+        $combined         = $first->promise()->then(
+            static function () use ($second, &$insideSecond): mixed {
+                // The handler of the second attempt runs the promise queue, so this callback of the
+                // first attempt runs inside the native tick of the attempt it waits for.
+                $insideSecond = OfflineCurlMultiHandler::$instances[1]->insideTick;
+
+                return $second->promise()->wait();
+            },
+        );
+        $response = $combined->wait();
+        self::assertTrue($insideSecond);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $secondHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame($secondHandler->response, $response);
+        self::assertSame(1, $firstHandler->ticks);
+        self::assertSame(2, $secondHandler->ticks, 'The wait drove the attempt from its promise queue');
+        self::assertSame(0, $secondHandler->cancellations);
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+        foreach (OfflineCurlMultiHandler::$instances as $handler) {
+            self::assertNotContains(true, array_merge($handler->closeInsideTick, $handler->destructorInsideTick));
+        }
+    }
+
+    public function testNestedAwaitFromThePromiseQueueKeepsDrivingTheAttemptWhoseNativeTickRunsIt(): void
+    {
+        $policy                              = new LifecyclePolicy();
+        [$first, $driver]                    = $this->lease($policy);
+        $second                              = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $hold                                = true;
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$hold): void {
+            // The second attempt stays pending until the test lets it complete.
+            OfflineCurlMultiHandler::$autoResolve = !$hold || $handler->request?->getUri()->getPath() !== '/second';
+        };
+        $nested   = [];
+        $callback = $first->promise()->then(
+            static function () use (&$nested, $driver, $policy, $second): void {
+                // This callback runs inside the native tick of the second attempt and sends
+                // synchronous requests of its own. The second attempt must not stand still for them.
+                $secondHandler = OfflineCurlMultiHandler::$instances[1];
+                self::assertTrue($secondHandler->insideTick);
+                self::assertSame(1, $secondHandler->ticks);
+                foreach ([2, 3] as $ticks) {
+                    $lease    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
+                    $nested[] = $lease;
+                    $lease->promise()->wait();
+                    self::assertSame($ticks, $secondHandler->ticks, 'The pending attempt is driven while each nested request is awaited');
+                    self::assertTrue($second->pending());
+                    self::assertFalse($second->busy(), 'A nested tick hands the attempt back to the native tick that runs this callback');
+                }
+            },
+        );
+        $driver->tick();
+        // A failed assertion inside a promise callback only rejects the derived promise.
+        $callback->wait();
+        self::assertCount(2, $nested);
+        self::assertTrue($nested[0]->settled());
+        self::assertTrue($nested[1]->settled());
+        self::assertSame(PromiseInterface::PENDING, $second->promise()->getState());
+        $hold = false;
+        self::assertSame(OfflineCurlMultiHandler::$instances[1]->response, $second->promise()->wait());
+        self::assertSame(
+            ['created' => 4, 'released' => 4, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 4],
+            $driver->counters(),
+        );
+    }
+
+    public function testOnlyASoleAwaitedAttemptWaitsForSocketActivity(): void
+    {
+        [$lease, $driver] = $this->lease(new LifecyclePolicy());
+        $response         = $lease->promise()->wait();
+        $handler          = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame($handler->response, $response);
+        self::assertSame(0.01, $handler->constructorOptions['select_timeout']);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitedAttemptKeepsTheShortPollWhileAnotherAttemptIsPending(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $second           = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $first->promise()->wait();
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        foreach (OfflineCurlMultiHandler::$instances as $handler) {
+            self::assertSame(0.001, $handler->constructorOptions['select_timeout']);
+        }
+        self::assertTrue($first->settled());
+        self::assertTrue($second->settled());
+        self::assertSame(0, $driver->counters()['active']);
+    }
+
+    public function testARetryFromACompletionCallbackInsideTheNativeTickWaitsForSocketActivity(): void
+    {
+        OfflineCurlMultiHandler::$drainAfterCompletion = true;
+        $policy                                        = new LifecyclePolicy();
+        [$first, $driver]                              = $this->lease($policy);
+        $retry                                         = null;
+        $combined                                      = $first->promise()->then(
+            static function () use (&$retry, $driver, $policy, $first): mixed {
+                // The native handler runs this completion callback inside the tick of the first
+                // attempt. That attempt is settled for its caller but still registered.
+                self::assertFalse($first->settled());
+                self::assertFalse($first->pending());
+                self::assertSame(1, $driver->counters()['active']);
+                $retry = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/retry'), []);
+
+                return $retry->promise()->wait();
+            },
+        );
+        $driver->tick();
+        self::assertInstanceOf(TransferLease::class, $retry);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $retryHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'A manually ticked attempt polls');
+        self::assertSame(0.01, $retryHandler->constructorOptions['select_timeout'], 'No other caller still waits for a result');
+        self::assertSame($retryHandler->response, $combined->wait());
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+    }
+
+    public function testNestedAwaitDuringResolutionReturnsTheWaitToTheOuterAttempt(): void
+    {
+        $policy                          = new LifecyclePolicy();
+        [$outer, $driver]                = $this->lease($policy);
+        $nested                          = null;
+        $policy->resolver->duringResolve = static function () use (&$nested, $driver, $policy): void {
+            if ($nested instanceof TransferLease) {
+                return;
+            }
+            $nested = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
+            $nested->promise()->wait();
+        };
+        $outer->promise()->wait();
+        self::assertInstanceOf(TransferLease::class, $nested);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$nestedHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame('/nested', $nestedHandler->request?->getUri()->getPath());
+        self::assertSame('/path', $outerHandler->request?->getUri()->getPath());
+        self::assertSame(0.001, $nestedHandler->constructorOptions['select_timeout'], 'The outer attempt is still pending');
+        self::assertSame(0.01, $outerHandler->constructorOptions['select_timeout'], 'The wait returned to the outer attempt');
+        self::assertSame(['public.example', 'public.example'], $policy->resolver->calls);
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+    }
+
+    public function testFailedNestedAwaitReturnsTheWaitToTheOuterAttempt(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease(
+            $policy,
+            [
+                'on_headers' => static function () use (&$first): void {
+                    // The first attempt awaits itself from its own native callback while the outer one is awaited.
+                    $first->promise()->wait();
+                },
+            ],
+        );
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
+        $response = $outer->promise()->wait();
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame($outerHandler->response, $response);
+        $error = $this->rejectReason($first);
+        self::assertInstanceOf(LogicException::class, $error);
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
+        self::assertSame('/path', $firstHandler->request?->getUri()->getPath());
+        self::assertSame('/outer', $outerHandler->request?->getUri()->getPath());
+        self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'Only the outer attempt is awaited');
+        self::assertSame(0.01, $outerHandler->constructorOptions['select_timeout'], 'The failed wait returned to the outer attempt');
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+    }
+
+    public function testAPromiseCallbackThatAwaitsATransferDuringItsPreparationFailsAndStopsIt(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $first->promise()->wait();
+        $second                         = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $caught                         = null;
+        $nested                         = 0;
+        $policy->reporter->duringReport = static function () use (&$nested, &$caught, $first, $second, $driver): void {
+            if ($nested++ !== 0) {
+                return;
+            }
+            // A promise callback of the finished transfer waits for the second one, and the decision
+            // reporter of the second transfer drives the shared driver for its own guarded request.
+            $first->promise()->then(static function () use ($second, &$caught): void {
+                try {
+                    $second->promise()->wait();
+                } catch (LogicException $error) {
+                    $caught = $error;
+                }
+            });
+            $driver->tick();
+        };
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $caught->getMessage());
+        self::assertSame($caught, $this->rejectReason($second));
+        self::assertCount(1, OfflineCurlMultiHandler::$instances, 'A transfer that fails in its preparation is never sent');
+        self::assertSame(['allow', 'allow'], array_column($policy->reporter->events, 'decision'));
+        $counters = $driver->counters();
+        self::assertSame([2, 2, 0, 1], [$counters['created'], $counters['released'], $counters['active'], $counters['nativeConstructed']]);
+    }
+
+    public function testAFailureThatLeavesThePromiseQueueDuringAWaitStopsTheAwaitedTransfer(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        [$lease, $driver]                     = $this->lease(new LifecyclePolicy());
+        $failure                              = new LogicException('The promise is already rejected.');
+        $queued                               = 0;
+        OfflineCurlMultiHandler::$duringTick  = static function () use (&$queued, $failure): void {
+            // Stands for guzzlehttp/promises before 2.6.2 and 3.1.2: the failure of a promise callback
+            // that settles its own promise leaves the queue when the driver runs it after the native tick.
+            if ($queued++ === 0) {
+                Utils::queue()->add(static function () use ($failure): void {
+                    throw $failure;
+                });
+            }
+        };
+        try {
+            $lease->promise()->wait();
+            self::fail('The wait has to end with the failure that left the queue');
+        } catch (LogicException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertSame(0, $driver->counters()['active'], 'The awaited attempt must not stay registered');
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations, 'The native transfer of the failed wait is cancelled');
+        self::assertSame($failure, $this->rejectReason($lease));
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAFailureThatLeavesThePromiseQueueLeavesOtherTransfersRegistered(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        $policy                               = new LifecyclePolicy();
+        [$awaited, $driver]                   = $this->lease($policy);
+        $other                                = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/other'), []);
+        $failure                              = new LogicException('The promise is already rejected.');
+        $queued                               = 0;
+        OfflineCurlMultiHandler::$duringTick  = static function () use (&$queued, $failure): void {
+            if ($queued++ === 1) {
+                Utils::queue()->add(static function () use ($failure): void {
+                    throw $failure;
+                });
+            }
+        };
+        try {
+            $awaited->promise()->wait();
+            self::fail('The wait has to end with the failure that left the queue');
+        } catch (LogicException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertSame(['created' => 2, 'released' => 1, 'active' => 1], array_intersect_key($driver->counters(), ['created' => 0, 'released' => 0, 'active' => 0]));
+        self::assertSame(PromiseInterface::PENDING, $other->promise()->getState());
+        self::assertSame([1, 0], array_map(static fn (OfflineCurlMultiHandler $handler): int => $handler->cancellations, OfflineCurlMultiHandler::$instances));
+        $other->promise()->cancel();
+        self::assertSame(0, $driver->counters()['active']);
+    }
+
+    public function testCancellationDuringTheLastPolicyCheckNeverStartsTheNativeTick(): void
+    {
+        $policy                                = new LifecyclePolicy(null, true);
+        [$lease, $driver]                      = $this->lease($policy);
+        $checks                                = 0;
+        OfflineCurlMultiHandler::$duringInvoke = static function () use ($policy, $lease, &$checks): void {
+            // Once the native request exists, the expiring endpoint is checked at the end of the
+            // preparation and a last time directly before the first native tick.
+            $policy->clock->duringNow = static function () use ($lease, &$checks): void {
+                if (++$checks === 2) {
+                    $lease->promise()->cancel();
+                }
+            };
+        };
+        $driver->tick();
+        self::assertSame(2, $checks);
+        self::assertCount(1, OfflineCurlMultiHandler::$instances);
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(0, $handler->ticks, 'A cancelled attempt must not reach the native tick');
+        self::assertSame(1, $handler->cancellations);
+        self::assertSame(PromiseInterface::REJECTED, $lease->promise()->getState());
+        self::assertCount(1, $policy->reporter->events, 'Cancellation is not a policy decision');
         $this->assertReleased($lease, $driver);
     }
 
@@ -363,27 +969,134 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         }
         [$lease, $driver] = $this->lease($policy, $options);
         $driver->tick();
-        self::assertSame($error, $this->rejectReason($lease));
-        $expectedDenies = $policyError && $stage !== 'inner' ? 1 : 0;
-        self::assertCount(
-            $expectedDenies,
-            array_filter(
-                $policy->reporter->events,
-                static fn (DecisionEvent $event): bool => $event->decision === 'deny',
-            ),
+        $reason = $this->rejectReason($lease);
+        // The native handler wraps a failure of on_headers, on_trailers and, on Guzzle 8, progress. On Guzzle 7
+        // a failure of progress leaves its tick. The guard keeps the reason that settles the native transfer.
+        $wrapped = in_array($stage, ['on_headers', 'on_trailers'], true) || $stage === 'progress' && RuntimeSupport::major() === 8;
+        if ($wrapped) {
+            self::assertSame(OfflineCurlMultiHandler::$instances[0]->callbackFailure, $reason);
+            self::assertSame($error, $reason->getPrevious());
+        } else {
+            self::assertSame($error, $reason);
+        }
+        // A policy failure that ends the attempt is reported once, whether it leaves the tick or settles the native transfer.
+        self::assertSame(
+            $policyError && !$wrapped ? [null, 'option_forbidden'] : [null],
+            array_column($policy->reporter->events, 'reasonCode'),
         );
         if ($stage !== 'constructor') {
-            self::assertSame($stage === 'inner' ? 0 : 1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+            // Only a failure that leaves the tick leaves a native transfer behind that has to be cancelled.
+            $leftTick = $stage === 'tick' || $stage === 'progress' && !$wrapped;
+            self::assertSame($leftTick ? 1 : 0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         }
         $this->assertReleased($lease, $driver, $stage === 'constructor' ? 0 : 1);
     }
 
     public static function nativeFailures(): iterable
     {
-        foreach (['constructor', 'tick', 'inner', 'on_headers', 'on_stats'] as $stage) {
+        foreach (['constructor', 'tick', 'inner', 'on_headers', 'progress', 'on_trailers', 'on_stats'] as $stage) {
             yield $stage . ' ordinary' => [$stage, false];
             yield $stage . ' policy' => [$stage, true];
         }
+    }
+
+    public function testAFailedReportOfARefusalInsideTheNativeHandlerStillSettlesAndReleasesTheTransfer(): void
+    {
+        $policy           = new LifecyclePolicy();
+        $error            = new PolicyException('option_forbidden');
+        [$lease, $driver] = $this->lease(
+            $policy,
+            [
+                'on_stats' => static function () use ($policy, $error): never {
+                    // The report of the refusal reads the clock. The promise library drops a failure of the
+                    // callback that handles the native rejection, so it must not stop the transfer from settling.
+                    $policy->clock->duringNow = static function (): never {
+                        throw new RuntimeException('clock failure while the refusal is reported');
+                    };
+
+                    throw $error;
+                },
+            ],
+        );
+        $driver->tick();
+        self::assertSame($error, $this->rejectReason($lease));
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
+        $this->assertReleased($lease, $driver);
+    }
+
+    /**
+     * A caller callback that sends a nested request and lets its refusal propagate ends the outer transfer
+     * with a refusal that plan() of the nested request has reported already. It is not reported again as a
+     * deny of the outer request, whether it settles the native transfer (on_stats) or, on Guzzle 7, leaves
+     * the tick (progress). On Guzzle 8 the native handler wraps a failure of progress.
+     */
+    #[DataProvider('rethrowingCallbacks')]
+    public function testANestedRefusalThatACallbackRethrowsIsReportedOnce(string $callback): void
+    {
+        $policy           = new LifecyclePolicy();
+        $nested           = null;
+        [$lease, $driver] = $this->lease(
+            $policy,
+            [
+                $callback => static function () use ($policy, &$nested): void {
+                    try {
+                        $policy->engine->plan(new Request('GET', 'https://10.1.2.3/nested'), $policy->registry->newContext());
+                    } catch (PolicyException $error) {
+                        $nested = $error;
+
+                        throw $error;
+                    }
+                },
+            ],
+        );
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $nested);
+        self::assertSame($nested, $reason instanceof PolicyException ? $reason : $reason->getPrevious());
+        self::assertSame(
+            [['allow', null, 'public.example'], ['deny', 'address_forbidden', '10.1.2.3']],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode, $event->host], $policy->reporter->events),
+        );
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function rethrowingCallbacks(): iterable
+    {
+        yield 'on_stats' => ['on_stats'];
+        yield 'progress' => ['progress'];
+    }
+
+    /**
+     * The refusal settles the attempt before it is reported. A failure of the report, here of the clock,
+     * neither leaves the refused attempt pending nor ends the wait for another transfer.
+     */
+    public function testAFailedReportOfARefusalThatLeavesTheTickStillSettlesItAndSparesOtherWaits(): void
+    {
+        $policy                         = new LifecyclePolicy();
+        [$refused, $driver]             = $this->lease($policy);
+        $policy->reporter->duringReport = static function (DecisionEvent $event) use ($policy): void {
+            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 1) {
+                return;
+            }
+            // The first attempt is allowed; a process proxy then refuses it before it is sent.
+            putenv('https_proxy=http://synthetic.invalid:9');
+            $policy->clock->duringNow = static function () use ($policy): never {
+                putenv('https_proxy');
+                $policy->clock->duringNow = null;
+
+                throw new RuntimeException('clock failure while the refusal is reported');
+            };
+        };
+        $awaited = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/other'), []);
+        $driver->waitFor($awaited);
+        self::assertSame(PromiseInterface::FULFILLED, $awaited->promise()->getState());
+        self::assertTrue($refused->settled());
+        $reason = $this->rejectReason($refused);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('proxy_unsupported', $reason->reasonCode());
+        self::assertNull($policy->clock->duringNow, 'The report of the refusal has to fail');
+        self::assertSame(['allow', 'allow'], array_column($policy->reporter->events, 'decision'));
+        self::assertSame(['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2], $driver->counters());
     }
 
     #[DataProvider('outerSettlements')]

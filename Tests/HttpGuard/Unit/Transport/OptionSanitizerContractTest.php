@@ -16,7 +16,10 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Utils;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\OptionSanitizer;
+use Netresearch\HttpGuard\Transport\RequestEnvironmentProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -344,5 +347,87 @@ final class OptionSanitizerContractTest extends TestCase
         putenv('https_proxy=synthetic-secret-two');
         putenv('NO_PROXY=');
         self::assertEqualsCanonicalizing(['HTTP_PROXY', 'https_proxy'], OptionSanitizer::processProxyNames());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAVariableOfTheRequestIsNotAProxyVariableOfTheProcess(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        // PHP-FPM lists the request header "Proxy" as HTTP_PROXY, although the process has no such
+        // variable. A client must not be able to have the outbound requests refused that way.
+        RequestEnvironmentProbe::$requestVariables = ['HTTP_PROXY' => 'http://client.invalid:8080', 'all_proxy' => 'socks5://client.invalid:1080'];
+        self::assertSame([], OptionSanitizer::processProxyNames());
+        self::assertSame('', (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'))['proxy']);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testTheRequestListAnswersLikePhpForEveryPrefixOfHttpProxy(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        // PHP-FPM answers a lookup that is not local from the request first, except for a name that is a
+        // prefix of HTTP_PROXY in any letter case; such a name is looked up in the process only.
+        RequestEnvironmentProbe::$requestVariables = [
+            'HTTP_PROXY'  => 'http://header.invalid:1',
+            'http_proxy'  => 'http://lower.invalid:1',
+            'Http'        => 'prefix',
+            'HTTP_PROXYS' => 'longer',
+            'ALL_PROXY'   => 'socks5://param.invalid:1',
+        ];
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('HTTP_PROXY'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('Http'));
+        self::assertSame('longer', \Netresearch\HttpGuard\Transport\getenv('HTTP_PROXYS'));
+        self::assertSame('socks5://param.invalid:1', \Netresearch\HttpGuard\Transport\getenv('ALL_PROXY'));
+        foreach (array_keys(RequestEnvironmentProbe::$requestVariables) as $name) {
+            self::assertFalse(\Netresearch\HttpGuard\Transport\getenv($name, true));
+        }
+        putenv('http_proxy=http://process.invalid:1');
+        self::assertSame('http://process.invalid:1', \Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAProxyVariableOfTheProcessCountsWhateverTheListSays(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        putenv('HTTPS_PROXY=http://proxy.invalid:3128');
+        putenv('nO_pRoXy=localhost');
+        // An empty request variable of the same name replaces the value in the list.
+        RequestEnvironmentProbe::$requestVariables = ['HTTPS_PROXY' => '', 'nO_pRoXy' => ''];
+        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'nO_pRoXy'], OptionSanitizer::processProxyNames());
+        // The lower-case and the upper-case spelling are looked up even when the list leaves them
+        // out, and every value except the empty one counts, also one PHP would read as false.
+        RequestEnvironmentProbe::$requestVariables = [];
+        RequestEnvironmentProbe::$unlisted         = ['HTTPS_PROXY', 'nO_pRoXy', 'all_proxy'];
+        putenv('all_proxy=0');
+        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'all_proxy'], OptionSanitizer::processProxyNames());
+        // Elsewhere both spellings of a name are variables of their own, and each one is named.
+        putenv('https_proxy=http://lower.invalid:3128');
+        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'https_proxy', 'all_proxy'], OptionSanitizer::processProxyNames());
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('proxy_unsupported');
+        (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'));
+    }
+
+    /**
+     * Windows finds a variable under every spelling of its name. Each variable is named once, as the list
+     * of the process spells it, and the spellings the guard proposes besides add no name of their own.
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testOnWindowsEachProxyVariableIsNamedOnce(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        // Before the first lookup of the constant in this process, which the namespace answers from now on.
+        define('Netresearch\\HttpGuard\\Transport\\PHP_OS_FAMILY', 'Windows');
+        RequestEnvironmentProbe::$windows = true;
+        putenv('Https_Proxy=http://proxy.invalid:3128');
+        putenv('NO_PROXY=localhost');
+        self::assertSame(['Https_Proxy', 'NO_PROXY'], OptionSanitizer::processProxyNames());
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('proxy_unsupported');
+        (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'));
     }
 }

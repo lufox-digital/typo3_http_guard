@@ -129,9 +129,14 @@ for centralized long-term reporting. Logger failures do not change
 authorization.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
-policy violation. :literal:`unverifiable` indicates missing verifiable
-transport binding or resolution. These events do not prove an
-enforced safe connection.
+policy violation. This includes a redirect response that
+:literal:`enforce` mode would refuse: it is reported with
+:literal:`redirect_forbidden`, the redirect is followed, and the request
+that follows is evaluated on its own. Observe mode keeps the redirect
+defaults of Guzzle and of the TYPO3 Core; :ref:`security-redirects` lists
+what it reports where :literal:`enforce` mode installs other defaults.
+:literal:`unverifiable` indicates missing verifiable transport binding or
+resolution. These events do not prove an enforced safe connection.
 
 .. _operations-rollback:
 

@@ -4,6 +4,150 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unveröffentlicht
+================
+
+Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
+Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
+beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
+die Origin des Requests verlassen, HTTPS auf HTTP herabstufen oder ein
+Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
+Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
+nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei Public
+Fetch und im Modus enforce bei vom Kernel gebauten Clients mit
+:literal:`redirects.max` 0, erhält der Aufrufer die Redirect-Antwort
+unbeurteilt; bisher lehnte die Grenze eine solche Antwort 301, 302, 303, 307
+oder 308 mit :literal:`redirect_forbidden` ab, wenn das Profil Redirects
+verbietet oder ihre Location keine einzelne verwendbare URL war, HTTPS auf
+HTTP herabstufte oder außerhalb von Public Fetch die Origin verließ, obwohl
+Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
+Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
+:literal:`redirect_forbidden` und lässt den Redirect befolgen; bisher
+beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
+als erlaubte Requests erschien. Der Modus observe behält die
+Redirect-Vorgaben von Guzzle und des TYPO3 Core. Wo der Modus enforce eine
+Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
+Redirects oder mit :literal:`redirects.max` 0, kennzeichnet der Modus observe
+diese Vorgabe mit einem :literal:`on_redirect`-Hook, der nichts tut, und folgt
+wie bisher; die Redirects, denen er mit dieser Vorgabe folgt, werden nicht
+gemeldet, ebenso wenig die Vorgabe selbst. Ein Request, der eigene Redirects
+festlegt, wird beurteilt. Der Redirect eines Requests, den die Policy ablehnt
+oder nicht prüfen kann, wird ebenfalls nicht beurteilt, da der Modus enforce
+den Request nicht gesendet hätte. Siehe :ref:`security-redirects`.
+
+Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
+Client einen eigenen geschützten Request senden: ein Resolver, ein
+Decision-Reporter, ein Log-Writer oder ein Request-Body-Stream, der während
+der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
+vorbereitet und gesendet; bisher trat der verschachtelte Request erneut in ihn
+ein, sodass er ein zweites Mal aufgelöst und vorbereitet wurde. Mit einem
+Resolver, Decision-Reporter oder Log-Writer konnte er dann ein zweites Mal
+gesendet werden, auch nachdem sein erster Versand beendet war; ein
+Request-Body-Stream wurde zweimal gelesen, der Transfer aber einmal gesendet.
+Verschachtelte Requests aus :literal:`on_headers`, :literal:`on_trailers`,
+:literal:`progress` und :literal:`on_stats` waren nicht betroffen. Ein
+Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` oder
+:literal:`on_stats` läuft, wird mit einer :php:`LogicException` abgewiesen und
+abgebrochen, statt ohne Fortschritt zu kreisen. Ein synchrones Warten aus
+seiner eigenen Vorbereitung scheitert nun ebenso, und der Transfer wird nie
+gesendet. Das ändert das Verhalten: Ein solches Warten bereitete den Transfer
+ein zweites Mal vor, wodurch er zweimal gesendet werden konnte, und gab dann
+seine Antwort zurück oder scheiterte, wenn der Code bei jedem Aufruf wartete,
+mit der :php:`RejectionException` der Promise-Bibliothek. Ein Warten aus einer
+Methode eines vom Aufrufer
+übergebenen Body- oder Sink-Streams, die der native Handler aufruft, während
+er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
+aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
+Request-Body, der während der Vorbereitung gelesen wird, fällt unter die
+Prüfung. Ein Transfer
+bleibt registriert, bis sein Abbruch zurückgekehrt ist; lief während des
+Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
+das native Handle bisher innerhalb des Abbruchs freigegeben. Verlässt ein
+Fehler während eines synchronen Wartens die Promise-Warteschlange, wird der
+erwartete Transfer abgebrochen; bisher warf das Warten den Fehler, während der
+Transfer mit offenem nativem Handle bis zu einem späteren Tick registriert
+blieb. Mit :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, das Composer
+weiterhin zulässt, verursacht ein Promise-Callback, der sein eigenes Promise
+abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
+Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
+fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
+
+Eine Ablehnung durch die Policy, die einen Transfer im nativen Handler
+beendet, wird als :literal:`deny` gemeldet, etwa die Prüfung der verbundenen
+Adresse nach einer Antwort, die Ablehnung eines zweiten nativen Handles, wenn
+Guzzle einen Transfer wiederholt, oder eine :php:`PolicyException` aus einem
+:literal:`on_stats`-Callback. Der Request scheiterte mit der
+:php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
+:literal:`allow`. Eine Ablehnung, die den nativen Tick verlässt, etwa eine
+:php:`PolicyException` aus :literal:`progress` unter Guzzle 7, wurde schon
+bisher gemeldet. Einen Fehler aus :literal:`on_headers`, :literal:`on_trailers`
+und unter Guzzle 8 aus :literal:`progress` verpackt Guzzle in eine eigene
+Exception, die nicht gemeldet wird. Jede Ablehnung wird einmal gemeldet:
+Sendete ein Callback des Aufrufers wie :literal:`on_stats` einen
+verschachtelten geschützten Request und ließ dessen Ablehnung seinen eigenen
+Transfer beenden, wurde die Ablehnung ein zweites Mal gemeldet, als
+:literal:`deny` ohne Host des äußeren Requests, der erlaubt und gesendet
+worden war. Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
+stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die
+Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom Aufrufer
+übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete das
+synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
+:ref:`operations-reasons`.
+
+Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
+8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
+libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
+Adresse, die anderer curl-Code desselben Prozesses für Host und Port
+zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Ein
+geschützter Request konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
+:literal:`transport_unsupported` abgelehnt. libcurl ab 7.61.0 war nicht
+betroffen. Siehe :ref:`security-attempt`.
+
+Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
+enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
+Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
+des Prozesses verbarg. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version ab
+8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
+:literal:`HTTP_PROXY` auf. Sendete ein Client diesen Header, wurde jeder
+geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
+abgelehnt, sofern der Webserver den Header nicht entfernte. Frühere
+PHP-FPM-Versionen listen eine Kopie von :php:`$_SERVER` oder :php:`$_ENV`, aus
+der PHP den Header entfernt; :literal:`HTTP_PROXY` ist dort immer die Variable
+des Prozesses. FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle
+macht aus :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER`
+weiterhin eine Proxyoption, die der Guard ablehnt, aber nur für einen Client,
+dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen vom
+Kernel ohne diese Option gebauten. TYPO3 übergibt seine Einstellung
+:literal:`HTTP.proxy`, standardmäßig null, an jeden Client, den es erzeugt,
+und die Clients dieser Extension übernehmen sie. Mit diesem Standard bleiben
+die beiden Parameter wirkungslos: Ein geschützter Request, der mit
+:literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
+ihnen setzte, geht jetzt ohne Proxy hinaus. :literal:`ALL_PROXY` und
+:literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
+liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
+Schreibweise eines Namens dieselbe Variable findet, nennt der Doctor jede
+Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
+:ref:`security-proxy`.
+
+Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
+Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner
+Vorbereitung kein anderer Transfer des Clients aussteht. Jeder andere Transfer
+behält die Abfrage im Millisekundentakt. Das Intervall steht mit der
+Vorbereitung fest; ein Transfer, den ein Callback später startet, wird deshalb
+in jeder Runde bis zu 10 ms später bedient. Solange die Verbindung eines solchen
+Transfers ruht, läuft sein :literal:`progress`-Callback entsprechend seltener.
+Der Adressklassifizierer liest jedes zugewiesene IPv6-Präfix nur einmal ein,
+und der interne Marker für native Warnungen entsteht erst, wenn eine Warnung
+auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
+vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
+spätere Validierung solche Hosts schon bisher abgelehnt hat.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)
