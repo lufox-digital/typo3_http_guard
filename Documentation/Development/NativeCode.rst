@@ -2078,11 +2078,11 @@ Limits of this evidence
 * CI lints the PHP files of the research directory and checks their coding
   style, because both checks scan :file:`Build/`. The Security workflow runs
   its static analysis (Opengrep) and its secret scan (Betterleaks) on every
-  pull request, and neither excludes this directory. Ten findings of the
+  pull request, and neither excludes this directory. Eleven findings of the
   static analysis are suppressed inline with a reason: in
   :file:`measure-php-baseline.php` two process starts and one file deletion,
   in :file:`measure-like-for-like.php` two process starts, in the scripts of
-  the payload study three process starts, one file
+  the payload study four process starts, one file
   deletion and one call of :literal:`unserialize()` that admits no objects,
   as Core's parser of the extension index makes it. The scripts delete files
   only in work directories they made themselves. CI does not build the

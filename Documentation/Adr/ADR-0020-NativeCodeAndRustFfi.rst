@@ -161,9 +161,9 @@ of it is implemented.
    one of the payload study in :file:`Build/Research/RustFfi/payload/`. No
    package includes them. CI lints their PHP scripts and checks their coding
    style, and the static analysis and secret scan of the Security workflow
-   cover them; ten findings of the analysis are suppressed inline with a
+   cover them; eleven findings of the analysis are suppressed inline with a
    reason, three in :file:`measure-php-baseline.php`, two in
-   :file:`measure-like-for-like.php` and five in the scripts of the payload
+   :file:`measure-like-for-like.php` and six in the scripts of the payload
    study. CI builds and runs nothing of them.
 
 .. _adr-0020-alternatives:

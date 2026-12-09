@@ -15,10 +15,10 @@ It is research material, not a feature:
 - CI lints the PHP files here and checks their coding style, because both
   checks scan `Build/`. The Security workflow runs its static analysis
   (Opengrep) and its secret scan (Betterleaks) on every pull request, and
-  neither excludes this directory. Ten findings of the analysis are
+  neither excludes this directory. Eleven findings of the analysis are
   suppressed inline with a reason: in `measure-php-baseline.php` two process
   starts and one file deletion, in `measure-like-for-like.php` two process
-  starts, in `payload/` three process starts, one file deletion and one
+  starts, in `payload/` four process starts, one file deletion and one
   `unserialize()` call that admits no objects, as Core's parser of the
   extension index makes it. The scripts delete files only in
   work directories they made themselves. CI does not build the Rust crates

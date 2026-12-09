@@ -2213,11 +2213,11 @@ Grenzen dieser Belege
   Coding-Style, weil beide Prüfungen :file:`Build/` durchsuchen. Der
   Security-Workflow führt seine statische Analyse (Opengrep) und seine
   Secret-Suche (Betterleaks) für jeden Pull Request aus, und keine von beiden
-  nimmt dieses Verzeichnis aus. Zehn Befunde der statischen Analyse sind im
+  nimmt dieses Verzeichnis aus. Elf Befunde der statischen Analyse sind im
   Code mit Begründung unterdrückt: in :file:`measure-php-baseline.php` zwei
   Prozessstarts und ein Löschen einer Datei, in
   :file:`measure-like-for-like.php` zwei Prozessstarts, in den Skripten der
-  Studie zu Nutzdaten drei Prozessstarts, ein Löschen einer Datei und ein
+  Studie zu Nutzdaten vier Prozessstarts, ein Löschen einer Datei und ein
   Aufruf von :literal:`unserialize()`, der keine Objekte zulässt, wie ihn der
   Parser des Extension-Index im Core macht. Die Skripte löschen Dateien nur in
   Arbeitsverzeichnissen, die sie selbst angelegt haben. Die CI baut die

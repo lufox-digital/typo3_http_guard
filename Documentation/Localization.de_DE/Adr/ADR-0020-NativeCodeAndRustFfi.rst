@@ -177,9 +177,9 @@ davon umgesetzt.
    der der Studie zu Nutzdaten in :file:`Build/Research/RustFfi/payload/`.
    Kein Paket enthält sie. Die CI prüft ihre PHP-Skripte auf Syntax und
    Coding-Style, und die statische Analyse und die Secret-Suche des
-   Security-Workflows erfassen sie; zehn Befunde der Analyse sind im Code mit
+   Security-Workflows erfassen sie; elf Befunde der Analyse sind im Code mit
    Begründung unterdrückt, drei in :file:`measure-php-baseline.php`, zwei in
-   :file:`measure-like-for-like.php` und fünf in den Skripten der Studie zu
+   :file:`measure-like-for-like.php` und sechs in den Skripten der Studie zu
    Nutzdaten. Die CI baut nichts davon und führt nichts davon aus.
 
 .. _adr-0020-alternatives:

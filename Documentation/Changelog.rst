@@ -29,9 +29,9 @@ consider a reader as a PHP extension in a separate package.
 The prototypes, their scripts and the reports of the quoted measurement runs
 are in :file:`Build/Research/RustFfi/`. No package includes them. CI lints the
 PHP scripts and checks their coding style, and the static analysis and secret
-scan of the Security workflow cover them; ten findings of the analysis,
+scan of the Security workflow cover them; eleven findings of the analysis,
 three in :file:`measure-php-baseline.php`, two in
-:file:`measure-like-for-like.php` and five in the scripts of the payload
+:file:`measure-like-for-like.php` and six in the scripts of the payload
 study, are suppressed inline with a reason. CI neither builds the
 prototypes nor runs the scripts. The extension neither builds nor loads
 native code. HTTP protection behavior and dependency constraints are
