@@ -31,9 +31,9 @@ Leser als PHP-Erweiterung in einem getrennten Paket erwägen.
 Die Prototypen, ihre Skripte und die Berichte der zitierten Messläufe liegen
 in :file:`Build/Research/RustFfi/`. Kein Paket enthält sie. Die CI prüft die
 PHP-Skripte auf Syntax und Coding-Style, und die statische Analyse und die
-Secret-Suche des Security-Workflows erfassen sie; zehn Befunde der Analyse,
+Secret-Suche des Security-Workflows erfassen sie; elf Befunde der Analyse,
 drei in :file:`measure-php-baseline.php`, zwei in
-:file:`measure-like-for-like.php` und fünf in den Skripten der Studie zu
+:file:`measure-like-for-like.php` und sechs in den Skripten der Studie zu
 Nutzdaten, sind im Code mit Begründung unterdrückt. Die CI baut die
 Prototypen nicht und führt die Skripte nicht aus. Die Extension baut und lädt
 keinen nativen Code. HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben
