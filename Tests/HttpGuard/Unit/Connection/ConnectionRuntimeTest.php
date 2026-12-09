@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Connection;
 
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
 use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\NativeProbe;
 use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
@@ -392,26 +393,110 @@ final class ConnectionRuntimeTest extends TestCase
     }
 
     #[DataProvider('alternativeNames')]
-    public function testOnlyAnIpAddressEntryCertifiesAnAddress(string $subjectAltName, string $address, bool $expected): void
+    public function testOnlyAnIpAddressEntryCertifiesAnAddress(string $certificate, string $address, bool $expected): void
     {
-        self::assertSame($expected, ConnectionRuntime::certifiesAddress($subjectAltName, $address));
+        self::assertSame($expected, ConnectionRuntime::certifiesAddress($certificate, $address));
     }
 
-    /** Lists in the form openssl_x509_parse() prints, which writes an IPv6 address uncompressed. */
+    /** Certificates built in DER; only their structure matters, not a signature. */
     public static function alternativeNames(): iterable
     {
-        yield 'IPv4 entry' => ['IP Address:10.23.5.12', '10.23.5.12', true];
-        yield 'IPv4 entry after other entries' => ['DNS:files.erp.test, email:ops@erp.test, IP Address:10.23.5.13, IP Address:10.23.5.12', '10.23.5.12', true];
-        yield 'IPv6 entry' => ['IP Address:FD00:0:0:0:0:0:0:12', 'fd00::12', true];
-        yield 'IPv6 loopback entry' => ['IP Address:0:0:0:0:0:0:0:1', '::1', true];
-        yield 'other IPv4 entry' => ['IP Address:10.23.5.13', '10.23.5.12', false];
-        yield 'DNS name that spells the address' => ['DNS:10.23.5.12', '10.23.5.12', false];
-        yield 'wildcard DNS name' => ['DNS:*.5.12', '10.23.5.12', false];
-        yield 'URI with the address' => ['URI:https://10.23.5.12/', '10.23.5.12', false];
-        yield 'IPv4-mapped entry for an IPv4 address' => ['IP Address:0:0:0:0:0:FFFF:A17:50C', '10.23.5.12', false];
-        yield 'entry with trailing text' => ['IP Address:10.23.5.12x', '10.23.5.12', false];
-        yield 'entry without the label' => ['10.23.5.12', '10.23.5.12', false];
-        yield 'no entries' => ['', '10.23.5.12', false];
-        yield 'target that is not an address' => ['IP Address:10.23.5.12', 'files.erp.test', false];
+        $ipv4 = self::ipEntry('10.23.5.12');
+        yield 'IPv4 entry' => [self::certificateWith([$ipv4]), '10.23.5.12', true];
+        yield 'IPv4 entry after other entries' => [self::certificateWith([self::der(0x82, 'files.erp.test'), self::der(0x81, 'ops@erp.test'), self::ipEntry('10.23.5.13'), $ipv4]), '10.23.5.12', true];
+        yield 'IPv6 entry' => [self::certificateWith([self::ipEntry('fd00::12')]), 'fd00::12', true];
+        yield 'IPv6 loopback entry' => [self::certificateWith([self::ipEntry('::1')]), '::1', true];
+        yield 'other IPv4 entry' => [self::certificateWith([self::ipEntry('10.23.5.13')]), '10.23.5.12', false];
+        yield 'DNS name that spells the address' => [self::certificateWith([self::der(0x82, '10.23.5.12')]), '10.23.5.12', false];
+        // openssl_x509_parse() prints this as "DNS:x, IP Address:10.23.5.12".
+        yield 'DNS name that prints like an IP address entry' => [self::certificateWith([self::der(0x82, 'x, IP Address:10.23.5.12')]), '10.23.5.12', false];
+        yield 'URI with the address' => [self::certificateWith([self::der(0x86, 'https://10.23.5.12/')]), '10.23.5.12', false];
+        yield 'IPv4-mapped entry for an IPv4 address' => [self::certificateWith([self::ipEntry('::ffff:10.23.5.12')]), '10.23.5.12', false];
+        yield 'IP address entry of five bytes' => [self::certificateWith([self::der(0x87, (string) inet_pton('10.23.5.12') . "\x00")]), '10.23.5.12', false];
+        yield 'constructed entry with the tag number of an IP address' => [self::certificateWith([self::der(0xA7, (string) inet_pton('10.23.5.12'))]), '10.23.5.12', false];
+        yield 'no entries' => [self::certificateWith([]), '10.23.5.12', false];
+        yield 'target that is not an address' => [self::certificateWith([$ipv4]), 'files.erp.test', false];
+        yield 'entry in another extension' => [self::certificateWith([$ipv4], "\x55\x1D\x12"), '10.23.5.12', false];
+        yield 'critical extension' => [self::certificateWith([$ipv4], critical: true), '10.23.5.12', true];
+        yield 'second extension' => [self::der(0x30, self::der(0x30, self::der(0xA0, self::der(0x02, "\x02")) . self::der(0xA3, self::der(0x30, self::extension([self::der(0x82, 'a.test')], "\x55\x1D\x0E") . self::extension([$ipv4]))))), '10.23.5.12', true];
+        yield 'entry outside the extensions field' => [self::der(0x30, self::der(0x30, self::der(0xA2, self::der(0x30, self::extension([$ipv4]))))), '10.23.5.12', false];
+        yield 'empty string' => ['', '10.23.5.12', false];
+        $valid = self::certificateWith([$ipv4]);
+        yield 'trailing byte' => [$valid . "\x00", '10.23.5.12', false];
+        yield 'truncated' => [substr($valid, 0, -1), '10.23.5.12', false];
+        yield 'outer element that is not a sequence' => ["\x31" . substr($valid, 1), '10.23.5.12', false];
+        yield 'to-be-signed part that is not a sequence' => [self::der(0x30, self::der(0x31, self::der(0xA3, self::der(0x30, self::extension([$ipv4]))))), '10.23.5.12', false];
+        yield 'extensions that are not a sequence' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x31, self::extension([$ipv4]))))), '10.23.5.12', false];
+        yield 'extensions field with a byte after the sequence' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::extension([$ipv4])) . "\x00"))), '10.23.5.12', false];
+        yield 'names that are not a sequence' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::der(0x30, self::der(0x06, "\x55\x1D\x11") . self::der(0x04, self::der(0x31, $ipv4))))))), '10.23.5.12', false];
+        yield 'names with a byte after the sequence' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::der(0x30, self::der(0x06, "\x55\x1D\x11") . self::der(0x04, self::der(0x30, $ipv4) . "\x00")))))), '10.23.5.12', false];
+        yield 'value that is not an octet string' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::der(0x30, self::der(0x06, "\x55\x1D\x11") . self::der(0x03, self::der(0x30, $ipv4))))))), '10.23.5.12', false];
+        yield 'extension that is not a sequence' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::der(0x31, self::der(0x06, "\x55\x1D\x11") . self::der(0x04, self::der(0x30, $ipv4))))))), '10.23.5.12', false];
+        yield 'identifier that is not an object identifier' => [self::der(0x30, self::der(0x30, self::der(0xA3, self::der(0x30, self::der(0x30, self::der(0x04, "\x55\x1D\x11") . self::der(0x04, self::der(0x30, $ipv4))))))), '10.23.5.12', false];
+        yield 'element longer than its parent' => [self::der(0x30, self::der(0x30, "\xA3\x7F" . self::der(0x30, self::extension([$ipv4])))), '10.23.5.12', false];
+        yield 'indefinite length' => ["\x30\x80" . substr($valid, 2) . "\x00\x00", '10.23.5.12', false];
+        yield 'multi-byte tag' => [self::der(0x30, self::der(0x30, "\xBF\x03" . substr(self::der(0xA3, self::der(0x30, self::extension([$ipv4]))), 1))), '10.23.5.12', false];
+        yield 'length of five bytes' => ["\x30\x85\x00" . pack('N', strlen($valid) - 2) . substr($valid, 2), '10.23.5.12', false];
+    }
+
+    public function testLongFormLengthsAreRead(): void
+    {
+        $names = [self::der(0x82, str_repeat('a', 300)), self::ipEntry('10.23.5.12')];
+        $der   = self::certificateWith($names);
+        self::assertSame("\x30\x82", substr($der, 0, 2));
+        self::assertSame([(string) inet_pton('10.23.5.12')], ConnectionRuntime::certifiedAddresses($der));
+        self::assertSame([], ConnectionRuntime::certifiedAddresses("\x30\x82\x01"));
+        self::assertSame([], ConnectionRuntime::certifiedAddresses("\x30"));
+    }
+
+    public function testAllIpAddressEntriesAreReturnedInOrder(): void
+    {
+        $der = self::certificateWith([self::ipEntry('10.23.5.13'), self::der(0x82, 'a.test'), self::ipEntry('fd00::12')]);
+        self::assertSame([(string) inet_pton('10.23.5.13'), (string) inet_pton('fd00::12')], ConnectionRuntime::certifiedAddresses($der));
+    }
+
+    public function testACertificateThatOpenSslSignedIsRead(): void
+    {
+        $certificate = ConnectionHarness::certificate('service.fixture.test', '', "@names\n[names]\nDNS.1 = x, IP Address:10.23.5.12\nIP.1 = 10.23.5.13\nIP.2 = fd00::12");
+        try {
+            $pem = (string) file_get_contents($certificate['authority']);
+            $der = (string) base64_decode((string) preg_replace('/-----[A-Z ]+-----|\s+/', '', $pem), true);
+            self::assertSame([(string) inet_pton('10.23.5.13'), (string) inet_pton('fd00::12')], ConnectionRuntime::certifiedAddresses($der));
+            self::assertFalse(ConnectionRuntime::certifiesAddress($der, '10.23.5.12'));
+            self::assertTrue(ConnectionRuntime::certifiesAddress($der, '10.23.5.13'));
+        } finally {
+            ConnectionHarness::removeCertificate($certificate['directory']);
+        }
+    }
+
+    /** @param list<string> $names */
+    private static function certificateWith(array $names, string $identifier = "\x55\x1D\x11", bool $critical = false): string
+    {
+        $toBeSigned = self::der(0xA0, self::der(0x02, "\x02")) . self::der(0x02, "\x01") . self::der(0x30, self::der(0x06, "\x2A\x86\x48\xCE\x3D\x04\x03\x02"))
+            . self::der(0xA3, self::der(0x30, self::extension($names, $identifier, $critical)));
+
+        return self::der(0x30, self::der(0x30, $toBeSigned) . self::der(0x30, self::der(0x06, "\x2A\x86\x48\xCE\x3D\x04\x03\x02")) . self::der(0x03, "\x00"));
+    }
+
+    /** @param list<string> $names */
+    private static function extension(array $names, string $identifier = "\x55\x1D\x11", bool $critical = false): string
+    {
+        return self::der(0x30, self::der(0x06, $identifier) . ($critical ? self::der(0x01, "\xFF") : '') . self::der(0x04, self::der(0x30, implode('', $names))));
+    }
+
+    private static function ipEntry(string $address): string
+    {
+        return self::der(0x87, (string) inet_pton($address));
+    }
+
+    private static function der(int $tag, string $content): string
+    {
+        $length = strlen($content);
+        if ($length < 0x80) {
+            return chr($tag) . chr($length) . $content;
+        }
+        $bytes = ltrim(pack('N', $length), "\x00");
+
+        return chr($tag) . chr(0x80 | strlen($bytes)) . $bytes . $content;
     }
 }

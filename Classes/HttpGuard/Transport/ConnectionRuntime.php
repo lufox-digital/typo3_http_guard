@@ -39,6 +39,9 @@ final class ConnectionRuntime
     /** Two milliseconds: PHP truncates a connect timeout to whole milliseconds, see spent(). */
     private const TIMER_SLACK_NS = 2000000;
 
+    /** DER content of the object identifier 2.5.29.17, subjectAltName. */
+    private const SUBJECT_ALT_NAME = "\x55\x1D\x11";
+
     private const PROXY_VARIABLES = ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy', 'ftp_proxy', 'ftps_proxy'];
 
     private const TRANSFER_CONSTANTS = [
@@ -241,22 +244,130 @@ final class ConnectionRuntime
     }
 
     /**
-     * True when a subjectAltName extension, as openssl_x509_parse() prints it, lists $address as an
-     * iPAddress entry. A DNS name that spells the address is no such entry.
+     * True when the subjectAltName extension of the DER certificate $certificate lists $address as an iPAddress
+     * entry. A DNS name that spells the address is no such entry. The entries are read from the DER, not from the
+     * text openssl_x509_parse() prints: that text joins the names with ", " and does not escape a comma inside a
+     * DNS name, so a DNS name can read like an iPAddress entry there.
      */
-    public static function certifiesAddress(string $subjectAltName, string $address): bool
+    public static function certifiesAddress(string $certificate, string $address): bool
     {
         $binary = NativeOperation::attempt(static fn () => inet_pton($address));
-        if (!is_string($binary)) {
-            return false;
+
+        return is_string($binary) && in_array($binary, self::certifiedAddresses($certificate), true);
+    }
+
+    /**
+     * The iPAddress entries (4 or 16 bytes each) of every subjectAltName extension of a DER certificate, or none
+     * when the certificate does not have the structure of RFC 5280, section 4.1.
+     *
+     * @return list<string>
+     */
+    public static function certifiedAddresses(string $certificate): array
+    {
+        $outer = self::element($certificate, 0, 0x30);
+        if ($outer === null || $outer[1] !== strlen($certificate)) {
+            return [];
         }
-        foreach (explode(', ', $subjectAltName) as $entry) {
-            if (str_starts_with($entry, 'IP Address:') && NativeOperation::attempt(static fn () => inet_pton(substr($entry, 11))) === $binary) {
-                return true;
+        $toBeSigned = self::element($certificate, $outer[0], 0x30);
+        if ($toBeSigned === null) {
+            return [];
+        }
+        $addresses = [];
+        foreach (self::children($certificate, $toBeSigned) as [$tag, $start, $end]) {
+            if ($tag !== 0xA3) {
+                continue;
+            }
+            $extensions = self::element($certificate, $start, 0x30);
+            if ($extensions === null || $extensions[1] !== $end) {
+                return [];
+            }
+            foreach (self::children($certificate, $extensions) as [$extensionTag, $extensionStart, $extensionEnd]) {
+                $parts = $extensionTag === 0x30 ? self::children($certificate, [$extensionStart, $extensionEnd]) : [];
+                if ($parts === [] || $parts[0][0] !== 0x06 || substr($certificate, $parts[0][1], $parts[0][2] - $parts[0][1]) !== self::SUBJECT_ALT_NAME) {
+                    continue;
+                }
+                $value = $parts[count($parts) - 1];
+                $names = $value[0] === 0x04 ? self::element($certificate, $value[1], 0x30) : null;
+                if ($names === null || $names[1] !== $value[2]) {
+                    return [];
+                }
+                foreach (self::children($certificate, $names) as [$nameTag, $nameStart, $nameEnd]) {
+                    if ($nameTag === 0x87 && in_array($nameEnd - $nameStart, [4, 16], true)) {
+                        $addresses[] = substr($certificate, $nameStart, $nameEnd - $nameStart);
+                    }
+                }
             }
         }
 
-        return false;
+        return $addresses;
+    }
+
+    /**
+     * The content span of the DER element at $offset when its tag is $tag.
+     *
+     * @return array{int,int}|null
+     */
+    private static function element(string $der, int $offset, int $tag): ?array
+    {
+        $header = self::header($der, $offset);
+
+        return $header !== null && $header[0] === $tag ? [$header[1], $header[2]] : null;
+    }
+
+    /**
+     * The elements inside a content span, each as tag, content start and content end; none when they do not fill it.
+     *
+     * @param array{int,int} $span
+     *
+     * @return list<array{int,int,int}>
+     */
+    private static function children(string $der, array $span): array
+    {
+        [$offset, $end] = $span;
+        $children       = [];
+        while ($offset < $end) {
+            $header = self::header($der, $offset);
+            if ($header === null || $header[2] > $end) {
+                return [];
+            }
+            $children[] = $header;
+            $offset     = $header[2];
+        }
+
+        return $children;
+    }
+
+    /**
+     * Tag, content start and content end of the DER element at $offset: a one-byte tag and a definite length of at
+     * most four bytes, inside the string.
+     *
+     * @return array{int,int,int}|null
+     */
+    private static function header(string $der, int $offset): ?array
+    {
+        $size = strlen($der);
+        if ($offset + 2 > $size) {
+            return null;
+        }
+        $tag    = ord($der[$offset]);
+        $length = ord($der[$offset + 1]);
+        $start  = $offset + 2;
+        if (($tag & 0x1F) === 0x1F || $length === 0x80) {
+            return null;
+        }
+        if ($length > 0x80) {
+            $bytes = $length - 0x80;
+            if ($bytes > 4 || $start + $bytes > $size) {
+                return null;
+            }
+            $length = 0;
+            for ($index = 0; $index < $bytes; ++$index) {
+                $length = $length << 8 | ord($der[$start + $index]);
+            }
+            $start += $bytes;
+        }
+
+        return $start + $length <= $size ? [$tag, $start, $start + $length] : null;
     }
 
     private static function packed(string $address): ?string
