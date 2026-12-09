@@ -35,7 +35,9 @@ final class ObservedRequest
      */
     public static function redirectsUnfollowedInEnforceMode(): array
     {
-        return ['on_redirect' => self::$unfollowed ??= static function (mixed ...$redirect): void {}];
+        return ['on_redirect' => self::$unfollowed ??= static function (): void {
+            // Intentionally empty: the identity of this closure is the marker. Guzzle passes arguments, which PHP ignores.
+        }];
     }
 
     /** Whether a redirect setting is the one above, which enforce mode would not have followed. */
