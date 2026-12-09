@@ -8,7 +8,7 @@
                project-contact="https://github.com/lufox-digital/typo3_http_guard/security/advisories/new"
                project-repository="https://github.com/lufox-digital/typo3_http_guard"
                project-issues="https://github.com/lufox-digital/typo3_http_guard/issues"
-               edit-on-github="netresearch/typo3_http_guard"
+               edit-on-github="lufox-digital/typo3_http_guard"
                edit-on-github-branch="main"
                edit-on-github-directory="Documentation/Localization.de_DE"/>
     <project title="HTTP Guard" version="0.1.4" release="0.1.4"

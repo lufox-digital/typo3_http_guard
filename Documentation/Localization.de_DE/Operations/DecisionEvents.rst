@@ -1,0 +1,276 @@
+.. _operations-events:
+
+====================================
+Referenz der Entscheidungsereignisse
+====================================
+
+Ein Entscheidungsereignis ist der Datensatz, den HTTP Guard schreibt,
+wenn es eine ausgehende Anfrage bewertet. Die Ereignisse gehen an das
+Logging-Framework von TYPO3 mit der Komponente
+:literal:`Netresearch.HttpGuard` und der Meldung
+:literal:`Outbound HTTP policy decision`. Die folgenden Felder bilden die
+Daten des Logeintrags. Diese Seite beschreibt die Ereignisversion 1 von
+HTTP Guard 0.1.4. Wie die Ereignisse geleitet, ausgewertet und
+aufbewahrt werden, beschreibt :ref:`admin-auditing`.
+
+.. _operations-events-example:
+
+Beispiele
+=========
+
+Die Beispiele sind echte Ereignisse, geschrieben vom :php:`FileWriter`
+von TYPO3. Der Writer stellt den JSON-Daten den Zeitstempel, die
+Logstufe, die Request-ID von TYPO3 und die Komponente voran.
+
+.. code-block:: text
+    :caption: Eine abgelehnte Anfrage an eine Metadatenadresse (eine Zeile)
+
+    Sun, 06 Dec 2026 00:27:36 +0000 [WARNING] request="a1b2c3d4e5f67" component="Netresearch.HttpGuard": Outbound HTTP policy decision - {"version":1,"time":"2026-12-06T00:27:36.442+00:00","mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"metadata_hard_deny","scheme":"http","port":80,"resolverSource":"literal","correlationId":"359d4f961607fdb56801950c","host":"771750c67029a57d87d07506f4beb75b47e375adc18acaf903aa8e317db070a1"}
+
+.. code-block:: json
+    :caption: Daten einer erlaubten Anfrage eines gebundenen Clients
+
+    {"version":1,"time":"2026-12-06T00:27:36.446+00:00","mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"loopback","scheme":"http","port":18081,"resolverSource":"static","correlationId":"dd66854a7280b420bb8a84c4","host":"36f38db715bb2661e6d87c28c4dff63aedd5741399a231b13b14b2b811530147"}
+
+.. _operations-events-fields:
+
+Felder
+======
+
+.. list-table:: Felder eines Entscheidungsereignisses, Version 1
+    :header-rows: 1
+    :widths: 22 18 60
+
+    * - Feld
+      - Typ
+      - Bedeutung
+    * - :literal:`version`
+      - integer
+      - Version des Ereignisformats, derzeit :literal:`1`.
+    * - :literal:`time`
+      - string
+      - Zeitpunkt der Entscheidung mit Millisekunden und UTC-Offset.
+    * - :literal:`mode`
+      - string
+      - :literal:`enforce`, :literal:`observe` oder :literal:`disabled`.
+    * - :literal:`decision`
+      - string
+      - :literal:`allow`, :literal:`deny`, :literal:`would_deny` oder
+        :literal:`unverifiable`.
+    * - :literal:`reasonCode`
+      - string oder null
+      - :literal:`null` bei :literal:`allow`, sonst ein Code aus
+        :ref:`operations-reasons`.
+    * - :literal:`profileId`
+      - string oder null
+      - ID des Endpunktprofils eines gebundenen Clients, :literal:`null`
+        bei gewöhnlichen Anfragen und Public Fetch.
+    * - :literal:`policyRevision`
+      - string
+      - Revision der Policy, die die Entscheidung getroffen hat.
+    * - :literal:`addressClass`
+      - string
+      - Klasse der aufgelösten Adressen, :literal:`mixed` bei mehreren
+        Klassen, :literal:`unknown`, wenn keine Adresse klassifiziert
+        wurde.
+    * - :literal:`scheme`
+      - string oder null
+      - :literal:`http` oder :literal:`https`.
+    * - :literal:`port`
+      - integer oder null
+      - Zielport, auch bei Standardports.
+    * - :literal:`resolverSource`
+      - string
+      - :literal:`literal` für eine IP-Adresse in der URL,
+        :literal:`static` für einen Eintrag in
+        :literal:`resolver.staticHosts`, :literal:`dns` für eine
+        DNS-Antwort, :literal:`none`, wenn nichts aufgelöst wurde.
+    * - :literal:`correlationId`
+      - string
+      - Zufällige Kennung dieses einzelnen Ereignisses. Der Guard
+        erzeugt sie selbst und übernimmt sie nie aus der Anfrage.
+    * - :literal:`host`
+      - string, optional
+      - Zielhost: ein HMAC-SHA256-Wert bei :literal:`logging.hostMode`
+        :literal:`hash` mit Schlüssel, der kanonische Hostname bei
+        :literal:`plain`. Das Feld fehlt ohne Schlüssel und bei
+        Entscheidungen, die fallen, bevor das Ziel geparst wurde.
+
+Ein Ereignis enthält nie den Pfad, die Query, die vollständige URL,
+Header, Cookies, den Body, Zugangsdaten, Zertifikatspfade oder die
+aufgelösten IP-Adressen.
+
+.. _operations-events-decisions:
+
+Entscheidungen und Logstufen
+============================
+
+.. list-table:: Werte der Entscheidung
+    :header-rows: 1
+    :widths: 20 15 65
+
+    * - Entscheidung
+      - Logstufe
+      - Bedeutung
+    * - :literal:`allow`
+      - info
+      - Die Policy hat den Versuch erlaubt. Das bedeutet nicht, dass die
+        Anfrage erfolgreich war: Ein Verbindungs-, TLS- oder
+        Zeitüberschreitungsfehler kann folgen. Wird nur gemäß
+        :literal:`logging.allowedSampleRate` protokolliert.
+    * - :literal:`deny`
+      - warning
+      - Die Anfrage wurde abgelehnt und nicht an das abgelehnte Ziel
+        gesendet. Bei :literal:`redirect_forbidden` wurde entweder ein
+        Redirect empfangen und ihm nicht gefolgt, dann war die
+        vorangehende Anfrage gesendet und beantwortet, oder die Anfrage
+        wurde vor dem Senden abgelehnt, weil ihre Option
+        :literal:`allow_redirects` ungültig ist oder
+        :literal:`redirects.max` überschreitet. Das Ereignis zeigt nicht,
+        welcher Fall vorliegt. :literal:`transport_unsupported` kann auf
+        eine Antwort folgen, wenn die verbundene Adresse nicht zu den
+        geprüften Adressen passt.
+    * - :literal:`would_deny`
+      - warning
+      - Modus :literal:`observe`: Die Anfrage würde im Modus
+        :literal:`enforce` abgelehnt. Sie wurde gesendet.
+    * - :literal:`unverifiable`
+      - warning
+      - Die Entscheidung ließ sich nicht abschließen. Modus
+        :literal:`observe`: Der Hostname konnte nicht aufgelöst werden,
+        oder die Anfrage verwendet Optionen, die der kontrollierte
+        Transport nicht unterstützt. :literal:`http-guard:policy-check`
+        protokolliert diese Entscheidung in jedem Modus, wenn die
+        Namensauflösung fehlschlägt. Eine Anfrage im Modus
+        :literal:`enforce` erhält diese Entscheidung nie: Ein nicht
+        auflösbarer Hostname wird als :literal:`deny` mit
+        :literal:`resolution_unverified` protokolliert.
+
+Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
+wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
+ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
+:literal:`unverifiable` zu seinen Anfrageoptionen und, bei einem
+RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL scheitert,
+eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
+oder einem anderen Schema als HTTP oder HTTPS ist es dasselbe Ereignis
+:literal:`would_deny` noch einmal. Bei einer URL, die das Parsen
+repariert, etwa mit einem Backslash, einem Leerzeichen, einem leeren
+Fragmentzeichen :literal:`#` oder einem Port mit führender Null, ist es
+die Entscheidung für die reparierte URL, zum Beispiel
+:literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus
+einer Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach.
+Ereignisse außer
+:literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
+je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
+
+.. _operations-events-address-classes:
+
+Adressklassen
+=============
+
+.. list-table:: Werte von addressClass
+    :header-rows: 1
+    :widths: 40 60
+
+    * - Wert
+      - Adressen
+    * - :literal:`ordinary_global_unicast`
+      - Öffentliche Internetadressen.
+    * - :literal:`private_ipv4`
+      - :literal:`10.0.0.0/8`, :literal:`172.16.0.0/12`,
+        :literal:`192.168.0.0/16`.
+    * - :literal:`shared_cgnat`
+      - :literal:`100.64.0.0/10`.
+    * - :literal:`unique_local_ipv6`
+      - :literal:`fc00::/7`.
+    * - :literal:`loopback`
+      - :literal:`127.0.0.0/8`, :literal:`::1`.
+    * - :literal:`link_local`
+      - :literal:`169.254.0.0/16`, :literal:`fe80::/10`.
+    * - :literal:`metadata_hard_deny`
+      - :literal:`169.254.169.254`, :literal:`fd00:ec2::254`,
+        :literal:`100.100.100.200`.
+    * - :literal:`platform_hard_deny`
+      - :literal:`168.63.129.16`.
+    * - :literal:`multicast`
+      - :literal:`224.0.0.0/4`, :literal:`ff00::/8`.
+    * - :literal:`documentation`, :literal:`benchmark`,
+        :literal:`discard`, :literal:`special_purpose`,
+        :literal:`transition_or_translation`,
+        :literal:`reserved_or_broadcast`,
+        :literal:`unspecified_or_this_network`
+      - Besondere Bereiche aus den IANA-Registern.
+    * - :literal:`unallocated_or_non_global_ipv6`
+      - IPv6-Adressen außerhalb der zugewiesenen globalen
+        Unicast-Präfixe.
+    * - :literal:`mixed`
+      - Der Host löste auf Adressen aus mehr als einer Klasse auf.
+    * - :literal:`unknown`
+      - Vor der Entscheidung wurde keine Adresse klassifiziert.
+
+Die vollständige Liste der Netze ist die versionierte Regeldatei
+:file:`Resources/Private/HttpGuard/data/security-corpus/address-rules.json`.
+
+.. _operations-events-missing:
+
+Wann Felder oder Ereignisse fehlen
+==================================
+
+*   Ablehnungen, die entschieden werden, bevor das Ziel aufgelöst ist,
+    tragen :literal:`"addressClass":"unknown"` und
+    :literal:`"resolverSource":"none"`. Das gilt für
+    :literal:`invalid_target`, :literal:`scheme_forbidden`,
+    :literal:`proxy_unsupported`, :literal:`option_forbidden`,
+    :literal:`authority_mismatch` und für :literal:`endpoint_mismatch`
+    bei falschem Origin oder falscher Methode.
+*   Ereignisse, die von den Guard-Middlewares oder dem Transport und
+    nicht von der Policybewertung ausgelöst werden, haben weder
+    :literal:`host` noch :literal:`scheme` und :literal:`port`;
+    :literal:`addressClass` ist :literal:`unknown` und
+    :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem
+    Fall für :literal:`redirect_forbidden`, außerdem für
+    :literal:`grant_invalid`, :literal:`transport_unsupported`,
+    :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
+    :literal:`option_forbidden` und :literal:`authority_mismatch` sowie
+    für :literal:`invalid_target` und :literal:`scheme_forbidden` aus
+    der Prüfung der Roh-URL und aus den Middlewares. Diese Ereignisse
+    lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Ein
+    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes Profil
+    hat in :literal:`profileId` den Wert :literal:`null`, weil seine
+    Bindung nicht mehr gültig ist.
+*   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
+    unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
+    Profil mit :literal:`grant_invalid` ablehnt oder wenn Public Fetch
+    eine andere Methode als :literal:`GET`
+    oder :literal:`HEAD` ablehnt. Die Exception entsteht, bevor eine
+    Anfrage existiert.
+*   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
+    für :literal:`http-guard:policy-check`.
+*   Ereignisse außer :literal:`allow` über
+    :literal:`logging.denyRateLimitPerMinute` je Minute und PHP-Prozess
+    hinaus werden verworfen. Die Zähler enthalten sie trotzdem; siehe
+    :ref:`operations-events-counters`.
+*   Ein Log-Writer, der beim Schreiben eines Ereignisses fehlschlägt,
+    ändert nie eine Entscheidung. Der Fehler wird im Reporter gezählt
+    und sonst nirgends gemeldet.
+*   Anders ist es, wenn ein Log-Writer nicht erzeugt werden kann. HTTP
+    Guard erzeugt seinen Logger beim Start von TYPO3, und TYPO3 erzeugt
+    dabei die konfigurierten Writer. Schlägt ein Writer dabei fehl, zum
+    Beispiel ein :php:`FileWriter`, dessen Logdatei sich nicht öffnen
+    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jeder
+    Webanfrage und jedem Befehl, auch bei :literal:`http-guard:doctor`.
+    Siehe :ref:`admin-auditing-routing`.
+
+.. _operations-events-counters:
+
+Zähler
+======
+
+Der Reporter zählt jede Entscheidung nach Modus, Entscheidung,
+Ursachencode und Profil-ID, auch Entscheidungen, die wegen der Stichprobe
+oder der Ratenbegrenzung nicht protokolliert werden. Diese Zähler
+existieren nur im Speicher des PHP-Prozesses und enden mit ihm. HTTP
+Guard 0.1.4 speichert sie nicht, stellt sie nicht bereit und hat weder
+ein Backend-Modul noch ein Dashboard noch einen Metrik-Endpunkt.
+Statistiken über die Zeit entstehen deshalb aus den protokollierten
+Ereignissen; siehe :ref:`admin-auditing-analysis`.

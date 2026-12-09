@@ -10,10 +10,14 @@ PSR-18-Clients oder Public Fetch injizieren. Der interne Guzzle-Client und
 sein Fortschritts-/Abbruchtreiber gehören zusammen und bilden keine
 zusätzliche öffentliche Credential-API.
 
+Dieses Kapitel ist die Referenz der Client-APIs. Einen geführten Einstieg mit
+vollständigen Beispielen bietet :ref:`developer-guide`; aufgabenorientierte
+Rezepte enthält :ref:`developer-howto`.
+
 .. _api-core:
 
 Gewöhnliche Core-Anfragen
-========================
+=========================
 
 Der registrierte Core-Pfad erhält die öffentliche Standardpolicy. Bereits
 vorhandene unterstützte Core-Middleware und Kontextrestriktionen bleiben
@@ -31,7 +35,7 @@ zusätzlich wirksam. Ein gewöhnlicher Aufruf kann beispielsweise so aussehen:
 :php:`$requestFactory` ist ein injizierter
 :php:`TYPO3\CMS\Core\Http\RequestFactory`. Für öffentliche Inhalte aus
 unvertrauenswürdigen URLs ist :ref:`api-public-fetch` die engere API.
-RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpoint-Profil
+RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpunktprofil
 keine internen Rechte.
 
 .. _api-endpoint:
@@ -44,7 +48,7 @@ Gebundene Integrationsclients
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
 
-        Erzeugt einen Client mit einem konfigurierten Endpoint-Profil.
+        Erzeugt einen Client mit einem konfigurierten Endpunktprofil.
         Unbekannte, fremde oder abgelaufene Bindungen werden abgelehnt.
 
 Die Profil-ID steht im vertrauenswürdigen Servicecode oder dessen
@@ -52,9 +56,37 @@ Dependency-Injection-Konfiguration. Sie wird nicht aus der jeweiligen
 Benutzeranfrage übernommen. Das folgende Beispiel verwendet das Profil
 aus :ref:`configuration-example`:
 
-.. literalinclude:: _ErpClient.php
-    :language: php
+.. code-block:: php
     :caption: Classes/Service/ErpClient.php im Sitepackage
+
+    <?php
+
+    declare (strict_types=1);
+    namespace Vendor\SitePackage\Service;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Psr\Http\Message\ResponseInterface;
+    final readonly class ErpClient
+    {
+        private ClientInterface $client;
+        public function __construct(EndpointClientFactoryInterface $factory)
+        {
+            $this->client = $factory->forEndpoint('erp-orders');
+        }
+        public function sendOrder(array $order): ResponseInterface
+        {
+            return $this->client->sendRequest(
+                new Request(
+                    'POST',
+                    'https://erp.internal.example:8443/orders',
+                    ['Content-Type' => 'application/json'],
+                    json_encode($order, JSON_THROW_ON_ERROR)
+                )
+            );
+        }
+    }
 
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
@@ -83,21 +115,43 @@ zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
 Erlaubte öffentliche Redirects können eine andere Origin erreichen, ohne
 dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 
-.. literalinclude:: _PublicDocument.php
-    :language: php
+.. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
 
-Für einen Benutzerabruf wird keine Endpoint-ID akzeptiert. Private Ziele
+    <?php
+
+    declare (strict_types=1);
+    namespace Vendor\SitePackage\Service;
+
+    use GuzzleHttp\Psr7\Uri;
+    use Netresearch\HttpGuard\PublicFetchClientInterface;
+    use Netresearch\HttpGuard\TargetNormalizer;
+    use Psr\Http\Message\ResponseInterface;
+    final readonly class PublicDocument
+    {
+        public function __construct(private PublicFetchClientInterface $client)
+        {
+        }
+        public function fetch(string $rawUrl): ResponseInterface
+        {
+            (new TargetNormalizer())->assertRawUri($rawUrl);
+            return $this->client->fetch(new Uri($rawUrl));
+        }
+    }
+
+Für einen Benutzerabruf wird keine Endpunkt-ID akzeptiert. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein gleichnamiges internes
-Endpoint-Profil besitzt.
+Endpunktprofil besitzt.
 
 .. _api-raw-uri:
 
 Roh-URLs und PSR-7
-=================
+==================
 
-:php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
-solange die unveränderte Zeichenkette vorhanden ist. Fragmente einschließlich
+Die Methode :php:`assertRawUri(string $rawUri)` von
+:php:`TargetNormalizer` prüft verbotene Syntax, solange die unveränderte
+Zeichenkette vorhanden ist. Sie ist eine Instanzmethode und wird auf
+einem :php:`TargetNormalizer`-Objekt aufgerufen. Fragmente einschließlich
 eines leeren :literal:`#`, Backslashes, Steuerzeichen und ungültige rohe
 Schreibweisen sind vor der URI-Erstellung abzulehnen.
 
@@ -111,7 +165,7 @@ Vault-Resource-URLs vor Erstellung eines RequestInterface-Objekts.
 .. _api-errors:
 
 Policyfehler behandeln
-=====================
+======================
 
 :php:`PolicyException` implementiert
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
@@ -123,7 +177,7 @@ vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
 .. _api-sdk-options:
 
 SDK-Optionen und Streaming
-=========================
+==========================
 
 Im kontrollierten RequestFactory-/SDK-Pfad bleiben reguläre Request-Bodies,
 Headers und unterstützte Authentifizierung wirksam. :literal:`timeout` und
@@ -156,7 +210,7 @@ Guzzle-Client allein garantiert diese Lebensdauerbindung nicht.
 .. _api-vault:
 
 Optionale nr-vault-Migration
-===========================
+============================
 
 Die Extension liest keine Vault-Secrets und übernimmt Vault nicht
 automatisch. Der historische Referenzpatch ist für seinen aufgezeichneten

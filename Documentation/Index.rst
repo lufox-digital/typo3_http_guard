@@ -11,21 +11,92 @@ HTTP Guard
     :width: 200px
     :class: no-border
 
-Install and activate HTTP Guard to add server-side request forgery (SSRF)
-protection to TYPO3's standard HTTP client, :php:`RequestFactory`. Existing
-calls through the registered factory are protected automatically; no
-application rewrite or custom policy configuration is needed.
+HTTP Guard (extension key :literal:`nr_http_guard`, Composer package
+:literal:`netresearch/nr-http-guard`) is a TYPO3 extension that protects
+outbound HTTP requests against server-side request forgery (SSRF). After
+installation and activation it guards TYPO3's standard HTTP client,
+:php:`RequestFactory`: existing calls through the registered factory are
+checked automatically, without an application rewrite or a custom policy.
 
 When an application fetches URLs from user input, imports or external
 payloads, the default :literal:`enforce` mode blocks private, loopback,
 cloud metadata and special-purpose destinations before a connection starts.
 DNS results and redirects are checked too. Allowed connections are bound
-to verified IP addresses.
+to verified IP addresses, which closes the DNS rebinding gap between check
+and connection.
 
-Version 0.1.4 is an alpha release. It includes the security core, the TYPO3
-adapter, the address rules and this manual in **one** extension with the key
-:literal:`nr_http_guard`. A classic installation requires neither a Composer
-command nor an additional HTTP Guard package.
+Version 0.1.4 is an alpha release for evaluation. It includes the security
+core, the TYPO3 adapter, the address rules and this manual in **one**
+extension. A classic installation requires neither a Composer command nor
+an additional HTTP Guard package.
+
+.. _http-guard-facts:
+
+At a glance
+===========
+
+.. list-table:: Key facts about HTTP Guard 0.1.4
+    :header-rows: 1
+    :widths: 30 70
+
+    * - Topic
+      - Fact
+    * - Purpose
+      - Egress control and SSRF protection for outbound HTTP and HTTPS
+        requests of a TYPO3 installation.
+    * - Protected paths
+      - TYPO3 :php:`RequestFactory` after registration, bound PSR-18
+        clients and Public Fetch. See :ref:`security-coverage` for
+        everything that is **not** covered.
+    * - Supported versions
+      - TYPO3 :literal:`^13.4.36 || ^14.3.8`, PHP :literal:`^8.2`, Guzzle
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. The main branch,
+        not released yet, accepts TYPO3 :literal:`^13.4.12 || ^14.3`.
+        Details: :ref:`compatibility`.
+    * - Modes
+      - :literal:`enforce` (default), :literal:`observe` and
+        :literal:`disabled`; see :ref:`configuration-mode`.
+    * - Configuration
+      - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
+        optional for public requests, required for internal endpoints.
+    * - Public PHP API
+      - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
+        :php:`Netresearch\HttpGuard\PublicFetchClientInterface` and
+        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
+        for raw URLs
+        :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`, see
+        :ref:`api-raw-uri`.
+    * - Command line
+      - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
+        :literal:`http-guard:policy-check` and
+        :literal:`http-guard:legacy-report`; see :ref:`operations-cli`.
+    * - Not supported
+      - HTTP proxies, the PHP stream handler, HTTP/3 and protocols other
+        than HTTP and HTTPS.
+    * - License
+      - GPL-2.0-or-later; the embedded security core is MIT licensed.
+        See :ref:`licenses`.
+
+.. _http-guard-how:
+
+How it works in five steps
+==========================
+
+1.  **Register.** When TYPO3 has booted, the extension places one guard
+    middleware before and one after the project's Guzzle middlewares and
+    decorates :php:`RequestFactory`.
+2.  **Normalize.** Every request target is parsed strictly. Only HTTP and
+    HTTPS are accepted; credentials in the URL, fragments, backslashes,
+    control characters and non-canonical IP notations are rejected.
+3.  **Resolve and classify.** The hostname is resolved by the guard's own
+    DNS resolver or from static policy entries. Every resulting address is
+    classified with versioned address rules. One forbidden address rejects
+    the whole request.
+4.  **Pin and send.** An allowed request is sent with cURL and bound to
+    the verified addresses. There is no fallback to another transport.
+5.  **Re-check and report.** Redirect hops and new attempts pass the same
+    checks again. Decisions are reported as redacted events with a stable
+    reason code; see :ref:`operations-events`.
 
 .. _http-guard-start:
 
@@ -46,6 +117,13 @@ install :literal:`nr_http_guard` from
 it in the Extension Manager and rebuild caches.
 Default protection is active without endpoint configuration.
 See :ref:`installation` for requirements and diagnostics.
+
+.. important::
+    The default mode after activation is :literal:`enforce`. Requests that
+    the policy denies fail with an exception. This includes existing
+    integrations that call internal hosts, follow redirects to another
+    origin, run behind an HTTP proxy or use unsupported request options.
+    Plan the rollout with :ref:`admin-setup`.
 
 Internal integrations need an endpoint profile and a client explicitly
 bound to that profile. Adding a profile does not grant ordinary
@@ -76,6 +154,14 @@ Next steps
         .. card-footer:: :ref:`Configure policies <configuration>`
             :button-style: btn btn-secondary stretched-link
 
+    .. card:: 🧑‍💻 Developer guide
+
+        Understand the model, build a first integration, test it and
+        resolve typical errors.
+
+        .. card-footer:: :ref:`Get started as a developer <developer-guide>`
+            :button-style: btn btn-secondary stretched-link
+
     .. card:: 🚀 Client APIs
 
         Use bound PSR-18 clients and Public Fetch in your own project.
@@ -83,9 +169,17 @@ Next steps
         .. card-footer:: :ref:`Explore the APIs <api>`
             :button-style: btn btn-secondary stretched-link
 
+    .. card:: 🧭 Administrator guide
+
+        Roll out to enforce mode, configure securely, audit the decision
+        data and handle incidents.
+
+        .. card-footer:: :ref:`Administer HTTP Guard <admin-guide>`
+            :button-style: btn btn-secondary stretched-link
+
     .. card:: 🛠️ Operations
 
-        Diagnose requests and plan rollout, changes and rollback.
+        Run the diagnostic commands, read decision events and reason codes.
 
         .. card-footer:: :ref:`Operate HTTP Guard <operations>`
             :button-style: btn btn-secondary stretched-link
@@ -95,6 +189,20 @@ Next steps
         Understand DNS, transport, redirect checks and coverage limits.
 
         .. card-footer:: :ref:`Read the security boundaries <security>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: ❓ FAQ
+
+        Find short answers to the questions asked most often.
+
+        .. card-footer:: :ref:`Read the frequently asked questions <faq>`
+            :button-style: btn btn-secondary stretched-link
+
+    .. card:: 📖 Glossary
+
+        Look up the terms used in this manual.
+
+        .. card-footer:: :ref:`Look up a term <glossary>`
             :button-style: btn btn-secondary stretched-link
 
     .. card:: 💻 Development
@@ -114,9 +222,13 @@ Manual
 
     Installation/Index
     Configuration/Index
+    DeveloperGuide/Index
     Api/Index
+    AdministratorGuide/Index
     Operations/Index
     Security/Index
+    Faq/Index
+    Glossary/Index
     Development/Index
     Adr/Index
     Changelog

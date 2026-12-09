@@ -1,5 +1,7 @@
 # Security policy
 
+**English** · [Deutsch](SECURITY.de.md)
+
 ## Supported scope
 
 HTTP Guard 0.1.4 is an alpha for evaluation. The published 0.1 series is available from
@@ -13,6 +15,8 @@ graph and actual Core/SDK API and capability checks are compatible.
 The registered TYPO3 RequestFactory path and guard-created clients are protected.
 Direct cURL/socket calls, unrelated SDK clients and early bootstrap paths require
 their own integration. See [security boundaries](Documentation/Security/Index.rst).
+The [administrator guide](Documentation/AdministratorGuide/Index.rst) describes
+rollout, secure configuration, auditing and incident response.
 
 User-approved alpha development and merging require independent agent review,
 resolved findings and green applicable checks. No additional human approval or

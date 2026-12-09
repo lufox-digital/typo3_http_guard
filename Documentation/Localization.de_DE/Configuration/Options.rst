@@ -4,8 +4,44 @@
 Allgemeine Optionen
 ===================
 
-Alle Werte sind relativ zu :literal:`EXTCONF.nr_http_guard` angegeben.
-Fehlende Felder erhalten die unten genannten Defaults.
+Diese Referenz beschreibt jede allgemeine Policy-Option von HTTP Guard
+mit Typ, Standardwert, erlaubtem Bereich, Wirkung und einem Beispiel.
+Alle Pfade sind relativ zu :literal:`EXTCONF.nr_http_guard`. Fehlende
+Felder verwenden die unten genannten Standardwerte. Ein Wert außerhalb
+des angegebenen Typs oder Bereichs wird mit
+:literal:`configuration_invalid` abgelehnt; Werte werden nie umgewandelt
+oder auf den Bereich begrenzt. Die Optionen eines einzelnen
+Endpunktprofils beschreibt :ref:`configuration-endpoints`.
+
+.. code-block:: php
+    :caption: Alle allgemeinen Optionen mit ihren Standardwerten
+
+    <?php
+
+    declare(strict_types=1);
+
+    // Jede allgemeine Option mit ihrem Standardwert. Einen Schlüssel wegzulassen hat dieselbe Wirkung.
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        'schemaVersion' => 1,
+        'mode' => 'enforce',
+        'deniedCidrs' => [],
+        'endpoints' => [],
+        'resolver' => [
+            'staticHosts' => [],
+            'cacheTtlSeconds' => 5,
+            'cacheMaxHosts' => 32,
+            'maxAddresses' => 64,
+            'maxCnameHops' => 8,
+        ],
+        'redirects' => ['max' => 5],
+        'tls' => ['requireVerification' => false],
+        'logging' => [
+            'allowedSampleRate' => 0,
+            'hostMode' => 'hash',
+            'hostHmacKeyEnv' => null,
+            'denyRateLimitPerMinute' => 60,
+        ],
+    ];
 
 .. _configuration-mode:
 
@@ -16,33 +52,101 @@ Modus und Adressen
     :type: integer
     :default: 1
 
-    Nur Schema 1 wird akzeptiert.
+    Nur die Schemaversion 1 wird akzeptiert. Jeder andere Wert, auch der
+    String :literal:`"1"`, ist ungültig.
 
 .. confval:: mode
     :type: string
     :default: 'enforce'
 
-    :literal:`enforce` kontrolliert den Transport und blockiert Ablehnungen.
-    :literal:`observe` bewertet und protokolliert, blockiert jedoch keine
-    zusätzlichen Anfragen und liefert keine überprüfte Transportbindung.
-    :literal:`disabled` deaktiviert die zusätzliche Kontrolle. Der Modus
-    wechselt bei Fehlern niemals automatisch. Bestehende Core-/Vault-Prüfungen
-    bleiben im jeweiligen Adapter wirksam.
+    Erlaubte Werte: :literal:`enforce`, :literal:`observe` und
+    :literal:`disabled`.
+
+    :literal:`enforce` (Durchsetzungsmodus) kontrolliert den Transport
+    und blockiert abgelehnte Anfragen. :literal:`observe`
+    (Beobachtungsmodus) bewertet und meldet Entscheidungen, blockiert
+    aber keine zusätzlichen Anfragen und bietet keine geprüfte
+    Transportbindung. :literal:`disabled` schaltet den zusätzlichen
+    Schutz ab. Der Modus wechselt bei einem Fehler nie automatisch.
+    Bestehende Prüfungen von Core oder Vault bleiben in ihrem jeweiligen
+    Adapter wirksam.
+
+    Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
+    gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
+    aktive Policy nicht enthält, wirft :literal:`grant_invalid`, und
+    Public Fetch mit einer anderen Methode als :literal:`GET` oder
+    :literal:`HEAD` wirft :literal:`option_forbidden`.
+
+    .. list-table:: Wirkung der drei Modi
+        :header-rows: 1
+        :widths: 25 25 25 25
+
+        * - Verhalten
+          - enforce
+          - observe
+          - disabled
+        * - Abgelehnte Anfrage
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Wird trotzdem gesendet.
+          - Wird trotzdem gesendet.
+        * - Unbekannte Profil-ID in :php:`forEndpoint()`; Public Fetch
+            mit einer anderen Methode als :literal:`GET` oder
+            :literal:`HEAD`
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Schlägt mit :php:`PolicyException` fehl.
+        * - Verbindung an geprüfte Adressen gebunden
+          - Ja
+          - Nein
+          - Nein
+        * - :literal:`resolver.staticHosts` für die Verbindung verwendet
+          - Ja
+          - Nein
+          - Nein
+        * - Redirect-Regeln angewendet
+          - Ja
+          - Nein
+          - Nein
+        * - Entscheidungsereignisse
+          - :literal:`allow`, :literal:`deny`. Nur
+            :literal:`http-guard:policy-check` protokolliert auch
+            :literal:`unverifiable`.
+          - :literal:`allow`, :literal:`would_deny`,
+            :literal:`unverifiable`
+          - Keine für Anfragen
+        * - Exitcode von :literal:`http-guard:doctor`
+          - 0, wenn unterstützt
+          - 2
+          - 2
+
+    Beispiel: :php:`'mode' => 'observe'`. Den Einsatz des
+    Beobachtungsmodus während der Einführung beschreibt
+    :ref:`admin-setup`.
 
 .. confval:: deniedCidrs
     :type: list<string>
     :default: []
 
-    Zusätzliche Betreiber-Sperren für IPv4 oder IPv6. Diese Netze werden auch
-    mit gültigem Endpoint-Profil nicht freigegeben. Ein leerer Wert entfernt
-    keine mitgelieferte Sperre. IPv4-mapped IPv6-CIDRs werden nicht akzeptiert;
-    dafür ist die entsprechende IPv4-CIDR zu konfigurieren.
+    Zusätzliche Betreibersperren für IPv4 oder IPv6 (Sperrliste). Diese
+    Netze bleiben auch mit einem gültigen Endpunktprofil gesperrt. Ein
+    leerer Wert hebt die eingebauten Sperren nicht auf. IPv4-gemappte
+    IPv6-CIDRs werden nicht akzeptiert; stattdessen das entsprechende
+    IPv4-CIDR konfigurieren.
+
+    Jeder Eintrag ist ein CIDR in kanonischer Schreibweise: die
+    Netzadresse mit Präfixlänge, ohne gesetzte Hostbits und bei IPv6 in
+    komprimierter Form mit Kleinbuchstaben. :literal:`10.99.0.0/16` ist
+    gültig; :literal:`10.99.0.5/16`, :literal:`10.99.0.0` und
+    :literal:`FD12:3456:789A::/48` sind ungültig. Eine passende Adresse
+    wird mit :literal:`address_forbidden` abgelehnt.
+
+    Beispiel: :php:`'deniedCidrs' => ['10.99.0.0/16', 'fd12:3456:789a::/48']`.
 
 .. confval:: endpoints
     :type: map<string, array>
     :default: []
 
-    Höchstens 128 benannte Profile. Sämtliche Profilfelder stehen unter
+    Höchstens 128 benannte Profile. Alle Profilfelder beschreibt
     :ref:`configuration-endpoints`.
 
 .. _configuration-resolver:
@@ -54,40 +158,66 @@ Resolver
     :type: map<string, list<string>>
     :default: []
 
-    Exakte kanonische Hostnamen mit vollständiger, nicht leerer IP-Liste.
-    Keine Wildcards, IP-Hosts als Schlüssel oder Betriebssystem-Suchdomänen.
-    Statische Antworten passieren dieselbe Adress- und Endpoint-Prüfung wie
-    DNS-Antworten. Ein statischer Eintrag erteilt keine eigene Freigabe.
+    Exakte kanonische Hostnamen mit vollständigen, nicht leeren
+    IP-Listen. Wildcards, IP-Hosts als Schlüssel und Suchdomänen des
+    Betriebssystems sind verboten. Statische Antworten durchlaufen
+    dieselben Adress- und Endpunktprüfungen wie DNS-Antworten. Ein
+    statischer Eintrag ist für sich keine Freigabe.
+
+    Eine Liste enthält höchstens :literal:`resolver.maxAddresses` IPv4-
+    oder IPv6-Adressen. Hostnamen werden ohne Rücksicht auf Groß- und
+    Kleinschreibung verglichen. Im Modus :literal:`enforce` ersetzt ein
+    statischer Eintrag die DNS-Abfrage für diesen Namen. Im Modus
+    :literal:`observe` verwendet die Verbindung selbst weiterhin den
+    Resolver des Betriebssystems.
+
+    Beispiel:
+    :php:`'staticHosts' => ['erp.internal.example' => ['10.23.4.12']]`.
 
 .. confval:: resolver.cacheTtlSeconds
     :type: integer
     :default: 5
 
-    Bereich 0 bis 5 Sekunden. Null deaktiviert den DNS-Memo-Cache. Verwendet
-    wird höchstens die kleinste verbleibende TTL der vollständigen Antwort
-    und CNAME-Kette. Negative oder unvollständige Antworten werden nicht
-    positiv zwischengespeichert.
+    Bereich: 0 bis 5 Sekunden. Null schaltet das Zwischenspeichern von
+    DNS-Ergebnissen ab. Einträge überschreiten nie die kleinste
+    verbleibende TTL der vollständigen Antwort und CNAME-Kette. Negative
+    oder unvollständige Antworten werden nicht als positive Ergebnisse
+    gespeichert.
+
+    Der Cache lebt in der Resolver-Instanz und damit in einem
+    PHP-Prozess. Er wird nicht zwischen Webanfragen oder Servern geteilt.
+
+    Beispiel: :php:`'cacheTtlSeconds' => 0`.
 
 .. confval:: resolver.cacheMaxHosts
     :type: integer
     :default: 32
 
-    Bereich 1 bis 1024. Obergrenze positiver Hosteinträge je Resolverinstanz.
-    Bei vollem Cache wird der älteste Eintrag entfernt.
+    Bereich: 1 bis 1024. Höchstzahl positiver Hosteinträge je
+    Resolver-Instanz. Ist der Cache voll, wird sein ältester Eintrag
+    verdrängt.
+
+    Beispiel: :php:`'cacheMaxHosts' => 128`.
 
 .. confval:: resolver.maxAddresses
     :type: integer
     :default: 64
 
-    Bereich 1 bis 64. Eine größere Antwort wird insgesamt abgelehnt und nicht
-    auf die ersten erlaubten Kandidaten gekürzt.
+    Bereich: 1 bis 64. Größere Antworten werden vollständig abgelehnt und
+    nicht auf ihre ersten erlaubten Kandidaten gekürzt. Der Ursachencode
+    ist :literal:`resolution_limit`.
+
+    Beispiel: :php:`'maxAddresses' => 16`.
 
 .. confval:: resolver.maxCnameHops
     :type: integer
     :default: 8
 
-    Bereich 0 bis 8. Zyklen und längere Ketten werden abgelehnt. Null verbietet
-    das Folgen einer CNAME-Weiterleitung.
+    Bereich: 0 bis 8. Zyklen und längere Ketten werden abgelehnt. Null
+    verbietet das Folgen einer CNAME-Weiterleitung. Der Ursachencode ist
+    :literal:`resolution_limit`.
+
+    Beispiel: :php:`'maxCnameHops' => 4`.
 
 .. _configuration-redirect-tls:
 
@@ -98,57 +228,134 @@ Redirects und TLS
     :type: integer
     :default: 5
 
-    Bereich 0 bis 10. Obergrenze für die unterstützten Redirect-Pfade.
-    Endpoint-Profile können Redirects zusätzlich ganz verbieten. PSR-18
-    :php:`sendRequest()` folgt unabhängig davon keinem Redirect.
+    Bereich: 0 bis 10. Obergrenze für unterstützte Redirect-Pfade.
+    Endpunktprofile können Redirects zusätzlich ganz verbieten.
+    PSR-18-:php:`sendRequest()` folgt Redirects unabhängig von diesem
+    Wert nie.
+
+    Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
+    größeres :literal:`max` wird mit :literal:`redirect_forbidden`
+    abgelehnt, bevor die Anfrage gesendet wird. :literal:`true` und ein
+    Array ohne :literal:`max` zählen als fünf Redirects; die
+    TYPO3-Extension :literal:`linkvalidator` übergibt zum Beispiel
+    :php:`['strict' => true]`. Mit einem Wert unter 5 scheitern solche
+    Aufrufe deshalb im Modus :literal:`enforce`. Im Modus
+    :literal:`enforce` wird die TYPO3-Standardeinstellung
+    :literal:`HTTP.allow_redirects` durch ein Limit ersetzt, das dem
+    kleineren Wert aus 5 und diesem Wert entspricht; null schaltet
+    Redirects für gewöhnliche RequestFactory-Aufrufe ab. Ein
+    projekteigenes Array in :literal:`HTTP.allow_redirects` bleibt
+    erhalten und muss das Limit einhalten. Public Fetch folgt höchstens
+    dieser Anzahl von Redirects.
+
+    Im Modus :literal:`observe` wird der Standard nicht ersetzt. Mit dem
+    TYPO3-Standard von fünf Redirects und einem kleineren Wert hier
+    erzeugt jede RequestFactory-Anfrage zusätzlich ein Ereignis
+    :literal:`unverifiable` mit :literal:`redirect_forbidden`. Aufrufe,
+    die :literal:`true` oder ein Array ohne :literal:`max` übergeben,
+    erzeugen mit dem Standardwert kein Ereignis und mit einem kleineren
+    Wert dasselbe Ereignis wie jede andere Anfrage; die Beobachtungsphase
+    deckt sie deshalb nicht auf. Bevor der Wert unter 5 gesenkt wird, den
+    installierten Code einschließlich :file:`vendor/` nach
+    :literal:`allow_redirects` durchsuchen und die betroffenen Funktionen
+    auf einem Staging-System im Modus :literal:`enforce` testen.
+
+    Beispiel: :php:`'redirects' => ['max' => 3]`.
 
 .. confval:: tls.requireVerification
     :type: boolean
     :default: false
 
-    Bei :literal:`true` darf der aufrufende Client TLS-Verifikation nicht
-    abschalten. Der Default :literal:`false` schaltet TLS-Verifikation nicht
-    selbst aus: Der Transport verwendet normalerweise :literal:`verify=true`,
-    lässt aber die ausdrücklich konfigurierte SDK-Option
-    :literal:`verify=false` zu. :literal:`doctor` meldet den fehlenden
-    Policy-Zwang als Warnung. Für interne HTTPS-Ziele ein korrektes CA-Bundle
-    und :literal:`requireVerification=true` verwenden.
+    Mit :literal:`true` können Aufrufer die TLS-Prüfung nicht abschalten.
+    Der Standardwert :literal:`false` schaltet die Prüfung nicht selbst
+    ab: Der Transport verwendet normalerweise :literal:`verify=true`,
+    lässt aber eine ausdrücklich konfigurierte SDK-Option
+    :literal:`verify=false` zu. :literal:`doctor` warnt, wenn die Policy
+    die Prüfung nicht verlangt. Für interne HTTPS-Ziele ein passendes
+    CA-Bundle und :literal:`requireVerification=true` verwenden.
+
+    Mit :literal:`true` wird der Wert :literal:`false` in einer Anfrage
+    oder in der TYPO3-Einstellung :literal:`HTTP.verify` mit
+    :literal:`option_forbidden` abgelehnt. Der Pfad eines lesbaren
+    CA-Bundles bleibt erlaubt.
+
+    Beispiel: :php:`'tls' => ['requireVerification' => true]`.
 
 .. _configuration-logging:
 
-Protokollierung
-===============
+Logging
+=======
 
 .. confval:: logging.allowedSampleRate
     :type: integer|float
     :default: 0
 
-    Endliche Zahl zwischen 0 und 1. Anteil protokollierter erlaubter
-    Entscheidungen; null Prozent ist der Default. Ablehnungszähler bleiben
-    auch bei gedrosselten Logereignissen erhalten.
+    Eine endliche Zahl von 0 bis 1. Anteil der erlaubten Entscheidungen,
+    die protokolliert werden; der Standard ist null Prozent.
+
+    :literal:`1` protokolliert jede erlaubte Entscheidung,
+    :literal:`0.01` etwa eine von hundert. Erlaubte Entscheidungen werden
+    mit der Logstufe :literal:`info` geschrieben; die
+    Standard-Logkonfiguration von TYPO3 schreibt nur Warnungen und
+    höhere Stufen. Siehe :ref:`admin-auditing-routing`.
+
+    Beispiel: :php:`'allowedSampleRate' => 0.01`.
 
 .. confval:: logging.hostMode
     :type: string
     :default: 'hash'
 
-    :literal:`hash` pseudonymisiert den Host mit dem konfigurierten HMAC-Key.
-    Ohne Key wird der Host weggelassen. :literal:`plain` protokolliert den
-    kanonischen Host im Klartext und ist eine bewusste Betreiberentscheidung.
-    Pfad, Query und vollständige URL werden in beiden Modi nicht protokolliert.
+    Erlaubte Werte: :literal:`hash` und :literal:`plain`.
+
+    :literal:`hash` pseudonymisiert den Host mit dem konfigurierten
+    HMAC-Schlüssel. Ohne Schlüssel entfällt der Host. :literal:`plain`
+    protokolliert den kanonischen Host im Klartext und ist eine
+    ausdrückliche Entscheidung des Betreibers. Pfade, Querys und
+    vollständige URLs entfallen in beiden Modi.
+
+    Beispiel: :php:`'hostMode' => 'plain'`.
 
 .. confval:: logging.hostHmacKeyEnv
     :type: string|null
     :default: null
 
-    Name einer echten Prozess-Umgebungsvariable, die den HMAC-Key enthält.
-    Der Variablenname besteht aus ASCII-Buchstaben, Ziffern und Unterstrich,
-    beginnt mit Buchstabe oder Unterstrich und hat höchstens 128 Zeichen.
-    Der Key selbst gehört nicht in das Policyarray oder einen Request.
+    Name einer echten Umgebungsvariablen des Prozesses, die den
+    HMAC-Schlüssel enthält. Der Name besteht aus ASCII-Buchstaben,
+    Ziffern und Unterstrichen, beginnt mit einem Buchstaben oder
+    Unterstrich und enthält höchstens 128 Zeichen. Der Schlüssel selbst
+    darf nicht Teil eines Policy-Arrays oder einer Anfrage sein.
+
+    Der Wert ist der HMAC-SHA256 des kanonischen Hostnamens. Eine nicht
+    gesetzte oder leere Variable wirkt wie kein Schlüssel: Ereignisse
+    tragen dann kein Feld :literal:`host`. Die Zuordnung gehashter Hosts
+    beschreibt :ref:`admin-auditing-hosts`.
+
+    HTTP Guard liest die Variable mit :php:`getenv($name, true)`, also
+    nur aus der Umgebung des PHP-Prozesses. PHP-FPM gibt sie an die
+    Prozesse eines Pools nur mit einer Zeile :literal:`env[…]` oder mit
+    :literal:`clear_env = no` in der Poolkonfiguration weiter; Werte, die
+    der Webserver mit jeder Anfrage übergibt, werden nicht gelesen. Siehe
+    :ref:`admin-setup-observe`.
+
+    Beispiel: :php:`'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY'`.
 
 .. confval:: logging.denyRateLimitPerMinute
     :type: integer
     :default: 60
 
-    Bereich 1 bis 10000. Drosselt Ablehnungsereignisse für Logs,
-    nicht die Durchsetzung der Policy. Das Ereignisformat steht unter
-    :ref:`operations-logging`.
+    Bereich: 1 bis 10000. Begrenzt die Rate der Logereignisse für
+    Ablehnungen, nie die Durchsetzung der Policy. Das Ereignisformat
+    beschreibt :ref:`operations-events`.
+
+    Das Limit gilt für alle Ereignisse außer :literal:`allow` innerhalb
+    eines 60-Sekunden-Fensters einer Reporter-Instanz, also eines
+    PHP-Prozesses. Mit PHP-FPM entsteht für jede Webanfrage eine neue
+    Instanz; das Limit begrenzt deshalb die Ereignisse einer einzelnen
+    Anfrage oder eines langlebigen Workers und nicht die des gesamten
+    Servers.
+
+    Ereignisse, die das Limit verwirft, werden im Speicher des
+    PHP-Prozesses weiterhin gezählt, Version 0.1.4 stellt diese Zähler
+    aber nicht bereit; siehe :ref:`operations-events-counters`.
+
+    Beispiel: :php:`'denyRateLimitPerMinute' => 120`.

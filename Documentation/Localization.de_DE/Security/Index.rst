@@ -1,13 +1,19 @@
 .. _security:
 
-=======================
+========================
 Schutzmodell und Grenzen
-=======================
+========================
+
+Dieses Kapitel beschreibt das Schutzmodell von HTTP Guard für
+Sicherheitsprüfung, Architektur und Betrieb: wie ein Verbindungsversuch
+bewertet wird, wie DNS, Adressregeln, Redirects, TLS und Proxys
+behandelt werden, welche Pfade die Extension nicht abdeckt und was der
+Alpha-Status bedeutet.
 
 .. _security-attempt:
 
 Ein Verbindungsversuch
-=====================
+======================
 
 Die äußere Grenze prüft Authority, Kontext, erlaubte Optionen und die
 Registryposition. Danach erreicht jeder neue SDK-Leaf-Versuch das letzte
@@ -36,7 +42,7 @@ wollte. Reguläre Netzwerk-Retries benötigen einen neuen Policyplan.
 .. _security-dns:
 
 DNS und statische Auflösung
-==========================
+===========================
 
 Der Defaultresolver fragt A, AAAA und CNAME für den exakten absoluten
 FQDN ab. Er nutzt weder NSS noch Suchdomain-Erweiterungen oder
@@ -96,7 +102,7 @@ Regression-/Wire-Prüfung; sie gehört nicht in eine spontane Laufzeitfreigabe.
 .. _security-redirects:
 
 Redirects, Credentials und TLS
-=============================
+==============================
 
 Response-Middleware darf eine Location verändern; die Guard-Grenze prüft
 die tatsächliche Location danach und vor dem SDK-Folgeversand. Gewöhnliche
@@ -113,7 +119,7 @@ Zertifikate, CA-Trust oder Secretverwaltung.
 .. _security-proxy:
 
 Proxy und eingehende Header
-==========================
+===========================
 
 Explizite Proxyrouten und echte HTTP-/HTTPS-/ALL-/NO_PROXY-Prozessvariablen
 werden abgelehnt, auch bei einem vermuteten NO_PROXY-Treffer. Dabei liest
@@ -126,7 +132,7 @@ Mechanismen.
 .. _security-coverage:
 
 Abdeckung und Vertrauensgrenze
-=============================
+==============================
 
 Geschützt sind der registrierte Core-RequestFactory-Pfad nach Aktivierung
 und die gebundenen Clients der Guard-Factories. Bei widersprüchlichen
@@ -136,14 +142,35 @@ kumulativ. Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen
 Core-Client keine privaten Rechte.
 
 Die Extension kann keine beliebige PHP-Codeausführung einschließen.
-Folgende Pfade benötigen eine eigene Integration:
+Folgende Pfade sind nicht abgedeckt. Sie benötigen eine eigene
+Integration oder eine Netzwerkmaßnahme:
 
 * Frühe Bootstrap-Aufrufe vor der Registrierung.
-* Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
+* Unabhängige Guzzle-Clients, zum Beispiel ein mit
+  :php:`new \GuzzleHttp\Client()` erzeugter Client, fremde SDKs mit
+  eigenem HTTP-Stack, direkte cURL- oder Socketaufrufe.
+* PHP-Stream-Funktionen, die eine URL erhalten, etwa
+  :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`.
+* SOAP-Clients und andere Bibliotheken mit eigenem Transport.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.
+* Verbindungen mit anderen Protokollen als HTTP und HTTPS, zum Beispiel
+  für E-Mail, Datenbanken, FTP, SFTP, SSH, LDAP oder Redis; auf dem
+  geschützten Pfad wird eine URL mit anderem Schema mit
+  :literal:`scheme_forbidden` abgelehnt.
 * Eingehende PSR-15-Middleware und sonstige nicht ausgehende HTTP-Verarbeitung.
 * Vault ohne den bewussten optionalen Adapterpatch.
+
+Unabhängige Clients, cURL, Sockets und PHP-Stream-Funktionen
+hinterlassen kein Entscheidungsereignis. Wie sich diese Lücken schließen
+lassen, beschreibt :ref:`admin-pitfalls-coverage`.
+
+Der Guard entscheidet, wohin sich eine Anfrage verbinden darf. Er
+begrenzt weder die Größe einer Antwort noch die Gesamtdauer einer
+Anfrage; :literal:`timeout` und :literal:`connect_timeout` setzen, siehe
+:ref:`admin-pitfalls-network`. Er führt keine Statistik: Zähler
+existieren nur im Speicher eines PHP-Prozesses; siehe
+:ref:`operations-events-counters`.
 
 Rohe URI-Informationen können bereits vor PSR-18 verloren gehen; die genaue
 Kompositionspflicht steht unter :ref:`api-raw-uri`. Policy-Snapshots werden

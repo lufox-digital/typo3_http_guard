@@ -4,6 +4,11 @@
 Development and tests
 =====================
 
+This chapter is for contributors to HTTP Guard itself. It describes the
+source layout, the local checks, the functional fixtures, the mutation
+scope in CI, the verification evidence and how to render this manual.
+To use the extension in a project, read :ref:`developer-guide` instead.
+
 .. _development-layout:
 
 One extension, two internal namespaces
@@ -42,7 +47,7 @@ Local checks
 
 Development dependencies come from :file:`composer.json` and install under
 :file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3`
-and :literal:`netresearch/typo3-ci-workflows:^1.12` provide the shared tools.
+and :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` provide the shared tools.
 The development directory and tool configurations are excluded from the
 classic extension package.
 
@@ -112,7 +117,7 @@ can run policy tests with the separate bootstrap:
 
 Fixed fixtures preserve exact Core and SDK snapshots. Four floating native
 Core 13/14 and Guzzle 7/8 rows resolve compatible updates on pull requests
-and weekly schedules; eight native rows and 14 fixed PHP CI cells remain
+and weekly schedules; eight native rows and 18 fixed PHP CI cells remain
 separate matrices. See :ref:`verification-semantic-support` for recorded
 versions and :ref:`assessment-reconciliation` for current remediation.
 

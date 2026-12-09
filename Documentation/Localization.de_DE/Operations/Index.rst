@@ -4,10 +4,16 @@
 Betrieb
 =======
 
+Dieses Kapitel beschreibt den Betrieb von HTTP Guard: Diagnose, Einführung,
+Policyänderungen, Entscheidungsprotokolle und Rollback. Für die
+Administration enthält :ref:`admin-guide` ein schrittweises Vorgehen. Drei
+Referenzseiten ergänzen das Kapitel: :ref:`operations-cli`,
+:ref:`operations-events` und :ref:`operations-reasons`.
+
 .. _operations-diagnostics:
 
 Diagnosebefehle
-==============
+===============
 
 Alle Befehle schreiben JSON. :literal:`config-check`, :literal:`doctor`
 und :literal:`legacy-report` senden weder Ziel-HTTP noch DNS-Anfragen.
@@ -35,11 +41,13 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
         Enforce-Modus ohne Proxykonflikt.
     * - :literal:`legacy-report`
-      - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
-        Erzeugt weder Profile noch automatische Freigaben.
+      - Anzahl der Einträge in der TYPO3-Einstellung
+        :literal:`HTTP.allowed_hosts`, getrennt nach der flachen Liste und
+        nach benannten Kontexten. Gibt keine Hostnamen aus und erzeugt weder
+        Profile noch automatische Freigaben.
     * - :literal:`policy-check <url>`
       - Aktuelle diagnostische Bewertung als GET, optional mit benanntem
-        Profil. Keine übertragbare Grant-/Transportberechtigung.
+        Profil. Erteilt keine übertragbare Transportberechtigung.
 
 .. list-table:: Verwendete Exitcodes
     :header-rows: 1
@@ -50,8 +58,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Erfolgreiche Prüfung beziehungsweise erlaubte Policyentscheidung.
         :literal:`config-check` allein sagt nichts über geschützten Versand.
     * - 2
-      - Policyablehnung, nicht verifizierbare Beobachtung oder bei
-        :literal:`doctor` ausdrücklich ungeschützter Modus.
+      - Policyablehnung, einschließlich :literal:`would_deny` im Modus
+        :literal:`observe`, oder bei :literal:`doctor` ausdrücklich
+        ungeschützter Modus.
     * - 3
       - Ungültige Konfiguration/Registry oder nicht unterstützter
         Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.
@@ -76,7 +85,7 @@ Einführung im Betreiberprojekt
    ausführen. Core-Kontexte und vorhandene Restriktionen prüfen.
 3. Bei Bedarf ausdrücklich :literal:`observe` einsetzen. Beobachtungen
    dienen der Untersuchung; beobachtete Anfragen werden nicht automatisch
-   zu erlaubten Profilen. Der Modus bietet keine erzwungene Pin-Bindung.
+   zu erlaubten Profilen. Der Modus erzwingt kein Pinning.
 4. Interne Integrationen einzeln begründen. Exakte Origins, Methoden,
    Verantwortliche, enge Netze und geeignete Ablaufzeiten setzen. Clients
    im vertrauenswürdigen Servicecode fest an Profile binden.
@@ -92,7 +101,7 @@ tatsächlichen Betreiber-Endpunkten sind dadurch nicht ersetzt.
 .. _operations-changes:
 
 Policy ändern oder widerrufen
-============================
+=============================
 
 Konfiguration, Registry, Engine und Clients besitzen einen unveränderlichen
 Stand. Nach Änderungen sind TYPO3-System-/DI-Caches neu aufzubauen und
@@ -110,15 +119,16 @@ keinen Registry-/Client-Austausch.
 .. _operations-logging:
 
 Entscheidungsprotokolle
-======================
+=======================
 
 Die TYPO3-Integration schreibt über den Loggerkanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1
-mit Zeitpunkt, Modus, Entscheidung, festem Reason-Code, Profil-ID,
+mit Zeitpunkt, Modus, Entscheidung, festem Ursachencode, Profil-ID,
 Policyrevision, Adressklasse, Scheme, Port, Resolverquelle und einer
 intern erzeugten Korrelations-ID. Ein Host kann gemäß
 :ref:`configuration-logging` fehlen, als HMAC erscheinen oder ausdrücklich
-im Klartext stehen.
+im Klartext stehen. Die Felder mit ihren Typen und Werten stehen unter
+:ref:`operations-events`.
 
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.
@@ -149,7 +159,7 @@ bewusst ungeschützten Modus mit Exitcode 2, sofern keine andere ungültige
 Fähigkeit Exitcode 3 auslöst.
 
 Eine hohe Ablehnungsrate löst keinen automatischen Rollback aus. Ursache,
-betroffener Pfad, Reason-Code und Profilbindung werden zuerst untersucht.
+betroffener Pfad, Ursachencode und Profilbindung werden zuerst untersucht.
 Bestehende Vault-Kontrollen werden durch einen solchen Moduswechsel nicht
 entfernt. Die eigenen Deployment-, Cache- und Workerabläufe des
 Betreiberprojekts sind im Pilot zu überprüfen.
@@ -157,4 +167,6 @@ Betreiberprojekts sind im Pilot zu überprüfen.
 .. toctree::
     :maxdepth: 1
 
+    Cli
+    DecisionEvents
     Reasons
