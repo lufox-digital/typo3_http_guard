@@ -143,6 +143,28 @@ PSR-7 URI object. The [API guide](Documentation/Api/Index.rst) provides examples
   diagnostics and redacted decision events.
 - Classic TYPO3 installation from an extension ZIP without a Composer command
   or a separate HTTP Guard library.
+- A backend control center for administrators with aggregated statistics of
+  policy decisions per extension, destination, reason code and endpoint
+  profile (unreleased, see below).
+
+## Control center
+
+The backend module **HTTP Guard** (System > HTTP Guard) shows which extensions
+cause outbound HTTP requests through the guard, where the requests go, which of
+them fail the policy and why, and which endpoint profiles are in use. The
+calling extension is derived from the call stack, which is a heuristic, and a
+documented risk indicator ranks what to look at first. The indicator is a
+reading aid, not a security verdict.
+
+It counts policy decisions in hourly, aggregated counters and stores no URL,
+path, header or body. In the default configuration it records no destination
+either, as the decision log does; the chapter names the three ways to record
+them. It only sees requests that pass through the guard: code
+that bypasses the guarded clients produces no decision, so the module cannot
+detect unguarded connections. Update the database schema after installing a
+version that contains the module. The
+[control center chapter](Documentation/ControlCenter/Index.rst) describes the
+views, the risk indicator, the stored data and the limits.
 
 ## Requirements
 
@@ -197,6 +219,7 @@ and the extension ZIP.
 - [Policy configuration and endpoint profiles](Documentation/Configuration/Index.rst)
 - [Client APIs and raw URL handling](Documentation/Api/Index.rst)
 - [Diagnostics, operations and rollback](Documentation/Operations/Index.rst)
+- [Control center: statistics of outbound connections](Documentation/ControlCenter/Index.rst)
 - [Security boundaries and limitations](Documentation/Security/Index.rst)
 - [Development and verification](Documentation/Development/Index.rst)
 - [Architecture decision records](Documentation/Adr/Index.rst)

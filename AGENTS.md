@@ -11,7 +11,7 @@ Explicit user authorization takes precedence over repository guidance.
 
 Use PHP within the range in [composer.json](composer.json), Composer, Git, Python 3 with virtual-environment support and Bash.
 Install development dependencies with `composer install`; CaptainHook installs the enabled hooks.
-Use an isolated branch. Keep environment credentials outside Git. No database is needed for Unit tests.
+Use an isolated branch. Keep environment credentials outside Git. Unit tests need no database server; the control center's read model and recorder tests use an in-memory SQLite database and need `pdo_sqlite`.
 Install Python build requirements in an isolated environment as described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Commands

@@ -1,0 +1,111 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+
+use Netresearch\HttpGuard\DecisionEvent;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
+use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Psr\Log\AbstractLogger;
+use RuntimeException;
+use Stringable;
+
+/**
+ * A decision recorder on the in-memory statistics database with a controllable clock, a
+ * captured shutdown hook and a recording logger. Create it after the guard configuration
+ * has been placed in $GLOBALS['TYPO3_CONF_VARS']; close() restores the database settings.
+ */
+final class RecorderHarness
+{
+    public readonly StatisticsDatabase $database;
+    public readonly StatisticsRepository $repository;
+    public readonly DecisionRecorder $recorder;
+    public readonly ConfigurationLoader $loader;
+    public readonly DestinationIdentifier $destinations;
+
+    /** @var list<callable():void> flush callbacks handed to the shutdown hook */
+    public array $scheduled = [];
+
+    /** @var list<array{level:mixed,message:string,context:array<array-key,mixed>}> */
+    public array $logs      = [];
+    public int $now         = 1_791_547_200;
+    public bool $logFailure = false;
+
+    public function __construct(CallerResolverInterface $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
+    {
+        $this->database     = StatisticsDatabase::create();
+        $this->repository   = new StatisticsRepository($this->database);
+        $this->loader       = $loader ?? new ConfigurationLoader();
+        $configuration      = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
+        $this->destinations = new DestinationIdentifier($this->loader, $configuration);
+        $harness            = $this;
+        $logger             = new class ($harness) extends AbstractLogger {
+            public function __construct(private readonly RecorderHarness $harness) {}
+
+            /** @param array<array-key,mixed> $context */
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                if ($this->harness->logFailure) {
+                    throw new RuntimeException('log writer unavailable');
+                }
+                $this->harness->logs[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+            }
+        };
+        $this->recorder = new DecisionRecorder(
+            $configuration,
+            $this->loader,
+            $callers,
+            $this->destinations,
+            $this->repository,
+            $logger,
+            function (callable $flush): void {
+                $this->scheduled[] = $flush;
+            },
+            fn (): int => $this->now,
+        );
+    }
+
+    /** Runs what PHP would run when the process ends. */
+    public function shutdown(): void
+    {
+        foreach ($this->scheduled as $flush) {
+            $flush();
+        }
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function rows(): array
+    {
+        return $this->database->rows();
+    }
+
+    public function close(): void
+    {
+        $this->database->close();
+    }
+
+    public static function event(
+        string $decision = 'allow',
+        ?string $host = 'api.example',
+        ?string $reason = null,
+        string $mode = 'enforce',
+        ?string $scheme = 'https',
+        ?int $port = 443,
+        ?string $profile = null,
+        ?string $addressClass = 'ordinary_global_unicast',
+        string $time = '2026-10-09T12:00:10.000+00:00',
+    ): DecisionEvent {
+        return new DecisionEvent(1, $time, $mode, $decision, $reason, $profile, 'revision', $addressClass, $scheme, $port, 'dns', str_repeat('a', 24), $host);
+    }
+}

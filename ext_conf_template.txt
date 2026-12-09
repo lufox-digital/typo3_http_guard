@@ -1,0 +1,14 @@
+# cat=statistics/enable/10; type=boolean; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsEnabled
+statisticsEnabled = 1
+
+# cat=statistics/enable/20; type=boolean; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRecordDestinations
+statisticsRecordDestinations = 1
+
+# cat=statistics/enable/25; type=boolean; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsDeriveDestinationKey
+statisticsDeriveDestinationKey = 0
+
+# cat=statistics/limits/30; type=int+; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRetentionDays
+statisticsRetentionDays = 30
+
+# cat=statistics/limits/40; type=int+; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsMaxRowsPerHour
+statisticsMaxRowsPerHour = 500
