@@ -4,6 +4,33 @@
 Changelog
 =========
 
+.. _changelog-015:
+
+Version 0.1.5 (2026-12-09)
+==========================
+
+This alpha maintenance release publishes the company rename and accepts more
+TYPO3 patch releases. HTTP protection behavior is unchanged.
+
+The extension now supports every TYPO3 13.4 release from 13.4.12 and every
+14.3 release: Composer requires ``typo3/cms-core`` ``^13.4.12 || ^14.3`` and
+the classic metadata declares ``13.4.12-14.3.99``. Core 13.4.0 to 13.4.11
+remain unsupported because their ``RequestFactory::request()`` lacks the
+fourth parameter ``?string $context``. The runtime check of the Core parent
+API is unchanged.
+
+Lufox Digital GmbH, formerly Netresearch DTT GmbH, is named as author and
+company in ``ext_emconf.php`` and ``composer.json``, with the contact address
+typo3@lufox.de in ``ext_emconf.php`` and links to the ``lufox-digital`` GitHub
+organisation. Package name, PHP namespaces and extension key are unchanged.
+The extension icon and the heading underline of both manual languages follow
+the Lufox design.
+
+CI runs the test matrix on PHP 8.6 as well and qualifies TYPO3 13.4.40 and
+14.3.12 with their Guzzle, Promises and PSR-7 releases. A DNS wire test retries
+the responder port when its TCP bind collides. A bilingual policy explorer is
+published through GitHub Pages; it is not part of the extension package.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)

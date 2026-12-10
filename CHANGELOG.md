@@ -2,6 +2,27 @@
 
 All notable changes to HTTP Guard for TYPO3 are recorded here.
 
+## [0.1.5] - 2026-12-09
+
+Alpha maintenance release that publishes the company rename and accepts more TYPO3 patch releases.
+
+### Added
+
+- Accept every TYPO3 13.4 release from 13.4.12 and every 14.3 release: Composer requires `typo3/cms-core` `^13.4.12 || ^14.3` and the classic metadata declares `13.4.12-14.3.99`, instead of the floors 13.4.36 and 14.3.8 of the qualified Core releases. Core 13.4.0 to 13.4.11 remain unsupported because their `RequestFactory::request()` lacks the fourth parameter `?string $context`. The runtime check of the Core parent API is unchanged.
+- Publish a bilingual policy explorer, a browser simulation of the address rules, through GitHub Pages. It is not part of the extension package.
+
+### Changed
+
+- Name Lufox Digital GmbH, formerly Netresearch DTT GmbH, as author and company in `ext_emconf.php` and `composer.json`, with the contact address typo3@lufox.de in `ext_emconf.php`, the description suffix "- by Lufox" and links to the `lufox-digital` GitHub organisation. Package name, PHP namespaces and extension key are unchanged.
+- Replace the extension icon and the heading underline of both manual languages with the Lufox design.
+- Run the CI test matrix on PHP 8.6 as well, and move the exact CI qualification pins to TYPO3 13.4.40 and 14.3.12 with their Guzzle, Promises and PSR-7 releases, because Composer's advisory blocking refuses the earlier pins.
+
+### Fixed
+
+- Retry the port of the DNS test responder when its TCP bind collides, which made a DNS wire test fail intermittently.
+
+HTTP protection behavior is unchanged. The extension remains an alpha for evaluation.
+
 ## [0.1.4] - 2026-10-18
 
 Alpha maintenance release with documentation updates and expanded regression coverage.
@@ -85,6 +106,7 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
+[0.1.5]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.1...v0.1.2
