@@ -58,7 +58,12 @@ final class BoundaryMiddleware
             try {
                 ($this->registryAssertion ?? static function (): void {})();
                 if ($this->config->mode !== 'enforce') {
-                    return $next($request, $options);
+                    $observed = $next($request, $options);
+                    if ($this->config->mode === 'observe') {
+                        $this->observeRedirect($observed, $request, $options);
+                    }
+
+                    return $observed;
                 }
                 foreach (['nr_http_guard_context', 'nr_http_guard_envelope', 'nr_http_guard_invocation', 'nr_http_guard_grant'] as $key) {
                     if (array_key_exists($key, $options)) {
@@ -161,6 +166,37 @@ final class BoundaryMiddleware
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
             throw $error;
         }
+    }
+
+    /**
+     * Reports a redirect response that enforce mode would refuse. Observation never changes the
+     * outcome: the caller keeps the promise of the handler below, the judgement runs on a branch
+     * of that promise before the redirect middleware follows the response, and nothing raised
+     * here escapes. The request that follows is evaluated on its own when it reaches the terminal.
+     *
+     * @param array<array-key,mixed> $options
+     */
+    private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options): void
+    {
+        $observed->then(
+            function (mixed $response) use ($request, $options): void {
+                try {
+                    if (!$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
+                        return;
+                    }
+                    // The terminal has already reported a request that the normalizer refuses.
+                    $target = (new TargetNormalizer())->normalize($request);
+                } catch (Throwable) {
+                    return;
+                }
+                try {
+                    $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
+                } catch (PolicyException $error) {
+                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+                } catch (Throwable) {
+                }
+            },
+        );
     }
 
     /**

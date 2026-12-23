@@ -24,7 +24,10 @@ Modus und Adressen
 
     :literal:`enforce` kontrolliert den Transport und blockiert Ablehnungen.
     :literal:`observe` bewertet und protokolliert, blockiert jedoch keine
-    zusätzlichen Anfragen und liefert keine überprüfte Transportbindung.
+    zusätzlichen Anfragen und liefert keine überprüfte Transportbindung. Eine
+    Redirect-Antwort, die :literal:`enforce` ablehnen würde, wird als
+    :literal:`would_deny` mit :literal:`redirect_forbidden` gemeldet und
+    befolgt.
     :literal:`disabled` deaktiviert die zusätzliche Kontrolle. Der Modus
     wechselt bei Fehlern niemals automatisch. Bestehende Core-/Vault-Prüfungen
     bleiben im jeweiligen Adapter wirksam.

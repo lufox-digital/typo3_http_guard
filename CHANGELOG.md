@@ -12,6 +12,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ### Fixed
 
+- Report a redirect response that enforce mode refuses as `would_deny` with `redirect_forbidden` in observe mode, and still follow it. Observe mode judged no redirect, so a redirect that left the origin, downgraded HTTPS to HTTP or ignored an endpoint profile without redirects showed up only as allowed requests.
 - Return a redirect response to the caller unjudged when no redirect is followed because the maximum is 0, as for clients built by the kernel and for Public Fetch with `redirects.max: 0`. The boundary refused a 301, 302, 303, 307 or 308 response with a `Location` header with `redirect_forbidden`, although Guzzle would not have followed it.
 - Reject and stop a transfer with a `LogicException` when it is awaited synchronously while its own preparation or one of its `on_headers`, `on_trailers`, `progress` or `on_stats` callbacks is running, instead of looping without progress. A wait from a method of a caller-supplied body or sink stream is still not detected.
 - Keep a transfer registered until its cancellation has returned. Previously, when one of its callbacks ran during the cancellation and sent a guarded request, the native handle was released inside the cancellation.

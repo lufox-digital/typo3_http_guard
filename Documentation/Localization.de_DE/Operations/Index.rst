@@ -130,7 +130,10 @@ in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
 eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
-Policyverletzung. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
+Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
+:literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
+gemeldet, der Redirect wird befolgt, und der folgende Request wird für sich
+bewertet. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
 Transportbindung oder Auflösung. Diese Ereignisse stellen keinen Nachweis
 einer erzwungenen sicheren Verbindung dar.
 

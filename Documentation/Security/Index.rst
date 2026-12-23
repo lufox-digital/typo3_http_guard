@@ -117,6 +117,11 @@ No response is judged when Guzzle follows no redirect at all: when
 Fetch pass a maximum of 0 and the TYPO3 Core defaults switch redirects off,
 so every redirect response reaches the caller unchanged.
 
+In :literal:`observe` mode the boundary judges the same responses but
+refuses none: it reports each one that :literal:`enforce` mode would refuse
+as :literal:`would_deny` with :literal:`redirect_forbidden`, and the redirect
+is followed. The request that follows is evaluated on its own.
+
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
 PSR-18 does not follow redirects.

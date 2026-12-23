@@ -24,7 +24,9 @@ Mode and addresses
 
     :literal:`enforce` controls the transport and blocks denied requests.
     :literal:`observe` evaluates and reports decisions but does not block
-    additional requests or provide verified transport binding.
+    additional requests or provide verified transport binding. A redirect
+    response that :literal:`enforce` would refuse is reported as
+    :literal:`would_deny` with :literal:`redirect_forbidden` and followed.
     :literal:`disabled` disables the additional protection. The mode never
     changes automatically on error. Existing Core or Vault checks remain
     effective in their respective adapter.

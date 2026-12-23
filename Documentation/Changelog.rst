@@ -20,7 +20,11 @@ the maximum is 0, as for clients built by the kernel and for Public Fetch with
 :literal:`redirects.max` 0, the caller receives the redirect response
 unjudged; previously the boundary refused a 301, 302, 303, 307 or 308
 response with a Location header with :literal:`redirect_forbidden`, although
-Guzzle would not have followed it. See :ref:`security-redirects`.
+Guzzle would not have followed it. In observe mode the boundary reports a
+redirect response that enforce mode refuses as :literal:`would_deny` with
+:literal:`redirect_forbidden` and lets the redirect be followed; previously
+observe mode judged no redirect, so such a redirect showed up only as allowed
+requests. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a
