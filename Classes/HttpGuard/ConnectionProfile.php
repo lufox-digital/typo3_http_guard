@@ -26,8 +26,9 @@ final readonly class ConnectionProfile
     public const SSH_SCHEMES = ['sftp', 'ssh'];
 
     /**
-     * @param list<string> $allowedCidrs   Every resolved address must be inside one of these networks
-     * @param list<string> $hostPublicKeys Canonical "<key type> <base64>" SSH host keys; empty for non-SSH schemes
+     * @param list<string>        $allowedCidrs   Every resolved address must be inside one of these networks
+     * @param array{int,int}|null $dataPorts      First and last port an FTP server may name for the data connection; null when the profile names none
+     * @param list<string>        $hostPublicKeys Canonical "<key type> <base64>" SSH host keys; empty for non-SSH schemes
      */
     public function __construct(
         public string $id,
@@ -42,6 +43,7 @@ final readonly class ConnectionProfile
         public string $owner,
         public ?DateTimeImmutable $reviewAfter,
         public ?DateTimeImmutable $expiresAt,
+        public ?array $dataPorts = null,
     ) {}
 
     /** The host is an IP literal; no name resolution takes part in the decision. */

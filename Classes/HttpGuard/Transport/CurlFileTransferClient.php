@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Transport;
 
 use Closure;
+use CurlHandle;
 use Netresearch\HttpGuard\ConnectionPolicyContext;
 use Netresearch\HttpGuard\ConnectionProfile;
 use Netresearch\HttpGuard\FileTransferClientInterface;
@@ -28,7 +29,9 @@ use Throwable;
  * FTP and FTPS operations through libcurl, one single-use easy handle per operation.
  *
  * Enforcing mode pins the transfer to the addresses the policy engine approved and checks the
- * connected peer afterwards. Path and credential validation, passive mode without the address of
+ * connected peer before a data connection opens and once more afterwards. The replies that open
+ * the data connection must stay with that peer and inside the data ports of the profile; see
+ * FtpReplyCheck. Path and credential validation, passive mode without the address of
  * the PASV reply, TLS verification and the proxy ban are properties of this client and hold in
  * every mode.
  *
@@ -226,8 +229,9 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             return $profile;
         });
         // The engine reports its own decision; everything around it is reported by local().
-        $plan   = $this->plan();
-        $handle = $this->local(function () use ($operation, $path, $size, $write, $read, $profile, $plan) {
+        $plan    = $this->plan();
+        $replies = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
+        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $profile, $plan, $replies) {
             $options = FileTransferOptions::build(
                 $operation,
                 $profile,
@@ -241,6 +245,14 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             $options[CURLOPT_WRITEFUNCTION] = static fn (mixed $handle, string $chunk): int => $write($chunk);
             if ($read instanceof Closure) {
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
+            }
+            if ($replies instanceof FtpReplyCheck) {
+                $enforced                        = $plan instanceof PinnedConnectionPlan;
+                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, string $chunk) use ($replies, $enforced): int {
+                    $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
+
+                    return $replies->accepts($chunk, is_string($peer) ? $peer : '') || !$enforced ? strlen($chunk) : -1;
+                };
             }
             $handle = curl_init();
             try {
@@ -262,6 +274,13 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         $errno     = curl_errno($handle);
         $peer      = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
         unset($handle);
+        $refusal = $replies?->refusal();
+        if ($refusal !== null) {
+            if ($plan instanceof PinnedConnectionPlan) {
+                $this->local(static fn () => throw new PolicyException($refusal));
+            }
+            $this->engine->reportConnectionDiagnostic($this->context, 'would_deny', $refusal);
+        }
         if ($plan instanceof PinnedConnectionPlan) {
             // A connected peer must be an approved address, and a finished transfer must name its peer.
             $connected = is_string($peer) && $peer !== '';

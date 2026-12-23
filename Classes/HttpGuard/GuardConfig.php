@@ -18,7 +18,7 @@ use Throwable;
  * @phpstan-type ResolverConfiguration array{staticHosts:array<string,list<string>>, cacheTtlSeconds:int, cacheMaxHosts:int, maxAddresses:int, maxCnameHops:int}
  * @phpstan-type LoggingConfiguration array{allowedSampleRate:int|float, hostMode:'hash'|'plain', hostHmacKeyEnv:?string, denyRateLimitPerMinute:int}
  * @phpstan-type ValidatedConfiguration array{schemaVersion:1, mode:'enforce'|'observe'|'disabled', deniedCidrs:list<string>, endpoints:array<string,EndpointConfiguration>, resolver:ResolverConfiguration, redirects:array{max:int}, tls:array{requireVerification:bool}, logging:LoggingConfiguration}
- * @phpstan-type ConnectionConfiguration array{scheme:'ftp'|'ftpes'|'ftps'|'sftp'|'ssh'|'tcp'|'tls', host:string, port:int, target:string, allowedCidrs:list<string>, allowLoopback:bool, hostPublicKeys:list<string>, caFile:?string, purpose:string, owner:string, reviewAfter:?string, expiresAt:?string}
+ * @phpstan-type ConnectionConfiguration array{scheme:'ftp'|'ftpes'|'ftps'|'sftp'|'ssh'|'tcp'|'tls', host:string, port:int, target:string, allowedCidrs:list<string>, allowLoopback:bool, hostPublicKeys:list<string>, caFile:?string, dataPorts:array{int,int}|null, purpose:string, owner:string, reviewAfter:?string, expiresAt:?string}
  */
 final readonly class GuardConfig
 {
@@ -233,7 +233,7 @@ final readonly class GuardConfig
             }
             self::keys(
                 $connection,
-                ['target', 'allowedCidrs', 'allowLoopback', 'hostPublicKeys', 'caFile', 'purpose', 'owner', 'reviewAfter', 'expiresAt'],
+                ['target', 'allowedCidrs', 'allowLoopback', 'hostPublicKeys', 'caFile', 'dataPorts', 'purpose', 'owner', 'reviewAfter', 'expiresAt'],
             );
             foreach (['target', 'allowedCidrs', 'purpose', 'owner'] as $required) {
                 if (!array_key_exists($required, $connection)) {
@@ -241,7 +241,7 @@ final readonly class GuardConfig
                 }
             }
             $connection = array_replace(
-                ['allowLoopback' => false, 'hostPublicKeys' => [], 'caFile' => null, 'reviewAfter' => null, 'expiresAt' => null],
+                ['allowLoopback' => false, 'hostPublicKeys' => [], 'caFile' => null, 'dataPorts' => null, 'reviewAfter' => null, 'expiresAt' => null],
                 $connection,
             );
             if (!is_bool($connection['allowLoopback']) || !is_string($connection['target']) || preg_match('~^([A-Za-z]{1,8})://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::([1-9][0-9]{0,4}))?$~D', $connection['target'], $parts) !== 1) {
@@ -282,6 +282,7 @@ final readonly class GuardConfig
                 'allowLoopback'  => $connection['allowLoopback'],
                 'hostPublicKeys' => $keys,
                 'caFile'         => $caFile,
+                'dataPorts'      => $connection['dataPorts'] === null ? null : self::dataPorts($connection['dataPorts'], $scheme),
                 'purpose'        => self::text($connection['purpose'], 200),
                 'owner'          => self::text($connection['owner'], 120),
                 'reviewAfter'    => $connection['reviewAfter'] === null ? null : self::date($connection['reviewAfter'], false),
@@ -291,6 +292,20 @@ final readonly class GuardConfig
         ksort($profiles, SORT_STRING);
 
         return $profiles;
+    }
+
+    /** @return array{int,int} First and last port */
+    private static function dataPorts(mixed $value, string $scheme): array
+    {
+        if (!in_array($scheme, ['ftp', 'ftpes', 'ftps'], true) || !is_array($value) || !array_is_list($value) || count($value) !== 2) {
+            self::invalid();
+        }
+        [$first, $last] = $value;
+        if (!is_int($first) || !is_int($last) || $first < 1 || $last > 65535 || $first > $last) {
+            self::invalid();
+        }
+
+        return [$first, $last];
     }
 
     /** @return list<string> Canonical "<key type> <base64>" entries, unique and sorted */

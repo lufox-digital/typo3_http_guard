@@ -66,6 +66,7 @@ final class ConnectionProfileConfigTest extends TestCase
                     'allowLoopback'  => false,
                     'hostPublicKeys' => [],
                     'caFile'         => null,
+                    'dataPorts'      => null,
                     'purpose'        => 'Nightly export',
                     'owner'          => 'Integration team',
                     'reviewAfter'    => null,
@@ -227,6 +228,20 @@ final class ConnectionProfileConfigTest extends TestCase
         yield 'weak RSA host key' => [$one(['target' => 'ssh://files.example.org', 'hostPublicKeys' => [HostKeys::rsa(1024)]])];
         yield 'fingerprint instead of key' => [$one(['target' => 'ssh://files.example.org', 'hostPublicKeys' => ['SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU']])];
         yield 'more than eight host keys' => [$one(['target' => 'ssh://files.example.org', 'hostPublicKeys' => array_map(HostKeys::ed25519(...), str_split('abcdefghi'))])];
+        foreach ([
+            'one port'         => [50000],
+            'three ports'      => [50000, 50001, 50002],
+            'reversed'         => [50001, 50000],
+            'port zero'        => [0, 50000],
+            'port above range' => [50000, 65536],
+            'text'             => ['50000', '50001'],
+            'names'            => ['first' => 50000, 'last' => 50001],
+            'not a list'       => '50000-50001',
+        ] as $label => $ports) {
+            yield 'data ports: ' . $label => [$one(['target' => 'ftp://files.example.org', 'dataPorts' => $ports])];
+        }
+        yield 'data ports on tls' => [$one(['target' => 'tls://files.example.org:443', 'dataPorts' => [50000, 50001]])];
+        yield 'data ports on sftp' => [$one(['target' => 'sftp://files.example.org', 'hostPublicKeys' => [HostKeys::ed25519()], 'dataPorts' => [50000, 50001]])];
         yield 'caFile on cleartext ftp' => [$one(['target' => 'ftp://files.example.org', 'caFile' => '/etc/ssl/ca.pem'])];
         yield 'caFile on ssh' => [$one(['target' => 'ssh://files.example.org', 'hostPublicKeys' => [HostKeys::ed25519()], 'caFile' => '/etc/ssl/ca.pem'])];
         yield 'relative caFile' => [$one(['caFile' => 'ca.pem'])];

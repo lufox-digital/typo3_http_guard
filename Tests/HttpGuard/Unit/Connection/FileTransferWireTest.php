@@ -185,11 +185,22 @@ final class FileTransferWireTest extends TestCase
         self::assertSame([['allow', null], ['allow', null]], $this->harness()->outcomes());
     }
 
-    public function testAPassiveReplyThatPointsAtAnotherAddressIsNotFollowed(): void
+    public function testAPassiveReplyWithTheAddressOfTheServerOpensTheDataConnection(): void
     {
-        $server = $this->server(['epsv' => false, 'pasvAddress' => '127.0.0.2']);
+        $server = $this->server(['epsv' => false]);
         $client = $this->client($server);
         self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
+        self::assertContains('PASV', $server->commands());
+        self::assertContains('data-connection', $server->names());
+        self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    public function testAPassiveReplyThatPointsAtAnotherAddressIsRefused(): void
+    {
+        $server = $this->server(['epsv' => false, 'pasvAddress' => '127.0.0.2', 'acceptTimeout' => 0.3]);
+        $client = $this->client($server);
+        self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
+        self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], $this->harness()->outcomes());
         $events = $server->events();
         $decoys = array_values(array_filter($events, static fn (array $event): bool => $event['event'] === 'decoy-listener'));
         if ($decoys === [] || $decoys[0]['bound'] !== true) {
@@ -197,8 +208,8 @@ final class FileTransferWireTest extends TestCase
         }
         $names = array_column($events, 'event');
         self::assertNotContains('decoy-connection', $names);
-        self::assertContains('data-connection', $names);
-        // The server refused EPSV, so the transfer really went through the PASV reply.
+        self::assertNotContains('data-connection', $names);
+        // The server refused EPSV, so the refusal really concerns the PASV reply.
         $commands = $server->commands();
         self::assertContains('PASV', $commands);
         self::assertNotContains('PORT', array_map(static fn (string $line): string => explode(' ', $line)[0], $commands));
@@ -829,7 +840,7 @@ final class FileTransferWireTest extends TestCase
         // RFC 2428 leaves the address fields of the reply empty. A server that fills them in is not followed.
         $server = $this->server(['epsvReply' => '229 Entering Extended Passive Mode (|1|127.0.0.2|PORT|)', 'decoyAddress' => '127.0.0.2', 'acceptTimeout' => 0.3]);
         $client = $this->client($server);
-        self::assertSame(['transfer_failed', 13], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
+        self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         $events = $server->events();
         self::assertSame([], array_values(array_intersect(['decoy-connection', 'data-connection'], array_column($events, 'event'))));
         $verbs = array_map(static fn (string $line): string => strtoupper(explode(' ', $line)[0]), $server->commands());
@@ -856,9 +867,31 @@ final class FileTransferWireTest extends TestCase
         self::assertSame([['allow', null]], $this->harness()->outcomes());
     }
 
+    #[DataProvider('foreignPorts')]
+    public function testADataPortOutsideTheProfileReceivesNoConnection(string $scheme, string $serverMode): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $server               = $this->server(['tls' => $serverMode, 'certificate' => $certificate['server'], 'foreignService' => true, 'acceptTimeout' => 0.3]);
+        // The fixture names a port the system assigns, which is never below 1024.
+        $client = $this->client($server, $scheme, ['dataPorts' => [1, 1023]] + ($scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]));
+        self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->upload('/export/new.csv', "FLUSHALL\r\n")));
+        self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+        self::assertSame([], array_values(array_intersect(['foreign-connection', 'data-connection', 'stored'], $server->names())));
+        self::assertNotContains('STOR new.csv', $server->commands());
+    }
+
+    public function testObservingModeReportsADataPortOutsideTheProfileAndTransfers(): void
+    {
+        $server = $this->server();
+        $client = $this->client($server, 'ftp', ['target' => 'ftp://127.0.0.1:' . $server->port, 'dataPorts' => [1, 1023]], ['mode' => 'observe']);
+        self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
+        self::assertSame([['allow', null], ['would_deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+    }
+
     /**
-     * Known limit, see ADR-0019: the server names the port of the data connection, and libcurl
-     * offers no way to check it. The address stays the one of the control connection.
+     * Known limit, see ADR-0019: inside the data ports of the profile the server chooses the port.
+     * The address stays the one of the control connection.
      */
     #[DataProvider('foreignPorts')]
     public function testTheServerChoosesTheDataPortOnTheControlAddress(string $scheme, string $serverMode, bool $contentsArrive): void

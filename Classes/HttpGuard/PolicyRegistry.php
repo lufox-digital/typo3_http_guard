@@ -108,6 +108,7 @@ final class PolicyRegistry
             $entry['owner'],
             $entry['reviewAfter'] === null ? null : new DateTimeImmutable($entry['reviewAfter'], new DateTimeZone('UTC')),
             $entry['expiresAt'] === null ? null : new DateTimeImmutable($entry['expiresAt']),
+            $entry['dataPorts'],
         );
         $scope                              = ($this->scopeIssuer)();
         $grant                              = ($this->grantIssuer)();
