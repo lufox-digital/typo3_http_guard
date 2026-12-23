@@ -144,11 +144,20 @@ A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
-A callback must not wait for the transfer it belongs to, because that
-wait can never be satisfied. When such a wait reaches the guard's transfer
-driver, the guard fails it with a :php:`LogicException`, rejects that
-transfer and stops it like a cancellation instead of blocking the PHP
-process.
+A promise callback may also wait for another pending transfer of the same
+client.
+
+A transfer cannot progress while it is being prepared, which includes its
+resolver, decision reporter and log writer, or while one of its
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
+:literal:`on_stats` callbacks runs. A synchronous wait for that transfer
+from such a frame can never be satisfied. The guard fails it with a
+:php:`LogicException`, rejects the transfer and stops it like a
+cancellation instead of blocking the PHP process. Two cases are outside
+this check. A second :php:`wait()` on a promise that is already being
+awaited is rejected by the promise library and does not stop the transfer.
+A wait from a method of a caller-supplied body or sink stream is not
+detected and does not return.
 
 Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
 Unix sockets, proxy routes, custom handlers, transport sharing,

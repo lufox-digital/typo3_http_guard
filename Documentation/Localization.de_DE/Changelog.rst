@@ -22,14 +22,20 @@ Ein Resolver, Decision-Reporter, Log-Writer oder Transfer-Callback darf über
 denselben Client einen eigenen geschützten Request senden. Der wartende
 Transfer wird genau einmal vorbereitet und gesendet; bisher trat der
 verschachtelte Request erneut in ihn ein, sodass er zweimal aufgelöst und
-gesendet wurde. Ein Transfer, auf den einer seiner eigenen Callbacks über den
-Transfertreiber wartet, wird mit einer :php:`LogicException` abgewiesen und
-abgebrochen, statt ohne Fortschritt zu kreisen. Siehe :ref:`api-sdk-options`.
+gesendet wurde. Ein Transfer, auf den synchron gewartet wird, während seine
+eigene Vorbereitung oder einer seiner Callbacks :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` oder :literal:`on_stats` läuft,
+wird mit einer :php:`LogicException` abgewiesen und abgebrochen, statt ohne
+Fortschritt zu kreisen. Ein Warten aus einer Methode eines vom Aufrufer
+übergebenen Body- oder Sink-Streams wird weiterhin nicht erkannt. Siehe
+:ref:`api-sdk-options`.
 
-Ein Transfer, auf den sein Aufrufer von Beginn an synchron wartet, während
-kein anderer Transfer aussteht, wartet bis zu 10 ms auf Socket-Aktivität, statt
-jede Millisekunde abzufragen; manuell getaktete und parallele Transfers
-behalten die Abfrage im Millisekundentakt. Der Adressklassifizierer liest jedes
+Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
+Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner
+Vorbereitung kein anderer Transfer des Clients aussteht. Jeder andere Transfer
+behält die Abfrage im Millisekundentakt. Das Intervall steht mit der
+Vorbereitung fest; ein Transfer, den ein Callback später startet, wird deshalb
+in jeder Runde bis zu 10 ms später bedient. Der Adressklassifizierer liest jedes
 zugewiesene IPv6-Präfix nur einmal ein, und der interne Marker für native
 Warnungen entsteht erst, wenn eine Warnung auftritt. Ein einzelner Backslash
 im Host wird bereits an der dafür vorgesehenen Prüfung erkannt; die
