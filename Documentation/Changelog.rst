@@ -34,6 +34,18 @@ when one of its callbacks ran during the cancellation and sent a guarded
 request, the native handle was released inside the cancellation. See
 :ref:`api-sdk-options`.
 
+A proxy variable counts only when the environment of the PHP process itself
+holds it. Under PHP-FPM the check also saw the variables of the current
+request, where an incoming :literal:`Proxy` header appears as
+:literal:`HTTP_PROXY`. A client that sent this header had every guarded
+request of its web request refused with :literal:`proxy_unsupported`, unless
+the web server dropped the header, and an empty request variable hid a proxy
+variable of the process from the check. The FastCGI parameters
+:literal:`HTTPS_PROXY` and :literal:`NO_PROXY` are still refused, because
+Guzzle turns them into a proxy option; :literal:`ALL_PROXY` and
+:literal:`http_proxy` as FastCGI parameters, which neither libcurl nor Guzzle
+reads, no longer are. See :ref:`security-proxy`.
+
 A transfer that its caller awaits synchronously waits up to 10 ms for socket
 activity instead of polling every millisecond, provided that no other transfer
 of the client is pending when it is prepared. Every other transfer keeps the

@@ -81,6 +81,7 @@ final readonly class OptionSanitizer
         'multiplex',
         'protocols',
     ];
+    private const PROXY_VARIABLES = ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'];
 
     public function __construct(private int $maxRedirects = 5, private bool $requireVerification = false) {}
 
@@ -228,15 +229,33 @@ final readonly class OptionSanitizer
         }
     }
 
-    /** Names only: values never enter diagnostics.
+    /**
+     * Proxy variables in the environment of the process. Names only: values never enter diagnostics.
+     *
+     * The list of variables PHP returns is not that environment. PHP-FPM adds the variables of
+     * the current request to it, where the request header "Proxy" appears as HTTP_PROXY, and an
+     * entry of the request replaces a process variable of the same name. The list therefore only
+     * proposes spellings, next to the lower-case and the upper-case one. What counts is the value
+     * in the environment of the process itself.
+     *
      * @return list<string>
      */
     public static function processProxyNames(): array
     {
+        $candidates = [];
+        foreach (array_keys(self::processEnvironment()) as $name) {
+            if (in_array(strtolower((string) $name), self::PROXY_VARIABLES, true)) {
+                $candidates[] = (string) $name;
+            }
+        }
+        foreach (self::PROXY_VARIABLES as $name) {
+            $candidates[] = $name;
+            $candidates[] = strtoupper($name);
+        }
         $names = [];
-        foreach (self::processEnvironment() as $name => $value) {
-            if (in_array(strtolower((string) $name), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true) && $value !== '') {
-                $names[] = (string) $name;
+        foreach (array_unique($candidates) as $name) {
+            if (!in_array(getenv($name, true), [false, ''], true)) {
+                $names[] = $name;
             }
         }
 
