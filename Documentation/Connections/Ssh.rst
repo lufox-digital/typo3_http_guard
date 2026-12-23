@@ -24,6 +24,10 @@ The following service uses the profile :literal:`erp-archive` from
     :language: php
     :caption: Classes/Service/ErpArchive.php in a sitepackage
 
+.. literalinclude:: _ErpArchiveException.php
+    :language: php
+    :caption: Classes/Service/ErpArchiveException.php in a sitepackage
+
 An :literal:`ssh` or :literal:`sftp` profile is served by
 :php:`openSshSocket()` only; :php:`openSocket()` refuses it with
 :literal:`endpoint_mismatch`. The method takes a callback and enforces the

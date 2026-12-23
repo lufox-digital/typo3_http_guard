@@ -8,7 +8,6 @@ use InvalidArgumentException;
 use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SFTP;
-use RuntimeException;
 
 final readonly class ErpArchive
 {
@@ -36,14 +35,14 @@ final readonly class ErpArchive
         );
         try {
             if (!$sftp instanceof SFTP) {
-                throw new RuntimeException('The archive connection was not set up.');
+                throw new ErpArchiveException('The archive connection was not set up.');
             }
             $key = PublicKeyLoader::load((string) file_get_contents((string) getenv('ERP_ARCHIVE_KEY_FILE')));
             if (!$sftp->login((string) getenv('ERP_ARCHIVE_USER'), $key)) {
-                throw new RuntimeException('The archive server refused the login.');
+                throw new ErpArchiveException('The archive server refused the login.');
             }
             if (!$sftp->put('/incoming/' . $name, $pdf)) {
-                throw new RuntimeException('The archive upload failed.');
+                throw new ErpArchiveException('The archive upload failed.');
             }
         } finally {
             $sftp?->disconnect();
