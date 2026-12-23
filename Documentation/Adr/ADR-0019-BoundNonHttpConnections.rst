@@ -283,7 +283,7 @@ self-review. It is not a human security review.
 .. _adr-0019-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 A further protocol or SSH integration, a need for unbound destinations or
 proxies, or a libcurl change to the resolve pin, to passive-mode address
