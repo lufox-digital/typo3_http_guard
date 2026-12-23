@@ -721,7 +721,7 @@ final class ProductionTransportTest extends TestCase
                     self::fail('A transfer that was awaited from ' . $callback . ' completed');
                 } catch (LogicException $error) {
                     self::assertSame($caught, $error, $callback);
-                    self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
+                    self::assertSame('A transfer cannot be awaited while it is being prepared or one of its callbacks is running', $error->getMessage());
                 }
                 self::assertSame(2, $binding->driver->counters()['nativeConstructed'], $callback);
                 self::assertSame(0, $binding->driver->counters()['active'], $callback);
