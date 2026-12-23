@@ -152,21 +152,27 @@ Callbacks, wie der nächste Absatz beschreibt.
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
 einer seiner Callbacks :literal:`on_headers`, :literal:`on_trailers`,
-:literal:`progress` oder :literal:`on_stats` läuft. Ein synchrones Warten auf
-diesen Transfer während eines solchen Aufrufs kann nie bedient werden, gleich
-ob es aus dem Aufruf selbst kommt oder aus Code, der darin läuft. Ein
+:literal:`progress` oder :literal:`on_stats` läuft. Ein synchrones Warten
+auf diesen Transfer während eines solchen Aufrufs kann nie bedient werden,
+gleich ob es aus dem Aufruf selbst kommt oder aus Code, der darin läuft. Ein
 Promise-Callback eines anderen Transfers läuft zum Beispiel darin, wenn der
 Decision-Reporter oder Log-Writer des erwarteten Transfers einen
-verschachtelten Request sendet; ob das geschieht, hängt vom zeitlichen Ablauf
-ab. Der Guard beendet das Warten mit einer :php:`LogicException`, weist den
-Transfer ab und bricht ihn wie bei einem Abbruch ab, statt den PHP-Prozess zu
-blockieren. Ein Transfer, der so während seiner Vorbereitung scheitert, wird
-nie gesendet. Zwei Fälle
-liegen außerhalb dieser Prüfung. Ein zweites :php:`wait()` auf ein Promise,
-auf das bereits gewartet wird, weist die Promise-Bibliothek ab; der Transfer
-wird dadurch nicht abgebrochen. Ein Warten aus einer Methode eines vom
-Aufrufer übergebenen Body- oder Sink-Streams wird nicht erkannt und kehrt
-nicht zurück.
+verschachtelten Request sendet; ob das geschieht, hängt vom zeitlichen
+Ablauf ab. Der Guard beendet das Warten mit einer :php:`LogicException`,
+weist den Transfer ab und bricht ihn wie bei einem Abbruch ab, statt den
+PHP-Prozess zu blockieren. Ein Transfer, der so während seiner Vorbereitung
+scheitert, wird nie gesendet. Drei Fälle liegen außerhalb dieser Prüfung.
+Ein zweites :php:`wait()` auf ein Promise, auf das bereits gewartet wird,
+weist die Promise-Bibliothek ab; der Transfer wird dadurch nicht
+abgebrochen. Ein Warten aus einer Methode eines vom Aufrufer übergebenen
+Body- oder Sink-Streams, die der native Handler aufruft, während er läuft,
+um den Request-Body zu streamen oder die Antwort zu schreiben, wird nicht
+erkannt und kehrt nicht zurück; ein Request-Body, der während der
+Vorbereitung gelesen wird, wie es Guzzle bei einem Body bekannter Größe
+unter 1.000.000 Byte tut, fällt unter die Prüfung. Unter Guzzle 8 gilt
+dasselbe für ein Warten aus einer vom Aufrufer übergebenen
+PSR-17-:literal:`response_factory` und aus der Antwort, die sie erzeugt,
+weil der native Handler beide aufruft, während er läuft.
 
 Versionen von :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, die
 Composer weiterhin zulässt, lassen den Fehler eines Promise-Callbacks, der
