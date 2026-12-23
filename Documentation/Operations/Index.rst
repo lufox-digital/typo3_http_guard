@@ -126,7 +126,8 @@ Denial events are rate limited per reporter and time window; counters
 continue to record every decision with bounded labels. Reporter
 counters live in the instance and need a separate metrics integration
 for centralized long-term reporting. Logger failures do not change
-authorization.
+authorization. A middleware between the two guard layers that waits
+synchronously for the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that

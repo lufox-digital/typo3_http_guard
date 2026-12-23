@@ -78,20 +78,17 @@ causes such a failure, and it ends the transfer that is driven or awaited at
 that moment, which need not be the one whose callback failed. See
 :ref:`api-sdk-options`.
 
-A policy refusal that ends a transfer inside the native handler is reported
-as :literal:`deny`, such as the check of the connected address after a
-response, the refusal of a second native handle when Guzzle repeats a
-transfer, or a :php:`PolicyException` from an :literal:`on_stats` callback.
-The request failed with the :php:`PolicyException`, but only its
-:literal:`allow` decision was reported. A refusal that leaves the native
-tick, such as a :php:`PolicyException` from :literal:`progress` on Guzzle 7,
-was already reported. Guzzle wraps a failure of :literal:`on_headers`,
-:literal:`on_trailers` and, on Guzzle 8, :literal:`progress` in its own
-exception, which is not reported. Each refusal is reported once: when a
-caller callback such as :literal:`on_stats` sends a nested guarded request
-and lets its refusal end its own transfer, the refusal was reported a second
-time, as a :literal:`deny` without host of the outer request, which had been
-allowed and sent. A transfer that a policy refusal stops before it is sent,
+A refusal that the guard raises inside the native handler is reported as
+:literal:`deny`: the check of the connected address after a response, and the
+refusal of a second native handle when Guzzle repeats a transfer. The request
+failed with the :php:`PolicyException`, but only its :literal:`allow` decision
+was reported. A :php:`PolicyException` that a callback of the caller throws
+into a running transfer adds no event of that transfer, also where Guzzle 7
+lets one from :literal:`progress` leave the native tick, which gave a
+:literal:`deny`. A middleware between the two guard layers that waits
+synchronously for the request can cause two log events for one refusal, for
+the check of the resolved address as before.
+A transfer that a policy refusal stops before it is sent,
 such as one refused with :literal:`proxy_unsupported`, is settled before the
 refusal is reported. When that report failed, for example in a
 caller-supplied clock, the transfer stayed pending and the failure ended the

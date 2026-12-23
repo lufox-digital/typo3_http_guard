@@ -15,7 +15,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
+use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -92,32 +92,6 @@ final class BoundaryResponseContractTest extends TestCase
         foreach (['nr_http_guard_context', 'nr_http_guard_envelope', 'nr_http_guard_invocation', 'nr_http_guard_grant'] as $key) {
             yield $key => [$key];
         }
-    }
-
-    /**
-     * A middleware below the boundary, such as one that fetches a token, may send a guarded request of its own
-     * and let its refusal escape, or keep that refusal and throw it for later requests as well. Each request
-     * that ends this way is refused itself and gets its own event with its own profile.
-     */
-    public function testARefusalFromAMiddlewareIsReportedForEachRequestItRefuses(): void
-    {
-        [$boundary, $invocations, $policy] = $this->boundary('same-origin');
-        $refusal                           = null;
-        try {
-            $policy->engine->plan(new Request('GET', 'https://10.1.2.3/token'), $policy->registry->newContext());
-        } catch (PolicyException $error) {
-            $refusal = $error;
-        }
-        self::assertInstanceOf(PolicyException::class, $refusal);
-        $handle = $boundary(static fn (): never => throw $refusal);
-        foreach (['first', 'second'] as $path) {
-            self::assertSame($refusal, $this->rejection($handle(new Request('GET', 'https://public.example/' . $path), [])));
-        }
-        self::assertSame(
-            [['deny', 'address_forbidden', null], ['deny', 'address_forbidden', 'fixture'], ['deny', 'address_forbidden', 'fixture']],
-            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode, $event->profileId], $policy->reporter->events),
-        );
-        self::assertSame(0, $invocations->activeCount());
     }
 
     #[DataProvider('untrustedHandlers')]

@@ -85,22 +85,18 @@ abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
 Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
 fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
 
-Eine Ablehnung durch die Policy, die einen Transfer im nativen Handler
-beendet, wird als :literal:`deny` gemeldet, etwa die Prüfung der verbundenen
-Adresse nach einer Antwort, die Ablehnung eines zweiten nativen Handles, wenn
-Guzzle einen Transfer wiederholt, oder eine :php:`PolicyException` aus einem
-:literal:`on_stats`-Callback. Der Request scheiterte mit der
-:php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
-:literal:`allow`. Eine Ablehnung, die den nativen Tick verlässt, etwa eine
-:php:`PolicyException` aus :literal:`progress` unter Guzzle 7, wurde schon
-bisher gemeldet. Einen Fehler aus :literal:`on_headers`, :literal:`on_trailers`
-und unter Guzzle 8 aus :literal:`progress` verpackt Guzzle in eine eigene
-Exception, die nicht gemeldet wird. Jede Ablehnung wird einmal gemeldet:
-Sendete ein Callback des Aufrufers wie :literal:`on_stats` einen
-verschachtelten geschützten Request und ließ dessen Ablehnung seinen eigenen
-Transfer beenden, wurde die Ablehnung ein zweites Mal gemeldet, als
-:literal:`deny` ohne Host des äußeren Requests, der erlaubt und gesendet
-worden war. Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
+Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
+:literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
+Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
+Transfer wiederholt. Der Request scheiterte mit der :php:`PolicyException`,
+gemeldet wurde aber nur seine Entscheidung :literal:`allow`. Eine
+:php:`PolicyException`, die ein Callback des Aufrufers in einen laufenden
+Transfer wirft, ergibt kein Ereignis dieses Transfers, auch wenn Guzzle 7 eine
+aus :literal:`progress` den nativen Tick verlassen lässt, was ein
+:literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
+Guards, die synchron auf den Request wartet, kann zwei Logereignisse für eine
+Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie bisher.
+Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
 stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die
 Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom Aufrufer
 übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete das

@@ -128,6 +128,8 @@ Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
 weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
 in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
 eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
+Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
+Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus

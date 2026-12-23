@@ -20,14 +20,6 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
      */
     private WeakMap $plans;
 
-    /**
-     * Refusals that have been reported. A caller callback can rethrow the refusal of a nested request
-     * into the transfer of another one, which must not report it a second time.
-     *
-     * @var WeakMap<PolicyException,true>
-     */
-    private WeakMap $reported;
-
     public function __construct(
         private readonly TargetNormalizer $normalizer,
         private readonly AddressClassifier $classifier,
@@ -36,8 +28,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         private readonly ClockInterface $clock,
         private readonly DecisionReporterInterface $reporter,
     ) {
-        $this->plans    = new WeakMap();
-        $this->reported = new WeakMap();
+        $this->plans = new WeakMap();
     }
 
     public function plan(\Psr\Http\Message\RequestInterface $request, RequestPolicyContext $context): ConnectionPlan
@@ -50,7 +41,6 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
 
             return $plan;
         } catch (PolicyException $e) {
-            $this->reported[$e] = true;
             $this->reportDiagnostic(
                 $context,
                 'deny',
@@ -122,24 +112,6 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             return true;
         } catch (PolicyException) {
             return false;
-        }
-    }
-
-    /** Reports the refusal of a request as a deny, for each request that is refused with it. */
-    public function reportRefusal(RequestPolicyContext $context, PolicyException $error): void
-    {
-        $this->reported[$error] = true;
-        $this->reportDiagnostic($context, 'deny', $error->reasonCode());
-    }
-
-    /**
-     * Reports the refusal that ends a transfer as a deny, unless it has been reported already: the refusal of
-     * a nested request that a callback lets escape does not refuse the transfer, which was allowed and sent.
-     */
-    public function reportFailure(RequestPolicyContext $context, PolicyException $error): void
-    {
-        if (!isset($this->reported[$error])) {
-            $this->reportRefusal($context, $error);
         }
     }
 

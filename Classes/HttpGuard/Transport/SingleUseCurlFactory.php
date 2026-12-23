@@ -18,7 +18,8 @@ use Psr\Http\Message\RequestInterface;
 /** A lease can allocate one native handle, including during SDK retry or preparation callbacks. */
 final class SingleUseCurlFactory implements CurlFactoryInterface
 {
-    private bool $created = false;
+    private bool $created             = false;
+    private ?PolicyException $refusal = null;
 
     public function __construct(private readonly CurlFactoryInterface $factory) {}
 
@@ -26,7 +27,7 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
     public function create(RequestInterface $request, array $options): EasyHandle
     {
         if ($this->created) {
-            throw new PolicyException('transport_unsupported');
+            throw $this->refusal = new PolicyException('transport_unsupported');
         }
         // Consume the attempt before body preparation can reenter or fail.
         $this->created = true;
@@ -39,10 +40,16 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
         if (!$easy->handle instanceof CurlHandle || !curl_setopt($easy->handle, CURLOPT_DNS_USE_GLOBAL_CACHE, false)) {
             $this->factory->release($easy);
 
-            throw new PolicyException('transport_unsupported');
+            throw $this->refusal = new PolicyException('transport_unsupported');
         }
 
         return $easy;
+    }
+
+    /** Whether this factory raised the refusal, rather than code of the caller that Guzzle runs. */
+    public function refusedWith(PolicyException $error): bool
+    {
+        return $error === $this->refusal;
     }
 
     public function release(EasyHandle $easy): void

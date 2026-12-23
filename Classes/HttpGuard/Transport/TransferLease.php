@@ -44,6 +44,10 @@ final class TransferLease
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
 
+    private bool $policyFailureReported      = false;
+    private ?SingleUseCurlFactory $factory   = null;
+    private ?PolicyException $addressRefusal = null;
+
     /** @param array<string,mixed> $options */
     public function __construct(
         private readonly TransferDriver $driver,
@@ -198,16 +202,17 @@ final class TransferLease
 
             return;
         }
-        $plan       = $this->engine->plan($request, $this->context);
+        $plan       = $this->planRequest($request);
         $this->plan = $plan;
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
             return;
         }
         $this->request = $plan->target->canonicalRequest;
+        $this->factory = new SingleUseCurlFactory(new CurlFactory(0));
         $handler       = new CurlMultiHandler(
             [
-                'handle_factory'    => new SingleUseCurlFactory(new CurlFactory(0)),
+                'handle_factory'    => $this->factory,
                 'transport_sharing' => 'none',
                 'select_timeout'    => $this->driver->selectTimeout($this),
             ],
@@ -237,10 +242,10 @@ final class TransferLease
         };
         $userStats        = $leaf['on_stats'] ?? null;
         $allowed          = $plan->addresses;
-        $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed): void {
+        $leaf['on_stats'] = function (TransferStats $stats) use ($userStats, $allowed): void {
             $primary = $stats->getHandlerStat('primary_ip');
             if ($stats->hasResponse() && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
-                throw new PolicyException('transport_unsupported');
+                throw $this->addressRefusal = new PolicyException('transport_unsupported');
             }
             if ($userStats !== null) {
                 $userStats($stats);
@@ -373,16 +378,32 @@ final class TransferLease
         return false;
     }
 
+    private function planRequest(RequestInterface $request): ConnectionPlan
+    {
+        try {
+            return $this->engine->plan($request, $this->context);
+        } catch (PolicyException $error) {
+            $this->policyFailureReported = true;
+            throw $error;
+        }
+    }
+
     /**
-     * Reports the policy failure that ends this attempt after the attempt is settled. The engine reports
-     * each refusal once, also one that plan() of another request already reported and a callback rethrew.
+     * Reports the refusal that ended this attempt, after the attempt is settled. Until the attempt starts, each
+     * refusal is one of its own request, and plan() has reported those it raised. Once it runs, code of the
+     * caller can throw a refusal as well, such as that of a nested request. The request of this attempt was
+     * allowed then, so only a refusal that the guard raises itself is reported.
      * A failure of the report cannot change the settled attempt; it must not leave the tick either, where
      * it would end the wait for another transfer.
      */
     private function reportPolicyFailure(PolicyException $error): void
     {
+        if ($this->policyFailureReported || $this->startedNetwork && $error !== $this->addressRefusal && $this->factory?->refusedWith($error) !== true) {
+            return;
+        }
+        $this->policyFailureReported = true;
         try {
-            $this->engine->reportFailure($this->context, $error);
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

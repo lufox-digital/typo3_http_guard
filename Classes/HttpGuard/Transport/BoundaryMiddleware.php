@@ -134,7 +134,7 @@ final class BoundaryMiddleware
 
                 return $outer;
             } catch (PolicyException $error) {
-                $this->engine->reportRefusal($this->context, $error);
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
 
                 return Create::rejectionFor($error);
             }
@@ -177,7 +177,7 @@ final class BoundaryMiddleware
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportRefusal($this->context, $error);
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
             throw $error;
         }
     }

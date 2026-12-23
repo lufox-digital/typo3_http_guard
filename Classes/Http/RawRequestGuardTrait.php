@@ -44,12 +44,14 @@ trait RawRequestGuardTrait
             try {
                 (new TargetNormalizer())->assertRawUri($uri);
             } catch (\Netresearch\HttpGuard\PolicyException $error) {
+                $this->policyEngine->reportDiagnostic(
+                    $this->policyRegistry->newContext(),
+                    $mode === 'observe' ? 'would_deny' : 'deny',
+                    $error->reasonCode(),
+                );
                 if ($mode === 'enforce') {
-                    $this->policyEngine->reportRefusal($this->policyRegistry->newContext(), $error);
-
                     throw $error;
                 }
-                $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'would_deny', $error->reasonCode());
             }
         }
 

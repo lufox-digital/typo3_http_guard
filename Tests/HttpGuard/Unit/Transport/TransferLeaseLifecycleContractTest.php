@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Handler\CurlMultiHandler;
-use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
@@ -19,7 +18,7 @@ use GuzzleHttp\TransferStats;
 use LogicException;
 use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, GuardedTransferFactory, InvocationRegistry, RuntimeSupport, SingleUseCurlFactory, TerminalGuardMiddleware, TransferDriver, TransferLease};
+use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -217,7 +216,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             self::assertInstanceOf(PolicyException::class, $error);
             self::assertSame('transport_unsupported', $error->reasonCode());
             self::assertSame(0, $calls);
-            // The native handler rejects the transfer with the failure of the check, which is reported once.
+            // The native handler rejects the transfer with the failure of the check, which the guard raised.
             self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
             self::assertSame([null, 'transport_unsupported'], array_column($policy->reporter->events, 'reasonCode'));
         }
@@ -495,13 +494,17 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     public function testDriverTickWhileANativeFailureIsReportedCannotReenterTheNativeTick(): void
     {
-        $error                              = new PolicyException('option_forbidden');
-        OfflineCurlMultiHandler::$tickError = $error;
-        $policy                             = new LifecyclePolicy();
-        [$lease, $driver]                   = $this->lease($policy);
-        $nested                             = 0;
-        $seen                               = [];
-        $policy->reporter->duringReport     = static function (DecisionEvent $event) use (&$nested, &$seen, $driver, $lease): void {
+        // The guard refuses a second native handle, and the refusal leaves the tick.
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler): void {
+            $factory = $handler->constructorOptions['handle_factory'];
+            $factory->release($factory->create($handler->request, []));
+            $factory->create($handler->request, []);
+        };
+        $policy                         = new LifecyclePolicy();
+        [$lease, $driver]               = $this->lease($policy);
+        $nested                         = 0;
+        $seen                           = [];
+        $policy->reporter->duringReport = static function (DecisionEvent $event) use (&$nested, &$seen, $driver, $lease): void {
             if ($event->decision === 'deny') {
                 // A reporter that sends its own guarded request ticks the shared driver.
                 if ($nested++ === 0) {
@@ -514,7 +517,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $driver->tick();
         self::assertSame(1, $nested);
         self::assertSame([['ticks' => 1, 'busy' => true]], $seen);
-        self::assertSame($error, $this->rejectReason($lease));
+        self::assertInstanceOf(PolicyException::class, $this->rejectReason($lease));
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
         $this->assertReleased($lease, $driver);
     }
@@ -980,9 +983,10 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         } else {
             self::assertSame($error, $reason);
         }
-        // A policy failure that ends the attempt is reported once, whether it leaves the tick or settles the native transfer.
+        // Before the attempt starts, a policy failure refuses its request. Afterwards the attempt reports only
+        // the refusals that the guard raises itself, and none of these failures is one.
         self::assertSame(
-            $policyError && !$wrapped ? [null, 'option_forbidden'] : [null],
+            $policyError && $stage === 'constructor' ? [null, 'option_forbidden'] : [null],
             array_column($policy->reporter->events, 'reasonCode'),
         );
         if ($stage !== 'constructor') {
@@ -1003,36 +1007,61 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     public function testAFailedReportOfARefusalInsideTheNativeHandlerStillSettlesAndReleasesTheTransfer(): void
     {
-        $policy           = new LifecyclePolicy();
-        $error            = new PolicyException('option_forbidden');
-        [$lease, $driver] = $this->lease(
+        $policy                             = new LifecyclePolicy();
+        OfflineCurlMultiHandler::$primaryIp = '1.1.1.1';
+        $reports                            = 0;
+        [$lease, $driver]                   = $this->lease(
             $policy,
             [
-                'on_stats' => static function () use ($policy, $error): never {
-                    // The report of the refusal reads the clock. The promise library drops a failure of the
+                'on_headers' => static function () use ($policy, &$reports): void {
+                    // The report of the refused address reads the clock. The promise library drops a failure of the
                     // callback that handles the native rejection, so it must not stop the transfer from settling.
-                    $policy->clock->duringNow = static function (): never {
+                    $policy->clock->duringNow = static function () use (&$reports): never {
+                        ++$reports;
+
                         throw new RuntimeException('clock failure while the refusal is reported');
                     };
-
-                    throw $error;
                 },
             ],
         );
         $driver->tick();
-        self::assertSame($error, $this->rejectReason($lease));
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('transport_unsupported', $reason->reasonCode());
+        self::assertSame(1, $reports, 'The report of the refusal has to fail');
         self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
         $this->assertReleased($lease, $driver);
     }
 
+    /** Guzzle repeats some transfers with a second native handle. The guard refuses it and reports that refusal. */
+    public function testTheRefusalOfASecondNativeHandleIsReported(): void
+    {
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler): void {
+            $factory = $handler->constructorOptions['handle_factory'];
+            $factory->release($factory->create($handler->request, []));
+            try {
+                $factory->create($handler->request, []);
+                self::fail('A second native handle was admitted');
+            } catch (PolicyException $error) {
+                $handler->inner->reject($error);
+            }
+        };
+        $policy           = new LifecyclePolicy();
+        [$lease, $driver] = $this->lease($policy);
+        $driver->tick();
+        self::assertInstanceOf(PolicyException::class, $this->rejectReason($lease));
+        self::assertSame([['allow', null], ['deny', 'transport_unsupported']], array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $policy->reporter->events));
+        $this->assertReleased($lease, $driver);
+    }
+
     /**
-     * A caller callback that sends a nested request and lets its refusal propagate ends the outer transfer
-     * with a refusal that plan() of the nested request has reported already. It is not reported again as a
-     * deny of the outer request, whether it settles the native transfer (on_stats) or, on Guzzle 7, leaves
-     * the tick (progress). On Guzzle 8 the native handler wraps a failure of progress.
+     * A caller callback that sends a nested request and lets its refusal propagate ends the outer transfer with
+     * it. The outer request was allowed and sent, so the transfer adds no event, whether the refusal settles the
+     * native transfer (on_stats) or, on Guzzle 7, leaves the tick (progress). On Guzzle 8 the native handler
+     * wraps a failure of progress.
      */
     #[DataProvider('rethrowingCallbacks')]
-    public function testANestedRefusalThatACallbackRethrowsIsReportedOnce(string $callback): void
+    public function testARefusalThrownByACallerCallbackAddsNoEventOfTheTransfer(string $callback): void
     {
         $policy           = new LifecyclePolicy();
         $nested           = null;
@@ -1065,43 +1094,6 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     {
         yield 'on_stats' => ['on_stats'];
         yield 'progress' => ['progress'];
-    }
-
-    /**
-     * The boundary and the terminal refuse a request without asking plan(). When a callback lets such a
-     * refusal of a nested request end the outer transfer, it is not reported again for that transfer either.
-     */
-    #[DataProvider('refusingMiddlewares')]
-    public function testANestedRefusalOfAMiddlewareThatACallbackRethrowsIsReportedOnce(string $refusedBy, string $reasonCode): void
-    {
-        $policy  = new LifecyclePolicy();
-        $context = $policy->registry->newContext();
-        $request = new Request('GET', 'https://public.example/nested');
-        $answer  = static fn (): PromiseInterface => Create::promiseFor(new Response(302, ['Location' => 'https://other.example/']));
-        $refuse  = match ($refusedBy) {
-            'boundary request'  => static fn (): mixed => (new BoundaryMiddleware($policy->engine, $policy->config, $policy->registry, $context, new InvocationRegistry()))($answer)($request, ['nr_http_guard_grant' => null])->wait(),
-            'boundary redirect' => static fn (): mixed => (new BoundaryMiddleware($policy->engine, $policy->config, $policy->registry, $context, new InvocationRegistry()))($answer)($request, ['allow_redirects' => true])->wait(),
-            'terminal'          => static fn (): mixed => (new TerminalGuardMiddleware($policy->engine, $policy->config, $context, new InvocationRegistry(), new GuardedTransferFactory($policy->engine, $context, new TransferDriver())))($answer)($request, [])->wait(),
-        };
-        [$lease, $driver] = $this->lease($policy, ['on_stats' => static function () use ($refuse): void {
-            $refuse();
-        }]);
-        $driver->tick();
-        $reason = $this->rejectReason($lease);
-        self::assertInstanceOf(PolicyException::class, $reason);
-        self::assertSame($reasonCode, $reason->reasonCode());
-        self::assertSame(
-            [['allow', null], ['deny', $reasonCode]],
-            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $policy->reporter->events),
-        );
-        $this->assertReleased($lease, $driver);
-    }
-
-    public static function refusingMiddlewares(): iterable
-    {
-        yield 'boundary request' => ['boundary request', 'grant_invalid'];
-        yield 'boundary redirect' => ['boundary redirect', 'redirect_forbidden'];
-        yield 'terminal' => ['terminal', 'grant_invalid'];
     }
 
     /**
