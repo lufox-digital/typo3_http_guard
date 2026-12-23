@@ -129,10 +129,15 @@ final class OfflineCurlMultiHandler
 
 final class LifecycleClock implements ClockInterface
 {
-    public int $seconds = 0;
+    public int $seconds        = 0;
+    public ?Closure $duringNow = null;
 
     public function now(): DateTimeImmutable
     {
+        if ($this->duringNow instanceof Closure) {
+            ($this->duringNow)();
+        }
+
         return (new DateTimeImmutable('2026-10-10T00:00:00Z'))->modify('+' . $this->seconds . ' seconds');
     }
 

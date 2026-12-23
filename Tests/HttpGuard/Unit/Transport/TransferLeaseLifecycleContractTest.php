@@ -453,6 +453,31 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         );
     }
 
+    public function testCancellationDuringTheLastPolicyCheckNeverStartsTheNativeTick(): void
+    {
+        $policy                                = new LifecyclePolicy(null, true);
+        [$lease, $driver]                      = $this->lease($policy);
+        $checks                                = 0;
+        OfflineCurlMultiHandler::$duringInvoke = static function () use ($policy, $lease, &$checks): void {
+            // Once the native request exists, the expiring endpoint is checked at the end of the
+            // preparation and a last time directly before the first native tick.
+            $policy->clock->duringNow = static function () use ($lease, &$checks): void {
+                if (++$checks === 2) {
+                    $lease->promise()->cancel();
+                }
+            };
+        };
+        $driver->tick();
+        self::assertSame(2, $checks);
+        self::assertCount(1, OfflineCurlMultiHandler::$instances);
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(0, $handler->ticks, 'A cancelled attempt must not reach the native tick');
+        self::assertSame(1, $handler->cancellations);
+        self::assertSame(PromiseInterface::REJECTED, $lease->promise()->getState());
+        self::assertCount(1, $policy->reporter->events, 'Cancellation is not a policy decision');
+        $this->assertReleased($lease, $driver);
+    }
+
     #[DataProvider('preparationChanges')]
     public function testCallerPreparationCannotIntroduceProxyOrExpireEndpointBeforeFirstTick(
         string $change,
