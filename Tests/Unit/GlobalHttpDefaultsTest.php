@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use Netresearch\HttpGuard\GuardConfig;
+use Netresearch\HttpGuard\Transport\ObservedRequest;
 use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -36,15 +37,43 @@ final class GlobalHttpDefaultsTest extends TestCase
     public function testUnprotectedModesRetainOriginalDefaults(): void
     {
         $http = ['allow_redirects' => ['max' => 5, 'strict' => false]];
-        foreach (['observe', 'disabled'] as $mode) {
+        foreach ([['disabled', 0], ['observe', 2], ['observe', 1]] as [$mode, $maximum]) {
             self::assertSame(
                 $http,
                 (new GlobalHttpDefaults())->apply(
                     $http,
-                    GuardConfig::fromArray(['mode' => $mode, 'redirects' => ['max' => 0]]),
+                    GuardConfig::fromArray(['mode' => $mode, 'redirects' => ['max' => $maximum]]),
                 ),
             );
         }
+    }
+
+    /**
+     * Where enforce mode switches the Core default off, observe mode keeps following as that default does
+     * and marks the setting, so that the guard does not report it as a setting of the caller.
+     */
+    #[DataProvider('observedCoreDefaults')]
+    public function testObserveModeMarksTheCoreDefaultThatEnforceModeSwitchesOff(array $http, bool $marked): void
+    {
+        $result = (new GlobalHttpDefaults())->apply($http + ['timeout' => 3], GuardConfig::fromArray(['mode' => 'observe', 'redirects' => ['max' => 0]]));
+        self::assertSame(3, $result['timeout']);
+        if ($marked) {
+            self::assertSame(ObservedRequest::redirectsUnfollowedInEnforceMode(), $result['allow_redirects']);
+            self::assertTrue(ObservedRequest::unfollowedInEnforceMode($result['allow_redirects']));
+        } else {
+            self::assertSame($http['allow_redirects'], $result['allow_redirects']);
+        }
+    }
+
+    /** @return iterable<string, array{array<string,mixed>, bool}> */
+    public static function observedCoreDefaults(): iterable
+    {
+        yield 'Core default' => [['allow_redirects' => ['max' => 5, 'strict' => false]], true];
+        yield 'missing' => [[], true];
+        yield 'true' => [['allow_redirects' => true], true];
+        yield 'null, which Guzzle drops' => [['allow_redirects' => null], false];
+        yield 'false' => [['allow_redirects' => false], false];
+        yield 'operator setting' => [['allow_redirects' => ['max' => 3, 'strict' => true]], false];
     }
 
     public function testZeroPolicyDefaultDisablesFollowing(): void

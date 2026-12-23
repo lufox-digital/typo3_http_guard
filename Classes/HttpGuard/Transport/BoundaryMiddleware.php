@@ -57,11 +57,14 @@ final class BoundaryMiddleware
         return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
-                if ($this->config->mode !== 'enforce') {
-                    $observed = $next($request, $options);
-                    if ($this->config->mode === 'observe') {
-                        $this->observeRedirect($observed, $request, $options);
-                    }
+                if ($this->config->mode === 'disabled') {
+                    return $next($request, $options);
+                }
+                if ($this->config->mode === 'observe') {
+                    $observation                      = new ObservedRequest();
+                    $options[ObservedRequest::OPTION] = $observation;
+                    $observed                         = $next($request, $options);
+                    $this->observeRedirect($observed, $request, $options, $observation);
 
                     return $observed;
                 }
@@ -177,14 +180,22 @@ final class BoundaryMiddleware
      * each Throwable of a callback and rejects that promise with it. The request that follows is
      * evaluated on its own when it reaches the terminal.
      *
+     * Enforce mode never receives the response of a request that the policy refuses. The terminal has
+     * reported such a request and recorded the refusal, so its response is not judged. Nor is a response
+     * that is followed only because observe mode keeps following where enforce mode installs a redirect
+     * setting that follows nothing.
+     *
      * @param array<array-key,mixed> $options
      */
-    private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options): void
+    private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options, ObservedRequest $observation): void
     {
         $observed->then(
-            function (mixed $response) use ($request, $options): void {
+            function (mixed $response) use ($request, $options, $observation): void {
                 try {
-                    if (!$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
+                    if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
+                        return;
+                    }
+                    if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'])) {
                         return;
                     }
                     // The terminal has already reported a request that the normalizer refuses.
