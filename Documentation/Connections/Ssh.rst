@@ -65,11 +65,9 @@ event. :php:`$socket->hostKeyFingerprint` names the key that was accepted.
 Remote commands follow the same steps with :php:`phpseclib3\Net\SSH2` and
 :php:`exec()` instead of :php:`SFTP` and :php:`put()`.
 
-This sequence follows from reading the phpseclib 3.0 sources. During the
-review of this feature it ran with phpseclib 3.0.59 against a local test
-server based on libssh 0.10.6, for a remote command; SFTP and other servers
-were not tried, and no automated test of this extension runs it. Test it
-against your server before relying on it.
+This sequence ran by hand with phpseclib 3.0.60 against OpenSSH 10.0p2, for
+SFTP transfers and a remote command. No automated test of this extension runs
+it. Test it against your server before relying on it.
 
 .. _connections-ssh-host-keys:
 

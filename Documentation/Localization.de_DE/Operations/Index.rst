@@ -29,7 +29,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Befehl
       - Ergebnis
     * - :literal:`config-check`
-      - Schema, Modus, Policyrevision, Profilanzahl und Review-/TLS-Warnungen.
+      - Schema, Modus, Policyrevision, Anzahl der Endpoint- und
+        Verbindungsprofile und Review-/TLS-Warnungen.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten

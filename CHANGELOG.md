@@ -7,10 +7,12 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 ### Added
 
 - Add bound clients for outbound connections that are not HTTP. Connection profiles under the new `connections` configuration key name scheme, host, port and allowed networks. `ConnectionClientFactoryInterface` creates a file transfer client for `ftp`, `ftpes` and `ftps` and guarded sockets for `tcp`, `tls`, `ssh` and `sftp`. A socket of an `ssh` or `sftp` profile is returned only after the server key reported by the caller's SSH library matched a key pinned in the profile. The clients reuse host normalization, controlled DNS resolution, address classification, operator restrictions, address pinning, the three modes and decision events.
+- The data connection of an FTP transfer goes only to the address of the control connection and to a port inside `dataPorts` of the profile. A `tls` profile needs its host name as a DNS entry of the certificate; the common name does not count.
+- `http-guard:config-check` and `http-guard:doctor` list connection profiles whose review is overdue, and `config-check` counts the profiles.
 - Add the `http-guard:connection-check` command, which lists connection profiles and evaluates one without opening a connection.
 - Add ADR-0019 and a manual chapter on non-HTTP connections in English and German.
 
-Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. The documented phpseclib sequence ran during review against a local test server only (phpseclib 3.0.59, libssh 0.10.6, a remote command); no automated test runs it.
+Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. No automated test contacts a real FTP or SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles, remove the `connections` key first: such a release rejects the configuration.
 
 ### Security
 

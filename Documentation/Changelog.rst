@@ -158,11 +158,21 @@ address classification, operator restrictions, address pinning, the three
 modes and decision events. :literal:`http-guard:connection-check` lists the
 profiles and evaluates one without opening a connection.
 
+The data connection of an FTP transfer goes only to the address of the
+control connection and to a port inside :literal:`dataPorts` of the profile.
+A :literal:`tls` profile needs its host name as a DNS entry of the
+certificate; the common name does not count.
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
+connection profiles whose review is overdue, and :literal:`config-check`
+counts the profiles.
+
 Installations without connection profiles keep their behavior and policy
 revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
-Guard ships no SSH implementation. The documented phpseclib sequence ran
-during review against a local test server only (phpseclib 3.0.59, libssh
-0.10.6, a remote command); no automated test runs it. See
+Guard ships no SSH implementation. No automated test contacts a real FTP or
+SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
+3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,
+remove the :literal:`connections` key first: such a release rejects the
+configuration. See
 :ref:`connections` and :ref:`adr-0019`.
 
 .. _changelog-015:

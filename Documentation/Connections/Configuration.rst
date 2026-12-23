@@ -114,6 +114,18 @@ Fields
     connection fail with :literal:`tls_failed`. There is no option that
     turns certificate or host-name verification off.
 
+.. confval:: dataPorts
+    :name: connections-dataPorts
+    :type: list<int>|null
+    :default: null
+
+    Allowed for :literal:`ftp`, :literal:`ftpes` and :literal:`ftps` only.
+    First and last port the server may name for the data connection, for
+    example :literal:`[50000, 50100]`. Without it, the ports 1024 to 65535 are
+    accepted. Enter the passive port range configured in the FTP server: the
+    narrower the range, the fewer other services on that address the server
+    can direct a transfer to. See :ref:`connections-operations-limits`.
+
 .. confval:: purpose
     :name: connections-purpose
     :type: string
@@ -137,7 +149,9 @@ Fields
 
     Calendar date in :literal:`YYYY-MM-DD` format. After that date,
     :literal:`http-guard:connection-check` reports
-    :literal:`reviewOverdue`; the profile keeps working.
+    :literal:`reviewOverdue`, and :literal:`http-guard:config-check` and
+    :literal:`http-guard:doctor` list the profile under
+    :literal:`overdueConnectionReviews`; the profile keeps working.
 
 .. confval:: expiresAt
     :name: connections-expiresAt
@@ -191,6 +205,8 @@ For :literal:`ftpes`, :literal:`ftps` and :literal:`tls` the certificate is
 verified against the host in :literal:`target`. Use the name the certificate
 was issued for. An IP literal works only if the certificate lists that
 address as an IP address entry of its subject alternative names (RFC 9525).
-For :literal:`tls` the guard checks this itself, because PHP alone would
-also accept a DNS name or a common name that spells the address; for
-:literal:`ftpes` and :literal:`ftps` libcurl checks it.
+A host name must be listed as a DNS entry. For :literal:`tls` the guard checks
+both itself, because PHP alone would also accept the common name and, for an
+address, a DNS name that spells it. For :literal:`ftpes` and :literal:`ftps`
+libcurl checks the certificate; it still accepts the common name when the
+certificate has no alternative names at all.

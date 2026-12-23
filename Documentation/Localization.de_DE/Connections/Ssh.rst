@@ -132,10 +132,8 @@ Entfernte Befehle folgen denselben Schritten mit
 :php:`phpseclib3\Net\SSH2` und :php:`exec()` statt :php:`SFTP` und
 :php:`put()`.
 
-Diese Abfolge ergibt sich aus dem Lesen der Quellen von phpseclib 3.0. Im
-Review dieser Funktion lief sie mit phpseclib 3.0.59 gegen einen lokalen
-Testserver auf Basis von libssh 0.10.6, für einen entfernten Befehl; SFTP
-und andere Server wurden nicht erprobt, und kein automatisierter Test
+Diese Abfolge lief von Hand mit phpseclib 3.0.60 gegen OpenSSH 10.0p2, für
+SFTP-Übertragungen und einen entfernten Befehl. Kein automatisierter Test
 dieser Extension führt sie aus. Vor dem Einsatz ist sie gegen den eigenen
 Server zu testen.
 

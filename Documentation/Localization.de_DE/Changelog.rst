@@ -172,12 +172,22 @@ Pinning der Adressen, die drei Modi und Entscheidungsereignisse wieder.
 :literal:`http-guard:connection-check` listet die Profile und bewertet eines,
 ohne eine Verbindung zu öffnen.
 
+Die Datenverbindung einer FTP-Übertragung geht nur an die Adresse der
+Kontrollverbindung und an einen Port innerhalb von :literal:`dataPorts` des
+Profils. Ein :literal:`tls`-Profil braucht seinen Hostnamen als DNS-Eintrag
+des Zertifikats; der Common Name zählt nicht.
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
+Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`
+zählt die Profile.
+
 Installationen ohne Verbindungsprofile behalten Verhalten und
 Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
-geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Die
-dokumentierte phpseclib-Abfolge lief im Review nur gegen einen lokalen
-Testserver (phpseclib 3.0.59, libssh 0.10.6, ein entfernter Befehl); kein
-automatisierter Test führt sie aus. Siehe :ref:`connections` und
+geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Kein
+automatisierter Test kontaktiert einen echten FTP- oder SSH-Server; die
+Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
+OpenSSH 10.0p2. Vor der Rückkehr zu einem Release ohne Verbindungsprofile ist
+der Schlüssel :literal:`connections` zu entfernen: Ein solches Release weist
+die Konfiguration zurück. Siehe :ref:`connections` und
 :ref:`adr-0019`.
 
 .. _changelog-015:

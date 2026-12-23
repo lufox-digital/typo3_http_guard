@@ -153,6 +153,19 @@ Felder
     :literal:`tls_failed` scheitern. Es gibt keine Option, die Zertifikats-
     oder Hostnamenprüfung abschaltet.
 
+.. confval:: dataPorts
+    :name: connections-dataPorts
+    :type: list<int>|null
+    :default: null
+
+    Nur für :literal:`ftp`, :literal:`ftpes` und :literal:`ftps` zulässig.
+    Erster und letzter Port, den der Server für die Datenverbindung nennen
+    darf, beispielsweise :literal:`[50000, 50100]`. Ohne Angabe werden die
+    Ports 1024 bis 65535 angenommen. Einzutragen ist der passive Portbereich
+    aus der Konfiguration des FTP-Servers: Je enger er ist, desto weniger
+    andere Dienste auf dieser Adresse kann der Server zum Ziel einer
+    Übertragung machen. Siehe :ref:`connections-operations-limits`.
+
 .. confval:: purpose
     :name: connections-purpose
     :type: string
@@ -175,8 +188,10 @@ Felder
     :default: null
 
     Kalenderdatum im Format :literal:`YYYY-MM-DD`. Nach diesem Datum meldet
-    :literal:`http-guard:connection-check` :literal:`reviewOverdue`; das
-    Profil funktioniert weiter.
+    :literal:`http-guard:connection-check` :literal:`reviewOverdue`, und
+    :literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
+    das Profil unter :literal:`overdueConnectionReviews` auf; das Profil
+    funktioniert weiter.
 
 .. confval:: expiresAt
     :name: connections-expiresAt
@@ -232,7 +247,9 @@ Bei :literal:`ftpes`, :literal:`ftps` und :literal:`tls` wird das Zertifikat
 gegen den Host aus :literal:`target` geprüft. Dort gehört der Name hin, auf
 den das Zertifikat ausgestellt ist. Ein IP-Literal funktioniert nur, wenn
 das Zertifikat diese Adresse als IP-Adress-Eintrag seiner alternativen
-Namen (Subject Alternative Name) nennt (RFC 9525). Bei :literal:`tls` prüft
-der Guard das selbst, weil PHP allein auch einen DNS-Namen oder einen Common
-Name akzeptieren würde, der die Adresse ausschreibt; bei :literal:`ftpes`
-und :literal:`ftps` prüft es libcurl.
+Namen (Subject Alternative Name) nennt (RFC 9525). Ein Hostname muss dort als
+DNS-Eintrag stehen. Bei :literal:`tls` prüft der Guard beides selbst, weil PHP
+allein auch den Common Name akzeptieren würde und bei einer Adresse einen
+DNS-Namen, der sie ausschreibt. Bei :literal:`ftpes` und :literal:`ftps` prüft
+libcurl das Zertifikat; es akzeptiert den Common Name weiterhin, wenn das
+Zertifikat gar keine alternativen Namen hat.

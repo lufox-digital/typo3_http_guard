@@ -74,6 +74,9 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
         SSH-Bibliothek muss sie weiterhin prüfen, siehe
         :ref:`connections-ssh`. :literal:`none` kennzeichnet :literal:`ftp`
         und :literal:`tcp`.
+    * - :literal:`dataPorts`
+      - Erster und letzter Port, den der FTP-Server für die Datenverbindung
+        nennen darf; :literal:`null` bei jedem anderen Scheme.
     * - :literal:`hostKeyFingerprints`
       - SHA-256-Fingerabdrücke der gepinnten SSH-Host-Schlüssel.
     * - :literal:`reviewOverdue`, :literal:`expired`
@@ -95,6 +98,7 @@ Punkt, an dem eine Verbindung geöffnet würde:
         "target": "ftpes://files.erp.internal.example:21",
         "client": "fileTransfer",
         "transportSecurity": "tls",
+        "dataPorts": [1024, 65535],
         "hostKeyFingerprints": [],
         "reviewOverdue": false,
         "expired": false,
@@ -140,8 +144,10 @@ Operation eines Clients für Dateiübertragungen und jeder Aufruf von
 :php:`openSocket()` oder :php:`openSshSocket()` eine Policyentscheidung.
 Ein Serverschlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein
 zweites Ereignis mit der Entscheidung :literal:`deny` und dem Grund
-:literal:`endpoint_mismatch`. Der Modus :literal:`disabled` meldet kein
-Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus
+:literal:`endpoint_mismatch`. Eine abgelehnte passive Antwort eines
+FTP-Servers tut dasselbe; im Modus :literal:`observe` lautet die Entscheidung
+:literal:`would_deny`, und die Übertragung läuft weiter. Der Modus
+:literal:`disabled` meldet kein Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus
 ein Ereignis: Die Factory lehnt sie mit :literal:`grant_invalid` ab, bevor
 ein Client existiert, daher zeigt sie nur die Exception im aufrufenden
 Code.
@@ -188,10 +194,14 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - ID und :literal:`expiresAt` prüfen.
     * - :literal:`endpoint_mismatch`
       - Eine aufgelöste Adresse liegt außerhalb von
-        :literal:`allowedCidrs`, oder das Profil gehört zur anderen
-        Clientart.
+        :literal:`allowedCidrs`, das Profil gehört zur anderen Clientart,
+        oder die passive Antwort eines FTP-Servers nennt eine andere Adresse
+        oder einen Port außerhalb von :literal:`dataPorts`.
       - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die
-        in :literal:`client` genannte Factory-Methode verwenden.
+        in :literal:`client` genannte Factory-Methode verwenden. Bei einem
+        FTP-Server hinter einer Adressübersetzung dessen passive Adresse und
+        Portbereich so einstellen, dass seine Antworten die Adresse nennen,
+        mit der sich der Client verbindet.
     * - :literal:`address_forbidden`
       - Eine Adresse trifft :literal:`deniedCidrs` oder eine feste Sperre
         oder ist eine Loopback-Adresse ohne :literal:`allowLoopback`.
@@ -325,7 +335,7 @@ Die Clients folgen dem globalen :literal:`mode` aus
 
 In jedem Modus gilt: Nur konfigurierte Profile sind nutzbar, die Clientart
 muss passen, Pfade und Zugangsdaten werden geprüft, FTP läuft im passiven
-Modus und ignoriert die Adresse aus der Serverantwort, TLS wird geprüft und
+Modus und verbindet sich nie mit einer Adresse aus der Serverantwort, TLS wird geprüft und
 ist Pflicht, wo das Scheme es sagt, der Serverschlüssel muss in einem
 SSH-Profil gepinnt sein, und kein Proxy wird verwendet. Diese Clients
 verhalten sich daher nie wie ein ungeschützter Client, aber nur
@@ -394,16 +404,20 @@ Einzuplanende Grenzen
     Zertifikat einer Stelle des Systemspeichers für den Hostnamen des
     Profils angenommen.
 *   Im passiven Modus nennt der FTP-Server den Port der Datenverbindung.
-    Der Client legt die Adresse fest, nämlich die Adresse der
-    Kontrollverbindung, nicht den Port. Das gilt für :literal:`ftp`,
-    :literal:`ftpes` und :literal:`ftps`. Ein Server oder, bei
-    :literal:`ftp`, jeder auf dem Netzwerkpfad kann die Datenverbindung auf
-    einen anderen Port dieser Adresse lenken. Bei :literal:`ftp` erreichen
-    die Bytes eines Uploads den Dienst auf diesem Port. Bei :literal:`ftps`
-    und :literal:`ftpes` erhält dieser Dienst einen TLS-Handshake und keine
-    Dateidaten, sofern er kein Zertifikat vorlegt, das für den Hostnamen
-    des Profils gültig ist. FTP-Server sollten eine Adresse erhalten, die
-    keine anderen Dienste trägt.
+    Der Client nimmt nur die Adresse der Kontrollverbindung und einen Port
+    innerhalb von :literal:`dataPorts` an. In diesem Bereich entscheidet der
+    Server, bei :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
+    :literal:`ftp` erreichen die Bytes eines Uploads den Dienst, der auf dem
+    Port lauscht. Bei :literal:`ftps` und :literal:`ftpes` erhält dieser
+    Dienst einen TLS-Handshake und keine Dateidaten, sofern er kein
+    Zertifikat vorlegt, das für den Hostnamen des Profils gültig ist.
+    :literal:`dataPorts` auf den passiven Bereich des Servers setzen und
+    andere Dienste daraus fernhalten.
+*   :literal:`ftp` kann nicht belegen, welcher Server antwortet. Jeder auf dem
+    Netzwerkpfad kann an seiner Stelle antworten, die Zugangsdaten lesen,
+    einen Port in :literal:`dataPorts` wählen und die Dateien lesen oder
+    austauschen. Wo der Server :literal:`ftpes`, :literal:`ftps` oder
+    :literal:`sftp` anbietet, eines davon verwenden.
 *   Die Proxy-Prüfung liest die Umgebung des PHP-Prozesses. Unter reinem
     CGI legt der Webserver Request-Header in diese Umgebung, sodass ein
     Request-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die

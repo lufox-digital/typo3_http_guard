@@ -108,7 +108,15 @@ Zwei Transporte verwenden diesen Plan:
   Transfers laufen ausschließlich passiv mit
   :literal:`CURLOPT_FTP_SKIP_PASV_IP`; die Datenverbindung geht damit an die
   Adresse der Kontrollverbindung, :literal:`PORT` und :literal:`EPRT` werden
-  nie gesendet. Verbindungen sind frisch, ohne Wiederverwendung, DNS-Cache
+  nie gesendet. libcurl übergibt jede Serverantwort seinem Header-Callback,
+  bevor es nach ihr handelt. Der Callback beendet den Transfer, wenn eine
+  PASV-Antwort eine andere Adresse nennt als die der Kontrollverbindung, wenn
+  eine EPSV-Antwort eine Adresse enthält, wenn eine der beiden einen Port
+  außerhalb von :literal:`dataPorts` des Profils nennt (ohne Angabe 1024 bis
+  65535) oder wenn sie in einer Form geschrieben ist, die die Prüfung nicht
+  genau so liest wie libcurl. Zu diesem Zeitpunkt besteht keine
+  Datenverbindung. Die Ablehnung wird als :literal:`endpoint_mismatch`
+  gemeldet. Verbindungen sind frisch, ohne Wiederverwendung, DNS-Cache
   oder :file:`.netrc`. Das schließt den prozessweiten DNS-Cache ein, den PHP
   8.2 und 8.3 für jedes Handle einschalten: In ihm behält libcurl 7.60.x eine
   Adresse, die ein früheres Handle gespeichert hat, und übergeht den Pin; der
@@ -116,17 +124,19 @@ Zwei Transporte verwenden diesen Plan:
   neuer für Kontroll- und Datenverbindung mit Zertifikats- und
   Hostnamenprüfung und ohne :literal:`CCC`. Pfade sind absolute Listen
   wörtlicher Segmente; ein Pfad, Benutzername oder Passwort mit Steuerzeichen
-  wird abgelehnt, bevor ein Handle existiert. Nach dem Transfer muss die
-  verbundene Gegenstelle eine der freigegebenen Adressen sein.
+  wird abgelehnt, bevor ein Handle existiert. Die verbundene Gegenstelle muss
+  eine der freigegebenen Adressen sein, bevor eine Datenverbindung geöffnet
+  wird, und noch einmal nach dem Transfer.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Der Connector verbindet sich
   ausschließlich mit freigegebenen IP-Literalen, übernimmt den Stream nur,
   wenn die verbundene Gegenstelle das angewählte Literal ist, und führt für
   :literal:`tls` selbst einen Handshake in TLS 1.2 oder 1.3 aus und prüft das
-  Zertifikat gegen den konfigurierten Host. Bei einem IP-Literal verlangt er
-  zusätzlich einen iPAddress-Eintrag des Zertifikats für diese Adresse, weil
-  PHPs Namensprüfung allein auch einen DNS-Namen oder einen Common Name
-  akzeptieren würde, der die Adresse ausschreibt. Der Aufrufer spricht sein
+  Zertifikat gegen den konfigurierten Host. Zusätzlich verlangt er für einen
+  Hostnamen einen dNSName-Eintrag und für ein IP-Literal einen
+  iPAddress-Eintrag des Zertifikats (RFC 9525), weil PHPs Namensprüfung allein
+  auch den Common Name akzeptieren würde und bei einer Adresse einen
+  DNS-Namen, der sie ausschreibt. Der Aufrufer spricht sein
   Protokoll über den zurückgegebenen Stream. Ein Profil für SSH muss
   mindestens einen öffentlichen Serverschlüssel pinnen und wird nur von
   :php:`openSshSocket()` bedient. Diese Methode führt den Schlüsselaustausch
@@ -168,7 +178,8 @@ Im Modus :literal:`observe` wird eine Verbindung bewertet und gemeldet und
 danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled` wird
 sie weder bewertet noch gemeldet. Die Eigenschaften der Clients selbst gelten
 in jedem Modus: nur ein konfiguriertes Profil der passenden Clientart, Pfad-
-und Zugangsdatenprüfung, passiver Modus ohne PASV-Adresse, TLS-Prüfung, die
+und Zugangsdatenprüfung, passiver Modus mit einer Datenverbindung nur zur
+Adresse der Kontrollverbindung, TLS-Prüfung, die
 gepinnten SSH-Host-Schlüssel, kein Proxy und die Fähigkeitsprüfungen. Ein
 abgelaufenes Profil wird nur im Modus :literal:`enforce` abgelehnt; das
 Entfernen des Profils widerruft es in jedem Modus.
@@ -241,20 +252,29 @@ Bewusst nicht Teil dieser Entscheidung und künftige Arbeit sind:
   :literal:`enforce` abgelehnt.
 
 Weitere Grenzen: Unverschlüsseltes :literal:`ftp` legt Zugangsdaten und
-Inhalte auf dem Netzwerkpfad offen. Im passiven Modus nennt der Server bei
-allen drei FTP-Schemes den Port der Datenverbindung; der Client legt nur
-deren Adresse fest. Bei :literal:`ftp` kann ein Server oder ein Angreifer
-auf dem Netzwerkpfad die Bytes eines Uploads auf einen anderen Port der
+Inhalte auf dem Netzwerkpfad offen. Innerhalb von :literal:`dataPorts` wählt
+bei allen drei FTP-Schemes weiterhin der Server den Port der Datenverbindung.
+Bei :literal:`ftp` kann ein Server oder ein Angreifer auf dem Netzwerkpfad
+die Bytes eines Uploads zu einem anderen Dienst in diesem Bereich auf der
 Kontrolladresse lenken. Bei :literal:`ftps` und :literal:`ftpes` erhält der
 Dienst auf diesem Port einen TLS-Handshake und keine Dateidaten, sofern er
 kein Zertifikat vorlegt, das für den Hostnamen des Profils gültig ist.
-FTP-Server sollten deshalb eine Adresse ohne andere Dienste haben. Die
-Prüfung der Gegenstelle nach einem Transfer ist aufdeckend: Daten können mit
-dieser Gegenstelle bereits ausgetauscht worden sein. Jede freigegebene
+Das Profil sollte deshalb den passiven Portbereich des Servers nennen. Eine
+unverschlüsselte Kontrollverbindung belegt die Identität des Servers nicht:
+Ein Angreifer auf dem Netzwerkpfad kann an seiner Stelle antworten, die
+Zugangsdaten lesen und die Dateien austauschen, und keine Prüfung des Clients
+kann das erkennen. Der Pin auf die freigegebenen Adressen hält Zugangsdaten
+von einer anderen Gegenstelle fern; die Prüfung der Gegenstelle läuft unter
+Umständen erst nach der Anmeldung, weil libcurl 8.24.0 die Adresse der
+Kontrollverbindung erst dann meldet. Jede freigegebene
 Adresse erhält der Reihe nach einen gleichen Anteil der verbleibenden
 Verbindungszeit, die letzte den ganzen Rest. Der Handshake eines
 :literal:`tls`-Profils hat noch einmal die Zeit seines Verbindungsversuchs;
 das Öffnen kann daher etwa das Doppelte des Verbindungs-Timeouts dauern.
+
+Bei FTPS akzeptiert libcurl den Common Name eines Zertifikats, das gar keine
+alternativen Namen hat. Der Client überlässt diese Prüfung libcurl, wie die
+HTTP-Transporte.
 
 :literal:`caFile` wirkt je Client unterschiedlich. Ein :literal:`tls`-Socket
 vertraut nur dieser Datei, sofern :literal:`openssl.capath` nicht gesetzt
@@ -292,17 +312,23 @@ die vollständigen Optionsarrays, die Konfigurations- und Pfadregeln, die
 Policy-Entscheidungen und die Fähigkeitsuntergrenzen fest. Wire-Tests laufen
 gegen Fixtures auf Loopback: einen skriptgesteuerten FTP-Serverprozess für
 Klartext, explizites TLS und implizites TLS mit einem zur Testzeit erzeugten
-Zertifikat sowie TCP- und TLS-Listener im Testprozess. Mit libcurl 8.5.0 und
-OpenSSL 3.0.13 zeigen sie, dass einer PASV-Antwort mit einer anderen Adresse
-nicht gefolgt wird; ein Kontrollversuch mit einem reinen libcurl-Handle und
+Zertifikat sowie TCP- und TLS-Listener im Testprozess. Mit libcurl 8.18.0 und
+OpenSSL 3.5.5 zeigen sie, dass eine PASV-Antwort mit einer anderen Adresse
+und ein Datenport außerhalb des Profils den Transfer ohne Datenverbindung
+beenden; ein Kontrollversuch mit einem reinen libcurl-Handle und
 abgeschaltetem Schutz erreicht diese Adresse.
 
-Kein Test kontaktiert einen echten FTP-, SFTP- oder SSH-Server, und keiner
-nutzt IPv6-Transport. Die Integration mit phpseclib ergibt sich aus dem Lesen
-der Quellen von phpseclib 3.0 (Branch-Stand vom 5. Dezember 2026,
-Changelog-Stand 3.0.59). Kein automatisierter Test führt sie aus; im Review
-dieser Änderung lief sie mit phpseclib 3.0.59 gegen einen lokalen Testserver
-auf Basis von libssh 0.10.6, für einen entfernten Befehl. Dieser Eintrag
+Kein automatisierter Test kontaktiert einen echten FTP-, SFTP- oder
+SSH-Server, und keiner nutzt IPv6-Transport. Die Clients liefen einmal von
+Hand, am 24. Dezember 2026, gegen vsftpd 3.0.5 und OpenSSH 10.0p2 in lokalen
+Containern ohne Zugang zu anderen Netzen: mit libcurl 8.24.0 unter PHP 8.4.29
+und 8.6.1 und mit libcurl 8.14.1 unter PHP 8.4.29. Für jedes der drei
+FTP-Schemes umfasste der Lauf Download, Upload, Namensliste, Löschen, die
+Größengrenze, eine fehlende Datei, eine abgelehnte Anmeldung und einen
+abgelehnten Datenport, dazu eine PASV-Antwort mit der Adresse des Servers und
+mit einer anderen, eine fehlende CA und einen :literal:`tls`-Socket. Mit
+phpseclib 3.0.60 umfasste er SFTP-Übertragungen, einen entfernten Befehl und
+abgelehnte Host-Schlüssel. Dieser Eintrag
 dokumentiert einen von einem Agenten geschriebenen Entwurf mit Selbstreview.
 Er ist kein menschliches Security-Review.
 
