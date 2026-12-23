@@ -189,6 +189,8 @@ final class ConnectionHarness
     {
         foreach (['openssl.cnf', 'server.pem', 'authority.pem'] as $file) {
             if (is_file($directory . '/' . $file)) {
+                // One of three fixed names in a directory that certificate() created; no request-controlled path.
+                // nosemgrep: php.lang.security.unlink-use.unlink-use
                 unlink($directory . '/' . $file);
             }
         }

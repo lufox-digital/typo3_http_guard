@@ -206,8 +206,9 @@ final class TransferInputTest extends TestCase
         $other = new TransferCredentials('second-account', '');
         self::assertSame(['second-account', '', 'transfer-account', 'fixture-secret-value'], [$other->username(), $other->password(), $credentials->username(), $credentials->password()]);
 
-        $serialized = sprintf('O:%d:"%s":0:{}', strlen(TransferCredentials::class), TransferCredentials::class);
-        foreach ([static fn () => serialize($credentials), static fn () => unserialize($serialized)] as $operation) {
+        // The forged payload is a literal: an object of the class without properties, and nothing a caller supplies.
+        self::assertSame('Netresearch\HttpGuard\TransferCredentials', TransferCredentials::class, 'The payload below names the class');
+        foreach ([static fn () => serialize($credentials), static fn () => unserialize('O:41:"Netresearch\HttpGuard\TransferCredentials":0:{}')] as $operation) {
             try {
                 $operation();
                 self::fail('Credentials took part in serialization');
