@@ -46,6 +46,14 @@ final class ConnectionHarness
     /** @var list<array<string,mixed>> */
     public array $rows = [];
 
+    /**
+     * Runs after each row is kept, while the operation that reported it goes on: a test moves the
+     * clock here to reach the moment between the decision and the network call.
+     *
+     * @var (Closure(array<string,mixed>): void)|null
+     */
+    public ?Closure $onRow = null;
+
     /** @var array<string,string> */
     private array $environment = [];
 
@@ -85,6 +93,9 @@ final class ConnectionHarness
             $clock,
             function (array $row): void {
                 $this->rows[] = $row;
+                if ($this->onRow instanceof Closure) {
+                    ($this->onRow)($row);
+                }
             },
         );
         $this->registry = new PolicyRegistry($this->config, $clock);

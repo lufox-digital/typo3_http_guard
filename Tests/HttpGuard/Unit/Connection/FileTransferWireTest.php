@@ -477,6 +477,22 @@ final class FileTransferWireTest extends TestCase
         );
     }
 
+    public function testAProfileThatExpiresAfterThePlanIsRefusedBeforeTheTransfer(): void
+    {
+        $server  = $this->server();
+        $client  = $this->client($server, 'ftp', ['expiresAt' => '2026-10-09T12:00:10Z']);
+        $harness = $this->harness();
+        // The profile expires between the approval of the plan and the network call.
+        $harness->onRow = static function (array $row) use ($harness): void {
+            if ($row['decision'] === 'allow') {
+                $harness->now = new DateTimeImmutable('2026-10-09T12:00:10Z');
+            }
+        };
+        self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
+        self::assertSame(0, $server->connectionsSoFar());
+        self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
+    }
+
     public function testObservingModeReportsAndTransfersWithoutThePin(): void
     {
         $server = $this->server();
