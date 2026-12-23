@@ -343,4 +343,28 @@ final class ConnectionRuntimeTest extends TestCase
         yield 'empty approval' => ['10.23.5.12', [], false];
         yield 'approval that is not an address' => ['10.23.5.12', ['10.23.5.0/24'], false];
     }
+
+    #[DataProvider('alternativeNames')]
+    public function testOnlyAnIpAddressEntryCertifiesAnAddress(string $subjectAltName, string $address, bool $expected): void
+    {
+        self::assertSame($expected, ConnectionRuntime::certifiesAddress($subjectAltName, $address));
+    }
+
+    /** Lists in the form openssl_x509_parse() prints, which writes an IPv6 address uncompressed. */
+    public static function alternativeNames(): iterable
+    {
+        yield 'IPv4 entry' => ['IP Address:10.23.5.12', '10.23.5.12', true];
+        yield 'IPv4 entry after other entries' => ['DNS:files.erp.test, email:ops@erp.test, IP Address:10.23.5.13, IP Address:10.23.5.12', '10.23.5.12', true];
+        yield 'IPv6 entry' => ['IP Address:FD00:0:0:0:0:0:0:12', 'fd00::12', true];
+        yield 'IPv6 loopback entry' => ['IP Address:0:0:0:0:0:0:0:1', '::1', true];
+        yield 'other IPv4 entry' => ['IP Address:10.23.5.13', '10.23.5.12', false];
+        yield 'DNS name that spells the address' => ['DNS:10.23.5.12', '10.23.5.12', false];
+        yield 'wildcard DNS name' => ['DNS:*.5.12', '10.23.5.12', false];
+        yield 'URI with the address' => ['URI:https://10.23.5.12/', '10.23.5.12', false];
+        yield 'IPv4-mapped entry for an IPv4 address' => ['IP Address:0:0:0:0:0:FFFF:A17:50C', '10.23.5.12', false];
+        yield 'entry with trailing text' => ['IP Address:10.23.5.12x', '10.23.5.12', false];
+        yield 'entry without the label' => ['10.23.5.12', '10.23.5.12', false];
+        yield 'no entries' => ['', '10.23.5.12', false];
+        yield 'target that is not an address' => ['IP Address:10.23.5.12', 'files.erp.test', false];
+    }
 }

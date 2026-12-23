@@ -225,6 +225,25 @@ final class ConnectionRuntime
         return false;
     }
 
+    /**
+     * True when a subjectAltName extension, as openssl_x509_parse() prints it, lists $address as an
+     * iPAddress entry. A DNS name that spells the address is no such entry.
+     */
+    public static function certifiesAddress(string $subjectAltName, string $address): bool
+    {
+        $binary = NativeOperation::attempt(static fn () => inet_pton($address));
+        if (!is_string($binary)) {
+            return false;
+        }
+        foreach (explode(', ', $subjectAltName) as $entry) {
+            if (str_starts_with($entry, 'IP Address:') && NativeOperation::attempt(static fn () => inet_pton(substr($entry, 11))) === $binary) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function packed(string $address): ?string
     {
         $binary = NativeOperation::attempt(static fn () => inet_pton($address));

@@ -20,6 +20,7 @@ use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\SshHostKey;
+use OpenSSLCertificate;
 use SensitiveParameter;
 use Throwable;
 
@@ -101,7 +102,7 @@ final readonly class SocketConnector
                 $this->close($stream);
                 $this->refuse($context, new PolicyException('transport_unsupported'));
             }
-            if ($profile->scheme === 'tls' && !$this->handshake($stream)) {
+            if ($profile->scheme === 'tls' && !$this->handshake($stream, $profile->literalIp())) {
                 $this->close($stream);
                 // The handshake has the share of its attempt again; a silent server exhausts it.
                 throw new OutboundConnectionException(ConnectionRuntime::secondsLeft($now + (int) ($share * 1e9), hrtime(true)) === null ? 'timeout' : 'tls_failed');
@@ -136,6 +137,8 @@ final readonly class SocketConnector
                 'allow_self_signed'   => false,
                 'SNI_enabled'         => $profile->literalIp() === null,
                 'disable_compression' => true,
+                // The certificate of an IP-literal target is checked once more after the handshake.
+                'capture_peer_cert' => $profile->literalIp() !== null,
             ];
             if ($profile->caFile !== null) {
                 $options['ssl']['cafile'] = $profile->caFile;
@@ -161,16 +164,35 @@ final readonly class SocketConnector
         return is_string($name) ? ConnectionRuntime::socketName($name) : null;
     }
 
-    /** @param resource $stream */
-    private function handshake($stream): bool
+    /**
+     * @param resource    $stream
+     * @param string|null $literal Address of an IP-literal target
+     */
+    private function handshake($stream, ?string $literal): bool
     {
-        return NativeOperation::attempt(
+        $verified = NativeOperation::attempt(
             static fn () => stream_set_blocking($stream, true) && stream_socket_enable_crypto(
                 $stream,
                 true,
                 STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
             ) === true,
         ) === true;
+        if (!$verified || $literal === null) {
+            return $verified;
+        }
+        // PHP also accepts a DNS name or a common name that spells the address, wildcards included.
+        // Only an iPAddress entry certifies an address (RFC 9525, section 6.2).
+        $names = NativeOperation::attempt(static function () use ($stream): ?string {
+            $ssl         = stream_context_get_options($stream)['ssl'] ?? null;
+            $certificate = is_array($ssl) ? $ssl['peer_certificate'] ?? null : null;
+            $parsed      = $certificate instanceof OpenSSLCertificate ? openssl_x509_parse($certificate) : false;
+            $extensions  = is_array($parsed) ? $parsed['extensions'] ?? null : null;
+            $names       = is_array($extensions) ? $extensions['subjectAltName'] ?? null : null;
+
+            return is_string($names) ? $names : null;
+        });
+
+        return is_string($names) && ConnectionRuntime::certifiesAddress($names, $literal);
     }
 
     /**

@@ -148,12 +148,14 @@ final class ConnectionHarness
     /**
      * Writes a fresh self-signed certificate for one DNS name. No key material is committed.
      *
-     * @param string $subject Common name of the subject when it has to differ from the DNS name, so that
-     *                        one CA file can hold two of these certificates for a name under two subjects
+     * @param string      $subject          Common name of the subject when it has to differ from the DNS name, so that
+     *                                      one CA file can hold two of these certificates for a name under two subjects
+     * @param string|null $alternativeNames Subject alternative names in OpenSSL notation, such as "IP:127.0.0.1", in
+     *                                      place of the DNS name; an empty string writes none
      *
      * @return array{directory:string, server:string, authority:string}
      */
-    public static function certificate(string $name, string $subject = ''): array
+    public static function certificate(string $name, string $subject = '', ?string $alternativeNames = null): array
     {
         $directory = sys_get_temp_dir() . '/nr-http-guard-tls-' . bin2hex(random_bytes(6));
         if (!mkdir($directory, 0700)) {
@@ -162,7 +164,8 @@ final class ConnectionHarness
         $configuration = $directory . '/openssl.cnf';
         file_put_contents(
             $configuration,
-            "[req]\ndefault_bits = 2048\ndistinguished_name = dn\n[dn]\n[v3]\nsubjectAltName = DNS:" . $name . "\n",
+            "[req]\ndefault_bits = 2048\ndistinguished_name = dn\n[dn]\n[v3]\n"
+            . ($alternativeNames === '' ? "subjectKeyIdentifier = hash\n" : 'subjectAltName = ' . ($alternativeNames ?? 'DNS:' . $name) . "\n"),
         );
         $options = ['config' => $configuration, 'digest_alg' => 'sha256'];
         $key     = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1'] + $options);
