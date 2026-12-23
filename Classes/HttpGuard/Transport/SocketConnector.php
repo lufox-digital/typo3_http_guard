@@ -177,8 +177,11 @@ final readonly class SocketConnector
      */
     private function hostKey($stream, ConnectionProfile $profile, #[SensitiveParameter] Closure $keyExchange, ConnectionPolicyContext $context): SshHostKey
     {
+        // The callback gets a copy of the handle: a parameter taken by reference cannot replace the
+        // handle this method closes.
+        $handle = $stream;
         try {
-            $key = SshHostKey::pinned($keyExchange($stream), $profile->hostPublicKeys);
+            $key = SshHostKey::pinned($keyExchange($handle), $profile->hostPublicKeys);
         } catch (Throwable $failure) {
             $this->close($stream);
             throw $failure;
