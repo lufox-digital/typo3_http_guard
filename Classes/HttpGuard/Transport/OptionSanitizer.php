@@ -232,11 +232,13 @@ final readonly class OptionSanitizer
     /**
      * Proxy variables in the environment of the process. Names only: values never enter diagnostics.
      *
-     * The list of variables PHP returns is not that environment. PHP-FPM adds the variables of
-     * the current request to it, where the request header "Proxy" appears as HTTP_PROXY, and an
-     * entry of the request replaces a process variable of the same name. The list therefore only
-     * proposes spellings, next to the lower-case and the upper-case one. What counts is the value
-     * in the environment of the process itself.
+     * The list of variables PHP returns is not that environment. PHP-FPM 8.2.17+, 8.3.4+ and 8.4+
+     * add the variables of the current request to it, where the request header "Proxy" appears as
+     * HTTP_PROXY, and an entry of the request replaces a process variable of the same name. Earlier
+     * releases list a copy of $_SERVER or $_ENV, from which PHP removes that header. The list
+     * therefore only proposes spellings, next to the lower-case and the upper-case one. What counts
+     * is the value in the environment of the process itself. Windows finds a variable under every
+     * spelling of its name, so there each variable is named once, as the list spells it.
      *
      * @return list<string>
      */
@@ -257,6 +259,9 @@ final readonly class OptionSanitizer
             if (!in_array(getenv($name, true), [false, ''], true)) {
                 $names[] = $name;
             }
+        }
+        if (PHP_OS_FAMILY === 'Windows') {
+            return array_values(array_intersect_key($names, array_unique(array_map(strtolower(...), $names))));
         }
 
         return $names;

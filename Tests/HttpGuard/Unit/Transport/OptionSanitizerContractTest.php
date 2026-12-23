@@ -403,6 +403,29 @@ final class OptionSanitizerContractTest extends TestCase
         RequestEnvironmentProbe::$unlisted         = ['HTTPS_PROXY', 'nO_pRoXy', 'all_proxy'];
         putenv('all_proxy=0');
         self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'all_proxy'], OptionSanitizer::processProxyNames());
+        // Elsewhere both spellings of a name are variables of their own, and each one is named.
+        putenv('https_proxy=http://lower.invalid:3128');
+        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'https_proxy', 'all_proxy'], OptionSanitizer::processProxyNames());
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('proxy_unsupported');
+        (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'));
+    }
+
+    /**
+     * Windows finds a variable under every spelling of its name. Each variable is named once, as the list
+     * of the process spells it, and the spellings the guard proposes besides add no name of their own.
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testOnWindowsEachProxyVariableIsNamedOnce(): void
+    {
+        require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
+        // Before the first lookup of the constant in this process, which the namespace answers from now on.
+        define('Netresearch\\HttpGuard\\Transport\\PHP_OS_FAMILY', 'Windows');
+        RequestEnvironmentProbe::$windows = true;
+        putenv('Https_Proxy=http://proxy.invalid:3128');
+        putenv('NO_PROXY=localhost');
+        self::assertSame(['Https_Proxy', 'NO_PROXY'], OptionSanitizer::processProxyNames());
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('proxy_unsupported');
         (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'));
