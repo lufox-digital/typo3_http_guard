@@ -44,9 +44,8 @@ final class TransferLease
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
 
-    private bool $policyFailureReported      = false;
-    private ?SingleUseCurlFactory $factory   = null;
-    private ?PolicyException $addressRefusal = null;
+    private bool $policyFailureReported    = false;
+    private ?SingleUseCurlFactory $factory = null;
 
     /** @param array<string,mixed> $options */
     public function __construct(
@@ -209,10 +208,11 @@ final class TransferLease
             return;
         }
         $this->request = $plan->target->canonicalRequest;
-        $this->factory = new SingleUseCurlFactory(new CurlFactory(0));
+        $factory       = new SingleUseCurlFactory(new CurlFactory(0));
+        $this->factory = $factory;
         $handler       = new CurlMultiHandler(
             [
-                'handle_factory'    => $this->factory,
+                'handle_factory'    => $factory,
                 'transport_sharing' => 'none',
                 'select_timeout'    => $this->driver->selectTimeout($this),
             ],
@@ -242,10 +242,10 @@ final class TransferLease
         };
         $userStats        = $leaf['on_stats'] ?? null;
         $allowed          = $plan->addresses;
-        $leaf['on_stats'] = function (TransferStats $stats) use ($userStats, $allowed): void {
+        $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
             $primary = $stats->getHandlerStat('primary_ip');
             if ($stats->hasResponse() && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
-                throw $this->addressRefusal = new PolicyException('transport_unsupported');
+                throw $factory->refuse();
             }
             if ($userStats !== null) {
                 $userStats($stats);
@@ -398,7 +398,7 @@ final class TransferLease
      */
     private function reportPolicyFailure(PolicyException $error): void
     {
-        if ($this->policyFailureReported || $this->startedNetwork && $error !== $this->addressRefusal && $this->factory?->refusedWith($error) !== true) {
+        if ($this->policyFailureReported || $this->startedNetwork && $this->factory?->refusedWith($error) !== true) {
             return;
         }
         $this->policyFailureReported = true;

@@ -27,7 +27,7 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
     public function create(RequestInterface $request, array $options): EasyHandle
     {
         if ($this->created) {
-            throw $this->refusal = new PolicyException('transport_unsupported');
+            throw $this->refuse();
         }
         // Consume the attempt before body preparation can reenter or fail.
         $this->created = true;
@@ -40,13 +40,19 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
         if (!$easy->handle instanceof CurlHandle || !curl_setopt($easy->handle, CURLOPT_DNS_USE_GLOBAL_CACHE, false)) {
             $this->factory->release($easy);
 
-            throw $this->refusal = new PolicyException('transport_unsupported');
+            throw $this->refuse();
         }
 
         return $easy;
     }
 
-    /** Whether this factory raised the refusal, rather than code of the caller that Guzzle runs. */
+    /** The refusal with which the guard ends the native attempt: of a handle here, or of the connected address. */
+    public function refuse(): PolicyException
+    {
+        return $this->refusal = new PolicyException('transport_unsupported');
+    }
+
+    /** Whether the guard raised the refusal, rather than code of the caller that Guzzle runs. */
     public function refusedWith(PolicyException $error): bool
     {
         return $error === $this->refusal;

@@ -21,6 +21,7 @@ use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, Offlin
 use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
+use ReflectionFunction;
 use RuntimeException;
 
 #[RunTestsInSeparateProcesses]
@@ -1031,6 +1032,14 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(1, $reports, 'The report of the refusal has to fail');
         self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
         $this->assertReleased($lease, $driver);
+    }
+
+    /** A failure whose trace holds the native options must not keep the finished transfer alive. */
+    public function testTheAddressCheckHandedToTheNativeHandlerDoesNotHoldTheTransfer(): void
+    {
+        [, $driver] = $this->lease(new LifecyclePolicy());
+        $driver->tick();
+        self::assertNull((new ReflectionFunction(OfflineCurlMultiHandler::$instances[0]->leaf['on_stats']))->getClosureThis());
     }
 
     /** Guzzle repeats some transfers with a second native handle. The guard refuses it and reports that refusal. */

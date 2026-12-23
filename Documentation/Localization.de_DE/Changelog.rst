@@ -91,9 +91,9 @@ Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
 Transfer wiederholt. Der Request scheiterte mit der :php:`PolicyException`,
 gemeldet wurde aber nur seine Entscheidung :literal:`allow`. Eine
 :php:`PolicyException`, die ein Callback des Aufrufers in einen laufenden
-Transfer wirft, ergibt kein Ereignis dieses Transfers, auch wenn Guzzle 7 eine
-aus :literal:`progress` den nativen Tick verlassen lässt, was ein
-:literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
+Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor Guzzle 7.17.5
+verließ eine aus :literal:`progress`, einem gestreamten Request-Body oder einem
+Sink den nativen Tick, was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
 Guards, die synchron auf den Request wartet, kann zwei Logereignisse für eine
 Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie bisher.
 Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand

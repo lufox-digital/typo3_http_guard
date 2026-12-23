@@ -83,9 +83,9 @@ A refusal that the guard raises inside the native handler is reported as
 refusal of a second native handle when Guzzle repeats a transfer. The request
 failed with the :php:`PolicyException`, but only its :literal:`allow` decision
 was reported. A :php:`PolicyException` that a callback of the caller throws
-into a running transfer adds no event of that transfer, also where Guzzle 7
-lets one from :literal:`progress` leave the native tick, which gave a
-:literal:`deny`. A middleware between the two guard layers that waits
+into a running transfer adds no event of that transfer. Before Guzzle 7.17.5
+one from :literal:`progress`, a streamed request body or a sink left the native
+tick, which gave a :literal:`deny`. A middleware between the two guard layers that waits
 synchronously for the request can cause two log events for one refusal, for
 the check of the resolved address as before.
 A transfer that a policy refusal stops before it is sent,
