@@ -116,7 +116,11 @@ final class FileTransferOptions
             if ($size === null) {
                 throw new PolicyException('option_forbidden');
             }
-            $options[CURLOPT_INFILESIZE] = $size;
+            // Both sizes are a C long, which has 32 bits on 64-bit Windows. Without the upload size
+            // libcurl sends until the producer is exhausted, and the client counts the bytes.
+            if ($size <= 0x7FFFFFFF) {
+                $options[CURLOPT_INFILESIZE] = $size;
+            }
         }
         if ($operation === 'download' && $size !== null && $size <= 0x7FFFFFFF) {
             $options[CURLOPT_MAXFILESIZE] = $size;
