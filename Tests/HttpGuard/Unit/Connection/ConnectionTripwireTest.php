@@ -97,7 +97,8 @@ final class ConnectionTripwireTest extends TestCase
         });
         self::assertSame($refused ? ['policy', 'transport_unsupported'] : ['none', null], $outcome);
         // The refusal comes after the transfer: it withholds the result and reports the breach.
-        self::assertSame($refused ? null : 'contents', $body);
+        $expected = $refused ? null : 'contents';
+        self::assertSame($expected, $body);
         self::assertSame($refused ? [['allow', null], ['deny', 'transport_unsupported']] : [['allow', null]], $harness->outcomes());
 
         // In a mode that does not pin there is no approved address to compare with.
