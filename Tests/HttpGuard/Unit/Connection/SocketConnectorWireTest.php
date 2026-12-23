@@ -664,6 +664,9 @@ final class SocketConnectorWireTest extends TestCase
         yield 'DNS name that spells the address' => ['127.0.0.1', 'DNS:127.0.0.1', false];
         yield 'wildcard DNS name over the address' => ['service.fixture.test', 'DNS:*.0.0.1', false];
         yield 'common name next to another IP address' => ['127.0.0.1', 'IP:127.0.0.2', false];
+        // OpenSSL prints the alternative names joined by ", " and leaves a comma inside a DNS name as it is,
+        // so this DNS name reads like an iPAddress entry in the printed form.
+        yield 'DNS name that prints like an IP address entry' => ['127.0.0.1', "@names\n[names]\nDNS.1 = 127.0.0.1\nDNS.2 = x, IP Address:127.0.0.1", false];
         yield 'common name without alternative names' => ['127.0.0.1', '', false];
         yield 'wildcard common name without alternative names' => ['*.0.0.1', '', false];
     }

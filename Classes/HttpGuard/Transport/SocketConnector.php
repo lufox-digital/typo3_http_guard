@@ -182,17 +182,19 @@ final readonly class SocketConnector
         }
         // PHP also accepts a DNS name or a common name that spells the address, wildcards included.
         // Only an iPAddress entry certifies an address (RFC 9525, section 6.2).
-        $names = NativeOperation::attempt(static function () use ($stream): ?string {
+        $der = NativeOperation::attempt(static function () use ($stream): ?string {
             $ssl         = stream_context_get_options($stream)['ssl'] ?? null;
             $certificate = is_array($ssl) ? $ssl['peer_certificate'] ?? null : null;
-            $parsed      = $certificate instanceof OpenSSLCertificate ? openssl_x509_parse($certificate) : false;
-            $extensions  = is_array($parsed) ? $parsed['extensions'] ?? null : null;
-            $names       = is_array($extensions) ? $extensions['subjectAltName'] ?? null : null;
+            if (!$certificate instanceof OpenSSLCertificate || !openssl_x509_export($certificate, $pem) || !is_string($pem)) {
+                return null;
+            }
+            $body = preg_replace('/-----[A-Z ]+-----|\s+/', '', $pem);
+            $der  = is_string($body) ? base64_decode($body, true) : false;
 
-            return is_string($names) ? $names : null;
+            return is_string($der) ? $der : null;
         });
 
-        return is_string($names) && ConnectionRuntime::certifiesAddress($names, $literal);
+        return is_string($der) && ConnectionRuntime::certifiesAddress($der, $literal);
     }
 
     /**
