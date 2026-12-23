@@ -56,6 +56,39 @@ final class RedirectStatusParityTest extends TestCase
         return [new Client(['handler' => $stack, 'http_errors' => false]), $mock, $policy, $invocations];
     }
 
+    /**
+     * Calibrates against the installed Guzzle: for each 3xx status, plain Guzzle shows whether it follows a
+     * same-origin Location. The boundary has to refuse a forbidden target exactly for those statuses, so a
+     * later release that follows more statuses or fewer fails here.
+     */
+    public function testTheBoundaryJudgesExactlyTheStatusesTheInstalledGuzzleFollows(): void
+    {
+        $followed   = [];
+        $mismatches = [];
+        foreach (range(300, 399) as $status) {
+            $plain = new MockHandler([new Response($status, ['Location' => '/next']), new Response(200, [], 'second hop')]);
+            (new Client(['handler' => HandlerStack::create($plain), 'http_errors' => false]))
+                ->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+            $follows = count($plain) === 0;
+            if ($follows) {
+                $followed[] = $status;
+            }
+            [$client, $mock, $policy] = $this->client([new Response($status, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')]);
+            try {
+                $outcome = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true])->getStatusCode();
+            } catch (PolicyException $error) {
+                $outcome = $error->reasonCode();
+            }
+            $events = array_column($policy->reporter->events, 'reasonCode');
+            if ([$outcome, $events, count($mock)] !== ($follows ? ['redirect_forbidden', ['redirect_forbidden'], 1] : [$status, [], 1])) {
+                $mismatches[] = $status;
+            }
+        }
+        self::assertSame([], $mismatches);
+        // What the two majors follow today, as documented.
+        self::assertSame(RuntimeSupport::major() === 8 ? [301, 302, 303, 307, 308] : range(300, 399), $followed);
+    }
+
     #[DataProvider('forbiddenTargets')]
     public function testNonStandardRedirectStatusNeverReachesAForbiddenSecondHop(
         int $status,
