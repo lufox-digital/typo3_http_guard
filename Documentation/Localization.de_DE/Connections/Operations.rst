@@ -27,7 +27,8 @@ Laufzeitvoraussetzungen
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
     können, und lösen den Namen selbst auf; der Client lehnt stattdessen
-    ab.
+    ab. :literal:`http-guard:connection-check` wendet dieselbe Prüfung auf
+    die Adressen an, die er freigibt.
 *   **Sockets** brauchen PHPs Stream-Socket-Funktionen. Ein
     :literal:`tls`-Profil braucht die OpenSSL-Extension.
 
@@ -219,9 +220,17 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
         abweichende Gegenstelle auf einer unterstützten Laufzeit ist ein
         Fehler der Extension und zu melden.
     * - :literal:`proxy_unsupported`
-      - Im Prozess ist eine Proxyvariable gesetzt (Modus
-        :literal:`enforce`).
-      - Variable für diesen Prozess entfernen. Verbindungen über einen
+      - Eine der Variablen :literal:`http_proxy`, :literal:`https_proxy`,
+        :literal:`all_proxy`, :literal:`no_proxy`, :literal:`ftp_proxy`
+        und :literal:`ftps_proxy`, in beliebiger Groß- und
+        Kleinschreibung, hat in der Umgebung des Prozesses einen Wert
+        (Modus :literal:`enforce`). Das lehnt jede Verbindungsart ab,
+        Sockets eingeschlossen.
+      - Diese Variablen in der Umgebung des Web- oder Workerprozesses
+        suchen; weder die Ablehnung noch
+        :literal:`http-guard:connection-check` nennt sie, und
+        :literal:`http-guard:doctor` listet nur die ersten vier. Die
+        Variable für diesen Prozess entfernen. Verbindungen über einen
         Proxy werden nicht unterstützt.
     * - :literal:`configuration_invalid`
       - Die Konfiguration, einschließlich eines Verbindungsprofils, ist
@@ -260,11 +269,13 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         Serverschlüssel, der im Profil nicht festgelegt ist, oder keinen
         Schlüssel. Der Stream ist geschlossen.
     * - :literal:`remote_not_found`
-      - Die Datei oder das Verzeichnis existiert nicht, oder der Server
-        hat die Auslieferung verweigert.
+      - Der Server hat die Datei nicht ausgeliefert: Sie existiert nicht,
+        oder der Server hat die Auslieferung verweigert.
     * - :literal:`remote_denied`
       - Der Server hat die Operation verweigert, etwa wegen fehlender
-        Rechte oder eines vollen Datenträgers.
+        Rechte oder eines vollen Datenträgers. Ein Verzeichnis, das nicht
+        existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
+        gescheiterte Löschen, auch das einer Datei, die nicht existiert.
     * - :literal:`size_limit_exceeded`
       - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt.
     * - :literal:`transfer_failed`

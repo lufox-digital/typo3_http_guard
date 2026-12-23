@@ -112,8 +112,11 @@ Nicht abgedeckt
     solches Protokoll lässt sich selbst über einen :literal:`tcp`- oder
     :literal:`tls`-Socket sprechen; Befehle, Upgrades und Authentifizierung
     liegen dann beim aufrufenden Code.
-*   Proxys. Eine Proxyvariable des Prozesses führt im Modus
-    :literal:`enforce` zur Ablehnung.
+*   Proxys. Im Modus :literal:`enforce` wird jede Verbindungsart abgelehnt,
+    solange eine der Variablen :literal:`http_proxy`,
+    :literal:`https_proxy`, :literal:`all_proxy`, :literal:`no_proxy`,
+    :literal:`ftp_proxy` oder :literal:`ftps_proxy`, in beliebiger Groß- und
+    Kleinschreibung, in der Umgebung des Prozesses einen Wert hat.
 *   Umbenennen, Anlegen von Verzeichnissen und atomare Uploads auf
     FTP-Servern.
 

@@ -18,7 +18,9 @@ Optionen aus :ref:`configuration-options`.
 
     Höchstens 128 benannte Verbindungsprofile. Eine ID hat 1 bis 64
     ASCII-Zeichen: Buchstaben, Ziffern, Punkte, Unterstriche und
-    Bindestriche, beginnend mit Buchstabe oder Ziffer. Eine ID, die auch
+    Bindestriche, beginnend mit Buchstabe oder Ziffer. Eine ID nur aus
+    Ziffern, etwa :literal:`2024`, wird nicht angenommen, weil PHP einen
+    solchen Array-Schlüssel in eine Ganzzahl umwandelt. Eine ID, die auch
     unter :literal:`endpoints` vorkommt, macht die Konfiguration ungültig.
 
 .. _connections-configuration-example:
@@ -200,11 +202,11 @@ Validierung
 Die Konfiguration wird beim Laden als Ganzes geprüft. Ein unbekanntes Feld,
 ein falscher Typ, ein nicht unterstütztes Scheme, ein fehlender Port bei
 :literal:`tcp` oder :literal:`tls`, ein ungültiges Netz, ein fehlender oder
-fehlerhafter Host-Schlüssel oder eine ID, die auch ein Endpoint-Profil
-trägt, führt zu :literal:`configuration_invalid`. Wie bei den HTTP-Optionen
-wird eine ungültige Konfiguration nicht durch eine schwächere ersetzt:
-:literal:`http-guard:config-check` meldet sie, und geschützte Clients stehen
-erst nach der Korrektur zur Verfügung.
+fehlerhafter Host-Schlüssel, eine ID nur aus Ziffern oder eine ID, die auch
+ein Endpoint-Profil trägt, führt zu :literal:`configuration_invalid`. Wie bei
+den HTTP-Optionen wird eine ungültige Konfiguration nicht durch eine
+schwächere ersetzt: :literal:`http-guard:config-check` meldet sie, und
+geschützte Clients stehen erst nach der Korrektur zur Verfügung.
 
 Zugangsdaten gehören nicht in ein Profil. Der Code übergibt sie dem Client
 zur Laufzeit; siehe :ref:`connections-usage-credentials`.

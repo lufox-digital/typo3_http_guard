@@ -24,7 +24,8 @@ Runtime requirements
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
-    client refuses instead.
+    client refuses instead. :literal:`http-guard:connection-check` applies
+    the same check to the addresses it approves.
 *   **Sockets** need PHP's stream socket functions. A :literal:`tls` profile
     needs the OpenSSL extension.
 
@@ -204,9 +205,16 @@ table lists what triggers them for connection profiles.
       - Check :ref:`connections-operations-requirements`. A peer mismatch
         on a supported runtime is a defect: report it.
     * - :literal:`proxy_unsupported`
-      - A proxy variable is set in the process environment
-        (:literal:`enforce` mode).
-      - Remove the variable for this process. Connections through a proxy
+      - One of :literal:`http_proxy`, :literal:`https_proxy`,
+        :literal:`all_proxy`, :literal:`no_proxy`, :literal:`ftp_proxy` and
+        :literal:`ftps_proxy`, in any letter case, has a value in the
+        environment of the process (:literal:`enforce` mode). This refuses
+        every connection type, sockets included.
+      - Look for these variables in the environment of the web or worker
+        process; neither the refusal nor
+        :literal:`http-guard:connection-check` names them, and
+        :literal:`http-guard:doctor` lists only the first four.
+        Remove the variable for this process. Connections through a proxy
         are not supported.
     * - :literal:`configuration_invalid`
       - The configuration, including a connection profile, is invalid.
@@ -242,11 +250,13 @@ fixed values. The message of the exception contains nothing else.
       - The key exchange in :php:`openSshSocket()` reported a server key
         that is not pinned in the profile, or no key. The stream is closed.
     * - :literal:`remote_not_found`
-      - The file or directory does not exist, or the server refused to
-        send it.
+      - The server did not send the file: it does not exist, or the server
+        refused to send it.
     * - :literal:`remote_denied`
       - The server refused the operation, for example for missing
-        permissions or a full disk.
+        permissions or a full disk. A directory that does not exist is
+        reported here for every operation, and so is every failed delete,
+        including that of a file that does not exist.
     * - :literal:`size_limit_exceeded`
       - More bytes arrived than :php:`$maxBytes` allows.
     * - :literal:`transfer_failed`
