@@ -131,8 +131,10 @@ unchanged.
 
 In :literal:`observe` mode the boundary judges the same responses but
 refuses none: it reports each one that :literal:`enforce` mode would refuse
-as :literal:`would_deny` with :literal:`redirect_forbidden`, and the redirect
-is followed. The request that follows is evaluated on its own. Observe mode
+as :literal:`would_deny` with :literal:`redirect_forbidden`. Whether it is
+followed is left to Guzzle, which can still stop the request, for example at
+the maximum number of redirects or in a callback of the application. A request
+that follows is evaluated on its own. Observe mode
 keeps the redirect defaults of Guzzle and of the TYPO3 Core, which follow up
 to five redirects. Where :literal:`enforce` mode installs a default that
 follows none, for an endpoint profile without redirects or with
@@ -141,9 +143,12 @@ reports neither these redirects nor that default; a request that sets its
 own redirects is judged. With :literal:`redirects.max` from 1 to 4, the
 terminal reports the default maximum of five of a client that keeps it as
 :literal:`unverifiable` with :literal:`redirect_forbidden`. The redirect of
-a request that the policy refuses or cannot verify is not judged:
-:literal:`enforce` mode would not have sent that request, and its refusal
-has been reported.
+a request is not judged when the policy evaluation of its target refuses the
+request or cannot verify it: :literal:`enforce` mode would not have sent that
+request, and its refusal has been reported. An :literal:`unverifiable` report
+about an option, such as redirects that the caller sets with
+:literal:`redirects.max` 0, does not have that effect: the redirect is judged
+and can be reported in addition.
 
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.

@@ -131,8 +131,10 @@ aus. Eine Redirect-Antwort erreicht den Aufrufer dann unverändert.
 
 Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
 aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
-sie als :literal:`would_deny` mit :literal:`redirect_forbidden`, und der
-Redirect wird befolgt. Der folgende Request wird für sich bewertet. Der
+sie als :literal:`would_deny` mit :literal:`redirect_forbidden`. Ob der
+Redirect befolgt wird, bleibt Guzzle überlassen, das den Request weiterhin
+beenden kann, etwa bei der Höchstzahl der Redirects oder in einem Callback der
+Anwendung. Ein folgender Request wird für sich bewertet. Der
 Modus observe behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core,
 die bis zu fünf Redirects folgen. Wo der Modus :literal:`enforce` eine
 Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
@@ -141,9 +143,12 @@ bisher, meldet aber weder diese Redirects noch die Vorgabe; ein Request, der
 eigene Redirects festlegt, wird beurteilt. Mit :literal:`redirects.max` von
 1 bis 4 meldet das Terminal das Standardmaximum von fünf eines Clients, der
 es behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
-Der Redirect eines Requests, den die Policy ablehnt oder nicht prüfen kann,
-wird nicht beurteilt: Der Modus :literal:`enforce` hätte diesen Request
-nicht gesendet, und seine Ablehnung ist bereits gemeldet.
+Der Redirect eines Requests wird nicht beurteilt, wenn die Policybewertung
+seines Ziels den Request ablehnt oder ihn nicht prüfen kann: Der Modus
+:literal:`enforce` hätte diesen Request nicht gesendet, und seine Ablehnung ist
+bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option, etwa zu
+Redirects, die der Aufrufer bei :literal:`redirects.max` 0 setzt, hat diese
+Wirkung nicht: Der Redirect wird beurteilt und kann zusätzlich gemeldet werden.
 
 Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
 öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
