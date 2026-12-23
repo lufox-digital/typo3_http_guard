@@ -402,10 +402,12 @@ final class OptionSanitizerContractTest extends TestCase
         RequestEnvironmentProbe::$requestVariables = [];
         RequestEnvironmentProbe::$unlisted         = ['HTTPS_PROXY', 'nO_pRoXy', 'all_proxy'];
         putenv('all_proxy=0');
-        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'all_proxy'], OptionSanitizer::processProxyNames());
+        // Windows finds a variable under every spelling, so a proposed spelling reveals no_proxy there as well.
+        $windows = PHP_OS_FAMILY === 'Windows';
+        self::assertEqualsCanonicalizing($windows ? ['https_proxy', 'all_proxy', 'no_proxy'] : ['HTTPS_PROXY', 'all_proxy'], OptionSanitizer::processProxyNames());
         // Elsewhere both spellings of a name are variables of their own, and each one is named.
         putenv('https_proxy=http://lower.invalid:3128');
-        self::assertEqualsCanonicalizing(['HTTPS_PROXY', 'https_proxy', 'all_proxy'], OptionSanitizer::processProxyNames());
+        self::assertEqualsCanonicalizing($windows ? ['https_proxy', 'all_proxy', 'no_proxy'] : ['HTTPS_PROXY', 'https_proxy', 'all_proxy'], OptionSanitizer::processProxyNames());
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('proxy_unsupported');
         (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'));

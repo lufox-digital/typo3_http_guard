@@ -30,11 +30,39 @@ use PHPUnit\Framework\TestCase;
 #[PreserveGlobalState(false)]
 final class FastCgiProxyParameterContractTest extends TestCase
 {
+    /** @var array<array-key,string> */
+    private array $savedProxies = [];
+
+    /** @var array{array<array-key,mixed>,array<array-key,mixed>} */
+    private array $savedGlobals = [[], []];
+
     protected function setUp(): void
     {
+        foreach (getenv(null, true) as $name => $value) {
+            if (in_array(strtolower((string) $name), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true)) {
+                $this->savedProxies[$name] = $value;
+                putenv((string) $name);
+            }
+        }
+        // PHP copies the environment of the process into $_SERVER and, depending on variables_order, into
+        // $_ENV, where Guzzle looks as well.
+        $this->savedGlobals = [$_SERVER, $_ENV];
+        foreach (array_keys($_SERVER + $_ENV) as $name) {
+            if (in_array(strtolower((string) $name), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true)) {
+                unset($_SERVER[$name], $_ENV[$name]);
+            }
+        }
         require_once __DIR__ . '/Fixtures/TransferLifecycleHarness.php';
         require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
         self::assertTrue(class_alias(OfflineCurlMultiHandler::class, CurlMultiHandler::class));
+    }
+
+    protected function tearDown(): void
+    {
+        [$_SERVER, $_ENV] = $this->savedGlobals;
+        foreach ($this->savedProxies as $name => $value) {
+            putenv($name . '=' . $value);
+        }
     }
 
     #[DataProvider('parameters')]
