@@ -57,16 +57,8 @@ final class BoundaryMiddleware
         return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
-                if ($this->config->mode === 'disabled') {
-                    return $next($request, $options);
-                }
-                if ($this->config->mode === 'observe') {
-                    $observation                      = new ObservedRequest();
-                    $options[ObservedRequest::OPTION] = $observation;
-                    $observed                         = $next($request, $options);
-                    $this->observeRedirect($observed, $request, $options, $observation);
-
-                    return $observed;
+                if ($this->config->mode !== 'enforce') {
+                    return $this->forward($next, $request, $options);
                 }
                 foreach (['nr_http_guard_context', 'nr_http_guard_envelope', 'nr_http_guard_invocation', 'nr_http_guard_grant'] as $key) {
                     if (array_key_exists($key, $options)) {
@@ -142,11 +134,30 @@ final class BoundaryMiddleware
 
                 return $outer;
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+                $this->engine->reportFailure($this->context, $error);
 
                 return Create::rejectionFor($error);
             }
         };
+    }
+
+    /**
+     * Sends a request on unchanged. Observe mode also judges the redirect that its response asks for.
+     *
+     * @param callable(RequestInterface,array<array-key,mixed>):PromiseInterface $next
+     * @param array<array-key,mixed>                                             $options
+     */
+    private function forward(callable $next, RequestInterface $request, array $options): PromiseInterface
+    {
+        if ($this->config->mode === 'disabled') {
+            return $next($request, $options);
+        }
+        $observation                      = new ObservedRequest();
+        $options[ObservedRequest::OPTION] = $observation;
+        $observed                         = $next($request, $options);
+        $this->observeRedirect($observed, $request, $options, $observation);
+
+        return $observed;
     }
 
     /** @param array<array-key,mixed> $options */
@@ -166,7 +177,7 @@ final class BoundaryMiddleware
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportFailure($this->context, $error);
             throw $error;
         }
     }

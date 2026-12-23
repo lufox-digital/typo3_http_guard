@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Handler\CurlMultiHandler;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
@@ -18,7 +19,7 @@ use GuzzleHttp\TransferStats;
 use LogicException;
 use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
+use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, GuardedTransferFactory, InvocationRegistry, RuntimeSupport, SingleUseCurlFactory, TerminalGuardMiddleware, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -1064,6 +1065,43 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     {
         yield 'on_stats' => ['on_stats'];
         yield 'progress' => ['progress'];
+    }
+
+    /**
+     * The boundary and the terminal refuse a request without asking plan(). When a callback lets such a
+     * refusal of a nested request end the outer transfer, it is not reported again for that transfer either.
+     */
+    #[DataProvider('refusingMiddlewares')]
+    public function testANestedRefusalOfAMiddlewareThatACallbackRethrowsIsReportedOnce(string $refusedBy, string $reasonCode): void
+    {
+        $policy  = new LifecyclePolicy();
+        $context = $policy->registry->newContext();
+        $request = new Request('GET', 'https://public.example/nested');
+        $answer  = static fn (): PromiseInterface => Create::promiseFor(new Response(302, ['Location' => 'https://other.example/']));
+        $refuse  = match ($refusedBy) {
+            'boundary request'  => static fn (): mixed => (new BoundaryMiddleware($policy->engine, $policy->config, $policy->registry, $context, new InvocationRegistry()))($answer)($request, ['nr_http_guard_grant' => null])->wait(),
+            'boundary redirect' => static fn (): mixed => (new BoundaryMiddleware($policy->engine, $policy->config, $policy->registry, $context, new InvocationRegistry()))($answer)($request, ['allow_redirects' => true])->wait(),
+            'terminal'          => static fn (): mixed => (new TerminalGuardMiddleware($policy->engine, $policy->config, $context, new InvocationRegistry(), new GuardedTransferFactory($policy->engine, $context, new TransferDriver())))($answer)($request, [])->wait(),
+        };
+        [$lease, $driver] = $this->lease($policy, ['on_stats' => static function () use ($refuse): void {
+            $refuse();
+        }]);
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame($reasonCode, $reason->reasonCode());
+        self::assertSame(
+            [['allow', null], ['deny', $reasonCode]],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $policy->reporter->events),
+        );
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function refusingMiddlewares(): iterable
+    {
+        yield 'boundary request' => ['boundary request', 'grant_invalid'];
+        yield 'boundary redirect' => ['boundary redirect', 'redirect_forbidden'];
+        yield 'terminal' => ['terminal', 'grant_invalid'];
     }
 
     /**

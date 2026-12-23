@@ -80,6 +80,8 @@ final class RawRequestFactoryModeTest extends TestCase
                         self::fail('Forbidden raw target accepted');
                     } catch (PolicyException $error) {
                         self::assertSame('invalid_target', $error->reasonCode());
+                        // As a transfer does whose callback let this refusal end it.
+                        $engine->reportFailure($registry->newContext(), $error);
                     }
                     self::assertCount(0, $history);
                 } else {

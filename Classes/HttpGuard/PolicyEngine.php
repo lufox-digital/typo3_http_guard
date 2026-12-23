@@ -125,7 +125,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
-    /** Reports a refusal that ends a transfer as a deny, unless this refusal has been reported already. */
+    /** Reports a refusal of a request or transfer as a deny, unless this refusal has been reported already. */
     public function reportFailure(RequestPolicyContext $context, PolicyException $error): void
     {
         if (isset($this->reported[$error])) {
