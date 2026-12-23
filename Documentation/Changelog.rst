@@ -40,7 +40,14 @@ is awaited synchronously while its own preparation or one of its
 from a method of a caller-supplied body or sink stream is still not detected.
 A transfer stays registered until its cancellation has returned; previously,
 when one of its callbacks ran during the cancellation and sent a guarded
-request, the native handle was released inside the cancellation. See
+request, the native handle was released inside the cancellation. When a
+failure leaves the promise queue during a synchronous wait, the awaited
+transfer is stopped; previously the wait threw the failure while the
+transfer stayed registered with an open native handle until a later tick.
+With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
+still allows, a promise callback that cancels or waits for its own promise
+causes such a failure, and it ends the transfer that is driven or awaited at
+that moment, which need not be the one whose callback failed. See
 :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
