@@ -62,11 +62,19 @@ Requests, in denen ein eingehender :literal:`Proxy`-Header als
 :literal:`HTTP_PROXY` erscheint. Sendete ein Client diesen Header, wurde jeder
 geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
 abgelehnt, sofern der Webserver den Header nicht entfernte, und eine leere
-Request-Variable verbarg eine Proxyvariable des Prozesses vor der Prüfung. Die
-FastCGI-Parameter :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` werden
-weiterhin abgelehnt, weil Guzzle daraus eine Proxyoption macht;
-:literal:`ALL_PROXY` und :literal:`http_proxy` als FastCGI-Parameter, die weder
-libcurl noch Guzzle liest, werden es nicht mehr. Siehe :ref:`security-proxy`.
+Request-Variable verbarg eine Proxyvariable des Prozesses vor der Prüfung.
+FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle macht aus
+:literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER` weiterhin
+eine Proxyoption, die der Guard ablehnt, aber nur für einen Client, dessen
+Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen vom Kernel
+ohne diese Option gebauten. TYPO3 übergibt seine Einstellung
+:literal:`HTTP.proxy`, standardmäßig null, an jeden Client, den es erzeugt,
+und die Clients dieser Extension übernehmen sie. Mit diesem Standard bleiben
+die beiden Parameter wirkungslos: Ein geschützter Request, der mit
+:literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
+ihnen setzte, geht jetzt ohne Proxy hinaus. :literal:`ALL_PROXY` und
+:literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
+liest, werden für keinen Client mehr abgelehnt. Siehe :ref:`security-proxy`.
 
 Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
 Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner

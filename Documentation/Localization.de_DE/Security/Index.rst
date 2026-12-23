@@ -146,10 +146,19 @@ Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
 einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen des
 aktuellen Requests auf, in denen ein eingehender :literal:`Proxy`-Header als
 :literal:`HTTP_PROXY` erscheint. Ein solcher Eintrag ist keine Proxyvariable,
-und er verbirgt auch keine des Prozesses. Die FastCGI-Parameter
-:literal:`HTTPS_PROXY` und :literal:`NO_PROXY` werden weiterhin abgelehnt,
-wenn der Webserver sie setzt, weil Guzzle sie aus :php:`$_SERVER` liest und
-daraus eine Proxyoption macht. Unter klassischem CGI ist jeder Request-Header
+und er verbirgt auch keine des Prozesses. Ein FastCGI-Parameter
+:literal:`HTTPS_PROXY` oder :literal:`NO_PROXY`, den der Webserver setzt,
+wirkt nur über Guzzle: Guzzle liest beide aus :php:`$_SERVER` und macht
+daraus eine Proxyoption für einen Client, dessen Konfiguration keinen
+Schlüssel :literal:`proxy` hat. Diese Option lehnt der Guard mit
+:literal:`proxy_unsupported` ab. TYPO3 übergibt
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig null, an
+jeden Client, den es erzeugt, und die Clients dieser Extension übernehmen
+diese Konfiguration. Mit diesem Standard leitet Guzzle keine Option ab, die
+beiden Parameter bleiben wirkungslos, und Requests gehen ohne Proxy hinaus.
+Ein vom Kernel gebauter Client ohne Option :literal:`proxy` oder eine
+Installation, die die Einstellung entfernt hat, erhält die Option und die
+Ablehnung. Unter klassischem CGI ist jeder Request-Header
 eine Variable des PHP-Prozesses. Dort muss der Webserver den
 :literal:`Proxy`-Header entfernen; der Guard kann beides nicht unterscheiden
 und lehnt den Request ab.

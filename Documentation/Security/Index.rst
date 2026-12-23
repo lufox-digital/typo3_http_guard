@@ -146,9 +146,17 @@ A variable counts only when the environment of the PHP process itself holds
 it with a value that is not empty. PHP-FPM also lists the variables of the
 current request, where an incoming :literal:`Proxy` header appears as
 :literal:`HTTP_PROXY`. Such an entry is not a proxy variable, and it does not
-hide one of the process. The FastCGI parameters :literal:`HTTPS_PROXY` and
-:literal:`NO_PROXY` are still refused when the web server sets them, because
-Guzzle reads them from :php:`$_SERVER` and turns them into a proxy option.
+hide one of the process. A FastCGI parameter :literal:`HTTPS_PROXY` or
+:literal:`NO_PROXY` that the web server sets acts only through Guzzle, which
+reads both from :php:`$_SERVER` and turns them into a proxy option for a
+client whose configuration has no :literal:`proxy` key. The guard refuses
+that option with :literal:`proxy_unsupported`. TYPO3 passes
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, null by default, to each
+client it creates, and the clients of this extension take that configuration
+over. With that default Guzzle derives no option, the two parameters have no
+effect and requests are sent without a proxy. A client built by the kernel
+without a :literal:`proxy` option, or an installation that removed the
+setting, gets the option and the refusal.
 Under plain CGI every request header is a variable of the PHP process. There
 the web server has to drop the :literal:`Proxy` header; the guard cannot tell
 the two apart and refuses the request.
