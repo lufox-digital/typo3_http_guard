@@ -493,6 +493,18 @@ final class FileTransferWireTest extends TestCase
         self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
     }
 
+    public function testAServerThatNeverGreetsEndsInATimeoutWithinTheConnectBudget(): void
+    {
+        $server = $this->server(['stall' => true]);
+        $this->client($server);
+        $client  = $this->harness()->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 400, 15000);
+        $started = hrtime(true);
+        self::assertSame(['timeout', 28], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
+        // The server stays silent for four seconds; the connect budget ends the wait long before.
+        self::assertLessThan(2.0, (hrtime(true) - $started) / 1e9);
+        self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
     public function testObservingModeReportsAndTransfersWithoutThePin(): void
     {
         $server = $this->server();
