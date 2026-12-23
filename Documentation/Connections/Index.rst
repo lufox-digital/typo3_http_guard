@@ -7,8 +7,10 @@ Other outbound connections: FTP, FTPS, SSH and sockets
 HTTP Guard can bind outbound connections that are not HTTP to the same
 address policy as HTTP requests: file transfers over FTP and FTPS, and TCP or
 TLS streams that your code or an SSH library uses for SFTP, remote commands
-or another protocol. The guard resolves the host itself, checks every
-resolved address and opens the connection only to an approved address.
+or another protocol. In :literal:`enforce` mode, the default, the guard
+resolves the host itself, checks every resolved address and opens the
+connection only to an approved address. The other modes report or skip that
+check and connect by host name; see :ref:`connections-operations-modes`.
 
 These connections exist **only for configured connection profiles**. An
 installation without such profiles behaves exactly as before. Nothing in this
@@ -64,7 +66,8 @@ Differences from the HTTP path
     only when your code obtains its client from the HTTP Guard factory.
 *   Calling code names a profile ID. It cannot pass a host, a port or a URL.
 *   Every resolved address must lie inside the networks of the profile, even
-    when the host resolves to public addresses.
+    when the host resolves to public addresses. In :literal:`enforce` mode a
+    connection is refused otherwise; :literal:`observe` mode only reports it.
 *   Connection profile IDs and HTTP endpoint IDs are separate. A connection
     profile cannot be used through
     :php:`EndpointClientFactoryInterface::forEndpoint()`, and an endpoint

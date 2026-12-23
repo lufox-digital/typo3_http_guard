@@ -320,8 +320,9 @@ Modi
 
 Der globale :literal:`mode` gilt auch für diese Clients. In den Modi
 :literal:`observe` und :literal:`disabled` wird eine Verbindung über den
-Hostnamen und ohne Adressbindung geöffnet; siehe
-:ref:`connections-operations-modes`. Unbekannte Profil-IDs, die falsche
-Clientart, ungültige Pfade und Zugangsdaten, fehlende
-Laufzeitvoraussetzungen und gescheiterte TLS-Prüfung werden in jedem Modus
+Hostnamen und ohne Pin geöffnet; siehe :ref:`connections-operations-modes`.
+Unbekannte Profil-IDs, die falsche Clientart, ungültige Pfade und
+Zugangsdaten, fehlende Laufzeitvoraussetzungen, gescheiterte TLS-Prüfung und
+ein SSH-Serverschlüssel, der nicht gepinnt ist, werden in jedem Modus
+abgelehnt. Ein abgelaufenes Profil wird nur im Modus :literal:`enforce`
 abgelehnt.

@@ -126,11 +126,12 @@ Zwei Transporte verwenden diesen Plan:
   Diese Methode führt den Schlüsselaustausch der SSH-Bibliothek des
   Aufrufers in einem Callback auf dem verbundenen Stream aus und liefert
   einen Socket nur, wenn der vom Callback gemeldete Serverschlüssel einer
-  der gepinnten Schlüssel ist. Jedes andere Ergebnis schließt den Stream,
-  wird als Entscheidung :literal:`deny` mit dem Grund
-  :literal:`endpoint_mismatch` gemeldet und führt zur Fehlerkategorie
-  :literal:`host_key_rejected`, in jedem Modus. :php:`openSocket()` lehnt
-  ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
+  der gepinnten Schlüssel ist. Jedes andere Ergebnis schließt den Stream
+  und führt in jedem Modus zur Fehlerkategorie :literal:`host_key_rejected`;
+  in den Modi :literal:`enforce` und :literal:`observe` wird es zusätzlich
+  als Entscheidung :literal:`deny` mit dem Grund :literal:`endpoint_mismatch`
+  gemeldet. :php:`openSocket()` lehnt ein SSH-Profil ab. Ein Vertrauen beim
+  ersten Kontakt gibt es nicht.
 
 Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen
@@ -155,11 +156,13 @@ Serverantwort Speicher in ihrem FTP-Code beschädigen kann
 (CVE-2018-1000300). Einen Patchstand sichern die Regeln nicht zu.
 
 Im Modus :literal:`observe` wird eine Verbindung bewertet und gemeldet und
-danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled`
-wird sie weder bewertet noch gemeldet. Die Eigenschaften der Clients selbst
-gelten in jedem Modus: nur ein konfiguriertes Profil der passenden Clientart,
-Pfad- und Zugangsdatenprüfung, passiver Modus ohne PASV-Adresse,
-TLS-Prüfung, kein Proxy und die Fähigkeitsprüfungen.
+danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled` wird
+sie weder bewertet noch gemeldet. Die Eigenschaften der Clients selbst gelten
+in jedem Modus: nur ein konfiguriertes Profil der passenden Clientart, Pfad-
+und Zugangsdatenprüfung, passiver Modus ohne PASV-Adresse, TLS-Prüfung, die
+gepinnten SSH-Host-Schlüssel, kein Proxy und die Fähigkeitsprüfungen. Ein
+abgelaufenes Profil wird nur im Modus :literal:`enforce` abgelehnt; das
+Entfernen des Profils widerruft es in jedem Modus.
 
 .. _adr-0019-alternatives:
 

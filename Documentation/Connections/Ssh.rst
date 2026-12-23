@@ -33,7 +33,10 @@ An :literal:`ssh` or :literal:`sftp` profile is served by
 :literal:`endpoint_mismatch`. The method takes a callback and enforces the
 order of the steps:
 
-1.  The guard resolves the host, checks every address and connects.
+1.  In :literal:`enforce` mode the guard resolves the host, checks every
+    address and connects to an approved one. In :literal:`observe` and
+    :literal:`disabled` mode it connects by host name; see
+    :ref:`connections-operations-modes`.
 2.  The guard calls your callback with the connected **stream**. Pass the
     stream to phpseclib, never the host name: a host name would make
     phpseclib open its own, unguarded connection. In the callback, call
@@ -43,10 +46,12 @@ order of the steps:
     :php:`login()` does not call it.
 3.  The guard compares the returned key with the keys pinned in the profile.
     If it is not one of them, or if the callback returns anything that is not
-    a key, the guard closes the stream, reports a decision event with the
-    decision :literal:`deny` and the reason :literal:`endpoint_mismatch`, and
-    throws :php:`OutboundConnectionException` with the category
-    :literal:`host_key_rejected`. This holds in every mode.
+    a key, the guard closes the stream and throws
+    :php:`OutboundConnectionException` with the category
+    :literal:`host_key_rejected`. This holds in every mode. In
+    :literal:`enforce` and :literal:`observe` mode the guard also reports a
+    decision event with the decision :literal:`deny` and the reason
+    :literal:`endpoint_mismatch`; :literal:`disabled` mode reports no event.
 4.  Only a server with a pinned key yields a socket. Call :php:`login()`
     after :php:`openSshSocket()` has returned.
 
@@ -102,17 +107,20 @@ What the guard does and does not protect
 
 The guard protects the destination of the connection:
 
-*   Only the host and port of the profile can be reached. The host is
-    resolved by the controlled resolver, and every address must lie inside
-    the profile's networks; operator restrictions and the fixed address
-    restrictions apply.
+*   Only the host and port of the profile can be reached. In
+    :literal:`enforce` mode the host is resolved by the controlled resolver,
+    and every address must lie inside the profile's networks; operator
+    restrictions and the fixed address restrictions apply.
+    :literal:`observe` mode reports a violation without refusing it; see
+    :ref:`connections-operations-modes`.
 *   In :literal:`enforce` mode the stream is connected to an approved IP
     literal, and the connected peer is checked before the stream is returned.
 *   Expiry, decision events and the diagnostic command work as for the other
     connection types.
-*   The profile must carry host keys. No socket of such a profile exists
-    before the key that the library reported was found among them, and a
-    refused key is reported as a decision event.
+*   The profile must carry host keys. In every mode, no socket of such a
+    profile exists before the key that the library reported was found among
+    them. In :literal:`enforce` and :literal:`observe` mode a refused key is
+    also reported as a decision event.
 
 It does not protect what happens on the stream:
 

@@ -7,9 +7,11 @@ Weitere ausgehende Verbindungen: FTP, FTPS, SSH und Sockets
 HTTP Guard kann ausgehende Verbindungen, die kein HTTP sprechen, an dieselbe
 Adress-Policy binden wie HTTP-Anfragen: Dateiübertragungen per FTP und FTPS
 sowie TCP- oder TLS-Streams, die eigener Code oder eine SSH-Bibliothek für
-SFTP, entfernte Befehle oder ein anderes Protokoll nutzt. Der Guard löst den
-Host selbst auf, prüft jede gefundene Adresse und öffnet die Verbindung nur
-zu einer freigegebenen Adresse.
+SFTP, entfernte Befehle oder ein anderes Protokoll nutzt. Im Modus
+:literal:`enforce`, dem Standard, löst der Guard den Host selbst auf, prüft
+jede gefundene Adresse und öffnet die Verbindung nur zu einer freigegebenen
+Adresse. Die anderen Modi melden diese Prüfung oder lassen sie aus und
+verbinden über den Hostnamen; siehe :ref:`connections-operations-modes`.
 
 Diese Verbindungen gibt es **nur für konfigurierte Verbindungsprofile**. Eine
 Installation ohne solche Profile verhält sich exakt wie zuvor. Nichts in
@@ -70,7 +72,8 @@ Unterschiede zum HTTP-Pfad
 *   Aufrufender Code nennt eine Profil-ID. Er kann weder Host noch Port
     noch URL übergeben.
 *   Jede aufgelöste Adresse muss in den Netzen des Profils liegen, auch
-    wenn der Host öffentlich auflöst.
+    wenn der Host öffentlich auflöst. Im Modus :literal:`enforce` wird eine
+    Verbindung sonst abgelehnt; der Modus :literal:`observe` meldet sie nur.
 *   Verbindungsprofil-IDs und HTTP-Endpoint-IDs sind getrennt. Ein
     Verbindungsprofil lässt sich nicht über
     :php:`EndpointClientFactoryInterface::forEndpoint()` verwenden, und ein
