@@ -33,8 +33,7 @@ final class AddressClassifier
         foreach ([4, 6] as $family) {
             krsort($this->rules[$family], SORT_NUMERIC);
         }
-        foreach ($data['ipv6_allocated_global_prefixes'] as $rule) {
-            $network                                              = Cidr::parse($rule['cidr'], false);
+        foreach ($data['ipv6_allocated_global_prefixes'] as $network) {
             $this->allocated[$network->prefix][$network->network] = true;
         }
         krsort($this->allocated, SORT_NUMERIC);
@@ -85,7 +84,7 @@ final class AddressClassifier
     }
 
     /**
-     * @return array{iana_special_rules: list<array{cidr: string, class: string, endpoint: string}>, supplemental_rules: list<array{cidr: string, class: string, endpoint: string}>, provider_hard_denies: list<array{cidr: string, class: string, endpoint: string}>, ipv6_allocated_global_prefixes: list<array{cidr: string}>}
+     * @return array{iana_special_rules: list<array{cidr: string, class: string, endpoint: string}>, supplemental_rules: list<array{cidr: string, class: string, endpoint: string}>, provider_hard_denies: list<array{cidr: string, class: string, endpoint: string}>, ipv6_allocated_global_prefixes: list<Cidr>}
      */
     private function loadRules(): array
     {
@@ -135,10 +134,15 @@ final class AddressClassifier
         }
         $allocated = [];
         foreach ($rows as $row) {
-            if (!is_array($row) || !is_string($row['cidr'] ?? null) || Cidr::parse($row['cidr'], false)->family !== 6) {
+            if (!is_array($row) || !is_string($row['cidr'] ?? null)) {
                 throw new PolicyException('configuration_invalid');
             }
-            $allocated[] = ['cidr' => $row['cidr']];
+            // Parsed once: the constructor indexes these networks without parsing them again.
+            $network = Cidr::parse($row['cidr'], false);
+            if ($network->family !== 6) {
+                throw new PolicyException('configuration_invalid');
+            }
+            $allocated[] = $network;
         }
 
         return [
