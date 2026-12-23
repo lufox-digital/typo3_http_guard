@@ -185,6 +185,33 @@ final class RedirectStatusParityTest extends TestCase
         self::assertSame(0, $invocations->activeCount());
     }
 
+    #[DataProvider('statusesWithoutLocation')]
+    public function testRedirectStatusWithoutLocationIsReturnedUntouched(int $status, ?string $profile): void
+    {
+        // Neither major follows a response without Location. A 304 to a conditional request is the common case.
+        [$client, $mock, $policy, $invocations] = $this->client(
+            [new Response($status, ['ETag' => '"v1"']), new Response(200, [], 'second hop')],
+            $profile,
+        );
+        $response = $client->request('GET', 'https://public.example/path', [
+            'allow_redirects' => true,
+            'headers'         => ['If-None-Match' => '"v1"'],
+        ]);
+        self::assertSame($status, $response->getStatusCode());
+        self::assertCount(1, $mock, 'A response without Location is never followed');
+        self::assertSame([], $policy->reporter->events);
+        self::assertSame(0, $invocations->activeCount());
+    }
+
+    /** @return iterable<string,array{int,?string}> */
+    public static function statusesWithoutLocation(): iterable
+    {
+        foreach ([300, 301, 302, 303, 304, 307, 308] as $status) {
+            yield $status . ' default boundary' => [$status, null];
+            yield $status . ' endpoint without redirects' => [$status, 'none'];
+        }
+    }
+
     public function testDisabledRedirectsReturnNonStandardRedirectResponsesUntouched(): void
     {
         [$client, $mock, $policy] = $this->client(
