@@ -746,7 +746,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $policy           = new LifecyclePolicy();
         [$first, $driver] = $this->lease($policy);
         $first->promise()->wait();
-        $second = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $second                         = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
         $caught                         = null;
         $nested                         = 0;
         $policy->reporter->duringReport = static function () use (&$nested, &$caught, $first, $second, $driver): void {
