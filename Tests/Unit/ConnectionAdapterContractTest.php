@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use Closure;
+use LogicException;
 use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
 use Netresearch\HttpGuard\FileTransferClientInterface;
@@ -17,6 +18,7 @@ use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use Netresearch\HttpGuard\TransferCredentials;
+use Netresearch\HttpGuard\Transport\NativeProbe;
 use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
 use Netresearch\NrHttpGuard\Client\ConnectionClientFactory;
 use Netresearch\NrHttpGuard\Command\AbstractGuardCommand;
@@ -29,7 +31,10 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Yaml\Yaml;
 
-/** Adapter wiring of the non-HTTP clients. No test in this class opens a connection. */
+/**
+ * Adapter wiring of the non-HTTP clients. No test in this class opens a connection: the one test
+ * that calls the clients runs in a process whose transport cannot dial.
+ */
 final class ConnectionAdapterContractTest extends TestCase
 {
     private const FTP_PROXY_VARIABLES = ['ftp_proxy', 'ftps_proxy'];
@@ -95,12 +100,15 @@ final class ConnectionAdapterContractTest extends TestCase
         return ['target' => $target, 'allowedCidrs' => $allowedCidrs, 'purpose' => 'Offline contract fixture', 'owner' => 'Test maintainers'] + $overrides;
     }
 
+    /** Reason code of a refusal, "offline" when the transport was reached and could not dial, else null. */
     private static function reason(Closure $operation): ?string
     {
         try {
             $operation();
         } catch (PolicyException $error) {
             return $error->reasonCode();
+        } catch (LogicException $error) {
+            return str_starts_with($error->getMessage(), 'An offline test reached ') ? 'offline' : throw $error;
         }
 
         return null;
@@ -127,12 +135,23 @@ final class ConnectionAdapterContractTest extends TestCase
         self::assertFalse($services['_defaults']['public']);
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testTheAdapterFactoryIsBoundToTheSharedPolicyAndToConnectionProfilesOnly(): void
     {
-        $fixture = $this->fixture();
-        $factory = new ConnectionClientFactory($fixture->library->connectionFactory($fixture->engine, $fixture->config, $fixture->policy));
+        // From here on curl_exec() and stream_socket_client() of the transport raise an error.
+        require_once dirname(__DIR__) . '/HttpGuard/Unit/Connection/Fixtures/NativeProbe.php';
+        NativeProbe::$offline = true;
+        $fixture              = $this->fixture(['connections' => ['erp-literal' => self::profile('tcp://10.23.5.12:6379', ['10.23.5.12/32'])]]);
+        $factory              = new ConnectionClientFactory($fixture->library->connectionFactory($fixture->engine, $fixture->config, $fixture->policy));
         self::assertInstanceOf(ConnectionClientFactoryInterface::class, $factory);
         $credentials = new TransferCredentials('transfer', 'fixture pass 9');
+        $exchanges   = 0;
+        $keyExchange = static function () use (&$exchanges): string {
+            ++$exchanges;
+
+            return HostKeys::ed25519('a');
+        };
 
         $client = $factory->fileTransfer('erp-other', $credentials);
         self::assertInstanceOf(FileTransferClientInterface::class, $client);
@@ -143,12 +162,24 @@ final class ConnectionAdapterContractTest extends TestCase
         foreach (['missing', 'erp', 'ERP-FILES', ''] as $identifier) {
             self::assertSame('grant_invalid', self::reason(static fn () => $factory->fileTransfer($identifier, $credentials)), $identifier);
             self::assertSame('grant_invalid', self::reason(static fn () => $factory->openSocket($identifier)), $identifier);
+            self::assertSame('grant_invalid', self::reason(static fn () => $factory->openSshSocket($identifier, $keyExchange)), $identifier);
         }
+        // Each profile is served by the one method for its scheme.
         self::assertSame('endpoint_mismatch', self::reason(static fn () => $factory->fileTransfer('erp-shell', $credentials)));
         self::assertSame('endpoint_mismatch', self::reason(static fn () => $factory->openSocket('erp-files')));
+        self::assertSame('endpoint_mismatch', self::reason(static fn () => $factory->openSocket('erp-shell')));
+        self::assertSame('endpoint_mismatch', self::reason(static fn () => $factory->openSshSocket('erp-files', $keyExchange)));
+        self::assertSame('endpoint_mismatch', self::reason(static fn () => $factory->openSshSocket('erp-literal', $keyExchange)));
         // The name of this profile is not in the static host table and the fixture forbids DNS I/O.
         self::assertSame('resolution_unverified', self::reason(static fn () => $factory->openSocket('erp-queue')));
         self::assertGreaterThan(0, $fixture->dnsQueries);
+
+        // Control: a permitted destination passes the policy and reaches the transport of its
+        // method. Only the missing network of this process stops the connection there.
+        self::assertSame('offline', self::reason(static fn () => $factory->fileTransfer('erp-files', $credentials)->download('/export/report.csv', 10)));
+        self::assertSame('offline', self::reason(static fn () => $factory->openSocket('erp-literal')));
+        self::assertSame('offline', self::reason(static fn () => $factory->openSshSocket('erp-shell', $keyExchange)));
+        self::assertSame(0, $exchanges);
 
         $foreign = GuardConfig::fromArray(['connections' => ['erp-files' => self::profile('ftps://erp.test', ['10.23.5.0/24'])]]);
         self::assertSame('configuration_invalid', self::reason(static fn () => $fixture->library->connectionFactory($fixture->engine, $foreign, $fixture->policy)));
@@ -171,7 +202,7 @@ final class ConnectionAdapterContractTest extends TestCase
                     [
                         'id'                  => 'erp-shell',
                         'target'              => 'sftp://erp.test:22',
-                        'client'              => 'socket',
+                        'client'              => 'sshSocket',
                         'transportSecurity'   => 'ssh',
                         'hostKeyFingerprints' => ['SHA256:' . rtrim(base64_encode(hash('sha256', (string) base64_decode(explode(' ', HostKeys::ed25519('a'))[1], true), true)), '=')],
                         'reviewOverdue'       => false,
@@ -220,7 +251,7 @@ final class ConnectionAdapterContractTest extends TestCase
         yield 'operator deny' => [['deniedCidrs' => ['10.23.5.12/32']], 'erp-files', true, 2, ['decision' => 'deny', 'reasonCode' => 'address_forbidden']];
         yield 'name that needs DNS, DNS disabled' => [[], 'erp-queue', true, 4, ['mode' => 'enforce', 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'profileId' => 'erp-queue', 'target' => 'tls://queue.erp.test:5671']];
         yield 'name that needs DNS, DNS unavailable' => [[], 'erp-queue', false, 4, ['decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'profileId' => 'erp-queue']];
-        yield 'SSH profile' => [[], 'erp-shell', true, 0, ['decision' => 'allow', 'client' => 'socket', 'transportSecurity' => 'ssh']];
+        yield 'SSH profile' => [[], 'erp-shell', true, 0, ['decision' => 'allow', 'client' => 'sshSocket', 'transportSecurity' => 'ssh']];
         yield 'expired profile' => [
             ['connections' => ['erp-files' => ['expiresAt' => '2026-10-09T12:00:00Z']]],
             'erp-files',

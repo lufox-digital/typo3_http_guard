@@ -22,6 +22,9 @@ final readonly class ConnectionProfile
     /** Byte streams handed to the caller: plain TCP, TLS, and TCP towards an SSH server. */
     public const SOCKET_SCHEMES = ['sftp', 'ssh', 'tcp', 'tls'];
 
+    /** Socket schemes whose server is identified by a pinned SSH host key. */
+    public const SSH_SCHEMES = ['sftp', 'ssh'];
+
     /**
      * @param list<string> $allowedCidrs   Every resolved address must be inside one of these networks
      * @param list<string> $hostPublicKeys Canonical "<key type> <base64>" SSH host keys; empty for non-SSH schemes

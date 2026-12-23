@@ -270,7 +270,7 @@ final readonly class GuardConfig
                 self::invalid();
             }
             $caFile = $connection['caFile'];
-            if ($caFile !== null && (!in_array($scheme, ['ftpes', 'ftps', 'tls'], true) || !is_string($caFile) || strlen($caFile) > 4096 || preg_match('/[\x00-\x1f\x7f]/', $caFile) === 1 || preg_match('~^(?:/|[A-Za-z]:[\\\\/])~D', $caFile) !== 1)) {
+            if ($caFile !== null && (!in_array($scheme, ['ftpes', 'ftps', 'tls'], true) || !is_string($caFile) || strlen($caFile) > 4096 || preg_match('/[\x00-\x1f\x7f]/', $caFile) === 1 || preg_match('~^(?:/|[A-Za-z]:[\\\\/])~', $caFile) !== 1)) {
                 self::invalid();
             }
             $profiles[$id] = [
@@ -307,7 +307,7 @@ final readonly class GuardConfig
             }
             $keys[] = $key->canonical;
         }
-        $keys = array_values(array_unique($keys));
+        $keys = array_unique($keys);
         sort($keys, SORT_STRING);
 
         return $keys;

@@ -20,8 +20,22 @@ declare(strict_types=1);
  *                127.0.0.1. With another address the server also listens there on the same port as
  *                a decoy and records every connection the decoy receives.
  *   size         answer SIZE; otherwise the client learns the length only while it receives
+ *   generate     path => number of bytes: files with the contents of FakeFtpProcess::generated()
+ *   listEol      line ending of a listing; "\r\n" unless given
+ *   stall        accept a connection, say nothing for four seconds and close it
+ *   authMode     "accept-no-tls": answer AUTH TLS with 234 and go on in cleartext
+ *   protReply    reply to PROT in place of "200 ok"; the data connections then stay cleartext
+ *   epsvReply    reply to EPSV; "PORT" stands for the port of the data listener
+ *   decoyAddress second address that listens on the port of the data listener and records every
+ *                connection it receives
+ *   dataCertificate PEM file for the data connections, when it differs from "certificate"
+ *   acceptTimeout   seconds the server waits for a data connection; 5 unless given
+ *   foreignService  the passive reply names the port of a second listener on 127.0.0.1 that is no
+ *                   part of the FTP server. It records the first bytes a client sends to it.
  *   user, password, files (path => contents), directories (list of paths)
  */
+
+require_once __DIR__ . '/FakeFtpProcess.php';
 
 $config = json_decode($argv[1] ?? '', true);
 if (!is_array($config) || !is_string($config['log'] ?? null)) {
@@ -30,7 +44,10 @@ if (!is_array($config) || !is_string($config['log'] ?? null)) {
 $logFile = $config['log'];
 $tls     = $config['tls'] ?? 'none';
 $files   = is_array($config['files'] ?? null) ? $config['files'] : [];
-$dirs    = ['/' => true];
+foreach (is_array($config['generate'] ?? null) ? $config['generate'] : [] as $path => $bytes) {
+    $files[$path] = Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess::generated((string) $path, (int) $bytes);
+}
+$dirs = ['/' => true];
 foreach (array_merge(array_keys($files), is_array($config['directories'] ?? null) ? array_map(static fn (string $d): string => $d . '/x', $config['directories']) : []) as $path) {
     $parent = dirname((string) $path);
     while ($parent !== '/' && $parent !== '.') {
@@ -47,7 +64,13 @@ if ($tls !== 'none') {
     stream_context_set_option($context, 'ssl', 'local_cert', (string) ($config['certificate'] ?? ''));
     stream_context_set_option($context, 'ssl', 'verify_peer', false);
 }
-$control = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
+$dataContext = stream_context_create();
+if ($tls !== 'none') {
+    stream_context_set_option($dataContext, 'ssl', 'local_cert', (string) ($config['dataCertificate'] ?? $config['certificate'] ?? ''));
+    stream_context_set_option($dataContext, 'ssl', 'verify_peer', false);
+}
+$acceptTimeout = (float) ($config['acceptTimeout'] ?? 5);
+$control       = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
 if (!is_resource($control)) {
     exit(11);
 }
@@ -84,6 +107,13 @@ while (true) {
     }
     stream_set_timeout($client, 10);
     $record(['event' => 'connection']);
+    if (($config['stall'] ?? false) === true) {
+        // The server never greets. A client without a working time limit waits for the close.
+        sleep(4);
+        fclose($client);
+        $record(['event' => 'closed']);
+        continue;
+    }
     if ($tls === 'implicit' && !$secure($client)) {
         $record(['event' => 'tls-handshake-failed']);
         fclose($client);
@@ -101,16 +131,32 @@ while (true) {
     $protected  = false;
     $listener   = null;
     $decoy      = null;
-    $accept     = static function () use (&$listener, &$decoy, &$protected, $record, $secure) {
+    $foreign    = null;
+    $accept     = static function () use (&$listener, &$decoy, &$foreign, &$protected, $record, $secure, $acceptTimeout) {
         $data = false;
         if (is_resource($listener)) {
-            // Wait for the client on the real listener and on the decoy at the same time.
-            $read   = is_resource($decoy) ? [$listener, $decoy] : [$listener];
+            // Wait for the client on the real listener and on the other listeners at the same time.
+            $read   = array_values(array_filter([$listener, $decoy, $foreign], is_resource(...)));
             $write  = null;
             $except = null;
-            if (@stream_select($read, $write, $except, 5) > 0 && in_array($listener, $read, true)) {
+            if (@stream_select($read, $write, $except, (int) $acceptTimeout, (int) (fmod($acceptTimeout, 1) * 1000000)) > 0 && in_array($listener, $read, true)) {
                 $data = @stream_socket_accept($listener, 0);
             }
+        }
+        if (is_resource($foreign)) {
+            // A client that follows the announced port arrives at the service that is not FTP.
+            $stray = @stream_socket_accept($foreign, 0.2);
+            if (is_resource($stray)) {
+                stream_set_timeout($stray, 0, 400000);
+                $received = '';
+                while (strlen($received) < 4096 && ($bytes = fread($stray, 4096)) !== false && $bytes !== '') {
+                    $received .= $bytes;
+                }
+                $record(['event' => 'foreign-connection', 'received' => base64_encode($received)]);
+                fclose($stray);
+            }
+            fclose($foreign);
+            $foreign = null;
         }
         if (is_resource($decoy)) {
             // A client that follows the announced address arrives here instead.
@@ -151,6 +197,10 @@ while (true) {
                 continue;
             }
             $reply('234 proceed');
+            if (($config['authMode'] ?? null) === 'accept-no-tls') {
+                // The server claims the upgrade and stays in cleartext.
+                continue;
+            }
             if (!$secure($client)) {
                 $record(['event' => 'tls-handshake-failed']);
                 break;
@@ -181,6 +231,10 @@ while (true) {
                 $reply('200 ok');
                 break;
             case 'PROT':
+                if (is_string($config['protReply'] ?? null)) {
+                    $reply($config['protReply']);
+                    break;
+                }
                 $protected = strtoupper($argument) === 'P';
                 $reply('200 ok');
                 break;
@@ -208,17 +262,23 @@ while (true) {
                     $reply('500 not understood');
                     break;
                 }
-                $listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
+                $listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $dataContext);
                 $bound    = (string) stream_socket_get_name($listener, false);
                 $port     = (int) substr($bound, strrpos($bound, ':') + 1);
                 $announce = (string) ($config['pasvAddress'] ?? '127.0.0.1');
-                if ($verb === 'EPSV') {
-                    $reply('229 Entering Extended Passive Mode (|||' . $port . '|)');
-                    break;
-                }
-                if ($announce !== '127.0.0.1') {
-                    $decoy = @stream_socket_server('tcp://' . $announce . ':' . $port);
+                $aside    = $config['decoyAddress'] ?? ($verb === 'PASV' && $announce !== '127.0.0.1' ? $announce : null);
+                if (is_string($aside)) {
+                    $decoy = @stream_socket_server('tcp://' . $aside . ':' . $port);
                     $record(['event' => 'decoy-listener', 'bound' => is_resource($decoy)]);
+                }
+                if (($config['foreignService'] ?? false) === true) {
+                    $foreign = stream_socket_server('tcp://127.0.0.1:0');
+                    $bound   = (string) stream_socket_get_name($foreign, false);
+                    $port    = (int) substr($bound, strrpos($bound, ':') + 1);
+                }
+                if ($verb === 'EPSV') {
+                    $reply(str_replace('PORT', (string) $port, (string) ($config['epsvReply'] ?? '229 Entering Extended Passive Mode (|||PORT|)')));
+                    break;
                 }
                 $reply('227 Entering Passive Mode (' . str_replace('.', ',', $announce) . ',' . intdiv($port, 256) . ',' . $port % 256 . ')');
                 break;
@@ -261,7 +321,7 @@ while (true) {
                 $contents = (string) stream_get_contents($data);
                 fclose($data);
                 $files[$target] = $contents;
-                $record(['event' => 'stored', 'path' => $target, 'contents' => base64_encode($contents)]);
+                $record(['event' => 'stored', 'path' => $target, 'bytes' => strlen($contents), 'sha256' => hash('sha256', $contents)] + (strlen($contents) > 100000 ? [] : ['contents' => base64_encode($contents)]));
                 $reply('226 transfer complete');
                 break;
             case 'NLST':
@@ -279,7 +339,8 @@ while (true) {
                     }
                 }
                 sort($names, SORT_STRING);
-                fwrite($data, $names === [] ? '' : implode("\r\n", $names) . "\r\n");
+                $eol = (string) ($config['listEol'] ?? "\r\n");
+                fwrite($data, $names === [] ? '' : implode($eol, $names) . $eol);
                 fclose($data);
                 $reply('226 transfer complete');
                 break;
@@ -297,7 +358,7 @@ while (true) {
                 $reply('502 not implemented');
         }
     }
-    foreach ([$listener, $decoy] as $socket) {
+    foreach ([$listener, $decoy, $foreign] as $socket) {
         if (is_resource($socket)) {
             fclose($socket);
         }

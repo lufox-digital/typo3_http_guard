@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+use Closure;
+use SensitiveParameter;
+
 /**
  * Entry point for outbound connections that are not HTTP.
  *
@@ -25,6 +28,19 @@ interface ConnectionClientFactoryInterface
         int $timeoutMs = 300000,
     ): FileTransferClientInterface;
 
-    /** For profiles with the scheme tcp, tls, ssh or sftp. Returns a connected byte stream. */
+    /** For profiles with the scheme tcp or tls. Returns a connected byte stream. */
     public function openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000): GuardedSocket;
+
+    /**
+     * For profiles with the scheme ssh or sftp.
+     *
+     * $keyExchange receives the connected stream. It runs the key exchange of the caller's SSH
+     * library on it and returns the server public key that the library verified, as
+     * "<label> <base64>" or as the bare base64 blob. The socket is returned only when that key is
+     * pinned in the profile. Otherwise the stream is closed and OutboundConnectionException with
+     * the category host_key_rejected is thrown. Authenticate only after this method has returned.
+     *
+     * @param Closure(resource):mixed $keyExchange
+     */
+    public function openSshSocket(string $configuredConnectionId, #[SensitiveParameter] Closure $keyExchange, int $connectTimeoutMs = 10000): GuardedSocket;
 }

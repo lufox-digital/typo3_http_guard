@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+use SensitiveParameter;
+
 /**
  * A remote path as a list of literal segments.
  *
@@ -21,22 +23,22 @@ namespace Netresearch\HttpGuard;
 final readonly class RemotePath
 {
     /** @param list<string> $segments */
-    private function __construct(public array $segments) {}
+    private function __construct(#[SensitiveParameter] public array $segments) {}
 
-    public static function file(string $path): self
+    public static function file(#[SensitiveParameter] string $path): self
     {
-        $segments = self::split($path);
-        if ($segments === [] || str_ends_with($path, '/')) {
-            throw new PolicyException('invalid_target');
-        }
-
-        return new self($segments);
+        // "/" and a trailing slash leave an empty segment, which the split refuses.
+        return new self(self::split($path));
     }
 
-    /** "/" is the root directory. One trailing slash is accepted. */
-    public static function directory(string $path): self
+    /** "/" alone is the root directory. Behind a directory name one trailing slash is accepted. */
+    public static function directory(#[SensitiveParameter] string $path): self
     {
-        return new self(self::split($path !== '/' && str_ends_with($path, '/') ? substr($path, 0, -1) : $path));
+        if ($path === '/') {
+            return new self([]);
+        }
+
+        return new self(self::split(str_ends_with($path, '/') ? substr($path, 0, -1) : $path));
     }
 
     /** The path in URI form: every segment percent-encoded on its own. */
@@ -51,14 +53,11 @@ final readonly class RemotePath
         return '/' . implode('/', $this->segments);
     }
 
-    /** @return list<string> */
-    private static function split(string $path): array
+    /** @return non-empty-list<string> */
+    private static function split(#[SensitiveParameter] string $path): array
     {
         if ($path === '' || strlen($path) > 4096 || $path[0] !== '/' || preg_match('//u', $path) !== 1 || preg_match('/[\x00-\x1f\x7f\\\\]/', $path) === 1) {
             throw new PolicyException('invalid_target');
-        }
-        if ($path === '/') {
-            return [];
         }
         $segments = explode('/', substr($path, 1));
         foreach ($segments as $segment) {

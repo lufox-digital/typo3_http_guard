@@ -12,14 +12,19 @@ namespace Netresearch\HttpGuard\Tests\Unit\Connection;
 use Closure;
 use DateTimeImmutable;
 use LogicException;
+use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
 use Netresearch\HttpGuard\GuardedSocket;
 use Netresearch\HttpGuard\OutboundConnectionException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionParameter;
+use RuntimeException;
 
 /** Wire-level behaviour of the guarded socket connector against loopback listeners. */
 final class SocketConnectorWireTest extends TestCase
@@ -111,7 +116,7 @@ final class SocketConnectorWireTest extends TestCase
             ['queue', 'tcp', 'service.fixture.test', $port, '127.0.0.1', true, false],
             [$socket->connectionId, $socket->scheme, $socket->host, $socket->port, $socket->peerAddress, $socket->pinned, $socket->encrypted],
         );
-        self::assertSame([], $socket->pinnedHostKeyFingerprints());
+        self::assertNull($socket->hostKeyFingerprint);
         $peer = stream_socket_accept($listener, 2);
         self::assertIsResource($peer);
         fwrite($socket->stream(), "PING\n");
@@ -173,58 +178,309 @@ final class SocketConnectorWireTest extends TestCase
         self::assertSame([['allow', null]], $harness->outcomes());
     }
 
-    #[DataProvider('shellSchemes')]
-    public function testAnSshProfileComparesThePresentedHostKeyWithThePinnedKeys(string $scheme): void
+    /**
+     * Plays the SSH library: accepts the connection on the server side, exchanges a banner and
+     * returns the given value as the key the server presented.
+     *
+     * @param resource      $listener
+     * @param resource|null $peer     Receives the server side of the connection
+     * @param resource|null $seen     Receives the stream the key exchange was given
+     */
+    private static function keyExchange($listener, mixed $presented, &$peer = null, &$seen = null): Closure
+    {
+        return static function ($stream) use ($listener, $presented, &$peer, &$seen): mixed {
+            $seen = $stream;
+            $peer = stream_socket_accept($listener, 2);
+            self::assertIsResource($peer);
+            fwrite($peer, "SSH-2.0-fixture\r\n");
+            self::assertSame("SSH-2.0-fixture\r\n", fgets($stream));
+
+            return $presented;
+        };
+    }
+
+    private static function fingerprint(string $key): string
+    {
+        $parts = explode(' ', $key);
+
+        return 'SHA256:' . rtrim(base64_encode(hash('sha256', (string) base64_decode($parts[1] ?? $parts[0], true), true)), '=');
+    }
+
+    #[DataProvider('pinnedKeys')]
+    public function testAnSshSocketIsHandedOutAfterTheServerKeyMatchedAPinnedKey(string $scheme, string $presented, string $pinned): void
     {
         [$listener, $port] = $this->listener();
         $harness           = $this->harness([
             'shell' => ['target' => $scheme . '://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a'), HostKeys::rsa(3072, 'r')]],
         ]);
-        $socket = $harness->factory->openSocket('shell', 2000);
-        $peer   = stream_socket_accept($listener, 2);
+        $socket = $harness->factory->openSshSocket('shell', self::keyExchange($listener, $presented, $peer, $seen), 2000);
+        self::assertSame(
+            ['shell', $scheme, 'service.fixture.test', $port, '127.0.0.1', true, false, self::fingerprint($pinned)],
+            [$socket->connectionId, $socket->scheme, $socket->host, $socket->port, $socket->peerAddress, $socket->pinned, $socket->encrypted, $socket->hostKeyFingerprint],
+        );
+        // The stream of the key exchange is the stream of the socket, and it is still open.
+        self::assertSame($seen, $socket->stream());
         self::assertIsResource($peer);
-        fwrite($peer, "SSH-2.0-fixture\r\n");
-        self::assertSame("SSH-2.0-fixture\r\n", fgets($socket->stream()));
-        self::assertSame([$scheme, true, false], [$socket->scheme, $socket->pinned, $socket->encrypted]);
+        fwrite($socket->stream(), "next packet\n");
+        self::assertSame("next packet\n", fgets($peer));
+        self::assertSame([['allow', null]], $harness->outcomes());
+        self::assertSame(
+            ['connectionId' => 'shell', 'scheme' => $scheme, 'port' => $port, 'pinned' => true, 'encrypted' => false, 'open' => true],
+            $socket->__debugInfo(),
+        );
+        fclose($peer);
+    }
 
-        $fingerprint = static fn (string $key): string => 'SHA256:' . rtrim(base64_encode(hash('sha256', (string) base64_decode(explode(' ', $key)[1], true), true)), '=');
-        $expected    = [$fingerprint(HostKeys::ed25519('a')), $fingerprint(HostKeys::rsa(3072, 'r'))];
-        $actual      = $socket->pinnedHostKeyFingerprints();
-        sort($expected);
-        sort($actual);
-        self::assertSame($expected, $actual);
-
-        self::assertTrue($socket->matchesHostKey(HostKeys::ed25519('a')));
-        self::assertTrue($socket->matchesHostKey(HostKeys::rsa(3072, 'r')));
-        // An SSH library names the signature algorithm in front of an RSA key.
-        self::assertTrue($socket->matchesHostKey(HostKeys::rsa(3072, 'r', 'rsa-sha2-512')));
-        self::assertTrue($socket->matchesHostKey(HostKeys::rsa(3072, 'r', 'rsa-sha2-256') . ' comment'));
-        self::assertTrue($socket->matchesHostKey(explode(' ', HostKeys::ed25519('a'))[1]));
-        foreach ([HostKeys::ed25519('b'), HostKeys::rsa(3072, 's'), HostKeys::ecdsa(), '', 'ssh-ed25519', 'ssh-ed25519 AAAA', $fingerprint(HostKeys::ed25519('a'))] as $other) {
-            self::assertFalse($socket->matchesHostKey($other), $other);
+    public static function pinnedKeys(): iterable
+    {
+        foreach (['ssh', 'sftp'] as $scheme) {
+            yield $scheme . ', first pinned key' => [$scheme, HostKeys::ed25519('a'), HostKeys::ed25519('a')];
+            yield $scheme . ', second pinned key' => [$scheme, HostKeys::rsa(3072, 'r'), HostKeys::rsa(3072, 'r')];
+            // An SSH library names the signature algorithm in front of an RSA key.
+            yield $scheme . ', signature algorithm as label' => [$scheme, HostKeys::rsa(3072, 'r', 'rsa-sha2-512'), HostKeys::rsa(3072, 'r')];
+            yield $scheme . ', label and comment' => [$scheme, HostKeys::rsa(3072, 'r', 'rsa-sha2-256') . ' comment', HostKeys::rsa(3072, 'r')];
+            yield $scheme . ', bare blob' => [$scheme, explode(' ', HostKeys::ed25519('a'))[1], HostKeys::ed25519('a')];
         }
+    }
 
-        $socket->assertHostKey(HostKeys::rsa(3072, 'r', 'rsa-sha2-512'));
-        self::assertIsResource($socket->stream());
+    #[DataProvider('unpinnedKeys')]
+    public function testAnSshServerWithAKeyThatIsNotPinnedIsClosedAndReported(string $mode, mixed $presented): void
+    {
+        // The modes that do not pin dial the configured name, so it is one the operating system knows.
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(
+            ['shell' => ['target' => 'sftp://localhost:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a'), HostKeys::rsa(3072, 'r')]]],
+            ['mode' => $mode],
+            ['localhost' => ['127.0.0.1']],
+        );
         try {
-            $socket->assertHostKey(HostKeys::ed25519('b'));
-            self::fail('An unpinned host key was accepted');
+            $socket = $harness->factory->openSshSocket('shell', self::keyExchange($listener, $presented, $peer, $seen), 2000);
+            self::fail('A server without a pinned key was accepted: ' . $socket->scheme);
         } catch (OutboundConnectionException $error) {
             self::assertSame('host_key_rejected', $error->category());
             self::assertSame('Outbound connection failed: host_key_rejected', $error->getMessage());
         }
-        // The rejection closes the stream: nothing can be sent to the unverified server afterwards.
-        self::assertFalse($socket->__debugInfo()['open']);
+        // The stream is closed before the caller regains control: nothing more reaches that server.
+        self::assertFalse(is_resource($seen));
+        self::assertIsResource($peer);
         self::assertSame('', (string) fread($peer, 1));
         self::assertTrue(feof($peer));
-        self::assertSame([['allow', null]], $harness->outcomes());
         fclose($peer);
+        // The pinned keys are part of the profile: their refusal is a decision of the guard.
+        self::assertSame($mode === 'disabled' ? [] : [['allow', null], ['deny', 'endpoint_mismatch']], $harness->outcomes());
+        if ($mode !== 'disabled') {
+            self::assertSame(['shell', 'sftp', $port], [$harness->rows[1]['profileId'], $harness->rows[1]['scheme'], $harness->rows[1]['port']]);
+        }
     }
 
-    public static function shellSchemes(): iterable
+    public static function unpinnedKeys(): iterable
     {
-        yield 'ssh' => ['ssh'];
-        yield 'sftp' => ['sftp'];
+        $values = [
+            'another ed25519 key'           => HostKeys::ed25519('b'),
+            'another rsa key'               => HostKeys::rsa(3072, 's'),
+            'a key type that is not pinned' => HostKeys::ecdsa(),
+            'empty string'                  => '',
+            'label without a key'           => 'ssh-ed25519',
+            'truncated key'                 => 'ssh-ed25519 AAAA',
+            'fingerprint in place of a key' => self::fingerprint(HostKeys::ed25519('a')),
+            'pinned key with a line break'  => HostKeys::ed25519('a') . "\n",
+            'false'                         => false,
+            'null'                          => null,
+            'true'                          => true,
+            'number'                        => 0,
+            'list of keys'                  => [HostKeys::ed25519('a')],
+        ];
+        foreach ($values as $name => $value) {
+            yield 'enforce, ' . $name => ['enforce', $value];
+        }
+        yield 'observe, another ed25519 key' => ['observe', HostKeys::ed25519('b')];
+        yield 'observe, false' => ['observe', false];
+        yield 'disabled, another ed25519 key' => ['disabled', HostKeys::ed25519('b')];
+        yield 'disabled, false' => ['disabled', false];
+    }
+
+    public function testAKeyExchangeThatFailsClosesTheStreamAndKeepsItsError(): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        $failure           = new RuntimeException('The library could not finish the key exchange');
+        $seen              = null;
+        try {
+            $harness->factory->openSshSocket('shell', static function ($stream) use (&$seen, $failure): string {
+                $seen = $stream;
+                throw $failure;
+            }, 2000);
+            self::fail('A failed key exchange produced a socket');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertFalse(is_resource($seen));
+        $peer = stream_socket_accept($listener, 2);
+        self::assertIsResource($peer);
+        self::assertSame('', (string) fread($peer, 1));
+        self::assertTrue(feof($peer));
+        fclose($peer);
+        // The destination was permitted; the failure of the library is no decision of the guard.
+        self::assertSame([['allow', null]], $harness->outcomes());
+    }
+
+    public function testAKeyExchangeThatGivesTheConnectionUpProducesNoSocket(): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        $closing           = static fn (string $reported): Closure => static function ($stream) use ($reported): string {
+            fclose($stream);
+
+            return $reported;
+        };
+        // The library closed the stream and still reports the pinned key: there is nothing to hand out.
+        self::assertSame(['connection', 'connect_failed'], self::outcome(static fn () => $harness->factory->openSshSocket('shell', $closing(HostKeys::ed25519('a')), 2000)));
+        self::assertSame([['allow', null]], $harness->outcomes());
+        // With a key that is not pinned the refusal of the key is the answer, and it is reported.
+        self::assertSame(['connection', 'host_key_rejected'], self::outcome(static fn () => $harness->factory->openSshSocket('shell', $closing(HostKeys::ed25519('b')), 2000)));
+        self::assertSame([['allow', null], ['allow', null], ['deny', 'endpoint_mismatch']], $harness->outcomes());
+        // A library that closed the stream and then failed keeps its own error.
+        $failure = new RuntimeException('The library closed the connection');
+        try {
+            $harness->factory->openSshSocket('shell', static function ($stream) use ($failure): never {
+                fclose($stream);
+                throw $failure;
+            }, 2000);
+            self::fail('A failed key exchange produced a socket');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertCount(4, $harness->rows);
+    }
+
+    #[DataProvider('unpinnedModes')]
+    public function testTheHostKeyIsComparedInTheModesThatDoNotPin(string $mode): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(
+            ['shell' => ['target' => 'ssh://localhost:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]],
+            ['mode' => $mode],
+            ['localhost' => ['127.0.0.1']],
+        );
+        $socket = $harness->factory->openSshSocket('shell', self::keyExchange($listener, HostKeys::ed25519('a'), $peer), 2000);
+        // The address was chosen by the operating system, the server key by the profile.
+        self::assertSame([false, self::fingerprint(HostKeys::ed25519('a'))], [$socket->pinned, $socket->hostKeyFingerprint]);
+        self::assertIsResource($peer);
+        fclose($peer);
+        self::assertSame($mode === 'disabled' ? [] : [['allow', null]], $harness->outcomes());
+    }
+
+    public static function unpinnedModes(): iterable
+    {
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
+    }
+
+    #[DataProvider('modes')]
+    public function testAnSshProfileNeedsTheSshEntryPointAndOnlyAnSshProfileIsServedThere(string $mode): void
+    {
+        [$listener, $port]    = $this->listener();
+        $certificate          = ConnectionHarness::certificate('service.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $harness              = $this->harness(
+            [
+                'shell'   => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]],
+                'archive' => ['target' => 'sftp://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]],
+                'queue'   => ['target' => 'tcp://service.fixture.test:' . $port],
+                'secure'  => ['target' => 'tls://service.fixture.test:' . $port, 'caFile' => $certificate['authority']],
+                'files'   => ['target' => 'ftp://service.fixture.test:' . $port],
+            ],
+            ['mode' => $mode],
+        );
+        $called      = 0;
+        $keyExchange = static function () use (&$called): string {
+            ++$called;
+
+            return HostKeys::ed25519('a');
+        };
+        // Without a key exchange there is no host key to compare: the plain entry point refuses.
+        foreach (['shell', 'archive'] as $identifier) {
+            self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $harness->factory->openSocket($identifier, 2000)), $identifier);
+        }
+        // A profile without pinned keys has nothing to compare a key with.
+        foreach (['queue', 'secure', 'files'] as $identifier) {
+            self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $harness->factory->openSshSocket($identifier, $keyExchange, 2000)), $identifier);
+        }
+        foreach (['unknown', 'SHELL', ''] as $identifier) {
+            self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $harness->factory->openSshSocket($identifier, $keyExchange, 2000)), $identifier);
+        }
+        self::assertSame(0, $called);
+        self::assertNoConnection($listener);
+        self::assertSame($mode === 'disabled' ? [] : array_fill(0, 5, ['deny', 'endpoint_mismatch']), $harness->outcomes());
+    }
+
+    public function testTheKeyExchangeDoesNotRunForARefusedDestination(): void
+    {
+        [$listener, $port] = $this->listener();
+        $called            = 0;
+        $keyExchange       = static function () use (&$called): string {
+            ++$called;
+
+            return HostKeys::ed25519('a');
+        };
+        $harness = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'allowedCidrs' => ['127.0.0.2/32'], 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $harness->factory->openSshSocket('shell', $keyExchange, 2000)));
+        foreach ([0, -1, 600001] as $timeout) {
+            self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $harness->factory->openSshSocket('shell', $keyExchange, $timeout)), (string) $timeout);
+        }
+        self::assertSame(0, $called);
+        self::assertNoConnection($listener);
+
+        // Nothing listens on the port of this profile.
+        [$closed, $closedPort] = $this->listener();
+        fclose($closed);
+        $unreachable = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $closedPort, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        self::assertSame(['connection', 'connect_failed'], self::outcome(static fn () => $unreachable->factory->openSshSocket('shell', $keyExchange, 2000)));
+        self::assertSame(0, $called);
+    }
+
+    public function testTheKeyExchangeAndWhatItHoldsStayOutOfATrace(): void
+    {
+        $setting = TraceProbe::collectArguments();
+        try {
+            [$listener, $port] = $this->listener();
+            $harness           = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+            $held              = 'key-exchange-probe-value';
+            $errors            = [];
+            foreach ([
+                // The library fails inside the key exchange.
+                static function () use ($held): string {
+                    throw new RuntimeException('failed with ' . strlen($held) . ' bytes held');
+                },
+                // The server key is not pinned.
+                static fn (): string => strlen($held) > 0 ? HostKeys::ed25519('b') : '',
+            ] as $keyExchange) {
+                try {
+                    $harness->factory->openSshSocket('shell', $keyExchange, 2000);
+                } catch (RuntimeException|OutboundConnectionException $error) {
+                    $errors[] = TraceProbe::rendered($error);
+                }
+            }
+            self::assertCount(2, $errors);
+            self::assertFalse(str_contains(implode('', $errors), 'key-exchange-probe-value'), 'A trace shows what the key exchange closure holds');
+        } finally {
+            TraceProbe::restore($setting);
+        }
+    }
+
+    public function testTheSshEntryPointHasTheConnectTimeoutOfTheOtherEntryPoints(): void
+    {
+        [$listener, $port] = $this->listener();
+        $harness           = $this->harness(['shell' => ['target' => 'ssh://service.fixture.test:' . $port, 'hostPublicKeys' => [HostKeys::ed25519('a')]]]);
+        $socket            = $harness->factory->openSshSocket('shell', self::keyExchange($listener, HostKeys::ed25519('a'), $peer));
+        self::assertTrue($socket->pinned);
+        self::assertIsResource($peer);
+        fclose($peer);
+        foreach ([$harness->factory, ConnectionClientFactoryInterface::class] as $declaring) {
+            $parameters = (new ReflectionMethod($declaring, 'openSshSocket'))->getParameters();
+            self::assertSame(['configuredConnectionId', 'keyExchange', 'connectTimeoutMs'], array_map(static fn (ReflectionParameter $parameter): string => $parameter->getName(), $parameters));
+            self::assertSame(10000, $parameters[2]->getDefaultValue());
+        }
     }
 
     public function testATlsProfileIsHandshakenAndVerifiedAgainstTheConfiguredName(): void

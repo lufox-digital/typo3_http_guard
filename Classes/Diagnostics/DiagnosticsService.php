@@ -206,7 +206,8 @@ final readonly class DiagnosticsService
             $registry = ($this->policyRegistry)();
             $context  = $registry->newConnectionContext($connectionId);
             $profile  = $config->connections[$connectionId];
-            if ($noDns && $registry->issuedConnectionProfile($context)?->literalIp() === null && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
+            $literal  = filter_var($profile['host'], FILTER_VALIDATE_IP) !== false;
+            if ($noDns && !$literal && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
                 // Without DNS only a literal target or a static host can be verified.
                 [$verdict, $reason] = ['unverifiable', 'resolution_unverified'];
             } else {
@@ -217,7 +218,7 @@ final readonly class DiagnosticsService
                 // The policy allows the destination; the runtime must also be able to enforce it.
                 try {
                     if (in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
-                        ConnectionRuntime::assertFileTransferSupported($profile['scheme']);
+                        ConnectionRuntime::assertFileTransferSupported($profile['scheme'], $literal);
                     } else {
                         ConnectionRuntime::assertSocketSupported($profile['scheme'] === 'tls');
                     }
@@ -230,9 +231,9 @@ final readonly class DiagnosticsService
                 }
             }
             $code = match ($reason) {
-                'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
-                'resolution_unverified'                                               => 4,
-                default                                                               => $verdict === 'allow' ? 0 : 2,
+                'transport_unsupported', 'proxy_unsupported' => 3,
+                'resolution_unverified'                      => 4,
+                default                                      => $verdict === 'allow' ? 0 : 2,
             };
 
             return new DiagnosticResult(
@@ -260,7 +261,7 @@ final readonly class DiagnosticsService
     /**
      * Non-secret facts of one connection profile.
      *
-     * @return array{target:string, client:'fileTransfer'|'socket', transportSecurity:'none'|'ssh'|'tls', hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
+     * @return array{target:string, client:'fileTransfer'|'socket'|'sshSocket', transportSecurity:'none'|'ssh'|'tls', hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
      */
     private function connectionSummary(GuardConfig $config, string $connectionId): array
     {
@@ -275,8 +276,13 @@ final readonly class DiagnosticsService
         $now = $this->clock->now();
 
         return [
-            'target'            => $profile['target'],
-            'client'            => in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) ? 'fileTransfer' : 'socket',
+            'target' => $profile['target'],
+            // The factory method that serves the profile: fileTransfer(), openSshSocket() or openSocket().
+            'client' => match (true) {
+                in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) => 'fileTransfer',
+                in_array($profile['scheme'], ConnectionProfile::SSH_SCHEMES, true)           => 'sshSocket',
+                default                                                                      => 'socket',
+            },
             'transportSecurity' => match ($profile['scheme']) {
                 'ftp', 'tcp'  => 'none',
                 'sftp', 'ssh' => 'ssh',

@@ -14,12 +14,16 @@ use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RemotePath;
 use Netresearch\HttpGuard\TransferCredentials;
+use SensitiveParameter;
 
 /**
  * Builds the complete libcurl option set of one FTP or FTPS operation.
  *
- * No option comes from the caller. The set is written out in full, defaults included, so that a
- * changed libcurl default cannot change what a transfer does.
+ * No option comes from the caller. Every option that selects the protocol, the destination, the
+ * data connection, a redirect, a proxy or the certificate check is written out, defaults included,
+ * so that a changed libcurl default cannot change it. The trust store is the exception: a caFile
+ * of the profile replaces the CA bundle file of the libcurl build, and the CA directory of that
+ * build stays in use beside it, because PHP offers no way to switch it off.
  */
 final class FileTransferOptions
 {
@@ -36,8 +40,8 @@ final class FileTransferOptions
         string $operation,
         ConnectionProfile $profile,
         ?array $approved,
-        RemotePath $path,
-        TransferCredentials $credentials,
+        #[SensitiveParameter] RemotePath $path,
+        #[SensitiveParameter] TransferCredentials $credentials,
         int $connectTimeoutMs,
         int $timeoutMs,
         ?int $size,
@@ -126,6 +130,7 @@ final class FileTransferOptions
         if ($approved === []) {
             throw new PolicyException('resolution_unverified');
         }
+        ConnectionRuntime::assertPinSupported($approved);
         $addresses = [];
         foreach ($approved as $ip) {
             if (NativeOperation::attempt(static fn () => inet_pton($ip)) === false) {
