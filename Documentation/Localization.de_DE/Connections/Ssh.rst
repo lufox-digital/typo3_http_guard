@@ -7,7 +7,7 @@ SFTP und SSH-Befehle über einen geschützten Socket
 HTTP Guard liefert keine SSH-Implementierung. Für SFTP und entfernte Befehle
 stellt die Extension die Verbindung bereit: einen TCP-Stream zu einer
 freigegebenen Adresse eines :literal:`ssh`- oder :literal:`sftp`-Profils und
-die im Profil festgelegten Host-Schlüssel des Servers. Den Rest übernimmt
+die im Profil gepinnten Host-Schlüssel des Servers. Den Rest übernimmt
 eine SSH-Bibliothek, die auf einem bereits geöffneten Stream arbeiten kann.
 `phpseclib <https://github.com/phpseclib/phpseclib>`__ 3 ist eine solche
 Bibliothek; sie ist keine Abhängigkeit dieser Extension und muss im Projekt
@@ -145,7 +145,7 @@ Host-Schlüssel
 ==============
 
 Ein Profil für :literal:`ssh` oder :literal:`sftp` muss mindestens einen
-öffentlichen Schlüssel des Servers festlegen. Es gibt kein Vertrauen beim
+öffentlichen Schlüssel des Servers pinnen. Es gibt kein Vertrauen beim
 ersten Kontakt und keine known-hosts-Datei: Ein Server mit einem anderen
 Schlüssel wird abgelehnt, bis die Konfiguration geändert ist.
 
@@ -183,11 +183,11 @@ dienen Schlüsseltyp und base64-Wert jeder Zeile, ohne den führenden
 Hostnamen.
 
 :literal:`http-guard:connection-check` gibt die SHA-256-Fingerabdrücke der
-festgelegten Schlüssel in der Schreibweise von :literal:`ssh-keygen -l` aus,
+gepinnten Schlüssel in der Schreibweise von :literal:`ssh-keygen -l` aus,
 sodass ein Review sie vergleichen kann, ohne die Schlüssel zu dekodieren.
 
 Für einen Schlüsselwechsel werden alter und neuer Schlüssel gemeinsam
-festgelegt und ausgerollt; nach der Umstellung des Servers wird der alte
+gepinnt und ausgerollt; nach der Umstellung des Servers wird der alte
 Schlüssel entfernt. Ein Profil nimmt bis zu acht Schlüssel an. Zertifikate
 einer SSH-Zertifizierungsstelle werden nicht unterstützt.
 
@@ -254,7 +254,7 @@ Andere SSH- und FTP-Bibliotheken
     nicht übernehmen, eine Verbindung damit läuft also nicht durch den
     Guard.
 *   **cURL mit** :literal:`sftp://` **oder** :literal:`scp://`: wird von
-    dieser Extension nicht angeboten. Die Bindung an einen Host-Schlüssel
+    dieser Extension nicht angeboten. Das Pinning von Host-Schlüsseln
     hängt vom SSH-Backend ab, mit dem cURL gebaut wurde; siehe
     :ref:`adr-0019`.
 *   **PHPs FTP-Extension:** öffnet ebenfalls eine eigene Verbindung.

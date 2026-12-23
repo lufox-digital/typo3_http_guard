@@ -43,8 +43,8 @@ einer Adressprüfung vorbei mit.
       - Die Daten laufen über eine zweite Verbindung. Im passiven Modus nennt
         der Server eine Adresse (PASV), die den Client auf einen dritten Host
         lenken kann; im aktiven Modus (PORT, EPRT) verbindet sich der Server
-        zum Client zurück. Kommandos sind Textzeilen: CR, LF oder NUL in
-        einem Pfad oder Zugangsdatum beendet ein Kommando und beginnt ein
+        zum Client zurück. Kommandos sind Textzeilen: CR, LF oder NUL in einem
+        Pfad, Benutzernamen oder Passwort beendet ein Kommando und beginnt ein
         weiteres. Zugangsdaten und Inhalte sind unverschlüsselt. libcurl
         beachtet außerdem :literal:`ftp_proxy`, :literal:`all_proxy` und
         :file:`.netrc`.
@@ -115,8 +115,8 @@ Zwei Transporte verwenden diesen Plan:
   Client schaltet ihn deshalb ab. Beide FTPS-Formen verlangen TLS 1.2 oder
   neuer für Kontroll- und Datenverbindung mit Zertifikats- und
   Hostnamenprüfung und ohne :literal:`CCC`. Pfade sind absolute Listen
-  wörtlicher Segmente; ein Pfad oder Zugangsdatum mit Steuerzeichen wird
-  abgelehnt, bevor ein Handle existiert. Nach dem Transfer muss die
+  wörtlicher Segmente; ein Pfad, Benutzername oder Passwort mit Steuerzeichen
+  wird abgelehnt, bevor ein Handle existiert. Nach dem Transfer muss die
   verbundene Gegenstelle eine der freigegebenen Adressen sein.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Der Connector verbindet sich
@@ -143,16 +143,16 @@ Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen
 Stream übernimmt, etwa phpseclib 3; siehe :ref:`connections-ssh`.
 
-Fehlende Fähigkeiten schlagen geschlossen mit
-:literal:`transport_unsupported` fehl: libcurl älter als 7.60.0, ein Build
-ohne FTP oder – für FTPS – ohne TLS-Unterstützung sowie explizites FTPS mit
-libcurl älter als 7.79.0, der ersten Version mit den Korrekturen der beiden
-genannten CVEs. Ein Distributions-Backport dieser Korrekturen lässt sich nicht
-erkennen und wird nicht angenommen. Zwei weitere Fälle werden abgelehnt: FTPS
-zu einem IP-Literal mit libcurl 8.5.0 bis 8.6.x und mbedTLS, das das
-Zertifikat eines solchen Hosts nicht prüft (CVE-2024-2466), und ein Pin mit
-einer IPv6-Adresse auf einem libcurl ohne IPv6-Unterstützung, weil Versionen
-vor 7.78.0 einen solchen Pin überspringen und den Namen selbst auflösen.
+Fehlt eine Fähigkeit, wird ohne Rückfall mit :literal:`transport_unsupported`
+abgelehnt: libcurl älter als 7.60.0, ein Build ohne FTP oder – für FTPS – ohne
+TLS-Unterstützung sowie explizites FTPS mit libcurl älter als 7.79.0, der
+ersten Version mit den Korrekturen der beiden genannten CVEs. Ein
+Distributions-Backport dieser Korrekturen lässt sich nicht erkennen und wird
+nicht angenommen. Zwei weitere Fälle werden abgelehnt: FTPS zu einem
+IP-Literal mit libcurl 8.5.0 bis 8.6.x und mbedTLS, das das Zertifikat eines
+solchen Hosts nicht prüft (CVE-2024-2466), und ein Pin mit einer IPv6-Adresse
+auf einem libcurl ohne IPv6-Unterstützung, weil Versionen vor 7.78.0 einen
+solchen Pin überspringen und den Namen selbst auflösen.
 
 Die Versionsregeln folgen einem Kriterium. Eine Version wird abgelehnt, wenn
 eine zugesagte Schutzwirkung des Clients in ihr stillschweigend nicht gilt

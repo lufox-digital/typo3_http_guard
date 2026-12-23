@@ -34,7 +34,7 @@ konstruiert.
         führt den Schlüsselaustausch der SSH-Bibliothek aus und gibt den
         öffentlichen Serverschlüssel zurück, den die Bibliothek geprüft
         hat. Der Socket wird nur geliefert, wenn dieser Schlüssel im Profil
-        festgelegt ist; siehe :ref:`connections-ssh`.
+        gepinnt ist; siehe :ref:`connections-ssh`.
 
 Die Profil-ID gehört in vertrauenswürdigen Servicecode oder in die
 Dependency-Injection-Konfiguration. Eine unbekannte ID, auch die ID eines
