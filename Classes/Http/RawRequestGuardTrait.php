@@ -45,7 +45,7 @@ trait RawRequestGuardTrait
                 (new TargetNormalizer())->assertRawUri($uri);
             } catch (\Netresearch\HttpGuard\PolicyException $error) {
                 if ($mode === 'enforce') {
-                    $this->policyEngine->reportFailure($this->policyRegistry->newContext(), $error);
+                    $this->policyEngine->reportRefusal($this->policyRegistry->newContext(), $error);
 
                     throw $error;
                 }

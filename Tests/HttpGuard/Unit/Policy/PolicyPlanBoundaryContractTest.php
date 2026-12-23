@@ -35,12 +35,16 @@ final class PolicyBoundaryResolver implements ResolverInterface
     public array $addresses                  = ['203.0.115.7'];
     public array $calls                      = [];
     public ?PolicyBoundaryClock $expireClock = null;
+    public ?PolicyException $refusal         = null;
 
     public function resolve(string $host): Resolution
     {
         $this->calls[] = $host;
         if ($this->expireClock instanceof PolicyBoundaryClock) {
             $this->expireClock->seconds = 2;
+        }
+        if ($this->refusal instanceof PolicyException) {
+            throw $this->refusal;
         }
 
         return new Resolution($this->addresses, 'fixture', 5, 'fixture-generation');
@@ -159,6 +163,24 @@ final class PolicyPlanBoundaryContractTest extends TestCase
         self::assertSame(
             [['deny', 'address_forbidden'], ['deny', 'transport_unsupported'], ['deny', 'transport_unsupported']],
             array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $reporter->events),
+        );
+    }
+
+    public function testEveryRefusedPlanIsReportedEvenWhenTheResolverReusesItsException(): void
+    {
+        [$engine, $registry, $resolver, $reporter] = $this->setupEngine(GuardConfig::fromArray([]));
+        $resolver->refusal                         = new PolicyException('resolution_unverified');
+        foreach (['first.example', 'second.example'] as $host) {
+            try {
+                $engine->plan(new Request('GET', 'https://' . $host . '/'), $registry->newContext());
+                self::fail('Unresolved host accepted');
+            } catch (PolicyException $error) {
+                self::assertSame($resolver->refusal, $error);
+            }
+        }
+        self::assertSame(
+            [['deny', 'resolution_unverified', 'first.example'], ['deny', 'resolution_unverified', 'second.example']],
+            array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode, $event->host], $reporter->events),
         );
     }
 

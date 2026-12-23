@@ -144,7 +144,11 @@ Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
-weiter, sobald der verschachtelte Request beendet ist. Ein Promise-Callback
+weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
+Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
+einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
+die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
+Ende. Ein Promise-Callback
 darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
 außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
 Callbacks, wie der nächste Absatz beschreibt.

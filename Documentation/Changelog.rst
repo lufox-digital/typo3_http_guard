@@ -56,7 +56,8 @@ response or, when the code waited on every call, failed with the
 :php:`RejectionException` of the promise library. Handle the response in
 :php:`$promise->then()`, or wait after the resolver, reporter, log writer or
 body stream has returned; code there that needs an HTTP answer of its own can
-send a separate guarded request. A second wait on a promise that is already
+send a separate guarded request. That request uses the same resolver, reporter
+and log writer, so they must not send another one for it. A second wait on a promise that is already
 awaited is outside this check: when the caller runs :php:`$promise->wait()` and
 code inside that transfer waits for the same promise, the promise library ends
 every such wait with a :php:`RejectionException`, as before, and the request

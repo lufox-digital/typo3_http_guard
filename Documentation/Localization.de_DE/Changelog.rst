@@ -61,7 +61,8 @@ mit der :php:`RejectionException` der Promise-Bibliothek. Verarbeiten Sie die
 Antwort in :php:`$promise->then()`, oder warten Sie erst, nachdem Resolver,
 Reporter, Log-Writer oder Body-Stream zurückgekehrt sind; Code an diesen
 Stellen, der selbst eine HTTP-Antwort braucht, kann einen eigenen geschützten
-Request senden. Ein zweites Warten auf ein Promise, auf das bereits gewartet
+Request senden. Dieser Request nutzt denselben Resolver, Reporter und
+Log-Writer; sie dürfen für ihn nicht wieder einen Request senden. Ein zweites Warten auf ein Promise, auf das bereits gewartet
 wird, liegt außerhalb dieser Prüfung: Ruft der Aufrufer
 :php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
 dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser

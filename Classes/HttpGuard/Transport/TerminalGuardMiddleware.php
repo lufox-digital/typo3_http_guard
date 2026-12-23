@@ -120,7 +120,7 @@ final class TerminalGuardMiddleware
                 if (($envelope ?? null) instanceof RequestEnvelope) {
                     $this->invocations->close($envelope);
                 }
-                $this->engine->reportFailure($this->context, $error);
+                $this->engine->reportRefusal($this->context, $error);
 
                 return Create::rejectionFor($error);
             }

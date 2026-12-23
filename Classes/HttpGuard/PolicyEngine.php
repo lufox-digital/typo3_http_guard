@@ -125,14 +125,22 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
-    /** Reports a refusal of a request or transfer as a deny, unless this refusal has been reported already. */
-    public function reportFailure(RequestPolicyContext $context, PolicyException $error): void
+    /** Reports the refusal of a request as a deny, for each request that is refused with it. */
+    public function reportRefusal(RequestPolicyContext $context, PolicyException $error): void
     {
-        if (isset($this->reported[$error])) {
-            return;
-        }
         $this->reported[$error] = true;
         $this->reportDiagnostic($context, 'deny', $error->reasonCode());
+    }
+
+    /**
+     * Reports the refusal that ends a transfer as a deny, unless it has been reported already: the refusal of
+     * a nested request that a callback lets escape does not refuse the transfer, which was allowed and sent.
+     */
+    public function reportFailure(RequestPolicyContext $context, PolicyException $error): void
+    {
+        if (!isset($this->reported[$error])) {
+            $this->reportRefusal($context, $error);
+        }
     }
 
     public function reportDiagnostic(

@@ -144,6 +144,9 @@ A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
+The nested request uses the same resolver, decision reporter and log writer.
+One of these that sends a request for every call has to skip the calls that
+its own request causes; otherwise the requests nest without end.
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
 callbacks at that moment, as the next paragraph describes.
