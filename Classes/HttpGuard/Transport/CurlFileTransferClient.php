@@ -59,7 +59,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
     public function download(#[SensitiveParameter] string $path, int $maxBytes): string
     {
         $buffer = '';
-        $this->receive('download', $this->path($path, false), $maxBytes, static function (string $chunk) use (&$buffer): bool {
+        $this->receive('download', $this->path($path, false), $maxBytes, static function (#[SensitiveParameter] string $chunk) use (&$buffer): bool {
             $buffer .= $chunk;
 
             return true;
@@ -76,7 +76,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             }
         });
 
-        return $this->receive('download', $this->path($path, false), $maxBytes, static function (string $chunk) use ($sink): bool {
+        return $this->receive('download', $this->path($path, false), $maxBytes, static function (#[SensitiveParameter] string $chunk) use ($sink): bool {
             try {
                 return NativeOperation::attempt(static fn () => fwrite($sink, $chunk)) === strlen($chunk);
             } catch (Throwable) {
@@ -119,7 +119,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
     public function listDirectory(#[SensitiveParameter] string $path, int $maxBytes = 1048576): array
     {
         $buffer = '';
-        $this->receive('list', $this->path($path, true), $maxBytes, static function (string $chunk) use (&$buffer): bool {
+        $this->receive('list', $this->path($path, true), $maxBytes, static function (#[SensitiveParameter] string $chunk) use (&$buffer): bool {
             $buffer .= $chunk;
 
             return true;
@@ -137,7 +137,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
 
     public function delete(#[SensitiveParameter] string $path): void
     {
-        $this->perform('delete', $this->path($path, false), null, static fn (string $chunk): int => strlen($chunk), null);
+        $this->perform('delete', $this->path($path, false), null, static fn (#[SensitiveParameter] string $chunk): int => strlen($chunk), null);
     }
 
     /**
@@ -158,7 +158,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 $operation,
                 $path,
                 $maxBytes,
-                static function (string $chunk) use (&$received, &$exceeded, $maxBytes, $consume): int {
+                static function (#[SensitiveParameter] string $chunk) use (&$received, &$exceeded, $maxBytes, $consume): int {
                     if (strlen($chunk) > $maxBytes - $received) {
                         $exceeded = true;
 
@@ -193,7 +193,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             'upload',
             $path,
             $bytes,
-            static fn (string $chunk): int => strlen($chunk),
+            static fn (#[SensitiveParameter] string $chunk): int => strlen($chunk),
             static function (int $length) use (&$remaining, $produce): string {
                 // Both producers return at most the requested number of bytes.
                 $chunk = $produce(min($length, $remaining));
@@ -242,13 +242,13 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 $this->timeoutMs,
                 $size,
             );
-            $options[CURLOPT_WRITEFUNCTION] = static fn (mixed $handle, string $chunk): int => $write($chunk);
+            $options[CURLOPT_WRITEFUNCTION] = static fn (mixed $handle, #[SensitiveParameter] string $chunk): int => $write($chunk);
             if ($read instanceof Closure) {
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
             }
             if ($replies instanceof FtpReplyCheck) {
                 $enforced                        = $plan instanceof PinnedConnectionPlan;
-                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, string $chunk) use ($replies, $enforced): int {
+                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced): int {
                     $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
 
                     return $replies->accepts($chunk, is_string($peer) ? $peer : '') || !$enforced ? strlen($chunk) : -1;

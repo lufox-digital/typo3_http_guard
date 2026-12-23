@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+use SensitiveParameter;
+
 /**
  * Checks the replies of an FTP server on the control connection before libcurl acts on them.
  *
@@ -39,7 +41,7 @@ final class FtpReplyCheck
      *
      * @return bool False when a reply so far is not acceptable
      */
-    public function accepts(string $chunk, string $peer): bool
+    public function accepts(#[SensitiveParameter] string $chunk, string $peer): bool
     {
         if ($peer !== '' && $this->approved !== null && !ConnectionRuntime::addressIn($peer, $this->approved)) {
             $this->refusal ??= 'transport_unsupported';
@@ -67,7 +69,7 @@ final class FtpReplyCheck
      * Both patterns are stricter than the parser of libcurl, so that the port judged here is the
      * port libcurl connects to; any other notation is refused.
      */
-    private function passive(string $line, string $peer): bool
+    private function passive(#[SensitiveParameter] string $line, string $peer): bool
     {
         // RFC 959: 227 text (h1,h2,h3,h4,p1,p2)
         if (preg_match('/^227 [^0-9]*([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})(?![0-9])/', $line, $parts) === 1) {

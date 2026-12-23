@@ -21,7 +21,10 @@ use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
 use Netresearch\HttpGuard\TransferCredentials;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -950,6 +953,33 @@ final class FileTransferWireTest extends TestCase
         }
 
         return $found;
+    }
+
+    /** An exception that is no failure of the client, such as one of a signal handler, passes through it. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAnExceptionInsideACallbackCarriesNoReceivedData(): void
+    {
+        require_once __DIR__ . '/Fixtures/InterruptedCallback.php';
+        $server     = $this->server(['files' => ['/a/report.csv' => 'downloaded-probe', '/a/downloaded-probe.csv' => 'x']]);
+        $client     = $this->client($server);
+        $sink       = fopen('php://memory', 'w+b');
+        $exposed    = [];
+        $operations = [
+            'download'             => static fn () => $client->download('/a/report.csv', 100),
+            'download to a stream' => static fn () => $client->downloadTo('/a/report.csv', $sink, 100),
+            'listing'              => static fn () => $client->listDirectory('/a', 100),
+        ];
+        foreach ($operations as $name => $operation) {
+            try {
+                $operation();
+                self::fail('No interruption: ' . $name);
+            } catch (RuntimeException $error) {
+                self::assertSame('interrupted', $error->getMessage());
+                $exposed = [...$exposed, ...self::exposures(TraceProbe::rendered($error), ['downloaded-probe'], $name)];
+            }
+        }
+        self::assertSame([], $exposed);
     }
 
     public function testNoFailureExposesCredentialsPathsOrContents(): void
