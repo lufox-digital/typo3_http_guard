@@ -82,7 +82,7 @@ final class ConnectionAdapterContractTest extends TestCase
                 'endpoints'   => ['erp' => AdapterRuntimeFixture::endpoint()],
                 'connections' => [
                     'erp-files' => self::profile('ftps://erp.test', ['10.23.5.0/24']),
-                    'erp-other' => self::profile('ftp://erp.test:2121', ['10.23.6.0/24'], ['reviewAfter' => '2026-10-08']),
+                    'erp-other' => self::profile('ftp://erp.test:2121', ['10.23.6.0/24'], ['dataPorts' => [50000, 50010], 'reviewAfter' => '2026-10-08']),
                     'erp-shell' => self::profile('sftp://erp.test', ['10.23.5.12/32'], ['hostPublicKeys' => [HostKeys::ed25519('a')]]),
                     'erp-queue' => self::profile('tls://queue.erp.test:5671', ['10.23.5.0/24']),
                 ],
@@ -198,14 +198,15 @@ final class ConnectionAdapterContractTest extends TestCase
                 'policyRevision'  => $fixture->config->revision,
                 'connectionCount' => 4,
                 'connections'     => [
-                    ['id' => 'erp-files', 'target' => 'ftps://erp.test:990', 'client' => 'fileTransfer', 'transportSecurity' => 'tls', 'hostKeyFingerprints' => [], 'reviewOverdue' => false, 'expired' => false],
-                    ['id' => 'erp-other', 'target' => 'ftp://erp.test:2121', 'client' => 'fileTransfer', 'transportSecurity' => 'none', 'hostKeyFingerprints' => [], 'reviewOverdue' => true, 'expired' => false],
-                    ['id' => 'erp-queue', 'target' => 'tls://queue.erp.test:5671', 'client' => 'socket', 'transportSecurity' => 'tls', 'hostKeyFingerprints' => [], 'reviewOverdue' => false, 'expired' => false],
+                    ['id' => 'erp-files', 'target' => 'ftps://erp.test:990', 'client' => 'fileTransfer', 'transportSecurity' => 'tls', 'dataPorts' => [1024, 65535], 'hostKeyFingerprints' => [], 'reviewOverdue' => false, 'expired' => false],
+                    ['id' => 'erp-other', 'target' => 'ftp://erp.test:2121', 'client' => 'fileTransfer', 'transportSecurity' => 'none', 'dataPorts' => [50000, 50010], 'hostKeyFingerprints' => [], 'reviewOverdue' => true, 'expired' => false],
+                    ['id' => 'erp-queue', 'target' => 'tls://queue.erp.test:5671', 'client' => 'socket', 'transportSecurity' => 'tls', 'dataPorts' => null, 'hostKeyFingerprints' => [], 'reviewOverdue' => false, 'expired' => false],
                     [
                         'id'                  => 'erp-shell',
                         'target'              => 'sftp://erp.test:22',
                         'client'              => 'sshSocket',
                         'transportSecurity'   => 'ssh',
+                        'dataPorts'           => null,
                         'hostKeyFingerprints' => ['SHA256:' . rtrim(base64_encode(hash('sha256', (string) base64_decode(explode(' ', HostKeys::ed25519('a'))[1], true), true)), '=')],
                         'reviewOverdue'       => false,
                         'expired'             => false,

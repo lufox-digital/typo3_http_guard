@@ -19,6 +19,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\SshHostKey;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\ConnectionRuntime;
+use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Throwable;
 
@@ -109,12 +110,13 @@ final readonly class DiagnosticsService
 
             return new DiagnosticResult(
                 [
-                    'schemaVersion'  => 1,
-                    'mode'           => $config->mode,
-                    'policyRevision' => $config->revision,
-                    'endpointCount'  => count($config->data['endpoints']),
-                    'warnings'       => $this->warnings($config),
-                    'httpSent'       => false,
+                    'schemaVersion'   => 1,
+                    'mode'            => $config->mode,
+                    'policyRevision'  => $config->revision,
+                    'endpointCount'   => count($config->data['endpoints']),
+                    'connectionCount' => count($config->connections),
+                    'warnings'        => $this->warnings($config),
+                    'httpSent'        => false,
                 ],
                 0,
             );
@@ -266,7 +268,7 @@ final readonly class DiagnosticsService
     /**
      * Non-secret facts of one connection profile.
      *
-     * @return array{target:string, client:'fileTransfer'|'socket'|'sshSocket', transportSecurity:'none'|'ssh'|'tls', hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
+     * @return array{target:string, client:'fileTransfer'|'socket'|'sshSocket', transportSecurity:'none'|'ssh'|'tls', dataPorts:array{int,int}|null, hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
      */
     private function connectionSummary(GuardConfig $config, string $connectionId): array
     {
@@ -293,6 +295,8 @@ final readonly class DiagnosticsService
                 'sftp', 'ssh' => 'ssh',
                 default       => 'tls',
             },
+            // Ports an FTP server may name for the data connection; null where there is none.
+            'dataPorts'           => in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) ? $profile['dataPorts'] ?? FtpReplyCheck::DEFAULT_DATA_PORTS : null,
             'hostKeyFingerprints' => $fingerprints,
             'reviewOverdue'       => $profile['reviewAfter'] !== null && $profile['reviewAfter'] < $now->format('Y-m-d'),
             'expired'             => $profile['expiresAt'] !== null && $now >= new DateTimeImmutable($profile['expiresAt']),
@@ -327,21 +331,32 @@ final readonly class DiagnosticsService
         );
     }
 
-    /** @return array{overdueEndpointReviews: list<string>, tlsVerificationPolicyNotRequired: bool} */
+    /** @return array{overdueEndpointReviews: list<string>, overdueConnectionReviews: list<string>, tlsVerificationPolicyNotRequired: bool} */
     private function warnings(GuardConfig $config): array
+    {
+        return [
+            'overdueEndpointReviews'           => $this->overdueReviews($config->data['endpoints']),
+            'overdueConnectionReviews'         => $this->overdueReviews($config->connections),
+            'tlsVerificationPolicyNotRequired' => $config->data['tls']['requireVerification'] === false,
+        ];
+    }
+
+    /**
+     * @param array<string, array{reviewAfter: ?string, ...}> $profiles
+     *
+     * @return list<string> Identifiers of the profiles whose review date has passed
+     */
+    private function overdueReviews(array $profiles): array
     {
         $overdue = [];
         $today   = $this->clock->now()->format('Y-m-d');
-        foreach ($config->data['endpoints'] as $id => $endpoint) {
-            if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $today) {
+        foreach ($profiles as $id => $profile) {
+            if ($profile['reviewAfter'] !== null && $profile['reviewAfter'] < $today) {
                 $overdue[] = $id;
             }
         }
 
-        return [
-            'overdueEndpointReviews'           => $overdue,
-            'tlsVerificationPolicyNotRequired' => $config->data['tls']['requireVerification'] === false,
-        ];
+        return $overdue;
     }
 
     /** @return array<string, mixed> */
