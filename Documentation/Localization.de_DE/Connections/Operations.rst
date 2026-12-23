@@ -271,7 +271,13 @@ Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
 abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,
 welche Antwort er sendet; aus dem Unterschied zwischen
 :literal:`remote_not_found` und :literal:`remote_denied` dürfen daher keine
-Sicherheitsentscheidungen abgeleitet werden.
+Sicherheitsentscheidungen abgeleitet werden. Ein Zertifikat, das der Client
+auf der Datenverbindung von :literal:`ftps` oder :literal:`ftpes` ablehnt,
+wird als :literal:`tls_failed` oder, je nach zeitlichem Ablauf, als
+:literal:`transfer_failed` gemeldet: libcurl fordert dann unter Umständen
+zuerst eine weitere Datenverbindung an und meldet eine unerwartete Antwort
+auf diese Anforderung. Die abgelehnte Verbindung trägt in beiden Fällen
+keine Dateidaten.
 
 .. _connections-operations-modes:
 
