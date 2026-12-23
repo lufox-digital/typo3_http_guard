@@ -192,11 +192,11 @@ final class ConnectionTripwireTest extends TestCase
     #[DataProvider('missingCapabilities')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testAMissingCapabilityRefusesTheClientInEveryMode(string $mode, string $client, array $overrides): void
+    public function testAMissingCapabilityRefusesTheClientInEveryMode(string $mode, string $client, array $overrides, ?string $scheme = null): void
     {
         require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
-        $port    = $this->listen();
-        $scheme  = ['socket' => 'tcp', 'sshSocket' => 'ssh', 'transfer' => 'ftp'][$client];
+        $port = $this->listen();
+        $scheme ??= ['socket' => 'tcp', 'sshSocket' => 'ssh', 'transfer' => 'ftp'][$client];
         $harness = $this->harness(
             $scheme . '://127.0.0.1:' . $port,
             ['mode' => $mode, 'connections' => ['fixture' => $client === 'sshSocket' ? ['hostPublicKeys' => [HostKeys::ed25519('a')]] : []]],
@@ -236,6 +236,52 @@ final class ConnectionTripwireTest extends TestCase
             yield $mode . ': file transfer without the passive-address option' => [$mode, 'transfer', ['defined:CURLOPT_FTP_SKIP_PASV_IP' => false]];
             yield $mode . ': socket without stream_socket_client' => [$mode, 'socket', ['function:stream_socket_client' => false]];
             yield $mode . ': SSH socket without stream_socket_client' => [$mode, 'sshSocket', ['function:stream_socket_client' => false]];
+            // The scheme and the kind of target reach the capability check through the client.
+            yield $mode . ': explicit FTPS below its libcurl floor' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x074E00, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL, 'ssl_version' => 'OpenSSL/3.0.13']], 'ftpes'];
+            yield $mode . ': FTPS on a libcurl without TLS' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => 0, 'ssl_version' => '']], 'ftps'];
+            yield $mode . ': FTPS to an IP literal on libcurl 8.5.0 with mbedTLS' => [$mode, 'transfer', ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL, 'ssl_version' => 'mbedTLS/3.5.1']], 'ftps'];
+            yield $mode . ': tls socket without OpenSSL' => [$mode, 'socket', ['extension:openssl' => false], 'tls'];
         }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAnIpv6PinIsRefusedOnALibcurlWithoutIpv6(): void
+    {
+        require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
+        $port    = $this->listen();
+        $harness = $this->harness('ftp://service.fixture.test:' . $port, [
+            'resolver'    => ['staticHosts' => ['service.fixture.test' => ['127.0.0.1', '::1']]],
+            'connections' => ['fixture' => ['allowedCidrs' => ['127.0.0.1/32', '::1/128']]],
+        ]);
+        $transfer                          = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 300, 1000);
+        RuntimeCapabilityProbe::$overrides = ['curl_version' => ['version_number' => 0x073C00, 'protocols' => ['ftp'], 'features' => CURL_VERSION_SSL]];
+        // The approval comes first; the pin that names the IPv6 address is refused before a handle exists.
+        self::assertSame(['policy', 'transport_unsupported'], self::outcome(static fn () => $transfer->download('/export/report.csv', 10)));
+        self::assertFalse(@stream_socket_accept($this->listener, 0.05), 'The listener received a connection.');
+        self::assertSame([['allow', null], ['deny', 'transport_unsupported']], $harness->outcomes());
+        // The same profile with the IPv6 feature reaches the network, where the listener never greets.
+        RuntimeCapabilityProbe::$overrides = ['curl_version' => ['version_number' => 0x073C00, 'protocols' => ['ftp'], 'features' => CURL_VERSION_SSL | CURL_VERSION_IPV6]];
+        self::assertSame(['connection', 'timeout'], self::outcome(static fn () => $transfer->download('/export/report.csv', 10)));
+        self::assertIsResource(stream_socket_accept($this->listener, 0.05));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testATlsSocketOffersTlsOnePointTwoAndOnePointThreeOnly(): void
+    {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        $certificate  = ConnectionHarness::certificate('service.fixture.test');
+        $this->server = new FakeFtpProcess(['tls' => 'implicit', 'certificate' => $certificate['server']]);
+        try {
+            $harness = $this->harness('tls://service.fixture.test:' . $this->server->port, ['connections' => ['fixture' => ['caFile' => $certificate['authority']]]]);
+            $socket  = $harness->factory->openSocket('fixture', 3000);
+            self::assertSame("220 loopback fixture\r\n", fgets($socket->stream()));
+            $socket->close();
+        } finally {
+            ConnectionHarness::removeCertificate($certificate['directory']);
+        }
+        // Whatever the OpenSSL configuration of the system allows, the client does not offer less.
+        self::assertSame([STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT], NativeProbe::$cryptoMethods);
     }
 }
