@@ -65,9 +65,11 @@ event. :php:`$socket->hostKeyFingerprint` names the key that was accepted.
 Remote commands follow the same steps with :php:`phpseclib3\Net\SSH2` and
 :php:`exec()` instead of :php:`SFTP` and :php:`put()`.
 
-This sequence follows from reading the phpseclib 3.0 sources. It was not
-executed against an SSH server in the development environment of this
-extension; test it against your server before relying on it.
+This sequence follows from reading the phpseclib 3.0 sources. During the
+review of this feature it ran with phpseclib 3.0.59 against a local test
+server based on libssh 0.10.6, for a remote command; SFTP and other servers
+were not tried, and no automated test of this extension runs it. Test it
+against your server before relying on it.
 
 .. _connections-ssh-host-keys:
 
@@ -78,19 +80,35 @@ A profile for :literal:`ssh` or :literal:`sftp` must pin at least one
 public key of the server. There is no trust-on-first-use and no known-hosts
 file: a server with another key is refused until the configuration changes.
 
-Obtain the key from the server operator, or read it from the server and
-confirm it through a second channel:
+Pin every host key the server offers. A server usually has several, for
+example an Ed25519, an ECDSA and an RSA key, and the SSH library, not the
+guard, chooses which of them the key exchange uses: phpseclib 3 prefers
+Ed25519, then ECDSA, then RSA. If only the RSA key of such a server is
+pinned, phpseclib negotiates the Ed25519 key, and every connection is
+refused with :literal:`host_key_rejected` and reported like a server that
+presents a foreign key. If you can pin only some of the keys, restrict the
+library to their types in the callback, before the key exchange:
+
+.. code-block:: php
+    :caption: In the callback, when only the RSA key of the server is pinned
+
+    $sftp->setPreferredAlgorithms([
+        'hostkey' => ['rsa-sha2-512', 'rsa-sha2-256'],
+    ]);
+
+Obtain the keys from the server operator, or read them from the server and
+confirm them through a second channel:
 
 .. code-block:: bash
-    :caption: Read a host key and show its fingerprint for comparison
+    :caption: Read the host keys and show their fingerprints for comparison
 
-    ssh-keyscan -t ed25519 archive.erp.internal.example > hostkey.txt
-    ssh-keygen -lf hostkey.txt
+    ssh-keyscan archive.erp.internal.example > hostkeys.txt
+    ssh-keygen -lf hostkeys.txt
 
 A key read over the network is only as trustworthy as that network path.
-Compare the fingerprint with the one the operator gives you before you
-configure the key. Use the key type and the base64 value of the line as the
-entry, without the leading host name.
+Compare the fingerprints with the ones the operator gives you before you
+configure the keys. Use the key type and the base64 value of each line as
+an entry, without the leading host name.
 
 :literal:`http-guard:connection-check` prints the SHA-256 fingerprints of the
 pinned keys in the notation of :literal:`ssh-keygen -l`, so a review can

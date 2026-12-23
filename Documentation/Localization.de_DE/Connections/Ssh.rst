@@ -132,10 +132,12 @@ Entfernte Befehle folgen denselben Schritten mit
 :php:`phpseclib3\Net\SSH2` und :php:`exec()` statt :php:`SFTP` und
 :php:`put()`.
 
-Diese Abfolge ergibt sich aus dem Lesen der Quellen von phpseclib 3.0. Sie
-wurde in der Entwicklungsumgebung dieser Extension nicht gegen einen
-SSH-Server ausgeführt; vor dem Einsatz ist sie gegen den eigenen Server zu
-testen.
+Diese Abfolge ergibt sich aus dem Lesen der Quellen von phpseclib 3.0. Im
+Review dieser Funktion lief sie mit phpseclib 3.0.59 gegen einen lokalen
+Testserver auf Basis von libssh 0.10.6, für einen entfernten Befehl; SFTP
+und andere Server wurden nicht erprobt, und kein automatisierter Test
+dieser Extension führt sie aus. Vor dem Einsatz ist sie gegen den eigenen
+Server zu testen.
 
 .. _connections-ssh-host-keys:
 
@@ -147,19 +149,38 @@ Ein Profil für :literal:`ssh` oder :literal:`sftp` muss mindestens einen
 ersten Kontakt und keine known-hosts-Datei: Ein Server mit einem anderen
 Schlüssel wird abgelehnt, bis die Konfiguration geändert ist.
 
-Der Schlüssel kommt vom Betreiber des Servers, oder er wird vom Server
+Jeder Host-Schlüssel, den der Server anbietet, ist zu pinnen. Ein Server hat
+meist mehrere, etwa einen Ed25519-, einen ECDSA- und einen RSA-Schlüssel,
+und welchen davon der Schlüsselaustausch verwendet, wählt die
+SSH-Bibliothek, nicht der Guard: phpseclib 3 bevorzugt Ed25519, dann ECDSA,
+dann RSA. Ist bei einem solchen Server nur der RSA-Schlüssel gepinnt,
+handelt phpseclib den Ed25519-Schlüssel aus, und jede Verbindung wird mit
+:literal:`host_key_rejected` abgelehnt und gemeldet wie ein Server, der
+einen fremden Schlüssel vorlegt. Lassen sich nur einige der Schlüssel
+pinnen, wird die Bibliothek im Callback vor dem Schlüsselaustausch auf
+deren Typen beschränkt:
+
+.. code-block:: php
+    :caption: Im Callback, wenn nur der RSA-Schlüssel des Servers gepinnt ist
+
+    $sftp->setPreferredAlgorithms([
+        'hostkey' => ['rsa-sha2-512', 'rsa-sha2-256'],
+    ]);
+
+Die Schlüssel kommen vom Betreiber des Servers, oder sie werden vom Server
 gelesen und über einen zweiten Kanal bestätigt:
 
 .. code-block:: bash
-    :caption: Host-Schlüssel lesen und Fingerabdruck zum Vergleich anzeigen
+    :caption: Host-Schlüssel lesen und Fingerabdrücke zum Vergleich anzeigen
 
-    ssh-keyscan -t ed25519 archive.erp.internal.example > hostkey.txt
-    ssh-keygen -lf hostkey.txt
+    ssh-keyscan archive.erp.internal.example > hostkeys.txt
+    ssh-keygen -lf hostkeys.txt
 
 Ein über das Netz gelesener Schlüssel ist nur so vertrauenswürdig wie dieser
-Netzwerkpfad. Der Fingerabdruck ist mit dem zu vergleichen, den der
-Betreiber nennt, bevor der Schlüssel konfiguriert wird. Als Eintrag dienen
-Schlüsseltyp und base64-Wert der Zeile, ohne den führenden Hostnamen.
+Netzwerkpfad. Die Fingerabdrücke sind mit denen zu vergleichen, die der
+Betreiber nennt, bevor die Schlüssel konfiguriert werden. Als Eintrag
+dienen Schlüsseltyp und base64-Wert jeder Zeile, ohne den führenden
+Hostnamen.
 
 :literal:`http-guard:connection-check` gibt die SHA-256-Fingerabdrücke der
 festgelegten Schlüssel in der Schreibweise von :literal:`ssh-keygen -l` aus,
