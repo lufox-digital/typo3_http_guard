@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Transport;
 
 use GuzzleHttp\Promise\Utils;
+use LogicException;
 
 final class TransferDriver implements TransferDriverInterface
 {
@@ -36,7 +37,8 @@ final class TransferDriver implements TransferDriverInterface
 
     public function tick(): void
     {
-        foreach (array_values($this->leases) as $lease) {
+        // A by-value foreach walks the registrations as they were when the tick began.
+        foreach ($this->leases as $lease) {
             $lease->tick();
         }
         Utils::queue()->run();
@@ -45,6 +47,10 @@ final class TransferDriver implements TransferDriverInterface
     public function waitFor(TransferLease $lease): void
     {
         while (!$lease->settled()) {
+            if ($lease->executing()) {
+                // Its own preparation or native callback frame cannot complete the attempt.
+                throw new LogicException('A transfer cannot be awaited from its own callback');
+            }
             $this->tick();
         }
         Utils::queue()->run();

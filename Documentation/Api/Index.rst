@@ -140,6 +140,15 @@ associated transfer. HTTP 1.0, 1.1 and 2 are qualified; HTTP/3 is not.
 The IP-family option can select only :literal:`v4` or :literal:`v6`
 and does not expand address permissions.
 
+A callback, resolver, decision reporter or log writer may send another
+guarded request through the same client. That nested request runs as its
+own attempt. The transfer that triggered it is neither prepared nor sent
+a second time, and it continues once the nested request has finished.
+A callback must not wait for the transfer it belongs to, because that
+wait can never be satisfied. When such a wait reaches the guard's transfer
+driver, the guard fails it with a :php:`LogicException` and rejects that
+transfer instead of blocking the PHP process.
+
 Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
 Unix sockets, proxy routes, custom handlers, transport sharing,
 delayed transport sends, debug dumps, unknown options and
