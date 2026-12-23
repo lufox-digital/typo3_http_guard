@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
+use ArrayObject;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -163,6 +164,51 @@ final class ObserveRedirectTest extends TestCase
         self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
         self::assertSame(['would_deny:invalid_target', 'allow:-'], $this->events($policy));
         self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://public.example/path#part')[0]);
+    }
+
+    /**
+     * A failure of the check other than a refusal, here a response whose Location header the check
+     * cannot read, ends the check on its branch of the handler's promise. Nothing reaches the caller,
+     * who receives what plain Guzzle returns, and nothing is reported for the redirect.
+     */
+    public function testAFailureOfTheCheckOtherThanARefusalChangesNothingForTheCaller(): void
+    {
+        $reads     = new ArrayObject();
+        $responses = static fn (): array => [
+            new class (302, ['Location' => 'https://other.example/next'], $reads) extends Response {
+                /** @param array<string,string> $headers */
+                public function __construct(int $status, array $headers, private readonly ArrayObject $reads)
+                {
+                    parent::__construct($status, $headers);
+                }
+
+                /** The boundary reads the header list; Guzzle's redirect middleware reads the header line. */
+                public function getHeader($header): array
+                {
+                    if (strtolower($header) === 'location') {
+                        $this->reads->append($header);
+                        throw new RuntimeException('The Location header cannot be read');
+                    }
+
+                    return parent::getHeader($header);
+                }
+
+                public function getHeaderLine($header): string
+                {
+                    return implode(', ', parent::getHeader($header));
+                }
+            },
+            new Response(200, [], 'second hop'),
+        ];
+        [$client, $mock, $policy] = $this->observedClient($responses());
+        $response                 = $client->request('GET', 'https://public.example/path', ['allow_redirects' => true]);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('second hop', (string) $response->getBody());
+        self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
+        self::assertCount(1, $reads, 'The check has to fail on the Location header');
+        self::assertSame(['allow:-', 'allow:-'], $this->events($policy));
+        self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
+        self::assertCount(1, $reads, 'Plain Guzzle reads only the header line');
     }
 
     public function testDisabledModeNeitherJudgesNorReportsRedirects(): void
