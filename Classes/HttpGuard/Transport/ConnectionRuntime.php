@@ -36,6 +36,9 @@ final class ConnectionRuntime
      */
     private const MBEDTLS_UNCHECKED_LITERAL = [0x080500, 0x080700];
 
+    /** Two milliseconds: PHP truncates a connect timeout to whole milliseconds, see spent(). */
+    private const TIMER_SLACK_NS = 2000000;
+
     private const PROXY_VARIABLES = ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy', 'ftp_proxy', 'ftps_proxy'];
 
     private const TRANSFER_CONSTANTS = [
@@ -184,6 +187,17 @@ final class ConnectionRuntime
     public static function secondsLeft(int $deadline, int $now): ?float
     {
         return $now < $deadline ? ($deadline - $now) / 1000000000 : null;
+    }
+
+    /**
+     * Whether an attempt that ended at the monotonic nanosecond time $now used up the budget that ends at $deadline.
+     *
+     * PHP waits for a connection in whole milliseconds and cuts off the rest of a timeout, so an attempt that used
+     * up its time can end up to a millisecond before its deadline; the slack counts such an attempt as timed out.
+     */
+    public static function spent(int $deadline, int $now): bool
+    {
+        return $now + self::TIMER_SLACK_NS >= $deadline;
     }
 
     /** The address a stream socket dials: an IPv6 literal is bracketed. */
