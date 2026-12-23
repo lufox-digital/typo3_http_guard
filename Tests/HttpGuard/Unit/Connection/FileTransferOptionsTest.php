@@ -34,6 +34,7 @@ final class FileTransferOptionsTest extends TestCase
         CURLOPT_FRESH_CONNECT           => true,
         CURLOPT_FORBID_REUSE            => true,
         CURLOPT_DNS_CACHE_TIMEOUT       => 0,
+        CURLOPT_DNS_USE_GLOBAL_CACHE    => false,
         CURLOPT_NETRC                   => CURL_NETRC_IGNORED,
         CURLOPT_USERNAME                => 'transfer',
         CURLOPT_PASSWORD                => 'fixture pass 9',

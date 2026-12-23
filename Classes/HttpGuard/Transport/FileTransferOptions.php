@@ -54,7 +54,10 @@ final class FileTransferOptions
         }
         $implicit = $profile->scheme === 'ftps';
         $base     = ($implicit ? 'ftps' : 'ftp') . '://' . $profile->uriHost() . ':' . $profile->port . '/';
-        $options  = [
+        // No DNS cache: neither the handle's own nor the process-wide one, which PHP 8.2 and 8.3
+        // without thread safety enable for every handle. libcurl 7.60.x keeps an entry cached there
+        // and drops the pin; from 7.62.0 that option does nothing.
+        $options = [
             // A second slash makes the path absolute: libcurl changes to "/" before the first segment.
             CURLOPT_URL => match ($operation) {
                 'delete' => $base,
@@ -71,6 +74,7 @@ final class FileTransferOptions
             CURLOPT_FRESH_CONNECT        => true,
             CURLOPT_FORBID_REUSE         => true,
             CURLOPT_DNS_CACHE_TIMEOUT    => 0,
+            CURLOPT_DNS_USE_GLOBAL_CACHE => false,
             CURLOPT_NETRC                => CURL_NETRC_IGNORED,
             CURLOPT_USERNAME             => $credentials->username(),
             CURLOPT_PASSWORD             => $credentials->password(),
