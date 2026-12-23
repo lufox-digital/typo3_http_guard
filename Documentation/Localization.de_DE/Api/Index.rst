@@ -163,8 +163,13 @@ weist den Transfer ab und bricht ihn wie bei einem Abbruch ab, statt den
 PHP-Prozess zu blockieren. Ein Transfer, der so während seiner Vorbereitung
 scheitert, wird nie gesendet. Drei Fälle liegen außerhalb dieser Prüfung.
 Ein zweites :php:`wait()` auf ein Promise, auf das bereits gewartet wird,
-weist die Promise-Bibliothek ab; der Transfer wird dadurch nicht
-abgebrochen. Ein Warten aus einer Methode eines vom Aufrufer übergebenen
+lässt die Promise-Bibliothek dieses Promise mit einer
+:php:`RejectionException` abweisen, die dann jedes Warten darauf wirft, auch
+das erste. Der Transfer wird dadurch nicht abgebrochen: Fängt der wartende
+Code die Exception ab und läuft weiter, wird der Request trotzdem gesendet
+und seine Antwort verworfen; ein Aufrufer, der den Request nach diesem Fehler
+wiederholt, sendet ihn unter Umständen zweimal. Ein Warten aus einer Methode
+eines vom Aufrufer übergebenen
 Body- oder Sink-Streams, die der native Handler aufruft, während er läuft,
 um den Request-Body zu streamen oder die Antwort zu schreiben, wird nicht
 erkannt und kehrt nicht zurück; ein Request-Body, der während der

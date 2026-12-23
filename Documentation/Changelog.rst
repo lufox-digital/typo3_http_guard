@@ -30,17 +30,24 @@ Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a
 request body stream that is read during preparation. The waiting transfer is
 prepared and sent exactly once; previously the nested request re-entered it,
-so it was resolved and prepared a second time and, while its first send was
-still running, sent twice. Nested requests from :literal:`on_headers`,
-:literal:`progress` and :literal:`on_stats` were not affected. A transfer that
-is awaited synchronously while its own preparation or one of its
+so it was resolved and prepared a second time. With a resolver, a decision
+reporter or a log writer it could then be sent a second time, also after its
+first send had finished; a request body stream was read twice, but the
+transfer was sent once. Nested requests from :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` and :literal:`on_stats` were not
+affected. A transfer that is awaited synchronously while one of its
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
 :literal:`on_stats` callbacks is running is rejected with a
-:php:`LogicException` and stopped instead of looping without progress. A wait
-from a method of a caller-supplied body or sink stream that the native
-handler calls while it runs is still not detected, nor, on Guzzle 8, a wait
-from a caller-supplied PSR-17 :literal:`response_factory`; a request body that
-is read while the transfer is prepared is covered.
+:php:`LogicException` and stopped instead of looping without progress. A
+synchronous wait from its own preparation now fails the same way, and the
+transfer is never sent. This changes behavior: such a wait prepared the
+transfer a second time, which could send it twice, and then returned its
+response or, when the code waited on every call, failed with the
+:php:`RejectionException` of the promise library. A wait from a method of a
+caller-supplied body or sink stream that the native handler calls while it
+runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
+PSR-17 :literal:`response_factory`; a request body that is read while the
+transfer is prepared is covered.
 A transfer stays registered until its cancellation has returned; previously,
 when one of its callbacks ran during the cancellation and sent a guarded
 request, the native handle was released inside the cancellation. When a

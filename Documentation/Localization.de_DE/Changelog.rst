@@ -32,14 +32,22 @@ Client einen eigenen geschützten Request senden: ein Resolver, ein
 Decision-Reporter, ein Log-Writer oder ein Request-Body-Stream, der während
 der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
 vorbereitet und gesendet; bisher trat der verschachtelte Request erneut in ihn
-ein, sodass er ein zweites Mal aufgelöst und vorbereitet und, solange sein
-erster Versand noch lief, zweimal gesendet wurde. Verschachtelte Requests aus
-:literal:`on_headers`, :literal:`progress` und :literal:`on_stats` waren nicht
-betroffen. Ein Transfer, auf den synchron gewartet wird, während seine eigene
-Vorbereitung oder einer seiner Callbacks :literal:`on_headers`,
-:literal:`on_trailers`, :literal:`progress` oder :literal:`on_stats` läuft,
-wird mit einer :php:`LogicException` abgewiesen und abgebrochen, statt ohne
-Fortschritt zu kreisen. Ein Warten aus einer Methode eines vom Aufrufer
+ein, sodass er ein zweites Mal aufgelöst und vorbereitet wurde. Mit einem
+Resolver, Decision-Reporter oder Log-Writer konnte er dann ein zweites Mal
+gesendet werden, auch nachdem sein erster Versand beendet war; ein
+Request-Body-Stream wurde zweimal gelesen, der Transfer aber einmal gesendet.
+Verschachtelte Requests aus :literal:`on_headers`, :literal:`on_trailers`,
+:literal:`progress` und :literal:`on_stats` waren nicht betroffen. Ein
+Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` oder
+:literal:`on_stats` läuft, wird mit einer :php:`LogicException` abgewiesen und
+abgebrochen, statt ohne Fortschritt zu kreisen. Ein synchrones Warten aus
+seiner eigenen Vorbereitung scheitert nun ebenso, und der Transfer wird nie
+gesendet. Das ändert das Verhalten: Ein solches Warten bereitete den Transfer
+ein zweites Mal vor, wodurch er zweimal gesendet werden konnte, und gab dann
+seine Antwort zurück oder scheiterte, wenn der Code bei jedem Aufruf wartete,
+mit der :php:`RejectionException` der Promise-Bibliothek. Ein Warten aus einer
+Methode eines vom Aufrufer
 übergebenen Body- oder Sink-Streams, die der native Handler aufruft, während
 er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
 aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
