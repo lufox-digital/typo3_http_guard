@@ -29,8 +29,9 @@ final class GlobalHttpDefaults
                 $http['allow_redirects'] = $max === 0 ? false : ['max' => $max, 'strict' => false];
             } elseif ($max === 0 && (!array_key_exists('allow_redirects', $http) || $http['allow_redirects'] !== null)) {
                 // Observe mode keeps following as the Core default does, where enforce mode follows no redirect.
-                // Guzzle drops null, which follows no redirect either.
-                $http['allow_redirects'] = ObservedRequest::redirectsUnfollowedInEnforceMode();
+                // Guzzle drops null, which follows no redirect either. Clients are created later, so an absent
+                // setting stays without values, for Guzzle to complete.
+                $http['allow_redirects'] = ObservedRequest::markUnfollowedInEnforceMode(is_array($current) ? $current : []);
             }
         }
 

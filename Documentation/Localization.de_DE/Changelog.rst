@@ -25,17 +25,17 @@ verbietet oder ihre Location keine einzelne verwendbare URL war, HTTPS auf
 HTTP herabstufte oder außerhalb von Public Fetch die Origin verließ, obwohl
 Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
 Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
-:literal:`redirect_forbidden` und lässt den Redirect befolgen; bisher
+:literal:`redirect_forbidden` und überlässt das Folgen Guzzle; bisher
 beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
 als erlaubte Requests erschien. Der Modus observe behält die
 Redirect-Vorgaben von Guzzle und des TYPO3 Core. Wo der Modus enforce eine
 Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
 Redirects oder mit :literal:`redirects.max` 0, kennzeichnet der Modus observe
-diese Vorgabe mit einem :literal:`on_redirect`-Hook, der nichts tut, und folgt
+diese Vorgabe mit einem zusätzlichen Schlüssel, behält ihre Werte und folgt
 wie bisher; die Redirects, denen er mit dieser Vorgabe folgt, werden nicht
 gemeldet, ebenso wenig die Vorgabe selbst. Ein Request, der eigene Redirects
-festlegt, wird beurteilt. Der Redirect eines Requests, den die Policy ablehnt
-oder nicht prüfen kann, wird ebenfalls nicht beurteilt, da der Modus enforce
+festlegt, wird beurteilt. Der Redirect eines Requests, dessen Ziel die Policy
+ablehnt oder nicht prüfen kann, wird ebenfalls nicht beurteilt, da der Modus enforce
 den Request nicht gesendet hätte. Siehe :ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben

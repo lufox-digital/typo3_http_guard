@@ -24,16 +24,16 @@ forbids redirects or when its Location was not a single usable URL,
 downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
 Guzzle would not have followed it. In observe mode the boundary reports a
 redirect response that enforce mode refuses as :literal:`would_deny` with
-:literal:`redirect_forbidden` and lets the redirect be followed; previously
+:literal:`redirect_forbidden` and leaves following to Guzzle; previously
 observe mode judged no redirect, so such a redirect showed up only as allowed
 requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
 Core. Where enforce mode installs a default that follows no redirect, for an
 endpoint profile without redirects or with :literal:`redirects.max` 0,
-observe mode marks that default with an :literal:`on_redirect` hook that
-does nothing and follows as before; the redirects it follows by that default
+observe mode marks that default with an additional key, keeps its values and
+follows as before; the redirects it follows by that default
 are not reported, nor is the default itself. A request that sets its own
-redirects is judged. The redirect of a request that the policy refuses or
-cannot verify is not judged either, as enforce mode would not have sent the
+redirects is judged. The redirect of a request whose target the policy
+refuses or cannot verify is not judged either, as enforce mode would not have sent the
 request. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request

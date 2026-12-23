@@ -140,7 +140,7 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         }
         if ($this->config->mode === 'observe' && !array_key_exists('allow_redirects', $defaults) && ($this->config->data['redirects']['max'] === 0 || $endpointId !== null && $this->config->data['endpoints'][$endpointId]['redirects'] === 'none')) {
             // Observe mode keeps following as Guzzle does by default, where enforce mode follows no redirect.
-            $defaults['allow_redirects'] = \Netresearch\HttpGuard\Transport\ObservedRequest::redirectsUnfollowedInEnforceMode();
+            $defaults['allow_redirects'] = \Netresearch\HttpGuard\Transport\ObservedRequest::markUnfollowedInEnforceMode();
         }
         if ($this->config->mode === 'enforce') {
             $defaults['idn_conversion'] = false;

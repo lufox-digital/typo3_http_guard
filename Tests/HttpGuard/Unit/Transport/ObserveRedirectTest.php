@@ -11,9 +11,11 @@ namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use ArrayObject;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\TooManyRedirectsException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\RedirectMiddleware;
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\PolicyException;
@@ -307,6 +309,103 @@ final class ObserveRedirectTest extends TestCase
         $this->factoryClient($policy, $mock, ['allow_redirects' => ['max' => 3]])->request('GET', 'https://public.example/path');
         self::assertSame(3, $mock->getLastOptions()['allow_redirects']['max']);
         self::assertFalse(ObservedRequest::unfollowedInEnforceMode($mock->getLastOptions()['allow_redirects']));
+    }
+
+    /**
+     * Guzzle 7 lets an application change its redirect defaults for the whole process. A client that sets no
+     * redirects follows them in observe mode as it does without the guard, also where the guard marks that
+     * default. A client keeps the defaults of the moment it is created. Guzzle 8 has constant defaults, which
+     * the comparison covers as well.
+     *
+     * @param array<string,mixed> $defaults
+     */
+    #[DataProvider('redirectDefaultsOfTheApplication')]
+    public function testTheMarkedDefaultKeepsTheRedirectDefaultsOfTheApplication(array $defaults, bool $throws, bool $late = false): void
+    {
+        $changeable = property_exists(RedirectMiddleware::class, 'defaultSettings');
+        $saved      = $changeable ? RedirectMiddleware::$defaultSettings : null;
+        $run        = function (bool $guarded) use ($defaults, $throws, $late, $changeable, $saved): array {
+            $calls   = 0;
+            $changed = [];
+            if ($changeable) {
+                $changed = $defaults + ['on_redirect' => static function () use (&$calls, $throws): void {
+                    ++$calls;
+                    if ($throws) {
+                        throw new RuntimeException('stopped by the application');
+                    }
+                }] + $saved;
+                RedirectMiddleware::$defaultSettings = $late ? $saved : $changed;
+            }
+            $mock   = new MockHandler([new Response(302, ['Location' => '/one']), new Response(302, ['Location' => '/two']), new Response(200, [], 'last hop')]);
+            $client = $guarded ? $this->factoryClient(new LifecyclePolicy('none', false, 'observe', 0), $mock, []) : new Client(['handler' => HandlerStack::create($mock), 'http_errors' => false]);
+            if ($changeable) {
+                RedirectMiddleware::$defaultSettings = $changed;
+            }
+            $result = $this->outcome(static fn () => $client->request('POST', 'https://public.example/path'));
+
+            return [$result, $mock->getLastRequest()?->getMethod(), count($mock), $calls];
+        };
+        try {
+            $plain = $run(false);
+            self::assertSame($plain, $run(true));
+            self::assertSame($changeable ? ($throws || !$late && isset($defaults['max']) ? 1 : 2) : 0, $plain[3]);
+        } finally {
+            if ($changeable) {
+                RedirectMiddleware::$defaultSettings = $saved;
+            }
+        }
+    }
+
+    /** @return iterable<string,array{0:array<string,mixed>,1:bool,2?:bool}> */
+    public static function redirectDefaultsOfTheApplication(): iterable
+    {
+        yield 'callback' => [[], false];
+        yield 'callback that stops the redirect' => [[], true];
+        yield 'maximum of one' => [['max' => 1], false];
+        yield 'method kept' => [['strict' => true], false];
+        yield 'changed after the client was created' => [['strict' => true, 'max' => 1], false, true];
+    }
+
+    /**
+     * A caller may build its setting from the default of the client. It is judged like any other setting of
+     * a caller as soon as one value differs.
+     *
+     * @param array<string,mixed> $own
+     */
+    #[DataProvider('derivedSettings')]
+    public function testASettingDerivedFromTheMarkedDefaultIsJudged(array $own, bool $reported): void
+    {
+        $policy  = new LifecyclePolicy(null, false, 'observe', 0);
+        $mock    = new MockHandler([new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')]);
+        $client  = $this->factoryClient($policy, $mock, [], false);
+        $default = $client->getConfig('allow_redirects');
+        self::assertIsArray($default);
+        self::assertSame('200 second hop', $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => array_merge($default, $own)])));
+        self::assertSame(
+            $reported ? ['allow:-', 'unverifiable:redirect_forbidden', 'would_deny:redirect_forbidden', 'allow:-', 'unverifiable:redirect_forbidden'] : ['allow:-', 'allow:-'],
+            $this->events($policy),
+        );
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,bool}> */
+    public static function derivedSettings(): iterable
+    {
+        yield 'unchanged' => [[], false];
+        yield 'other maximum' => [['max' => 2], true];
+        yield 'own callback' => [['on_redirect' => static function (): void {}], true];
+        yield 'method kept' => [['strict' => true], true];
+    }
+
+    /** The boundary judges the response before Guzzle decides whether to follow it. */
+    public function testARedirectIsReportedAlsoWhenGuzzleStopsAtTheMaximumOfTheCaller(): void
+    {
+        $responses                = static fn (): array => [new Response(302, ['Location' => '/one']), new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'last hop')];
+        $options                  = ['allow_redirects' => ['max' => 1]];
+        [$client, $mock, $policy] = $this->observedClient($responses());
+        $outcome                  = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options));
+        self::assertSame(['error:' . TooManyRedirectsException::class, 1], [$outcome, count($mock)]);
+        self::assertSame($this->plainOutcome($responses(), $options), [$outcome, count($mock)]);
+        self::assertSame(['allow:-', 'allow:-', 'would_deny:redirect_forbidden'], $this->events($policy));
     }
 
     /**

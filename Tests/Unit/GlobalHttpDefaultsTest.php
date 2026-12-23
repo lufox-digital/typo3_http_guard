@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
+use GuzzleHttp\Client;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\Transport\ObservedRequest;
 use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
@@ -58,8 +59,13 @@ final class GlobalHttpDefaultsTest extends TestCase
         $result = (new GlobalHttpDefaults())->apply($http + ['timeout' => 3], GuardConfig::fromArray(['mode' => 'observe', 'redirects' => ['max' => 0]]));
         self::assertSame(3, $result['timeout']);
         if ($marked) {
-            self::assertSame(ObservedRequest::redirectsUnfollowedInEnforceMode(), $result['allow_redirects']);
+            // Every value the setting had stays, and Guzzle completes the rest when a request is sent.
+            $before   = $http['allow_redirects'] ?? true;
+            $settings = array_intersect_key($result['allow_redirects'], array_flip(['max', 'strict', 'referer', 'protocols', 'on_redirect', 'track_redirects']));
+            self::assertSame($before === true ? [] : $before, $settings);
             self::assertTrue(ObservedRequest::unfollowedInEnforceMode($result['allow_redirects']));
+            self::assertTrue(ObservedRequest::unfollowedInEnforceMode($result['allow_redirects'] + (new Client())->getConfig('allow_redirects')), 'Guzzle completes the setting');
+            self::assertFalse(ObservedRequest::unfollowedInEnforceMode(array_merge($result['allow_redirects'], ['max' => 2])));
         } else {
             self::assertSame($http['allow_redirects'], $result['allow_redirects']);
         }
