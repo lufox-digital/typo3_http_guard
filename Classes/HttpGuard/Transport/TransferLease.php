@@ -138,15 +138,16 @@ final class TransferLease
             }
             $this->drive();
         } catch (Throwable $error) {
-            if ($error instanceof PolicyException) {
-                $this->reportPolicyFailure($error);
-            }
             $this->inner?->cancel();
 
             if ($this->outer->getState() === PromiseInterface::PENDING) {
                 $this->outer->reject($error);
             }
             $this->release();
+            // The report comes last, as on the native path: the refused attempt is settled whatever it does.
+            if ($error instanceof PolicyException) {
+                $this->reportPolicyFailure($error);
+            }
         } finally {
             --$this->frames;
             if ($this->frames === 0 && $this->releasePending) {
@@ -197,7 +198,7 @@ final class TransferLease
 
             return;
         }
-        $plan       = $this->planRequest($request);
+        $plan       = $this->engine->plan($request, $this->context);
         $this->plan = $plan;
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
@@ -267,8 +268,8 @@ final class TransferLease
                 }
                 $this->release();
                 // The native handler settles the transfer with the failure of its completion, such as the check of
-                // the connected address or a refused second native handle. The report comes last: the promise
-                // library drops a failure of this callback, which must not leave the transfer pending.
+                // the connected address or a refused second native handle. The report comes last, once the
+                // transfer is settled and released.
                 if ($reason instanceof PolicyException) {
                     $this->reportPolicyFailure($reason);
                 }
@@ -371,25 +372,19 @@ final class TransferLease
 
         return false;
     }
-    private bool $policyFailureReported = false;
 
-    /** Reports the policy failure that ends this attempt once, whether it leaves a tick or settles the native transfer. */
+    /**
+     * Reports the policy failure that ends this attempt after the attempt is settled. The engine reports
+     * each refusal once, also one that plan() of another request already reported and a callback rethrew.
+     * A failure of the report cannot change the settled attempt; it must not leave the tick either, where
+     * it would end the wait for another transfer.
+     */
     private function reportPolicyFailure(PolicyException $error): void
     {
-        if ($this->policyFailureReported) {
-            return;
-        }
-        $this->policyFailureReported = true;
-        $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
-    }
-
-    private function planRequest(RequestInterface $request): ConnectionPlan
-    {
         try {
-            return $this->engine->plan($request, $this->context);
-        } catch (PolicyException $error) {
-            $this->policyFailureReported = true;
-            throw $error;
+            $this->engine->reportFailure($this->context, $error);
+        } catch (Throwable) {
+            // The refusal already settled the attempt; see above.
         }
     }
     /** @var NativeOptions|array{} */

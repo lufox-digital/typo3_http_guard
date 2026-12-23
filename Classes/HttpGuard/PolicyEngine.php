@@ -20,6 +20,14 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
      */
     private WeakMap $plans;
 
+    /**
+     * Refusals that have been reported. A caller callback can rethrow the refusal of a nested request
+     * into the transfer of another one, which must not report it a second time.
+     *
+     * @var WeakMap<PolicyException,true>
+     */
+    private WeakMap $reported;
+
     public function __construct(
         private readonly TargetNormalizer $normalizer,
         private readonly AddressClassifier $classifier,
@@ -28,7 +36,8 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         private readonly ClockInterface $clock,
         private readonly DecisionReporterInterface $reporter,
     ) {
-        $this->plans = new WeakMap();
+        $this->plans    = new WeakMap();
+        $this->reported = new WeakMap();
     }
 
     public function plan(\Psr\Http\Message\RequestInterface $request, RequestPolicyContext $context): ConnectionPlan
@@ -41,6 +50,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
 
             return $plan;
         } catch (PolicyException $e) {
+            $this->reported[$e] = true;
             $this->reportDiagnostic(
                 $context,
                 'deny',
@@ -115,6 +125,16 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
+    /** Reports a refusal that ends a transfer as a deny, unless this refusal has been reported already. */
+    public function reportFailure(RequestPolicyContext $context, PolicyException $error): void
+    {
+        if (isset($this->reported[$error])) {
+            return;
+        }
+        $this->reported[$error] = true;
+        $this->reportDiagnostic($context, 'deny', $error->reasonCode());
+    }
+
     public function reportDiagnostic(
         RequestPolicyContext $context,
         string $decision,
@@ -141,6 +161,8 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         try {
             $this->reporter->report($event);
         } catch (Throwable) {
+            // The report only records the decision. A failing reporter must not change it, nor what the
+            // caller of the decision receives: an allowed request proceeds and a refusal keeps its reason.
         }
     }
 
