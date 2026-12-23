@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\ConnectionPolicyContext;
 use Netresearch\HttpGuard\DecisionEvent;
+use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Resolution;
 use Netresearch\HttpGuard\ResolverInterface;
@@ -20,6 +21,7 @@ use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
 use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class ConnectionPolicyTest extends TestCase
 {
@@ -262,6 +264,37 @@ final class ConnectionPolicyTest extends TestCase
         self::assertSame(['observe', 'would_deny', 'endpoint_mismatch', 'erp-files'], [$decision->mode, $decision->decision, $decision->reasonCode, $decision->profileId]);
         self::assertSame([['would_deny', 'endpoint_mismatch']], $harness->outcomes());
         self::assertSame('ordinary_global_unicast', $harness->rows[0]['addressClass']);
+    }
+
+    public function testAReporterThatFailsChangesNoConnectionDecision(): void
+    {
+        $reporter = new class implements DecisionReporterInterface {
+            public int $calls = 0;
+
+            public function report(DecisionEvent $event): void
+            {
+                ++$this->calls;
+
+                throw new RuntimeException('The log backend is down');
+            }
+        };
+        $configuration = [
+            'resolver'    => ['staticHosts' => ['files.erp.test' => ['10.23.5.12'], 'other.erp.test' => ['10.99.0.1']]],
+            'connections' => [
+                'erp-files' => ['target' => 'ftps://files.erp.test', 'allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'ERP export', 'owner' => 'Integration team'],
+                'erp-other' => ['target' => 'ftps://other.erp.test', 'allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'ERP export', 'owner' => 'Integration team'],
+            ],
+        ];
+        $enforcing = new ConnectionHarness($configuration, null, $reporter);
+        $plan      = $enforcing->engine->planConnection($enforcing->registry->newConnectionContext('erp-files'));
+        self::assertSame(['10.23.5.12'], $plan->addresses);
+        // A refusal keeps its own reason; the failure of the reporter does not replace it.
+        self::assertSame('endpoint_mismatch', self::reason(static fn () => $enforcing->engine->planConnection($enforcing->registry->newConnectionContext('erp-other'))));
+        $observing = new ConnectionHarness(['mode' => 'observe'] + $configuration, null, $reporter);
+        $decision  = $observing->engine->evaluateConnection($observing->registry->newConnectionContext('erp-other'));
+        self::assertSame(['would_deny', 'endpoint_mismatch'], [$decision->decision, $decision->reasonCode]);
+        $observing->engine->reportConnectionDiagnostic($observing->registry->newConnectionContext('erp-files'), 'unverifiable', 'proxy_unsupported');
+        self::assertSame(4, $reporter->calls);
     }
 
     public function testTheReporterLogsANonHttpSchemeOnlyForTheMatchingConnectionProfile(): void
