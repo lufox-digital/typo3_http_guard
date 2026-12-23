@@ -54,12 +54,12 @@ final class TransferDriver implements TransferDriverInterface
         $outer         = $this->awaited;
         $this->awaited = $lease;
         try {
-            while (!$lease->settled()) {
-                if ($lease->executing()) {
-                    // Its own preparation or native callback frame cannot complete the attempt.
-                    // The failure rejects its promise, so nothing may continue behind it.
+            while ($lease->pending()) {
+                if ($lease->busy()) {
+                    // The running preparation or native callback has to return before the attempt
+                    // can progress. The failure rejects its promise, so nothing may continue behind it.
                     $lease->abandon();
-                    throw new LogicException('A transfer cannot be awaited from its own callback');
+                    throw new LogicException('A transfer cannot be awaited while one of its own callbacks is running');
                 }
                 $this->tick();
             }
@@ -74,10 +74,9 @@ final class TransferDriver implements TransferDriverInterface
      *
      * Each attempt owns its multi handle, so one select cannot watch the sockets of another attempt.
      * Only an attempt that its caller awaits synchronously while no other attempt is pending waits for
-     * socket activity; the caller cannot do anything else until it settles. Attempts driven by manual
-     * ticks and concurrent attempts keep the short poll. The value is fixed when the handle is built:
-     * an attempt that a callback starts later, while the awaited one already waits, is ticked up to
-     * that wait later in each round.
+     * socket activity; the caller cannot do anything else until it settles. Every other attempt keeps
+     * the short poll. The value is fixed when the handle is built: an attempt that a callback starts
+     * later, while the awaited one already waits, is ticked up to that wait later in each round.
      */
     public function selectTimeout(TransferLease $lease): float
     {

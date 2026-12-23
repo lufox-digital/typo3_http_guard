@@ -285,21 +285,31 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
-    public function testReentrantDriverTickDuringPreparationCannotStartASecondNativeAttempt(): void
+    #[DataProvider('preparationCallbacks')]
+    public function testReentrantDriverTickDuringPreparationCannotStartASecondNativeAttempt(string $stage): void
     {
-        $policy                          = new LifecyclePolicy();
-        [$lease, $driver]                = $this->lease($policy);
-        $nested                          = 0;
-        $policy->resolver->duringResolve = static function () use (&$nested, $driver, $lease): void {
+        $policy           = new LifecyclePolicy();
+        [$lease, $driver] = $this->lease($policy);
+        $nested           = 0;
+        $callback         = static function () use (&$nested, $driver, $lease): void {
             if ($nested++ === 0) {
-                // A resolver, reporter or log writer that sends its own guarded request ticks the shared driver.
+                // A resolver, reporter, log writer or body stream that sends its own guarded request ticks the shared driver.
                 $driver->tick();
                 self::assertFalse($lease->settled(), 'The outer preparation frame still owns the attempt');
+                self::assertTrue($lease->busy());
             }
         };
+        if ($stage === 'resolver') {
+            $policy->resolver->duringResolve = $callback;
+        } elseif ($stage === 'reporter') {
+            $policy->reporter->duringReport = $callback;
+        } else {
+            OfflineCurlMultiHandler::$duringInvoke = $callback;
+        }
         $response = $this->complete($lease, $driver);
         self::assertSame(1, $nested);
         self::assertSame(['public.example'], $policy->resolver->calls);
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
         self::assertCount(1, OfflineCurlMultiHandler::$instances);
         $handler = OfflineCurlMultiHandler::$instances[0];
         self::assertSame($handler->response, $response);
@@ -307,41 +317,150 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
-    public function testReentrantDriverTickInsideNativeTickIsQuiescentAndDefersCleanup(): void
+    public static function preparationCallbacks(): iterable
+    {
+        foreach (['resolver', 'reporter', 'body preparation'] as $stage) {
+            yield $stage => [$stage];
+        }
+    }
+
+    public function testDriverTickFromThePromiseQueueOfTheNativeTickDrivesTheAttemptAndDefersCleanup(): void
     {
         [$lease, $driver]                    = $this->lease(new LifecyclePolicy());
         $nested                              = 0;
         OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, $driver, $lease): void {
             if ($nested++ === 0) {
-                // A native callback that sends another guarded request ticks the shared driver.
+                // A promise callback that sends another guarded request ticks the shared driver.
+                self::assertFalse($lease->busy(), 'The native handler supports a tick from its promise queue');
                 $driver->tick();
-                self::assertSame(1, $handler->ticks, 'A running native tick must not be re-entered');
-                self::assertFalse($lease->settled());
+                self::assertSame(2, $handler->ticks);
+                self::assertSame(PromiseInterface::FULFILLED, $lease->promise()->getState());
+                self::assertFalse($lease->pending());
+                self::assertFalse($lease->settled(), 'The outer native frame still owns the handler');
                 self::assertSame(0, $handler->closes);
+                $driver->tick();
+                self::assertSame(2, $handler->ticks, 'A completed attempt is not driven again');
             }
         };
+        $response = $this->complete($lease, $driver);
+        $handler  = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(2, $nested);
+        self::assertSame($handler->response, $response);
+        self::assertSame(2, $handler->ticks);
+        self::assertFalse($lease->busy());
+        $this->assertReleased($lease, $driver);
+    }
+
+    #[DataProvider('ownNativeCallbacks')]
+    public function testDriverTickFromAnOwnNativeCallbackCannotReenterTheNativeTick(string $callback): void
+    {
+        $nested           = 0;
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                $callback => static function () use (&$nested, &$lease, &$driver): void {
+                    // A native callback that sends another guarded request ticks the shared driver.
+                    if ($nested++ === 0) {
+                        $driver->tick();
+                    }
+                    self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks, 'The callback has to return first');
+                    self::assertTrue($lease->pending());
+                    self::assertTrue($lease->busy());
+                },
+            ],
+        );
         $response = $this->complete($lease, $driver);
         $handler  = OfflineCurlMultiHandler::$instances[0];
         self::assertSame(1, $nested);
         self::assertSame($handler->response, $response);
         self::assertSame(1, $handler->ticks);
+        self::assertFalse($lease->busy());
         $this->assertReleased($lease, $driver);
     }
 
-    public function testAwaitingATransferFromItsOwnNativeCallbackFailsInsteadOfSpinning(): void
+    public static function ownNativeCallbacks(): iterable
     {
-        [$lease, $driver]                    = $this->lease(new LifecyclePolicy());
+        foreach (['on_headers', 'progress', 'on_trailers', 'on_stats'] as $callback) {
+            yield $callback => [$callback];
+        }
+    }
+
+    #[DataProvider('callbackOutcomes')]
+    public function testAttemptCanBeDrivenAgainOnceItsNativeCallbackHasReturned(bool $throws): void
+    {
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'progress' => static function (int $total) use ($throws): void {
+                    if ($throws && $total === 1) {
+                        throw new RuntimeException('offline progress failure');
+                    }
+                },
+            ],
+        );
         $nested                              = 0;
-        OfflineCurlMultiHandler::$duringTick = static function () use (&$nested, $lease): void {
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$nested, $driver, $lease): void {
             if ($nested++ === 0) {
-                $lease->promise()->wait();
+                try {
+                    // An earlier native callback of this attempt has run and returned.
+                    $handler->leaf['progress'](1, 0, 0, 0);
+                } catch (RuntimeException) {
+                }
+                self::assertFalse($lease->busy(), 'Only a running callback blocks the attempt');
+                $driver->tick();
+                self::assertSame(2, $handler->ticks);
+            }
+        };
+        $response = $this->complete($lease, $driver);
+        self::assertSame(OfflineCurlMultiHandler::$instances[0]->response, $response);
+        self::assertSame(2, OfflineCurlMultiHandler::$instances[0]->ticks);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function callbackOutcomes(): iterable
+    {
+        yield 'callback returned' => [false];
+        yield 'callback failed' => [true];
+    }
+
+    public function testDriverTickWhileANativeFailureIsReportedCannotReenterTheNativeTick(): void
+    {
+        $error                              = new PolicyException('option_forbidden');
+        OfflineCurlMultiHandler::$tickError = $error;
+        $policy                             = new LifecyclePolicy();
+        [$lease, $driver]                   = $this->lease($policy);
+        $nested                             = 0;
+        $policy->reporter->duringReport     = static function (DecisionEvent $event) use (&$nested, $driver, $lease): void {
+            if ($event->decision === 'deny') {
+                // A reporter that sends its own guarded request ticks the shared driver.
+                if ($nested++ === 0) {
+                    $driver->tick();
+                }
+                self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
+                self::assertTrue($lease->busy());
             }
         };
         $driver->tick();
+        self::assertSame(1, $nested);
+        self::assertSame($error, $this->rejectReason($lease));
+        self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitFromAnOwnNativeCallbackFailsInsteadOfSpinning(): void
+    {
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                'on_headers' => static function () use (&$lease): void {
+                    $lease->promise()->wait();
+                },
+            ],
+        );
+        $driver->tick();
         $error = $this->rejectReason($lease);
         self::assertInstanceOf(LogicException::class, $error);
-        self::assertSame('A transfer cannot be awaited from its own callback', $error->getMessage());
-        self::assertSame(1, $nested);
+        self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks);
         self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
         $this->assertReleased($lease, $driver);
@@ -369,18 +488,22 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver, 0);
     }
 
-    public function testAwaitFromANativeCallbackStopsTheAttemptEvenWhenTheCallbackRecovers(): void
+    #[DataProvider('ownNativeCallbacks')]
+    public function testAwaitFromAnOwnNativeCallbackStopsTheAttemptEvenWhenTheCallbackRecovers(string $callback): void
     {
-        OfflineCurlMultiHandler::$autoResolve = false;
-        [$lease, $driver]                     = $this->lease(new LifecyclePolicy());
-        $caught                               = null;
-        OfflineCurlMultiHandler::$duringTick  = static function () use ($lease, &$caught): void {
-            try {
-                $lease->promise()->wait();
-            } catch (LogicException $error) {
-                $caught = $error;
-            }
-        };
+        $caught           = null;
+        [$lease, $driver] = $this->lease(
+            new LifecyclePolicy(),
+            [
+                $callback => static function () use (&$lease, &$caught): void {
+                    try {
+                        $lease->promise()->wait();
+                    } catch (LogicException $error) {
+                        $caught = $error;
+                    }
+                },
+            ],
+        );
         $driver->tick();
         self::assertInstanceOf(LogicException::class, $caught);
         self::assertSame($caught, $this->rejectReason($lease));
@@ -388,6 +511,74 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(1, $handler->ticks);
         self::assertSame(1, $handler->cancellations, 'The native transfer of a rejected attempt is cancelled');
         $this->assertReleased($lease, $driver);
+    }
+
+    public function testAwaitFromThePromiseQueueOfTheNativeTickOfTheAwaitedAttemptCompletesIt(): void
+    {
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease($policy);
+        $second           = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $insideSecond     = null;
+        $combined         = $first->promise()->then(
+            static function () use ($second, &$insideSecond): mixed {
+                // The handler of the second attempt runs the promise queue, so this callback of the
+                // first attempt runs inside the native tick of the attempt it waits for.
+                $insideSecond = OfflineCurlMultiHandler::$instances[1]->insideTick;
+
+                return $second->promise()->wait();
+            },
+        );
+        $response = $combined->wait();
+        self::assertTrue($insideSecond);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $secondHandler] = OfflineCurlMultiHandler::$instances;
+        self::assertSame($secondHandler->response, $response);
+        self::assertSame(1, $firstHandler->ticks);
+        self::assertSame(2, $secondHandler->ticks, 'The wait drove the attempt from its promise queue');
+        self::assertSame(0, $secondHandler->cancellations);
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
+        foreach (OfflineCurlMultiHandler::$instances as $handler) {
+            self::assertNotContains(true, array_merge($handler->closeInsideTick, $handler->destructorInsideTick));
+        }
+    }
+
+    public function testNestedAwaitFromThePromiseQueueKeepsDrivingTheAttemptWhoseNativeTickRunsIt(): void
+    {
+        $policy                              = new LifecyclePolicy();
+        [$first, $driver]                    = $this->lease($policy);
+        $second                              = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/second'), []);
+        $hold                                = true;
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$hold): void {
+            // The second attempt stays pending until the test lets it complete.
+            OfflineCurlMultiHandler::$autoResolve = !$hold || $handler->request?->getUri()->getPath() !== '/second';
+        };
+        $nested = null;
+        $first->promise()->then(
+            static function () use (&$nested, $driver, $policy, $second): void {
+                // This callback runs inside the native tick of the second attempt and sends a
+                // synchronous request of its own. The second attempt must not stand still for it.
+                $secondHandler = OfflineCurlMultiHandler::$instances[1];
+                self::assertTrue($secondHandler->insideTick);
+                self::assertSame(1, $secondHandler->ticks);
+                $nested = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/nested'), []);
+                $nested->promise()->wait();
+                self::assertSame(2, $secondHandler->ticks, 'The pending attempt is driven while the nested request is awaited');
+                self::assertTrue($second->pending());
+            },
+        );
+        $driver->tick();
+        self::assertInstanceOf(TransferLease::class, $nested);
+        self::assertTrue($nested->settled());
+        self::assertSame(PromiseInterface::PENDING, $second->promise()->getState());
+        $hold = false;
+        self::assertSame(OfflineCurlMultiHandler::$instances[1]->response, $second->promise()->wait());
+        self::assertSame(
+            ['created' => 3, 'released' => 3, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 3],
+            $driver->counters(),
+        );
     }
 
     public function testOnlyASoleAwaitedAttemptWaitsForSocketActivity(): void
@@ -415,29 +606,35 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(0, $driver->counters()['active']);
     }
 
-    public function testAnAttemptWhosePromiseAlreadySettledDoesNotKeepAnAwaitedAttemptPolling(): void
+    public function testARetryFromACompletionCallbackInsideTheNativeTickWaitsForSocketActivity(): void
     {
-        OfflineCurlMultiHandler::$autoResolve = false;
-        $policy                               = new LifecyclePolicy();
-        [$first, $driver]                     = $this->lease($policy);
+        OfflineCurlMultiHandler::$drainAfterCompletion = true;
+        $policy                                        = new LifecyclePolicy();
+        [$first, $driver]                              = $this->lease($policy);
+        $retry                                         = null;
+        $combined                                      = $first->promise()->then(
+            static function () use (&$retry, $driver, $policy, $first): mixed {
+                // The native handler runs this completion callback inside the tick of the first
+                // attempt. That attempt is settled for its caller but still registered.
+                self::assertFalse($first->settled());
+                self::assertFalse($first->pending());
+                self::assertSame(1, $driver->counters()['active']);
+                $retry = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/retry'), []);
+
+                return $retry->promise()->wait();
+            },
+        );
         $driver->tick();
-        $firstHandler = OfflineCurlMultiHandler::$instances[0];
+        self::assertInstanceOf(TransferLease::class, $retry);
+        self::assertCount(2, OfflineCurlMultiHandler::$instances);
+        [$firstHandler, $retryHandler] = OfflineCurlMultiHandler::$instances;
         self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'A manually ticked attempt polls');
-        // Settled for its caller while the native frame still owns the registration, as during a retry.
-        $first->promise()->resolve(new Response(204));
-        self::assertFalse($first->settled());
-        self::assertSame(1, $driver->counters()['active']);
-        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use ($firstHandler): void {
-            OfflineCurlMultiHandler::$autoResolve = $handler !== $firstHandler;
-        };
-        $retry = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/retry'), []);
-        $retry->promise()->wait();
-        self::assertSame(1, $driver->counters()['active'], 'The first attempt is still registered');
-        self::assertSame(0.01, OfflineCurlMultiHandler::$instances[1]->constructorOptions['select_timeout']);
-        $first->promise()->cancel();
-        $firstHandler->inner?->reject(new RuntimeException('late native failure'));
-        Utils::queue()->run();
-        self::assertSame(0, $driver->counters()['active']);
+        self::assertSame(0.01, $retryHandler->constructorOptions['select_timeout'], 'No other caller still waits for a result');
+        self::assertSame($retryHandler->response, $combined->wait());
+        self::assertSame(
+            ['created' => 2, 'released' => 2, 'active' => 0, 'peak' => 2, 'nativeConstructed' => 2],
+            $driver->counters(),
+        );
     }
 
     public function testNestedAwaitDuringResolutionReturnsTheWaitToTheOuterAttempt(): void
@@ -469,23 +666,24 @@ final class TransferLeaseLifecycleContractTest extends TestCase
 
     public function testFailedNestedAwaitReturnsTheWaitToTheOuterAttempt(): void
     {
-        $policy                              = new LifecyclePolicy();
-        [$first, $driver]                    = $this->lease($policy);
-        $outer                               = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
-        $nested                              = 0;
-        OfflineCurlMultiHandler::$duringTick = static function () use (&$nested, $first): void {
-            if ($nested++ === 0) {
-                // The first attempt awaits itself from its own native callback while the outer one is awaited.
-                $first->promise()->wait();
-            }
-        };
+        $policy           = new LifecyclePolicy();
+        [$first, $driver] = $this->lease(
+            $policy,
+            [
+                'on_headers' => static function () use (&$first): void {
+                    // The first attempt awaits itself from its own native callback while the outer one is awaited.
+                    $first->promise()->wait();
+                },
+            ],
+        );
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
         $response = $outer->promise()->wait();
         self::assertCount(2, OfflineCurlMultiHandler::$instances);
         [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
         self::assertSame($outerHandler->response, $response);
         $error = $this->rejectReason($first);
         self::assertInstanceOf(LogicException::class, $error);
-        self::assertSame('A transfer cannot be awaited from its own callback', $error->getMessage());
+        self::assertSame('A transfer cannot be awaited while one of its own callbacks is running', $error->getMessage());
         self::assertSame('/path', $firstHandler->request?->getUri()->getPath());
         self::assertSame('/outer', $outerHandler->request?->getUri()->getPath());
         self::assertSame(0.001, $firstHandler->constructorOptions['select_timeout'], 'Only the outer attempt is awaited');

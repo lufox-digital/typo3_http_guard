@@ -13,13 +13,20 @@ use Closure;
 use DateTimeImmutable;
 use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\TransferStats;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, PolicyEngine, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
 
-/** Fixed ABI double for the native leaf only. Promises, graph metadata and policy stay real. */
+/**
+ * Fixed ABI double for the native leaf only. Promises, graph metadata and policy stay real.
+ *
+ * Like the native handler, a tick first runs the promise queue, so callbacks of other transfers
+ * run inside it. The duringTick hook stands for such queue work. Caller callbacks (on_headers,
+ * progress, on_trailers, on_stats) stand for callbacks the native layer invokes.
+ */
 final class OfflineCurlMultiHandler
 {
     /** @var list<self> */
@@ -35,6 +42,7 @@ final class OfflineCurlMultiHandler
     public static bool $statsHaveResponse      = true;
     public static bool $emitHeaders            = true;
     public static bool $emitStats              = true;
+    public static bool $drainAfterCompletion   = false;
 
     public array $leaf                = [];
     public ?RequestInterface $request = null;
@@ -77,8 +85,10 @@ final class OfflineCurlMultiHandler
     public function tick(): void
     {
         ++$this->ticks;
+        $outer            = $this->insideTick;
         $this->insideTick = true;
         try {
+            Utils::queue()->run();
             if (self::$duringTick instanceof Closure) {
                 (self::$duringTick)($this);
             }
@@ -90,6 +100,12 @@ final class OfflineCurlMultiHandler
             }
             if (self::$emitHeaders) {
                 $this->leaf['on_headers']($this->response, 'native-header-context');
+            }
+            if (isset($this->leaf['progress'])) {
+                $this->leaf['progress'](0, 0, 0, 0);
+            }
+            if (isset($this->leaf['on_trailers'])) {
+                $this->leaf['on_trailers']([], $this->response, $this->request);
             }
             $this->stats = new TransferStats(
                 $this->request,
@@ -108,8 +124,12 @@ final class OfflineCurlMultiHandler
                     $this->inner->resolve($this->response);
                 }
             }
+            if (self::$drainAfterCompletion) {
+                // The native handler runs completion callbacks inside the tick that surfaced them.
+                Utils::queue()->run();
+            }
         } finally {
-            $this->insideTick = false;
+            $this->insideTick = $outer;
         }
     }
 
