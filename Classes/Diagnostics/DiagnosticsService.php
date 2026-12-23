@@ -210,8 +210,10 @@ final readonly class DiagnosticsService
             $profile  = $config->connections[$connectionId];
             $literal  = filter_var($profile['host'], FILTER_VALIDATE_IP) !== false;
             $approved = [];
-            if ($noDns && !$literal && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
-                // Without DNS only a literal target or a static host can be verified.
+            $summary  = $this->connectionSummary($config, $connectionId);
+            if ($noDns && !$literal && !$summary['expired'] && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
+                // Without DNS only a literal target or a static host can be verified. An expired profile is refused
+                // before its host is resolved.
                 [$verdict, $reason] = ['unverifiable', 'resolution_unverified'];
             } else {
                 $decision           = ($this->engine)()->evaluateConnection($context, $approved);
@@ -250,7 +252,7 @@ final readonly class DiagnosticsService
                     'reasonCode'     => $reason,
                     'profileId'      => $connectionId,
                     'policyRevision' => $config->revision,
-                ] + $this->connectionSummary($config, $connectionId) + [
+                ] + $summary + [
                     'connectionOpened' => false,
                     'diagnosticOnly'   => true,
                 ],

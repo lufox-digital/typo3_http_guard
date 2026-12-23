@@ -18,8 +18,8 @@ options described in :ref:`configuration-options`.
 
     At most 128 named connection profiles. An ID has 1 to 64 ASCII
     characters: letters, digits, dots, underscores and hyphens, starting
-    with a letter or digit. An ID of digits only, such as :literal:`2024`,
-    is not accepted, because PHP turns such an array key into an integer.
+    with a letter or digit. An ID such as :literal:`2024` is not accepted,
+    because PHP turns such an array key into an integer.
     An ID that is also used under :literal:`endpoints` makes the
     configuration invalid.
 
@@ -175,7 +175,7 @@ Validation
 The configuration is validated as a whole when it is loaded. An unknown
 field, a wrong type, an unsupported scheme, a missing port for
 :literal:`tcp` or :literal:`tls`, an invalid network, a missing or malformed
-host key, an ID of digits only or an ID shared with an endpoint profile
+host key, an ID that PHP turns into an integer or an ID shared with an endpoint profile
 produces :literal:`configuration_invalid`. As for the HTTP options, an
 invalid configuration is not replaced by a weaker one:
 :literal:`http-guard:config-check` reports it, and guarded clients are not

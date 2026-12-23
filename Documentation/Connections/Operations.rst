@@ -133,7 +133,8 @@ Decision events
 
 In :literal:`enforce` and :literal:`observe` mode, every operation of a
 file transfer client and every :php:`openSocket()` or :php:`openSshSocket()`
-call produces one policy decision. A server key that is not pinned in an
+call produces one policy decision. The diagnostic command reports its
+evaluation as well, in every mode. A server key that is not pinned in an
 SSH profile produces a second event with the decision :literal:`deny` and
 the reason :literal:`endpoint_mismatch`. A refused passive reply of an FTP
 server does the same; in :literal:`observe` mode its decision is
@@ -249,7 +250,8 @@ fixed values. The message of the exception contains nothing else.
         :literal:`enforce` mode, a host name that did not resolve.
     * - :literal:`timeout`
       - The connect timeout or the timeout of the whole operation was
-        reached.
+        reached, or the server took longer than the connect timeout to answer
+        one FTP command.
     * - :literal:`tls_failed`
       - The TLS handshake failed, the certificate was not accepted for the
         host or address of the profile, the CA file could not be used, or
@@ -260,18 +262,19 @@ fixed values. The message of the exception contains nothing else.
       - The key exchange in :php:`openSshSocket()` reported a server key
         that is not pinned in the profile, or no key. The stream is closed.
     * - :literal:`remote_not_found`
-      - The server did not send the file: it does not exist, or the server
-        refused to send it.
+      - The server did not send the file or the listing: it does not exist,
+        or the server refused to send it.
     * - :literal:`remote_denied`
-      - The server refused the operation, for example for missing
-        permissions or a full disk. A directory that does not exist is
+      - The server refused an upload, a deletion or a change of directory,
+        for example for missing permissions. A directory that does not exist is
         reported here for every operation, and so is every failed delete,
         including that of a file that does not exist.
     * - :literal:`size_limit_exceeded`
       - More bytes arrived than :php:`$maxBytes` allows.
     * - :literal:`transfer_failed`
       - Everything else: an interrupted transfer, an unexpected server
-        reply, or a local sink or source that failed.
+        reply, a disk of the server that filled up during an upload, or a
+        local sink or source that failed.
 
 For file transfers the category is derived from the libcurl error number,
 which :php:`nativeCode()` returns. A server decides freely which reply it sends,

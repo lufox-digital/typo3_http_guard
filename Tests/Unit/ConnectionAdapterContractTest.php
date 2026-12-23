@@ -262,6 +262,13 @@ final class ConnectionAdapterContractTest extends TestCase
             2,
             ['decision' => 'deny', 'reasonCode' => 'grant_invalid', 'profileId' => 'erp-files', 'expired' => true],
         ];
+        yield 'expired profile that needs DNS, DNS disabled' => [
+            ['connections' => ['erp-queue' => ['expiresAt' => '2026-10-09T12:00:00Z']]],
+            'erp-queue',
+            true,
+            2,
+            ['decision' => 'deny', 'reasonCode' => 'grant_invalid', 'profileId' => 'erp-queue', 'expired' => true],
+        ];
         yield 'literal target' => [
             ['connections' => ['erp-literal' => self::profile('tcp://10.23.5.12:6379', ['10.23.5.12/32'])]],
             'erp-literal',

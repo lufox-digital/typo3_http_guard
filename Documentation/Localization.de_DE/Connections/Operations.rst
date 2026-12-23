@@ -142,6 +142,7 @@ Entscheidungsereignisse
 In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede
 Operation eines Clients für Dateiübertragungen und jeder Aufruf von
 :php:`openSocket()` oder :php:`openSshSocket()` eine Policyentscheidung.
+Der Diagnosebefehl meldet seine Bewertung ebenfalls, in jedem Modus.
 Ein Serverschlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein
 zweites Ereignis mit der Entscheidung :literal:`deny` und dem Grund
 :literal:`endpoint_mismatch`. Eine abgelehnte passive Antwort eines
@@ -266,7 +267,8 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         des Modus :literal:`enforce`, ein Hostname, der nicht auflöst.
     * - :literal:`timeout`
       - Der Verbindungs-Timeout oder der Timeout der ganzen Operation
-        wurde erreicht.
+        wurde erreicht, oder der Server brauchte für die Antwort auf einen
+        FTP-Befehl länger als den Verbindungs-Timeout.
     * - :literal:`tls_failed`
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
@@ -279,18 +281,21 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         Serverschlüssel, der im Profil nicht gepinnt ist, oder keinen
         Schlüssel. Der Stream ist geschlossen.
     * - :literal:`remote_not_found`
-      - Der Server hat die Datei nicht ausgeliefert: Sie existiert nicht,
-        oder der Server hat die Auslieferung verweigert.
+      - Der Server hat die Datei oder die Namensliste nicht ausgeliefert:
+        Sie existiert nicht, oder der Server hat die Auslieferung verweigert.
     * - :literal:`remote_denied`
-      - Der Server hat die Operation verweigert, etwa wegen fehlender
-        Rechte oder eines vollen Datenträgers. Ein Verzeichnis, das nicht
+      - Der Server hat einen Upload, ein Löschen oder einen
+        Verzeichniswechsel verweigert, etwa wegen fehlender Rechte. Ein
+        Verzeichnis, das nicht
         existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
         gescheiterte Löschen, auch das einer Datei, die nicht existiert.
     * - :literal:`size_limit_exceeded`
       - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt.
     * - :literal:`transfer_failed`
       - Alles andere: eine unterbrochene Übertragung, eine unerwartete
-        Serverantwort oder eine lokale Senke oder Quelle, die versagt hat.
+        Serverantwort, ein Datenträger des Servers, der während eines
+        Uploads voll wurde, oder eine lokale Senke oder Quelle, die versagt
+        hat.
 
 Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
 abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,

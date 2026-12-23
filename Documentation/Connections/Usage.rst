@@ -17,7 +17,9 @@ yourself.
         Creates a client for a profile with the scheme :literal:`ftp`,
         :literal:`ftpes` or :literal:`ftps`. The connect timeout accepts 1
         to 600000 milliseconds, the timeout of a whole operation 1 to
-        86400000 milliseconds.
+        86400000 milliseconds. The connect timeout, rounded up to whole
+        seconds, also limits the wait for each reply of the server; raise it
+        for a server that answers slowly, for example after a large upload.
 
     .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
         :returntype: Netresearch\HttpGuard\GuardedSocket
