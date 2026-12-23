@@ -24,19 +24,34 @@ The following service uses the profile :literal:`erp-archive` from
     :language: php
     :caption: Classes/Service/ErpArchive.php in a sitepackage
 
-The order of the calls is the security property:
+An :literal:`ssh` or :literal:`sftp` profile is served by
+:php:`openSshSocket()` only; :php:`openSocket()` refuses it with
+:literal:`endpoint_mismatch`. The method takes a callback and enforces the
+order of the steps:
 
-1.  :php:`openSocket()` resolves the host, checks every address and connects.
-    Pass the **stream** to phpseclib, never the host name: a host name would
-    make phpseclib open its own, unguarded connection.
-2.  :php:`getServerPublicHostKey()` runs the key exchange and makes phpseclib
-    verify that the server holds the private key. phpseclib performs this
-    verification only in this method, and :php:`login()` does not call it. If
-    you skip the call, the server is not authenticated at all.
-3.  :php:`assertHostKey()` compares that key with the keys pinned in the
-    profile. On a mismatch it closes the stream and throws; no credential has
-    been sent at that point.
-4.  Only then call :php:`login()`.
+1.  The guard resolves the host, checks every address and connects.
+2.  The guard calls your callback with the connected **stream**. Pass the
+    stream to phpseclib, never the host name: a host name would make
+    phpseclib open its own, unguarded connection. In the callback, call
+    :php:`getServerPublicHostKey()` and return its result. That call runs the
+    key exchange and makes phpseclib verify that the server holds the private
+    key. phpseclib performs this verification only in this method;
+    :php:`login()` does not call it.
+3.  The guard compares the returned key with the keys pinned in the profile.
+    If it is not one of them, or if the callback returns anything that is not
+    a key, the guard closes the stream, reports a decision event with the
+    decision :literal:`deny` and the reason :literal:`endpoint_mismatch`, and
+    throws :php:`OutboundConnectionException` with the category
+    :literal:`host_key_rejected`. This holds in every mode.
+4.  Only a server with a pinned key yields a socket. Call :php:`login()`
+    after :php:`openSshSocket()` has returned.
+
+The callback must do nothing but the key exchange. Do not log in inside it,
+and return the value of the library's host-key call unchanged: the guard
+compares what the callback returns and cannot check how the library obtained
+it. An error that the library throws inside the callback reaches your code
+unchanged, after the guard has closed the stream; it produces no decision
+event. :php:`$socket->hostKeyFingerprint` names the key that was accepted.
 
 Remote commands follow the same steps with :php:`phpseclib3\Net\SSH2` and
 :php:`exec()` instead of :php:`SFTP` and :php:`put()`.
@@ -91,15 +106,20 @@ The guard protects the destination of the connection:
     literal, and the connected peer is checked before the stream is returned.
 *   Expiry, decision events and the diagnostic command work as for the other
     connection types.
-*   The profile must carry host keys, and the comparison is available as one
-    call.
+*   The profile must carry host keys. No socket of such a profile exists
+    before the key that the library reported was found among them, and a
+    refused key is reported as a decision event.
 
 It does not protect what happens on the stream:
 
-*   The guard cannot force your code to call :php:`getServerPublicHostKey()`
-    and :php:`assertHostKey()` before :php:`login()`. Without them, a machine
-    that answers on the approved address, or anyone on the network path, can
-    pose as the server and receives passwords and the session.
+*   The guard compares the key that your callback returns. It cannot verify
+    that the library proved possession of that key, and it cannot stop a
+    callback that logs in before it returns. A callback that returns a fixed
+    key, or the key of a library call that does not verify the server's
+    signature, authenticates nothing: a machine that answers on the approved
+    address, or anyone on the network path, could then pose as the server.
+*   The connect timeout ends with the TCP connect. The key exchange inside
+    the callback runs under the timeouts of the library.
 *   Key exchange, ciphers, authentication and channels are the library's.
     Keep it updated.
 *   A command passed to :php:`exec()` is interpreted by a shell on the

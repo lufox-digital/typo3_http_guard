@@ -22,8 +22,17 @@ yourself.
     .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
         :returntype: Netresearch\HttpGuard\GuardedSocket
 
-        Connects to a profile with the scheme :literal:`tcp`, :literal:`tls`,
-        :literal:`ssh` or :literal:`sftp` and returns the connected stream.
+        Connects to a profile with the scheme :literal:`tcp` or
+        :literal:`tls` and returns the connected stream.
+
+    .. php:method:: openSshSocket(string $configuredConnectionId, Closure $keyExchange, int $connectTimeoutMs = 10000)
+        :returntype: Netresearch\HttpGuard\GuardedSocket
+
+        Connects to a profile with the scheme :literal:`ssh` or
+        :literal:`sftp`. :php:`$keyExchange` receives the connected stream,
+        runs the key exchange of your SSH library and returns the server
+        public key the library verified. The socket is returned only when
+        that key is pinned in the profile; see :ref:`connections-ssh`.
 
 The profile ID belongs in trusted service code or dependency injection
 configuration. An unknown ID, including the ID of an HTTP endpoint profile,
@@ -123,8 +132,17 @@ Credentials
 :php:`new TransferCredentials($username, $password)` holds the account of one
 client. The user name has 1 to 255 bytes, the password at most 1024; a
 control character in either is rejected with :literal:`option_forbidden`.
-The object prints as redacted in dumps, cannot be serialized, and its values
-do not appear in stack traces, decision events or exception messages.
+The object keeps both values outside its properties: dumps, casts to an
+array and :php:`var_export()` show neither, and it cannot be serialized or
+cloned. The values do not appear in decision events or exception messages.
+
+Paths, upload contents and credentials are marked as sensitive parameters in
+the client. A stack trace of a failure shows a placeholder for them, also
+when PHP collects arguments (:literal:`zend.exception_ignore_args=0`). This
+covers the frames of the client; values in the frames of your own code
+follow your own declarations. An error thrown by your stream in
+:php:`downloadTo()` or :php:`uploadFrom()` is not passed on: the operation
+ends with the category :literal:`transfer_failed`.
 
 Keep credentials out of the policy configuration and out of the repository.
 Read them at run time from your deployment's secret store or environment.
@@ -161,26 +179,19 @@ the stream is your protocol.
         The open, blocking stream. Throws a :php:`LogicException` after
         :php:`close()`.
 
-    .. php:method:: assertHostKey(string $presentedPublicKey)
-        :returntype: void
-
-        For :literal:`ssh` and :literal:`sftp` profiles: closes the stream
-        and throws :php:`OutboundConnectionException` with the category
-        :literal:`host_key_rejected` unless the presented server key is one
-        of the keys pinned in the profile. :php:`matchesHostKey()` returns
-        the comparison as a boolean; :php:`pinnedHostKeyFingerprints()`
-        lists the SHA-256 fingerprints of the pinned keys.
-
     .. php:method:: close()
         :returntype: void
 
         Closes the stream. The destructor does the same.
 
 The public read-only properties :php:`$connectionId`, :php:`$scheme`,
-:php:`$host`, :php:`$port`, :php:`$peerAddress`, :php:`$pinned` and
-:php:`$encrypted` describe the connection. :php:`$pinned` is true only in
-:literal:`enforce` mode; :php:`$encrypted` is true only for a
-:literal:`tls` profile.
+:php:`$host`, :php:`$port`, :php:`$peerAddress`, :php:`$pinned`,
+:php:`$encrypted` and :php:`$hostKeyFingerprint` describe the connection.
+:php:`$pinned` is true only in :literal:`enforce` mode; :php:`$encrypted` is
+true only for a :literal:`tls` profile. :php:`$hostKeyFingerprint` is the
+SHA-256 fingerprint of the server key that :php:`openSshSocket()` accepted,
+in the notation of :literal:`ssh-keygen -l`, and :php:`null` for
+:literal:`tcp` and :literal:`tls`.
 
 Keep these points in mind:
 

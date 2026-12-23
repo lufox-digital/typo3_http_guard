@@ -122,20 +122,37 @@ Zwei Transporte verwenden diesen Plan:
   Handshake selbst aus und prüft das Zertifikat gegen den konfigurierten
   Hostnamen. Der Aufrufer spricht sein Protokoll über den zurückgegebenen
   Stream. Ein Profil für SSH muss mindestens einen öffentlichen
-  Serverschlüssel pinnen; :php:`GuardedSocket::assertHostKey()` vergleicht
-  den Schlüssel, den eine SSH-Bibliothek meldet, mit den gepinnten
-  Schlüsseln. Ein Vertrauen beim ersten Kontakt gibt es nicht.
+  Serverschlüssel pinnen und wird nur von :php:`openSshSocket()` bedient.
+  Diese Methode führt den Schlüsselaustausch der SSH-Bibliothek des
+  Aufrufers in einem Callback auf dem verbundenen Stream aus und liefert
+  einen Socket nur, wenn der vom Callback gemeldete Serverschlüssel einer
+  der gepinnten Schlüssel ist. Jedes andere Ergebnis schließt den Stream,
+  wird als Entscheidung :literal:`deny` mit dem Grund
+  :literal:`endpoint_mismatch` gemeldet und führt zur Fehlerkategorie
+  :literal:`host_key_rejected`, in jedem Modus. :php:`openSocket()` lehnt
+  ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
 
 Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen
 Stream übernimmt, etwa phpseclib 3; siehe :ref:`connections-ssh`.
 
 Fehlende Fähigkeiten schlagen geschlossen mit
-:literal:`transport_unsupported` fehl: libcurl älter als 7.59.0, ein Build
+:literal:`transport_unsupported` fehl: libcurl älter als 7.60.0, ein Build
 ohne FTP oder – für FTPS – ohne TLS-Unterstützung sowie explizites FTPS mit
 libcurl älter als 7.79.0, der ersten Version mit den Korrekturen der beiden
 genannten CVEs. Ein Distributions-Backport dieser Korrekturen lässt sich nicht
-erkennen und wird nicht angenommen.
+erkennen und wird nicht angenommen. Zwei weitere Fälle werden abgelehnt: FTPS
+zu einem IP-Literal mit libcurl 8.5.0 bis 8.6.x und mbedTLS, das das
+Zertifikat eines solchen Hosts nicht prüft (CVE-2024-2466), und ein Pin mit
+einer IPv6-Adresse auf einem libcurl ohne IPv6-Unterstützung, weil Versionen
+vor 7.78.0 einen solchen Pin überspringen und den Namen selbst auflösen.
+
+Die Versionsregeln folgen einem Kriterium. Eine Version wird abgelehnt, wenn
+eine zugesagte Schutzwirkung des Clients in ihr stillschweigend nicht gilt
+(der Pin, das verlangte TLS-Upgrade, die Zertifikatsprüfung) und der Fall an
+:php:`curl_version()` erkennbar ist; 7.59.0 wird abgelehnt, weil eine
+Serverantwort Speicher in ihrem FTP-Code beschädigen kann
+(CVE-2018-1000300). Einen Patchstand sichern die Regeln nicht zu.
 
 Im Modus :literal:`observe` wird eine Verbindung bewertet und gemeldet und
 danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled`
@@ -190,10 +207,13 @@ benennt.
 
 Der Guard wählt und prüft die Adresse der Gegenstelle. Was über einen
 geschützten Socket gesprochen wird, wertet er nicht aus. Für SSH heißt das:
-Die Bibliothek übernimmt Schlüsselaustausch, Anmeldung und Kanäle; der
-Aufrufer muss den Hostkey vergleichen, bevor er Zugangsdaten sendet, darf
-Kommandos nicht aus nicht vertrauenswürdigen Eingaben bauen und darf keine
-Weiterleitungen freigeben. Erzwingen kann der Guard diese Schritte nicht.
+Die Bibliothek übernimmt Schlüsselaustausch, Anmeldung und Kanäle. Der
+Guard erzwingt, dass der von der Bibliothek gemeldete Schlüssel mit den
+gepinnten Schlüsseln verglichen wird, bevor ein Socket entsteht. Er kann
+nicht prüfen, ob die Bibliothek die Signatur des Servers mit diesem
+Schlüssel geprüft hat, und er kann keinen Callback aufhalten, der vor seiner
+Rückgabe Zugangsdaten sendet. Der Aufrufer darf Kommandos nicht aus nicht
+vertrauenswürdigen Eingaben bauen und keine Weiterleitungen freigeben.
 
 Bewusst nicht Teil dieser Entscheidung und künftige Arbeit sind:
 
@@ -209,14 +229,36 @@ Bewusst nicht Teil dieser Entscheidung und künftige Arbeit sind:
   :literal:`enforce` abgelehnt.
 
 Weitere Grenzen: Unverschlüsseltes :literal:`ftp` legt Zugangsdaten und
-Inhalte auf dem Netzwerkpfad offen und lässt einen Angreifer auf diesem Pfad
-den Datenport wählen. Die Prüfung der Gegenstelle nach einem Transfer ist
-aufdeckend: Daten können mit dieser Gegenstelle bereits ausgetauscht worden
-sein. Der Handshake eines :literal:`tls`-Profils hat das Zeitbudget des
-Verbindungsaufbaus; das Öffnen kann daher etwa das Doppelte des
-Verbindungs-Timeouts dauern. libcurl bleibt Teil der vertrauenswürdigen
-Basis; die Versionsuntergrenzen wählen Funktionen aus und sagen nichts über
-einen Patchstand.
+Inhalte auf dem Netzwerkpfad offen. Im passiven Modus nennt der Server bei
+allen drei FTP-Schemes den Port der Datenverbindung; der Client legt nur
+deren Adresse fest. Bei :literal:`ftp` kann ein Server oder ein Angreifer
+auf dem Netzwerkpfad die Bytes eines Uploads auf einen anderen Port der
+Kontrolladresse lenken. Bei :literal:`ftps` und :literal:`ftpes` erhält der
+Dienst auf diesem Port einen TLS-Handshake und keine Dateidaten, sofern er
+kein Zertifikat vorlegt, das für den Hostnamen des Profils gültig ist.
+FTP-Server sollten deshalb eine Adresse ohne andere Dienste haben. Die
+Prüfung der Gegenstelle nach einem Transfer ist aufdeckend: Daten können mit
+dieser Gegenstelle bereits ausgetauscht worden sein. Der Handshake eines
+:literal:`tls`-Profils hat das Zeitbudget des Verbindungsaufbaus; das Öffnen
+kann daher etwa das Doppelte des Verbindungs-Timeouts dauern.
+
+:literal:`caFile` wirkt je Client unterschiedlich. Ein :literal:`tls`-Socket
+vertraut nur dieser Datei, sofern :literal:`openssl.capath` nicht gesetzt
+ist. Bei FTPS ersetzt die Datei die CA-Bündeldatei von libcurl, während das
+CA-Verzeichnis des libcurl-Builds vertraut bleibt, weil PHP es nicht
+abschalten kann.
+
+libcurl bleibt Teil der vertrauten Basis. Ein bekannter Fehler ist
+dokumentiert und wird nicht abgelehnt: libcurl 8.10.0 bis 8.22.0 kann endlos
+schleifen, wenn ein FTP-Server eine Antwort nie abschließt, und der
+Transfer-Timeout beendet die Schleife nicht (CVE-2026-92387, korrigiert in
+8.14.3, 8.16.2, 8.20.2 und 8.23.0). Er betrifft nur die Verfügbarkeit, und
+eine Ablehnung träfe auch Distributionspakete mit der Korrektur.
+
+Stack-Traces zeigen in den Frames der Clients Platzhalter für Pfade, Inhalte
+und Zugangsdaten. Die Proxy-Prüfung liest nur die Prozessumgebung; unter
+reinem CGI gehören Request-Header zu dieser Umgebung, daher muss der
+Webserver den Header :literal:`Proxy` entfernen.
 
 .. _adr-0019-verification:
 
