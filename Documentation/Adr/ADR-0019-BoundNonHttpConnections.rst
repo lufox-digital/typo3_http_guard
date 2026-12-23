@@ -1,0 +1,237 @@
+.. _adr-0019:
+
+==================================================================
+ADR-0019: Bound clients for outbound connections that are not HTTP
+==================================================================
+
+:Status: Accepted
+:Date: 2026-12-06
+:Relation: Extends the scope of ADR-0001 to explicitly integrated non-HTTP
+    clients. Applies ADR-0004, ADR-0005, ADR-0006, ADR-0012 and ADR-0017 to
+    them. The HTTP transports of ADR-0007 are unchanged.
+
+.. _adr-0019-context:
+
+Context
+=======
+
+Applications also open outbound connections that are not HTTP: file exchange
+over FTP, FTPS or SFTP, remote commands over SSH and other protocols on plain
+TCP or TLS sockets. A host name taken from a record, an import or a
+configuration form can direct such a connection at an internal service just
+as a URL can. The guarded HTTP path does not see these connections.
+:ref:`adr-0001` names direct sockets as outside its scope, and the kernel
+rejects every non-HTTP URL with :literal:`scheme_forbidden`.
+
+The address policy itself does not depend on HTTP: host normalization,
+controlled resolution (:ref:`adr-0017`), classification of every resolved
+address, operator restrictions, bound profiles (:ref:`adr-0006`), pinning of
+the connection to the approved addresses (:ref:`adr-0005`), the three modes
+(:ref:`adr-0004`) and decision events (:ref:`adr-0012`). What had to be
+decided is which non-HTTP transports can be bound to that policy without
+weakening it, because each protocol has its own ways around an address check.
+
+.. list-table:: Protocols considered and their risks beyond the destination address
+    :header-rows: 1
+    :widths: 24 76
+
+    * - Protocol
+      - Risk
+    * - FTP
+      - A second connection carries the data. In passive mode the server
+        names an address (PASV) that can point the client at a third host;
+        in active mode (PORT, EPRT) the server connects back to the client.
+        Commands are text lines: CR, LF or NUL in a path or credential ends
+        one command and starts another. Credentials and data are cleartext.
+        libcurl also honours :literal:`ftp_proxy`, :literal:`all_proxy` and
+        :file:`.netrc`.
+    * - FTPS with explicit TLS (AUTH TLS)
+      - As FTP. In addition a server reply must not be able to cancel the
+        required upgrade or to carry replies across it (CVE-2021-22946,
+        CVE-2021-22947), and CCC must not return the control connection to
+        cleartext.
+    * - FTPS with implicit TLS
+      - As FTP for commands and data connections. TLS starts before the
+        first protocol byte.
+    * - SFTP, SCP, SSH command execution
+      - The host key is the only server identity: without a pinned key, a
+        redirected connection receives the credentials. SSH libraries may
+        read user configuration, known-hosts files, agents and default
+        identities that change the destination or the accepted keys.
+        Commands for exec and SCP are interpreted by a remote shell, and an
+        SSH session can open forwarded connections from the server.
+    * - SMTP, IMAP, LDAP, databases, Redis
+      - Each has its own injection rules, upgrade commands, referrals (LDAP)
+        and authentication exchange.
+
+.. _adr-0019-decision:
+
+Decision
+========
+
+Non-HTTP connections are **bound only**. A connection needs a reviewed
+connection profile under the new root key :literal:`connections`: scheme,
+host, port, permitted networks, purpose, owner and optional review and expiry
+dates. No method accepts a host, a port or a URL, and no default reaches an
+unconfigured destination, whether public or private. Connection and endpoint
+identifiers are disjoint, and each kind has its own context type; a
+connection profile cannot be used through the HTTP factory or the reverse.
+The HTTP configuration and its behavior are unchanged, and an installation
+without connection profiles keeps its policy revision.
+
+The kernel has a second planning entry, :php:`PolicyEngine::planConnection()`.
+It accepts only a context issued by the registry for a connection profile,
+resolves the host of that profile with the configured resolver, checks every
+address against operator restrictions, address classes and the profile's
+networks, and returns the approved address literals.
+:php:`evaluateConnection()` provides the diagnostic decision and
+:php:`assertCurrentConnection()` repeats the binding and expiry check
+immediately before the network call. Decisions use the existing event format
+and the existing reason codes; no reason code was added.
+
+Two transports consume that plan:
+
+* **File transfer for FTP, explicit FTPS and implicit FTPS** through libcurl,
+  with one single-use handle per operation: download with a size limit,
+  upload, name listing and delete. :literal:`FileTransferOptions` writes out
+  the complete option set. The approved addresses are pinned with
+  :literal:`CURLOPT_RESOLVE`. Only the profile's protocol is enabled and no
+  redirect protocol. Proxies are disabled, and process proxy variables are
+  rejected first. Transfers are passive only with
+  :literal:`CURLOPT_FTP_SKIP_PASV_IP`, so the data connection goes to the
+  address of the control connection; :literal:`PORT` and :literal:`EPRT` are
+  never sent. Connections are fresh, without reuse, native DNS cache or
+  :file:`.netrc`. Both FTPS forms require TLS 1.2 or newer for control and
+  data connections with certificate and host-name verification and without
+  :literal:`CCC`. Paths are absolute lists of literal segments; a path or
+  credential with a control character is refused before a handle exists.
+  After the transfer, the connected peer must be one of the approved
+  addresses.
+* **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh`
+  and :literal:`sftp` profiles. The connector dials approved IP literals
+  only, accepts the stream only when the connected peer is the literal it
+  dialled, and for :literal:`tls` performs the handshake itself and verifies
+  the certificate against the configured host name. The caller speaks its
+  protocol over the returned stream. A profile for SSH must pin at least one
+  server public key; :php:`GuardedSocket::assertHostKey()` compares the key
+  that an SSH library reports with the pinned keys. There is no
+  trust-on-first-use.
+
+The extension ships no SSH implementation. SFTP and remote commands use an
+SSH library that accepts an open stream, such as phpseclib 3, over the
+guarded socket; see :ref:`connections-ssh`.
+
+Missing capabilities fail closed with :literal:`transport_unsupported`:
+libcurl older than 7.59.0, a build without FTP or, for FTPS, without TLS
+support, and explicit FTPS on libcurl older than 7.79.0, the first release
+with the fixes for the two CVEs above. A distribution backport of those fixes
+cannot be detected and is not assumed.
+
+In :literal:`observe` mode a connection is evaluated and reported, then
+opened by host name without a pin. In :literal:`disabled` mode it is neither
+evaluated nor reported. The properties of the clients themselves hold in
+every mode: only a configured profile of the matching client type, path and
+credential validation, passive mode without the PASV address, TLS
+verification, no proxy and the capability checks.
+
+.. _adr-0019-alternatives:
+
+Alternatives considered
+=======================
+
+* **Allow unbound public destinations, as the public HTTP path does:**
+  rejected. A file-transfer or shell account belongs to a known server. A
+  public default would add an SSRF surface without a use case.
+* **libcurl for SFTP and SCP:** not adopted now. In the libcurl 8.5.0 sources
+  read for this decision, only the libssh2 backend compares
+  :literal:`CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256`. The libssh backend evaluates
+  the MD5 option and known-hosts files instead and parses the user's SSH
+  configuration; the wolfSSH backend has no host-key option. A strict key pin
+  would depend on the SSH backend of the installed libcurl, and no SSH server
+  was available to qualify one.
+* **PHP's FTP extension:** its connect functions take a host name and open
+  their own socket. The API has no option to pin an approved address under a
+  verified name and none for certificate verification.
+  :literal:`FTP_USEPASVADDRESS` covers the PASV address only.
+* **PHP's SSH2 extension:** :php:`ssh2_connect()` opens its own connection
+  and cannot adopt the guarded stream; its documented fingerprint API offers
+  MD5 and SHA-1 only. The extension was not installed where this decision was
+  made. Connections made with it remain outside the guard.
+* **Ship an SSH implementation or require phpseclib:** rejected. Every
+  installation would carry a cryptographic dependency, including those that
+  use HTTP only.
+* **Hand an approved address to the caller:** rejected. The guard could then
+  neither check the connected peer nor own the stream.
+
+.. _adr-0019-consequences:
+
+Consequences
+============
+
+Integrations for FTP, FTPS, SFTP, SSH and socket protocols can reuse the
+reviewed address policy, its diagnostics and its decision events. Each one
+needs a profile and trusted service code that names it.
+
+The guard chooses and verifies the peer address. It does not parse what is
+spoken over a guarded socket. For SSH this means: the library performs key
+exchange, authentication and channel handling; the caller must compare the
+host key before sending credentials, must not build commands from untrusted
+input and must not expose forwarding. The guard cannot enforce those steps.
+
+The following is deliberately not part of this decision and is future work:
+
+* SFTP and SCP through libcurl, including a pin design per SSH backend.
+* Rename, directory creation and atomic upload. An interrupted upload can
+  leave a partial file on the server.
+* A path restriction per profile. The server account defines what a path
+  can reach.
+* Protocol clients for SMTP, IMAP, LDAP, databases or Redis. They are
+  possible only as caller-owned protocols over :literal:`tcp` or
+  :literal:`tls` sockets.
+* Proxy support. A process proxy variable is rejected in enforce mode.
+
+Further limits: cleartext :literal:`ftp` exposes credentials and data to the
+network path and lets an on-path attacker choose the data port. The peer
+check after a transfer is detective: data may already have been exchanged
+with that peer. A handshake of a :literal:`tls` profile has the time budget
+of the connect, so opening one can take about twice the connect timeout.
+libcurl stays part of the trusted base; the version floors select features
+and do not assert a patch level.
+
+.. _adr-0019-verification:
+
+Sources and evidence
+====================
+
+The policy entry points are in :file:`Classes/HttpGuard/PolicyEngine.php`,
+:file:`Classes/HttpGuard/PolicyRegistry.php` and
+:file:`Classes/HttpGuard/GuardConfig.php`. The transports are in
+:file:`Classes/HttpGuard/Transport/CurlFileTransferClient.php`,
+:file:`Classes/HttpGuard/Transport/FileTransferOptions.php`,
+:file:`Classes/HttpGuard/Transport/SocketConnector.php` and
+:file:`Classes/HttpGuard/Transport/ConnectionRuntime.php`.
+
+:file:`Tests/HttpGuard/Unit/Connection/` holds the tests. They pin the
+complete option arrays, the configuration and path rules, the policy
+decisions and the capability floors. Wire tests run against fixtures on
+loopback: a scripted FTP server process for cleartext, explicit TLS and
+implicit TLS with a certificate generated at test time, and in-process TCP
+and TLS listeners. On libcurl 8.5.0 with OpenSSL 3.0.13 they show that a PASV
+reply naming another address is not followed; a control experiment with a
+bare libcurl handle and the protection switched off does reach that address.
+
+No test contacts a real FTP, SFTP or SSH server, and none uses IPv6
+transport. The phpseclib integration follows from reading the phpseclib 3.0
+sources (branch state of 5 December 2026, changelog head 3.0.59) and was not
+executed against an SSH server. This record documents an agent-written design
+and self-review. It is not a human security review.
+
+.. _adr-0019-reassessment-trigger:
+
+Reconsideration trigger
+======================
+
+A further protocol or SSH integration, a need for unbound destinations or
+proxies, or a libcurl change to the resolve pin, to passive-mode address
+handling or to FTP TLS requirements needs a new decision and new wire
+evidence. A dependency update alone does not establish that behavior.
