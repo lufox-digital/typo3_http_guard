@@ -149,6 +149,22 @@ final class ObserveRedirectTest extends TestCase
         self::assertSame(['allow:-', 'would_deny:redirect_forbidden'], $this->events($policy));
     }
 
+    /**
+     * Enforce mode refuses a request that the normalizer refuses before it is sent. In observe mode the
+     * terminal reports that refusal, and the boundary does not judge the redirect of that request again.
+     */
+    public function testARequestTheNormalizerRefusesIsReportedOnceAndItsRedirectIsNotJudged(): void
+    {
+        $responses                = static fn (): array => [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
+        [$client, $mock, $policy] = $this->observedClient($responses());
+        $response                 = $client->request('GET', 'https://public.example/path#part', ['allow_redirects' => true]);
+        self::assertSame('second hop', (string) $response->getBody());
+        self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
+        self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
+        self::assertSame(['would_deny:invalid_target', 'allow:-'], $this->events($policy));
+        self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://public.example/path#part')[0]);
+    }
+
     public function testDisabledModeNeitherJudgesNorReportsRedirects(): void
     {
         [$client, $mock, $policy] = $this->observedClient(
@@ -221,7 +237,7 @@ final class ObserveRedirectTest extends TestCase
      *
      * @return array{list<string>, string, int}
      */
-    private function boundaryEvents(string $mode, array $responses, ?string $profile, bool $publicFetch, array $options): array
+    private function boundaryEvents(string $mode, array $responses, ?string $profile, bool $publicFetch, array $options, string $url = 'https://public.example/path'): array
     {
         $policy   = new LifecyclePolicy($profile, false, $mode);
         $boundary = new BoundaryMiddleware(
@@ -236,7 +252,7 @@ final class ObserveRedirectTest extends TestCase
         $stack = HandlerStack::create($mock);
         $stack->push($boundary, 'nr/http-guard-boundary');
         $client  = new Client(['handler' => $stack, 'http_errors' => false]);
-        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options));
+        $outcome = $this->outcome(static fn () => $client->request('GET', $url, $options));
 
         return [$this->events($policy), $outcome, count($mock)];
     }
