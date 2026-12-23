@@ -28,6 +28,15 @@ disabled native DNS caching, fixed protocols and the absence of
 external sharing handles prevent reuse of previous routing or
 connection state. A hidden SDK rewind retry cannot bypass the terminal.
 
+Each native handle also leaves the process-wide DNS cache of libcurl,
+which PHP 8.2 and 8.3 without thread safety switch on for every handle.
+With libcurl 7.59.x and 7.60.x, which the guard accepts, an address that
+other curl code of the same process had cached for the host and port
+took the place of the pin. A handle on which the option cannot be set is
+refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
+such an entry with the pin, from 7.62.0 the option no longer enables a
+shared cache, and PHP 8.4 ignores it.
+
 Cancellation, callback errors and transport errors clean up resources
 owned by the affected attempt. A policy error cancels that call even
 if an external retry decision would otherwise resend it. Ordinary
@@ -112,15 +121,29 @@ including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
 caller without a further request.
 
 No response is judged when Guzzle follows no redirect at all: when
-:literal:`allow_redirects` is off or its maximum is 0 or null. With
-:literal:`redirects.max` set to 0, clients built by the kernel and Public
-Fetch pass a maximum of 0 and the TYPO3 Core defaults switch redirects off,
-so every redirect response reaches the caller unchanged.
+:literal:`allow_redirects` is off or its maximum is 0 or null. Public Fetch
+passes :literal:`redirects.max` as its maximum. In :literal:`enforce` mode,
+clients built by the kernel that set no redirects of their own pass that
+maximum as well, and follow no redirect for an endpoint whose profile
+forbids redirects; with :literal:`redirects.max` set to 0 the TYPO3 Core
+defaults switch redirects off. A redirect response then reaches the caller
+unchanged.
 
 In :literal:`observe` mode the boundary judges the same responses but
 refuses none: it reports each one that :literal:`enforce` mode would refuse
 as :literal:`would_deny` with :literal:`redirect_forbidden`, and the redirect
-is followed. The request that follows is evaluated on its own.
+is followed. The request that follows is evaluated on its own. Observe mode
+keeps the redirect defaults of Guzzle and of the TYPO3 Core, which follow up
+to five redirects. Where :literal:`enforce` mode installs a default that
+follows none, for an endpoint profile without redirects or with
+:literal:`redirects.max` set to 0, observe mode follows as before but
+reports neither these redirects nor that default; a request that sets its
+own redirects is judged. With :literal:`redirects.max` from 1 to 4, the
+terminal reports the default maximum of five of a client that keeps it as
+:literal:`unverifiable` with :literal:`redirect_forbidden`. The redirect of
+a request that the policy refuses or cannot verify is not judged:
+:literal:`enforce` mode would not have sent that request, and its refusal
+has been reported.
 
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.

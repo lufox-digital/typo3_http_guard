@@ -27,7 +27,8 @@ Modus und Adressen
     zusätzlichen Anfragen und liefert keine überprüfte Transportbindung. Eine
     Redirect-Antwort, die :literal:`enforce` ablehnen würde, wird als
     :literal:`would_deny` mit :literal:`redirect_forbidden` gemeldet und
-    befolgt.
+    befolgt. Clients behalten dabei die Redirect-Vorgaben von Guzzle und des
+    TYPO3 Core; siehe :ref:`security-redirects`.
     :literal:`disabled` deaktiviert die zusätzliche Kontrolle. Der Modus
     wechselt bei Fehlern niemals automatisch. Bestehende Core-/Vault-Prüfungen
     bleiben im jeweiligen Adapter wirksam.
@@ -104,7 +105,9 @@ Redirects und TLS
     Bereich 0 bis 10. Obergrenze für die unterstützten Redirect-Pfade.
     Endpoint-Profile können Redirects zusätzlich ganz verbieten. PSR-18
     :php:`sendRequest()` folgt unabhängig davon keinem Redirect. Mit 0
-    folgt kein Request einem Redirect, und eine Redirect-Antwort erreicht den
+    folgen Public Fetch und im Modus :literal:`enforce` vom Kernel gebaute
+    Clients und Clients des TYPO3 Core, die keine eigenen Redirects
+    festlegen, keinem Redirect, und eine Redirect-Antwort erreicht den
     Aufrufer unverändert.
 
 .. confval:: tls.requireVerification

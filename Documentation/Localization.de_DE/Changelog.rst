@@ -16,16 +16,27 @@ beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
 die Origin des Requests verlassen, HTTPS auf HTTP herabstufen oder ein
 Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
 Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
-nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei vom
-Kernel gebauten Clients und bei Public Fetch mit :literal:`redirects.max` 0,
-erhält der Aufrufer die Redirect-Antwort unbeurteilt; bisher lehnte die Grenze
-eine Antwort 301, 302, 303, 307 oder 308 mit Location-Header mit
-:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Im
-Modus observe meldet die Grenze eine Redirect-Antwort, die der Modus enforce
-ablehnt, als :literal:`would_deny` mit :literal:`redirect_forbidden` und lässt
-den Redirect befolgen; bisher beurteilte der Modus observe keinen Redirect,
-sodass ein solcher Redirect nur als erlaubte Requests erschien. Siehe
-:ref:`security-redirects`.
+nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei Public
+Fetch und im Modus enforce bei vom Kernel gebauten Clients mit
+:literal:`redirects.max` 0, erhält der Aufrufer die Redirect-Antwort
+unbeurteilt; bisher lehnte die Grenze eine solche Antwort 301, 302, 303, 307
+oder 308 mit :literal:`redirect_forbidden` ab, wenn das Profil Redirects
+verbietet oder ihre Location keine einzelne verwendbare URL war, HTTPS auf
+HTTP herabstufte oder außerhalb von Public Fetch die Origin verließ, obwohl
+Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
+Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
+:literal:`redirect_forbidden` und lässt den Redirect befolgen; bisher
+beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
+als erlaubte Requests erschien. Der Modus observe behält die
+Redirect-Vorgaben von Guzzle und des TYPO3 Core. Wo der Modus enforce eine
+Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
+Redirects oder mit :literal:`redirects.max` 0, kennzeichnet der Modus observe
+diese Vorgabe mit einem :literal:`on_redirect`-Hook, der nichts tut, und folgt
+wie bisher; die Redirects, denen er mit dieser Vorgabe folgt, werden nicht
+gemeldet, ebenso wenig die Vorgabe selbst. Ein Request, der eigene Redirects
+festlegt, wird beurteilt. Der Redirect eines Requests, den die Policy ablehnt
+oder nicht prüfen kann, wird ebenfalls nicht beurteilt, da der Modus enforce
+den Request nicht gesendet hätte. Siehe :ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein
@@ -75,7 +86,28 @@ Guzzle einen Transfer wiederholt, oder eine :php:`PolicyException` aus einem
 :php:`PolicyException` aus :literal:`progress` unter Guzzle 7, wurde schon
 bisher gemeldet. Einen Fehler aus :literal:`on_headers`, :literal:`on_trailers`
 und unter Guzzle 8 aus :literal:`progress` verpackt Guzzle in eine eigene
-Exception, die nicht gemeldet wird. Siehe :ref:`operations-reasons`.
+Exception, die nicht gemeldet wird. Jede Ablehnung wird einmal gemeldet:
+Sendete ein Callback des Aufrufers wie :literal:`on_stats` einen
+verschachtelten geschützten Request und ließ dessen Ablehnung seinen eigenen
+Transfer beenden, wurde die Ablehnung ein zweites Mal gemeldet, als
+:literal:`deny` ohne Host des äußeren Requests, der erlaubt und gesendet
+worden war. Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
+stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die
+Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom Aufrufer
+übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete das
+synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
+:ref:`operations-reasons`.
+
+Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
+8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
+libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
+Adresse, die anderer curl-Code desselben Prozesses für Host und Port
+zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Ein
+geschützter Request konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
+:literal:`transport_unsupported` abgelehnt. libcurl ab 7.61.0 war nicht
+betroffen. Siehe :ref:`security-attempt`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
@@ -98,7 +130,10 @@ die beiden Parameter wirkungslos: Ein geschützter Request, der mit
 :literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
 ihnen setzte, geht jetzt ohne Proxy hinaus. :literal:`ALL_PROXY` und
 :literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
-liest, werden für keinen Client mehr abgelehnt. Siehe :ref:`security-proxy`.
+liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
+Schreibweise eines Namens dieselbe Variable findet, nennt der Doctor jede
+Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
+:ref:`security-proxy`.
 
 Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
 Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner

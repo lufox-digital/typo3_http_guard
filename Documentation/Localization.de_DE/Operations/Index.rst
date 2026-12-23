@@ -133,9 +133,12 @@ Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
 :literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
 gemeldet, der Redirect wird befolgt, und der folgende Request wird für sich
-bewertet. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
-Transportbindung oder Auflösung. Diese Ereignisse stellen keinen Nachweis
-einer erzwungenen sicheren Verbindung dar.
+bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
+TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
+Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
+kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
+Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
+dar.
 
 .. _operations-rollback:
 

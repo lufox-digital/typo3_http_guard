@@ -16,15 +16,25 @@ including 300, 304, 305 and unassigned codes, while the boundary judged only
 downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
 address policy still applied to the following request. Guzzle 8 follows only
 those five statuses and was not affected. When no redirect is followed because
-the maximum is 0, as for clients built by the kernel and for Public Fetch with
-:literal:`redirects.max` 0, the caller receives the redirect response
-unjudged; previously the boundary refused a 301, 302, 303, 307 or 308
-response with a Location header with :literal:`redirect_forbidden`, although
+the maximum is 0, as for Public Fetch and, in enforce mode, for clients built
+by the kernel with :literal:`redirects.max` 0, the caller receives the
+redirect response unjudged; previously the boundary refused such a 301, 302,
+303, 307 or 308 response with :literal:`redirect_forbidden` when the profile
+forbids redirects or when its Location was not a single usable URL,
+downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
 Guzzle would not have followed it. In observe mode the boundary reports a
 redirect response that enforce mode refuses as :literal:`would_deny` with
 :literal:`redirect_forbidden` and lets the redirect be followed; previously
 observe mode judged no redirect, so such a redirect showed up only as allowed
-requests. See :ref:`security-redirects`.
+requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
+Core. Where enforce mode installs a default that follows no redirect, for an
+endpoint profile without redirects or with :literal:`redirects.max` 0,
+observe mode marks that default with an :literal:`on_redirect` hook that
+does nothing and follows as before; the redirects it follows by that default
+are not reported, nor is the default itself. A request that sets its own
+redirects is judged. The redirect of a request that the policy refuses or
+cannot verify is not judged either, as enforce mode would not have sent the
+request. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a
@@ -69,7 +79,26 @@ The request failed with the :php:`PolicyException`, but only its
 tick, such as a :php:`PolicyException` from :literal:`progress` on Guzzle 7,
 was already reported. Guzzle wraps a failure of :literal:`on_headers`,
 :literal:`on_trailers` and, on Guzzle 8, :literal:`progress` in its own
-exception, which is not reported. See :ref:`operations-reasons`.
+exception, which is not reported. Each refusal is reported once: when a
+caller callback such as :literal:`on_stats` sends a nested guarded request
+and lets its refusal end its own transfer, the refusal was reported a second
+time, as a :literal:`deny` without host of the outer request, which had been
+allowed and sent. A transfer that a policy refusal stops before it is sent,
+such as one refused with :literal:`proxy_unsupported`, is settled before the
+refusal is reported. When that report failed, for example in a
+caller-supplied clock, the transfer stayed pending and the failure ended the
+synchronous wait for whichever transfer the caller awaited. See
+:ref:`operations-reasons`.
+
+Each native handle switches the process-wide DNS cache of libcurl off. PHP
+8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
+7.59.x and 7.60.x, which the guard accepts, then kept an address that other
+curl code of the same process had cached for the host and port instead of
+the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
+address the policy never approved; the check of the connected address
+refused it only after it was sent. A handle on which the option cannot be set
+is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
+were not affected. See :ref:`security-attempt`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
@@ -91,7 +120,9 @@ default the two parameters have no effect: a guarded request that was refused
 with :literal:`proxy_unsupported` when the web server set one of them is now
 sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
 FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
-refused for any client. See :ref:`security-proxy`.
+refused for any client. On Windows, where every spelling of a name finds the
+same variable, the doctor names each proxy variable once instead of under up
+to three spellings. See :ref:`security-proxy`.
 
 A transfer that its caller awaits synchronously waits up to 10 ms for socket
 activity instead of polling every millisecond, provided that no other transfer
