@@ -241,9 +241,9 @@ fixed values. The message of the exception contains nothing else.
       - The connect timeout or the timeout of the whole operation was
         reached.
     * - :literal:`tls_failed`
-      - The TLS handshake failed, the certificate or its host name was not
-        accepted, the CA file could not be used, or the server refused the
-        required TLS upgrade.
+      - The TLS handshake failed, the certificate was not accepted for the
+        host or address of the profile, the CA file could not be used, or
+        the server refused the required TLS upgrade.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`

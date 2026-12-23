@@ -100,8 +100,11 @@ Two transports consume that plan:
   rejected first. Transfers are passive only with
   :literal:`CURLOPT_FTP_SKIP_PASV_IP`, so the data connection goes to the
   address of the control connection; :literal:`PORT` and :literal:`EPRT` are
-  never sent. Connections are fresh, without reuse, native DNS cache or
-  :file:`.netrc`. Both FTPS forms require TLS 1.2 or newer for control and
+  never sent. Connections are fresh, without reuse, DNS cache or
+  :file:`.netrc`. This includes the process-wide DNS cache that PHP 8.2 and
+  8.3 switch on for every handle: in it, libcurl 7.60.x keeps an address
+  that an earlier handle cached and ignores the pin, so the client switches
+  it off. Both FTPS forms require TLS 1.2 or newer for control and
   data connections with certificate and host-name verification and without
   :literal:`CCC`. Paths are absolute lists of literal segments; a path or
   credential with a control character is refused before a handle exists.
@@ -110,18 +113,20 @@ Two transports consume that plan:
 * **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh`
   and :literal:`sftp` profiles. The connector dials approved IP literals
   only, accepts the stream only when the connected peer is the literal it
-  dialled, and for :literal:`tls` performs the handshake itself and verifies
-  the certificate against the configured host name. The caller speaks its
-  protocol over the returned stream. A profile for SSH must pin at least one
-  server public key and is served by :php:`openSshSocket()` only. That
-  method runs the key exchange of the caller's SSH library in a callback on
-  the connected stream and returns a socket only when the server key the
-  callback reports is one of the pinned keys. Any other result closes the
-  stream and raises the failure category :literal:`host_key_rejected` in
-  every mode; in :literal:`enforce` and :literal:`observe` mode it is also
-  reported as a :literal:`deny` decision with the reason
-  :literal:`endpoint_mismatch`. :php:`openSocket()` refuses an SSH profile.
-  There is no trust-on-first-use.
+  dialled, and for :literal:`tls` performs a TLS 1.2 or 1.3 handshake itself
+  and verifies the certificate against the configured host. For an IP
+  literal it also requires an iPAddress entry of the certificate for that
+  address, because PHP's name check alone would accept a DNS name or a
+  common name that spells it. The caller speaks its protocol over the
+  returned stream. A profile for SSH must pin at least one server public key
+  and is served by :php:`openSshSocket()` only. That method runs the key
+  exchange of the caller's SSH library in a callback on the connected stream
+  and returns a socket only when the server key the callback reports is one
+  of the pinned keys. Any other result closes the stream and raises the
+  failure category :literal:`host_key_rejected` in every mode; in
+  :literal:`enforce` and :literal:`observe` mode it is also reported as a
+  :literal:`deny` decision with the reason :literal:`endpoint_mismatch`.
+  :php:`openSocket()` refuses an SSH profile. There is no trust-on-first-use.
 
 The extension ships no SSH implementation. SFTP and remote commands use an
 SSH library that accepts an open stream, such as phpseclib 3, over the
@@ -141,8 +146,10 @@ The version rules follow one criterion. A release is refused when a stated
 protection of the client silently does not hold in it (the pin, the required
 TLS upgrade, the certificate check) and the case is recognisable from
 :php:`curl_version()`, and 7.59.0 is refused because a server reply can
-corrupt memory in its FTP code (CVE-2018-1000300). The rules do not assert a
-patch level.
+corrupt memory in its FTP code (CVE-2018-1000300). Where an option restores
+the protection, the client sets the option instead of refusing the release:
+the process-wide DNS cache of libcurl 7.60.x is switched off, as described
+above. The rules do not assert a patch level.
 
 In :literal:`observe` mode a connection is evaluated and reported, then
 opened by host name without a pin. In :literal:`disabled` mode it is neither
@@ -221,9 +228,10 @@ to another port of the control address. With :literal:`ftps` and
 file data unless it presents a certificate valid for the profile's host
 name. FTP servers should therefore have an address without other services.
 The peer check after a transfer is detective: data may already have been
-exchanged with that peer. A handshake of a :literal:`tls` profile has the
-time budget of the connect, so opening one can take about twice the connect
-timeout.
+exchanged with that peer. Each approved address in turn gets an equal
+share of the connect time that is left, the last one all of it. The
+handshake of a :literal:`tls` profile has the time of its connect attempt
+again, so opening one can take about twice the connect timeout.
 
 :literal:`caFile` differs per client. A :literal:`tls` socket trusts only
 that file unless :literal:`openssl.capath` is set. For FTPS the file

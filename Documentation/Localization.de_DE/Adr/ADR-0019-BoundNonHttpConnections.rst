@@ -98,8 +98,8 @@ kam kein Reason-Code hinzu.
 
 Zwei Transporte verwenden diesen Plan:
 
-* **Dateitransfer für FTP, explizites FTPS und implizites FTPS** über
-  libcurl, mit einem einmalig verwendeten Handle je Operation: Download mit
+* **Dateitransfer für FTP, explizites FTPS und implizites FTPS** über libcurl,
+  mit einem einmalig verwendeten Handle je Operation: Download mit
   Größengrenze, Upload, Namensliste und Löschen.
   :literal:`FileTransferOptions` schreibt den vollständigen Optionssatz aus.
   Die freigegebenen Adressen werden mit :literal:`CURLOPT_RESOLVE` gepinnt.
@@ -108,30 +108,36 @@ Zwei Transporte verwenden diesen Plan:
   Transfers laufen ausschließlich passiv mit
   :literal:`CURLOPT_FTP_SKIP_PASV_IP`; die Datenverbindung geht damit an die
   Adresse der Kontrollverbindung, :literal:`PORT` und :literal:`EPRT` werden
-  nie gesendet. Verbindungen sind frisch, ohne Wiederverwendung, nativen
-  DNS-Cache oder :file:`.netrc`. Beide FTPS-Formen verlangen TLS 1.2 oder
+  nie gesendet. Verbindungen sind frisch, ohne Wiederverwendung, DNS-Cache
+  oder :file:`.netrc`. Das schließt den prozessweiten DNS-Cache ein, den PHP
+  8.2 und 8.3 für jedes Handle einschalten: In ihm behält libcurl 7.60.x eine
+  Adresse, die ein früheres Handle gespeichert hat, und übergeht den Pin; der
+  Client schaltet ihn deshalb ab. Beide FTPS-Formen verlangen TLS 1.2 oder
   neuer für Kontroll- und Datenverbindung mit Zertifikats- und
   Hostnamenprüfung und ohne :literal:`CCC`. Pfade sind absolute Listen
   wörtlicher Segmente; ein Pfad oder Zugangsdatum mit Steuerzeichen wird
   abgelehnt, bevor ein Handle existiert. Nach dem Transfer muss die
   verbundene Gegenstelle eine der freigegebenen Adressen sein.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
-  :literal:`ssh` und :literal:`sftp`. Der Connector wählt ausschließlich
-  freigegebene IP-Literale, übernimmt den Stream nur, wenn die verbundene
-  Gegenstelle das gewählte Literal ist, und führt für :literal:`tls` den
-  Handshake selbst aus und prüft das Zertifikat gegen den konfigurierten
-  Hostnamen. Der Aufrufer spricht sein Protokoll über den zurückgegebenen
-  Stream. Ein Profil für SSH muss mindestens einen öffentlichen
-  Serverschlüssel pinnen und wird nur von :php:`openSshSocket()` bedient.
-  Diese Methode führt den Schlüsselaustausch der SSH-Bibliothek des
-  Aufrufers in einem Callback auf dem verbundenen Stream aus und liefert
-  einen Socket nur, wenn der vom Callback gemeldete Serverschlüssel einer
-  der gepinnten Schlüssel ist. Jedes andere Ergebnis schließt den Stream
-  und führt in jedem Modus zur Fehlerkategorie :literal:`host_key_rejected`;
-  in den Modi :literal:`enforce` und :literal:`observe` wird es zusätzlich
-  als Entscheidung :literal:`deny` mit dem Grund :literal:`endpoint_mismatch`
-  gemeldet. :php:`openSocket()` lehnt ein SSH-Profil ab. Ein Vertrauen beim
-  ersten Kontakt gibt es nicht.
+  :literal:`ssh` und :literal:`sftp`. Der Connector verbindet sich
+  ausschließlich mit freigegebenen IP-Literalen, übernimmt den Stream nur,
+  wenn die verbundene Gegenstelle das angewählte Literal ist, und führt für
+  :literal:`tls` selbst einen Handshake in TLS 1.2 oder 1.3 aus und prüft das
+  Zertifikat gegen den konfigurierten Host. Bei einem IP-Literal verlangt er
+  zusätzlich einen iPAddress-Eintrag des Zertifikats für diese Adresse, weil
+  PHPs Namensprüfung allein auch einen DNS-Namen oder einen Common Name
+  akzeptieren würde, der die Adresse ausschreibt. Der Aufrufer spricht sein
+  Protokoll über den zurückgegebenen Stream. Ein Profil für SSH muss
+  mindestens einen öffentlichen Serverschlüssel pinnen und wird nur von
+  :php:`openSshSocket()` bedient. Diese Methode führt den Schlüsselaustausch
+  der SSH-Bibliothek des Aufrufers in einem Callback auf dem verbundenen
+  Stream aus und liefert einen Socket nur, wenn der vom Callback gemeldete
+  Serverschlüssel einer der gepinnten Schlüssel ist. Jedes andere Ergebnis
+  schließt den Stream und führt in jedem Modus zur Fehlerkategorie
+  :literal:`host_key_rejected`; in den Modi :literal:`enforce` und
+  :literal:`observe` wird es zusätzlich als Entscheidung :literal:`deny` mit
+  dem Grund :literal:`endpoint_mismatch` gemeldet. :php:`openSocket()` lehnt
+  ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
 
 Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen
@@ -152,8 +158,11 @@ Die Versionsregeln folgen einem Kriterium. Eine Version wird abgelehnt, wenn
 eine zugesagte Schutzwirkung des Clients in ihr stillschweigend nicht gilt
 (der Pin, das verlangte TLS-Upgrade, die Zertifikatsprüfung) und der Fall an
 :php:`curl_version()` erkennbar ist; 7.59.0 wird abgelehnt, weil eine
-Serverantwort Speicher in ihrem FTP-Code beschädigen kann
-(CVE-2018-1000300). Einen Patchstand sichern die Regeln nicht zu.
+Serverantwort Speicher in ihrem FTP-Code beschädigen kann (CVE-2018-1000300).
+Stellt eine Option die Schutzwirkung wieder her, setzt der Client die Option,
+statt die Version abzulehnen: Der prozessweite DNS-Cache von libcurl 7.60.x
+wird, wie oben beschrieben, abgeschaltet. Einen Patchstand sichern die Regeln
+nicht zu.
 
 Im Modus :literal:`observe` wird eine Verbindung bewertet und gemeldet und
 danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled` wird
@@ -241,9 +250,11 @@ Dienst auf diesem Port einen TLS-Handshake und keine Dateidaten, sofern er
 kein Zertifikat vorlegt, das für den Hostnamen des Profils gültig ist.
 FTP-Server sollten deshalb eine Adresse ohne andere Dienste haben. Die
 Prüfung der Gegenstelle nach einem Transfer ist aufdeckend: Daten können mit
-dieser Gegenstelle bereits ausgetauscht worden sein. Der Handshake eines
-:literal:`tls`-Profils hat das Zeitbudget des Verbindungsaufbaus; das Öffnen
-kann daher etwa das Doppelte des Verbindungs-Timeouts dauern.
+dieser Gegenstelle bereits ausgetauscht worden sein. Jede freigegebene
+Adresse erhält der Reihe nach einen gleichen Anteil der verbleibenden
+Verbindungszeit, die letzte den ganzen Rest. Der Handshake eines
+:literal:`tls`-Profils hat noch einmal die Zeit seines Verbindungsversuchs;
+das Öffnen kann daher etwa das Doppelte des Verbindungs-Timeouts dauern.
 
 :literal:`caFile` wirkt je Client unterschiedlich. Ein :literal:`tls`-Socket
 vertraut nur dieser Datei, sofern :literal:`openssl.capath` nicht gesetzt

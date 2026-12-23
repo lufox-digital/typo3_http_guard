@@ -105,14 +105,14 @@ Fields
     :default: null
 
     Allowed for :literal:`ftpes`, :literal:`ftps` and :literal:`tls` only.
-    Absolute path of a PEM file with certificate authorities, for a server
-    whose certificate was issued by an internal CA. The file is not a pin:
-    depending on how PHP and libcurl were built and configured, authorities
-    of the system store can remain trusted in addition. Without it, the
-    default store applies. The path is not read when the configuration is
-    loaded; a missing or unreadable file makes the connection fail with
-    :literal:`tls_failed`. There is no option that turns certificate or
-    host-name verification off.
+    Absolute path, in UTF-8, of a PEM file with certificate authorities, for
+    a server whose certificate was issued by an internal CA. The file is not
+    a pin: depending on how PHP and libcurl were built and configured,
+    authorities of the system store can remain trusted in addition. Without
+    it, the default store applies. The path is not read when the
+    configuration is loaded; a missing or unreadable file makes the
+    connection fail with :literal:`tls_failed`. There is no option that
+    turns certificate or host-name verification off.
 
 .. confval:: purpose
     :name: connections-purpose
@@ -189,5 +189,8 @@ needs no resolution and must match :literal:`allowedCidrs` as well.
 
 For :literal:`ftpes`, :literal:`ftps` and :literal:`tls` the certificate is
 verified against the host in :literal:`target`. Use the name the certificate
-was issued for; an IP literal works only if the certificate lists that
-address.
+was issued for. An IP literal works only if the certificate lists that
+address as an IP address entry of its subject alternative names (RFC 9525).
+For :literal:`tls` the guard checks this itself, because PHP alone would
+also accept a DNS name or a common name that spells the address; for
+:literal:`ftpes` and :literal:`ftps` libcurl checks it.
