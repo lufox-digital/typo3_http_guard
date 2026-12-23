@@ -23,6 +23,7 @@ use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
 use Netresearch\NrHttpGuard\Client\ConnectionClientFactory;
 use Netresearch\NrHttpGuard\Command\AbstractGuardCommand;
 use Netresearch\NrHttpGuard\Command\ConnectionCheckCommand;
+use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Yaml\Yaml;
+use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
 /**
  * Adapter wiring of the non-HTTP clients. No test in this class opens a connection: the one test
@@ -291,11 +293,24 @@ final class ConnectionAdapterContractTest extends TestCase
     public function testARecordedBootFailureIsReportedInsteadOfAnEvaluation(): void
     {
         $fixture = $this->fixture();
-        $fixture->boot->recordAndBlock('configuration_invalid');
-        foreach ([null, 'erp-files'] as $identifier) {
-            $result = $fixture->diagnostics->connectionCheck($identifier, true);
-            self::assertSame(3, $result->exitCode);
-            self::assertSame(['decision' => 'deny', 'reasonCode' => 'configuration_invalid', 'diagnosticOnly' => true, 'connectionOpened' => false], $result->payload);
+        $argv    = $_SERVER['argv'];
+        try {
+            foreach ([null, 'erp-files'] as $identifier) {
+                // The listener sees the invalid configuration during the boot of the command itself.
+                $_SERVER['argv'] = array_merge(['typo3', 'http-guard:connection-check'], $identifier === null ? [] : [$identifier, '--no-dns']);
+                $listener        = new RegisterGuardListener(
+                    static function (): never {
+                        throw new PolicyException('configuration_invalid');
+                    },
+                    $fixture->boot,
+                );
+                $listener(new BootCompletedEvent(false));
+                $result = $fixture->diagnostics->connectionCheck($identifier, true);
+                self::assertSame(3, $result->exitCode);
+                self::assertSame(['decision' => 'deny', 'reasonCode' => 'configuration_invalid', 'diagnosticOnly' => true, 'connectionOpened' => false], $result->payload);
+            }
+        } finally {
+            $_SERVER['argv'] = $argv;
         }
     }
 
