@@ -139,12 +139,18 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
-    public function evaluateConnection(ConnectionPolicyContext $context): PolicyDecision
+    /**
+     * @param list<string> $approved Receives the addresses a plan would pin when the decision is allow
+     *
+     * @param-out list<string> $approved
+     */
+    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = []): PolicyDecision
     {
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         $profile  = $this->registry->issuedConnectionProfile($context)?->id;
+        $approved = [];
         try {
-            $this->buildConnectionPlan($context, $metadata);
+            $approved = $this->buildConnectionPlan($context, $metadata)->addresses;
             $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
 
             return new PolicyDecision($context->mode, 'allow', null, $profile, $context->policyRevision);

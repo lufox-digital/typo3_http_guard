@@ -240,6 +240,20 @@ final class ConnectionPolicyTest extends TestCase
         self::assertSame('grant_invalid', $harness->engine->evaluateConnection($context)->reasonCode);
     }
 
+    public function testAnEvaluationNamesTheAddressesAPlanWouldPin(): void
+    {
+        $harness  = $this->harness(['files.erp.test' => ['10.23.5.13', '10.23.5.12']]);
+        $approved = ['stale'];
+        $decision = $harness->engine->evaluateConnection($harness->registry->newConnectionContext('erp-files'), $approved);
+        self::assertSame(['allow', ['10.23.5.12', '10.23.5.13']], [$decision->decision, $approved]);
+        // A refusal names none.
+        $refused  = $this->harness(['files.erp.test' => ['10.23.5.12', '10.99.0.1']]);
+        $approved = ['stale'];
+        $decision = $refused->engine->evaluateConnection($refused->registry->newConnectionContext('erp-files'), $approved);
+        self::assertSame(['deny', []], [$decision->decision, $approved]);
+        self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], [...$harness->outcomes(), ...$refused->outcomes()]);
+    }
+
     public function testObservingModeReportsWhatEnforcingModeWouldRefuse(): void
     {
         $harness  = $this->harness(['files.erp.test' => ['8.8.8.8']], [], ['mode' => 'observe']);

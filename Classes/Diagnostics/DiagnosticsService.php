@@ -207,11 +207,12 @@ final readonly class DiagnosticsService
             $context  = $registry->newConnectionContext($connectionId);
             $profile  = $config->connections[$connectionId];
             $literal  = filter_var($profile['host'], FILTER_VALIDATE_IP) !== false;
+            $approved = [];
             if ($noDns && !$literal && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
                 // Without DNS only a literal target or a static host can be verified.
                 [$verdict, $reason] = ['unverifiable', 'resolution_unverified'];
             } else {
-                $decision           = ($this->engine)()->evaluateConnection($context);
+                $decision           = ($this->engine)()->evaluateConnection($context, $approved);
                 [$verdict, $reason] = [$decision->decision, $decision->reasonCode];
             }
             if ($verdict === 'allow') {
@@ -219,6 +220,10 @@ final readonly class DiagnosticsService
                 try {
                     if (in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
                         ConnectionRuntime::assertFileTransferSupported($profile['scheme'], $literal);
+                        if ($context->mode === 'enforce' && !$literal) {
+                            // The client pins these addresses; an IPv6 one needs a libcurl that can use it.
+                            ConnectionRuntime::assertPinSupported($approved);
+                        }
                     } else {
                         ConnectionRuntime::assertSocketSupported($profile['scheme'] === 'tls');
                     }
