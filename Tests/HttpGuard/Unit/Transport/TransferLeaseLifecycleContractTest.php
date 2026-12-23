@@ -208,16 +208,19 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 self::assertInstanceOf(Response::class, $lease->promise()->wait());
             } else {
                 self::assertSame(OfflineCurlMultiHandler::$reason, $this->rejectReason($lease));
-                self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->cancellations);
             }
             self::assertSame(1, $calls);
+            self::assertSame([null], array_column($policy->reporter->events, 'reasonCode'));
         } else {
             $error = $this->rejectReason($lease);
             self::assertInstanceOf(PolicyException::class, $error);
             self::assertSame('transport_unsupported', $error->reasonCode());
             self::assertSame(0, $calls);
-            self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+            // The native handler rejects the transfer with the failure of the check, which is reported once.
+            self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
+            self::assertSame([null, 'transport_unsupported'], array_column($policy->reporter->events, 'reasonCode'));
         }
+        self::assertSame(0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         $this->assertReleased($lease, $driver);
     }
 
@@ -966,24 +969,32 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         }
         [$lease, $driver] = $this->lease($policy, $options);
         $driver->tick();
-        self::assertSame($error, $this->rejectReason($lease));
-        $expectedDenies = $policyError && $stage !== 'inner' ? 1 : 0;
-        self::assertCount(
-            $expectedDenies,
-            array_filter(
-                $policy->reporter->events,
-                static fn (DecisionEvent $event): bool => $event->decision === 'deny',
-            ),
+        $reason = $this->rejectReason($lease);
+        // The native handler wraps a failure of on_headers, on_trailers and, on Guzzle 8, progress. On Guzzle 7
+        // a failure of progress leaves its tick. The guard keeps the reason that settles the native transfer.
+        $wrapped = in_array($stage, ['on_headers', 'on_trailers'], true) || $stage === 'progress' && RuntimeSupport::major() === 8;
+        if ($wrapped) {
+            self::assertSame(OfflineCurlMultiHandler::$instances[0]->callbackFailure, $reason);
+            self::assertSame($error, $reason->getPrevious());
+        } else {
+            self::assertSame($error, $reason);
+        }
+        // A policy failure that ends the attempt is reported once, whether it leaves the tick or settles the native transfer.
+        self::assertSame(
+            $policyError && !$wrapped ? [null, 'option_forbidden'] : [null],
+            array_column($policy->reporter->events, 'reasonCode'),
         );
         if ($stage !== 'constructor') {
-            self::assertSame($stage === 'inner' ? 0 : 1, OfflineCurlMultiHandler::$instances[0]->cancellations);
+            // Only a failure that leaves the tick leaves a native transfer behind that has to be cancelled.
+            $leftTick = $stage === 'tick' || $stage === 'progress' && !$wrapped;
+            self::assertSame($leftTick ? 1 : 0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         }
         $this->assertReleased($lease, $driver, $stage === 'constructor' ? 0 : 1);
     }
 
     public static function nativeFailures(): iterable
     {
-        foreach (['constructor', 'tick', 'inner', 'on_headers', 'on_stats'] as $stage) {
+        foreach (['constructor', 'tick', 'inner', 'on_headers', 'progress', 'on_trailers', 'on_stats'] as $stage) {
             yield $stage . ' ordinary' => [$stage, false];
             yield $stage . ' policy' => [$stage, true];
         }
