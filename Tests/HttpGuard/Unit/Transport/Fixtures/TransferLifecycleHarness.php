@@ -25,7 +25,8 @@ use Throwable;
  *
  * Like the native handler, a tick first runs the promise queue, so callbacks of other transfers
  * run inside it. The duringTick hook stands for such queue work. Caller callbacks (on_headers,
- * progress, on_trailers, on_stats) stand for callbacks the native layer invokes.
+ * progress, on_trailers, on_stats) stand for callbacks the native layer invokes. libcurl reports
+ * progress once more while it removes a connected transfer; emitProgressOnCancel stands for that.
  */
 final class OfflineCurlMultiHandler
 {
@@ -43,6 +44,7 @@ final class OfflineCurlMultiHandler
     public static bool $emitHeaders            = true;
     public static bool $emitStats              = true;
     public static bool $drainAfterCompletion   = false;
+    public static bool $emitProgressOnCancel   = false;
 
     public array $leaf                = [];
     public ?RequestInterface $request = null;
@@ -55,6 +57,7 @@ final class OfflineCurlMultiHandler
     public int $destructors       = 0;
     public bool $insideTick       = false;
     public array $closeInsideTick = [];
+    public bool $insideCancel     = false;
 
     public function __construct(public array $constructorOptions = [])
     {
@@ -73,6 +76,14 @@ final class OfflineCurlMultiHandler
             null,
             function (): void {
                 ++$this->cancellations;
+                $this->insideCancel = true;
+                try {
+                    if (self::$emitProgressOnCancel && isset($this->leaf['progress'])) {
+                        $this->leaf['progress'](0, 0, 0, 0);
+                    }
+                } finally {
+                    $this->insideCancel = false;
+                }
             },
         );
         if (self::$duringInvoke instanceof Closure) {
@@ -136,15 +147,18 @@ final class OfflineCurlMultiHandler
     public function close(): void
     {
         ++$this->closes;
-        $this->closeInsideTick[] = $this->insideTick;
+        $this->closeInsideTick[]     = $this->insideTick;
+        $this->cleanupInsideCancel[] = $this->insideCancel;
     }
 
     public function __destruct()
     {
         ++$this->destructors;
         $this->destructorInsideTick[] = $this->insideTick;
+        $this->cleanupInsideCancel[]  = $this->insideCancel;
     }
     public array $destructorInsideTick = [];
+    public array $cleanupInsideCancel  = [];
 }
 
 final class LifecycleClock implements ClockInterface

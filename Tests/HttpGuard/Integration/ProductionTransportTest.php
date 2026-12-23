@@ -731,6 +731,48 @@ final class ProductionTransportTest extends TestCase
         }
     }
 
+    public function testNestedRequestFromACallbackDuringCancellationLeavesTheReleaseToTheCancellation(): void
+    {
+        [$factory]  = $this->fixture();
+        $binding    = $factory->createTransport();
+        $headers    = false;
+        $cancelling = false;
+        $seen       = [];
+        $pending    = $binding->client->requestAsync(
+            'GET',
+            'http://guard.test:8090/slow?cancelled',
+            [
+                'on_headers' => static function () use (&$headers): void {
+                    $headers = true;
+                },
+                'progress' => static function () use ($binding, &$cancelling, &$seen): void {
+                    if (!$cancelling || $seen !== []) {
+                        return;
+                    }
+                    // libcurl reports progress once more while it removes a connected transfer.
+                    $seen[] = 'entered';
+                    $binding->client->request('GET', 'http://guard.test:8090/echo?nested');
+                    $seen[] = $binding->driver->counters()['active'];
+                },
+            ],
+        );
+        $deadline = hrtime(true) + 2000000000;
+        while (!$headers && hrtime(true) < $deadline) {
+            $binding->driver->tick();
+        }
+        self::assertTrue($headers);
+        $cancelling = true;
+        $pending->cancel();
+        $cancelling = false;
+        if ($seen === []) {
+            self::markTestSkipped('This libcurl build reported no progress while it removed the transfer');
+        }
+        self::assertSame(['entered', 1], $seen, 'The cancelled transfer stays registered until its cancellation returns');
+        self::assertSame(PromiseInterface::REJECTED, $pending->getState());
+        self::assertSame(2, $binding->driver->counters()['nativeConstructed']);
+        self::assertSame(0, $binding->driver->counters()['active']);
+    }
+
     public function testPolicyFailureCannotBeRetriedEvenByIndiscriminateMiddleware(): void
     {
         $resolver                        = new TransportResolver();
