@@ -28,8 +28,9 @@ function getenv(?string $name = null, bool $local_only = false): string|array|fa
     if ($name === null) {
         return array_diff_key(RequestEnvironmentProbe::$requestVariables + \getenv(null, $local_only), array_flip(RequestEnvironmentProbe::$unlisted));
     }
-    // PHP answers a lookup that is not local from the request first, except for HTTP_PROXY.
-    if (!$local_only && $name !== 'HTTP_PROXY' && array_key_exists($name, RequestEnvironmentProbe::$requestVariables)) {
+    // PHP answers a lookup that is not local from the request first, except for a name that is a prefix
+    // of HTTP_PROXY in any letter case, such as http_proxy (sapi_getenv() in main/SAPI.c of php-src).
+    if (!$local_only && strncasecmp($name, 'HTTP_PROXY', strlen($name)) !== 0 && array_key_exists($name, RequestEnvironmentProbe::$requestVariables)) {
         return RequestEnvironmentProbe::$requestVariables[$name];
     }
 
