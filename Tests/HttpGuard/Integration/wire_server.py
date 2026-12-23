@@ -109,6 +109,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             peer = self.connection.getpeercert() if isinstance(self.connection, ssl.SSLSocket) else None
             if peer:
                 state['clients'].append(peer.get('subject', []))
+        if self.path.startswith('/redirect-status/'):
+            # /redirect-status/<status>/<same|cross|downgrade>: a Location header on any status code.
+            status, target = self.path.split('?')[0].split('/')[2:4]
+            self.redirect({'same': '/echo', 'cross': 'http://other.test:8090/echo',
+                           'downgrade': 'http://guard.test:8090/echo'}[target], int(status))
+            return
         if self.path.startswith('/redirect-same'):
             self.redirect('/echo')
             return
@@ -168,8 +174,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 with lock:
                     state['aborted'] += 1
-    def redirect(self, location):
-        self.send_response(302)
+    def redirect(self, location, status=302):
+        self.send_response(status)
         self.send_header('Location', location)
         self.send_header('Content-Length', '0')
         self.end_headers()

@@ -865,6 +865,44 @@ final class ProductionTransportTest extends TestCase
         );
     }
 
+    public function testLocationOnAnyRedirectStatusTheInstalledGuzzleFollowsCannotLeaveTheOrigin(): void
+    {
+        $follows = \GuzzleHttp\ClientInterface::MAJOR_VERSION === 7;
+        $cert    = __DIR__ . '/certificates/ca.crt';
+        foreach ([300, 304, 305, 306, 399] as $status) {
+            foreach (['cross' => 'http://guard.test:8090', 'downgrade' => 'https://guard.test:8443'] as $target => $origin) {
+                $resolver                        = new TransportResolver();
+                $resolver->answers['other.test'] = [['203.0.115.101']];
+                [$factory]                       = $this->fixture([], $resolver);
+                $binding                         = $factory->createTransport();
+                $before                          = $this->counters();
+                $url                             = $origin . '/redirect-status/' . $status . '/' . $target;
+                try {
+                    $response = $binding->client->request(
+                        'POST',
+                        $url,
+                        ['verify' => $cert, 'headers' => ['X-Api-Key' => 'synthetic-credential'], 'body' => 'synthetic-order'],
+                    );
+                    self::assertFalse($follows, 'Guzzle 7 follows ' . $status . ' with Location');
+                    self::assertSame($status, $response->getStatusCode());
+                } catch (PolicyException $error) {
+                    self::assertTrue($follows, 'Guzzle 8 returns ' . $status . ' without following it');
+                    self::assertSame('redirect_forbidden', $error->reasonCode());
+                }
+                $after = $this->counters();
+                self::assertSame($before['public-a']['requests'] + 1, $after['public-a']['requests'], $url);
+                self::assertSame($before['public-b']['requests'], $after['public-b']['requests'], $url);
+                self::assertSame(1, $resolver->calls, $url);
+            }
+            [$factory] = $this->fixture();
+            $binding   = $factory->createTransport();
+            $before    = $this->counters();
+            $response  = $binding->client->request('GET', 'http://guard.test:8090/redirect-status/' . $status . '/same');
+            self::assertSame($follows ? 200 : $status, $response->getStatusCode());
+            self::assertSame($before['public-a']['requests'] + ($follows ? 2 : 1), $this->counters()['public-a']['requests']);
+        }
+    }
+
     public function testCancellationDuringResolverAndBodyReadStopsFirstNativeContact(): void
     {
         foreach (['dns', 'body'] as $stage) {

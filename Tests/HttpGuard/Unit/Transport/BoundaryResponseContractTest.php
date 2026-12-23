@@ -17,7 +17,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry};
+use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
@@ -207,8 +207,17 @@ final class BoundaryResponseContractTest extends TestCase
             yield 'same origin ' . $status => ['https://public.example/path', $status, ['/next'], false, null, true];
             yield 'foreign endpoint ' . $status => ['https://public.example/path', $status, ['https://other.example/next'], false, null, false];
         }
-        foreach ([200, 201, 300, 304, 305, 306, 309, 404] as $status) {
+        foreach ([100, 200, 201, 299, 400, 404] as $status) {
             yield 'not a followed redirect ' . $status => ['https://public.example/path', $status, ['https://other.example/next'], false, null, true];
+        }
+        // Guzzle 7 follows every 3xx response that carries Location; Guzzle 8 only the five codes above.
+        $followed = RuntimeSupport::major() === 7;
+        foreach ([3, 30, 300, 304, 305, 306, 309, 399, 3000] as $status) {
+            yield 'runtime redirect ' . $status . ' to same origin' => ['https://public.example/path', $status, ['/next'], false, null, true];
+            yield 'runtime redirect ' . $status . ' to foreign endpoint' => ['https://public.example/path', $status, ['https://other.example/next'], false, null, !$followed];
+            yield 'runtime redirect ' . $status . ' with https downgrade' => ['https://public.example/path', $status, ['http://other.example/next'], true, null, !$followed];
+            yield 'runtime redirect ' . $status . ' without endpoint redirects' => ['https://public.example/path', $status, ['/next'], false, 'none', !$followed];
+            yield 'runtime redirect ' . $status . ' with malformed location' => ['https://public.example/path', $status, ['/next#fragment'], false, null, !$followed];
         }
         yield 'public next origin' => ['https://public.example/path', 302, ['https://other.example/next'], true, null, true];
         yield 'public https downgrade' => ['https://public.example/path', 302, ['http://other.example/next'], true, null, false];
