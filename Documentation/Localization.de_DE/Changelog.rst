@@ -20,11 +20,12 @@ nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei vom
 Kernel gebauten Clients und bei Public Fetch mit :literal:`redirects.max` 0,
 erhält der Aufrufer die Redirect-Antwort unbeurteilt; bisher lehnte die Grenze
 eine Antwort 301, 302, 303, 307 oder 308 mit Location-Header mit
-:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
-Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
-:literal:`redirect_forbidden` und lässt den Redirect befolgen; bisher
-beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
-als erlaubte Requests erschien. Siehe :ref:`security-redirects`.
+:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Im
+Modus observe meldet die Grenze eine Redirect-Antwort, die der Modus enforce
+ablehnt, als :literal:`would_deny` mit :literal:`redirect_forbidden` und lässt
+den Redirect befolgen; bisher beurteilte der Modus observe keinen Redirect,
+sodass ein solcher Redirect nur als erlaubte Requests erschien. Siehe
+:ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein
@@ -58,16 +59,19 @@ fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
-Requests, in denen ein eingehender :literal:`Proxy`-Header als
-:literal:`HTTP_PROXY` erscheint. Sendete ein Client diesen Header, wurde jeder
+Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
+des Prozesses verbarg. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version ab
+8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
+:literal:`HTTP_PROXY` auf. Sendete ein Client diesen Header, wurde jeder
 geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
-abgelehnt, sofern der Webserver den Header nicht entfernte, und eine leere
-Request-Variable verbarg eine Proxyvariable des Prozesses vor der Prüfung.
-FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle macht aus
-:literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER` weiterhin
-eine Proxyoption, die der Guard ablehnt, aber nur für einen Client, dessen
-Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen vom Kernel
-ohne diese Option gebauten. TYPO3 übergibt seine Einstellung
+abgelehnt, sofern der Webserver den Header nicht entfernte. Frühere
+PHP-FPM-Versionen listen eine Kopie von :php:`$_SERVER` oder :php:`$_ENV`, aus
+der PHP den Header entfernt; :literal:`HTTP_PROXY` ist dort immer die Variable
+des Prozesses. FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle
+macht aus :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER`
+weiterhin eine Proxyoption, die der Guard ablehnt, aber nur für einen Client,
+dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen vom
+Kernel ohne diese Option gebauten. TYPO3 übergibt seine Einstellung
 :literal:`HTTP.proxy`, standardmäßig null, an jeden Client, den es erzeugt,
 und die Clients dieser Extension übernehmen sie. Mit diesem Standard bleiben
 die beiden Parameter wirkungslos: Ein geschützter Request, der mit

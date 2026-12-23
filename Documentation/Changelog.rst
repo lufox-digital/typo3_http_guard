@@ -55,22 +55,25 @@ that moment, which need not be the one whose callback failed. See
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
-request, where an incoming :literal:`Proxy` header appears as
+request, so an empty request variable hid a proxy variable of the process with
+the same name. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from
+8.4 on also list an incoming :literal:`Proxy` header there as
 :literal:`HTTP_PROXY`. A client that sent this header had every guarded
 request of its web request refused with :literal:`proxy_unsupported`, unless
-the web server dropped the header, and an empty request variable hid a proxy
-variable of the process from the check. FastCGI parameters no longer count
-as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY` and
-:literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the guard
-refuses, but only for a client whose configuration has no :literal:`proxy`
-key, such as one built by the kernel without that option. TYPO3 passes its
-setting :literal:`HTTP.proxy`, null by default, to each client it creates, and
-the clients of this extension take it over. With that default the two
-parameters have no effect: a guarded request that was refused with
-:literal:`proxy_unsupported` when the web server set one of them is now sent
-without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as FastCGI
-parameters, which neither libcurl nor Guzzle reads, are no longer refused for
-any client. See :ref:`security-proxy`.
+the web server dropped the header. Earlier PHP-FPM releases list a copy of
+:php:`$_SERVER` or :php:`$_ENV`, from which PHP removes the header, so
+:literal:`HTTP_PROXY` there is always that of the process. FastCGI parameters
+no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
+and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
+guard refuses, but only for a client whose configuration has no
+:literal:`proxy` key, such as one built by the kernel without that option.
+TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to each
+client it creates, and the clients of this extension take it over. With that
+default the two parameters have no effect: a guarded request that was refused
+with :literal:`proxy_unsupported` when the web server set one of them is now
+sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
+FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
+refused for any client. See :ref:`security-proxy`.
 
 A transfer that its caller awaits synchronously waits up to 10 ms for socket
 activity instead of polling every millisecond, provided that no other transfer

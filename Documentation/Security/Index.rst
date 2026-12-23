@@ -142,24 +142,26 @@ incoming :literal:`Proxy` HTTP header as proxy configuration.
 PHP SAPIs may remove that header from :php:`$_SERVER`; SAPI sanitization
 and the independent process check are different mechanisms.
 
-A variable counts only when the environment of the PHP process itself holds
-it with a value that is not empty. PHP-FPM also lists the variables of the
-current request, where an incoming :literal:`Proxy` header appears as
-:literal:`HTTP_PROXY`. Such an entry is not a proxy variable, and it does not
-hide one of the process. A FastCGI parameter :literal:`HTTPS_PROXY` or
-:literal:`NO_PROXY` that the web server sets acts only through Guzzle, which
-reads both from :php:`$_SERVER` and turns them into a proxy option for a
-client whose configuration has no :literal:`proxy` key. The guard refuses
-that option with :literal:`proxy_unsupported`. TYPO3 passes
+A variable counts only when the environment of the PHP process itself holds it
+with a value that is not empty. PHP-FPM also lists the variables of the
+current request. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release
+from 8.4 on list an incoming :literal:`Proxy` header there as
+:literal:`HTTP_PROXY`; earlier releases list a copy of :php:`$_SERVER` or
+:php:`$_ENV`, from which PHP removes the header. Such an entry is not a proxy
+variable, and it does not hide one of the process. A FastCGI parameter
+:literal:`HTTPS_PROXY` or :literal:`NO_PROXY` that the web server sets acts
+only through Guzzle, which reads both from :php:`$_SERVER` and turns them into
+a proxy option for a client whose configuration has no :literal:`proxy` key.
+The guard refuses that option with :literal:`proxy_unsupported`. TYPO3 passes
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, null by default, to each
 client it creates, and the clients of this extension take that configuration
 over. With that default Guzzle derives no option, the two parameters have no
 effect and requests are sent without a proxy. A client built by the kernel
 without a :literal:`proxy` option, or an installation that removed the
-setting, gets the option and the refusal.
-Under plain CGI every request header is a variable of the PHP process. There
-the web server has to drop the :literal:`Proxy` header; the guard cannot tell
-the two apart and refuses the request.
+setting, gets the option and the refusal. Under plain CGI every request header
+is a variable of the PHP process. There the web server has to drop the
+:literal:`Proxy` header; the guard cannot tell the two apart and refuses the
+request.
 
 .. _security-coverage:
 
