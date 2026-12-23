@@ -669,14 +669,14 @@ final class ProductionTransportTest extends TestCase
         $binding   = $factory->createTransport();
         $first     = $binding->client->requestAsync('GET', 'http://guard.test:8090/echo?first');
         $second    = $binding->client->requestAsync('GET', 'http://guard.test:8090/slow?second');
-        $state     = null;
-        $first
+        $state     = $first
             ->then(
-                static function () use ($binding, $second, &$state): void {
+                static function () use ($binding, $second): string {
                     // Each nested request starts after the pending one and takes as long on the server.
                     $binding->client->request('GET', 'http://guard.test:8090/slow?nested-1');
                     $binding->client->request('GET', 'http://guard.test:8090/slow?nested-2');
-                    $state = $second->getState();
+
+                    return $second->getState();
                 },
             )
             ->wait();
