@@ -50,10 +50,17 @@ affected. A transfer that is awaited synchronously while one of its
 :literal:`on_stats` callbacks is running is rejected with a
 :php:`LogicException` and stopped instead of looping without progress. A
 synchronous wait from its own preparation now fails the same way, and the
-transfer is never sent. This changes behavior: such a wait prepared the
+transfer is never sent. **This is a breaking change:** such a wait prepared the
 transfer a second time, which could send it twice, and then returned its
 response or, when the code waited on every call, failed with the
-:php:`RejectionException` of the promise library. A wait from a method of a
+:php:`RejectionException` of the promise library. Handle the response in
+:php:`$promise->then()`, or wait after the resolver, reporter, log writer or
+body stream has returned; code there that needs an HTTP answer of its own can
+send a separate guarded request. A second wait on a promise that is already
+awaited is outside this check: when the caller runs :php:`$promise->wait()` and
+code inside that transfer waits for the same promise, the promise library ends
+every such wait with a :php:`RejectionException`, as before, and the request
+may still be sent. A wait from a method of a
 caller-supplied body or sink stream that the native handler calls while it
 runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
 PSR-17 :literal:`response_factory`; a request body that is read while the

@@ -54,11 +54,19 @@ Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
 :literal:`on_stats` läuft, wird mit einer :php:`LogicException` abgewiesen und
 abgebrochen, statt ohne Fortschritt zu kreisen. Ein synchrones Warten aus
 seiner eigenen Vorbereitung scheitert nun ebenso, und der Transfer wird nie
-gesendet. Das ändert das Verhalten: Ein solches Warten bereitete den Transfer
+gesendet. **Das ist eine inkompatible Änderung:** Ein solches Warten bereitete den Transfer
 ein zweites Mal vor, wodurch er zweimal gesendet werden konnte, und gab dann
 seine Antwort zurück oder scheiterte, wenn der Code bei jedem Aufruf wartete,
-mit der :php:`RejectionException` der Promise-Bibliothek. Ein Warten aus einer
-Methode eines vom Aufrufer
+mit der :php:`RejectionException` der Promise-Bibliothek. Verarbeiten Sie die
+Antwort in :php:`$promise->then()`, oder warten Sie erst, nachdem Resolver,
+Reporter, Log-Writer oder Body-Stream zurückgekehrt sind; Code an diesen
+Stellen, der selbst eine HTTP-Antwort braucht, kann einen eigenen geschützten
+Request senden. Ein zweites Warten auf ein Promise, auf das bereits gewartet
+wird, liegt außerhalb dieser Prüfung: Ruft der Aufrufer
+:php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
+dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser
+Warten mit einer :php:`RejectionException`, und der Request wird unter
+Umständen trotzdem gesendet. Ein Warten aus einer Methode eines vom Aufrufer
 übergebenen Body- oder Sink-Streams, die der native Handler aufruft, während
 er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
 aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein

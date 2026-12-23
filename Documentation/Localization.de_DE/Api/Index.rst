@@ -167,7 +167,8 @@ lässt die Promise-Bibliothek dieses Promise mit einer
 :php:`RejectionException` abweisen, die dann jedes Warten darauf wirft, auch
 das erste. Der Transfer wird dadurch nicht abgebrochen: Fängt der wartende
 Code die Exception ab und läuft weiter, wird der Request trotzdem gesendet
-und seine Antwort verworfen; ein Aufrufer, der den Request nach diesem Fehler
+und seine Antwort verworfen; Exceptions eines Decision-Reporters fängt der
+Guard selbst immer ab. Ein Aufrufer, der den Request nach diesem Fehler
 wiederholt, sendet ihn unter Umständen zweimal. Ein Warten aus einer Methode
 eines vom Aufrufer übergebenen
 Body- oder Sink-Streams, die der native Handler aufruft, während er läuft,

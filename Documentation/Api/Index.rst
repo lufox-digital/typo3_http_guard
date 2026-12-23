@@ -164,8 +164,9 @@ a promise that is already being awaited makes the promise library reject
 that promise with a :php:`RejectionException`, which every wait for it then
 throws, the first one included. This does not stop the transfer: if the code
 that waited catches the exception and carries on, the request is still sent
-and its response is discarded, so a caller that repeats the request after
-this failure may send it twice. A wait from a method of a caller-supplied
+and its response is discarded. The guard itself always catches the
+exceptions of a decision reporter. A caller that repeats the request after
+this failure may therefore send it twice. A wait from a method of a caller-supplied
 body or sink stream that the native handler calls while it runs, to stream
 the request body or to write the response, is not detected and does not
 return; a request body that is read while the transfer is prepared, as
