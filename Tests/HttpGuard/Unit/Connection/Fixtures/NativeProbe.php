@@ -45,8 +45,8 @@ final class NativeProbe
     public static ?int $transferErrno = null;
 
     /**
-     * Variables of a request. A server API lists them among the environment names although they
-     * are not in the environment of the process.
+     * Variables of a request. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from 8.4 on
+     * list them among the environment names although they are not in the environment of the process.
      *
      * @var array<string,string>
      */
@@ -137,9 +137,12 @@ function stream_socket_client(string $address, mixed &$error_code = null, mixed 
 function getenv(?string $name = null, bool $local_only = false): string|array|false
 {
     if ($name === null) {
-        return array_diff_key(\getenv() + NativeProbe::$requestVariables, array_flip(NativeProbe::$unlistedNames));
+        // An entry of the request replaces a process variable of the same name in the list.
+        return array_diff_key(NativeProbe::$requestVariables + \getenv(null, $local_only), array_flip(NativeProbe::$unlistedNames));
     }
-    if (!$local_only && array_key_exists($name, NativeProbe::$requestVariables)) {
+    // PHP answers a lookup that is not local from the request first, except for a name that is a prefix
+    // of HTTP_PROXY in any letter case, such as http_proxy (sapi_getenv() in main/SAPI.c of php-src).
+    if (!$local_only && strncasecmp($name, 'HTTP_PROXY', strlen($name)) !== 0 && array_key_exists($name, NativeProbe::$requestVariables)) {
         return NativeProbe::$requestVariables[$name];
     }
 

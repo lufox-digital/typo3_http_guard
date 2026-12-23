@@ -239,6 +239,44 @@ final class ConnectionRuntimeTest extends TestCase
         self::assertSame(['NO_PROXY', 'ftp_proxy'], ConnectionRuntime::processProxyNames());
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testTheRequestListAnswersLikePhpForEveryPrefixOfHttpProxy(): void
+    {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        foreach (getenv() as $name => $value) {
+            if (is_string($name) && str_contains(strtolower($name), 'proxy')) {
+                putenv($name);
+            }
+        }
+        // PHP-FPM answers a lookup that is not local from the request first, except for a name that is a
+        // prefix of HTTP_PROXY in any letter case; such a name is looked up in the process only.
+        NativeProbe::$requestVariables = [
+            'HTTP_PROXY'  => 'http://header.invalid:1',
+            'http_proxy'  => 'http://lower.invalid:1',
+            'Http'        => 'prefix',
+            'HTTP_PROXYS' => 'longer',
+            'ALL_PROXY'   => 'socks5://param.invalid:1',
+        ];
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('HTTP_PROXY'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('Http'));
+        self::assertSame('longer', \Netresearch\HttpGuard\Transport\getenv('HTTP_PROXYS'));
+        self::assertSame('socks5://param.invalid:1', \Netresearch\HttpGuard\Transport\getenv('ALL_PROXY'));
+        foreach (array_keys(NativeProbe::$requestVariables) as $name) {
+            self::assertFalse(\Netresearch\HttpGuard\Transport\getenv($name, true));
+        }
+        // The list names the request entries, and one of them replaces a process variable of its name.
+        putenv('ALL_PROXY=socks5://process.invalid:1');
+        self::assertSame('socks5://param.invalid:1', \Netresearch\HttpGuard\Transport\getenv()['ALL_PROXY']);
+        self::assertSame(['ALL_PROXY'], ConnectionRuntime::processProxyNames());
+        putenv('ALL_PROXY');
+        putenv('http_proxy=http://process.invalid:1');
+        self::assertSame('http://process.invalid:1', \Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertSame(['http_proxy'], ConnectionRuntime::processProxyNames());
+        putenv('http_proxy');
+    }
+
     /**
      * @param list<string>        $addresses
      * @param array<string,mixed> $overrides
