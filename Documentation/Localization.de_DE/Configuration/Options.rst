@@ -100,7 +100,9 @@ Redirects und TLS
 
     Bereich 0 bis 10. Obergrenze für die unterstützten Redirect-Pfade.
     Endpoint-Profile können Redirects zusätzlich ganz verbieten. PSR-18
-    :php:`sendRequest()` folgt unabhängig davon keinem Redirect.
+    :php:`sendRequest()` folgt unabhängig davon keinem Redirect. Mit 0
+    folgt kein Request einem Redirect, und eine Redirect-Antwort erreicht den
+    Aufrufer unverändert.
 
 .. confval:: tls.requireVerification
     :type: boolean

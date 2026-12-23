@@ -140,6 +140,51 @@ final class RedirectStatusParityTest extends TestCase
         self::assertSame([], $policy->reporter->events);
     }
 
+    #[DataProvider('redirectStatuses')]
+    public function testAMaximumOfZeroReturnsEveryRedirectResponseUnfollowedAndUnjudged(
+        int $status,
+        ?string $profile,
+        bool $publicFetch,
+    ): void {
+        [$client, $mock, $policy, $invocations] = $this->client(
+            [new Response($status, ['Location' => 'http://other.example/next']), new Response(200, [], 'second hop')],
+            $profile,
+            $publicFetch,
+        );
+        $response = $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 0]]);
+        self::assertSame($status, $response->getStatusCode());
+        self::assertSame('http://other.example/next', $response->getHeaderLine('Location'));
+        self::assertCount(1, $mock, 'Nothing may be followed with a maximum of zero');
+        self::assertSame([], $policy->reporter->events);
+        self::assertSame(0, $invocations->activeCount());
+    }
+
+    /** @return iterable<string,array{int,?string,bool}> */
+    public static function redirectStatuses(): iterable
+    {
+        foreach ([300, 301, 302, 303, 304, 305, 307, 308, 399] as $status) {
+            yield $status . ' default boundary' => [$status, null, false];
+            yield $status . ' endpoint without redirects' => [$status, 'none', false];
+            yield $status . ' public fetch' => [$status, null, true];
+        }
+    }
+
+    public function testAMaximumOfOneStillJudgesTheFirstRedirectResponse(): void
+    {
+        [$client, $mock, $policy, $invocations] = $this->client(
+            [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')],
+        );
+        try {
+            $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 1]]);
+            self::fail('A cross-origin redirect was followed or returned');
+        } catch (PolicyException $error) {
+            self::assertSame('redirect_forbidden', $error->reasonCode());
+        }
+        self::assertCount(1, $mock);
+        self::assertSame(['redirect_forbidden'], array_column($policy->reporter->events, 'reasonCode'));
+        self::assertSame(0, $invocations->activeCount());
+    }
+
     public function testDisabledRedirectsReturnNonStandardRedirectResponsesUntouched(): void
     {
         [$client, $mock, $policy] = $this->client(

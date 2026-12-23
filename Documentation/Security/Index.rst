@@ -111,6 +111,12 @@ including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
 301, 302, 303, 307 and 308; it returns any other 3xx response to the
 caller without a further request.
 
+No response is judged when Guzzle follows no redirect at all: when
+:literal:`allow_redirects` is off or its maximum is 0 or null. With
+:literal:`redirects.max` set to 0, clients built by the kernel and Public
+Fetch pass a maximum of 0 and the TYPO3 Core defaults switch redirects off,
+so every redirect response reaches the caller unchanged.
+
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
 PSR-18 does not follow redirects.

@@ -16,7 +16,12 @@ beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
 die Origin des Requests verlassen, HTTPS auf HTTP herabstufen oder ein
 Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
 Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
-nicht betroffen. Siehe :ref:`security-redirects`.
+nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei vom
+Kernel gebauten Clients und bei Public Fetch mit :literal:`redirects.max` 0,
+erhält der Aufrufer die Redirect-Antwort unbeurteilt; bisher lehnte die Grenze
+eine Antwort 301, 302, 303, 307 oder 308 mit Location-Header mit
+:literal:`redirect_forbidden` ab, obwohl Guzzle ihr nicht gefolgt wäre. Siehe
+:ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein

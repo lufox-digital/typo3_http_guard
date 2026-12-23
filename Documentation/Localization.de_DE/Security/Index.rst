@@ -110,6 +110,12 @@ Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
 Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
 erhält der Aufrufer ohne weiteren Request zurück.
 
+Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort: wenn
+:literal:`allow_redirects` ausgeschaltet ist oder sein Maximum 0 oder null
+beträgt. Mit :literal:`redirects.max` 0 übergeben vom Kernel gebaute Clients
+und Public Fetch ein Maximum von 0, und die Core-Vorgaben von TYPO3 schalten
+Redirects aus; jede Redirect-Antwort erreicht den Aufrufer dann unverändert.
+
 Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
 öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
 bleibt ohne Redirect-Folgen.

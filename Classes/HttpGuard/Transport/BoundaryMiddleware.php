@@ -152,25 +152,8 @@ final class BoundaryMiddleware
             if (!$response instanceof ResponseInterface) {
                 throw new PolicyException('transport_unsupported');
             }
-            if (in_array($options['allow_redirects'] ?? false, [false, []], true) || !$response->hasHeader('Location') || !$this->followsRedirectStatus($response->getStatusCode())) {
-                return $response;
-            }
-            $profile = $this->policyRegistry->validateContext($this->context);
-            if ($profile instanceof \Netresearch\HttpGuard\EndpointProfile && $profile->redirects === 'none') {
-                throw new PolicyException('redirect_forbidden');
-            }
-            $locations = $response->getHeader('Location');
-            if (count($locations) !== 1 || strpbrk($locations[0], "\r\n\\") !== false || str_contains($locations[0], '#')) {
-                throw new PolicyException('redirect_forbidden');
-            }
-            try {
-                $uri    = UriResolver::resolve($request->getUri(), new Uri($locations[0]));
-                $target = (new TargetNormalizer())->normalize($request->withUri($uri));
-            } catch (Throwable) {
-                throw new PolicyException('redirect_forbidden');
-            }
-            if ($envelope->scheme === 'https' && $target->scheme !== 'https' || !$envelope->publicFetch && $target->origin !== $envelope->origin) {
-                throw new PolicyException('redirect_forbidden');
+            if ($this->isFollowed($response, $options)) {
+                $this->assertRedirectTarget($response, $request, $envelope->scheme, $envelope->origin, $envelope->publicFetch);
             }
 
             return $response;
@@ -178,6 +161,58 @@ final class BoundaryMiddleware
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
             throw $error;
         }
+    }
+
+    /**
+     * Whether the redirect middleware above will follow this response.
+     *
+     * @param array<array-key,mixed> $options
+     */
+    private function isFollowed(ResponseInterface $response, array $options): bool
+    {
+        return $this->followsRedirects($options['allow_redirects'] ?? false) && $response->hasHeader('Location') && $this->followsRedirectStatus($response->getStatusCode());
+    }
+
+    /** Judges where a response that will be followed leads, seen from the request that received it. */
+    private function assertRedirectTarget(
+        ResponseInterface $response,
+        RequestInterface $request,
+        string $scheme,
+        string $origin,
+        bool $publicFetch,
+    ): void {
+        $profile = $this->policyRegistry->validateContext($this->context);
+        if ($profile instanceof \Netresearch\HttpGuard\EndpointProfile && $profile->redirects === 'none') {
+            throw new PolicyException('redirect_forbidden');
+        }
+        $locations = $response->getHeader('Location');
+        if (count($locations) !== 1 || strpbrk($locations[0], "\r\n\\") !== false || str_contains($locations[0], '#')) {
+            throw new PolicyException('redirect_forbidden');
+        }
+        try {
+            $uri    = UriResolver::resolve($request->getUri(), new Uri($locations[0]));
+            $target = (new TargetNormalizer())->normalize($request->withUri($uri));
+        } catch (Throwable) {
+            throw new PolicyException('redirect_forbidden');
+        }
+        if ($scheme === 'https' && $target->scheme !== 'https' || !$publicFetch && $target->origin !== $origin) {
+            throw new PolicyException('redirect_forbidden');
+        }
+    }
+
+    /**
+     * Mirrors the two settings with which the redirect middleware passes every response on
+     * unfollowed: an empty one, and a maximum that is empty for it. Of the maxima the option
+     * check accepts these are zero and null: null stays in place when Guzzle merges its
+     * defaults. A setting without a maximum gets Guzzle's default of five.
+     */
+    private function followsRedirects(mixed $setting): bool
+    {
+        if (in_array($setting, [false, []], true)) {
+            return false;
+        }
+
+        return !is_array($setting) || !array_key_exists('max', $setting) || !in_array($setting['max'], [0, null], true);
     }
 
     /**
