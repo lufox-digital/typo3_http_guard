@@ -23,8 +23,8 @@ denselben Client einen eigenen geschützten Request senden. Der wartende
 Transfer wird genau einmal vorbereitet und gesendet; bisher trat der
 verschachtelte Request erneut in ihn ein, sodass er zweimal aufgelöst und
 gesendet wurde. Ein Transfer, auf den einer seiner eigenen Callbacks über den
-Transfertreiber wartet, wird mit einer :php:`LogicException` abgewiesen, statt
-ohne Fortschritt zu kreisen. Siehe :ref:`api-sdk-options`.
+Transfertreiber wartet, wird mit einer :php:`LogicException` abgewiesen und
+abgebrochen, statt ohne Fortschritt zu kreisen. Siehe :ref:`api-sdk-options`.
 
 Ein Transfer, auf den sein Aufrufer von Beginn an synchron wartet, während
 kein anderer Transfer aussteht, wartet bis zu 10 ms auf Socket-Aktivität, statt

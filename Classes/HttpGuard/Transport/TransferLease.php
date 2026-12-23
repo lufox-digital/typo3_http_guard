@@ -53,11 +53,7 @@ final class TransferLease
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
-            function (): void {
-                $this->cancelled = true;
-                $this->inner?->cancel();
-                $this->release();
-            },
+            $this->abandon(...),
         );
         $this->driver->register($this);
     }
@@ -76,6 +72,17 @@ final class TransferLease
     public function executing(): bool
     {
         return $this->executing;
+    }
+
+    /**
+     * Stops this attempt for good, as a cancellation does: nothing more is prepared or sent and
+     * its native transfer is cancelled. A frame of this attempt that is still running releases it.
+     */
+    public function abandon(): void
+    {
+        $this->cancelled = true;
+        $this->inner?->cancel();
+        $this->release();
     }
 
     public function tick(): void

@@ -347,6 +347,49 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
+    public function testAwaitFromTheResolverStopsTheAttemptBeforeItIsSent(): void
+    {
+        $policy                          = new LifecyclePolicy();
+        [$lease, $driver]                = $this->lease($policy);
+        $caught                          = null;
+        $policy->resolver->duringResolve = static function () use ($lease, &$caught): void {
+            try {
+                $lease->promise()->wait();
+            } catch (LogicException $error) {
+                // A callback that recovers from the failed wait must not keep the rejected attempt alive.
+                $caught = $error;
+            }
+        };
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame($caught, $this->rejectReason($lease));
+        self::assertSame(['public.example'], $policy->resolver->calls);
+        self::assertSame([], OfflineCurlMultiHandler::$instances, 'A rejected attempt must not be sent');
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'), 'A failed wait is not a policy decision');
+        $this->assertReleased($lease, $driver, 0);
+    }
+
+    public function testAwaitFromANativeCallbackStopsTheAttemptEvenWhenTheCallbackRecovers(): void
+    {
+        OfflineCurlMultiHandler::$autoResolve = false;
+        [$lease, $driver]                     = $this->lease(new LifecyclePolicy());
+        $caught                               = null;
+        OfflineCurlMultiHandler::$duringTick  = static function () use ($lease, &$caught): void {
+            try {
+                $lease->promise()->wait();
+            } catch (LogicException $error) {
+                $caught = $error;
+            }
+        };
+        $driver->tick();
+        self::assertInstanceOf(LogicException::class, $caught);
+        self::assertSame($caught, $this->rejectReason($lease));
+        $handler = OfflineCurlMultiHandler::$instances[0];
+        self::assertSame(1, $handler->ticks);
+        self::assertSame(1, $handler->cancellations, 'The native transfer of a rejected attempt is cancelled');
+        $this->assertReleased($lease, $driver);
+    }
+
     public function testOnlyASoleAwaitedAttemptWaitsForSocketActivity(): void
     {
         [$lease, $driver] = $this->lease(new LifecyclePolicy());
