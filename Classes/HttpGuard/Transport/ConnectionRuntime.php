@@ -253,16 +253,56 @@ final class ConnectionRuntime
     {
         $binary = NativeOperation::attempt(static fn () => inet_pton($address));
 
-        return is_string($binary) && in_array($binary, self::certifiedAddresses($certificate), true);
+        // The certificate of an IPv4-mapped target names the IPv4 address.
+        return is_string($binary) && array_intersect([$binary, self::packed($address)], self::certifiedAddresses($certificate)) !== [];
     }
 
     /**
-     * The iPAddress entries (4 or 16 bytes each) of every subjectAltName extension of a DER certificate, or none
-     * when the certificate does not have the structure of RFC 5280, section 4.1.
+     * True when the subjectAltName extension of the DER certificate $certificate lists the host name as a dNSName
+     * entry (RFC 9525, section 6.3). A wildcard stands for exactly the first label of a name with at least three.
+     * The common name of the subject certifies nothing.
+     */
+    public static function certifiesName(string $certificate, string $host): bool
+    {
+        $host   = strtolower($host);
+        $parent = strstr($host, '.');
+        foreach (self::alternativeNames($certificate) as [$tag, $value]) {
+            if ($tag !== 0x82) {
+                continue;
+            }
+            $name = strtolower($value);
+            if ($name === $host || $parent !== false && substr_count($parent, '.') > 1 && $name === '*' . $parent) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The iPAddress entries (4 or 16 bytes each) of every subjectAltName extension of a DER certificate.
      *
      * @return list<string>
      */
     public static function certifiedAddresses(string $certificate): array
+    {
+        $addresses = [];
+        foreach (self::alternativeNames($certificate) as [$tag, $value]) {
+            if ($tag === 0x87 && in_array(strlen($value), [4, 16], true)) {
+                $addresses[] = $value;
+            }
+        }
+
+        return $addresses;
+    }
+
+    /**
+     * Tag and contents of the entries of every subjectAltName extension of a DER certificate, or none when the
+     * certificate does not have the structure of RFC 5280, section 4.1.
+     *
+     * @return list<array{int,string}>
+     */
+    private static function alternativeNames(string $certificate): array
     {
         $outer = self::element($certificate, 0, 0x30);
         if ($outer === null || $outer[1] !== strlen($certificate)) {
@@ -272,7 +312,7 @@ final class ConnectionRuntime
         if ($toBeSigned === null) {
             return [];
         }
-        $addresses = [];
+        $entries = [];
         foreach (self::children($certificate, $toBeSigned) as [$tag, $start, $end]) {
             if ($tag !== 0xA3) {
                 continue;
@@ -292,14 +332,12 @@ final class ConnectionRuntime
                     return [];
                 }
                 foreach (self::children($certificate, $names) as [$nameTag, $nameStart, $nameEnd]) {
-                    if ($nameTag === 0x87 && in_array($nameEnd - $nameStart, [4, 16], true)) {
-                        $addresses[] = substr($certificate, $nameStart, $nameEnd - $nameStart);
-                    }
+                    $entries[] = [$nameTag, substr($certificate, $nameStart, $nameEnd - $nameStart)];
                 }
             }
         }
 
-        return $addresses;
+        return $entries;
     }
 
     /**
@@ -373,6 +411,7 @@ final class ConnectionRuntime
     private static function packed(string $address): ?string
     {
         $binary = NativeOperation::attempt(static fn () => inet_pton($address));
+
         if (!is_string($binary)) {
             return null;
         }

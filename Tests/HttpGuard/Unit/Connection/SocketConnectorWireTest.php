@@ -672,6 +672,40 @@ final class SocketConnectorWireTest extends TestCase
     }
 
     /** @param array<string,mixed> $serverOptions */
+    /**
+     * PHP also accepts the common name, whether or not the certificate has alternative names.
+     */
+    #[DataProvider('namedCertificates')]
+    public function testATlsProfileNeedsItsNameAsADnsEntry(string $subject, string $alternativeNames, bool $accepted): void
+    {
+        $certificate          = ConnectionHarness::certificate('service.fixture.test', $subject, $alternativeNames);
+        $this->certificates[] = $certificate['directory'];
+        $this->server         = new FakeFtpProcess(['tls' => 'implicit', 'certificate' => $certificate['server']]);
+        $harness              = $this->harness(['secure' => ['target' => 'tls://service.fixture.test:' . $this->server->port, 'caFile' => $certificate['authority']]]);
+        if ($accepted) {
+            self::assertTrue($harness->factory->openSocket('secure', 3000)->encrypted);
+
+            return;
+        }
+        try {
+            $harness->factory->openSocket('secure', 3000);
+            self::fail('A certificate without the name as a DNS entry was accepted');
+        } catch (OutboundConnectionException $error) {
+            self::assertSame('tls_failed', $error->category());
+        }
+    }
+
+    public static function namedCertificates(): iterable
+    {
+        yield 'DNS entry' => ['other.fixture.test', 'DNS:service.fixture.test', true];
+        yield 'DNS entry in upper case after others' => ['other.fixture.test', 'IP:127.0.0.1, DNS:other.fixture.test, DNS:SERVICE.fixture.test', true];
+        yield 'wildcard DNS entry' => ['other.fixture.test', 'DNS:*.fixture.test', true];
+        yield 'common name without alternative names' => ['service.fixture.test', '', false];
+        yield 'common name next to an IP address' => ['service.fixture.test', 'IP:127.0.0.1', false];
+        yield 'common name next to another DNS name' => ['service.fixture.test', 'DNS:other.fixture.test', false];
+        yield 'wildcard common name' => ['*.fixture.test', 'IP:127.0.0.1', false];
+    }
+
     #[DataProvider('untrustedTls')]
     public function testATlsProfileFailsClosed(array $serverOptions, string $certificateName, bool $trustAuthority): void
     {

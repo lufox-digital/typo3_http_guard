@@ -103,7 +103,7 @@ final readonly class SocketConnector
                 $this->close($stream);
                 $this->refuse($context, new PolicyException('transport_unsupported'));
             }
-            if ($profile->scheme === 'tls' && !$this->handshake($stream, $profile->literalIp())) {
+            if ($profile->scheme === 'tls' && !$this->handshake($stream, $profile)) {
                 $this->close($stream);
                 // The handshake has the share of its attempt again, counted from the established connection;
                 // a silent server exhausts it, a refused certificate ends it early.
@@ -139,8 +139,8 @@ final readonly class SocketConnector
                 'allow_self_signed'   => false,
                 'SNI_enabled'         => $profile->literalIp() === null,
                 'disable_compression' => true,
-                // The certificate of an IP-literal target is checked once more after the handshake.
-                'capture_peer_cert' => $profile->literalIp() !== null,
+                // The names of the certificate are checked once more after the handshake.
+                'capture_peer_cert' => true,
             ];
             if ($profile->caFile !== null) {
                 $options['ssl']['cafile'] = $profile->caFile;
@@ -166,11 +166,8 @@ final readonly class SocketConnector
         return is_string($name) ? ConnectionRuntime::socketName($name) : null;
     }
 
-    /**
-     * @param resource    $stream
-     * @param string|null $literal Address of an IP-literal target
-     */
-    private function handshake($stream, ?string $literal): bool
+    /** @param resource $stream */
+    private function handshake($stream, ConnectionProfile $profile): bool
     {
         $verified = NativeOperation::attempt(
             static fn () => stream_set_blocking($stream, true) && stream_socket_enable_crypto(
@@ -179,11 +176,11 @@ final readonly class SocketConnector
                 STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
             ) === true,
         ) === true;
-        if (!$verified || $literal === null) {
-            return $verified;
+        if (!$verified) {
+            return false;
         }
-        // PHP also accepts a DNS name or a common name that spells the address, wildcards included.
-        // Only an iPAddress entry certifies an address (RFC 9525, section 6.2).
+        // PHP also accepts the common name of the subject, and for an address a DNS name that spells it. Only
+        // a dNSName entry certifies a name and only an iPAddress entry an address (RFC 9525, section 6).
         $der = NativeOperation::attempt(static function () use ($stream): ?string {
             $ssl         = stream_context_get_options($stream)['ssl'] ?? null;
             $certificate = is_array($ssl) ? $ssl['peer_certificate'] ?? null : null;
@@ -196,7 +193,9 @@ final readonly class SocketConnector
             return is_string($der) ? $der : null;
         });
 
-        return is_string($der) && ConnectionRuntime::certifiesAddress($der, $literal);
+        $literal = $profile->literalIp();
+
+        return is_string($der) && ($literal === null ? ConnectionRuntime::certifiesName($der, $profile->host) : ConnectionRuntime::certifiesAddress($der, $literal));
     }
 
     /**

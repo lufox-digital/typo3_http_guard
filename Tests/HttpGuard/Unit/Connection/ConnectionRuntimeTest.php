@@ -412,6 +412,8 @@ final class ConnectionRuntimeTest extends TestCase
         yield 'DNS name that prints like an IP address entry' => [self::certificateWith([self::der(0x82, 'x, IP Address:10.23.5.12')]), '10.23.5.12', false];
         yield 'URI with the address' => [self::certificateWith([self::der(0x86, 'https://10.23.5.12/')]), '10.23.5.12', false];
         yield 'IPv4-mapped entry for an IPv4 address' => [self::certificateWith([self::ipEntry('::ffff:10.23.5.12')]), '10.23.5.12', false];
+        yield 'IPv4 entry for an IPv4-mapped address' => [self::certificateWith([$ipv4]), '::ffff:10.23.5.12', true];
+        yield 'other IPv4 entry for an IPv4-mapped address' => [self::certificateWith([self::ipEntry('10.23.5.13')]), '::ffff:10.23.5.12', false];
         yield 'IP address entry of five bytes' => [self::certificateWith([self::der(0x87, (string) inet_pton('10.23.5.12') . "\x00")]), '10.23.5.12', false];
         yield 'constructed entry with the tag number of an IP address' => [self::certificateWith([self::der(0xA7, (string) inet_pton('10.23.5.12'))]), '10.23.5.12', false];
         yield 'no entries' => [self::certificateWith([]), '10.23.5.12', false];
@@ -467,6 +469,34 @@ final class ConnectionRuntimeTest extends TestCase
         } finally {
             ConnectionHarness::removeCertificate($certificate['directory']);
         }
+    }
+
+    /** @param list<string> $names */
+    #[DataProvider('certifiedNames')]
+    public function testOnlyADnsEntryCertifiesAName(array $names, string $host, bool $expected): void
+    {
+        self::assertSame($expected, ConnectionRuntime::certifiesName(self::certificateWith($names), $host));
+    }
+
+    public static function certifiedNames(): iterable
+    {
+        $host = 'files.erp.test';
+        yield 'exact name' => [[self::der(0x82, $host)], $host, true];
+        yield 'letter case' => [[self::der(0x82, 'Files.ERP.test')], $host, true];
+        yield 'later entry' => [[self::der(0x82, 'a.test'), self::ipEntry('10.23.5.12'), self::der(0x82, $host)], $host, true];
+        yield 'wildcard for the first label' => [[self::der(0x82, '*.erp.test')], $host, true];
+        yield 'wildcard for two labels' => [[self::der(0x82, '*.test')], $host, false];
+        yield 'wildcard below a top-level name' => [[self::der(0x82, '*.test')], 'erp.test', false];
+        yield 'wildcard for the parent name' => [[self::der(0x82, '*.erp.test')], 'erp.test', false];
+        yield 'wildcard inside a label' => [[self::der(0x82, 'f*.erp.test')], $host, false];
+        yield 'wildcard in the second label' => [[self::der(0x82, 'files.*.test')], $host, false];
+        yield 'bare wildcard' => [[self::der(0x82, '*')], $host, false];
+        yield 'suffix without a label boundary' => [[self::der(0x82, '*.rp.test')], $host, false];
+        yield 'name with a NUL byte' => [[self::der(0x82, $host . "\x00.attacker.test")], $host, false];
+        yield 'name that prints like two entries' => [[self::der(0x82, 'x, DNS:' . $host)], $host, false];
+        yield 'name in a URI' => [[self::der(0x86, $host)], $host, false];
+        yield 'empty name' => [[self::der(0x82, '')], $host, false];
+        yield 'no entries' => [[], $host, false];
     }
 
     /** @param list<string> $names */
