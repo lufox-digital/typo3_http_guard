@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Service;
 
 use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
+use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\HttpGuard\DecisionReporter;
 use Netresearch\HttpGuard\DecisionReporterInterface;
@@ -73,6 +74,14 @@ final readonly class LibraryServiceFactory
         PolicyRegistry $registry,
     ): GuardedClientFactory {
         return new GuardedClientFactory($engine, $config, $registry);
+    }
+
+    public function connectionFactory(
+        PolicyEngine $engine,
+        GuardConfig $config,
+        PolicyRegistry $registry,
+    ): GuardedConnectionFactory {
+        return new GuardedConnectionFactory($engine, $config, $registry);
     }
 
     public function contextFactory(

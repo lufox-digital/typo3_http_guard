@@ -11,10 +11,14 @@ namespace Netresearch\NrHttpGuard\Diagnostics;
 
 use Closure;
 use Composer\InstalledVersions;
+use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
+use Netresearch\HttpGuard\ConnectionProfile;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\SshHostKey;
 use Netresearch\HttpGuard\TargetNormalizer;
+use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Throwable;
 
@@ -171,6 +175,117 @@ final readonly class DiagnosticsService
         } catch (PolicyException $exception) {
             return $this->failure($exception);
         }
+    }
+
+    /**
+     * Without an identifier: the inventory of the connection profiles. With one: the policy
+     * decision for that profile. Neither opens a connection.
+     */
+    public function connectionCheck(?string $connectionId = null, bool $noDns = false): DiagnosticResult
+    {
+        try {
+            $config = $this->configuration();
+            if ($connectionId === null) {
+                $connections = [];
+                foreach (array_keys($config->connections) as $id) {
+                    $connections[] = ['id' => $id] + $this->connectionSummary($config, $id);
+                }
+
+                return new DiagnosticResult(
+                    [
+                        'mode'             => $config->mode,
+                        'policyRevision'   => $config->revision,
+                        'connectionCount'  => count($connections),
+                        'connections'      => $connections,
+                        'connectionOpened' => false,
+                        'diagnosticOnly'   => true,
+                    ],
+                    0,
+                );
+            }
+            $registry = ($this->policyRegistry)();
+            $context  = $registry->newConnectionContext($connectionId);
+            $profile  = $config->connections[$connectionId];
+            if ($noDns && $registry->issuedConnectionProfile($context)?->literalIp() === null && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
+                // Without DNS only a literal target or a static host can be verified.
+                [$verdict, $reason] = ['unverifiable', 'resolution_unverified'];
+            } else {
+                $decision           = ($this->engine)()->evaluateConnection($context);
+                [$verdict, $reason] = [$decision->decision, $decision->reasonCode];
+            }
+            if ($verdict === 'allow') {
+                // The policy allows the destination; the runtime must also be able to enforce it.
+                try {
+                    if (in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
+                        ConnectionRuntime::assertFileTransferSupported($profile['scheme']);
+                    } else {
+                        ConnectionRuntime::assertSocketSupported($profile['scheme'] === 'tls');
+                    }
+                    if (ConnectionRuntime::processProxyNames() !== []) {
+                        throw new PolicyException('proxy_unsupported');
+                    }
+                } catch (PolicyException $unsupported) {
+                    $reason  = $unsupported->reasonCode();
+                    $verdict = 'unverifiable';
+                }
+            }
+            $code = match ($reason) {
+                'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
+                'resolution_unverified'                                               => 4,
+                default                                                               => $verdict === 'allow' ? 0 : 2,
+            };
+
+            return new DiagnosticResult(
+                [
+                    'mode'           => $config->mode,
+                    'decision'       => $verdict,
+                    'reasonCode'     => $reason,
+                    'profileId'      => $connectionId,
+                    'policyRevision' => $config->revision,
+                ] + $this->connectionSummary($config, $connectionId) + [
+                    'connectionOpened' => false,
+                    'diagnosticOnly'   => true,
+                ],
+                $code,
+            );
+        } catch (PolicyException $exception) {
+            $failure = $this->failure($exception);
+            $payload = $failure->payload;
+            unset($payload['httpSent']);
+
+            return new DiagnosticResult($payload + ['connectionOpened' => false], $failure->exitCode);
+        }
+    }
+
+    /**
+     * Non-secret facts of one connection profile.
+     *
+     * @return array{target:string, client:'fileTransfer'|'socket', transportSecurity:'none'|'ssh'|'tls', hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
+     */
+    private function connectionSummary(GuardConfig $config, string $connectionId): array
+    {
+        $profile      = $config->connections[$connectionId];
+        $fingerprints = [];
+        foreach ($profile['hostPublicKeys'] as $pinned) {
+            $key = SshHostKey::parse($pinned);
+            if ($key instanceof SshHostKey) {
+                $fingerprints[] = $key->fingerprint();
+            }
+        }
+        $now = $this->clock->now();
+
+        return [
+            'target'            => $profile['target'],
+            'client'            => in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) ? 'fileTransfer' : 'socket',
+            'transportSecurity' => match ($profile['scheme']) {
+                'ftp', 'tcp'  => 'none',
+                'sftp', 'ssh' => 'ssh',
+                default       => 'tls',
+            },
+            'hostKeyFingerprints' => $fingerprints,
+            'reviewOverdue'       => $profile['reviewAfter'] !== null && $profile['reviewAfter'] < $now->format('Y-m-d'),
+            'expired'             => $profile['expiresAt'] !== null && $now >= new DateTimeImmutable($profile['expiresAt']),
+        ];
     }
 
     private function configuration(): GuardConfig

@@ -53,6 +53,13 @@ services:
   Netresearch\HttpGuard\Client\GuardedClientFactory:
     alias: nr_http_guard.context_factory
 
+  Netresearch\HttpGuard\Client\GuardedConnectionFactory:
+    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'connectionFactory']
+    arguments:
+      $engine: '@Netresearch\HttpGuard\PolicyEngine'
+      $config: '@Netresearch\HttpGuard\GuardConfig'
+      $registry: '@Netresearch\HttpGuard\PolicyRegistry'
+
   Netresearch\NrHttpGuard\Http\MiddlewareRegistry:
     arguments:
       $globalFactory: '@nr_http_guard.global_factory'
@@ -91,4 +98,11 @@ services:
 
   Netresearch\HttpGuard\PublicFetchClientInterface:
     alias: Netresearch\NrHttpGuard\Client\PublicFetchClient
+    public: true
+
+  Netresearch\NrHttpGuard\Client\ConnectionClientFactory:
+    public: true
+
+  Netresearch\HttpGuard\ConnectionClientFactoryInterface:
+    alias: Netresearch\NrHttpGuard\Client\ConnectionClientFactory
     public: true
