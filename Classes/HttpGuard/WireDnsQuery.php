@@ -12,6 +12,12 @@ namespace Netresearch\HttpGuard;
 /** @internal Trusted DNS source, independent of search/NSS/HTTP transport. */
 final class WireDnsQuery implements DnsQueryInterface
 {
+    /**
+     * A question goes out at the start, after a quarter and after three quarters of its time. The numbers are the shares of the
+     * time that are left when the waits after these datagrams end.
+     */
+    private const SHARES_LEFT = [0.75, 0.25, 0.0];
+
     /** @var list<string>|null */
     private ?array $nameservers;
     private readonly DnsPacketCodec $codec;
@@ -85,7 +91,10 @@ final class WireDnsQuery implements DnsQueryInterface
             if (!stream_set_blocking($socket, false)) {
                 $this->fail();
             }
-            $payload = ($tcp ? pack('n', strlen($query)) : '') . $query;
+            if (!$tcp) {
+                return $this->datagram($socket, $query, $deadline);
+            }
+            $payload = pack('n', strlen($query)) . $query;
             $written = 0;
             while ($written < strlen($payload)) {
                 $this->ready($socket, $deadline, false);
@@ -94,18 +103,6 @@ final class WireDnsQuery implements DnsQueryInterface
                     $this->fail();
                 }
                 $written += $count;
-                if (!$tcp && $written !== strlen($payload)) {
-                    $this->fail();
-                }
-            }
-            if (!$tcp) {
-                $this->ready($socket, $deadline, true);
-                $packet = NativeOperation::attempt(static fn () => fread($socket, 65535));
-                if ($packet === false || $packet === '') {
-                    $this->fail();
-                }
-
-                return $packet;
             }
             $prefix = $this->read($socket, 2, $deadline);
             $size   = $this->packetLength($prefix);
@@ -117,6 +114,31 @@ final class WireDnsQuery implements DnsQueryInterface
         } finally {
             fclose($socket);
         }
+    }
+
+    /**
+     * Datagrams can be lost (RFC 1035, section 4.2.1), so the same one is sent again on the same socket. The first datagram that
+     * arrives decides, whatever it holds.
+     *
+     * @param resource $socket
+     */
+    private function datagram($socket, string $query, float $deadline): string
+    {
+        foreach (self::SHARES_LEFT as $share) {
+            $this->ready($socket, $deadline, false);
+            if (NativeOperation::attempt(static fn () => fwrite($socket, $query)) !== strlen($query)) {
+                $this->fail();
+            }
+            if ($this->wait($socket, $deadline - $share * $this->queryTimeoutSeconds, true)) {
+                $packet = NativeOperation::attempt(static fn () => fread($socket, 65535));
+                if ($packet === false || $packet === '') {
+                    $this->fail();
+                }
+
+                return $packet;
+            }
+        }
+        $this->fail();
     }
 
     /** @param resource $socket */
@@ -142,18 +164,33 @@ final class WireDnsQuery implements DnsQueryInterface
      */
     private function ready($socket, float $deadline, bool $reading): void
     {
-        $remaining = $deadline - hrtime(true) / 1000000000.0;
-        if ($remaining <= 0) {
+        if (!$this->wait($socket, $deadline, $reading)) {
             $this->fail();
+        }
+    }
+
+    /**
+     * Returns whether the socket became ready before the given time. A wait that fails refuses.
+     *
+     * @param resource $socket
+     */
+    private function wait($socket, float $until, bool $reading): bool
+    {
+        $remaining = $until - hrtime(true) / 1000000000.0;
+        if ($remaining <= 0) {
+            return false;
         }
         $seconds = (int) $remaining;
         $micros  = (int) (($remaining - $seconds) * 1000000);
         $read    = $reading ? [$socket] : [];
         $write   = $reading ? [] : [$socket];
         $except  = [];
-        if (NativeOperation::attempt(static fn () => stream_select($read, $write, $except, $seconds, $micros)) !== 1) {
+        $ready   = NativeOperation::attempt(static fn () => stream_select($read, $write, $except, $seconds, $micros));
+        if ($ready !== 0 && $ready !== 1) {
             $this->fail();
         }
+
+        return $ready === 1;
     }
 
     /** @return list<string> */

@@ -34,9 +34,9 @@ final class WireIoBoundaryState
         return pack('nnnnnn', $id, $truncated ? 0x8380 : 0x8180, 1, $truncated ? 0 : 1, 0, 0) . substr(self::$query, 12) . ($truncated ? '' : pack('nnnNn', 0xC00C, 1, 1, 5, 4) . chr(203) . chr(0) . chr(115) . chr(7));
     }
 
-    public static function warning(): false
+    public static function warning(string $text = 'http-guard-wire-boundary-control'): false
     {
-        return \file_get_contents('/definitely-nonexistent-http-guard-wire-boundary-control');
+        return \file_get_contents('/definitely-nonexistent/' . $text);
     }
     public static array $blocking     = [];
     public static array $readiness    = [];
@@ -47,6 +47,35 @@ final class WireIoBoundaryState
     public static int $tcpWrites      = 0;
     public static int $tcpBodyReads   = 0;
     public static bool $tcpReadReady  = false;
+
+    /** Seconds of virtual time since the start of a test; null stands for the real clock. */
+    public static ?float $elapsed = null;
+
+    /** @var list<array{float,string}> what the waits for a datagram meet, each with its virtual time */
+    public static array $script = [];
+
+    /** @var list<array{?float,string}> virtual time and content of every datagram that was sent */
+    public static array $datagrams = [];
+
+    /** Waits for a datagram in virtual time: until the next event of the script, at most for the given time. */
+    public static function wait(float $limit): int|false
+    {
+        [$due, $event] = self::$script[0] ?? [INF, 'silence'];
+        if ($due > self::$elapsed + $limit) {
+            self::$elapsed += $limit;
+
+            return 0;
+        }
+        array_shift(self::$script);
+        self::$elapsed = max(self::$elapsed, $due);
+
+        return match ($event) {
+            'datagram' => 1,
+            'two'      => 2,
+            'false'    => false,
+            'warning'  => self::warning('Unable to select [9]: Bad file descriptor'),
+        };
+    }
 }
 
 namespace Netresearch\HttpGuard;
@@ -95,6 +124,9 @@ function stream_select(
     }
     State::$readiness[] = [$seconds, $microseconds];
     State::$events[]    = $read !== [] ? 'ready-read' : 'ready-write';
+    if (State::$elapsed !== null && !State::$tcp && $read !== []) {
+        return State::wait($seconds + $microseconds / 1000000);
+    }
 
     return match (State::$fault) {
         'select-false'   => false,
@@ -115,17 +147,20 @@ function fwrite($stream, string $data, ?int $length = null): int|false
     }
     State::$events[] = 'write';
     ++State::$writes;
+    if (!State::$tcp) {
+        State::$datagrams[] = [State::$elapsed, $data];
+    }
     if (State::$fault === 'write-warning') {
         return State::warning();
     }
-    if (State::$fault === 'write-false') {
+    if (State::$fault === 'write-false' || State::$fault === 'second-write-false' && State::$writes === 2) {
         return false;
     }
     if (State::$fault === 'write-zero') {
         return 0;
     }
-    $count = State::$fault === 'write-partial' || State::$tcp && State::$fault === 'tcp-fragments' ? 1 : strlen($data);
-    State::$query .= substr($data, 0, $count);
+    $count        = State::$fault === 'write-partial' || State::$tcp && State::$fault === 'tcp-fragments' ? 1 : strlen($data);
+    State::$query = State::$tcp ? State::$query . substr($data, 0, $count) : $data;
 
     return $count;
 }
@@ -153,7 +188,15 @@ function fread($stream, int $length): string|false
         return '';
     }
     if (!State::$tcp) {
-        return State::packet(str_starts_with(State::$fault, 'tcp-'));
+        $packet = State::packet(str_starts_with(State::$fault, 'tcp-'));
+        if (State::$fault === 'foreign-id') {
+            $packet[1] = chr(ord($packet[1]) ^ 1);
+        }
+        if (State::$fault === 'server-failure') {
+            $packet[3] = chr(0x82);
+        }
+
+        return $packet;
     }
     if (State::$received === '') {
         State::$query    = substr(State::$query, 2);
@@ -184,6 +227,9 @@ function hrtime(bool $asNumber = false): array|int|float|false
 {
     if (State::$fault === 'tcp-delayed-fragments') {
         return $asNumber ? 1000000000 : [1, 0];
+    }
+    if (State::$elapsed !== null) {
+        return (int) round((64 + State::$elapsed) * 1000000000);
     }
 
     return State::$times === [] ? \hrtime($asNumber) : array_shift(State::$times);

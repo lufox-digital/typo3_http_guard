@@ -58,6 +58,80 @@ final class WireDnsQueryTest extends TestCase
         }
     }
 
+    public function testALostDatagramIsRepeatedOnTheSameSocket(): void
+    {
+        $this->assertOnlyTheNameServerIsBelieved('silence');
+    }
+
+    public function testAForgedAnswerFromAnotherPortIsNotAccepted(): void
+    {
+        $this->assertOnlyTheNameServerIsBelieved('other-port');
+    }
+
+    public function testAForgedAnswerFromAnotherAddressIsNotAccepted(): void
+    {
+        if (PHP_OS_FAMILY !== 'Linux') {
+            self::markTestSkipped('Needs a second loopback address');
+        }
+        $this->assertOnlyTheNameServerIsBelieved('other-address');
+    }
+
+    /** The first datagram meets the given behaviour, only the second one is answered. */
+    private function assertOnlyTheNameServerIsBelieved(string $first): void
+    {
+        // Trusted PHP binary and committed DNS responder argv; no request-controlled executable.
+        // nosemgrep: php.lang.security.exec-use.exec-use
+        $process = proc_open(
+            [PHP_BINARY, __DIR__ . '/Fixtures/DnsDatagramResponder.php', $first, 'answer'],
+            [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+        try {
+            stream_set_timeout($pipes[1], 3);
+            $ready = json_decode((string) fgets($pipes[1]), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame('ready', $ready['status']);
+            $answer = (new WireDnsQuery(['127.0.0.1'], $ready['port'], 1))->query('api.example.', 1);
+            self::assertSame(['203.0.115.7'], array_column($answer->records, 'ip'));
+            self::assertSame(
+                ['status' => 'complete', 'differentDatagrams' => 1, 'differentPeers' => 1],
+                json_decode((string) fgets($pipes[1]), true, 512, JSON_THROW_ON_ERROR),
+            );
+        } finally {
+            foreach ($pipes as $pipe) {
+                fclose($pipe);
+            }
+            proc_terminate($process);
+            proc_close($process);
+        }
+    }
+
+    public function testAQuestionWithoutAnswerIsSentThreeTimesFromOnePort(): void
+    {
+        $udp = stream_socket_server('udp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND);
+        self::assertIsResource($udp);
+        $name = stream_socket_get_name($udp, false);
+        $sent = [];
+        try {
+            try {
+                (new WireDnsQuery(['127.0.0.1'], (int) substr($name, strrpos($name, ':') + 1), 0.05))->query('api.example.', 1);
+                self::fail('A question without an answer produced a resolution');
+            } catch (PolicyException $e) {
+                self::assertSame('resolution_unverified', $e->reasonCode());
+            }
+            stream_set_blocking($udp, false);
+            while (is_string($datagram = stream_socket_recvfrom($udp, 65535, 0, $peer)) && $datagram !== '') {
+                $sent[$peer][] = $datagram;
+            }
+        } finally {
+            fclose($udp);
+        }
+        self::assertCount(1, $sent);
+        $datagrams = reset($sent);
+        self::assertCount(3, $datagrams);
+        self::assertCount(1, array_unique($datagrams));
+    }
+
     public function testNumericNameserverAndBoundedConfigurationAreMandatory(): void
     {
         foreach ([[], ['resolver.example'], ['127.0.0.1%eth0'], ['1.1.1.1', '8.8.8.8', '9.9.9.9', '4.4.4.4']] as $servers) {
