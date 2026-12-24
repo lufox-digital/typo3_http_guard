@@ -47,8 +47,14 @@ passen. Die öffentliche Aufrufsignatur bleibt erhalten.
 
 :literal:`RawRequestGuardTrait` prüft die rohe URI in Enforce vor der
 PSR-7-Verarbeitung. Observe meldet eine Ablehnung, delegiert aber weiterhin;
-Disabled überspringt die rohe Policyprüfung. Anschließend delegiert die
-Ersatzklasse an die ursprüngliche Core-Factory. Die Middlewareordnung,
+Disabled überspringt die rohe Policyprüfung. In Enforce müssen außerdem die
+beiden Handler des Guards an ihrem Platz sein, als erster und letzter in
+:literal:`HTTP.handler`. Dieses Array ist global, und eine Extension kann es
+nach dem Boot ersetzen. Jeder Handler fragt bei jedem Request die Registry,
+die ihn registriert hat; die Factory vergleicht deshalb keine Instanzen: Ein
+zweiter Container desselben Prozesses, wie ihn Core zum Aktivieren einer
+Extension nutzt, sendet über die Handler des ersten. Anschließend delegiert
+die Ersatzklasse an die ursprüngliche Core-Factory. Die Middlewareordnung,
 Core-Kontextregeln und der kontrollierte terminale Transport aus
 :ref:`adr-0003` bleiben zusätzliche Grenzen.
 

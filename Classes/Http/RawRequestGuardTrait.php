@@ -87,6 +87,10 @@ trait RawRequestGuardTrait
                     throw new PolicyException('configuration_invalid');
                 }
                 (new TargetNormalizer())->assertRawUri($target);
+                if ($mode === 'enforce') {
+                    // An extension can replace the handlers after booting. Without them nothing would judge the request.
+                    MiddlewareRegistry::guardLayers();
+                }
             } catch (PolicyException $error) {
                 $this->policyEngine->reportDiagnostic(
                     $this->policyRegistry->newContext(),

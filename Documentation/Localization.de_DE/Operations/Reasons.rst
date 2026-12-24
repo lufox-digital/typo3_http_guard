@@ -67,7 +67,12 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen, zum
         Beispiel weil sie das ganze Array :literal:`HTTP.handler` zuweist,
         statt einen Schlüssel zu ergänzen, oder die Policy beim zweiten Lauf
-        mit :php:`array_merge_recursive()` verändert.
+        mit :php:`array_merge_recursive()` verändert. Tritt der Grund direkt
+        nach dem Aktivieren einer Extension auf, hat entweder die neue
+        Extension einen Handler hinter dem Guard ergänzt, was ab dem
+        nächsten Request funktioniert, oder eine aktive Extension ersetzt
+        das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
+        einen eigenen Schlüssel ergänzen.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

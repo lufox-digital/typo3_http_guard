@@ -215,12 +215,26 @@ not grant private access to the public Core client.
 The extension cannot contain arbitrary PHP code execution. These
 paths require their own integration:
 
-* Early bootstrap calls before registration.
+* Early bootstrap calls before registration. In enforce mode the guarded
+  RequestFactory refuses them with :literal:`configuration_invalid`; other
+  clients are not covered.
+* Requests that TYPO3 sends from its failsafe container, with which the install
+  tool and some commands start. TYPO3 loads no extension there, so its own
+  RequestFactory sends them.
+* Clients created without the RequestFactory, such as the PSR-18 client of the
+  container, once an extension has replaced the whole array
+  :literal:`HTTP.handler`. They take the handlers that are registered at that
+  time, while the RequestFactory refuses the request in enforce mode. An
+  extension has to add its own key to the array instead.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.
 * Vault without deliberate integration of the optional adapter patch.
+
+Connections that are not HTTP are covered only when code obtains them from
+the connection factory for a configured connection profile; see
+:ref:`connections`. Other FTP, SSH and socket code remains outside the guard.
 
 Raw URI information may be lost before PSR-18; see
 :ref:`api-raw-uri` for the caller's validation responsibility.

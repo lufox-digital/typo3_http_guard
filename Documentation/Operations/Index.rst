@@ -29,7 +29,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - Command
       - Result
     * - :literal:`config-check`
-      - Schema, mode, policy revision, profile count, review and TLS warnings.
+      - Schema, mode, policy revision, number of endpoint and connection
+        profiles, review and TLS warnings.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
