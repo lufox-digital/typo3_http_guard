@@ -259,6 +259,17 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
+The diagnostic commands start with an invalid policy although another extension
+needs the :literal:`RequestFactory`,
+:literal:`EndpointClientFactoryInterface` or
+:literal:`PublicFetchClientInterface` while TYPO3 boots, for example in a
+listener for :literal:`BootCompletedEvent`. The container could not build the
+service of that extension, so :literal:`http-guard:doctor` and
+:literal:`http-guard:config-check` ended with exit code 1 and plain text
+instead of exit code 3 and JSON. These three services are now also built with an
+invalid policy, and they refuse every request with
+:literal:`configuration_invalid`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

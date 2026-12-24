@@ -279,6 +279,17 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+Die Diagnosebefehle starten bei einer ungültigen Policy auch dann, wenn eine
+andere Extension während des Starts von TYPO3 die :literal:`RequestFactory`,
+:literal:`EndpointClientFactoryInterface` oder
+:literal:`PublicFetchClientInterface` braucht, zum Beispiel in einem Listener
+für :literal:`BootCompletedEvent`. Der Container konnte den Service dieser
+Extension nicht bauen, deshalb endeten :literal:`http-guard:doctor` und
+:literal:`http-guard:config-check` mit Exitcode 1 und einfachem Text statt mit
+Exitcode 3 und JSON. Diese drei Services entstehen jetzt auch bei einer
+ungültigen Policy und lehnen jede Anfrage mit
+:literal:`configuration_invalid` ab.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

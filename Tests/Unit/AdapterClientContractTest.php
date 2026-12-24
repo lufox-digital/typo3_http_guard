@@ -15,6 +15,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
+use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
 use Netresearch\NrHttpGuard\Client\PublicFetchClient;
@@ -37,7 +38,7 @@ final class AdapterClientContractTest extends TestCase
     public function testEndpointAdapterProducesPsrClientAndKeepsScopeForOfflineDenials(): void
     {
         $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
-        $client        = (new EndpointClientFactory($this->fixture->factory))->forEndpoint('erp');
+        $client        = (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory))->forEndpoint('erp');
         self::assertInstanceOf(ClientInterface::class, $client);
         try {
             $client->sendRequest(new Request('GET', 'https://127.0.0.1/'));
@@ -52,7 +53,7 @@ final class AdapterClientContractTest extends TestCase
         $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
-        (new EndpointClientFactory($this->fixture->factory))->forEndpoint('missing');
+        (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory))->forEndpoint('missing');
     }
 
     #[DataProvider('unsupportedMethods')]
@@ -61,7 +62,7 @@ final class AdapterClientContractTest extends TestCase
         $this->fixture = new AdapterRuntimeFixture();
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('option_forbidden');
-        (new PublicFetchClient($this->fixture->factory))->fetch(new Uri('https://127.0.0.1/'), $method);
+        (new PublicFetchClient(fn (): GuardedClientFactory => $this->fixture->factory))->fetch(new Uri('https://127.0.0.1/'), $method);
     }
 
     /** @return iterable<string,array{string}> */
@@ -96,7 +97,7 @@ final class AdapterClientContractTest extends TestCase
             $this->fixture->policy,
             new CoreStackProvider($core, $this->fixture->middleware),
         );
-        $fetch = new PublicFetchClient($factory);
+        $fetch = new PublicFetchClient(static fn (): GuardedClientFactory => $factory);
         self::assertSame(203, $fetch->fetch(new Uri('https://8.8.8.8/get'))->getStatusCode());
         $request = $leaf->getLastRequest();
         self::assertNotNull($request);

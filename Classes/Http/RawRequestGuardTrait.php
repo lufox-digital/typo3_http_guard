@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Http;
 
+use Closure;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
@@ -24,8 +25,10 @@ trait RawRequestGuardTrait
 {
     private readonly ConfigurationLoader $configuration;
     private readonly RawRequestFactoryRegistration $registration;
-    private readonly PolicyEngine $policyEngine;
-    private readonly PolicyRegistry $policyRegistry;
+    /** @var Closure(): PolicyEngine */
+    private readonly Closure $policyEngine;
+    /** @var Closure(): PolicyRegistry */
+    private readonly Closure $policyRegistry;
     private readonly RequestFactory $originalFactory;
     private readonly string $clientFactoryClass;
     private readonly bool $foreignClientFactory;
@@ -35,17 +38,23 @@ trait RawRequestGuardTrait
      * argument of the Core's class, as GeneralUtility::makeInstance(RequestFactory::class, $guzzleFactory)
      * does. Such an object takes the guard from the service of the container and sends with the
      * client factory that it got.
+     *
+     * An invalid policy refuses the requests of this object, not its construction: a service that needs it
+     * would otherwise keep the diagnostic commands from starting.
+     *
+     * @param (Closure(): PolicyEngine)|null   $policyEngine
+     * @param (Closure(): PolicyRegistry)|null $policyRegistry
      */
     public function __construct(
         GuzzleClientFactory $guzzleFactory,
         ?ConfigurationLoader $configuration = null,
         ?RawRequestFactoryRegistration $registration = null,
-        ?PolicyEngine $policyEngine = null,
-        ?PolicyRegistry $policyRegistry = null,
+        ?Closure $policyEngine = null,
+        ?Closure $policyRegistry = null,
         ?RequestFactory $originalFactory = null,
     ) {
         $foreign = false;
-        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof PolicyEngine || !$policyRegistry instanceof PolicyRegistry || !$originalFactory instanceof RequestFactory) {
+        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof Closure || !$policyRegistry instanceof Closure || !$originalFactory instanceof RequestFactory) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
                 throw new PolicyException('configuration_invalid');
@@ -88,8 +97,8 @@ trait RawRequestGuardTrait
                 }
                 (new TargetNormalizer())->assertRawUri($target);
             } catch (PolicyException $error) {
-                $this->policyEngine->reportDiagnostic(
-                    $this->policyRegistry->newContext(),
+                ($this->policyEngine)()->reportDiagnostic(
+                    ($this->policyRegistry)()->newContext(),
                     $mode === 'observe' ? 'would_deny' : 'deny',
                     $error->reasonCode(),
                 );
