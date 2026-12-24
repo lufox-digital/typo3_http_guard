@@ -4,248 +4,87 @@
 SSRF-Schutzmodell und Grenzen
 =============================
 
-Dieses Kapitel beschreibt, wie HTTP Guard den HTTP-Client von TYPO3 vor
-Server-Side Request Forgery (SSRF) schützt. Es richtet sich an
-Sicherheitsprüfung, Architektur und Betrieb und erklärt, wie ein
-Verbindungsversuch bewertet wird, wie DNS, Adressregeln, Redirects, TLS und
-Proxys behandelt werden, welche Pfade die Extension nicht abdeckt und was
-der Alpha-Status bedeutet.
+Diese Seite beschreibt für Sicherheitsverantwortliche, Architektur und
+Administration, wovor HTTP Guard den HTTP-Client von TYPO3 schützt, was die
+Extension nicht abdeckt und wie sich eine Installation prüfen lässt. Die
+Einzelheiten für die Sicherheitsprüfung am Ende erklären, wie
+Namensauflösung, Adressregeln, Redirects, TLS und Proxys behandelt werden. Das
+:ref:`glossary` erklärt die Begriffe.
 
-.. _security-attempt:
+.. _security-protection:
 
-Ein Verbindungsversuch
-======================
+Wovor HTTP Guard schützt
+========================
 
-Die äußere Grenze prüft Authority, Kontext, erlaubte Optionen und die
-Position der Guard-Middlewares im Handler-Stack. Danach erreicht jeder neue
-Versuch des SDK das Guard-Terminal. Dort wird die Policy neu bewertet. Ist
-eine einzige Adresse nicht zulässig, verwirft der Guard die gesamte
-Adressmenge. Der native Transfer entsteht erst, wenn das Senden tatsächlich
-beginnt; nach der DNS-Auflösung und der Vorbereitung des Bodys werden die
-Gültigkeit des Profils und der Plan nochmals geprüft.
+Bei Server-Side Request Forgery (SSRF) bringt ein Angreifer den Server dazu,
+eine Anfrage an ein Ziel seiner Wahl zu senden, zum Beispiel über eine URL in
+einem Formular oder einem Import. Auf den geschützten Pfaden wirkt HTTP Guard
+so:
 
-Alle geprüften Adressen werden mit :literal:`CURLOPT_RESOLVE` an den Host
-gebunden. Authority und Hostname der URL bleiben für den Host-Header, für
-TLS-SNI und für die Zertifikatsprüfung erhalten. Schlägt das Pinning oder
-der Verbindungsaufbau fehl, weicht der Guard nie auf eine ungebundene
-DNS-Auflösung, einen Stream-Handler oder den Standard-Handler aus.
+.. list-table:: Angriffe und Fehler im Durchsetzungsmodus
+    :header-rows: 1
+    :widths: 44 34 22
 
-Jeder native Versuch hat einen eigenen cURL-Multi-Handler und eine eigene
-cURL-Factory, die keine Easy-Handles für spätere Versuche aufbewahrt. Jede
-Verbindung ist neu und wird nicht wiederverwendet, der native DNS-Cache ist
-ausgeschaltet, die Protokolle sind festgelegt, und es gibt keine externen
-Share-Handles. So übernimmt kein Versuch die Route oder die Verbindung
-eines früheren. Auch wenn das SDK den Body zurückspult und den Versuch
-intern wiederholt, kann es das Terminal nicht umgehen.
+    * - Angriff oder Fehler
+      - Ergebnis
+      - Ursachencode
+    * - Eine URL zeigt auf einen internen Host, auf :literal:`127.0.0.1` oder
+        auf eine Cloud-Metadatenadresse.
+      - Abgelehnt, bevor eine Verbindung entsteht.
+      - :literal:`address_forbidden`
+    * - Ein öffentlicher Hostname löst auf eine interne Adresse auf oder auf
+        eine öffentliche und eine interne.
+      - Abgelehnt, bevor eine Verbindung entsteht.
+      - :literal:`address_forbidden`
+    * - Der Hostname erhält zwischen Prüfung und Verbindungsaufbau eine
+        andere Adresse (DNS-Rebinding).
+      - Die Verbindung geht nur an die geprüften Adressen.
+      - Keiner
+    * - Das Ziel antwortet mit einem Redirect zu einem anderen Origin.
+      - Der Client folgt dem Redirect nicht. Public Fetch folgt ihm zu einem
+        anderen öffentlichen Origin und lehnt einen internen ab.
+      - :literal:`redirect_forbidden`; Public Fetch:
+        :literal:`address_forbidden`
+    * - Die URL verwendet :literal:`file://`, :literal:`ftp://` oder ein
+        anderes Schema.
+      - Abgelehnt.
+      - :literal:`scheme_forbidden`
+    * - Die URL enthält Zugangsdaten, ein Fragment, einen Backslash oder eine
+        ungewöhnliche Schreibweise einer IPv4-Adresse wie :literal:`127.1`.
+      - Abgelehnt.
+      - :literal:`invalid_target`
 
-Der Guard schaltet außerdem für jedes native Handle den prozessweiten
-DNS-Cache von libcurl ab, den PHP 8.2 und 8.3 ohne Thread-Sicherheit für
-jedes Handle einschalten. Ohne diese Maßnahme trat mit libcurl 7.59.x und
-7.60.x, die der Guard akzeptiert, eine Adresse an die Stelle des Pins, die
-anderer cURL-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte. Ein Handle, auf dem sich die Option nicht setzen
-lässt, wird mit :literal:`transport_unsupported` abgelehnt. libcurl 7.61.0
-ersetzt einen solchen Eintrag durch den Pin, ab 7.62.0 schaltet die Option
-keinen gemeinsamen Cache mehr ein, und PHP 8.4 ignoriert sie. Versionen bis
-0.1.5 lassen den Cache eingeschaltet; siehe :ref:`security-versions`.
+Ein Endpunktprofil öffnet einen internen Origin für den Client, der daran
+gebunden ist; für jede andere Anfrage bleibt dieser Origin gesperrt. Versionen
+bis 0.1.5 beurteilen weniger Redirects; siehe :ref:`security-versions`.
 
-Nach einem Abbruch, einem Fehler in einem Callback oder einem
-Transportfehler werden die Ressourcen des betroffenen Versuchs freigegeben.
-Ein Policyfehler beendet den Aufruf auch dann, wenn fremder Retry-Code ihn
-erneut senden würde. Gewöhnliche Wiederholungen nach Netzwerkfehlern
-benötigen einen neuen Policyplan.
-
-.. _security-dns:
-
-DNS und statische Auflösung
-===========================
-
-Der Standard-Resolver fragt A-, AAAA- und CNAME-Einträge für den exakten,
-absoluten FQDN ab. Er verwendet weder NSS noch Suchdomänen noch
-:file:`/etc/hosts` als stillen Ersatz. Als statische Hosts gelten nur die
-Einträge, die ausdrücklich in der Policy stehen.
-
-Das DNS-Wire-Backend verwendet vertrauenswürdige Nameserver aus
-:file:`/etc/resolv.conf`, die dort als IP-Adresse eingetragen sind. Diese
-Datei wird erst bei der ersten DNS-Anfrage gelesen. Bis zu drei Nameserver
-sind erlaubt. Bekannte Zeilen wie :literal:`search`, :literal:`domain`,
-:literal:`options` und :literal:`sortlist` werden erkannt, wirken aber
-nicht auf die Namenssuche; unbekannte Serverkonfiguration wird abgelehnt.
-
-UDP-Antworten werden auf Transaktions-ID, Frage, RCODE, Typen, Längen und
-Kompressionsgrenzen geprüft. Ist das TC-Bit gesetzt, wird dieselbe Abfrage
-innerhalb derselben Frist über TCP mit Längenpräfix wiederholt. Eine erneut
-abgeschnittene, widersprüchliche, leere oder unvollständige Antwort wird
-nicht akzeptiert. Der Resolver folgt der CNAME-Kette vollständig bis zur
-letzten Adresse; ihre Länge ist begrenzt.
-
-Die Standardfrist beträgt eine Sekunde je Nameserver und Abfrage. Bei drei
-Nameservern, neun Namen in einer CNAME-Kette maximaler Länge und drei
-Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden
-dauern, zuzüglich der lokalen Verarbeitungszeit. Das ist keine zugesicherte
-Gesamtfrist für Anwendung und HTTP. Die Timeouts des SDK brechen die
-Namensauflösung nicht allgemein ab. Ein eigener Resolver ist eine
-vertrauenswürdige interne Erweiterung und muss Antworten liefern, die
-ebenso vollständig, begrenzt und überprüfbar sind.
-
-Positive Einträge im DNS-Cache gelten höchstens fünf Sekunden und nie
-länger als die kleinste verbleibende TTL der verwendeten Kette. Auch ein
-Treffer im DNS-Cache durchläuft die Adress-, Betreiber-, Profil- und
-Ablaufprüfung des verwendeten Policy-Snapshots.
-
-.. _security-addresses:
-
-Adressregeln
-============
-
-Adressen werden in Binärform ausgewertet, einschließlich der CIDR-Grenzen
-und IPv4-gemappter IPv6-Adressen. Die Standardpolicy sperrt alle nicht
-öffentlichen Netze und alle Adressbereiche für besondere Zwecke. Die Regeln
-beruhen auf versionierten IANA-Registern und zusätzlichen festen,
-dokumentierten Sperren für Metadatenadressen. Link-Local-, Multicast-,
-Dokumentations- und reservierte Bereiche sowie Metadatenadressen kann kein
-Endpunktprofil freigeben.
-
-Kleine private Netze (RFC 1918, ULA und CGNAT) und einzelne
-Loopback-Adressen lassen sich für gebundene Clients freigeben. Sperren des
-Betreibers haben Vorrang. Wie solche Ausnahmen konfiguriert werden,
-beschreibt :ref:`configuration-endpoints`.
-
-Die mitgelieferten Regeln und die Angaben zu ihren Quellen und Hashwerten
-liegen unter :file:`Resources/Private/HttpGuard/data/security-corpus/`.
-Eine Änderung dieser Regeln ist ein Update der Policy mit neuer Revision
-und erneuten Regressions- und Wire-Tests und keine spontane Freigabe zur
-Laufzeit.
-
-.. _security-redirects:
-
-Redirects, Zugangsdaten und TLS
-===============================
-
-Eine Response-Middleware darf den Header :literal:`Location` verändern; die
-Guard-Grenze prüft danach den tatsächlichen Wert, bevor das SDK die nächste
-Anfrage sendet. Gewöhnliche Anfragen bleiben beim selben Origin und dürfen
-nicht von HTTPS auf HTTP wechseln. Das gilt auch für 307 und 308, bei denen
-Methode und Body erhalten bleiben. Ein Profil kann Redirects ganz
-verbieten.
-
-Die Guard-Grenze beurteilt jede Antwort, der die installierte
-Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
-Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
-Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
-erhält der Aufrufer ohne weitere Anfrage zurück.
-
-Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort. Das
-ist der Fall, wenn :literal:`allow_redirects` ausgeschaltet ist oder
-:literal:`max` darin den Wert :literal:`0` oder :literal:`null` hat. Public
-Fetch übergibt :literal:`redirects.max` als Maximum. Im Modus
-:literal:`enforce` übergeben Clients, die der Sicherheitskern erzeugt und
-die keine eigenen Redirects festlegen, dieses Maximum ebenfalls; verbietet
-das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
-:literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben
-von TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
-unverändert.
-
-Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
-aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
-sie als :literal:`would_deny` mit :literal:`redirect_forbidden`. Ob die
-Anfrage dem Redirect folgt, entscheidet Guzzle; es kann den Request
-weiterhin beenden, etwa bei der Höchstzahl der Redirects oder in einem
-Callback der Anwendung. Ein folgender Request wird für sich bewertet.
-
-Der Modus :literal:`observe` behält die Redirect-Vorgaben von Guzzle und des
-TYPO3 Core, die bis zu fünf Redirects folgen. Bei einem Endpunktprofil ohne
-Redirects und bei :literal:`redirects.max` :literal:`0` setzt der Modus
-:literal:`enforce` eine Vorgabe, die keinem Redirect folgt. Der Modus
-:literal:`observe` folgt dort wie bisher, meldet aber weder diese Redirects
-noch die Vorgabe; ein Request, der eigene Redirects festlegt, wird
-beurteilt. Bei :literal:`redirects.max` von 1 bis 4 behalten manche Clients
-das Standardmaximum von fünf. Das Terminal meldet es als
-:literal:`unverifiable` mit :literal:`redirect_forbidden`.
-
-Der Redirect eines Requests wird nicht beurteilt, wenn die Policybewertung
-seines Ziels den Request ablehnt oder ihn nicht prüfen kann: Der Modus
-:literal:`enforce` hätte diesen Request nicht gesendet, und seine Ablehnung
-ist bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option,
-etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
-:literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
-kann zusätzlich gemeldet werden.
-
-Versionen bis 0.1.5 beurteilen weniger Redirects und im Modus
-:literal:`observe` keinen; siehe :ref:`security-versions`.
-
-Public Fetch erzeugt eigene Requests ohne Secrets der Integration und kann
-Redirects zu einem anderen öffentlichen Origin folgen; für ihn gilt dieselbe
-Adresspolicy. PSR-18-Clients folgen keinem Redirect.
-
-TLS-Prüfung, CA-Bundles und mTLS bleiben Transportoptionen, für die
-zusätzlich die TLS-Policy gilt. HTTP Guard ersetzt keine korrekt
-konfigurierten Zertifikate, keine vertrauenswürdigen CAs und keine
-Secret-Verwaltung.
-
-.. _security-proxy:
-
-Proxy und eingehende Header
-===========================
-
-Ein ausdrücklich gesetzter Proxy und die Prozessvariablen
-:literal:`HTTP_PROXY`, :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` und
-:literal:`NO_PROXY` führen zur Ablehnung, auch wenn :literal:`NO_PROXY` das
-Ziel ausnehmen würde. Der Guard liest die Prozessvariablen selbst und
-übernimmt den eingehenden HTTP-Header :literal:`Proxy` nicht als
-Proxykonfiguration. PHP-SAPIs können diesen Header aus :php:`$_SERVER`
-entfernen; das ist ein anderer Mechanismus als die eigene Prüfung der
-Prozessvariablen durch den Guard.
-
-Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
-einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen des
-aktuellen Requests auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
-ab 8.4 führen dort einen eingehenden :literal:`Proxy`-Header als
-:literal:`HTTP_PROXY` auf; frühere Versionen listen eine Kopie von
-:php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt. Ein
-solcher Eintrag ist keine Proxyvariable, und er verdeckt auch keine
-Variable des Prozesses. Ein FastCGI-Parameter :literal:`HTTPS_PROXY` oder
-:literal:`NO_PROXY`, den der Webserver setzt, wirkt nur über Guzzle: Guzzle
-liest beide aus :php:`$_SERVER` und macht daraus eine Proxyoption für einen
-Client, dessen Konfiguration keinen Schlüssel :literal:`proxy` hat. Diese
-Option lehnt der Guard mit :literal:`proxy_unsupported` ab. TYPO3 übergibt
-:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig
-:php:`null`, an jeden Client, den es erzeugt, und die Clients dieser
-Extension übernehmen diese Konfiguration. Mit diesem Standard leitet Guzzle
-keine Option ab, die beiden Parameter bleiben wirkungslos, und Requests
-werden ohne Proxy gesendet. Erzeugt der Sicherheitskern einen Client ohne
-die Option :literal:`proxy` oder hat eine Installation die Einstellung
-entfernt, setzt Guzzle die Option, und der Guard lehnt die Anfrage ab. Public
-Fetch ist davon nicht betroffen und wird ohne Proxy gesendet. Unter
-klassischem CGI ist jeder Anfrage-Header eine Variable des PHP-Prozesses.
-Dort muss der Webserver den :literal:`Proxy`-Header entfernen; der Guard
-kann beides nicht unterscheiden und lehnt die Anfrage ab.
-
-Versionen bis 0.1.5 zählen auch die Variablen der aktuellen Webanfrage, die
-PHP-FPM auflistet; siehe :ref:`security-versions`.
-
+.. _http-guard-scope:
 .. _security-coverage:
 
-Abdeckung und Vertrauensgrenze
-==============================
+Was HTTP Guard nicht abdeckt
+============================
 
-Geschützt sind nach der Aktivierung der registrierte Pfad der RequestFactory
-des Cores und die gebundenen Clients, die die Factories des Guards erzeugen.
+Nach der Aktivierung prüft HTTP Guard die Anfragen der :php:`RequestFactory`
+und jedes anderen Clients, den die HTTP-Client-Factory von TYPO3 erzeugt,
+außerdem die Anfragen der gebundenen Clients und von Public Fetch.
+Einschränkungen durch TYPO3 selbst gelten zusätzlich. Ein Eintrag in
+:literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für nr-vault, gibt
+keinen Zugriff auf interne Adressen.
+
 Fehlt eine der beiden Guard-Middlewares, steht sie nicht an ihrer Position
-oder besteht ein ABI- oder Versionskonflikt, werden die Anfragen auf diesem
-Pfad abgelehnt. Fehlen beide, wird der Guard nicht aufgerufen; siehe die
-folgende Liste. Bestehende Einschränkungen durch Core-Kontexte gelten
-zusätzlich weiter. Eine flache Legacy-Hostliste für Vault gibt dem
-öffentlichen Core-Client keinen Zugriff auf private Adressen.
+oder wird die installierte Version von Guzzle oder cURL nicht unterstützt,
+werden die Anfragen auf diesen Pfaden abgelehnt. Fehlen beide Middlewares,
+wird der Guard nicht aufgerufen; siehe die folgende Liste.
 
-Die Extension kann nicht verhindern, dass beliebiger PHP-Code eigene
-Verbindungen aufbaut. Folgende Pfade sind nicht abgedeckt. Sie benötigen
-eine eigene Integration oder eine Netzwerkmaßnahme:
+HTTP Guard ersetzt keine Netzwerk-Firewall: Die Extension kann nicht
+verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
+nicht abgedeckt. Sie benötigen eine eigene Integration oder eine
+Netzwerkmaßnahme:
 
 * Frühe Bootstrap-Aufrufe vor der Registrierung.
 * Unabhängige Guzzle-Clients, zum Beispiel ein mit
-  :php:`new \GuzzleHttp\Client()` erzeugter Client, fremde SDKs mit
-  eigenem HTTP-Stack, direkte cURL- oder Socketaufrufe.
+  :php:`new \GuzzleHttp\Client()` erzeugter Client, Bibliotheken von
+  Drittanbietern mit eigenem HTTP-Stack und direkte cURL- oder Socketaufrufe.
 * PHP-Stream-Funktionen, die eine URL erhalten, etwa
   :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
@@ -264,7 +103,8 @@ eine eigene Integration oder eine Netzwerkmaßnahme:
   :literal:`scheme_forbidden` abgelehnt.
 * Eingehende PSR-15-Middleware und andere Verarbeitung, die keine
   ausgehenden HTTP-Anfragen betrifft.
-* Vault, solange der optionale Adapter-Patch nicht eingespielt ist.
+* Die Extension nr-vault, solange der optionale Adapter-Patch nicht
+  eingespielt ist; siehe :ref:`api-vault`.
 
 Anfragen auf diesen Pfaden hinterlassen kein Entscheidungsereignis. Wie sich
 diese Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
@@ -276,12 +116,74 @@ Gesamtdauer einer Anfrage. Deshalb :literal:`timeout` und
 Guard führt keine Statistik: Zähler existieren nur im Speicher eines
 PHP-Prozesses; siehe :ref:`operations-events-counters`.
 
-Informationen aus der ursprünglichen URI können bereits vor PSR-18 verloren
-gehen; was der Aufrufer deshalb selbst prüfen muss, beschreibt
-:ref:`api-raw-uri`. In laufenden Workern wird der Policy-Snapshot nicht
-automatisch aktualisiert; siehe :ref:`operations-changes`. Weder der
-Beobachtungsmodus noch die Offline-Diagnose noch ein Agentenreview ersetzt
-die Durchsetzung am tatsächlichen Transport.
+Ein PSR-7-URI-Objekt kann Teile der ursprünglichen URL verlieren, zum Beispiel
+ein leeres Fragment. Code, der rohe URLs erhält, muss sie zuerst prüfen; siehe
+:ref:`api-raw-uri`. Ein langlebiger Worker behält die Policy, mit der er
+gestartet ist; siehe :ref:`admin-pitfalls-processes`. Weder der
+Beobachtungsmodus noch ein Diagnosebefehl noch ein Agentenreview ersetzt die
+Durchsetzung am tatsächlichen Transport.
+
+.. _security-alpha:
+
+Alpha-Status
+============
+
+Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
+erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde
+und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche
+Freigabe oder ein Pilotbetrieb bei einem Betreiber ist dafür nicht
+erforderlich. Weder eine menschliche Sicherheitsprüfung noch ein Pilotbetrieb
+ist abgeschlossen; beide werden für die Bewertung eines Produktivbetriebs
+weiterhin empfohlen. Den genauen Stand der Prüfungen und die Grenzen der
+externen Veröffentlichung beschreibt :ref:`assessment-reconciliation`.
+
+.. _security-audit:
+
+Eine Installation in fünf Schritten prüfen
+==========================================
+
+1.  **Zustand.** :literal:`http-guard:doctor` auf jedem Server ausführen.
+    Erwartet werden :literal:`"mode":"enforce"` und
+    :literal:`"protected":true`; siehe :ref:`operations-cli-doctor`.
+2.  **Policy.** :literal:`http-guard:config-check` auf jedem Server
+    ausführen. Die :literal:`policyRevision` ist überall gleich,
+    :literal:`endpointCount` entspricht der Zahl der genehmigten Profile, und
+    :literal:`overdueEndpointReviews` ist leer.
+3.  **Freigaben.** Die Profile unter :literal:`endpoints` in der Policy lesen.
+    Jedes nennt seinen Zweck, die verantwortliche Stelle und das engste Netz;
+    siehe :ref:`admin-configuration-profiles`.
+4.  **Lücken.** Den Code nach Clients durchsuchen, die HTTP Guard nicht sieht;
+    die Befehle stehen unter :ref:`admin-setup-inventory`.
+5.  **Wirkung.** Über die Website eine verbotene Anfrage auslösen und ihr
+    Ereignis im Log suchen; siehe :ref:`developer-testing-staging`. Nur dieser
+    Schritt prüft die Prozesse des Webservers.
+
+.. _http-guard-how:
+
+So wird eine Anfrage geprüft
+============================
+
+1.  **Registrieren.** Nach dem Start von TYPO3 setzt die Extension je
+    eine Guard-Middleware vor und hinter die Guzzle-Middlewares des
+    Projekts und dekoriert :php:`RequestFactory`.
+2.  **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP
+    und HTTPS werden akzeptiert; Zugangsdaten in der URL, Fragmente,
+    Backslashes, Steuerzeichen und nicht kanonische IPv4-Schreibweisen
+    wie :literal:`127.1` werden abgelehnt. Andere Schreibweisen einer
+    IPv6-Adresse und ein abschließender Punkt werden vor der Prüfung
+    normalisiert.
+3.  **Auflösen und klassifizieren.** Der Hostname wird vom eigenen
+    DNS-Resolver des Guards oder aus statischen Policy-Einträgen
+    aufgelöst. Jede ermittelte Adresse wird anhand versionierter
+    Adressregeln klassifiziert. Eine einzige verbotene Adresse führt zur
+    Ablehnung der gesamten Anfrage.
+4.  **Binden und senden.** Eine erlaubte Anfrage wird mit cURL gesendet
+    und an die geprüften Adressen gebunden. Es gibt keinen Rückfall auf
+    einen anderen Transport.
+5.  **Erneut prüfen und melden.** Redirect-Schritte und neue Versuche
+    durchlaufen dieselben Prüfungen erneut. Entscheidungen werden als
+    bereinigte Ereignisse mit einem stabilen Ursachencode gemeldet;
+    siehe :ref:`operations-events`.
 
 .. _security-versions:
 
@@ -329,16 +231,225 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
     installiert ist; siehe :ref:`installation-composer`.
 
-.. _security-alpha:
+.. _security-details:
 
-Alpha-Status
-============
+Einzelheiten für die Sicherheitsprüfung
+=======================================
 
-Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
-erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde
-und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche
-Freigabe oder ein Pilotbetrieb bei einem Betreiber ist dafür nicht
-erforderlich. Weder eine menschliche Sicherheitsprüfung noch ein Pilotbetrieb
-ist abgeschlossen; beide werden für die Bewertung eines Produktivbetriebs
-weiterhin empfohlen. Den genauen Stand der Prüfungen und die Grenzen der
-externen Veröffentlichung beschreibt :ref:`assessment-reconciliation`.
+Dieser Teil beschreibt die Technik hinter den fünf Schritten. Für Installation
+und Betrieb der Extension ist er nicht nötig.
+
+.. _security-attempt:
+
+Ein Verbindungsversuch
+----------------------
+
+Die erste Guard-Middleware, die Boundary, prüft Authority, Kontext, erlaubte
+Optionen und die Position beider Middlewares im Handler-Stack. Jede einzelne
+Anfrage, die Guzzle sendet, läuft danach durch die letzte Middleware, das
+Terminal. Dort wird die Policy neu bewertet. Ist eine einzige Adresse nicht
+zulässig, verwirft der Guard die gesamte Adressmenge. Der native Transfer
+entsteht erst, wenn das Senden tatsächlich beginnt; nach der DNS-Auflösung und
+der Vorbereitung des Bodys werden die Gültigkeit des Profils und die
+Entscheidung nochmals geprüft.
+
+Alle geprüften Adressen werden mit :literal:`CURLOPT_RESOLVE` an den Host
+gebunden. Authority und Hostname der URL bleiben für den Host-Header, für
+TLS-SNI und für die Zertifikatsprüfung erhalten. Schlägt das Pinning oder
+der Verbindungsaufbau fehl, weicht der Guard nie auf eine ungebundene
+DNS-Auflösung, einen Stream-Handler oder den Standard-Handler aus.
+
+Jeder native Versuch hat einen eigenen cURL-Multi-Handler und eine eigene
+cURL-Factory, die keine Easy-Handles für spätere Versuche aufbewahrt. Jede
+Verbindung ist neu und wird nicht wiederverwendet, der native DNS-Cache ist
+ausgeschaltet, die Protokolle sind festgelegt, und es gibt keine externen
+Share-Handles. So übernimmt kein Versuch die Route oder die Verbindung
+eines früheren. Auch wenn Guzzle den Body zurückspult und den Versuch
+intern wiederholt, kann es das Terminal nicht umgehen.
+
+Der Guard schaltet außerdem für jedes native Handle den prozessweiten
+DNS-Cache von libcurl ab, den PHP 8.2 und 8.3 ohne Thread-Sicherheit für
+jedes Handle einschalten. Ohne diese Maßnahme trat mit libcurl 7.59.x und
+7.60.x, die der Guard akzeptiert, eine Adresse an die Stelle des Pins, die
+anderer cURL-Code desselben Prozesses für Host und Port
+zwischengespeichert hatte. Ein Handle, auf dem sich die Option nicht setzen
+lässt, wird mit :literal:`transport_unsupported` abgelehnt. libcurl 7.61.0
+ersetzt einen solchen Eintrag durch den Pin, ab 7.62.0 schaltet die Option
+keinen gemeinsamen Cache mehr ein, und PHP 8.4 ignoriert sie. Versionen bis
+0.1.5 lassen den Cache eingeschaltet; siehe :ref:`security-versions`.
+
+Nach einem Abbruch, einem Fehler in einem Callback oder einem
+Transportfehler werden die Ressourcen des betroffenen Versuchs freigegeben.
+Ein Policyfehler beendet den Aufruf auch dann, wenn fremder Retry-Code ihn
+erneut senden würde. Gewöhnliche Wiederholungen nach Netzwerkfehlern
+benötigen eine neue Entscheidung der Policy.
+
+.. _security-dns:
+
+DNS und statische Auflösung
+---------------------------
+
+Der Standard-Resolver fragt A-, AAAA- und CNAME-Einträge für den exakten,
+absoluten FQDN ab. Er verwendet weder den Name Service Switch des
+Betriebssystems noch Suchdomänen noch :file:`/etc/hosts` als stillen Ersatz.
+Als statische Hosts gelten nur die Einträge, die ausdrücklich in der Policy
+stehen.
+
+Das DNS-Wire-Backend verwendet vertrauenswürdige Nameserver aus
+:file:`/etc/resolv.conf`, die dort als IP-Adresse eingetragen sind. Diese
+Datei wird erst bei der ersten DNS-Anfrage gelesen. Bis zu drei Nameserver
+sind erlaubt. Bekannte Zeilen wie :literal:`search`, :literal:`domain`,
+:literal:`options` und :literal:`sortlist` werden erkannt, wirken aber
+nicht auf die Namenssuche; unbekannte Serverkonfiguration wird abgelehnt.
+
+UDP-Antworten werden auf Transaktions-ID, Frage, RCODE, Typen, Längen und
+Kompressionsgrenzen geprüft. Ist das TC-Bit gesetzt, wird dieselbe Abfrage
+innerhalb derselben Frist über TCP mit Längenpräfix wiederholt. Eine erneut
+abgeschnittene, widersprüchliche, leere oder unvollständige Antwort wird
+nicht akzeptiert. Der Resolver folgt der CNAME-Kette vollständig bis zur
+letzten Adresse; ihre Länge ist begrenzt.
+
+Die Standardfrist beträgt eine Sekunde je Nameserver und Abfrage. Bei drei
+Nameservern, neun Namen in einer CNAME-Kette maximaler Länge und drei
+Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden
+dauern, zuzüglich der lokalen Verarbeitungszeit. Das ist keine zugesicherte
+Gesamtfrist für Anwendung und HTTP. Die Optionen :literal:`timeout` und
+:literal:`connect_timeout` begrenzen die Namensauflösung nicht. Ein eigener
+Resolver ist eine vertrauenswürdige interne Erweiterung und muss Antworten
+liefern, die ebenso vollständig, begrenzt und überprüfbar sind.
+
+Positive Einträge im DNS-Cache gelten höchstens fünf Sekunden und nie
+länger als die kleinste verbleibende TTL der verwendeten Kette. Auch ein
+Treffer im DNS-Cache durchläuft alle Prüfungen der verwendeten Policy: die
+Adressregeln, die Sperrliste, das Profil und sein Ablaufdatum.
+
+.. _security-addresses:
+
+Adressregeln
+------------
+
+Adressen werden in Binärform ausgewertet, einschließlich der CIDR-Grenzen
+und IPv4-gemappter IPv6-Adressen. Die Standardpolicy sperrt alle nicht
+öffentlichen Netze und alle Adressbereiche für besondere Zwecke. Die Regeln
+beruhen auf versionierten IANA-Registern und zusätzlichen festen,
+dokumentierten Sperren für Metadatenadressen. Link-Local-, Multicast-,
+Dokumentations- und reservierte Bereiche sowie Metadatenadressen kann kein
+Endpunktprofil freigeben.
+
+Kleine private Netze (RFC 1918, ULA und CGNAT) und einzelne
+Loopback-Adressen lassen sich für gebundene Clients freigeben. Netze in
+:literal:`deniedCidrs` haben Vorrang. Wie solche Ausnahmen konfiguriert
+werden, beschreibt :ref:`configuration-endpoints`.
+
+Die mitgelieferten Regeln und die Angaben zu ihren Quellen und Hashwerten
+liegen unter :file:`Resources/Private/HttpGuard/data/security-corpus/`.
+Eine Änderung dieser Regeln ist ein Update der Policy mit neuer Revision
+und erneuten Regressions- und Wire-Tests und keine spontane Freigabe zur
+Laufzeit.
+
+.. _security-redirects:
+
+Redirects, Zugangsdaten und TLS
+-------------------------------
+
+Eine Response-Middleware darf den Header :literal:`Location` verändern; die
+Boundary prüft danach den tatsächlichen Wert, bevor Guzzle die nächste
+Anfrage sendet. Gewöhnliche Anfragen bleiben beim selben Origin und dürfen
+nicht von HTTPS auf HTTP wechseln. Das gilt auch für 307 und 308, bei denen
+Methode und Body erhalten bleiben. Ein Profil kann Redirects ganz
+verbieten.
+
+Die Boundary beurteilt jede Antwort, der die installierte
+Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
+Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
+erhält der Aufrufer ohne weitere Anfrage zurück.
+
+Folgt Guzzle gar keinem Redirect, beurteilt die Boundary keine Antwort. Das
+ist der Fall, wenn :literal:`allow_redirects` ausgeschaltet ist oder
+:literal:`max` darin den Wert :literal:`0` oder :literal:`null` hat. Public
+Fetch übergibt :literal:`redirects.max` als Maximum. Im Modus
+:literal:`enforce` übergeben Clients, die der Sicherheitskern erzeugt und
+die keine eigenen Redirects festlegen, dieses Maximum ebenfalls; verbietet
+das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
+:literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben
+von TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
+unverändert.
+
+Im Modus :literal:`observe` beurteilt die Boundary dieselben Antworten, lehnt
+aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
+sie als :literal:`would_deny` mit :literal:`redirect_forbidden`. Ob die
+Anfrage dem Redirect folgt, entscheidet Guzzle; es kann die Anfrage
+weiterhin beenden, etwa bei der Höchstzahl der Redirects oder in einem
+Callback der Anwendung. Die folgende Anfrage wird für sich bewertet.
+
+Der Modus :literal:`observe` behält die Redirect-Vorgaben von Guzzle und des
+TYPO3 Core, die bis zu fünf Redirects folgen. Bei einem Endpunktprofil ohne
+Redirects und bei :literal:`redirects.max` :literal:`0` setzt der Modus
+:literal:`enforce` eine Vorgabe, die keinem Redirect folgt. Der Modus
+:literal:`observe` folgt dort wie bisher, meldet aber weder diese Redirects
+noch die Vorgabe; eine Anfrage, die eigene Redirects festlegt, wird
+beurteilt. Bei :literal:`redirects.max` von 1 bis 4 behalten manche Clients
+das Standardmaximum von fünf. Das Terminal meldet es als
+:literal:`unverifiable` mit :literal:`redirect_forbidden`.
+
+Der Redirect einer Anfrage wird nicht beurteilt, wenn die Policybewertung
+ihres Ziels die Anfrage ablehnt oder sie nicht prüfen kann: Der Modus
+:literal:`enforce` hätte diese Anfrage nicht gesendet, und ihre Ablehnung
+ist bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option,
+etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
+:literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
+kann zusätzlich gemeldet werden.
+
+Versionen bis 0.1.5 beurteilen weniger Redirects und im Modus
+:literal:`observe` keinen; siehe :ref:`security-versions`.
+
+Public Fetch erzeugt eigene Anfragen ohne Secrets der Integration und kann
+Redirects zu einem anderen öffentlichen Origin folgen; für ihn gilt dieselbe
+Adresspolicy. PSR-18-Clients folgen keinem Redirect.
+
+TLS-Prüfung, CA-Bundles und mTLS bleiben Transportoptionen, für die
+zusätzlich die TLS-Policy gilt. HTTP Guard ersetzt keine korrekt
+konfigurierten Zertifikate, keine vertrauenswürdigen CAs und keine
+Secret-Verwaltung.
+
+.. _security-proxy:
+
+Proxys und eingehende Header
+----------------------------
+
+Ein ausdrücklich gesetzter Proxy und die Prozessvariablen
+:literal:`HTTP_PROXY`, :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` und
+:literal:`NO_PROXY` führen zur Ablehnung, auch wenn :literal:`NO_PROXY` das
+Ziel ausnehmen würde. Der Guard liest die Prozessvariablen selbst und
+übernimmt den eingehenden HTTP-Header :literal:`Proxy` nicht als
+Proxykonfiguration. PHP-SAPIs können diesen Header aus :php:`$_SERVER`
+entfernen; das ist ein anderer Mechanismus als die eigene Prüfung der
+Prozessvariablen durch den Guard.
+
+Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
+einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen der
+aktuellen Webanfrage auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
+ab 8.4 führen dort einen eingehenden :literal:`Proxy`-Header als
+:literal:`HTTP_PROXY` auf; frühere Versionen listen eine Kopie von
+:php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt. Ein
+solcher Eintrag ist keine Proxyvariable, und er verdeckt auch keine
+Variable des Prozesses. Ein FastCGI-Parameter :literal:`HTTPS_PROXY` oder
+:literal:`NO_PROXY`, den der Webserver setzt, wirkt nur über Guzzle: Guzzle
+liest beide aus :php:`$_SERVER` und macht daraus eine Proxyoption für einen
+Client, dessen Konfiguration keinen Schlüssel :literal:`proxy` hat. Diese
+Option lehnt der Guard mit :literal:`proxy_unsupported` ab. TYPO3 übergibt
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig
+:php:`null`, an jeden Client, den es erzeugt, und die Clients dieser
+Extension übernehmen diese Konfiguration. Mit diesem Standard leitet Guzzle
+keine Option ab, die beiden Parameter bleiben wirkungslos, und Anfragen
+werden ohne Proxy gesendet. Erzeugt der Sicherheitskern einen Client ohne
+die Option :literal:`proxy` oder hat eine Installation die Einstellung
+entfernt, setzt Guzzle die Option, und der Guard lehnt die Anfrage ab. Public
+Fetch ist davon nicht betroffen und wird ohne Proxy gesendet. Unter
+klassischem CGI ist jeder Anfrage-Header eine Variable des PHP-Prozesses.
+Dort muss der Webserver den :literal:`Proxy`-Header entfernen; der Guard
+kann beides nicht unterscheiden und lehnt die Anfrage ab.
+
+Versionen bis 0.1.5 zählen auch die Variablen der aktuellen Webanfrage, die
+PHP-FPM auflistet; siehe :ref:`security-versions`.

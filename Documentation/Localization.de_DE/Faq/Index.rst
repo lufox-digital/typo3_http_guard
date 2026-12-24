@@ -296,9 +296,9 @@ Transport sind nicht abgedeckt; siehe :ref:`security-coverage`.
 Deckt HTTP Guard FTP-, SFTP-, SSH-, E-Mail- oder Datenbankverbindungen ab?
 --------------------------------------------------------------------------
 
-Nein. HTTP Guard bewertet ausschließlich HTTP- und HTTPS-Anfragen. Welche
-Pfade nicht abgedeckt sind, beschreibt :ref:`security-coverage`; wie sich
-die Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
+Nein. HTTP Guard bewertet ausschließlich HTTP- und HTTPS-Anfragen; siehe
+:ref:`security-coverage`. Wie sich die Lücken schließen lassen, beschreibt
+:ref:`admin-pitfalls-coverage`.
 
 .. _faq-backend-module:
 

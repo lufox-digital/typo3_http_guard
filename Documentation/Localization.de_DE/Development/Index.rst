@@ -4,12 +4,11 @@
 Entwicklung und Tests
 =====================
 
-Dieses Kapitel richtet sich an alle, die an HTTP Guard selbst
-mitarbeiten. Es beschreibt den Aufbau des Quellcodes, die lokalen
-Prüfungen, die Functional-Tests mit Fixtures, den Umfang der
-Mutationstests in der CI, die Nachweise und das Rendern dieses
-Handbuchs. Wer die Extension
-in einem Projekt einsetzt, liest stattdessen :ref:`developer-guide`.
+Dieses Kapitel richtet sich an alle, die an HTTP Guard selbst mitarbeiten. Es
+beschreibt den Aufbau des Quellcodes, die lokalen Prüfungen, die
+Functional-Tests mit Fixtures, den Umfang der Mutationstests in der CI, die
+Nachweise und das Rendern dieses Handbuchs. Wer die Extension in einem Projekt
+einsetzt, liest stattdessen :ref:`developer-guide`.
 
 .. _development-layout:
 
@@ -42,9 +41,9 @@ Eine Extension, zwei interne Namespaces
       - Policy-, Transport- und echte Wire-Tests des eingebetteten Kerns.
 
 Der Adapter liefert die unveränderliche Konfiguration, Registry, Resolver,
-Clock und Reporter.
-Der unabhängige eingebettete Kern ermöglicht isolierte Tests innerhalb
-dieser einen installierbaren Extension; siehe :ref:`decision-single-extension`.
+Clock und Reporter. Der unabhängige eingebettete Kern ermöglicht isolierte
+Tests innerhalb dieser einen installierbaren Extension; siehe
+:ref:`decision-single-extension`.
 
 .. _development-unit:
 
@@ -53,9 +52,9 @@ Lokale Prüfungen
 
 Die Entwicklungswerkzeuge werden mit :literal:`composer install` unter
 :file:`.Build/vendor/` installiert. PHPUnit :literal:`^11.5`, PHPStan
-:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` stellen
-die gemeinsam gepflegten Werkzeuge bereit. Das Entwicklungsverzeichnis und
-die Konfigurationen der Werkzeuge gehören nicht zum klassischen
+:literal:`^2.3` und :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0`
+stellen die gemeinsam gepflegten Werkzeuge bereit. Das Entwicklungsverzeichnis
+und die Konfigurationen der Werkzeuge gehören nicht zum klassischen
 Extension-Paket.
 
 .. code-block:: bash
@@ -66,13 +65,13 @@ Extension-Paket.
     composer check:secrets
     composer check:local
 
-CaptainHook installiert Prüfungen für Commit-Meldungen,
-Pre-Commit-Prüfungen und einen Pre-Push-Hook, der die Unit-Tests ausführt.
-Dateien im Staging-Bereich werden zuerst auf Secrets und danach auf Qualität
-geprüft; fehlende Werkzeuge und fehlgeschlagene Prüfungen gelten als Fehler.
-Die Installation allein belegt keinen
-erfolgreichen Lauf. Über den Merge entscheidet weiterhin die CI; den Umfang
-der Hooks und isolierte Checkouts beschreibt :file:`CONTRIBUTING.de.md`.
+CaptainHook installiert Prüfungen für Commit-Meldungen, Pre-Commit-Prüfungen
+und einen Pre-Push-Hook, der die Unit-Tests ausführt. Dateien im
+Staging-Bereich werden zuerst auf Secrets und danach auf Qualität geprüft;
+fehlende Werkzeuge und fehlgeschlagene Prüfungen gelten als Fehler. Die
+Installation allein belegt keinen erfolgreichen Lauf. Über den Merge
+entscheidet weiterhin die CI; den Umfang der Hooks und isolierte Checkouts
+beschreibt :file:`CONTRIBUTING.de.md`.
 
 .. list-table:: Qualitätsprüfungen über Composer
     :header-rows: 1
@@ -163,13 +162,12 @@ Ohne Laufzeitauswahl verwendet der Wrapper das Host-PHP. Ausgewählte Container
 laufen über den offiziellen :literal:`suite_http_guard_functional`-Hook mit
 dem per Digest festgelegten Image. Kurzlebige Container verwenden das
 Host-Netzwerk, um die vorbereiteten Kontrollziele dieser Einstiegspunkte zu
-erreichen.
-Sie mounten das physisch geprüfte Projekt und reichen Fixture-Argumente
-unverändert weiter. Vor dem Test prüft der Runner den tatsächlichen PHP-/Core-
-Graphen der Fixture. Externe Fixtures und Autoloader-Symlinks, die aus dem
-Projekt herausführen, werden vor der Übergabe abgelehnt. Der Fixture-Graph
-bleibt unverändert; die übrigen Suites laufen weiterhin über die gemeinsamen
-Einstiege.
+erreichen. Sie mounten das physisch geprüfte Projekt und reichen
+Fixture-Argumente unverändert weiter. Vor dem Test prüft der Runner den
+tatsächlichen PHP-/Core- Graphen der Fixture. Externe Fixtures und
+Autoloader-Symlinks, die aus dem Projekt herausführen, werden vor der Übergabe
+abgelehnt. Der Fixture-Graph bleibt unverändert; die übrigen Suites laufen
+weiterhin über die gemeinsamen Einstiege.
 
 Container laufen unter der Benutzerkennung des Aufrufers, ohne Capabilities
 und mit schreibgeschütztem Root-Dateisystem. Beim Aufräumen entfernt der
@@ -294,3 +292,4 @@ Build gemeldet wird.
     Assessment
     Reconciliation
     ReleaseProvenance
+    /Adr/Index

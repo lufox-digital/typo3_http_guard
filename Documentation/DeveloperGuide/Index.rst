@@ -237,6 +237,7 @@ Continue reading
     :maxdepth: 1
 
     HowTo
+    /Api/Index
     Testing
     Troubleshooting
 

@@ -283,9 +283,9 @@ not covered; see :ref:`security-coverage`.
 Does HTTP Guard cover FTP, SFTP, SSH, e-mail or database connections?
 ---------------------------------------------------------------------
 
-No. HTTP Guard evaluates HTTP and HTTPS requests only. See
-:ref:`security-coverage` for the paths that are not covered and
-:ref:`admin-pitfalls-coverage` for closing the gaps.
+No. HTTP Guard evaluates HTTP and HTTPS requests only; see
+:ref:`security-coverage`. :ref:`admin-pitfalls-coverage` describes how to
+close the gaps.
 
 .. _faq-backend-module:
 

@@ -46,9 +46,9 @@ Local checks
 ============
 
 Development dependencies come from :file:`composer.json` and install under
-:file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3`
-and :literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` provide the shared tools.
-The development directory and tool configurations are excluded from the
+:file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3` and
+:literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` provide the shared
+tools. The development directory and tool configurations are excluded from the
 classic extension package.
 
 .. code-block:: bash
@@ -61,9 +61,9 @@ classic extension package.
 
 CaptainHook installs commit-message and pre-commit checks and a pre-push hook
 that runs the Unit tests. Staged secrets are checked before quality; missing
-tools and failed checks must fail.
-Installation alone proves no passing run. CI remains the merge authority;
-see :file:`CONTRIBUTING.md` for hook scope and isolated checkouts.
+tools and failed checks must fail. Installation alone proves no passing run.
+CI remains the merge authority; see :file:`CONTRIBUTING.md` for hook scope and
+isolated checkouts.
 
 .. list-table:: Project quality entry points
     :header-rows: 1
@@ -95,16 +95,15 @@ stubs retain actual SDK methods/storage and document Guzzle 7's missing
 template plus both majors' open constructor/:literal:`getConfig` contracts.
 Native controls preserve caller defaults; neither stub runs in production.
 
-In the record of 2026-10-10 (commit :literal:`45273b9`) the integrated
-offline suite passed **1,535 Unit tests and 7,199 assertions** on each genuine
-Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11; later changes
-added tests. Kernel/Core 13/14 level 10, architecture and Rector were clean.
+In the record of 2026-10-10 (commit :literal:`45273b9`) the integrated offline
+suite passed **1,535 Unit tests and 7,199 assertions** on each genuine Core
+13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11; later changes added
+tests. Kernel/Core 13/14 level 10, architecture and Rector were clean.
 Recorded style had zero changes in 196 files across the GPL
 extension/test/tool and MIT kernel scopes. The final 263-input full-source run
 passed 90.43%/91.54% with no skipped/ignored mutants; focused results retain
-separate bindings.
-See :ref:`verification-integrated-local` for complete 850 quality evidence
-and the unchanged 90%/90% targets.
+separate bindings. See :ref:`verification-integrated-local` for complete 850
+quality evidence and the unchanged 90%/90% targets.
 
 Wire tests require dedicated targets and counters; serialize runs that
 share them. Ordinary Unit tests remain offline. A minimal SDK installation
@@ -157,8 +156,8 @@ that namespace from development tools, retaining the fixture's Core/SDK.
 The 27 offline routing controls establish argument, path, ownership and
 failure behavior. Separate real qualification passed 20 host and 20
 selected-container routes on PHP 8.5.11 and 8.5.10 respectively. Those records
-are bound to their tested sources and graphs. See :file:`Build/Fixtures/README.md`
-for fixture preparation and routing details.
+are bound to their tested sources and graphs. See
+:file:`Build/Fixtures/README.md` for fixture preparation and routing details.
 
 .. _development-mutation-scope:
 
@@ -255,3 +254,4 @@ English and German rendering before claiming another successful build.
     Assessment
     Reconciliation
     ReleaseProvenance
+    /Adr/Index
