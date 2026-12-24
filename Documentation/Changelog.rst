@@ -284,6 +284,19 @@ Apart from names of options, profiles, handlers, classes and services, no text
 repeats anything from the configuration. See
 :ref:`operations-invalid-configuration`.
 
+The command :literal:`cache:flush` starts with an invalid policy or
+registration, so that a correction can be put into effect. It stopped after it
+had removed only a part of the caches. It now flushes all of them, refuses
+every outbound request, and still ends with exit code 1 and the reason, so
+that a deployment stops. With an invalid configuration, all other commands
+still stop, except the four diagnostic commands. See
+:ref:`operations-recovery`.
+
+The diagnostic commands start with an invalid policy also under an abbreviated
+name that the console accepts, such as :literal:`http-guard:doc`, and after
+:literal:`help`. They ended with exit code 1 and the exception instead of the
+JSON report.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

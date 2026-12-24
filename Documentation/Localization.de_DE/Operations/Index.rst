@@ -110,6 +110,48 @@ Name einer Option aussehen, werden mit ihrer Position genannt, weil sie einen
 Wert enthalten könnten. Außer den Namen von Optionen, Profilen, Handlern,
 Klassen und Services wiederholen die Texte nichts aus der Konfiguration.
 
+.. _operations-recovery:
+
+TYPO3 startet nach einer Policy-Änderung nicht
+----------------------------------------------
+
+Bei einer ungültigen Policy oder Registrierung enden das Frontend, das Backend
+und die meisten Befehle mit einem Fehler. Der Browser zeigt "Oops, an error
+occurred!", die Kommandozeile die Meldung der Exception. Die vier Befehle
+:literal:`http-guard` von oben und :literal:`cache:flush` starten trotzdem,
+auch unter einem abgekürzten Namen wie :literal:`http-guard:doc`. Dort wird
+jede Anfrage der Clients von TYPO3 und der Clients von HTTP Guard mit
+:literal:`configuration_invalid` abgelehnt.
+
+1. :literal:`http-guard:config-check` ausführen. Der Eintrag
+   :literal:`message` nennt die Ursache, siehe
+   :ref:`operations-invalid-configuration`.
+2. Die Ursache beheben und den Befehl wiederholen, bis er mit Exitcode 0 endet.
+3. :literal:`cache:flush` ausführen. Vor der Korrektur leert der Befehl die
+   Caches ebenfalls, endet dann aber mit Exitcode 1 und der Meldung, damit ein
+   Deployment anhält.
+
+Ohne Kommandozeile die Meldung im TYPO3-Log lesen und die Datei mit der Policy
+ersetzen, zum Beispiel per SFTP oder mit einem neuen Deployment. Das
+Installationstool zeigt und ändert die Policy nicht. Es öffnet sich, aber seine
+Funktionen, die die Extensions laden, wie das Leeren der Caches, enden mit
+demselben Fehler.
+
+Lässt sich die Policy nicht sofort korrigieren, ersetzt eine leere Policy am
+Ende von :file:`config/system/additional.php` die ganze Policy. Dann gelten die
+Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschützt:
+
+.. code-block:: php
+    :caption: Notfall-Policy ohne jede Option
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+
+Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
+aber nichts. Keine der beiden enthält ein Profil, deshalb scheitern Clients,
+die an eines gebunden sind, mit :literal:`grant_invalid`. Keine hilft, wenn die
+Meldung einen Handler oder eine Klasse einer anderen Extension nennt, denn
+diese stoppen TYPO3 in jedem Modus.
+
 .. _operations-rollout:
 
 Einführung im Betreiberprojekt

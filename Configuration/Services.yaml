@@ -73,6 +73,11 @@ services:
       - name: event.listener
         identifier: nr-http-guard/register
 
+  Netresearch\NrHttpGuard\EventListener\CacheFlushListener:
+    tags:
+      - name: event.listener
+        identifier: nr-http-guard/cache-flush
+
   Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService:
     arguments:
       $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'

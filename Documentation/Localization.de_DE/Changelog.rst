@@ -304,6 +304,19 @@ alle diese Ursachen dieselbe Meldung. Außer den Namen von Optionen, Profilen,
 Handlern, Klassen und Services wiederholt kein Text etwas aus der
 Konfiguration. Siehe :ref:`operations-invalid-configuration`.
 
+Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
+Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
+er nur einen Teil der Caches entfernt hatte. Jetzt leert er alle, lehnt jede
+ausgehende Anfrage ab und endet weiterhin mit Exitcode 1 und dem Grund, damit
+ein Deployment anhält. Bei einer ungültigen Konfiguration halten alle anderen
+Befehle weiterhin an, außer den vier Diagnosebefehlen. Siehe
+:ref:`operations-recovery`.
+
+Die Diagnosebefehle starten bei einer ungültigen Policy auch unter einem
+abgekürzten Namen, den die Konsole annimmt, wie :literal:`http-guard:doc`, und
+nach :literal:`help`. Sie endeten mit Exitcode 1 und der Exception statt mit dem
+JSON-Bericht.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

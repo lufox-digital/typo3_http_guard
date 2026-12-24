@@ -105,6 +105,46 @@ an option are also named by their position, because they could contain a value.
 Apart from names of options, profiles, handlers, classes and services, the texts
 repeat nothing from the configuration.
 
+.. _operations-recovery:
+
+TYPO3 does not start after a policy change
+------------------------------------------
+
+With an invalid policy or registration, the frontend, the backend and most
+commands end with an error. The browser shows "Oops, an error occurred!", and
+the command line shows the message of the exception. The four
+:literal:`http-guard` commands above and :literal:`cache:flush` still start,
+also under an abbreviated name such as :literal:`http-guard:doc`. There, every
+request of TYPO3's clients and of the clients of HTTP Guard is refused with
+:literal:`configuration_invalid`.
+
+1. Run :literal:`http-guard:config-check`. Its :literal:`message` names the
+   cause; see :ref:`operations-invalid-configuration`.
+2. Correct the cause and repeat the command until it ends with exit code 0.
+3. Run :literal:`cache:flush`. Before the correction it flushes the caches as
+   well, but it then ends with exit code 1 and the message, so that a
+   deployment stops.
+
+Without a command line, read the message in the TYPO3 log and replace the file
+that contains the policy, for example with SFTP or a new deployment. The
+install tool neither shows nor changes the policy. It opens, but its functions
+that load the extensions, such as flushing the caches, end with the same error.
+
+If the policy cannot be corrected at once, replace the whole policy with an
+empty one at the end of :file:`config/system/additional.php`. The defaults then
+apply, and requests to public targets remain possible and protected:
+
+.. code-block:: php
+    :caption: Emergency policy without any option
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+
+The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
+nothing. Neither of the two contains a profile, so clients that are bound to
+one fail with :literal:`grant_invalid`. Neither helps if the message names a
+handler or a class of another extension, because these stop TYPO3 in every
+mode.
+
 .. _operations-rollout:
 
 Rollout in an operator project

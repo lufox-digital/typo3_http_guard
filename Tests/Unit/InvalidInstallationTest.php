@@ -103,12 +103,17 @@ final class InvalidInstallationTest extends TestCase
     /** @return iterable<string,array{array<string,mixed>,string}> */
     public static function invalidRegistrations(): iterable
     {
-        yield 'http-handler-invalid' => [self::policy() + ['HTTP' => ['handler' => ['x' => 'not callable']]], "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['x'] is not callable."];
-        yield 'xclass-foreign' => [
-            self::policy() + ['SYS' => ['Objects' => [RequestFactory::class => ['className' => 'Vendor\Foreign\RequestFactory']]]],
-            "\$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][" . RequestFactory::class . "::class]['className'] is Vendor\Foreign\RequestFactory. It has to be "
-                . RequestFactoryCompatibility::replacementClass() . ': another extension or the configuration replaces the request factory too.',
-        ];
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            yield 'http-handler-invalid in mode ' . $mode => [
+                self::policy(['mode' => $mode]) + ['HTTP' => ['handler' => ['x' => 'not callable']]],
+                "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['x'] is not callable.",
+            ];
+            yield 'xclass-foreign in mode ' . $mode => [
+                self::policy(['mode' => $mode]) + ['SYS' => ['Objects' => [RequestFactory::class => ['className' => 'Vendor\Foreign\RequestFactory']]]],
+                "\$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][" . RequestFactory::class . "::class]['className'] is Vendor\Foreign\RequestFactory. It has to be "
+                    . RequestFactoryCompatibility::replacementClass() . ': another extension or the configuration replaces the request factory too.',
+            ];
+        }
     }
 
     /** @return iterable<string,array{array<string,mixed>}> */

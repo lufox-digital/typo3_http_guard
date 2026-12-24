@@ -13,6 +13,7 @@ use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
@@ -37,14 +38,43 @@ final class DiagnosticBootStateTest extends TestCase
         }
     }
 
-    public function testOnlyTheFourPrimaryDiagnosticCommandsAreEligible(): void
+    /** @param list<mixed> $arguments */
+    #[DataProvider('invocations')]
+    public function testOnlyTheDiagnosticCommandsAndTheCacheFlushAreEligible(bool $eligible, array $arguments): void
     {
-        $state = new DiagnosticBootState();
-        foreach (['doctor', 'config-check', 'policy-check', 'legacy-report'] as $command) {
-            self::assertTrue($state->isDiagnosticInvocation(['typo3', '--quiet', 'http-guard:' . $command]));
+        self::assertSame($eligible, (new DiagnosticBootState())->isDiagnosticInvocation(['typo3', ...$arguments]));
+    }
+
+    /** @return iterable<string,array{bool,list<mixed>}> */
+    public static function invocations(): iterable
+    {
+        $eligible = [
+            'http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check https://example.org/', 'http-guard:legacy-report', 'cache:flush',
+            '--quiet http-guard:doctor', '-v cache:flush --group pages', 'http-guard:doctor --help', 'http-guard:config-check scheduler:run',
+            // The console completes each part of a name. Several commands match the last two, and it runs none of them.
+            'http-guard:doc', 'http-guard:conf', 'http-guard:pol', 'http-guard:legacy', 'http-g:doctor', 'h:d', 'HTTP-Guard:Doctor', 'cache:f', 'c:flush',
+            'http-guard:', 'cache:',
+            'help http-guard:doctor', '--no-ansi help -v cache:fl',
+        ];
+        $refused = [
+            '', '--help', 'help', 'help scheduler:run', 'help help http-guard:doctor', 'list', 'cache:warmup', 'scheduler:run', 'extension:setup', 'setup',
+            'scheduler:run http-guard:doctor', 'scheduler:run help http-guard:doctor',
+            'http-guard:unknown', 'http-guard:doctors', 'http-guard:statistics-prune', 'http-guard', 'cache', 'cache:flush:pages', 'cache:flushtags', 'flush',
+            'xhttp-guard:doctor', '.*:.*', 'http.guard:doctor', '{:flush', 'cache:flus*',
+        ];
+        foreach ([[true, $eligible], [false, $refused]] as [$expected, $lines]) {
+            foreach ($lines as $line) {
+                yield 'typo3 ' . $line => [$expected, $line === '' ? [] : explode(' ', $line)];
+            }
         }
-        self::assertFalse($state->isDiagnosticInvocation(['typo3', 'cache:flush', 'http-guard:doctor']));
-        self::assertFalse($state->isDiagnosticInvocation(['typo3', 'http-guard:unknown']));
+        yield 'line break after the name' => [false, ["http-guard:doctor\n"]];
+        yield 'argument that is no text' => [false, ['http-guard:doctor', 1]];
+    }
+
+    public function testAnArgumentListWithKeysIsNoInvocation(): void
+    {
+        self::assertFalse((new DiagnosticBootState())->isDiagnosticInvocation([0 => 'typo3', 2 => 'http-guard:doctor']));
+        self::assertFalse((new DiagnosticBootState())->isDiagnosticInvocation([]));
     }
 
     public function testDiagnosticFailureLeavesAFirstDenialBeforeAnyLeaf(): void
@@ -77,7 +107,7 @@ final class DiagnosticBootStateTest extends TestCase
 
     public function testOrdinaryBootstrapStillThrows(): void
     {
-        $_SERVER['argv'] = ['typo3', 'cache:flush'];
+        $_SERVER['argv'] = ['typo3', 'cache:warmup'];
         $listener        = new RegisterGuardListener(
             static function (): never {
                 throw new PolicyException('configuration_invalid');
