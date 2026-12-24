@@ -96,12 +96,13 @@ final class PresenterTest extends TestCase
     {
         $totals = ModuleData::totals(['24h' => ['allowed' => 3, 'total' => 3], '7d' => ['allowed' => 90, 'blocked' => 10, 'total' => 100]]);
         $trend  = [new TrendPoint(0, 86400, 90, 10, 0)];
-        $view   = self::presenter()->overview(new ViewQuery(Period::Week), ModuleData::storage(['retentionDays' => 14]), ModuleData::health(), $totals, $trend, self::page([self::violation()]), self::page([self::profile([ProfileReport::STATUS_EXPIRED])]));
+        $view   = self::presenter()->overview(new ViewQuery(Period::Week), ModuleData::storage(['retentionDays' => 14, 'oldest' => 300]), ModuleData::health(), $totals, $trend, self::page([self::violation()]), self::page([self::profile([ProfileReport::STATUS_EXPIRED])]));
         self::assertSame(0, self::at($view, 'state', 'state'));
         self::assertSame(['hg-violation', '', '/violations?period=7d'], [self::at($view, 'first', 'table', 'id'), self::at($view, 'first', 'empty'), self::at($view, 'first', 'url')]);
         self::assertCount(7, (array) self::at($view, 'first', 'table', 'columns'));
         self::assertSame('[open.expired|[open.item|erp|@100]]', self::at($view, 'points', 0, 'text'));
         // Tiles and charts belong to the selected period, the table below to all of them.
+        self::assertTrue($view['figures']);
         self::assertSame(['#100', '#90', '#10', '#0'], array_column((array) $view['tiles'], 'value'));
         self::assertSame(['[chart.violations.day]', '[chart.allowed.day]'], array_column((array) $view['charts'], 'title'));
         self::assertSame(['hg-trend', '[column.day]'], [self::at($view, 'trendTable', 'id'), self::at($view, 'trendTable', 'columns', 0, 'label')]);
@@ -113,12 +114,44 @@ final class PresenterTest extends TestCase
 
     public function testAnOverviewWithoutViolationsAndDecisionsSaysSo(): void
     {
-        $view = self::presenter()->overview(new ViewQuery(), ModuleData::storage(['newest' => 500]), ModuleData::health(), [], [new TrendPoint(0, 3600, 0, 0, 0)], self::page([]), self::page([]));
+        $view = self::presenter()->overview(new ViewQuery(), ModuleData::storage(['oldest' => 400, 'newest' => 500]), ModuleData::health(), [], [new TrendPoint(0, 3600, 0, 0, 0)], self::page([]), self::page([]));
         self::assertSame('[empty.violations]', self::at($view, 'first', 'empty'));
         self::assertSame(['[chart.nothing]', '[chart.nothing]'], array_column((array) $view['charts'], 'empty'));
         self::assertSame(['#0', '#0', '#0', '#0'], array_column((array) $view['tiles'], 'value'));
         self::assertSame([], $view['points']);
-        self::assertSame('[empty.unknown]', self::at(self::presenter()->overview(new ViewQuery(), ModuleData::storage(), ModuleData::health(), [], [], self::page([], 1, new PeriodFacts()), self::page([])), 'first', 'empty'));
+        self::assertSame('[empty.unknown]', self::at(self::presenter()->overview(new ViewQuery(), ModuleData::storage(['oldest' => 400]), ModuleData::health(), [], [], self::page([], 1, new PeriodFacts()), self::page([])), 'first', 'empty'));
+    }
+
+    /**
+     * A figure of zero says that nothing happened. The overview shows none when it cannot know that.
+     *
+     * @param array<string,mixed> $storage
+     */
+    #[DataProvider('overviewsWithoutFigures')]
+    public function testTheOverviewShowsNoFiguresThatItDoesNotHave(array $storage, ?string $first): void
+    {
+        $view = self::presenter()->overview(new ViewQuery(), ModuleData::storage($storage), ModuleData::health(), [], [], self::page([], 1, new PeriodFacts()), self::page([]));
+        self::assertFalse($view['figures']);
+        self::assertSame($first, $view['first'] === null ? null : self::at($view, 'first', 'empty'));
+        self::assertNotSame([], $view['status']);
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,?string}> */
+    public static function overviewsWithoutFigures(): iterable
+    {
+        yield 'recording is on, no decision yet' => [[], '[empty.never]'];
+
+        yield 'recording is off and was never on' => [['enabled' => false], null];
+
+        yield 'the table is missing' => [['available' => false, 'table' => false], null];
+
+        yield 'a query failed' => [['available' => false, 'oldest' => 400], null];
+    }
+
+    public function testFiguresFromBeforeRecordingWasSwitchedOffStayVisible(): void
+    {
+        $view = self::presenter()->overview(new ViewQuery(), ModuleData::storage(['enabled' => false, 'oldest' => 400]), ModuleData::health(), [], [], self::page([]), self::page([]));
+        self::assertSame([true, '[empty.violations]'], [$view['figures'], self::at($view, 'first', 'empty')]);
     }
 
     public function testTheFilterKeepsWhatWasSelected(): void

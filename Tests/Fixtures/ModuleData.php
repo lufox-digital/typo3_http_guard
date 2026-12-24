@@ -71,6 +71,7 @@ final class ModuleData
             [
                 'enabled'            => true,
                 'available'          => true,
+                'table'              => true,
                 'rows'               => 0,
                 'oldest'             => null,
                 'newest'             => null,

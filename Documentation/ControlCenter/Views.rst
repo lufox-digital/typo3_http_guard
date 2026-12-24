@@ -121,7 +121,8 @@ CSV export
 
 The button :guilabel:`Export` in the document header writes all rows of the
 list with its filters and sorting to a file. The export of the overview holds
-the policy violations of the period.
+the policy violations of the period. If the counters cannot be read, the answer
+is an error with status 503 instead of a file.
 
 .. list-table:: Two formats
     :header-rows: 1

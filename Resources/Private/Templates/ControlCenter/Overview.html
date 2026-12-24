@@ -10,16 +10,18 @@
             <f:if condition="{state.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: state.link, ui: ui}" /></p></f:if>
         </f:be.infobox>
 
-        <section class="hg-section" aria-labelledby="hg-first">
-            <h2 id="hg-first">{ui.first_title}</h2>
-            <f:if condition="{first.empty}">
-                <f:then><p>{first.empty}</p></f:then>
-                <f:else>
-                    <f:render partial="ControlCenter/Table" arguments="{table: first.table, nested: 1, ui: ui}" />
-                    <p><a class="btn btn-default" href="{first.url}">{ui.first_all}</a></p>
-                </f:else>
-            </f:if>
-        </section>
+        <f:if condition="{first}">
+            <section class="hg-section" aria-labelledby="hg-first">
+                <h2 id="hg-first">{ui.first_title}</h2>
+                <f:if condition="{first.empty}">
+                    <f:then><p>{first.empty}</p></f:then>
+                    <f:else>
+                        <f:render partial="ControlCenter/Table" arguments="{table: first.table, nested: 1, ui: ui}" />
+                        <p><a class="btn btn-default" href="{first.url}">{ui.first_all}</a></p>
+                    </f:else>
+                </f:if>
+            </section>
+        </f:if>
 
         <f:if condition="{points}">
             <section class="hg-section" aria-labelledby="hg-points">
@@ -36,34 +38,36 @@
             </section>
         </f:if>
 
-        <section class="hg-section" aria-labelledby="hg-figures">
-            <h2 id="hg-figures">{ui.figures_title}</h2>
-            <div class="hg-tiles">
-                <f:for each="{tiles}" as="tile">
-                    <div class="card">
-                        <div class="card-header">
-                            <div class="card-header-body">
-                                <span class="card-title">{tile.value}</span>
-                                <span class="card-subtitle"><f:if condition="{tile.series}"><span class="hg-swatch hg-swatch--{tile.series}" aria-hidden="true"></span></f:if>{tile.label}</span>
+        <f:if condition="{figures}">
+            <section class="hg-section" aria-labelledby="hg-figures">
+                <h2 id="hg-figures">{ui.figures_title}</h2>
+                <div class="hg-tiles">
+                    <f:for each="{tiles}" as="tile">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-header-body">
+                                    <span class="card-title">{tile.value}</span>
+                                    <span class="card-subtitle"><f:if condition="{tile.series}"><span class="hg-swatch hg-swatch--{tile.series}" aria-hidden="true"></span></f:if>{tile.label}</span>
+                                </div>
                             </div>
+                            <f:if condition="{tile.detail}"><div class="card-body"><p class="card-text">{tile.detail}</p></div></f:if>
                         </div>
-                        <f:if condition="{tile.detail}"><div class="card-body"><p class="card-text">{tile.detail}</p></div></f:if>
-                    </div>
+                    </f:for>
+                </div>
+                <f:for each="{charts}" as="chart">
+                    <f:render partial="ControlCenter/Chart" arguments="{chart: chart}" />
                 </f:for>
-            </div>
-            <f:for each="{charts}" as="chart">
-                <f:render partial="ControlCenter/Chart" arguments="{chart: chart}" />
-            </f:for>
-            <details class="hg-more">
-                <summary>{ui.chart_table}</summary>
-                <f:render partial="ControlCenter/Table" arguments="{table: trendTable, nested: 1, ui: ui}" />
-            </details>
-        </section>
+                <details class="hg-more">
+                    <summary>{ui.chart_table}</summary>
+                    <f:render partial="ControlCenter/Table" arguments="{table: trendTable, nested: 1, ui: ui}" />
+                </details>
+            </section>
 
-        <section class="hg-section" aria-labelledby="hg-totals">
-            <h2 id="hg-totals">{ui.totals_title}</h2>
-            <f:render partial="ControlCenter/Table" arguments="{table: totals, nested: 1, ui: ui}" />
-        </section>
+            <section class="hg-section" aria-labelledby="hg-totals">
+                <h2 id="hg-totals">{ui.totals_title}</h2>
+                <f:render partial="ControlCenter/Table" arguments="{table: totals, nested: 1, ui: ui}" />
+            </section>
+        </f:if>
 
         <section class="hg-section" aria-labelledby="hg-status">
             <h2 id="hg-status">{ui.status_title}</h2>

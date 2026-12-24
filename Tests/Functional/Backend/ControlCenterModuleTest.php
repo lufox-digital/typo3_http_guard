@@ -281,12 +281,37 @@ final class ControlCenterModuleTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aMissingTableIsNamedAndNoFigureOfZeroIsShown(): void
+    {
+        $this->setUpBackendUser(1);
+        $overview = (string) $this->dispatch('system_httpguard')->getBody();
+        self::assertStringContainsString('No decisions recorded yet.', $overview);
+        self::assertStringNotContainsString('id="hg-figures"', $overview);
+
+        $this->getConnectionPool()->getConnectionForTable(self::TABLE)->executeStatement('DROP TABLE ' . self::TABLE);
+        foreach (['system_httpguard', 'system_httpguard.violations', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.profiles'] as $route) {
+            $response = $this->dispatch($route);
+            self::assertSame(200, $response->getStatusCode(), $route);
+            self::assertStringContainsString('is missing or out of date', (string) $response->getBody(), $route);
+        }
+        $overview = (string) $this->dispatch('system_httpguard')->getBody();
+        foreach (['id="hg-first"', 'id="hg-figures"', 'id="hg-totals"'] as $figures) {
+            self::assertStringNotContainsString($figures, $overview);
+        }
+        self::assertStringContainsString('id="hg-status"', $overview);
+        $export = $this->dispatch('system_httpguard.export', ['view' => 'violations']);
+        self::assertSame(503, $export->getStatusCode());
+        self::assertStringContainsString('nothing was exported', (string) $export->getBody());
+    }
+
+    #[Test]
     public function aGermanAdministratorReadsGermanTextsAndAnEmptyStoreIsExplained(): void
     {
         $this->setUpBackendUser(3);
         $overview = (string) $this->dispatch('system_httpguard')->getBody();
         self::assertStringContainsString('HTTP-Guard-Schaltzentrale', $overview);
         self::assertStringContainsString('Modus enforce: Der Guard blockiert Verstöße', $overview);
+        self::assertStringContainsString('Noch keine Entscheidungen aufgezeichnet.', $overview);
         self::assertStringNotContainsString('Check this first', $overview);
         $extensions = (string) $this->dispatch('system_httpguard.extensions')->getBody();
         self::assertStringContainsString('Noch keine Entscheidungen aufgezeichnet.', $extensions);

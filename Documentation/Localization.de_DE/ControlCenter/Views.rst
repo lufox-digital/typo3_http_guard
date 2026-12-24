@@ -124,7 +124,8 @@ CSV-Export
 
 Der Button :guilabel:`Exportieren` im Kopf des Moduls schreibt alle Zeilen der
 Liste mit ihren Filtern und ihrer Sortierung in eine Datei. Der Export der
-Übersicht enthält die Policy-Verstöße des Zeitraums.
+Übersicht enthält die Policy-Verstöße des Zeitraums. Lassen sich die Zähler
+nicht lesen, kommt statt einer Datei ein Fehler mit dem Status 503.
 
 .. list-table:: Zwei Formate
     :header-rows: 1

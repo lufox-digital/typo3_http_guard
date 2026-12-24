@@ -36,7 +36,9 @@ und für alle anderen. **Nach der Installation dieser Version**
 :literal:`vendor/bin/typo3 extension:setup` **ausführen**: Das legt die Tabelle
 an. Fehlt sie bei eingeschalteter Aufzeichnung, protokolliert jeder Prozess, der
 eine Anfrage sendet, eine Warnung und zählt nichts; Anfragen sind davon nicht
-betroffen. Außerdem :literal:`http-guard:statistics-prune` täglich ausführen.
+betroffen. Lassen sich die Zähler nicht lesen, sagen das Modul und sein Export
+das, statt Nullen zu zeigen. Außerdem :literal:`http-guard:statistics-prune`
+täglich ausführen.
 
 Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,

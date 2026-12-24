@@ -15,13 +15,14 @@ use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
 use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Reads the stored counters for the control center. A store that cannot be read gives empty
- * results; storage() tells that it is unavailable.
+ * Reads the stored counters for the control center. A query that fails gives an empty result,
+ * and storage() then tells that the figures are not available: ask it last.
  *
- * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string,policyRevision:string}
+ * @phpstan-type Storage array{enabled:bool,available:bool,table:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string,policyRevision:string}
  */
 final class CounterReader
 {
@@ -34,17 +35,22 @@ final class CounterReader
     /** @var array<int,array<string,int>>|null */
     private ?array $hours = null;
 
+    /** The first query that failed. What the control center shows is incomplete then. */
+    private ?Throwable $failure = null;
+
     public function __construct(
         private readonly StatisticsRepository $repository,
         private readonly StatisticsConfiguration $configuration,
         private readonly ConfigurationLoader $loader,
         private readonly DestinationIdentifier $destinations,
         private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger,
         private readonly int $limit = self::LIMIT,
     ) {}
 
     /**
-     * State of the statistics store. "available" is false when the table cannot be read.
+     * State of the statistics store. "available" is false when a query failed, here or before,
+     * and "table" is false when the reason is a table that is missing or lacks a column.
      * "guardMode" is the configured mode of the guard, empty when the configuration is invalid.
      * Counting the rows reads the whole table. Without $size the table is only probed: "rows"
      * and "newest" are then not determined, which is enough for most views.
@@ -54,12 +60,11 @@ final class CounterReader
     public function storage(bool $size = true): array
     {
         $settings = $this->configuration->settings();
+        $summary  = ['rows' => 0, 'oldest' => null, 'newest' => null];
         try {
-            $summary   = $size ? $this->repository->summary() : ['rows' => 0, 'oldest' => $this->repository->firstHour(), 'newest' => null];
-            $available = true;
-        } catch (Throwable) {
-            $summary   = ['rows' => 0, 'oldest' => null, 'newest' => null];
-            $available = false;
+            $summary = $size ? $this->repository->summary() : ['oldest' => $this->repository->firstHour()] + $summary;
+        } catch (Throwable $error) {
+            $this->failure ??= $error;
         }
         try {
             $policy   = $this->loader->load();
@@ -72,7 +77,8 @@ final class CounterReader
 
         return [
             'enabled'            => $settings->enabled,
-            'available'          => $available,
+            'available'          => !$this->failure instanceof Throwable,
+            'table'              => !$this->failure instanceof Throwable || $this->tableIsComplete($this->failure),
             'rows'               => $summary['rows'],
             'oldest'             => $summary['oldest'],
             'newest'             => $summary['newest'],
@@ -117,7 +123,8 @@ final class CounterReader
         if ($this->hours === null) {
             try {
                 $this->hours = $this->repository->decisionsByHour($this->from(Period::Month), $this->until());
-            } catch (Throwable) {
+            } catch (Throwable $error) {
+                $this->failure ??= $error;
                 $this->hours = [];
             }
         }
@@ -155,7 +162,9 @@ final class CounterReader
         try {
             $data  = $this->repository->collapsed($from, $this->limit, $this->until());
             $first = $this->repository->firstHour($from);
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            $this->failure ??= $error;
+
             return new Counters([], new PeriodFacts(covered: false), null);
         }
         // Hours that a clock which was ahead stored are no part of the period.
@@ -181,7 +190,9 @@ final class CounterReader
         }
         try {
             $whole = $this->repository->periodFacts($from, $profiles, $this->until());
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            $this->failure ??= $error;
+
             return new Counters($entries, new PeriodFacts($last, $sent, true, $plain, $covered, $first), null);
         }
         // A database that ignores case names one spelling for all: each of them counts as named.
@@ -194,5 +205,18 @@ final class CounterReader
         }
 
         return new Counters($entries, new PeriodFacts($whole['lastDecision'], $whole['sentUntil'], true, $whole['plainHosts'], $covered, $first), $covered ? $named : null);
+    }
+
+    /** Tells a table that has to be created or updated from any other failure. Only the log can name the latter. */
+    private function tableIsComplete(Throwable $failure): bool
+    {
+        try {
+            $this->repository->assertComplete();
+        } catch (Throwable) {
+            return false;
+        }
+        $this->logger->error('The decision statistics could not be read.', ['exception' => $failure]);
+
+        return true;
     }
 }

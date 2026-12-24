@@ -28,6 +28,12 @@ final class StatisticsStatusTest extends TestCase
         self::assertSame(['enabled' => true, 'tableAvailable' => false], $this->report(true, false));
     }
 
+    public function testATableThatLacksAColumnIsNotAvailable(): void
+    {
+        // Updated without "extension:setup": the table is there, the column of the new version is not.
+        self::assertSame(['enabled' => true, 'tableAvailable' => false], $this->report(true, true, 'ALTER TABLE ' . StatisticsRepository::TABLE . ' DROP COLUMN address_class'));
+    }
+
     public function testAnUnreachableDatabaseIsNoFailureOfTheDiagnosis(): void
     {
         $repository = new StatisticsRepository(static fn (): ConnectionPool => throw new RuntimeException('no database configured'));
@@ -38,10 +44,14 @@ final class StatisticsStatusTest extends TestCase
     }
 
     /** @return array{enabled:bool,tableAvailable:bool} */
-    private function report(bool $enabled, bool $withTable): array
+    private function report(bool $enabled, bool $withTable, string $change = ''): array
     {
         $database = StatisticsDatabase::create($withTable);
         try {
+            if ($change !== '') {
+                $database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement($change);
+            }
+
             return (new StatisticsStatus(
                 StatisticsConfiguration::fixed(new StatisticsSettings(enabled: $enabled)),
                 new StatisticsRepository(static fn (): ConnectionPool => $database),

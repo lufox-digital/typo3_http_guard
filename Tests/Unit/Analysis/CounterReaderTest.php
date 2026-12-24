@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
+use Closure;
 use Netresearch\NrHttpGuard\Analysis\ControlCenter;
 use Netresearch\NrHttpGuard\Analysis\CounterReader;
 use Netresearch\NrHttpGuard\Analysis\Period;
@@ -21,10 +22,9 @@ use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ControlCenters;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /** What the control center knows about the store and about a period, see CounterReader. */
 final class CounterReaderTest extends TestCase
@@ -46,6 +46,7 @@ final class CounterReaderTest extends TestCase
             [
                 'enabled'            => true,
                 'available'          => true,
+                'table'              => true,
                 'rows'               => 0,
                 'oldest'             => null,
                 'newest'             => null,
@@ -103,7 +104,9 @@ final class CounterReaderTest extends TestCase
     public function testAMissingTableIsReportedAsUnavailableStorage(): void
     {
         $center = $this->controlCenter(withTable: false);
-        self::assertSame([false, 0, null], [$center->storage()['available'], $center->storage()['rows'], $center->storage()['oldest']]);
+        self::assertSame([false, false, 0, null], [$center->storage()['available'], $center->storage()['table'], $center->storage()['rows'], $center->storage()['oldest']]);
+        // The module says what to do. A log entry for every page would add nothing.
+        self::assertSame([], $this->centerLog?->records);
         foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
             self::assertSame([[], 0, 1], [$page->rows, $page->total, $page->pages], $name);
             self::assertEquals(new PeriodFacts(covered: false), $page->facts, $name);
@@ -229,6 +232,50 @@ final class CounterReaderTest extends TestCase
         self::assertSame(['Payments' => ['unused'], 'feeds' => ['unused'], 'idle' => ['unused'], 'payments' => ['ok']], $this->statuses($complete->profiles(new ViewQuery())));
     }
 
+    /**
+     * A query that fails must not look like a period without decisions.
+     *
+     * @param Closure(ControlCenter): mixed $view
+     */
+    #[DataProvider('failingQueries')]
+    public function testAQueryThatFailsMakesTheFiguresUnavailableAndGoesToTheLog(string $query, Closure $view): void
+    {
+        $center = $this->controlCenter(['endpoints' => ['payments' => self::profile()]], limit: 1);
+        $this->record($this->decided(0), $this->decided(0, ['host' => 'b.example']));
+        $this->failing($query);
+        $view($center);
+        $storage = $center->storage(false);
+        self::assertSame([true, false, true], [$storage['enabled'], $storage['available'], $storage['table']]);
+        self::assertCount(1, $this->centerLog->records ?? []);
+        [$level, $message, $context] = $this->centerLog->records[0] ?? [null, '', []];
+        self::assertSame(['error', 'The decision statistics could not be read.'], [$level, $message]);
+        self::assertInstanceOf(RuntimeException::class, $context['exception'] ?? null);
+        self::assertSame('The query was rejected.', $context['exception']->getMessage());
+    }
+
+    /** @return iterable<string,array{string,Closure(ControlCenter): mixed}> */
+    public static function failingQueries(): iterable
+    {
+        yield 'the counters of the period' => ['/failure_rank/', static fn (ControlCenter $center): mixed => $center->violations(new ViewQuery())];
+
+        yield 'the facts about a shortened analysis' => ['/sent_until/', static fn (ControlCenter $center): mixed => $center->profiles(new ViewQuery())];
+
+        yield 'the decisions per hour' => ['/GROUP BY "bucket"/', static fn (ControlCenter $center): mixed => $center->totals()];
+
+        yield 'the first hour' => ['/AS "oldest"/', static fn (ControlCenter $center): mixed => null];
+    }
+
+    public function testAFailureBecauseOfAnOutdatedTableIsNamedAsSuch(): void
+    {
+        $center = $this->controlCenter();
+        self::assertNotNull($this->statistics);
+        $this->statistics->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement('ALTER TABLE ' . StatisticsRepository::TABLE . ' DROP COLUMN address_class');
+        $this->failing('/failure_rank/');
+        self::assertSame([], $center->violations(new ViewQuery())->rows);
+        self::assertSame([false, false], [$center->storage()['available'], $center->storage()['table']]);
+        self::assertSame([], $this->centerLog?->records);
+    }
+
     public function testAProfileIsNotCalledUnusedWhenTheCountersCannotBeRead(): void
     {
         $center = $this->controlCenter(['endpoints' => ['payments' => self::profile()]], withTable: false);
@@ -240,11 +287,8 @@ final class CounterReaderTest extends TestCase
             $this->decided(0, ['profileId' => 'feeds', 'hits' => 5, 'lastSeen' => self::CENTER_NOW - 40]),
             $this->decided(0, ['host' => 'b.example', 'guardMode' => 'observe', 'hits' => 2]),
         );
-        self::assertInstanceOf(StatisticsDatabase::class, $this->statistics);
-        $connection = $this->statistics->getConnectionForTable(StatisticsRepository::TABLE);
-        self::assertInstanceOf(RecordingConnection::class, $connection);
-        $connection->failingQuery = '/sent_until/';
-        $page                     = $center->profiles(new ViewQuery());
+        $this->failing('/sent_until/');
+        $page = $center->profiles(new ViewQuery());
         // What was read is still reported, and marked as incomplete. An allowed decision in observe
         // mode is no request that was sent although it failed.
         self::assertEquals(new PeriodFacts(self::CENTER_NOW - 40, 0, true, true, false, self::CENTER_HOUR), $page->facts);

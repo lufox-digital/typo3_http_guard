@@ -364,9 +364,31 @@ final class ControlCenterControllerTest extends TestCase
             self::assertSame(200, $this->call($this->controller($center), $action, self::request([]))->getStatusCode());
             self::assertSame(['[notice.storageUnavailable.title]'], array_column(self::rows($this->view->rendered[$index]['variables']['notices']), 'title'));
         }
+        // A file without rows would say that there was nothing to report.
         $export = $this->controller($center)->exportAction(self::request(['view' => 'extensions']));
+        self::assertSame([503, '[error.unreadable]'], [$export->getStatusCode(), (string) $export->getBody()]);
+        self::assertFalse($export->hasHeader('Content-Disposition'));
+
+        // Without recording nothing needs the table. The name of the file says that it is incomplete.
+        $export = $this->controller($this->controlCenter([], new StatisticsSettings(enabled: false), false))->exportAction(self::request(['view' => 'extensions']));
         self::assertSame(200, $export->getStatusCode());
         self::assertCount(2, explode("\r\n", (string) $export->getBody()));
+        self::assertStringContainsString('-incomplete.csv', $export->getHeaderLine('Content-Disposition'));
+    }
+
+    /** The overview asks for the state of the store last: only then it knows that a query failed. */
+    public function testAQueryThatFailsIsNamedInEveryViewAndExportsNothing(): void
+    {
+        $this->signIn(true);
+        foreach (['overviewAction', ...self::LISTS] as $index => $action) {
+            $center = $this->controlCenter();
+            $this->record($this->decided(1, ['decision' => 'deny', 'reasonCode' => 'address_forbidden']));
+            $this->failing('/failure_rank/');
+            self::assertSame(200, $this->call($this->controller($center), $action, self::request([]))->getStatusCode());
+            self::assertSame(['[notice.readFailed.title]'], array_column(self::rows($this->view->rendered[$index]['variables']['notices']), 'title'), $action);
+        }
+        $export = $this->controller($center)->exportAction(self::request(['view' => 'violations']));
+        self::assertSame([503, '[error.unreadable]'], [$export->getStatusCode(), (string) $export->getBody()]);
     }
 
     public function testOnlyTheOverviewAndEmptyListsCountTheRowsOfTheTable(): void

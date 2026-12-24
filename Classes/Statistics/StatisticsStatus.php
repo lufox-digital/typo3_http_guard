@@ -12,8 +12,9 @@ namespace Netresearch\NrHttpGuard\Statistics;
 use Throwable;
 
 /**
- * Whether decisions are recorded and whether their table can be read, for http-guard:doctor.
- * The table is missing until "extension:setup" has run after an installation or an update.
+ * Whether decisions are recorded and whether their table can be used, for http-guard:doctor.
+ * The table, or a column of it, is missing until "extension:setup" has run after an
+ * installation or an update.
  */
 final readonly class StatisticsStatus
 {
@@ -23,7 +24,7 @@ final readonly class StatisticsStatus
     public function report(): array
     {
         try {
-            $this->repository->firstHour();
+            $this->repository->assertComplete();
             $available = true;
         } catch (Throwable) {
             $available = false;

@@ -153,6 +153,21 @@ final readonly class StatisticsRepository
         return ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
     }
 
+    /**
+     * Fails when the table is missing or lacks a column: after an installation or an update,
+     * until "extension:setup" has run. The name of the table stands before each column, because
+     * SQLite takes an unknown column without it for a text.
+     */
+    public function assertComplete(): void
+    {
+        $this->select()
+            ->select(...array_map(static fn (string $column): string => self::TABLE . '.' . $column, self::COLUMNS))
+            ->from(self::TABLE)
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+    }
+
     /** The oldest stored hour that is not before $from, null without one. The primary key answers this. */
     public function firstHour(int $from = 0): ?int
     {

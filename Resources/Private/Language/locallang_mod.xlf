@@ -108,6 +108,9 @@
             <trans-unit id="state.unknown" resname="state.unknown">
                 <source>Decisions are not recorded at the moment. The module cannot tell whether there were violations.</source>
             </trans-unit>
+            <trans-unit id="state.unreadable" resname="state.unreadable">
+                <source>The stored decisions could not be read. The module cannot tell whether there were violations.</source>
+            </trans-unit>
             <trans-unit id="state.wouldBlock" resname="state.wouldBlock">
                 <source>What enforce mode would block</source>
             </trans-unit>
@@ -115,7 +118,13 @@
                 <source>Statistics table not available</source>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
-                <source>The table tx_nrhttpguard_decision_stat cannot be read. Until it exists, no decision is recorded and the views stay empty. Create it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
+                <source>The table tx_nrhttpguard_decision_stat is missing or out of date. Until that is repaired, no decision is recorded and the module shows no figures. Repair it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.title" resname="notice.readFailed.title">
+                <source>The figures could not be read</source>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.text" resname="notice.readFailed.text">
+                <source>A database query failed, so this page shows no figures or only a part of them. Load it again. If the message stays, look for "The decision statistics could not be read" in the TYPO3 log: the entry names the error.</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
                 <source>Recording is switched off</source>
@@ -699,6 +708,9 @@
             <trans-unit id="empty.unknown" resname="empty.unknown">
                 <source>Nothing was recorded in this period. Whether there were violations cannot be told.</source>
             </trans-unit>
+            <trans-unit id="empty.unreadable" resname="empty.unreadable">
+                <source>The stored decisions could not be read. Whether there were violations cannot be told.</source>
+            </trans-unit>
             <trans-unit id="empty.violations" resname="empty.violations">
                 <source>No policy violation in this period.</source>
             </trans-unit>
@@ -758,6 +770,9 @@
             </trans-unit>
             <trans-unit id="error.request" resname="error.request">
                 <source>Unknown export.</source>
+            </trans-unit>
+            <trans-unit id="error.unreadable" resname="error.unreadable">
+                <source>The stored decisions cannot be read, so nothing was exported. The module says what to do.</source>
             </trans-unit>
             <trans-unit id="caller.unknown" resname="caller.unknown">
                 <source>Unknown caller</source>

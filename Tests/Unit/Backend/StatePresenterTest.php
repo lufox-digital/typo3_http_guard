@@ -107,7 +107,11 @@ final class StatePresenterTest extends TestCase
     {
         yield 'recording is off' => ['enforce', [], ['enabled' => false], ['[state.unknown]']];
 
-        yield 'the table cannot be read' => ['enforce', [], ['available' => false], ['[state.unknown]']];
+        yield 'the table is missing' => ['enforce', [], ['available' => false, 'table' => false], ['[state.unknown]']];
+
+        yield 'a query failed' => ['enforce', [], ['available' => false], ['[state.unreadable]']];
+
+        yield 'a query failed while recording is off' => ['enforce', [], ['available' => false, 'enabled' => false], ['[state.unreadable]']];
 
         yield 'no request at all' => ['enforce', [], [], ['[state.nothing|[state.week]]']];
 
@@ -206,13 +210,17 @@ final class StatePresenterTest extends TestCase
 
         yield 'nothing to say' => [LinksInterface::VIEW_EXTENSIONS, Period::Month, [], $facts, []];
 
-        yield 'an unreadable table hides every other notice' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'guardMode' => 'disabled'], $facts, [$notice(2, 'storageUnavailable')]];
+        yield 'a missing table hides every other notice' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'table' => false, 'guardMode' => 'disabled'], $facts, [$notice(2, 'storageUnavailable')]];
+
+        yield 'so does a query that failed' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'guardMode' => 'disabled'], $facts, [$notice(2, 'readFailed')]];
+
+        yield 'a failed query is a fault without recording as well' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false], $facts, [$notice(2, 'readFailed')]];
 
         // Off is the default: a hint on how to begin, and no warning.
         $off      = [[-1, '[notice.recordingDisabled.title]', '[notice.recordingDisabled.text]']];
         $outdated = [1, '[notice.recordingDisabled.title]', '[notice.recordingDisabled.outdated]'];
 
-        yield 'without recording a missing table is no fault' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false, 'oldest' => null], new PeriodFacts(covered: false), $off];
+        yield 'without recording a missing table is no fault' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'table' => false, 'enabled' => false, 'oldest' => null], new PeriodFacts(covered: false), $off];
 
         yield 'nothing was ever recorded' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false, 'oldest' => null], new PeriodFacts(covered: false), $off];
 
@@ -328,11 +336,21 @@ final class StatePresenterTest extends TestCase
 
         yield 'decisions without a violation' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), [], $facts, '[empty.violations]'];
 
-        yield 'no decision in the period, so nothing is known about violations' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), ['newest' => 500], $none, '[empty.unknown]'];
+        yield 'no decision in the period, so nothing is known about violations' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), ['oldest' => 400, 'newest' => 500], $none, '[empty.unknown]'];
 
-        yield 'no decision in the period, older ones exist' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['newest' => 500], $none, '[empty.period|@500]'];
+        yield 'no decision in the period, older ones exist' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['oldest' => 400, 'newest' => 500], $none, '[empty.period|@500]'];
 
-        yield 'never a decision' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['newest' => null], $none, '[empty.never]'];
+        yield 'never a decision' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), [], $none, '[empty.never]'];
+
+        yield 'never a decision, and so no violation' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), [], $none, '[empty.never]'];
+
+        yield 'never a decision because the table is missing' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['available' => false, 'table' => false], $none, '[empty.unknown]'];
+
+        yield 'a query failed' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), ['available' => false], $none, '[empty.unreadable]'];
+
+        yield 'a query failed, which matters more than the filters' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(search: 'solr'), ['available' => false], $none, '[empty.unreadable]'];
+
+        yield 'profiles are listed without the counters' => [LinksInterface::VIEW_PROFILES, new ViewQuery(), ['available' => false], $none, '[empty.profiles]'];
 
         yield 'never a decision because recording is off' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['newest' => null, 'enabled' => false], $none, '[empty.unknown]'];
 

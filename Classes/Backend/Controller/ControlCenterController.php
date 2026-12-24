@@ -75,12 +75,13 @@ final readonly class ControlCenterController
             $this->presenter->header(LinksInterface::VIEW_OVERVIEW, $query),
             $this->presenter->overview(
                 $query,
-                $this->center->storage(),
-                $this->health->report(),
-                $this->center->totals(),
-                $this->center->trend($query->period),
-                $this->center->violations($query, self::TOP_ROWS),
-                $this->center->profiles($query, self::ALL_ROWS),
+                health: $this->health->report(),
+                totals: $this->center->totals(),
+                trend: $this->center->trend($query->period),
+                violations: $this->center->violations($query, self::TOP_ROWS),
+                profiles: $this->center->profiles($query, self::ALL_ROWS),
+                // Last, because it also tells whether one of the queries above failed.
+                storage: $this->center->storage(),
             ),
         );
     }
@@ -140,7 +141,11 @@ final readonly class ControlCenterController
             return $this->refuse(400);
         }
         $storage = $this->center->storage(false);
-        $file    = $this->exports->file($view, $query, $page, $this->center->span($query->period) + [
+        if (!$storage['available'] && ($storage['enabled'] || $storage['table'])) {
+            // A file without rows would say that there was nothing to report.
+            return $this->refuse(503);
+        }
+        $file = $this->exports->file($view, $query, $page, $this->center->span($query->period) + [
             'site'     => $this->site(),
             'mode'     => $storage['guardMode'],
             'revision' => $storage['policyRevision'],
@@ -210,7 +215,11 @@ final readonly class ControlCenterController
             ->createResponse($status)
             ->withHeader('Content-Type', 'text/plain; charset=utf-8')
             ->withHeader('Cache-Control', 'no-store')
-            ->withBody($this->streams->createStream($this->labels->get($status === 403 ? 'error.forbidden' : 'error.request')));
+            ->withBody($this->streams->createStream($this->labels->get(match ($status) {
+                403     => 'error.forbidden',
+                503     => 'error.unreadable',
+                default => 'error.request',
+            })));
     }
 
     private function administrator(): bool

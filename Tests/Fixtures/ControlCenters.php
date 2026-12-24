@@ -38,6 +38,7 @@ trait ControlCenters
     private ?StatisticsDatabase $statistics             = null;
     private ?StatisticsRepository $statisticsRepository = null;
     private ?DestinationIdentifier $destinationNames    = null;
+    private ?MemoryLogger $centerLog                    = null;
     private mixed $centerGlobals                        = null;
     private bool $centerHadGlobals                      = false;
     private bool $centerStarted                         = false;
@@ -75,7 +76,7 @@ trait ControlCenters
         };
 
         return new ControlCenter(
-            new CounterReader($this->statisticsRepository, $configuration, $loader, $this->destinationNames, $clock, $limit),
+            new CounterReader($this->statisticsRepository, $configuration, $loader, $this->destinationNames, $clock, $this->centerLog = new MemoryLogger(), $limit),
             $loader,
             $this->destinationNames,
             new CallerCatalog(
@@ -103,6 +104,16 @@ trait ControlCenters
         if (!$this->statisticsRepository instanceof StatisticsRepository || $this->statisticsRepository->add(array_values($entries), 1000) !== 0) {
             throw new RuntimeException('The statistics fixture could not store the entries.');
         }
+    }
+
+    /** From now on, a query of the present control center whose SQL matches the pattern fails. */
+    private function failing(string $query): void
+    {
+        $connection = $this->statistics?->getConnectionForTable(StatisticsRepository::TABLE);
+        if (!$connection instanceof RecordingConnection) {
+            throw new RuntimeException('There is no statistics fixture.');
+        }
+        $connection->failingQuery = $query;
     }
 
     /** The stored form of a host name in the present control center. */

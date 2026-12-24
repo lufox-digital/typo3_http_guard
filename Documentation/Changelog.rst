@@ -34,8 +34,9 @@ and by a retention period of 30 days, separately for allowed decisions and for
 all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
 installing this version**: it creates the table. If recording is on without the
 table, each process that sends a request logs a warning and counts nothing;
-requests are not affected. Also run :literal:`http-guard:statistics-prune`
-daily.
+requests are not affected. If the counters cannot be read, the module and its
+export say so instead of showing figures of zero. Also run
+:literal:`http-guard:statistics-prune` daily.
 
 New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,

@@ -80,12 +80,12 @@ arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
     sobald TYPO3 oder eine Extension eine Anfrage über den Guard sendet.
 
 Die Aufzeichnung ist standardmäßig aus: Eine Installation oder ein Update
-speichert nichts, bis ein Administrator sie einschaltet. Fehlt die Tabelle bei
-eingeschalteter Aufzeichnung, schreibt jeder Prozess, der eine Anfrage sendet,
-eine Warnung in das TYPO3-Log und zählt nichts. Anfragen und
-Policy-Entscheidungen sind davon nicht betroffen. :literal:`http-guard:doctor`
-meldet beides unter :literal:`statistics`: :literal:`enabled` und
-:literal:`tableAvailable`.
+speichert nichts, bis ein Administrator sie einschaltet. Fehlt bei
+eingeschalteter Aufzeichnung die Tabelle oder eine Spalte dieser Version,
+schreibt jeder Prozess, der eine Anfrage sendet, eine Warnung in das TYPO3-Log
+und zählt nichts. Anfragen und Policy-Entscheidungen sind davon nicht betroffen.
+:literal:`http-guard:doctor` meldet beides unter :literal:`statistics`:
+:literal:`enabled` und :literal:`tableAvailable`.
 
 .. _control-center-scope:
 
@@ -127,6 +127,12 @@ Die Zahlen sind eine Untergrenze
     werden. Das TYPO3-Log nennt, wie viele Entscheidungen ein Prozess nicht
     zählen konnte.
 
+Keine Zahlen sind keine Null
+    Die Übersicht lässt Diagramme und Summen weg, solange nichts aufgezeichnet
+    wurde und wenn sich die Zähler nicht lesen lassen. Die anderen Seiten nennen
+    statt einer leeren Liste die Ursache, und ein Export endet mit einem Fehler
+    statt mit einer Datei ohne Zeilen.
+
 .. _control-center-coverage:
 
 Kein Zähler heißt nicht: keine Anfrage
@@ -155,7 +161,13 @@ Fehlersuche
           Update nicht geleert, oder :literal:`typo3/cms-backend` oder
           :literal:`typo3/cms-fluid` ist nicht installiert.
     *   - „Statistiktabelle nicht verfügbar“
-        - Die Tabelle wurde nicht angelegt. Siehe :ref:`control-center-setup`.
+        - Die Tabelle wurde nicht angelegt, oder ein Update brachte eine neue
+          Spalte mit, und :literal:`extension:setup` lief danach nicht. Siehe
+          :ref:`control-center-setup`.
+    *   - „Die Zahlen konnten nicht gelesen werden“
+        - Die Datenbank hat eine Abfrage abgelehnt oder abgebrochen, obwohl die
+          Tabelle vollständig ist. Im TYPO3-Log steht der Eintrag „The decision
+          statistics could not be read.“ mit der Meldung der Datenbank.
     *   - Keine Entscheidungen, obwohl Anfragen gesendet wurden.
         - Die Aufzeichnung ist aus, was die Vorgabe ist, die Zähler eines laufenden
           Prozesses sind noch nicht geschrieben, der Modus ist :literal:`disabled`,

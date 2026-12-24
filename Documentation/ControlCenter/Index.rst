@@ -79,11 +79,11 @@ the guard and the recording work as before and only the module is absent.
     or an extension sends a request through the guard.
 
 Recording is off by default: an installation or an update stores nothing until
-an administrator switches it on. Without the table, every process that sends a
-request while recording is on writes one warning to the TYPO3 log and counts
-nothing. Requests and policy decisions are not affected.
-:literal:`http-guard:doctor` reports both facts under :literal:`statistics`:
-:literal:`enabled` and :literal:`tableAvailable`.
+an administrator switches it on. Without the table, or with one that lacks a
+column of this version, every process that sends a request while recording is on
+writes one warning to the TYPO3 log and counts nothing. Requests and policy
+decisions are not affected. :literal:`http-guard:doctor` reports both facts
+under :literal:`statistics`: :literal:`enabled` and :literal:`tableAvailable`.
 
 .. _control-center-scope:
 
@@ -122,6 +122,12 @@ The figures are a lower bound
     bound how many are kept. The TYPO3 log states how many decisions a
     process could not count.
 
+No figures is not a figure of zero
+    The overview leaves its charts and totals out as long as nothing was
+    recorded, and when the counters cannot be read. The other pages name the
+    cause instead of an empty list, and an export ends with an error instead of
+    a file without rows.
+
 .. _control-center-coverage:
 
 No counter does not mean no request
@@ -150,7 +156,13 @@ Troubleshooting
           update, or :literal:`typo3/cms-backend` or
           :literal:`typo3/cms-fluid` is not installed.
     *   - "Statistics table not available"
-        - The table was not created. See :ref:`control-center-setup`.
+        - The table was not created, or an update added a column and
+          :literal:`extension:setup` did not run after it. See
+          :ref:`control-center-setup`.
+    *   - "The figures could not be read"
+        - The database refused or aborted a query although the table is
+          complete. The TYPO3 log holds the entry "The decision statistics
+          could not be read." with the message of the database.
     *   - No decisions although requests were sent.
         - Recording is off, which is the default, the counters of a running
           process are not written yet, the guard mode is :literal:`disabled`, or

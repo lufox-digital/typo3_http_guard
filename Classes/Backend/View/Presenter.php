@@ -106,7 +106,9 @@ final readonly class Presenter
 
         return $this->frame(LinksInterface::VIEW_OVERVIEW, $query, $storage, $facts) + [
             'state' => $this->states->state($health, $totals, $storage),
-            'first' => [
+            // Without a stored decision, or when they cannot be read, a figure of zero would be wrong.
+            'figures' => $storage['available'] && $storage['oldest'] !== null,
+            'first'   => !$storage['available'] || (!$storage['enabled'] && $storage['oldest'] === null) ? null : [
                 'table' => $this->lists->violations($query, $violations, short: true),
                 'empty' => $violations->rows === [] ? $this->states->nothing(LinksInterface::VIEW_VIOLATIONS, $query, $storage, $facts) : '',
                 'url'   => $this->links->to(LinksInterface::VIEW_VIOLATIONS, $query->reset()->arguments()),

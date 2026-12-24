@@ -135,8 +135,8 @@ final readonly class StatePresenter
     public function notices(string $view, Period $period, array $storage, PeriodFacts $facts): array
     {
         // Without recording the table is not needed, so its absence is no fault.
-        if (!$storage['available'] && $storage['enabled']) {
-            return [$this->notice(self::ERROR, 'storageUnavailable')];
+        if (!$storage['available'] && ($storage['enabled'] || $storage['table'])) {
+            return [$this->notice(self::ERROR, $storage['table'] ? 'readFailed' : 'storageUnavailable')];
         }
         $notices = [];
         if ($storage['guardMode'] === 'disabled' && $view !== LinksInterface::VIEW_OVERVIEW) {
@@ -224,15 +224,18 @@ final readonly class StatePresenter
      */
     public function nothing(string $view, ViewQuery $query, array $storage, PeriodFacts $facts): string
     {
+        $recording = $storage['enabled'] && $storage['available'] && $storage['guardMode'] !== 'disabled';
+
         return match (true) {
-            $query->search !== ''                                       => $this->labels->format('empty.search', [$query->search]),
-            $query->filtered()                                          => $this->labels->get('empty.filtered'),
-            $view === LinksInterface::VIEW_PROFILES                     => $this->labels->get('empty.profiles'),
-            $facts->lastDecision > 0                                    => $this->labels->get('empty.violations'),
-            $view === LinksInterface::VIEW_VIOLATIONS                   => $this->labels->get('empty.unknown'),
-            $storage['newest'] !== null && $storage['newest'] > 0       => $this->labels->format('empty.period', [$this->labels->time($storage['newest'])]),
-            $storage['enabled'] && $storage['guardMode'] !== 'disabled' => $this->labels->get('empty.never'),
-            default                                                     => $this->labels->get('empty.unknown'),
+            $view !== LinksInterface::VIEW_PROFILES && !$storage['available'] && $storage['table'] => $this->labels->get('empty.unreadable'),
+            $query->search !== ''                                                                  => $this->labels->format('empty.search', [$query->search]),
+            $query->filtered()                                                                     => $this->labels->get('empty.filtered'),
+            $view === LinksInterface::VIEW_PROFILES                                                => $this->labels->get('empty.profiles'),
+            $facts->lastDecision > 0                                                               => $this->labels->get('empty.violations'),
+            $recording && $storage['oldest'] === null                                              => $this->labels->get('empty.never'),
+            $view === LinksInterface::VIEW_VIOLATIONS                                              => $this->labels->get('empty.unknown'),
+            $storage['newest'] !== null && $storage['newest'] > 0                                  => $this->labels->format('empty.period', [$this->labels->time($storage['newest'])]),
+            default                                                                                => $this->labels->get('empty.unknown'),
         };
     }
 
@@ -248,7 +251,7 @@ final readonly class StatePresenter
     private function findings(string $mode, array $totals, array $storage): array
     {
         if (!$storage['available'] || !$storage['enabled']) {
-            return [$this->labels->get('state.unknown')];
+            return [$this->labels->get(!$storage['available'] && $storage['table'] ? 'state.unreadable' : 'state.unknown')];
         }
         $none  = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
         $day   = $totals[Period::Day->value] ?? $none;
