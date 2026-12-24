@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Backend module tests in a booted TYPO3 test instance on SQLite:
+    Tests in a booted TYPO3 test instance on SQLite, of the backend module and of the requests of the Core:
     php .Build/vendor/bin/phpunit -c Build/phpunit-backend.xml
 -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -10,6 +10,7 @@
     <testsuites>
         <testsuite name="Backend">
             <directory>../Tests/Functional/Backend</directory>
+            <directory>../Tests/Functional/Core</directory>
         </testsuite>
     </testsuites>
     <php>

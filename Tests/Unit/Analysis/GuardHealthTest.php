@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
 use DateTimeImmutable;
+use GuzzleHttp\ClientInterface;
 use LogicException;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\NrHttpGuard\Analysis\GuardHealth;
@@ -134,7 +135,8 @@ final class GuardHealthTest extends TestCase
     public static function modes(): iterable
     {
         $settings = ['HTTP.debug', 'HTTP.allow_redirects.strict'];
-        yield 'enforce' => ['enforce', 'option_forbidden', $settings];
+        // Guzzle 8 stops at the first wrong option. Guzzle 7 checks none, and the guard starts with the redirects.
+        yield 'enforce' => ['enforce', ClientInterface::MAJOR_VERSION === 7 ? 'redirect_forbidden' : 'option_forbidden', $settings];
         yield 'observe' => ['observe', '', $settings];
     }
 
