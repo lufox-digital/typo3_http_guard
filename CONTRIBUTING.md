@@ -143,6 +143,9 @@ a tag as soon as it is pushed and waits for no workflow. `release.yml` and
 queue and of the schedule do not count. If a run failed for a reason outside the
 code, run its failed jobs again and then the release workflow.
 
+Before a release, compare what `.bestpractices.json` says about settings and
+releases with GitHub, and renew the dates of these entries.
+
 Contributions do not authorize a new release or deployment. Published alpha
 artifacts and their verification are documented in
 [Release provenance](Documentation/Development/ReleaseProvenance.rst).
