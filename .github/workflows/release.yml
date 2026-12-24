@@ -302,6 +302,6 @@ jobs:
           {
             echo 'Two source archives passed provenance verification; all five payloads passed signatures and checksums.'
             printf 'Reusable signer commit: %s\n' "$SIGNER_SHA"
-            echo 'SPDX/CycloneDX SBOMs are supplemental repository inventories; they do not describe the resolved installed PHP/TYPO3 dependency graph.'
+            echo 'The SPDX/CycloneDX SBOMs list the GitHub Actions of the workflow files. They name neither the extension nor a resolved PHP/TYPO3 package.'
             echo 'TER, Packagist and rendered documentation publication are separate outcomes.'
           } >> "$GITHUB_STEP_SUMMARY"

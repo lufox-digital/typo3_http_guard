@@ -88,12 +88,14 @@ source/tag/builder binding. It does not attest the SBOMs. Project-controlled
 build execution plus signed provenance does not by itself establish an
 isolated SLSA level 3 build or certification.
 
-The release SPDX and CycloneDX files are supplemental repository
-inventories. They are not resolved PHP/TYPO3 dependency graphs and are not
-archive-only file inventories. Separately, the security workflow resolves
-and audits actual production graphs for Core 13 and 14, retaining per-graph
-locks, audit output and CycloneDX SBOMs. See
-:ref:`dependency-report-current`.
+The release SPDX and CycloneDX files come from a scan of the checkout. They
+list the GitHub Actions and reusable workflows of the workflow files. They
+name neither the extension nor TYPO3, Guzzle or another PHP package: the
+installation decides which versions of these packages run, so that only an
+SBOM of the installation can list them. Separately, the security workflow
+resolves and audits actual production graphs for Core 13 and 14. The lock,
+audit output and CycloneDX SBOM of each graph are artifacts of the run, which
+GitHub deletes after 14 days. See :ref:`dependency-report-current`.
 
 A successful provenance check does not prove TER, Packagist or hosted
 manual publication. Registry publication for 0.1.1 is recorded separately.

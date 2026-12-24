@@ -79,8 +79,9 @@ checksums and archive provenance were independently verified by
 [run 37964411091](https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091).
 This verification-only run did not republish or replace the release assets.
 
-The release SBOMs are supplemental repository inventories; separate production
-security jobs generate resolved dependency SBOMs. The archive provenance does not
+The release SBOMs list the GitHub Actions of the workflows, but neither the extension
+nor a PHP package. Separate production security jobs generate SBOMs of the resolved
+dependencies, which GitHub deletes after 14 days. The archive provenance does not
 attest the release SBOMs. No SLSA level 3 certification or OpenSSF badge level is
 claimed. The [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
 and [German manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
