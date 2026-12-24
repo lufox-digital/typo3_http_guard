@@ -174,19 +174,20 @@ oder eine HTTP-Einstellung von TYPO3, mit der jede Anfrage scheitert.
 Exitcodes beschreibt :ref:`operations-cli`.
 
 Eine fehlerfreie Standardinstallation meldet :literal:`"protected":true` und
-keinen Ursachencode. Die folgende Ausgabe ist gekürzt; die Versionsnummern
-hängen von der Installation ab:
+keinen Ursachencode. Die folgende Ausgabe ist gekürzt: Einige Felder und die
+Warnungen ohne Eintrag fehlen. Die Versionsnummern hängen von der Installation
+ab.
 
 .. code-block:: json
     :caption: Gekürzte Ausgabe von http-guard:doctor auf einem geschützten System
 
     {
         "eventVersion": 1,
-        "versions": {"php": "8.3.6", "curl": "8.5.0", "guzzlehttp/guzzle": "8.6.2", "typo3/cms-core": "14.3.12"},
+        "versions": {"php": "8.3.6", "curl": "8.5.0", "guzzlehttp/guzzle": "8.8.1", "typo3/cms-core": "14.3.14"},
         "proxy": {"processVariablesPresent": [], "serverHttpProxyPresent": false, "valuesRedacted": true},
         "mode": "enforce",
         "registryValid": true,
-        "warnings": {"overdueEndpointReviews": [], "overdueConnectionReviews": [], "tlsVerificationPolicyNotRequired": true},
+        "warnings": {"tlsVerificationPolicyNotRequired": true},
         "protected": true,
         "reasonCode": null
     }

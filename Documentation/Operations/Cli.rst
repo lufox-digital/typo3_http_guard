@@ -192,7 +192,7 @@ Its only option is :literal:`--fail-on-warning`; see
 .. code-block:: json
     :caption: Output on a protected system, exit code 0
 
-    {"eventVersion":1,"versions":{"php":"8.3.6","curl":"8.5.0","guzzlehttp/guzzle":"8.8.1","guzzlehttp/promises":"3.2.0","guzzlehttp/psr7":"3.7.0","typo3/cms-core":"14.3.14"},"proxy":{"processVariablesPresent":[],"serverHttpProxyPresent":false,"valuesRedacted":true},"coverage":{"coreRequestFactoryAfterRegistration":true,"incomingPsr15":false,"vaultAutomaticallyCovered":false,"rawGuzzleAutomaticallyCovered":false,"requestHandlerOverrideCovered":false,"proxySupported":false,"streamHandlerSupported":false,"earlyBootstrapCallsCovered":false},"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","registryValid":true,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true},"protected":true,"reasonCode":null}
+    {"eventVersion":1,"versions":{"php":"8.3.6","curl":"8.5.0","guzzlehttp/guzzle":"8.8.1","guzzlehttp/promises":"3.2.0","guzzlehttp/psr7":"3.7.0","typo3/cms-core":"14.3.14"},"proxy":{"processVariablesPresent":[],"serverHttpProxyPresent":false,"valuesRedacted":true},"coverage":{"coreRequestFactoryAfterRegistration":true,"incomingPsr15":false,"vaultAutomaticallyCovered":false,"rawGuzzleAutomaticallyCovered":false,"requestHandlerOverrideCovered":false,"proxySupported":false,"streamHandlerSupported":false,"earlyBootstrapCallsCovered":false},"statistics":{"enabled":false,"tableAvailable":true},"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","registryValid":true,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true,"expiredEndpoints":[],"expiredConnections":[],"expiringEndpoints":[],"expiringConnections":[],"ineffectiveEndpoints":[],"ineffectiveConnections":[],"misplacedPolicies":[],"refusedHttpSettings":[]},"protected":true,"reasonCode":null}
 
 .. list-table:: Fields of the doctor output
     :header-rows: 1
@@ -323,12 +323,12 @@ endpoint and connection profiles and warnings. Its only option is
 .. code-block:: json
     :caption: Output for the default policy, exit code 0
 
-    {"schemaVersion":1,"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","endpointCount":0,"connectionCount":0,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true},"httpSent":false}
+    {"schemaVersion":1,"mode":"enforce","policySource":"default","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","hostKeyFingerprint":null,"endpointCount":0,"connectionCount":0,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true,"expiredEndpoints":[],"expiredConnections":[],"expiringEndpoints":[],"expiringConnections":[],"ineffectiveEndpoints":[],"ineffectiveConnections":[],"misplacedPolicies":[]},"httpSent":false}
 
 .. code-block:: json
-    :caption: Output for an invalid policy, exit code 3
+    :caption: Output for a policy with a wrong mode, exit code 3
 
-    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true}
+    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
 
 :ref:`configuration-recovery` describes the way back from an invalid policy.
 An overdue review of an endpoint profile appears as

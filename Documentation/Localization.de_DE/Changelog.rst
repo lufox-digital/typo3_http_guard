@@ -237,19 +237,19 @@ Aufrufer übergeben hat, blieb der Transfer offen, und der Fehler beendete das
 synchrone Warten auf den Transfer, auf den der Aufrufer gerade wartete. Siehe
 :ref:`operations-reasons`.
 
-Die Request-Option :literal:`force_ip_resolve` wählt unter den genehmigten
+Die Anfrageoption :literal:`force_ip_resolve` wählt unter den genehmigten
 Adressen aus, bevor die Verbindung gepinnt wird. Hat der Host keine genehmigte
-Adresse der gewählten Familie, wird der Request mit
+Adresse der gewählten Familie, wird die Anfrage mit
 :literal:`resolution_unverified` abgelehnt. Die Option ging an libcurl, das
 von 7.86.0 bis 8.19.0 einen :literal:`CURLOPT_RESOLVE`-Pin ohne Adresse dieser
 Familie verwirft und stattdessen den System-Resolver fragt. Enthielt die
-DNS-Antwort nur die andere Familie, konnte ein geschützter Request so an eine
+DNS-Antwort nur die andere Familie, konnte eine geschützte Anfrage so an eine
 Adresse gehen, die die Policy nie genehmigt hatte; die Prüfung der verbundenen
-Adresse lehnte ihn erst nach dem Versand ab, und nur wenn das Ziel antwortete.
-Sie erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind 0.1.0 bis
-0.1.5, sofern die Option gesetzt ist, für einen Request oder mit
+Adresse lehnte sie erst nach dem Versand ab, und nur wenn das Ziel antwortete.
+Diese Prüfung erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind
+0.1.0 bis 0.1.5, sofern die Option gesetzt ist, für eine Anfrage oder mit
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']` für alle. Der
-Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
+Beobachtungsmodus meldet eine solche Anfrage als :literal:`unverifiable`. Siehe
 :ref:`security-attempt`.
 
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP

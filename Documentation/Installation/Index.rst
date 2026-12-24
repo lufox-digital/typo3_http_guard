@@ -168,19 +168,19 @@ fails. :literal:`message` then names the cause. See :ref:`operations-cli` for
 every command, argument and exit code.
 
 A healthy default installation reports :literal:`"protected":true` and
-no reason code. The following output is shortened; the version numbers
-depend on the installation:
+no reason code. The following output is shortened: it leaves out some fields and
+the warnings without an entry. The version numbers depend on the installation.
 
 .. code-block:: json
     :caption: Shortened output of http-guard:doctor on a protected system
 
     {
         "eventVersion": 1,
-        "versions": {"php": "8.3.6", "curl": "8.5.0", "guzzlehttp/guzzle": "8.6.2", "typo3/cms-core": "14.3.12"},
+        "versions": {"php": "8.3.6", "curl": "8.5.0", "guzzlehttp/guzzle": "8.8.1", "typo3/cms-core": "14.3.14"},
         "proxy": {"processVariablesPresent": [], "serverHttpProxyPresent": false, "valuesRedacted": true},
         "mode": "enforce",
         "registryValid": true,
-        "warnings": {"overdueEndpointReviews": [], "overdueConnectionReviews": [], "tlsVerificationPolicyNotRequired": true},
+        "warnings": {"tlsVerificationPolicyNotRequired": true},
         "protected": true,
         "reasonCode": null
     }

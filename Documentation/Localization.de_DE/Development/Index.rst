@@ -92,7 +92,7 @@ beschreibt :file:`CONTRIBUTING.de.md`.
     * - :literal:`ci:test:php:backend`
       - Guard und Backend-Modul in einem gestarteten TYPO3 mit SQLite.
     * - :literal:`ci:test:php:architecture`
-      - Schichtregeln: wovon Kernel, Anfrageweg, Statistik und Backend-Modul
+      - Schichtregeln: wovon Kern, Anfragepfad, Statistik und Backend-Modul
         abhängen dürfen.
     * - :literal:`ci:test:php:mutation`
       - Infection über alle Quellen, einschließlich nicht abgedeckter Mutanten.
