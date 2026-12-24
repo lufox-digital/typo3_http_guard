@@ -72,6 +72,10 @@ Aufrufers während einer Digest-Anmeldung mit Guzzle 8 und
 Redirect gefolgt; der Durchsetzungsmodus ersetzte den Wert durch höchstens fünf
 Redirects. Siehe :ref:`api-refused-options`.
 
+Das Paket lässt sich neben Paketen installieren, die noch
+:literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
+Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
+
 Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
 aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
 das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die

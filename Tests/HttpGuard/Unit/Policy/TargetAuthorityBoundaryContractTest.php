@@ -156,6 +156,8 @@ final class TargetAuthorityBoundaryContractTest extends TestCase
         $uri->method('getScheme')->willReturn($method === 'getScheme' ? $value : 'https');
         $uri->method('getHost')->willReturn('api.example');
         $uri->method('getPort')->willReturn($method === 'getPort' ? (int) $value : null);
+        // Without a return type, as in psr/http-message 1.1, PHPUnit returns null by itself.
+        $uri->method('withFragment')->willReturnSelf();
         $request = $this->createMock(RequestInterface::class);
         $request->method('getUri')->willReturn($uri);
         $request->method('getMethod')->willReturn('GET');

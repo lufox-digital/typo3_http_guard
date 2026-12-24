@@ -20,10 +20,10 @@ jobs:
     with:
       php-versions: '["8.2", "8.3", "8.4", "8.5", "8.6"]'
       extra-matrix: |-
-        [{"core":"13.4.42","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8"},
-         {"core":"13.4.42","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2"},
-         {"core":"14.3.14","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8"},
-         {"core":"14.3.14","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2"}]
+        [{"core":"13.4.42","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8","message":"1.1.0"},
+         {"core":"13.4.42","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2","message":"2.0.0"},
+         {"core":"14.3.14","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8","message":"2.0.0"},
+         {"core":"14.3.14","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2","message":"2.0.0"}]
       matrix-exclude: '[{"php":"8.2","extra":{"core":"14.3.14"}}]'
       extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
       timeout-minutes: 15
@@ -33,10 +33,10 @@ jobs:
       pre-install-cmd: |
         set -euo pipefail
         python3 Build/Scripts/check-composer-qualification.py --core "$MATRIX_CORE" \
-          --sdk "$MATRIX_GUZZLE" "$MATRIX_PROMISES" "$MATRIX_PSR7"
+          --sdk "$MATRIX_GUZZLE" "$MATRIX_PROMISES" "$MATRIX_PSR7" --message "$MATRIX_MESSAGE"
         composer require --no-update "typo3/cms-core:$MATRIX_CORE" \
           "guzzlehttp/guzzle:$MATRIX_GUZZLE" "guzzlehttp/promises:$MATRIX_PROMISES" \
-          "guzzlehttp/psr7:$MATRIX_PSR7"
+          "guzzlehttp/psr7:$MATRIX_PSR7" "psr/http-message:$MATRIX_MESSAGE"
         composer config --no-plugins allow-plugins.typo3/cms-composer-installers true
         composer config --no-plugins allow-plugins.typo3/class-alias-loader true
       phpstan-cmd: |-
