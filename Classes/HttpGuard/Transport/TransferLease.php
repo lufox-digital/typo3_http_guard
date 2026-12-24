@@ -51,13 +51,17 @@ final class TransferLease
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @param string|null         $correlationId the identifier that the events of this request share
+     */
     public function __construct(
         private readonly TransferDriver $driver,
         private readonly PolicyEngine $engine,
         private readonly RequestPolicyContext $context,
         private ?RequestInterface $request,
         array $options,
+        private readonly ?string $correlationId = null,
     ) {
         $delay          = $options['delay'] ?? 0;
         $this->startsAt = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
@@ -398,7 +402,7 @@ final class TransferLease
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
         try {
-            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options));
+            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options), $this->correlationId);
         } catch (PolicyException $error) {
             $this->policyFailureReported = true;
             throw $error;
@@ -420,7 +424,7 @@ final class TransferLease
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $this->correlationId);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

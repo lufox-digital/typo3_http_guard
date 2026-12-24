@@ -78,6 +78,16 @@ das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
 Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
 nur noch gezählt. Siehe :ref:`api-sdk-options`.
 
+Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
+dieselbe Korrelations-ID. Bisher hatte jedes Ereignis eine eigene, sodass
+niemand erkennen konnte, dass ein :literal:`allow` und die spätere Ablehnung des
+Redirects zu einer Anfrage gehören. Siehe :ref:`operations-logging`.
+
+:php:`PolicyEngine::hostAllowed()`,
+:php:`OutboundPolicyEvaluatorInterface` und
+:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
+und keine Seite dieses Handbuchs nannte sie.
+
 Der Modus observe meldet jede Anfrage, die der Modus enforce wegen einer
 Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
 Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte Optionen

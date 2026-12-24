@@ -23,7 +23,7 @@ use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
-use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
+use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory, Psr18Client};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\{PreserveGlobalState, RunInSeparateProcess};
 use PHPUnit\Framework\TestCase;
@@ -266,7 +266,7 @@ final class ProductionTransportTest extends TestCase
         $resolver->answers['erp.test'] = [['10.23.4.12']];
         [$factory]                     = $this->fixture($this->endpoint(), $resolver);
         $request                       = new Request('POST', 'http://erp.test:8090/echo', ['X-Synthetic-Secret' => 'test-only'], 'body-secret');
-        $this->zeroContact(fn () => $factory->publicClient()->sendRequest($request), 'address_forbidden');
+        $this->zeroContact(fn () => (new Psr18Client($factory->createTransport()))->sendRequest($request), 'address_forbidden');
         $response = $factory->forEndpoint('erp')->sendRequest($request);
         $echo     = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('private', $echo['label']);
@@ -296,8 +296,7 @@ final class ProductionTransportTest extends TestCase
         );
         [$factory] = $this->fixture($this->endpoint(), $resolver);
         $this->zeroContact(
-            fn () => $factory
-                ->publicClient()
+            fn () => (new Psr18Client($factory->createTransport()))
                 ->sendRequest(new Request('POST', 'http://erp.test:8090/echo', ['nr_http_guard_grant' => 'erp'])),
             'address_forbidden',
         );
@@ -479,7 +478,7 @@ final class ProductionTransportTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(2, $binding->driver->counters()['created']);
         $before   = $this->counters();
-        $response = $factory->publicClient()->sendRequest(new Request('GET', 'http://guard.test:8090/redirect-same'));
+        $response = (new Psr18Client($factory->createTransport()))->sendRequest(new Request('GET', 'http://guard.test:8090/redirect-same'));
         self::assertSame(302, $response->getStatusCode());
         self::assertSame($before['public-a']['requests'] + 1, $this->counters()['public-a']['requests']);
     }
@@ -1289,8 +1288,7 @@ final class ProductionTransportTest extends TestCase
         [$factory] = $this->fixture();
         foreach (['other.test:8090', 'guard.test:8092'] as $host) {
             $this->zeroContact(
-                fn () => $factory
-                    ->publicClient()
+                fn () => (new Psr18Client($factory->createTransport()))
                     ->sendRequest(new Request('GET', 'http://guard.test:8090/echo', ['Host' => $host])),
                 'authority_mismatch',
             );
@@ -1477,7 +1475,7 @@ final class ProductionTransportTest extends TestCase
             ];
             [$factory] = $this->fixture(['endpoints' => ['loop' => $profile]]);
             $this->zeroContact(
-                fn () => $factory->publicClient()->sendRequest(new Request('GET', $origin . '/echo')),
+                fn () => (new Psr18Client($factory->createTransport()))->sendRequest(new Request('GET', $origin . '/echo')),
                 'address_forbidden',
             );
             $binding  = $factory->createTransport([], 'loop');

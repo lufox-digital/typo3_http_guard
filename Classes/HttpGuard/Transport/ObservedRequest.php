@@ -25,13 +25,15 @@ final class ObservedRequest
     public bool $refused = false;
 
     /**
-     * @param string|null $origin  the origin at the boundary; null when enforce mode refuses the request there
-     * @param mixed       $handler the handler option at the boundary
+     * @param string|null $origin        the origin at the boundary; null when enforce mode refuses the request there
+     * @param mixed       $handler       the handler option at the boundary
+     * @param string|null $correlationId the identifier that the events of this request share
      */
     public function __construct(
         public readonly ?string $origin,
         public readonly bool $publicFetch = false,
         public readonly mixed $handler = null,
+        public readonly ?string $correlationId = null,
     ) {
         $this->refused = $origin === null;
     }

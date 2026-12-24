@@ -122,14 +122,19 @@ im Klartext stehen.
 
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.
-Die Korrelations-ID stammt nicht aus einem beliebigen eingehenden Header.
+Die Korrelations-ID ist zufällig und stammt nicht aus einem eingehenden
+Header. Alle Ereignisse, die eine Anfrage verursacht, tragen dieselbe ID, zum
+Beispiel ihr :literal:`allow` und die spätere Ablehnung ihres Redirects. Ein
+Redirect, dem gefolgt wird, ist eine eigene Anfrage mit eigener ID.
+
 Für erlaubte Entscheidungen gilt standardmäßig keine Logstichprobe.
 Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
-weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
-in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
-eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
-Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
-Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
+weiterhin jede Entscheidung mit begrenzten Labels. Diese Zähler enden mit dem
+PHP-Prozess: :php:`DecisionReporter::metrics()` gibt sie an Code desselben
+Prozesses zurück, und eine Auswertung über längere Zeit braucht das Log.
+Loggerfehler verändern die Autorisierung nicht. Eine Middleware zwischen den
+beiden Schichten des Guards, die synchron auf den Request wartet, kann zwei
+Ereignisse für eine Ablehnung verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus

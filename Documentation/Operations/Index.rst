@@ -120,14 +120,19 @@ represented by an HMAC or explicitly logged in clear text.
 
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event
-format. The correlation ID is not taken from an arbitrary incoming
-header. By default, allowed decisions are not sampled for logging.
-Denial events are rate limited per reporter and time window; counters
-continue to record every decision with bounded labels. Reporter
-counters live in the instance and need a separate metrics integration
-for centralized long-term reporting. Logger failures do not change
-authorization. A middleware between the two guard layers that waits
-synchronously for the request can cause two events for one refusal.
+format. The correlation ID is random and not taken from an incoming
+header. All events that one request causes carry the same ID, for example
+its :literal:`allow` and the later refusal of its redirect. A redirect that
+is followed is a request of its own, with an ID of its own.
+
+By default, allowed decisions are not sampled for logging. Denial events
+are rate limited per reporter and time window; counters continue to record
+every decision with bounded labels. These counters end with the PHP
+process: :php:`DecisionReporter::metrics()` returns them to code of the
+same process, and an evaluation over a longer time needs the log. Logger
+failures do not change authorization. A middleware between the two guard
+layers that waits synchronously for the request can cause two events for
+one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that

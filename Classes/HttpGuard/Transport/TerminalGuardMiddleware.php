@@ -13,6 +13,7 @@ use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -84,7 +85,7 @@ final class TerminalGuardMiddleware
                 RuntimeSupport::assertSupported();
 
                 return $transfers
-                    ->send($target->canonicalRequest, $leaf)
+                    ->send($target->canonicalRequest, $leaf, $envelope->correlationId)
                     ->then(
                         null,
                         function ($reason) use ($envelope): PromiseInterface {
@@ -96,10 +97,12 @@ final class TerminalGuardMiddleware
                         },
                     );
             } catch (PolicyException $error) {
+                $correlationId = null;
                 if (($envelope ?? null) instanceof RequestEnvelope) {
                     $this->invocations->close($envelope);
+                    $correlationId = $envelope->correlationId;
                 }
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -116,6 +119,7 @@ final class TerminalGuardMiddleware
      */
     private function observe(RequestInterface $request, array $options, ?ObservedRequest $observation, OptionSanitizer $sanitizer): void
     {
+        $correlationId = $observation->correlationId ?? DecisionEvent::newCorrelationId();
         // Without an origin the boundary has already reported the request.
         if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
             try {
@@ -123,9 +127,9 @@ final class TerminalGuardMiddleware
                     throw new PolicyException('grant_invalid');
                 }
                 self::unchanged($request, (string) $observation->origin, $observation->publicFetch);
-                $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options))->decision !== 'allow';
+                $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options), $correlationId)->decision !== 'allow';
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
                 $refused = true;
             }
             if ($refused && $observation instanceof ObservedRequest) {
@@ -144,7 +148,7 @@ final class TerminalGuardMiddleware
             RuntimeSupport::assertSupported();
             $sanitizer->sanitize($request, $checked, $handler instanceof HandlerStack ? $handler : null);
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), correlationId: $correlationId);
         }
     }
 

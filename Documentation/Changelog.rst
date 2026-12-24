@@ -74,6 +74,16 @@ writer that sends its records over HTTP to a log system that the policy refuses
 was called again for each refusal, until the limit of log entries per minute
 was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
 
+All events that one request causes carry the same correlation ID in the
+decision log. Every event had an ID of its own, so nobody could tell that an
+:literal:`allow` and a later refusal of the redirect belong to one request. See
+:ref:`operations-logging`.
+
+:php:`PolicyEngine::hostAllowed()`,
+:php:`OutboundPolicyEvaluatorInterface` and
+:php:`GuardedClientFactory::publicClient()` are removed. Nothing used them, and
+no page of this manual named them.
+
 Observe mode reports every request that enforce mode refuses because of a
 middleware between the two handlers of the guard: another host, port or scheme
 (:literal:`authority_mismatch`), replaced options or an option reserved for the

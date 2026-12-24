@@ -17,6 +17,7 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use LogicException;
+use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -59,10 +60,16 @@ final class BoundaryMiddleware
     public function __invoke(callable $next): callable
     {
         return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
+            $correlationId = null;
             try {
                 ($this->registryAssertion ?? static function (): void {})();
-                if ($this->config->mode !== 'enforce') {
-                    return $this->forward($next, $request, $options);
+                if ($this->config->mode === 'disabled') {
+                    return $next($request, $options);
+                }
+                // Every event that this request causes, here and below, carries the same identifier.
+                $correlationId = DecisionEvent::newCorrelationId();
+                if ($this->config->mode === 'observe') {
+                    return $this->forward($next, $request, $options, $correlationId);
                 }
                 $target    = $this->admit($request, $options);
                 $sanitizer = new OptionSanitizer(
@@ -74,7 +81,7 @@ final class BoundaryMiddleware
                 if ($handler !== null && !$handler instanceof HandlerStack) {
                     throw new PolicyException('option_forbidden');
                 }
-                [$envelope, $token]                  = $this->invocations->open($this->context, $target->origin, $target->scheme, $handler, $this->publicFetch);
+                [$envelope, $token]                  = $this->invocations->open($this->context, $target->origin, $target->scheme, $handler, $this->publicFetch, $correlationId);
                 $options['nr_http_guard_context']    = $this->context;
                 $options['nr_http_guard_envelope']   = $envelope;
                 $options['nr_http_guard_invocation'] = $token;
@@ -132,7 +139,7 @@ final class BoundaryMiddleware
 
                 return $outer;
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -162,18 +169,15 @@ final class BoundaryMiddleware
      * @param callable(RequestInterface,array<array-key,mixed>):PromiseInterface $next
      * @param array<array-key,mixed>                                             $options
      */
-    private function forward(callable $next, RequestInterface $request, array $options): PromiseInterface
+    private function forward(callable $next, RequestInterface $request, array $options, string $correlationId): PromiseInterface
     {
-        if ($this->config->mode === 'disabled') {
-            return $next($request, $options);
-        }
         $origin = null;
         try {
             $origin = $this->admit($request, $options)->origin;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
         }
-        $observation                      = new ObservedRequest($origin, $this->publicFetch, $options['handler'] ?? null);
+        $observation                      = new ObservedRequest($origin, $this->publicFetch, $options['handler'] ?? null, $correlationId);
         $options[ObservedRequest::OPTION] = $observation;
         $observed                         = $next($request, $options);
         $this->observeRedirect($observed, $request, $options, $observation);
@@ -198,7 +202,7 @@ final class BoundaryMiddleware
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $envelope->correlationId);
             throw $error;
         }
     }
@@ -237,7 +241,7 @@ final class BoundaryMiddleware
                 try {
                     $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
                 } catch (PolicyException $error) {
-                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $observation->correlationId);
                 }
             },
         );

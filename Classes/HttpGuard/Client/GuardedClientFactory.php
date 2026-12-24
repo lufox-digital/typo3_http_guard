@@ -68,11 +68,6 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         return new Psr18Client($this->createTransport([], $configuredEndpointId));
     }
 
-    public function publicClient(): ClientInterface
-    {
-        return new Psr18Client($this->createTransport());
-    }
-
     public function publicFetch(): PublicFetchClientInterface
     {
         return new PublicFetchClient($this->build([], null, true), $this->config->data['redirects']['max']);

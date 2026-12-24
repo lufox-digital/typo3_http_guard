@@ -74,7 +74,7 @@ final class DecisionReporter implements DecisionReporterInterface
             return;
         }
         $row = [
-            'version'        => 1,
+            'version'        => DecisionEvent::VERSION,
             'time'           => $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             'mode'           => $mode,
             'decision'       => $decision,

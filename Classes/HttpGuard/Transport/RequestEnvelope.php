@@ -28,6 +28,7 @@ final readonly class RequestEnvelope
         public string $scheme,
         public ?HandlerStack $expectedHandler,
         public bool $publicFetch = false,
+        public ?string $correlationId = null,
     ) {}
 
     private function __clone() {}

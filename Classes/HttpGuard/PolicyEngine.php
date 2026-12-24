@@ -13,7 +13,7 @@ use DateTimeInterface;
 use Throwable;
 use WeakMap;
 
-final class PolicyEngine implements OutboundPolicyEvaluatorInterface
+final class PolicyEngine
 {
     /**
      * @var WeakMap<ConnectionPlan,RequestPolicyContext>
@@ -31,17 +31,21 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->plans = new WeakMap();
     }
 
-    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    /**
+     * @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses
+     * @param string|null    $correlationId the identifier that the events of this request share, null for a new one
+     */
     public function plan(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
         ?string $addressFamily = null,
+        ?string $correlationId = null,
     ): ConnectionPlan {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
-            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
+            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $correlationId);
 
             return $plan;
         } catch (PolicyException $e) {
@@ -52,22 +56,27 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
                 $target,
                 $metadata['source'],
                 $metadata['class'],
+                $correlationId,
             );
             throw $e;
         }
     }
 
-    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    /**
+     * @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses
+     * @param string|null    $correlationId the identifier that the events of this request share, null for a new one
+     */
     public function evaluate(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
         ?string $addressFamily = null,
+        ?string $correlationId = null,
     ): PolicyDecision {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
-            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
+            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, 'allow', null, $plan->profileId, $context->policyRevision);
         } catch (PolicyException $e) {
@@ -82,6 +91,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
                 $target,
                 $metadata['source'],
                 $metadata['class'],
+                $correlationId,
             );
 
             return new PolicyDecision(
@@ -102,27 +112,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->registry->validateContext($context);
     }
 
-    public function hostAllowed(string $host, RequestPolicyContext $context): bool
-    {
-        try {
-            $profile   = $this->registry->validateContext($context);
-            $canonical = TargetNormalizer::host($host);
-            if ($profile instanceof EndpointProfile) {
-                $origin = new \GuzzleHttp\Psr7\Uri($profile->origin);
-                if (TargetNormalizer::host($origin->getHost()) !== $canonical) {
-                    return false;
-                }
-            }
-            $addresses = str_contains($canonical, ':') || preg_match('/^[0-9.]+$/D', $canonical) === 1 ? [Cidr::address($canonical)] : $this->resolver->resolve($canonical)->addresses;
-            $this->validateAddresses($addresses, $profile);
-            $this->registry->validateContext($context);
-
-            return true;
-        } catch (PolicyException) {
-            return false;
-        }
-    }
-
+    /** @param string|null $correlationId the identifier that the events of one request share, null for a new one */
     public function reportDiagnostic(
         RequestPolicyContext $context,
         string $decision,
@@ -130,9 +120,10 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         ?Target $target = null,
         string $resolverSource = 'none',
         string $addressClass = 'unknown',
+        ?string $correlationId = null,
     ): void {
         $event = new DecisionEvent(
-            1,
+            DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
             $decision,
@@ -143,7 +134,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             $target?->scheme,
             $target?->port,
             $resolverSource,
-            bin2hex(random_bytes(12)),
+            $correlationId ?? DecisionEvent::newCorrelationId(),
             $target?->host,
         );
         try {
