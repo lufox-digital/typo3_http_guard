@@ -80,7 +80,7 @@ final class TerminalGuardMiddleware
                 if (array_key_exists('nr_http_guard_grant', $options)) {
                     throw new PolicyException('grant_invalid');
                 }
-                $target = self::unchanged($request, $envelope->origin, $envelope->publicFetch);
+                $target = $this->unchanged($request, $envelope->origin, $envelope->publicFetch);
                 $leaf   = $sanitizer->sanitize($target->canonicalRequest, array_diff_key($options, RequestEnvelope::RESERVED_OPTIONS), $envelope->expectedHandler);
                 RuntimeSupport::assertSupported();
 
@@ -126,7 +126,7 @@ final class TerminalGuardMiddleware
                 if (!$observation instanceof ObservedRequest || array_key_exists('nr_http_guard_grant', $options)) {
                     throw new PolicyException('grant_invalid');
                 }
-                self::unchanged($request, (string) $observation->origin, $observation->publicFetch);
+                $this->unchanged($request, (string) $observation->origin, $observation->publicFetch);
                 $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options), $correlationId)->decision !== 'allow';
             } catch (PolicyException $error) {
                 $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
@@ -156,7 +156,7 @@ final class TerminalGuardMiddleware
      * A middleware between the two handlers of the guard may not change where a request goes, nor give a
      * Public Fetch request a method, body or header that it must not have.
      */
-    private static function unchanged(RequestInterface $request, string $origin, bool $publicFetch): Target
+    private function unchanged(RequestInterface $request, string $origin, bool $publicFetch): Target
     {
         $target = (new TargetNormalizer())->normalize($request);
         if ($target->origin !== $origin) {

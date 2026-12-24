@@ -22,7 +22,7 @@ final class ObservedRequest
 {
     public const OPTION = 'nr_http_guard_observation';
 
-    public bool $refused = false;
+    public bool $refused;
 
     /**
      * @param string|null $origin        the origin at the boundary; null when enforce mode refuses the request there
