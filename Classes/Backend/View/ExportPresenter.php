@@ -29,7 +29,7 @@ use Netresearch\NrHttpGuard\Analysis\ViolationReport;
  */
 final readonly class ExportPresenter
 {
-    private const FIGURES = ['decisions', 'allowed', 'blocked', 'sent_anyway', 'sent_rule_violated', 'sent_not_checkable', 'sent_without_tls', 'without_endpoint_profile', 'first_decision_utc', 'last_decision_utc', 'last_violation_utc'];
+    private const FIGURES = ['decisions', 'allowed', 'blocked', 'sent_anyway', 'sent_rule_violated', 'sent_not_checkable', 'sent_unencrypted', 'without_profile', 'first_decision_utc', 'last_decision_utc', 'last_violation_utc'];
 
     private const CONTEXT = ['analysis_complete', 'site', 'exported_at_utc', 'period_start_utc', 'period_end_utc', 'filter', 'guard_mode_now', 'policy_revision_now'];
 
@@ -48,9 +48,9 @@ final readonly class ExportPresenter
     {
         $header = match ($view) {
             LinksInterface::VIEW_EXTENSIONS   => ['extension', 'extension_kind', 'extension_title', 'level', 'level_reasons', 'destinations', ...self::FIGURES],
-            LinksInterface::VIEW_DESTINATIONS => ['destination', 'destination_kind', 'scheme', 'port', 'endpoint_profiles', 'level', 'level_reasons', 'extensions', ...self::FIGURES],
-            LinksInterface::VIEW_PROFILES     => ['endpoint_profile', 'configured', 'status', 'origin', 'owner', 'purpose', 'methods', 'redirects', 'review_after', 'expires_at_utc', 'extensions', ...self::FIGURES],
-            default                           => ['level', 'reason_code', 'reason', 'address_class', 'extension', 'extension_kind', 'extension_title', 'destination', 'destination_kind', 'scheme', 'port', 'endpoint_profile', 'violations', 'blocked', 'sent_anyway', 'sent_rule_violated', 'sent_not_checkable', 'first_violation_utc', 'last_violation_utc'],
+            LinksInterface::VIEW_DESTINATIONS => ['destination', 'destination_kind', 'scheme', 'port', 'profiles', 'level', 'level_reasons', 'extensions', ...self::FIGURES],
+            LinksInterface::VIEW_PROFILES     => ['profile', 'profile_kind', 'configured', 'status', 'address', 'owner', 'purpose', 'methods', 'redirects', 'data_ports', 'review_after', 'expires_at_utc', 'extensions', ...self::FIGURES],
+            default                           => ['level', 'reason_code', 'reason', 'address_class', 'extension', 'extension_kind', 'extension_title', 'destination', 'destination_kind', 'scheme', 'port', 'profile', 'violations', 'blocked', 'sent_anyway', 'sent_rule_violated', 'sent_not_checkable', 'first_violation_utc', 'last_violation_utc'],
         };
         $complete = !$page->facts->truncated && $page->facts->covered;
         $constant = [
@@ -131,17 +131,19 @@ final readonly class ExportPresenter
     {
         return [
             $row->id,
+            $row->profile->kind,
             $row->configured ? 'yes' : 'no',
             implode(' ', $row->statuses),
-            $row->origin,
-            $row->owner,
-            $row->purpose,
-            implode(' ', $row->methods),
-            $row->redirects,
-            $row->reviewAfter,
-            $this->instant($row->expiresAt),
+            $row->profile->address,
+            $row->profile->owner,
+            $row->profile->purpose,
+            implode(' ', $row->profile->methods),
+            $row->profile->redirects,
+            implode('-', $row->profile->dataPorts ?? []),
+            $row->profile->reviewAfter,
+            $this->instant($row->profile->expiresAt),
             $this->counts($row->facts->callers),
-            // After its expiry a profile cannot be counted: an empty field says so, a zero would not.
+            // After its expiry an endpoint profile cannot be counted: an empty field says so, a zero would not.
             ...($row->countable() ? $this->figures($row->facts) : array_fill(0, count(self::FIGURES), '')),
         ];
     }

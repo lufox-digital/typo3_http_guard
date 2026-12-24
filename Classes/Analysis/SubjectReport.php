@@ -23,7 +23,7 @@ final readonly class SubjectReport
      * @param string           $kind        KIND_* value, for a destination a StatisticsEntry::HOST_* value
      * @param string           $title       title of the package, empty for a destination
      * @param Destination|null $destination the destination, null for an extension
-     * @param list<string>     $profiles    endpoint profiles with this destination as their origin
+     * @param list<string>     $profiles    profiles with this destination as their address
      */
     public function __construct(
         public string $key,

@@ -49,7 +49,6 @@ final class ModuleData
                 'policyRevision'             => self::REVISION,
                 'protected'                  => true,
                 'reasonCode'                 => '',
-                'overdueReviews'             => [],
                 'tlsVerificationNotRequired' => false,
                 'proxyVariables'             => [],
             ],

@@ -53,7 +53,6 @@ final readonly class GuardHealth implements HealthInterface
             'policyRevision'             => self::text($payload['policyRevision'] ?? null),
             'protected'                  => ($payload['protected'] ?? null) === true,
             'reasonCode'                 => self::text($payload['reasonCode'] ?? null),
-            'overdueReviews'             => self::texts($warnings['overdueEndpointReviews'] ?? null),
             'tlsVerificationNotRequired' => ($warnings['tlsVerificationPolicyNotRequired'] ?? null) === true,
             'proxyVariables'             => self::texts($proxy['processVariablesPresent'] ?? null),
         ];

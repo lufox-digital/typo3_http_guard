@@ -74,7 +74,7 @@ final class UsageFactsTest extends TestCase
         self::assertSame([10, 2, 8, 2000], [$facts->total, $facts->allowed, $facts->blocked, $facts->lastViolation]);
     }
 
-    public function testMissingTlsAndOtherPortsCountOnlyRequestsThatWereSent(): void
+    public function testMissingEncryptionAndOtherPortsCountOnlyRequestsThatWereSent(): void
     {
         $facts = new UsageFacts(
             [
@@ -89,7 +89,19 @@ final class UsageFactsTest extends TestCase
         self::assertSame([9, 7], [$facts->cleartextSent, $facts->unusualPortSent]);
     }
 
-    public function testDecisionsWithoutAnEndpointProfileCountOnlyWithAKnownTarget(): void
+    /** The port of a connection stands in its profile: it is no hint, whatever it is. */
+    public function testConnectionsCountAsUnencryptedByTheirProtocolAndNeverByTheirPort(): void
+    {
+        $sent = static fn (string $scheme, int $port, int $hits): StatisticsEntry => Entries::entry(['scheme' => $scheme, 'port' => $port, 'profileId' => 'files', 'hits' => $hits]);
+
+        $facts = new UsageFacts([$sent('ftp', 21, 1), $sent('tcp', 5672, 2)]);
+        self::assertSame([3, 0, 0], [$facts->cleartextSent, $facts->unusualPortSent, $facts->withoutProfile]);
+
+        $facts = new UsageFacts([$sent('ftpes', 21, 1), $sent('ftps', 990, 1), $sent('sftp', 22, 1), $sent('ssh', 2222, 1), $sent('tls', 5671, 1)]);
+        self::assertSame([5, 0, 0], [$facts->total, $facts->cleartextSent, $facts->unusualPortSent]);
+    }
+
+    public function testDecisionsWithoutAProfileCountOnlyWithAKnownTarget(): void
     {
         $facts = new UsageFacts(
             [

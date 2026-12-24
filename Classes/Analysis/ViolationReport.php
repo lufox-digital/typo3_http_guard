@@ -18,7 +18,7 @@ final readonly class ViolationReport
      * @param string $title        title of the package, if any
      * @param string $reason       the violated rule as in Reason::of()
      * @param string $addressClass recorded class of a forbidden address, otherwise an empty string
-     * @param string $profile      endpoint profile the client was bound to, or an empty string
+     * @param string $profile      profile the client was bound to, or an empty string
      * @param string $level        RiskAssessor::LEVEL_* value
      * @param int    $wouldDeny    requests sent although they violated a rule
      * @param int    $unverifiable requests sent although they could not be checked

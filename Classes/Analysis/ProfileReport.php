@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Analysis;
 
-/** An endpoint profile with its review state and its use, or a profile that only the counters name. */
+/** A profile of the policy with its review state and its use, or a profile that only the counters name. */
 final readonly class ProfileReport
 {
     public const STATUS_EXPIRED        = 'expired';
@@ -33,21 +33,13 @@ final readonly class ProfileReport
     ];
 
     /**
-     * @param list<string>           $methods
-     * @param string                 $reviewAfter date as configured, or an empty string
-     * @param int                    $expiresAt   time of the expiry, 0 without one
-     * @param non-empty-list<string> $statuses    STATUS_* values, most urgent first
+     * @param bool                   $configured whether the policy still contains the profile; without it only the kind is known
+     * @param non-empty-list<string> $statuses   STATUS_* values, most urgent first
      */
     public function __construct(
         public string $id,
         public bool $configured,
-        public string $origin,
-        public string $owner,
-        public string $purpose,
-        public array $methods,
-        public string $redirects,
-        public string $reviewAfter,
-        public int $expiresAt,
+        public Profile $profile,
         public array $statuses,
         public UsageFacts $facts,
     ) {}
@@ -58,11 +50,12 @@ final readonly class ProfileReport
     }
 
     /**
-     * After its expiry no decision names a profile any more: the guard refuses the grant before
-     * it evaluates the request. Its figures then say nothing about its use.
+     * After its expiry no decision names an endpoint profile any more: the guard refuses the grant
+     * before it evaluates the request. Its figures then say nothing about its use. The decisions
+     * about a connection still name the profile that has expired.
      */
     public function countable(): bool
     {
-        return !in_array(self::STATUS_EXPIRED, $this->statuses, true);
+        return $this->profile->kind === Profile::KIND_CONNECTION || !in_array(self::STATUS_EXPIRED, $this->statuses, true);
     }
 }

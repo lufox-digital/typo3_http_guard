@@ -16,20 +16,24 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
  *
  * "Blocked" decisions stopped the request. "Sent anyway" are the requests that violated the
  * policy, or could not be checked, and went out nevertheless: that happens in observe mode only.
+ * A file transfer or a socket through a connection profile counts as a request too.
  */
 final readonly class UsageFacts
 {
+    /** Protocols that encrypt nothing. */
+    private const UNENCRYPTED = ['http', 'ftp', 'tcp'];
+
     public int $total;
     public int $allowed;
     public int $blocked;
     public int $wouldDeny;
     public int $unverifiable;
 
-    /** Requests sent without TLS, and to a port other than 80 and 443. */
+    /** Requests sent without encryption, and HTTP requests sent to a port other than 80 and 443. */
     public int $cleartextSent;
     public int $unusualPortSent;
 
-    /** Decisions about a known target that no endpoint profile covered. */
+    /** Decisions about a known target that no profile covered. Only HTTP requests can go without one. */
     public int $withoutProfile;
 
     public int $firstSeen;
@@ -58,8 +62,9 @@ final readonly class UsageFacts
             $hits = $entry->hits;
             $decisions[array_key_exists($entry->decision, $decisions) ? $entry->decision : 'unverifiable'] += $hits;
             if ($entry->sent()) {
-                $cleartext += $entry->scheme === 'http' ? $hits : 0;
-                $unusualPort += in_array($entry->port, [0, 80, 443], true) ? 0 : $hits;
+                $cleartext += in_array($entry->scheme, self::UNENCRYPTED, true) ? $hits : 0;
+                // The port of a connection stands in its profile, so it is no surprise.
+                $unusualPort += in_array($entry->port, [0, 80, 443], true) || Destination::of($entry)->connection() ? 0 : $hits;
             }
             $withoutProfile += $entry->scheme !== '' && $entry->profileId === '' ? $hits : 0;
             if ($entry->violation()) {

@@ -7,10 +7,10 @@
                 <source>HTTP Guard</source>
             </trans-unit>
             <trans-unit id="mlang_labels_tabdescr" resname="mlang_labels_tabdescr">
-                <source>Control center for outbound HTTP requests: which extensions violate the policy, where requests go and which endpoint profiles need attention.</source>
+                <source>Control center for outbound connections: which extensions violate the policy, where requests go and which profiles need attention.</source>
             </trans-unit>
             <trans-unit id="mlang_labels_tablabel" resname="mlang_labels_tablabel">
-                <source>Policy decisions about outbound HTTP requests</source>
+                <source>Policy decisions about outbound connections</source>
             </trans-unit>
             <trans-unit id="title" resname="title">
                 <source>HTTP Guard control center</source>
@@ -34,7 +34,7 @@
                 <source>Policy violations</source>
             </trans-unit>
             <trans-unit id="tab.profiles" resname="tab.profiles">
-                <source>Endpoint profiles</source>
+                <source>Profiles</source>
             </trans-unit>
             <trans-unit id="period.24h" resname="period.24h">
                 <source>Last 24 hours</source>
@@ -184,7 +184,7 @@
                 <source>Times are shown in the server time zone %s.</source>
             </trans-unit>
             <trans-unit id="note.figures" resname="note.figures">
-                <source>The figures show decisions of the guard about outbound HTTP requests. Not included: requests that bypass the guard, and counters that were lost before they were stored. The module only displays; the policy is changed in {policyFile}.</source>
+                <source>The figures show decisions of the guard about outbound HTTP requests and about connections through a connection profile (FTP, SSH, TCP, TLS). Both are called requests here. Not included: whatever bypasses the guard, and counters that were lost before they were stored. The module only displays; the policy is changed in {policyFile}.</source>
             </trans-unit>
             <trans-unit id="note.scope" resname="note.scope">
                 <source>What the figures say and what they do not</source>
@@ -208,19 +208,19 @@
                 <source>%1$s (%2$s)</source>
             </trans-unit>
             <trans-unit id="open.expired" resname="open.expired">
-                <source>Expired endpoint profiles, with the time of expiry: %s. Enforce mode refuses every request through them.</source>
+                <source>Expired profiles, with the time of expiry: %s. Enforce mode refuses every request through them.</source>
             </trans-unit>
             <trans-unit id="open.expiresSoon" resname="open.expiresSoon">
-                <source>Endpoint profiles that expire within 30 days: %s. After that, enforce mode refuses every request through them.</source>
+                <source>Profiles that expire within 30 days: %s. After that, enforce mode refuses every request through them.</source>
             </trans-unit>
             <trans-unit id="open.reviewOverdue" resname="open.reviewOverdue">
-                <source>Endpoint profiles whose review is overdue: %s. They keep working; the owner should confirm that they are still needed.</source>
+                <source>Profiles whose review is overdue: %s. They keep working; the owner should confirm that they are still needed.</source>
             </trans-unit>
             <trans-unit id="open.reviewDue" resname="open.reviewDue">
-                <source>Endpoint profiles whose review is due within 30 days: %s.</source>
+                <source>Profiles whose review is due within 30 days: %s.</source>
             </trans-unit>
             <trans-unit id="open.profiles" resname="open.profiles">
-                <source>Open endpoint profiles</source>
+                <source>Show the profiles</source>
             </trans-unit>
             <trans-unit id="open.tls" resname="open.tls">
                 <source>Extensions may switch off certificate checks for single requests. tls.requireVerification = true in the policy forbids this.</source>
@@ -430,10 +430,13 @@
                 <source>One row for each combination of extension, destination and reason in this period. "Sent anyway" means: the guard ran in observe mode and only reported.</source>
             </trans-unit>
             <trans-unit id="lead.profiles" resname="lead.profiles">
-                <source>Endpoint profiles of the policy with their review state and their use in this period.</source>
+                <source>Endpoint profiles (HTTP) and connection profiles (FTP, SSH, TCP, TLS) of the policy, with their review state and their use in this period.</source>
             </trans-unit>
-            <trans-unit id="lead.profiles.link" resname="lead.profiles.link">
+            <trans-unit id="link.endpoints" resname="link.endpoints">
                 <source>Endpoint profiles in the manual</source>
+            </trans-unit>
+            <trans-unit id="link.connections" resname="link.connections">
+                <source>Connection profiles in the manual</source>
             </trans-unit>
             <trans-unit id="violations.observe.title" resname="violations.observe.title">
                 <source>What enforce mode would block</source>
@@ -445,10 +448,10 @@
                 <source>Before you switch to enforce mode</source>
             </trans-unit>
             <trans-unit id="binding.without.title" resname="binding.without.title">
-                <source>Requests without an endpoint profile</source>
+                <source>Requests without a profile</source>
             </trans-unit>
             <trans-unit id="binding.without.text" resname="binding.without.text">
-                <source>They are allowed as long as they go to public addresses. For public services this is normal. Create a profile for connections you depend on: internal addresses, payment, ERP, login.</source>
+                <source>They are allowed as long as they go to public addresses. For public services this is normal. Create an endpoint profile for connections you depend on: internal addresses, payment, ERP, login.</source>
             </trans-unit>
             <trans-unit id="profiles.step.1" resname="profiles.step.1">
                 <source>Add an entry under endpoints in {policyFile}: origin, methods, allowedCidrs, purpose, owner.</source>
@@ -490,7 +493,7 @@
                 <source>Last violation</source>
             </trans-unit>
             <trans-unit id="column.profile" resname="column.profile">
-                <source>Endpoint profile</source>
+                <source>Profile</source>
             </trans-unit>
             <trans-unit id="column.status" resname="column.status">
                 <source>Status</source>
@@ -538,7 +541,13 @@
                 <source>Figures</source>
             </trans-unit>
             <trans-unit id="details.profile" resname="details.profile">
-                <source>What the profile allows</source>
+                <source>Profile in the policy</source>
+            </trans-unit>
+            <trans-unit id="fact.kind.endpoint" resname="fact.kind.endpoint">
+                <source>Endpoint profile for HTTP, listed under endpoints</source>
+            </trans-unit>
+            <trans-unit id="fact.kind.connection" resname="fact.kind.connection">
+                <source>Connection profile, listed under connections</source>
             </trans-unit>
             <trans-unit id="fact.blocked" resname="fact.blocked">
                 <source>Blocked: %1$s, the last on %2$s</source>
@@ -559,19 +568,19 @@
                 <source>Address class: %s</source>
             </trans-unit>
             <trans-unit id="fact.profile" resname="fact.profile">
-                <source>Endpoint profile: %s</source>
+                <source>Profile: %s</source>
             </trans-unit>
             <trans-unit id="fact.profiles" resname="fact.profiles">
-                <source>Endpoint profiles used: %s</source>
+                <source>Profiles used: %s</source>
             </trans-unit>
             <trans-unit id="fact.bound" resname="fact.bound">
-                <source>Endpoint profiles for this destination: %s</source>
+                <source>Profiles for this destination: %s</source>
             </trans-unit>
             <trans-unit id="fact.cleartext" resname="fact.cleartext">
-                <source>Sent without TLS (http://): %s</source>
+                <source>Sent unencrypted (http://, ftp://, tcp://): %s</source>
             </trans-unit>
             <trans-unit id="fact.withoutProfile" resname="fact.withoutProfile">
-                <source>Decisions without an endpoint profile: %s</source>
+                <source>Decisions without a profile: %s</source>
             </trans-unit>
             <trans-unit id="fact.destinations" resname="fact.destinations">
                 <source>Different destinations: %s</source>
@@ -594,6 +603,9 @@
             <trans-unit id="fact.redirects" resname="fact.redirects">
                 <source>Redirects: %s</source>
             </trans-unit>
+            <trans-unit id="fact.dataPorts" resname="fact.dataPorts">
+                <source>Ports for the data connection: %1$s to %2$s</source>
+            </trans-unit>
             <trans-unit id="list.item" resname="list.item">
                 <source>%1$s (%2$s)</source>
             </trans-unit>
@@ -613,7 +625,7 @@
                 <source>All requests of "%s"</source>
             </trans-unit>
             <trans-unit id="link.profile" resname="link.profile">
-                <source>Open endpoint profile "%s"</source>
+                <source>Open profile "%s"</source>
             </trans-unit>
             <trans-unit id="link.reason" resname="link.reason">
                 <source>Reason code in the manual</source>
@@ -631,13 +643,13 @@
                 <source>Extension key, package name or title.</source>
             </trans-unit>
             <trans-unit id="filter.search.destinations" resname="filter.search.destinations">
-                <source>Part of a host name, or an endpoint profile.</source>
+                <source>Part of a host name, or a profile.</source>
             </trans-unit>
             <trans-unit id="filter.search.pseudonyms" resname="filter.search.pseudonyms">
-                <source>Complete host name, the first characters of a pseudonym (at least 6), or an endpoint profile.</source>
+                <source>Complete host name, the first characters of a pseudonym (at least 6), or a profile.</source>
             </trans-unit>
             <trans-unit id="filter.search.violations" resname="filter.search.violations">
-                <source>Extension, host name, endpoint profile, reason or reason code.</source>
+                <source>Extension, host name, profile, reason or reason code.</source>
             </trans-unit>
             <trans-unit id="filter.search.profiles" resname="filter.search.profiles">
                 <source>Name, address, owner or purpose of the profile.</source>
@@ -676,7 +688,7 @@
                 <source>Critical</source>
             </trans-unit>
             <trans-unit id="filter.binding" resname="filter.binding">
-                <source>Endpoint profile</source>
+                <source>Profile</source>
             </trans-unit>
             <trans-unit id="filter.binding.with" resname="filter.binding.with">
                 <source>With profile</source>
@@ -724,7 +736,7 @@
                 <source>No row matches "%s" and the selected filters.</source>
             </trans-unit>
             <trans-unit id="empty.profiles" resname="empty.profiles">
-                <source>The policy contains no endpoint profile. Requests to public addresses are allowed without one. To create a profile:</source>
+                <source>The policy contains no profile. HTTP requests to public addresses are allowed without one; FTP, SSH and other connections are possible only with a connection profile. To create an endpoint profile for HTTP:</source>
             </trans-unit>
             <trans-unit id="pagination.label" resname="pagination.label">
                 <source>Pages</source>
@@ -835,7 +847,7 @@
                 <source>%1$s: %2$s</source>
             </trans-unit>
             <trans-unit id="hint.cleartext" resname="hint.cleartext">
-                <source>Requests without TLS (http://)</source>
+                <source>Requests without encryption (http://, ftp://, tcp://)</source>
             </trans-unit>
             <trans-unit id="hint.many_destinations" resname="hint.many_destinations">
                 <source>Many different destinations</source>
@@ -844,7 +856,7 @@
                 <source>Requests through a profile with overdue review</source>
             </trans-unit>
             <trans-unit id="hint.unusual_port" resname="hint.unusual_port">
-                <source>Requests to a port other than 80 or 443</source>
+                <source>HTTP requests to a port other than 80 or 443</source>
             </trans-unit>
             <trans-unit id="status.expired" resname="status.expired">
                 <source>Expired</source>
@@ -859,7 +871,7 @@
                 <source>Review due soon</source>
             </trans-unit>
             <trans-unit id="status.unused" resname="status.unused">
-                <source>Not used in this period</source>
+                <source>Unused</source>
             </trans-unit>
             <trans-unit id="status.not_configured" resname="status.not_configured">
                 <source>Not in the policy</source>
@@ -870,11 +882,14 @@
             <trans-unit id="status.expired.next" resname="status.expired.next">
                 <source>Enforce mode refuses every request through this profile. Since the expiry its use cannot be counted: the module cannot tell whether it is still needed. Ask the owner before you delete it.</source>
             </trans-unit>
+            <trans-unit id="status.expired.connection.next" resname="status.expired.connection.next">
+                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still needed. Ask the owner before you delete it.</source>
+            </trans-unit>
             <trans-unit id="status.expires_soon.next" resname="status.expires_soon.next">
                 <source>The profile expires within 30 days. Ask the owner in time whether the connection is still needed, then set a new expiresAt.</source>
             </trans-unit>
             <trans-unit id="status.review_overdue.next" resname="status.review_overdue.next">
-                <source>Ask the owner whether address, methods and networks are still right, then set a new reviewAfter. The profile keeps working until then.</source>
+                <source>Ask the owner whether the entries of the profile are still right, then set a new reviewAfter. The profile keeps working until then.</source>
             </trans-unit>
             <trans-unit id="status.review_due.next" resname="status.review_due.next">
                 <source>The review is due within 30 days. Ask the owner whether address, methods and networks are still right, then set a new reviewAfter.</source>
@@ -893,6 +908,9 @@
             </trans-unit>
             <trans-unit id="profile.noDate" resname="profile.noDate">
                 <source>No date</source>
+            </trans-unit>
+            <trans-unit id="profile.test" resname="profile.test">
+                <source>Test the connection profile: {typo3} http-guard:connection-check %s</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.metadata.name" resname="reason.address_forbidden.metadata.name">
                 <source>Cloud metadata address</source>
@@ -921,6 +939,9 @@
             <trans-unit id="reason.address_forbidden.local.next" resname="reason.address_forbidden.local.next">
                 <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
+                <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.internal.name" resname="reason.address_forbidden.internal.name">
                 <source>Internal network address</source>
             </trans-unit>
@@ -930,14 +951,17 @@
             <trans-unit id="reason.address_forbidden.internal.next" resname="reason.address_forbidden.internal.next">
                 <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
+                <source>A profile exists, but it cannot allow this address: either deniedCidrs of the policy blocks it, or it is a link-local address (169.254.0.0/16, fe80::/10). Look up the address of the host name on the server and compare it with deniedCidrs.</source>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.other.name" resname="reason.address_forbidden.other.name">
                 <source>Address not allowed</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.other.what" resname="reason.address_forbidden.other.what">
-                <source>The address belongs to a blocked network, or it lies outside the networks that the endpoint profile allows.</source>
+                <source>deniedCidrs of the policy blocks the address, or the address belongs to a range that is not meant for connections, for example to an example or multicast network.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.other.next" resname="reason.address_forbidden.other.next">
-                <source>With an endpoint profile, compare the address with allowedCidrs: the operator of the destination may have changed it. Without one, check whether deniedCidrs of the policy blocks it.</source>
+                <source>Look up the address of the host name on the server and compare it with deniedCidrs. No profile can allow a blocked address or a reserved range. If the address is wrong, correct it in the extension or in the DNS entries.</source>
             </trans-unit>
             <trans-unit id="reason.redirect_forbidden.name" resname="reason.redirect_forbidden.name">
                 <source>Redirect not allowed</source>
@@ -949,22 +973,28 @@
                 <source>Find out where the server redirects to and enter the final address in the extension. In an endpoint profile, redirects = 'same-origin' allows redirects with the same scheme, host and port.</source>
             </trans-unit>
             <trans-unit id="reason.endpoint_mismatch.name" resname="reason.endpoint_mismatch.name">
-                <source>Does not match the endpoint profile</source>
+                <source>Does not match the profile</source>
             </trans-unit>
             <trans-unit id="reason.endpoint_mismatch.what" resname="reason.endpoint_mismatch.what">
-                <source>The extension uses the client of an endpoint profile but calls another address, or uses an HTTP method that the profile does not allow.</source>
+                <source>The extension uses the client of an endpoint profile, but the request does not fit it: another address or HTTP method, or the host name leads to an IP address outside allowedCidrs.</source>
             </trans-unit>
             <trans-unit id="reason.endpoint_mismatch.next" resname="reason.endpoint_mismatch.next">
-                <source>Compare scheme, host, port and method of the call with origin and methods in the profile.</source>
+                <source>Compare scheme, host, port and method of the call with origin and methods in the profile, and the IP addresses of the host name with allowedCidrs. The operator of the destination may have changed them.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.what" resname="reason.endpoint_mismatch.connection.what">
+                <source>The connection does not fit its profile: the host name leads to an IP address outside allowedCidrs, the SSH server shows a key that the profile does not contain, or the FTP server names another address or port for the data connection. Or the extension uses the wrong method for this kind of profile.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.next" resname="reason.endpoint_mismatch.connection.next">
+                <source>Compare the profile with the server: IP addresses, host key, port range of the data connection. Ask the operator before you change it: an unexpected host key can also mean that another server answers.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.name" resname="reason.grant_invalid.name">
-                <source>Endpoint profile unknown or expired</source>
+                <source>Profile unknown or expired</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.what" resname="reason.grant_invalid.what">
-                <source>The extension uses an endpoint profile that the policy does not contain or that has expired.</source>
+                <source>The extension uses a profile that the policy does not contain or that has expired.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.next" resname="reason.grant_invalid.next">
-                <source>Compare the name of the profile in the extension with endpoints in the policy, and check expiresAt. Extend an expired profile only after asking its owner.</source>
+                <source>Compare the name of the profile in the extension with the policy: endpoints for HTTP, connections for FTP, SSH and others. Also check expiresAt. Extend an expired profile only after asking its owner.</source>
             </trans-unit>
             <trans-unit id="reason.authority_mismatch.name" resname="reason.authority_mismatch.name">
                 <source>Host header does not match the URL</source>
@@ -976,13 +1006,19 @@
                 <source>Remove the Host header in the extension. It is derived from the URL.</source>
             </trans-unit>
             <trans-unit id="reason.invalid_target.name" resname="reason.invalid_target.name">
-                <source>Invalid URL</source>
+                <source>Invalid URL or path</source>
             </trans-unit>
             <trans-unit id="reason.invalid_target.what" resname="reason.invalid_target.what">
                 <source>The URL is faulty or contains parts that the guard rejects, such as user name and password or a # part.</source>
             </trans-unit>
             <trans-unit id="reason.invalid_target.next" resname="reason.invalid_target.next">
                 <source>Check the URL in the settings of the extension.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.what" resname="reason.invalid_target.connection.what">
+                <source>The path on the server is not allowed, for example because it does not start with / or contains .. or a backslash.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.next" resname="reason.invalid_target.connection.next">
+                <source>Check the path in the settings of the extension, or report it to its author.</source>
             </trans-unit>
             <trans-unit id="reason.scheme_forbidden.name" resname="reason.scheme_forbidden.name">
                 <source>Neither http:// nor https://</source>
@@ -991,16 +1027,22 @@
                 <source>The address starts with another protocol, for example ftp://.</source>
             </trans-unit>
             <trans-unit id="reason.scheme_forbidden.next" resname="reason.scheme_forbidden.next">
-                <source>Change the address in the settings of the extension. The guard allows only http:// and https://.</source>
+                <source>Change the address in the settings of the extension: an HTTP request needs http:// or https://. FTP, SSH and other connections need a connection profile, and an extension that uses it.</source>
             </trans-unit>
             <trans-unit id="reason.option_forbidden.name" resname="reason.option_forbidden.name">
-                <source>Unsupported request option</source>
+                <source>Unsupported option</source>
             </trans-unit>
             <trans-unit id="reason.option_forbidden.what" resname="reason.option_forbidden.what">
                 <source>The extension sets an option that the guard cannot control, for example stream, delay or debug.</source>
             </trans-unit>
             <trans-unit id="reason.option_forbidden.next" resname="reason.option_forbidden.next">
                 <source>Remove the option in the extension, or report it to its author. Also check $GLOBALS['TYPO3_CONF_VARS']['HTTP'].</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.what" resname="reason.option_forbidden.connection.what">
+                <source>The extension passes a value that the guard does not accept: a time or size limit outside the permitted range, credentials with control characters, or a file that is not open as a stream.</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.next" resname="reason.option_forbidden.connection.next">
+                <source>Check limits and credentials in the settings of the extension, or report it to its author.</source>
             </trans-unit>
             <trans-unit id="reason.proxy_unsupported.name" resname="reason.proxy_unsupported.name">
                 <source>Proxy not supported</source>
@@ -1019,6 +1061,12 @@
             </trans-unit>
             <trans-unit id="reason.transport_unsupported.next" resname="reason.transport_unsupported.next">
                 <source>Run {typo3} http-guard:doctor on the server. It checks the environment.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.what" resname="reason.transport_unsupported.connection.what">
+                <source>PHP or libcurl on this server lacks something that this connection needs, for example support for the protocol. Or the connection reached an address that the guard had not checked.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.next" resname="reason.transport_unsupported.connection.next">
+                <source>The manual lists what each protocol needs from PHP and libcurl. The test below shows whether this server has it.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.name" resname="reason.resolution_unverified.name">
                 <source>Host name cannot be resolved (DNS)</source>

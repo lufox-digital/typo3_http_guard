@@ -292,7 +292,7 @@ final class ControlCenterControllerTest extends TestCase
         self::assertCount(3, $lines);
         self::assertStringStartsWith('"https://h12.example";"plain";"https";"443";', $lines[1]);
 
-        foreach (['violations' => '"level","reason_code",', 'profiles' => '"endpoint_profile","configured",'] as $view => $columns) {
+        foreach (['violations' => '"level","reason_code",', 'profiles' => '"profile","profile_kind","configured",'] as $view => $columns) {
             $lines = explode("\r\n", (string) $this->controller($center)->exportAction(self::request(['view' => $view]))->getBody());
             self::assertStringStartsWith($columns, $lines[0]);
         }

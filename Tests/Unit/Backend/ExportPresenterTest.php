@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
 use Netresearch\NrHttpGuard\Analysis\Destination;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
@@ -111,7 +112,7 @@ final class ExportPresenterTest extends TestCase
                 'destination_kind'    => 'hmac',
                 'scheme'              => 'https',
                 'port'                => 8443,
-                'endpoint_profile'    => 'erp',
+                'profile'             => 'erp',
                 'violations'          => 8,
                 'blocked'             => 5,
                 'sent_anyway'         => 3,
@@ -138,17 +139,17 @@ final class ExportPresenterTest extends TestCase
             ],
         );
         $figures = [
-            'decisions'                => 11,
-            'allowed'                  => 5,
-            'blocked'                  => 3,
-            'sent_anyway'              => 3,
-            'sent_rule_violated'       => 2,
-            'sent_not_checkable'       => 1,
-            'sent_without_tls'         => 5,
-            'without_endpoint_profile' => 10,
-            'first_decision_utc'       => '1970-01-01T00:16:40Z',
-            'last_decision_utc'        => '1970-01-01T01:23:20Z',
-            'last_violation_utc'       => '1970-01-01T00:33:20Z',
+            'decisions'          => 11,
+            'allowed'            => 5,
+            'blocked'            => 3,
+            'sent_anyway'        => 3,
+            'sent_rule_violated' => 2,
+            'sent_not_checkable' => 1,
+            'sent_unencrypted'   => 5,
+            'without_profile'    => 10,
+            'first_decision_utc' => '1970-01-01T00:16:40Z',
+            'last_decision_utc'  => '1970-01-01T01:23:20Z',
+            'last_violation_utc' => '1970-01-01T00:33:20Z',
         ];
         self::assertSame(
             ['extension' => 'news', 'extension_kind' => 'extension', 'extension_title' => 'News', 'level' => 'medium', 'level_reasons' => 'endpoint_mismatch resolution_unverified cleartext', 'destinations' => 2] + $figures,
@@ -156,7 +157,7 @@ final class ExportPresenterTest extends TestCase
         );
         $destination = new Destination(StatisticsEntry::HOST_PLAIN, 'erp.test', 'https', 443);
         self::assertSame(
-            ['destination' => 'https://erp.test', 'destination_kind' => 'plain', 'scheme' => 'https', 'port' => 443, 'endpoint_profiles' => 'erp erp-write', 'level' => 'medium', 'level_reasons' => 'endpoint_mismatch resolution_unverified cleartext', 'extensions' => 'news:10 shop:1'] + $figures,
+            ['destination' => 'https://erp.test', 'destination_kind' => 'plain', 'scheme' => 'https', 'port' => 443, 'profiles' => 'erp erp-write', 'level' => 'medium', 'level_reasons' => 'endpoint_mismatch resolution_unverified cleartext', 'extensions' => 'news:10 shop:1'] + $figures,
             self::row(LinksInterface::VIEW_DESTINATIONS, new SubjectReport($destination->key(), 'plain', '', $facts, (new RiskAssessor())->assess($facts), $destination, ['erp', 'erp-write'])),
         );
         // The complete pseudonym, so that files of several days can be compared.
@@ -170,27 +171,39 @@ final class ExportPresenterTest extends TestCase
     public function testProfilesAreExportedWithEmptyFiguresAfterTheirExpiry(): void
     {
         $facts = new UsageFacts([Entries::entry(['profileId' => 'erp', 'hits' => 9])]);
-        $used  = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET', 'POST'], 'none', '2026-11-01', 5000, [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts));
+        $used  = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '2026-11-01', 5000, ['GET', 'POST'], 'none'), [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts));
         self::assertSame(
             [
-                'endpoint_profile' => 'erp',
-                'configured'       => 'yes',
-                'status'           => 'expires_soon review_due',
-                'origin'           => 'https://erp.test',
-                'owner'            => 'Team',
-                'purpose'          => 'Orders',
-                'methods'          => 'GET POST',
-                'redirects'        => 'none',
-                'review_after'     => '2026-11-01',
-                'expires_at_utc'   => '1970-01-01T01:23:20Z',
-                'extensions'       => 'news:9',
-                'decisions'        => 9,
+                'profile'        => 'erp',
+                'profile_kind'   => 'endpoint',
+                'configured'     => 'yes',
+                'status'         => 'expires_soon review_due',
+                'address'        => 'https://erp.test',
+                'owner'          => 'Team',
+                'purpose'        => 'Orders',
+                'methods'        => 'GET POST',
+                'redirects'      => 'none',
+                'data_ports'     => '',
+                'review_after'   => '2026-11-01',
+                'expires_at_utc' => '1970-01-01T01:23:20Z',
+                'extensions'     => 'news:9',
+                'decisions'      => 9,
             ],
-            array_slice($used, 0, 12),
+            array_slice($used, 0, 14),
         );
-        $expired = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, 'https://erp.test', 'Team', 'Orders', ['GET'], 'none', '', 100, [ProfileReport::STATUS_EXPIRED], new UsageFacts()));
-        self::assertSame([''], array_values(array_unique(array_slice($expired, 11))));
-        self::assertSame('no', self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('removed', false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], $facts))['configured']);
+        $expired = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 100, ['GET'], 'none'), [ProfileReport::STATUS_EXPIRED], new UsageFacts()));
+        self::assertSame([''], array_values(array_unique(array_slice($expired, 13))));
+        self::assertSame('no', self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('removed', false, new Profile(Profile::KIND_ENDPOINT), [ProfileReport::STATUS_NOT_CONFIGURED], $facts))['configured']);
+    }
+
+    public function testConnectionProfilesAreExportedWithTheirPortsAndTheirUseAfterTheExpiry(): void
+    {
+        $facts   = new UsageFacts([Entries::entry(['profileId' => 'files', 'scheme' => 'ftpes', 'port' => 21, 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'hits' => 4])]);
+        $expired = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('files', true, new Profile(Profile::KIND_CONNECTION, 'ftpes://files.test:21', 'Team', 'Orders', '', 100, dataPorts: [50000, 50100]), [ProfileReport::STATUS_EXPIRED], $facts));
+        self::assertSame(
+            ['files', 'connection', 'expired', 'ftpes://files.test:21', '', '', '50000-50100', 'news:4', 4, 0, 4],
+            array_map(static fn (string $column): int|string => $expired[$column], ['profile', 'profile_kind', 'status', 'address', 'methods', 'redirects', 'data_ports', 'extensions', 'decisions', 'allowed', 'blocked']),
+        );
     }
 
     /**

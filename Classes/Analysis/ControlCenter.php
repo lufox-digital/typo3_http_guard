@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Analysis;
 
-use DateTimeImmutable;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
@@ -18,9 +17,8 @@ use Throwable;
 
 /**
  * Read model of the control center: turns the stored counters into reports on policy
- * violations, extensions, destinations and endpoint profiles.
+ * violations, extensions, destinations and profiles.
  *
- * @phpstan-import-type EndpointConfiguration from \Netresearch\HttpGuard\GuardConfig
  * @phpstan-import-type Storage from CounterReader
  *
  * @phpstan-type Totals array{allowed:int,blocked:int,wouldDeny:int,unverifiable:int,total:int}
@@ -251,33 +249,29 @@ final readonly class ControlCenter
             $usage[$entries[0]->profileId] = $entries;
         }
         $rows = [];
-        foreach ($this->endpoints() as $id => $endpoint) {
-            $expires = $this->instant($endpoint['expiresAt']);
-            $rows[]  = new ProfileReport(
-                $id,
-                true,
-                $endpoint['origin'],
-                $endpoint['owner'],
-                $endpoint['purpose'],
-                $endpoint['methods'],
-                $endpoint['redirects'],
-                $endpoint['reviewAfter'] ?? '',
-                $expires,
-                // Whether a profile was used in the period does not depend on the extension filter.
-                $this->statuses($endpoint['reviewAfter'], $expires, $counters->profiles === null ? null : isset($counters->profiles[$id])),
-                new UsageFacts($usage[$id] ?? []),
-            );
+        foreach ($this->configured() as $id => $profile) {
+            // Whether a profile was used in the period does not depend on the extension filter.
+            $used   = $counters->profiles === null ? null : isset($counters->profiles[$id]);
+            $rows[] = new ProfileReport($id, true, $profile, $this->statuses($profile, $used), new UsageFacts($usage[$id] ?? []));
             unset($usage[$id]);
         }
         foreach ($usage as $id => $entries) {
-            $rows[] = new ProfileReport((string) $id, false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], new UsageFacts($entries));
+            // Only a connection profile has decisions about another protocol than HTTP.
+            $connection = array_filter($entries, static fn (StatisticsEntry $entry): bool => Destination::of($entry)->connection()) !== [];
+            $rows[]     = new ProfileReport(
+                (string) $id,
+                false,
+                new Profile($connection ? Profile::KIND_CONNECTION : Profile::KIND_ENDPOINT),
+                [ProfileReport::STATUS_NOT_CONFIGURED],
+                new UsageFacts($entries),
+            );
         }
         $needle = self::lower($query->search);
         $rows   = array_filter(
             $rows,
             // With an extension selected the list holds the profiles that this extension used.
             static fn (ProfileReport $row): bool => ($query->caller === '' || $row->facts->total > 0)
-                && ($needle === '' || self::contains([$row->id, $row->origin, $row->owner, $row->purpose], $needle)),
+                && ($needle === '' || self::contains([$row->id, $row->profile->address, $row->profile->owner, $row->profile->purpose], $needle)),
         );
         $value = static fn (ProfileReport $row): int|string => match ($query->sort) {
             'total'         => $row->facts->total,
@@ -301,10 +295,10 @@ final readonly class ControlCenter
     /** @return list<string> identifiers of configured profiles whose review date has passed */
     public function overdueProfiles(): array
     {
-        $today   = $this->clock->now()->format('Y-m-d');
+        $now     = $this->clock->now();
         $overdue = [];
-        foreach ($this->endpoints() as $id => $endpoint) {
-            if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $today) {
+        foreach ($this->configured() as $id => $profile) {
+            if ($profile->overdue($now)) {
                 $overdue[] = $id;
             }
         }
@@ -345,16 +339,15 @@ final readonly class ControlCenter
     /**
      * The review and use state of a configured profile, most urgent first.
      *
-     * @param string|null $reviewAfter date as configured
-     * @param int         $expires     time of the expiry, 0 without one
-     * @param bool|null   $used        whether a decision of the period named the profile, null when unknown
+     * @param bool|null $used whether a decision of the period named the profile, null when unknown
      *
      * @return non-empty-list<string> ProfileReport::STATUS_* values
      */
-    private function statuses(?string $reviewAfter, int $expires, ?bool $used): array
+    private function statuses(Profile $profile, ?bool $used): array
     {
         $now      = $this->clock->now();
         $soon     = $now->modify('+' . ProfileReport::WARNING_DAYS . ' days');
+        $expires  = $profile->expiresAt;
         $expired  = $expires > 0 && $now->getTimestamp() >= $expires;
         $statuses = [];
         if ($expired) {
@@ -362,14 +355,14 @@ final readonly class ControlCenter
         } elseif ($expires > 0 && $expires <= $soon->getTimestamp()) {
             $statuses[] = ProfileReport::STATUS_EXPIRES_SOON;
         }
-        if ($reviewAfter !== null && $reviewAfter < $now->format('Y-m-d')) {
+        if ($profile->overdue($now)) {
             $statuses[] = ProfileReport::STATUS_REVIEW_OVERDUE;
-        } elseif ($reviewAfter !== null && $reviewAfter <= $soon->format('Y-m-d')) {
+        } elseif ($profile->reviewAfter !== '' && $profile->reviewAfter <= $soon->format('Y-m-d')) {
             $statuses[] = ProfileReport::STATUS_REVIEW_DUE;
         }
-        // Whether an expired profile is still in use cannot be told, see ProfileReport::countable().
-        // Nor can it for any profile when the counters could not be read.
-        if ($used === false && !$expired) {
+        // Without counters nobody can tell whether a profile is used, nor can the counters tell it
+        // of an expired endpoint profile, see ProfileReport::countable().
+        if ($used === false && (!$expired || $profile->kind === Profile::KIND_CONNECTION)) {
             $statuses[] = ProfileReport::STATUS_UNUSED;
         }
 
@@ -378,27 +371,27 @@ final readonly class ControlCenter
 
     private function counters(Period $period): Counters
     {
-        return $this->reader->read($period, array_map(strval(...), array_keys($this->endpoints())));
+        return $this->reader->read($period, array_map(strval(...), array_keys($this->configured())));
     }
 
-    /** @return array<string,EndpointConfiguration> */
-    private function endpoints(): array
+    /** @return array<string,Profile> the profiles of the policy, none when it is invalid */
+    private function configured(): array
     {
         try {
-            return $this->loader->load()->data['endpoints'];
+            return Profile::ofPolicy($this->loader->load());
         } catch (Throwable) {
             return [];
         }
     }
 
-    /** @return array<string,non-empty-list<string>> Destination::key() => profiles with that origin */
+    /** @return array<string,non-empty-list<string>> Destination::key() => profiles with that address */
     private function profilesByDestination(): array
     {
         $profiles = [];
-        foreach ($this->endpoints() as $id => $endpoint) {
-            $scheme        = strtolower((string) parse_url($endpoint['origin'], PHP_URL_SCHEME));
-            $port          = parse_url($endpoint['origin'], PHP_URL_PORT);
-            [$host, $mode] = $this->destinations->identify((string) parse_url($endpoint['origin'], PHP_URL_HOST));
+        foreach ($this->configured() as $id => $profile) {
+            $scheme        = strtolower((string) parse_url($profile->address, PHP_URL_SCHEME));
+            $port          = parse_url($profile->address, PHP_URL_PORT);
+            [$host, $mode] = $this->destinations->identify((string) parse_url($profile->address, PHP_URL_HOST));
             if ($host !== '') {
                 $profiles[(new Destination($mode, $host, $scheme, is_int($port) ? $port : Destination::defaultPort($scheme)))->key()][] = $id;
             }
@@ -494,7 +487,7 @@ final readonly class ControlCenter
         return $rows;
     }
 
-    /** Whether a subject belongs to a list with the selected decision and endpoint profile. */
+    /** Whether a subject belongs to a list with the selected decision and profile filter. */
     private static function has(UsageFacts $facts, ViewQuery $query): bool
     {
         return self::decided($query->decision, $facts->allowed, $facts->blocked, $facts->wouldDeny, $facts->unverifiable)
@@ -570,15 +563,5 @@ final readonly class ControlCenter
         }
 
         return $sum;
-    }
-
-    /** A configured time as a timestamp, 0 for none. */
-    private function instant(?string $value): int
-    {
-        try {
-            return $value === null ? 0 : (new DateTimeImmutable($value))->getTimestamp();
-        } catch (Throwable) {
-            return 0;
-        }
     }
 }

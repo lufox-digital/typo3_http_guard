@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
 use Netresearch\NrHttpGuard\Analysis\Destination;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
@@ -181,7 +182,7 @@ final class ListPresenterTest extends TestCase
                             '[fact.named|[column.extension]|news|News]',
                         ],
                     ],
-                    ['title' => '[details.next]', 'texts' => ['[reason.address_forbidden.internal.next]'], 'facts' => []],
+                    ['title' => '[details.next]', 'texts' => ['[reason.address_forbidden.internal.bound.next]'], 'facts' => []],
                     ['title' => '[details.where]', 'texts' => ['[reason.where]', '[reason.test]'], 'facts' => []],
                 ],
                 'links' => [
@@ -192,6 +193,32 @@ final class ListPresenterTest extends TestCase
             ],
             $table['rows'][0]['details'],
         );
+    }
+
+    /** @param list<string> $texts what happened, what to do next and how to test it */
+    #[DataProvider('explanations')]
+    public function testAViolationIsExplainedForItsKindOfConnection(string $scheme, int $port, string $reason, string $profile, array $texts, Manual $manual): void
+    {
+        $row     = new ViolationReport('news', SubjectReport::KIND_EXTENSION, 'News', new Destination(StatisticsEntry::HOST_PLAIN, 'files.test', $scheme, $port), $reason, '', $profile, 'medium', 1, 0, 0, 10, 20, 20);
+        $details = self::presenter()->violations(new ViewQuery(), self::page([$row]))['rows'][0]['details'] ?? ['blocks' => [], 'links' => []];
+        self::assertSame($texts, [$details['blocks'][0]['texts'][0] ?? '', $details['blocks'][1]['texts'][0] ?? '', $details['blocks'][2]['texts'][1] ?? '']);
+        self::assertContains($manual->url('en'), array_column($details['links'], 'url'));
+    }
+
+    /** @return iterable<string,array{string,int,string,string,list<string>,Manual}> */
+    public static function explanations(): iterable
+    {
+        yield 'request without a profile' => ['https', 443, Reason::ADDRESS_LOCAL, '', ['[reason.address_forbidden.local.what]', '[reason.address_forbidden.local.next]', '[reason.test]'], Manual::Reasons];
+
+        yield 'request with a profile' => ['https', 443, Reason::ADDRESS_LOCAL, 'erp', ['[reason.address_forbidden.local.what]', '[reason.address_forbidden.local.bound.next]', '[reason.test]'], Manual::Reasons];
+
+        yield 'request that does not fit its profile' => ['https', 443, 'endpoint_mismatch', 'erp', ['[reason.endpoint_mismatch.what]', '[reason.endpoint_mismatch.next]', '[reason.test]'], Manual::Reasons];
+
+        yield 'connection that does not fit its profile' => ['sftp', 22, 'endpoint_mismatch', 'files', ['[reason.endpoint_mismatch.connection.what]', '[reason.endpoint_mismatch.connection.next]', '[profile.test|files]'], Manual::ConnectionReasons];
+
+        yield 'connection to a forbidden address' => ['tcp', 5672, Reason::ADDRESS_INTERNAL, 'files', ['[reason.address_forbidden.internal.what]', '[reason.address_forbidden.internal.bound.next]', '[profile.test|files]'], Manual::ConnectionReasons];
+
+        yield 'connection through an expired profile' => ['ftps', 990, 'grant_invalid', 'files', ['[reason.grant_invalid.what]', '[reason.grant_invalid.next]', '[profile.test|files]'], Manual::ConnectionReasons];
     }
 
     public function testAnUnknownCallerAndDestinationAreExplainedInTheDetails(): void
@@ -300,9 +327,9 @@ final class ListPresenterTest extends TestCase
             new ViewQuery(Period::Week, caller: 'news'),
             self::page(
                 [
-                    new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET', 'POST'], 'none', '2026-11-01', 5000, [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts),
-                    new ProfileReport('gone', true, 'https://old.test', 'Team', 'Old', ['GET'], 'same_origin', '', 100, [ProfileReport::STATUS_EXPIRED], new UsageFacts()),
-                    new ProfileReport('removed', false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], new UsageFacts([Entries::entry(['profileId' => 'removed'])])),
+                    new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '2026-11-01', 5000, ['GET', 'POST'], 'none'), [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts),
+                    new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://old.test', 'Team', 'Old', '', 100, ['GET'], 'same-origin'), [ProfileReport::STATUS_EXPIRED], new UsageFacts()),
+                    new ProfileReport('removed', false, new Profile(Profile::KIND_ENDPOINT), [ProfileReport::STATUS_NOT_CONFIGURED], new UsageFacts([Entries::entry(['profileId' => 'removed'])])),
                 ],
             ),
         );
@@ -311,10 +338,11 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['erp', 'https://erp.test', true, 'Team', 'Orders'], [$name['name'], $name['detail'], $name['header'], $owner['text'], $owner['detail']]);
         self::assertSame([['class' => 'warning', 'label' => '[status.expires_soon]'], ['class' => 'info', 'label' => '[status.review_due]']], $status['badges']);
         self::assertSame(['2026-11-01', '@day5000', '#2', '#0', '#11'], [$review['text'], $expires['text'], $blocked['text'], $sent['text'], $total['text']]);
+        self::assertSame(['time', 'time'], [$review['type'], $expires['type']]);
         $details = $table['rows'][0]['details'];
         self::assertNotNull($details);
         self::assertSame(['[status.expires_soon.next]', '[status.review_due.next]'], $details['blocks'][0]['texts']);
-        self::assertSame(['[fact.methods|GET, POST]', '[fact.redirects|none]'], $details['blocks'][1]['facts']);
+        self::assertSame(['title' => '[details.profile]', 'texts' => [], 'facts' => ['[fact.kind.endpoint]', '[fact.methods|GET, POST]', '[fact.redirects|none]']], $details['blocks'][1]);
         // A profile lists no profile, but the extensions that used it.
         self::assertSame(['[fact.extensions|[list.item|news|#11]]', '[fact.first|@1000]', '[fact.last|@2000]'], $details['blocks'][2]['facts']);
         self::assertSame(['/violations?period=7d&search=erp', Manual::Endpoints->url('en')], array_column($details['links'], 'url'));
@@ -322,10 +350,39 @@ final class ListPresenterTest extends TestCase
         // After its expiry the use of a profile cannot be told: no zeros, and no section with figures.
         self::assertSame(['[profile.noDate]', '[profile.notCountable]', '[profile.notCountable]', '[profile.notCountable]'], [$table['rows'][1]['cells'][3]['text'], ...array_column(array_slice($table['rows'][1]['cells'], 5), 'text')]);
         self::assertCount(2, $table['rows'][1]['details']['blocks'] ?? []);
+        self::assertSame(['[status.expired.next]'], $table['rows'][1]['details']['blocks'][0]['texts'] ?? null);
         // Of a profile that is no longer configured only its use is known.
         self::assertSame([['[status.not_configured.next]'], []], [$table['rows'][2]['details']['blocks'][0]['texts'] ?? null, $table['rows'][2]['details']['blocks'][1]['texts'] ?? null]);
         self::assertSame('[profile.noDate]', $table['rows'][2]['cells'][4]['text']);
         self::assertSame([Manual::Endpoints->url('en')], array_column($table['rows'][2]['details']['links'] ?? [], 'url'));
+    }
+
+    public function testConnectionProfilesShowTheirPortsTheirTestAndTheirUseAfterTheExpiry(): void
+    {
+        $use   = static fn (string $scheme, int $port): UsageFacts => new UsageFacts([Entries::entry(['scheme' => $scheme, 'port' => $port, 'profileId' => 'files', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'hits' => 3])]);
+        $table = self::presenter()->profiles(
+            new ViewQuery(),
+            self::page(
+                [
+                    new ProfileReport('files', true, new Profile(Profile::KIND_CONNECTION, 'ftpes://files.test:21', 'Team', 'Orders', '', 100, dataPorts: [50000, 50100]), [ProfileReport::STATUS_EXPIRED, ProfileReport::STATUS_UNUSED], $use('ftpes', 21)),
+                    new ProfileReport('queue', true, new Profile(Profile::KIND_CONNECTION, 'tcp://queue.test:5672'), [ProfileReport::STATUS_OK], new UsageFacts()),
+                    new ProfileReport('removed', false, new Profile(Profile::KIND_CONNECTION), [ProfileReport::STATUS_NOT_CONFIGURED], $use('sftp', 22)),
+                ],
+            ),
+        );
+        self::assertSame(['files', 'ftpes://files.test:21'], [$table['rows'][0]['cells'][0]['name'], $table['rows'][0]['cells'][0]['detail']]);
+        // The guard names a connection profile after its expiry too, so its figures stay.
+        self::assertSame(['#3', '#0', '#3'], array_column(array_slice($table['rows'][0]['cells'], 5), 'text'));
+        $blocks = $table['rows'][0]['details']['blocks'] ?? [];
+        self::assertSame(['[status.expired.connection.next]', '[status.unused.next]'], $blocks[0]['texts']);
+        self::assertSame(['title' => '[details.profile]', 'texts' => ['[profile.test|files]'], 'facts' => ['[fact.kind.connection]', '[fact.dataPorts|50000|50100]']], $blocks[1]);
+        self::assertSame('[details.figures]', $blocks[2]['title']);
+        self::assertSame(['[fact.kind.connection]'], $table['rows'][1]['details']['blocks'][1]['facts'] ?? null);
+        self::assertSame(['/violations?period=24h&search=files', Manual::Connections->url('en')], array_column($table['rows'][0]['details']['links'] ?? [], 'url'));
+        self::assertSame([Manual::Connections->url('en')], array_column($table['rows'][1]['details']['links'] ?? [], 'url'));
+        // Of a removed profile its counters tell the kind.
+        self::assertSame([['[status.not_configured.next]'], '[details.figures]'], [$table['rows'][2]['details']['blocks'][0]['texts'] ?? null, $table['rows'][2]['details']['blocks'][1]['title'] ?? null]);
+        self::assertContains(Manual::Connections->url('en'), array_column($table['rows'][2]['details']['links'] ?? [], 'url'));
     }
 
     /**

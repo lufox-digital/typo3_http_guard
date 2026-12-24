@@ -102,7 +102,7 @@ final readonly class StatePresenter
             foreach ($profiles as $profile) {
                 if (in_array($status, $profile->statuses, true)) {
                     $expiry  = in_array($status, [ProfileReport::STATUS_EXPIRED, ProfileReport::STATUS_EXPIRES_SOON], true);
-                    $names[] = $this->labels->format('open.item', [$profile->id, $expiry ? $this->labels->time($profile->expiresAt) : $profile->reviewAfter]);
+                    $names[] = $this->labels->format('open.item', [$profile->id, $expiry ? $this->labels->time($profile->profile->expiresAt) : $profile->profile->reviewAfter]);
                 }
             }
             if ($names !== []) {

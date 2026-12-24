@@ -17,8 +17,6 @@ use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\MessageBus;
 use Symfony\Component\Messenger\Worker;
@@ -27,15 +25,9 @@ use TYPO3\CMS\Backend\Http\RouteDispatcher;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Exception\InvalidRequestTokenException;
 use TYPO3\CMS\Backend\Routing\Router;
-use TYPO3\CMS\Backend\Routing\UriBuilder;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
-use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\RequestFactory;
-use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Imaging\IconRegistry;
-use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -45,6 +37,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 final class ControlCenterModuleTest extends FunctionalTestCase
 {
+    use ModuleRequests;
+
     private const TABLE = 'tx_nrhttpguard_decision_stat';
 
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
@@ -176,7 +170,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         }
 
         $pages = [];
-        foreach (['system_httpguard' => 'HTTP Guard control center', 'system_httpguard.violations' => 'Policy violations', 'system_httpguard.extensions' => 'Extensions', 'system_httpguard.destinations' => 'Destinations', 'system_httpguard.profiles' => 'Endpoint profiles'] as $route => $heading) {
+        foreach (['system_httpguard' => 'HTTP Guard control center', 'system_httpguard.violations' => 'Policy violations', 'system_httpguard.extensions' => 'Extensions', 'system_httpguard.destinations' => 'Destinations', 'system_httpguard.profiles' => 'Profiles'] as $route => $heading) {
             $response = $this->dispatch($route, ['period' => '7d']);
             self::assertSame(200, $response->getStatusCode(), $route);
             self::assertStringContainsString('text/html', $response->getHeaderLine('Content-Type'), $route);
@@ -320,72 +314,8 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         $extensions = (string) $this->dispatch('system_httpguard.extensions')->getBody();
         self::assertStringContainsString('Noch keine Entscheidungen aufgezeichnet.', $extensions);
         $profiles = (string) $this->dispatch('system_httpguard.profiles')->getBody();
-        self::assertStringContainsString('Die Policy enthält kein Endpunktprofil.', $profiles);
+        self::assertStringContainsString('Die Policy enthält kein Profil.', $profiles);
         // The first steps name the policy file of this installation.
         self::assertStringContainsString('system/additional.php', $profiles);
-    }
-
-    /**
-     * @param array<string,string> $query
-     * @param array<string,string> $body
-     */
-    private function dispatch(string $route, array $query = [], array $body = []): ResponseInterface
-    {
-        $response = $this->get(RouteDispatcher::class)->dispatch($this->request($route, $query, $body));
-        $target   = getenv('HTTP_GUARD_RENDER_DIR');
-        if (is_string($target) && $target !== '' && is_dir($target) && str_contains($response->getHeaderLine('Content-Type'), 'text/html')) {
-            $user = $GLOBALS['BE_USER'] instanceof BackendUserAuthentication ? (string) ($GLOBALS['BE_USER']->user['username'] ?? '') : '';
-            file_put_contents($target . '/' . $route . '-' . $user . ($body === [] ? '' : '-filtered') . '.html', (string) $response->getBody());
-        }
-
-        return $response;
-    }
-
-    /**
-     * A backend request as the backend middlewares hand it to the dispatcher, with the token
-     * the backend puts into every module link of the current user.
-     *
-     * @param array<string,string> $query
-     * @param array<string,string> $body
-     */
-    private function request(string $route, array $query = [], array $body = [], ?string $method = null): ServerRequestInterface
-    {
-        $user = $GLOBALS['BE_USER'];
-        self::assertInstanceOf(BackendUserAuthentication::class, $user);
-        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($user);
-        $uri             = $this->get(UriBuilder::class)->buildUriFromRoute($route, $query);
-        parse_str($uri->getQuery(), $parameters);
-        $method ??= $body === [] ? 'GET' : 'POST';
-        $server = [
-            'HTTP_HOST'       => 'typo3-testing.local',
-            'SERVER_NAME'     => 'typo3-testing.local',
-            'HTTPS'           => 'on',
-            'SERVER_PORT'     => '443',
-            'REMOTE_ADDR'     => '127.0.0.1',
-            'SCRIPT_NAME'     => '/index.php',
-            'SCRIPT_FILENAME' => $this->instancePath . '/index.php',
-            'DOCUMENT_ROOT'   => $this->instancePath,
-            'QUERY_STRING'    => $uri->getQuery(),
-            'REQUEST_URI'     => $uri->getPath() . '?' . $uri->getQuery(),
-            'REQUEST_METHOD'  => $method,
-        ];
-        $request = new ServerRequest('https://typo3-testing.local' . $uri->getPath() . '?' . $uri->getQuery(), $method, null, [], $server);
-        $request = $request
-            ->withAttribute('normalizedParams', new NormalizedParams($server, (array) ($GLOBALS['TYPO3_CONF_VARS']['SYS'] ?? []), $this->instancePath . '/index.php', $this->instancePath . '/'))
-            ->withQueryParams($parameters)
-            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
-        // The router of the backend finds the route from the address, as for a real request.
-        $result = $this->get(Router::class)->matchResult($request);
-        self::assertSame($route, $result->getRoute()->getOption('_identifier'));
-        $request = $request
-            ->withAttribute('route', $result->getRoute())
-            ->withAttribute('routing', $result)
-            ->withAttribute('module', $this->get(ModuleProvider::class)->getModule('system_httpguard', $user));
-        if ($body !== []) {
-            $request = $request->withParsedBody($body);
-        }
-        $GLOBALS['TYPO3_REQUEST'] = $request;
-
-        return $request;
     }
 }

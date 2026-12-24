@@ -14,6 +14,7 @@ use Netresearch\NrHttpGuard\Analysis\Destination;
 use Netresearch\NrHttpGuard\Analysis\HealthInterface;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
@@ -219,13 +220,13 @@ final class PresenterTest extends TestCase
         $presenter = self::presenter();
         $query     = new ViewQuery();
         $storage   = ModuleData::storage();
-        $facts     = static fn (array $view): array => [$view['heading'], $view['lead'], self::at($view, 'link', 'url'), self::at($view, 'levels', 'url'), self::at($view, 'filter', 'note')];
+        $facts     = static fn (array $view): array => [$view['heading'], $view['lead'], array_column((array) $view['links'], 'url'), self::at($view, 'levels', 'url'), self::at($view, 'filter', 'note')];
         $levels    = Manual::Levels->url('en');
-        self::assertSame(['[tab.extensions]', '[lead.extensions]', Manual::Attribution->url('en'), $levels, '[filter.decision.rows]'], $facts($presenter->extensions($query, $storage, self::page([]))));
-        self::assertSame(['[tab.destinations]', '[lead.destinations]', null, $levels, '[filter.decision.rows]'], $facts($presenter->destinations($query, $storage, self::page([]), [])));
-        self::assertSame(['[tab.violations]', '[lead.violations]', null, $levels, '[filter.decision.rows]'], $facts($presenter->violations($query, $storage, self::page([]), [])));
+        self::assertSame(['[tab.extensions]', '[lead.extensions]', [Manual::Attribution->url('en')], $levels, '[filter.decision.rows]'], $facts($presenter->extensions($query, $storage, self::page([]))));
+        self::assertSame(['[tab.destinations]', '[lead.destinations]', [], $levels, '[filter.decision.rows]'], $facts($presenter->destinations($query, $storage, self::page([]), [])));
+        self::assertSame(['[tab.violations]', '[lead.violations]', [], $levels, '[filter.decision.rows]'], $facts($presenter->violations($query, $storage, self::page([]), [])));
         // Profiles have a state and no level.
-        self::assertSame(['[tab.profiles]', '[lead.profiles]', Manual::Endpoints->url('en'), null, ''], $facts($presenter->profiles($query, $storage, self::page([]), [])));
+        self::assertSame(['[tab.profiles]', '[lead.profiles]', [Manual::Endpoints->url('en'), Manual::Connections->url('en')], null, ''], $facts($presenter->profiles($query, $storage, self::page([]), [])));
     }
 
     public function testAnEmptyListOfProfilesShowsTheFirstSteps(): void
@@ -293,7 +294,7 @@ final class PresenterTest extends TestCase
         self::assertSame(
             [
                 ['state' => -1, 'title' => $observe, 'text' => '[violations.observe.text]', 'link' => ['url' => Manual::Rollout->url('en'), 'label' => '[violations.observe.link]', 'external' => true]],
-                ['state' => -1, 'title' => '[binding.without.title]', 'text' => '[binding.without.text]', 'link' => ['url' => Manual::Endpoints->url('en'), 'label' => '[lead.profiles.link]', 'external' => true]],
+                ['state' => -1, 'title' => '[binding.without.title]', 'text' => '[binding.without.text]', 'link' => ['url' => Manual::Endpoints->url('en'), 'label' => '[link.endpoints]', 'external' => true]],
             ],
             $notices,
         );
@@ -398,7 +399,7 @@ final class PresenterTest extends TestCase
     /** @param non-empty-list<string> $statuses */
     private static function profile(array $statuses): ProfileReport
     {
-        return new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET'], 'none', '2026-10-01', 100, $statuses, new UsageFacts([Entries::violation('redirect_forbidden')]));
+        return new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '2026-10-01', 100, ['GET'], 'none'), $statuses, new UsageFacts([Entries::violation('redirect_forbidden')]));
     }
 
     private static function subject(string $caller = 'news', string $kind = SubjectReport::KIND_EXTENSION): SubjectReport

@@ -31,7 +31,6 @@ final class GuardHealthTest extends TestCase
         'policyRevision'             => '',
         'protected'                  => false,
         'reasonCode'                 => '',
-        'overdueReviews'             => [],
         'tlsVerificationNotRequired' => false,
         'proxyVariables'             => [],
     ];
@@ -78,7 +77,6 @@ final class GuardHealthTest extends TestCase
                 'policyRevision'             => $service->doctor()->payload['policyRevision'],
                 'protected'                  => true,
                 'reasonCode'                 => '',
-                'overdueReviews'             => [],
                 'tlsVerificationNotRequired' => true,
                 'proxyVariables'             => [],
             ],
@@ -87,43 +85,14 @@ final class GuardHealthTest extends TestCase
         self::assertMatchesRegularExpression('/^\S+$/', $report['policyRevision']);
     }
 
-    public function testObserveModeOverdueReviewsAndOptionalTlsVerificationAreReported(): void
+    public function testObserveModeAndOptionalTlsVerificationAreReported(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
-            'mode'      => 'observe',
-            'tls'       => ['requireVerification' => false],
-            'endpoints' => [
-                'past-review' => [
-                    'origin'       => 'https://erp.test',
-                    'allowedCidrs' => ['10.23.5.12/32'],
-                    'methods'      => ['POST'],
-                    'purpose'      => 'Synthetic fixture',
-                    'owner'        => 'Test maintainers',
-                    'reviewAfter'  => '2026-10-08',
-                ],
-                'older-review' => [
-                    'origin'       => 'https://crm.test',
-                    'allowedCidrs' => ['10.23.5.14/32'],
-                    'methods'      => ['GET'],
-                    'purpose'      => 'Synthetic fixture',
-                    'owner'        => 'Test maintainers',
-                    'reviewAfter'  => '2026-01-01',
-                ],
-                'future-review' => [
-                    'origin'       => 'https://other.test',
-                    'allowedCidrs' => ['10.23.5.13/32'],
-                    'methods'      => ['POST'],
-                    'purpose'      => 'Synthetic fixture',
-                    'owner'        => 'Test maintainers',
-                    'reviewAfter'  => '2026-10-10',
-                ],
-            ],
+            'mode' => 'observe',
+            'tls'  => ['requireVerification' => false],
         ];
-        $service = $this->service();
-        $report  = (new GuardHealth($service))->report();
-        self::assertSame($service->doctor()->payload['warnings']['overdueEndpointReviews'], $report['overdueReviews']);
-        self::assertEqualsCanonicalizing(['past-review', 'older-review'], $report['overdueReviews']);
-        unset($report['policyRevision'], $report['overdueReviews']);
+        $report = (new GuardHealth($this->service()))->report();
+        unset($report['policyRevision']);
         self::assertSame(
             [
                 'available'                  => true,
@@ -176,7 +145,7 @@ final class GuardHealthTest extends TestCase
                 'policyRevision' => 'rev',
                 'protected'      => true,
                 'reasonCode'     => 'proxy_unsupported',
-                'warnings'       => ['overdueEndpointReviews' => ['a', 'b'], 'tlsVerificationPolicyNotRequired' => true],
+                'warnings'       => ['tlsVerificationPolicyNotRequired' => true],
                 'proxy'          => ['processVariablesPresent' => ['HTTP_PROXY', 'no_proxy']],
             ],
             [
@@ -185,7 +154,6 @@ final class GuardHealthTest extends TestCase
                 'policyRevision'             => 'rev',
                 'protected'                  => true,
                 'reasonCode'                 => 'proxy_unsupported',
-                'overdueReviews'             => ['a', 'b'],
                 'tlsVerificationNotRequired' => true,
                 'proxyVariables'             => ['HTTP_PROXY', 'no_proxy'],
             ],
@@ -197,18 +165,18 @@ final class GuardHealthTest extends TestCase
                 'policyRevision' => 7,
                 'protected'      => 'yes',
                 'reasonCode'     => null,
-                'warnings'       => ['overdueEndpointReviews' => 'a', 'tlsVerificationPolicyNotRequired' => 1],
+                'warnings'       => ['tlsVerificationPolicyNotRequired' => 1],
                 'proxy'          => ['processVariablesPresent' => 'HTTP_PROXY'],
             ],
             [],
         ];
-        yield 'sections of the wrong type' => [['warnings' => 'overdueEndpointReviews', 'proxy' => true, 'registryValid' => 'true', 'protected' => 1], []];
+        yield 'sections of the wrong type' => [['warnings' => 'tlsVerificationPolicyNotRequired', 'proxy' => true, 'registryValid' => 'true', 'protected' => 1], []];
         yield 'only texts are listed, in their order and renumbered' => [
             [
-                'warnings' => ['overdueEndpointReviews' => [3 => 'c', 'x' => 5, 1 => 'a', 2 => null, 4 => ['b'], 5 => new stdClass(), 6 => ''], 'tlsVerificationPolicyNotRequired' => false],
-                'proxy'    => ['processVariablesPresent' => [true, 'ALL_PROXY']],
+                'warnings' => ['tlsVerificationPolicyNotRequired' => false],
+                'proxy'    => ['processVariablesPresent' => [3 => 'no_proxy', 'x' => 5, 1 => 'ALL_PROXY', 2 => null, 4 => ['b'], 5 => new stdClass(), 6 => true, 7 => '']],
             ],
-            ['overdueReviews' => ['c', 'a', ''], 'proxyVariables' => ['ALL_PROXY']],
+            ['proxyVariables' => ['no_proxy', 'ALL_PROXY', '']],
         ];
         yield 'false stays false' => [['registryValid' => false, 'protected' => false, 'warnings' => ['tlsVerificationPolicyNotRequired' => false]], []];
     }

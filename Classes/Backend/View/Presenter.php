@@ -95,7 +95,7 @@ final readonly class Presenter
      * @param array<string,Totals>        $totals
      * @param list<TrendPoint>            $trend
      * @param ResultPage<ViolationReport> $violations the violations to check first
-     * @param ResultPage<ProfileReport>   $profiles   every endpoint profile
+     * @param ResultPage<ProfileReport>   $profiles   every profile
      *
      * @return array<string,mixed>
      */
@@ -135,7 +135,7 @@ final readonly class Presenter
             $this->decisions($query),
             $this->levels($query),
             $this->bindings($query),
-        ], ['link' => $this->tables->manual('lead.extensions.link', Manual::Attribution)]);
+        ], ['links' => [$this->tables->manual('lead.extensions.link', Manual::Attribution)]]);
     }
 
     /**
@@ -190,7 +190,7 @@ final readonly class Presenter
     {
         return $this->listing(LinksInterface::VIEW_PROFILES, $query, $storage, $page, $this->lists->profiles($query, $page), [
             $this->callers($query, $callers),
-        ], ['link' => $this->tables->manual('lead.profiles.link', Manual::Endpoints)]);
+        ], ['links' => [$this->tables->manual('link.endpoints', Manual::Endpoints), $this->tables->manual('link.connections', Manual::Connections)]]);
     }
 
     /**
@@ -246,7 +246,7 @@ final readonly class Presenter
      * @param ResultPage<SubjectReport>|ResultPage<ViolationReport>|ResultPage<ProfileReport>                    $page
      * @param Table                                                                                              $table
      * @param list<array{name:string,label:string,options:list<array{value:string,label:string,selected:bool}>}> $selects
-     * @param array{notices?:list<Notice>,link?:array{url:string,label:string,external:bool}}                    $extra
+     * @param array{notices?:list<Notice>,links?:list<array{url:string,label:string,external:bool}>}             $extra
      *
      * @return array<string,mixed>
      */
@@ -259,7 +259,7 @@ final readonly class Presenter
                 'state' => -1,
                 'title' => $this->labels->get('binding.without.title'),
                 'text'  => $this->labels->get('binding.without.text'),
-                'link'  => $this->tables->manual('lead.profiles.link', Manual::Endpoints),
+                'link'  => $this->tables->manual('link.endpoints', Manual::Endpoints),
             ];
         }
         $searchHelp = $view === LinksInterface::VIEW_DESTINATIONS && in_array($storage['destinationSource'], [DestinationIdentifier::SOURCE_ENV, DestinationIdentifier::SOURCE_DERIVED], true) ? 'pseudonyms' : $view;
@@ -267,7 +267,7 @@ final readonly class Presenter
         return [
             'notices' => $notices,
             'lead'    => $this->labels->get('lead.' . $view),
-            'link'    => $extra['link'] ?? null,
+            'links'   => $extra['links'] ?? [],
             'filter'  => [
                 // Sorting is kept when a filter is applied, the page is not.
                 'url'        => $this->links->to($view, $query->reset()->with(['sort' => $query->sort, 'descending' => $query->descending])->arguments()),

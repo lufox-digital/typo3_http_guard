@@ -67,4 +67,13 @@ final class DestinationTest extends TestCase
         self::assertEquals(new Destination(StatisticsEntry::HOST_NONE, '', 'https', 443), Destination::of(Entries::entry(['hostMode' => 'new'])));
         self::assertSame([80, 443, 0], [Destination::defaultPort('http'), Destination::defaultPort('https'), Destination::defaultPort('ftp')]);
     }
+
+    public function testOnlyTheSchemesOfConnectionProfilesAreConnections(): void
+    {
+        $connections = array_filter(
+            ['http', 'https', 'ftp', 'ftpes', 'ftps', 'sftp', 'ssh', 'tcp', 'tls', 'ldap', ''],
+            static fn (string $scheme): bool => (new Destination(StatisticsEntry::HOST_PLAIN, 'files.test', $scheme, 0))->connection(),
+        );
+        self::assertSame(['ftp', 'ftpes', 'ftps', 'sftp', 'ssh', 'tcp', 'tls'], array_values($connections));
+    }
 }

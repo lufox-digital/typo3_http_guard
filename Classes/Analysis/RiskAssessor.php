@@ -67,7 +67,7 @@ final class RiskAssessor
     private const UNKNOWN = ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM];
 
     /**
-     * @param list<string> $overdueProfiles identifiers of endpoint profiles whose review date has passed
+     * @param list<string> $overdueProfiles identifiers of profiles whose review date has passed
      */
     public function assess(UsageFacts $facts, array $overdueProfiles = []): RiskAssessment
     {

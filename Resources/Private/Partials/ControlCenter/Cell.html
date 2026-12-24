@@ -26,7 +26,7 @@
     </f:case>
     <f:case value="names"><span class="hg-name">{cell.text}</span></f:case>
     <f:case value="time">
-        <span class="hg-time"><span class="text-nowrap">{cell.text}</span> <span class="text-nowrap">{cell.time}</span></span>
+        <span class="hg-time"><span class="text-nowrap">{cell.text}</span><f:if condition="{cell.time}"> <span class="text-nowrap">{cell.time}</span></f:if></span>
         <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
     </f:case>
     <f:defaultCase>

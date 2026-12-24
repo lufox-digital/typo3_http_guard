@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use Netresearch\NrHttpGuard\Analysis\Destination;
 use Netresearch\NrHttpGuard\Analysis\Period;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
@@ -577,12 +579,12 @@ final class ControlCenterTest extends TestCase
         self::assertSame([5, 5, 4, 3, 2, 1, 1, 0, 0, 0], array_map(static fn (ProfileReport $row): int => $row->urgency(), $page->rows));
         $erp = $page->rows[8];
         self::assertSame(
-            ['https://erp.test', 'Test maintainers', 'Offline contract fixture', ['GET', 'POST'], 'none', '', 0, 9, 1, self::CENTER_NOW - 5],
-            [$erp->origin, $erp->owner, $erp->purpose, $erp->methods, $erp->redirects, $erp->reviewAfter, $erp->expiresAt, $erp->facts->allowed, $erp->facts->blocked, $erp->facts->lastSeen],
+            ['https://erp.test', 9, 1, self::CENTER_NOW - 5],
+            [$erp->profile->address, $erp->facts->allowed, $erp->facts->blocked, $erp->facts->lastSeen],
         );
-        self::assertSame(['2026-10-08', 0], [$page->rows[3]->reviewAfter, $page->rows[3]->expiresAt]);
-        self::assertSame(['', self::CENTER_NOW, self::CENTER_NOW + 30 * 86400], [$page->rows[1]->reviewAfter, $page->rows[1]->expiresAt, $page->rows[2]->expiresAt]);
-        self::assertSame(['', '', []], [$page->rows[4]->origin, $page->rows[4]->owner, $page->rows[4]->methods]);
+        self::assertSame(['2026-10-08', 0], [$page->rows[3]->profile->reviewAfter, $page->rows[3]->profile->expiresAt]);
+        self::assertSame(['', self::CENTER_NOW, self::CENTER_NOW + 30 * 86400], [$page->rows[1]->profile->reviewAfter, $page->rows[1]->profile->expiresAt, $page->rows[2]->profile->expiresAt]);
+        self::assertEquals(new Profile(Profile::KIND_ENDPOINT), $page->rows[4]->profile);
         self::assertSame(['archive', 'legacy'], $center->overdueProfiles());
 
         $ids = static fn (ViewQuery $query): array => array_column($center->profiles($query)->rows, 'id');
@@ -603,6 +605,62 @@ final class ControlCenterTest extends TestCase
         );
         $shop = $center->profiles(new ViewQuery(caller: 'shop'))->rows;
         self::assertSame([['calm', ['ok'], 2]], array_map(static fn (ProfileReport $row): array => [$row->id, $row->statuses, $row->facts->total], $shop));
+    }
+
+    public function testConnectionProfilesStandNextToEndpointProfilesWithTheirOwnRules(): void
+    {
+        $center = $this->controlCenter(
+            [
+                'endpoints'   => ['erp' => self::profile(), 'past' => self::profile(['expiresAt' => '2026-10-01T00:00:00Z'])],
+                'connections' => [
+                    'archive' => self::connection(['target' => 'sftp://archive.test', 'hostPublicKeys' => [HostKeys::ed25519()], 'expiresAt' => '2026-10-01T00:00:00Z']),
+                    'files'   => self::connection(['reviewAfter' => '2026-10-08', 'owner' => 'Warehouse']),
+                    'idle'    => self::connection(['target' => 'ftp://idle.test:2121', 'expiresAt' => '2026-10-02T00:00:00Z']),
+                    'queue'   => self::connection(['target' => 'tcp://queue.test:5672']),
+                ],
+            ],
+        );
+        $this->record(
+            // The guard refuses an expired connection profile by its name, so its use stays visible.
+            $this->decided(0, ['profileId' => 'archive', 'scheme' => 'sftp', 'port' => 22, 'host' => 'archive.test', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'addressClass' => 'unknown', 'hits' => 4]),
+            $this->decided(0, ['profileId' => 'files', 'scheme' => 'ftpes', 'port' => 21, 'host' => 'files.test', 'addressClass' => 'private_ipv4', 'hits' => 6]),
+            $this->decided(0, ['profileId' => 'queue', 'scheme' => 'tcp', 'port' => 5672, 'host' => 'queue.test', 'addressClass' => 'private_ipv4', 'hits' => 2, 'caller' => 'shop']),
+            $this->decided(0, ['profileId' => 'removed', 'scheme' => 'tls', 'port' => 5671, 'host' => 'old.test', 'addressClass' => 'private_ipv4']),
+            $this->decided(22, ['profileId' => 'erp', 'host' => 'erp.test']),
+        );
+        $page = $center->profiles(new ViewQuery());
+        self::assertSame(
+            [
+                ['archive', 'connection', ['expired'], 4, true],
+                ['idle', 'connection', ['expired', 'unused'], 0, true],
+                ['past', 'endpoint', ['expired'], 0, false],
+                ['files', 'connection', ['review_overdue'], 6, true],
+                ['removed', 'connection', ['not_configured'], 1, true],
+                ['erp', 'endpoint', ['ok'], 1, true],
+                ['queue', 'connection', ['ok'], 2, true],
+            ],
+            array_map(static fn (ProfileReport $row): array => [$row->id, $row->profile->kind, $row->statuses, $row->facts->total, $row->countable()], $page->rows),
+        );
+        self::assertSame(['files'], $center->overdueProfiles());
+        $ids = static fn (string $search): array => array_column($center->profiles(new ViewQuery(search: $search))->rows, 'id');
+        self::assertSame([['files'], ['queue'], ['files'], ['archive']], [$ids('warehouse'), $ids('queue.test:5672'), $ids('ftpes://'), $ids('archive.test')]);
+
+        // The destination names the profile whose target it is.
+        $destinations = [];
+        foreach ($center->destinations(new ViewQuery())->rows as $row) {
+            $destinations[$row->destination?->address() ?? ''] = $row->profiles;
+        }
+        ksort($destinations);
+        self::assertSame(
+            ['ftpes://files.test:21' => ['files'], 'https://erp.test' => ['erp', 'past'], 'sftp://archive.test:22' => ['archive'], 'tcp://queue.test:5672' => ['queue'], 'tls://old.test:5671' => []],
+            $destinations,
+        );
+        // An overdue review raises a hint, and so does a connection that encrypts nothing.
+        $factors = [];
+        foreach ($center->extensions(new ViewQuery())->rows as $row) {
+            $factors[$row->key] = array_column($row->assessment->factors, 'id');
+        }
+        self::assertSame(['shop' => [RiskAssessor::HINT_CLEARTEXT], 'news' => ['grant_invalid', RiskAssessor::HINT_REVIEW]], $factors);
     }
 
     public function testRequestsThroughAnOverdueProfileAreAHintOnTheExtension(): void

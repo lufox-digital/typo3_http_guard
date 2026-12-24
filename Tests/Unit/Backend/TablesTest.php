@@ -75,6 +75,8 @@ final class TablesTest extends TestCase
         self::assertSame(['type' => 'text', 'text' => '–', 'detail' => '', 'header' => false, 'numeric' => true], $tables->figure('–'));
         self::assertSame(['type' => 'time', 'time' => '@clock50', 'text' => '@day50', 'detail' => 'x', 'header' => true, 'numeric' => false], $tables->time(50, 'never', 'x', true));
         self::assertSame(['type' => 'text', 'text' => 'never', 'detail' => 'x', 'header' => false, 'numeric' => false], $tables->time(0, 'never', 'x'));
+        self::assertSame(['type' => 'time', 'time' => '', 'text' => '2026-11-01', 'detail' => '', 'header' => false, 'numeric' => false], $tables->day('2026-11-01', 'none'));
+        self::assertSame(['type' => 'text', 'text' => 'none', 'detail' => '', 'header' => false, 'numeric' => false], $tables->day('', 'none'));
         self::assertSame(['type' => 'name', 'name' => 'erp', 'code' => true, 'badge' => '', 'detail' => 'd', 'header' => true, 'numeric' => false], $tables->named('erp', 'd', true));
         self::assertSame(['type' => 'badges', 'badges' => [['class' => 'info', 'label' => 'x']], 'header' => false, 'numeric' => false], $tables->badges([['class' => 'info', 'label' => 'x']]));
         $caller = $tables->caller('news', SubjectReport::KIND_EXTENSION, 'News', true);

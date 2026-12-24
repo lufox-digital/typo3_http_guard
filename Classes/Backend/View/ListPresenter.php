@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Backend\View;
 
 use Netresearch\NrHttpGuard\Analysis\Destination;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
@@ -21,7 +22,7 @@ use Netresearch\NrHttpGuard\Analysis\ViolationReport;
 use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 
 /**
- * The tables of extensions, destinations, policy violations and endpoint profiles. A row shows
+ * The tables of extensions, destinations, policy violations and profiles. A row shows
  * what is needed to decide where to look first; everything else stands in the row below it.
  *
  * @phpstan-import-type Table from Tables
@@ -168,11 +169,11 @@ final readonly class ListPresenter
             }
             $countable = $row->countable();
             $rows[]    = $this->tables->row([
-                $this->tables->named($row->id, $row->origin, true),
+                $this->tables->named($row->id, $row->profile->address, true),
                 $this->tables->badges($badges),
-                $this->tables->text($row->owner, $row->purpose),
-                $this->tables->text($row->reviewAfter === '' ? $this->labels->get('profile.noDate') : $row->reviewAfter),
-                $this->tables->time($row->expiresAt, $this->labels->get('profile.noDate')),
+                $this->tables->text($row->profile->owner, $row->profile->purpose),
+                $this->tables->day($row->profile->reviewAfter, $this->labels->get('profile.noDate')),
+                $this->tables->time($row->profile->expiresAt, $this->labels->get('profile.noDate')),
                 $this->countable($row->facts->blocked, $countable),
                 $this->countable($row->facts->sentAnyway(), $countable),
                 $this->countable($row->facts->total, $countable),
@@ -276,18 +277,19 @@ final readonly class ListPresenter
                 $facts[] = $this->labels->format('fact.named', [$this->labels->get('column.' . $column), $named['name'], $named['detail']]);
             }
         }
-        $name  = $caller['name'];
-        $links = [$this->tables->link($this->labels->format('link.requestsOf', [$name]), LinksInterface::VIEW_DESTINATIONS, $this->only($query, ['caller' => $row->caller]))];
+        $connection = $row->destination->connection();
+        $name       = $caller['name'];
+        $links      = [$this->tables->link($this->labels->format('link.requestsOf', [$name]), LinksInterface::VIEW_DESTINATIONS, $this->only($query, ['caller' => $row->caller]))];
         if ($row->profile !== '') {
             $links[] = $this->tables->link($this->labels->format('link.profile', [$row->profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['search' => $row->profile]));
         }
-        $links[] = $this->tables->manual('link.reason', Manual::Reasons);
+        $links[] = $this->tables->manual('link.reason', $connection ? Manual::ConnectionReasons : Manual::Reasons);
 
         return [
             'blocks' => [
-                $this->tables->block('details.what', [$this->wording->happened($row->reason)], $facts),
-                $this->tables->block('details.next', [$this->wording->advice($row->reason)]),
-                $this->tables->block('details.where', [$this->labels->get('reason.where'), $this->labels->get('reason.test')]),
+                $this->tables->block('details.what', [$this->wording->happened($row->reason, $connection)], $facts),
+                $this->tables->block('details.next', [$this->wording->advice($row->reason, $connection, $row->profile !== '')]),
+                $this->tables->block('details.where', [$this->labels->get('reason.where'), $connection ? $this->labels->format('profile.test', [$row->profile]) : $this->labels->get('reason.test')]),
             ],
             'links' => $links,
         ];
@@ -296,12 +298,14 @@ final readonly class ListPresenter
     /** @return Details */
     private function profile(ProfileReport $row, ViewQuery $query): array
     {
-        $blocks = [$this->tables->block('details.next', array_map(fn (string $status): string => $this->labels->get('status.' . $status . '.next'), $row->statuses))];
+        $connection = $row->profile->kind === Profile::KIND_CONNECTION;
+        $blocks     = [$this->tables->block('details.next', array_map(
+            // Only the use of a connection profile is still counted after its expiry.
+            fn (string $status): string => $this->labels->get('status.' . $status . ($connection && $status === ProfileReport::STATUS_EXPIRED ? '.connection' : '') . '.next'),
+            $row->statuses,
+        ))];
         if ($row->configured) {
-            $blocks[] = $this->tables->block('details.profile', [], [
-                $this->labels->format('fact.methods', [implode(', ', $row->methods)]),
-                $this->labels->format('fact.redirects', [$row->redirects]),
-            ]);
+            $blocks[] = $this->tables->block('details.profile', $connection ? [$this->labels->format('profile.test', [$row->id])] : [], $this->permissions($row->profile));
         }
         if ($row->countable() && $row->facts->total > 0) {
             $blocks[] = $this->figures($row->facts, [$this->labels->format('fact.extensions', [$this->wording->ranking($this->callers($row->facts))])], false);
@@ -311,7 +315,24 @@ final readonly class ListPresenter
             $links[] = $this->tables->link($this->labels->format('link.violationsOf', [$row->id]), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['search' => $row->id]));
         }
 
-        return ['blocks' => $blocks, 'links' => [...$links, $this->tables->manual('lead.profiles.link', Manual::Endpoints)]];
+        $links[] = $connection ? $this->tables->manual('link.connections', Manual::Connections) : $this->tables->manual('link.endpoints', Manual::Endpoints);
+
+        return ['blocks' => $blocks, 'links' => $links];
+    }
+
+    /** @return list<string> the kind of a profile and what it permits */
+    private function permissions(Profile $profile): array
+    {
+        $facts = [$this->labels->get('fact.kind.' . $profile->kind)];
+        if ($profile->kind === Profile::KIND_ENDPOINT) {
+            $facts[] = $this->labels->format('fact.methods', [implode(', ', $profile->methods)]);
+            $facts[] = $this->labels->format('fact.redirects', [$profile->redirects]);
+        }
+        if ($profile->dataPorts !== null) {
+            $facts[] = $this->labels->format('fact.dataPorts', $profile->dataPorts);
+        }
+
+        return $facts;
     }
 
     /** @return array{title:string,texts:list<string>,facts:list<string>} */

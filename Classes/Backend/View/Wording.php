@@ -27,6 +27,12 @@ final readonly class Wording
     /** Names listed in a sentence before the rest is only counted. */
     private const LISTED = 3;
 
+    /** Reasons with other causes when the decision is about a connection that is not HTTP. */
+    private const CONNECTION = ['endpoint_mismatch', 'invalid_target', 'option_forbidden', 'transport_unsupported'];
+
+    /** Reasons that call for another step when the decision names a profile: it exists already. */
+    private const BOUND = [Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL];
+
     public function __construct(private LabelsInterface $labels) {}
 
     /** @param string $reason reason as in Reason::of() */
@@ -35,14 +41,25 @@ final readonly class Wording
         return $this->labels->get('reason.' . $reason . '.name', Reason::code($reason));
     }
 
-    public function happened(string $reason): string
+    /** @param bool $connection whether the decision is about a connection that is not HTTP */
+    public function happened(string $reason, bool $connection = false): string
     {
-        return $this->labels->get('reason.' . $reason . '.what');
+        return $this->labels->get('reason.' . $reason . ($connection && in_array($reason, self::CONNECTION, true) ? '.connection' : '') . '.what');
     }
 
-    public function advice(string $reason): string
+    /**
+     * @param bool $connection whether the decision is about a connection that is not HTTP
+     * @param bool $bound      whether the decision names a profile
+     */
+    public function advice(string $reason, bool $connection = false, bool $bound = false): string
     {
-        return $this->labels->get('reason.' . $reason . '.next');
+        $case = match (true) {
+            $connection && in_array($reason, self::CONNECTION, true) => '.connection',
+            $bound && in_array($reason, self::BOUND, true)           => '.bound',
+            default                                                  => '',
+        };
+
+        return $this->labels->get('reason.' . $reason . $case . '.next');
     }
 
     /** @return array<string,string> reason => name, for the search of the list of violations */

@@ -96,7 +96,7 @@ final class CounterReader
      * named profiles still come from every counter. The named profiles are unknown (null) when
      * these cannot be read, or the store not at all, and when recording does not cover the period.
      *
-     * @param list<string> $profiles identifiers of the configured endpoint profiles
+     * @param list<string> $profiles identifiers of the configured profiles
      */
     public function read(Period $period, array $profiles): Counters
     {

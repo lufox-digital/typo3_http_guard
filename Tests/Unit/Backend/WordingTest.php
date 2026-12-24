@@ -32,8 +32,11 @@ final class WordingTest extends TestCase
         self::assertSame(Reason::ALL, array_keys($names));
         self::assertSame($names, array_unique($names), 'two reasons with the same name cannot be told apart');
         foreach (Reason::ALL as $reason) {
-            self::assertNotSame('', $wording->happened($reason), $reason);
-            self::assertNotSame('', $wording->advice($reason), $reason);
+            foreach ([false, true] as $connection) {
+                self::assertNotSame('', $wording->happened($reason, $connection), $reason);
+                self::assertNotSame('', $wording->advice($reason, $connection), $reason);
+                self::assertNotSame('', $wording->advice($reason, $connection, true), $reason);
+            }
             self::assertSame($names[$reason], $wording->factor(new RiskFactor($reason, 'low', 1, 0)));
         }
         foreach ([RiskAssessor::LEVEL_NONE, RiskAssessor::LEVEL_LOW, RiskAssessor::LEVEL_MEDIUM, RiskAssessor::LEVEL_HIGH, RiskAssessor::LEVEL_CRITICAL] as $level) {
@@ -51,6 +54,21 @@ final class WordingTest extends TestCase
         yield 'English' => ['en'];
 
         yield 'German' => ['de'];
+    }
+
+    /** The same reason has other causes for a file transfer or a socket, and another remedy when a profile exists. */
+    public function testReasonsAreExplainedForTheKindOfConnectionAndWithItsProfileInMind(): void
+    {
+        $wording = new Wording(new KeyLabels());
+        $own     = static fn (callable $text, string $case): array => array_values(array_filter(Reason::ALL, static fn (string $reason): bool => str_contains((string) $text($reason), $case)));
+        $causes  = ['endpoint_mismatch', 'invalid_target', 'option_forbidden', 'transport_unsupported'];
+        self::assertSame($causes, $own(static fn (string $reason): string => $wording->happened($reason, true), '.connection.what'));
+        self::assertSame($causes, $own(static fn (string $reason): string => $wording->advice($reason, true, true), '.connection.next'));
+        foreach ([true, false] as $connection) {
+            self::assertSame([Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL], $own(static fn (string $reason): string => $wording->advice($reason, $connection, true), '.bound.next'));
+        }
+        self::assertSame([], $own(static fn (string $reason): string => $wording->happened($reason) . $wording->advice($reason), '.connection.'));
+        self::assertSame([], $own(static fn (string $reason): string => $wording->advice($reason), '.bound.'));
     }
 
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void

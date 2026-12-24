@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Analysis;
 
+use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 
 /**
@@ -52,6 +53,12 @@ final readonly class Destination
     public function named(): bool
     {
         return $this->host !== '';
+    }
+
+    /** True for the destination of a connection profile: a protocol other than HTTP was recorded. */
+    public function connection(): bool
+    {
+        return in_array($this->scheme, GuardConfig::CONNECTION_SCHEMES, true);
     }
 
     /** Tells destinations apart; not meant for display. */

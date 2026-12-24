@@ -12,15 +12,17 @@ namespace Netresearch\NrHttpGuard\Backend\View;
 /** Sections of the manual that the control center links to. */
 enum Manual: string
 {
-    case Setup        = 'ControlCenter/Index.html#control-center-setup';
-    case Scope        = 'ControlCenter/Index.html#control-center-scope';
-    case Levels       = 'ControlCenter/Levels.html#control-center-risk';
-    case Attribution  = 'ControlCenter/Levels.html#control-center-attribution';
-    case Destinations = 'ControlCenter/Statistics.html#control-center-destinations';
-    case Reasons      = 'Operations/Reasons.html#operations-reasons';
-    case Rollout      = 'Operations/Index.html#operations-rollout';
-    case Endpoints    = 'Configuration/Endpoints.html#configuration-endpoints';
-    case Tls          = 'Configuration/Options.html#configuration-redirect-tls';
+    case Setup             = 'ControlCenter/Index.html#control-center-setup';
+    case Scope             = 'ControlCenter/Index.html#control-center-scope';
+    case Levels            = 'ControlCenter/Levels.html#control-center-risk';
+    case Attribution       = 'ControlCenter/Levels.html#control-center-attribution';
+    case Destinations      = 'ControlCenter/Statistics.html#control-center-destinations';
+    case Reasons           = 'Operations/Reasons.html#operations-reasons';
+    case ConnectionReasons = 'Connections/Operations.html#connections-operations-reasons';
+    case Rollout           = 'Operations/Index.html#operations-rollout';
+    case Endpoints         = 'Configuration/Endpoints.html#configuration-endpoints';
+    case Connections       = 'Connections/Configuration.html#connections-configuration';
+    case Tls               = 'Configuration/Options.html#configuration-redirect-tls';
 
     private const BASE = 'https://docs.typo3.org/p/netresearch/nr-http-guard/';
 

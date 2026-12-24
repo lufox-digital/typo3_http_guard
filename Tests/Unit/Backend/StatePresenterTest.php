@@ -13,6 +13,7 @@ use Netresearch\NrHttpGuard\Analysis\CounterReader;
 use Netresearch\NrHttpGuard\Analysis\HealthInterface;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\UsageFacts;
 use Netresearch\NrHttpGuard\Analysis\ViewQuery;
@@ -364,7 +365,7 @@ final class StatePresenterTest extends TestCase
     /** @param non-empty-list<string> $statuses */
     private static function profile(string $id, array $statuses, int $expiresAt = 0, string $reviewAfter = ''): ProfileReport
     {
-        return new ProfileReport($id, true, 'https://erp.test', 'Team', 'Orders', ['GET'], 'none', $reviewAfter, $expiresAt, $statuses, new UsageFacts());
+        return new ProfileReport($id, true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', $reviewAfter, $expiresAt, ['GET'], 'none'), $statuses, new UsageFacts());
     }
 
     private static function presenter(): StatePresenter

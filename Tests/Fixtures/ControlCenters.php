@@ -140,6 +140,23 @@ trait ControlCenters
         ];
     }
 
+    /**
+     * A valid connection profile for ftpes://files.test.
+     *
+     * @param array<string,mixed> $overrides
+     *
+     * @return array<string,mixed>
+     */
+    private static function connection(array $overrides = []): array
+    {
+        return $overrides + [
+            'target'       => 'ftpes://files.test',
+            'allowedCidrs' => ['10.23.5.13/32'],
+            'purpose'      => 'Offline contract fixture',
+            'owner'        => 'Test maintainers',
+        ];
+    }
+
     private function closeControlCenter(): void
     {
         $this->statistics?->close();

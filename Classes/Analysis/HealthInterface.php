@@ -12,7 +12,7 @@ namespace Netresearch\NrHttpGuard\Analysis;
 /**
  * State of the guard itself, as the "doctor" diagnostic reports it.
  *
- * @phpstan-type Health array{available:bool,configurationValid:bool,mode:string,policyRevision:string,protected:bool,reasonCode:string,overdueReviews:list<string>,tlsVerificationNotRequired:bool,proxyVariables:list<string>}
+ * @phpstan-type Health array{available:bool,configurationValid:bool,mode:string,policyRevision:string,protected:bool,reasonCode:string,tlsVerificationNotRequired:bool,proxyVariables:list<string>}
  */
 interface HealthInterface
 {

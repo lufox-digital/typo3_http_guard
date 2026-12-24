@@ -131,6 +131,18 @@ final readonly class Tables
         return ['type' => 'time', 'time' => $this->labels->slot($timestamp, false)] + $this->text($this->labels->date($timestamp), $detail, $header);
     }
 
+    /**
+     * A day as configured, which does not break at its hyphens.
+     *
+     * @param string $none what the cell shows without a day
+     *
+     * @return Cell
+     */
+    public function day(string $date, string $none): array
+    {
+        return $date === '' ? $this->text($none) : ['type' => 'time', 'time' => ''] + $this->text($date);
+    }
+
     /** @return Cell */
     public function number(int $value): array
     {

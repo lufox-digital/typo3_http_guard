@@ -16,7 +16,7 @@ final readonly class Counters
 {
     /**
      * @param list<StatisticsEntry>   $entries
-     * @param array<string,true>|null $profiles identifiers of the endpoint profiles that a decision named, null when that cannot be told
+     * @param array<string,true>|null $profiles identifiers of the profiles that a decision named, null when that cannot be told
      */
     public function __construct(public array $entries, public PeriodFacts $facts, public ?array $profiles) {}
 }
