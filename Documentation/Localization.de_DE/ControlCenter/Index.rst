@@ -66,8 +66,8 @@ arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
         vendor/bin/typo3 cache:flush
 
     Ohne Kommandozeile legt :guilabel:`Analyze Database Structure` im
-    Wartungsmodul die Tabelle an (:guilabel:`System > Maintenance` in TYPO3
-    14.3, :guilabel:`Admin Tools > Maintenance` in TYPO3 13.4).
+    Wartungsmodul die Tabelle an (:guilabel:`System > Wartung` in TYPO3 14.3,
+    :guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4).
 2.  In den Extension-Einstellungen
     :confval:`statisticsEnabled <control-center-statistics-enabled>`
     einschalten (:ref:`control-center-settings`). Bis dahin wird nichts
@@ -83,8 +83,9 @@ Die Aufzeichnung ist standardmäßig aus: Eine Installation oder ein Update
 speichert nichts, bis ein Administrator sie einschaltet. Fehlt die Tabelle bei
 eingeschalteter Aufzeichnung, schreibt jeder Prozess, der eine Anfrage sendet,
 eine Warnung in das TYPO3-Log und zählt nichts. Anfragen und
-Policy-Entscheidungen sind davon nicht betroffen. :literal:`http-guard:doctor` meldet beides unter
-:literal:`statistics`: :literal:`enabled` und :literal:`tableAvailable`.
+Policy-Entscheidungen sind davon nicht betroffen. :literal:`http-guard:doctor`
+meldet beides unter :literal:`statistics`: :literal:`enabled` und
+:literal:`tableAvailable`.
 
 .. _control-center-scope:
 

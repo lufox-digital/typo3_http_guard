@@ -148,8 +148,8 @@ The last columns are the same on every row, so that a file explains itself:
         - Content
     *   - :literal:`analysis_complete`
         - :literal:`no` when the analysis was shortened
-          (:ref:`control-center-limits`), or when the counters do not
-          cover the whole period (:ref:`coverage <control-center-coverage>`). The file
+          (:ref:`control-center-limits`), or when the counters do not cover the
+          whole period (:ref:`coverage <control-center-coverage>`). The file
           name then ends in :file:`-incomplete.csv`: figures and rows may be
           missing.
     *   - :literal:`site`, :literal:`exported_at_utc`

@@ -153,8 +153,8 @@ Troubleshooting
         - The table was not created. See :ref:`control-center-setup`.
     *   - No decisions although requests were sent.
         - Recording is off, which is the default, the counters of a running
-          process are not written yet, the guard mode is :literal:`disabled`, or the
-          requests bypass the guard.
+          process are not written yet, the guard mode is :literal:`disabled`, or
+          the requests bypass the guard.
     *   - The destination is "Not recorded".
         - This is the default. See :ref:`control-center-destinations`.
     *   - The destination is "Unknown".

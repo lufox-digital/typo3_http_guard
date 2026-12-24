@@ -234,9 +234,9 @@ When counters are written
 *   A lock on the table, for example during a backup, delays the end of the
     request until the database grants the lock or gives up.
 *   If a write fails, recording pauses for 15 minutes, which for a web request
-    means until its end. One warning
-    in the TYPO3 log names the exception class and the number of lost
-    decisions. A request never fails because of the statistics.
+    means until its end. One warning in the TYPO3 log names the exception class
+    and the number of lost decisions. A request never fails because of the
+    statistics.
 *   Decisions that could not be counted for another reason are reported with
     the warning "HTTP Guard decision statistics are incomplete" and their
     number.

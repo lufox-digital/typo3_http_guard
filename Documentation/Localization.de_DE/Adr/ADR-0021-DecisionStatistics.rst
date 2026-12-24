@@ -219,19 +219,19 @@ Die Unit-Tests der Statistik, der Auswertung und des Backend-Moduls liefen
 außerdem gegen ein lokales PostgreSQL 16.15. Alle bestanden, bis auf zwei
 Testsonden, die SQLite-Syntax verwenden. In einem Versuch auf diesem Server
 schrieben sechs Prozesse gleichzeitig 9000 Stapel von 1 bis 120 Zählern, alle
-für dieselben zwei Stunden, einmal mit 38004 neuen Zeilen und einmal gegen
-eine Grenze von 300 Zeilen je Stunde und Art. Jede Entscheidung fand sich in
-der Tabelle wieder, kein Schreibvorgang schlug fehl, und der Server
-verzeichnete keinen Deadlock. Im ersten Lauf wies die Datenbank 310
+für dieselben zwei Stunden, einmal mit 38004 neuen Zeilen und einmal gegen eine
+Grenze von 300 Zeilen je Stunde und Art. Jede Entscheidung fand sich in der
+Tabelle wieder, kein Schreibvorgang schlug fehl, und der Server verzeichnete
+keinen Deadlock. Im ersten Lauf wies die Datenbank 310
 :literal:`INSERT`-Statements ab, weil ein anderer Prozess einen ihrer Zähler
 gerade angelegt hatte; zu diesen Zählern wurde stattdessen addiert. Unter der
 Grenze endeten die beiden Arten bei 300 und 303 Zeilen mit Ziel, in einem
 früheren Lauf bei 302 und 316, weil parallele Prozesse die Grenze ohne Sperre
 prüfen. Abgesehen von den Deadlock-Versuchen lief kein Test gegen MySQL oder
-MariaDB, keiner gegen einen Datenbank-Cluster und keiner unter Produktionslast. Die Läufe auf PostgreSQL
-und der Versuch fanden auf einem früheren Stand dieser Änderung statt, bei dem
-die Grenze je Stunde auch Zeilen ohne Ziel zählte, und wurden danach nicht
-wiederholt.
+MariaDB, keiner gegen einen Datenbank-Cluster und keiner unter Produktionslast.
+Die Läufe auf PostgreSQL und der Versuch fanden auf einem früheren Stand dieser
+Änderung statt, bei dem die Grenze je Stunde auch Zeilen ohne Ziel zählte, und
+wurden danach nicht wiederholt.
 
 Ein Mikro-Benchmark im Entwicklungscontainer (PHP 8.3.6, 81 Pakete) maß
 5 bis 7 Mikrosekunden für das Aufzeichnen einer Entscheidung bei

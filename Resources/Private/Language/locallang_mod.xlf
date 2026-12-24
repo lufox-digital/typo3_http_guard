@@ -121,7 +121,10 @@
                 <source>Recording is switched off</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
-                <source>Recording is off, which is the default: new decisions are not recorded. The views show what was recorded before. To switch it on, enable statisticsEnabled in the extension configuration of nr_http_guard (for system maintainers; System &gt; Settings on TYPO3 14.3, Admin Tools &gt; Settings on TYPO3 13.4). A running worker keeps its setting until it is restarted.</source>
+                <source>Nothing is recorded until a system maintainer switches it on: with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4. The first figures appear with the next request.</source>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.outdated" resname="notice.recordingDisabled.outdated">
+                <source>New decisions are not recorded; the views show what was recorded before. A system maintainer switches recording on with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4.</source>
             </trans-unit>
             <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
                 <source>Analysis shortened</source>
@@ -221,6 +224,9 @@
             </trans-unit>
             <trans-unit id="open.proxy.link" resname="open.proxy.link">
                 <source>Reason codes in the manual</source>
+            </trans-unit>
+            <trans-unit id="open.recording.link" resname="open.recording.link">
+                <source>Setting up the module in the manual</source>
             </trans-unit>
             <trans-unit id="open.destinations.link" resname="open.destinations.link">
                 <source>Recording destinations in the manual</source>

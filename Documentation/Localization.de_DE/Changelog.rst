@@ -25,18 +25,18 @@ optionalen Paketen :literal:`typo3/cms-backend` und
 
 Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
 Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede
-Policy-Entscheidung in stündlichen, aggregierten Zählern in der neuen Tabelle :literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL
-noch Pfad, Header, Body oder aufgelöste Adresse werden gespeichert; Ziele
-folgen :literal:`logging.hostMode`. In der Standardkonfiguration, dem
-Modus :literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im
+Policy-Entscheidung in stündlichen, aggregierten Zählern in der neuen Tabelle
+:literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
+Body oder aufgelöste Adresse werden gespeichert; Ziele folgen
+:literal:`logging.hostMode`. In der Standardkonfiguration, dem Modus
+:literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im
 Entscheidungsprotokoll. Die Zähler sind je Prozess, je Stunde und durch eine
-Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte
-Entscheidungen und für alle anderen. **Nach der Installation dieser Version**
+Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte Entscheidungen
+und für alle anderen. **Nach der Installation dieser Version**
 :literal:`vendor/bin/typo3 extension:setup` **ausführen**: Das legt die Tabelle
 an. Fehlt sie bei eingeschalteter Aufzeichnung, protokolliert jeder Prozess, der
 eine Anfrage sendet, eine Warnung und zählt nichts; Anfragen sind davon nicht
-betroffen. Außerdem
-:literal:`http-guard:statistics-prune` täglich ausführen.
+betroffen. Außerdem :literal:`http-guard:statistics-prune` täglich ausführen.
 
 Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,

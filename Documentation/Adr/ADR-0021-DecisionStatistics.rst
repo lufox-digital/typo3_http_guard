@@ -35,17 +35,16 @@ The TYPO3 adapter counts decisions; the security core is not changed.
 *   :php:`RecordingDecisionReporter` implements the core's
     :php:`DecisionReporterInterface`, passes every event unchanged to the
     existing decision log and then hands it to the recorder.
-*   :php:`DecisionRecorder` counts in memory and writes once per
-    process, which is one web request or one command-line run, in a
-    shutdown function that it registers when it is created, or with the
-    first decision after five minutes in a long-running process. A
-    decision that is taken after the shutdown function ran is written at
-    once, and decisions that the final write itself causes are written by
-    up to two further writes. The recorder never throws. After a
-    storage failure it pauses for 15 minutes and logs one warning. A worker
-    that waits for messages takes no decision, so a listener stores its
-    counters between two messages. It logs the number of decisions it could not count: the first
-    loss with the next write, later ones when the process ends.
+*   :php:`DecisionRecorder` counts in memory and writes once per process, which
+    is one web request or one command-line run, in a shutdown function that it
+    registers when it is created, or with the first decision after five minutes
+    in a long-running process. A decision that is taken after the shutdown
+    function ran is written at once, and decisions that the final write itself
+    causes are written by up to two further writes. The recorder never throws.
+    After a storage failure it pauses for 15 minutes and logs one warning. A
+    worker that waits for messages takes no decision, so a listener stores its
+    counters between two messages. It logs the number of decisions it could not
+    count: the first loss with the next write, later ones when the process ends.
 *   Recording is off until an administrator switches on the extension setting
     :literal:`statisticsEnabled`. The counters can relate to persons, so an
     installation or an update must not start to store them by itself.
@@ -145,20 +144,19 @@ and nothing is written while the calling code has a transaction open on that
 connection: the counters wait in memory, so that they neither hold locks until
 that transaction ends nor can a failing statement abort it.
 
-A statement that changes several rows can deadlock with another one if
-the database locks the rows in a different order. The database then ends
-one of the two statements and rolls it back, and the recorder runs it once
-more. A second deadlock is treated like any storage failure: one warning,
-and recording pauses. In trials with 16 processes and 6,400 writes each,
-eight statements ended that way in four trials on MySQL 8.4.13, six in two
-trials on MariaDB 12.3.4 and none in two trials on PostgreSQL 17.11. After
-the repetition all 156,567 decisions of each trial were stored. A lock on
-the table still delays the write and with it the end of the request or, in a long-running process,
-the outbound request that triggered the write. Output that PHP still
-buffers reaches the client only after the write, so a client or proxy
-with a shorter timeout gives up on the request. The write sets no lock
-timeout of its own, because that setting differs between databases and
-would change the connection that the application shares.
+A statement that changes several rows can deadlock with another one if the
+database locks the rows in a different order. The database then ends one of the
+two statements and rolls it back, and the recorder runs it once more. A second
+deadlock is treated like any storage failure: one warning, and recording pauses.
+In trials with 16 processes and 6,400 writes each, eight statements ended that
+way in four trials on MySQL 8.4.13, six in two trials on MariaDB 12.3.4 and none
+in two trials on PostgreSQL 17.11. After the repetition all 156,567 decisions of
+each trial were stored. A lock on the table still delays the write and with it
+the end of the request or, in a long-running process, the outbound request that
+triggered the write. Output that PHP still buffers reaches the client only after
+the write, so a client or proxy with a shorter timeout gives up on the request.
+The write sets no lock timeout of its own, because that setting differs between
+databases and would change the connection that the application shares.
 
 Expired hours are removed by the command
 :literal:`http-guard:statistics-prune` and, at most six at a time, by the

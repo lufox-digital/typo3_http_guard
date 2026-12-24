@@ -208,14 +208,20 @@ final class StatePresenterTest extends TestCase
 
         yield 'an unreadable table hides every other notice' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'guardMode' => 'disabled'], $facts, [$notice(2, 'storageUnavailable')]];
 
-        yield 'without recording a missing table is no fault' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false], $facts, [$notice(1, 'recordingDisabled')]];
+        // Off is the default: a hint on how to begin, and no warning.
+        $off      = [[-1, '[notice.recordingDisabled.title]', '[notice.recordingDisabled.text]']];
+        $outdated = [1, '[notice.recordingDisabled.title]', '[notice.recordingDisabled.outdated]'];
+
+        yield 'without recording a missing table is no fault' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false, 'oldest' => null], new PeriodFacts(covered: false), $off];
+
+        yield 'nothing was ever recorded' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false, 'oldest' => null], new PeriodFacts(covered: false), $off];
 
         yield 'a disabled guard on a list' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['guardMode' => 'disabled'], $facts, [$notice(2, 'guardDisabled')]];
 
         // The state at the top of the overview says so already.
         yield 'a disabled guard on the overview' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['guardMode' => 'disabled'], $facts, []];
 
-        yield 'recording is off' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false], $facts, [$notice(1, 'recordingDisabled')]];
+        yield 'recording was switched off' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false, 'oldest' => 800], $facts, [$outdated]];
 
         yield 'an incomplete analysis' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000')]];
 
@@ -223,14 +229,14 @@ final class StatePresenterTest extends TestCase
 
         yield 'a period without counters has a text of its own' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(covered: false), []];
 
-        yield 'without recording the missing counters are explained once' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['enabled' => false], new PeriodFacts(1000, covered: false, firstHour: 800), [$notice(1, 'recordingDisabled')]];
+        yield 'without recording the missing counters are explained once' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['enabled' => false, 'oldest' => 800], new PeriodFacts(1000, covered: false, firstHour: 800), [$outdated]];
 
         yield 'requests sent anyway earlier in the period' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 900), [$notice(-1, 'observeBefore', '@900')]];
 
         yield 'observe mode now needs no notice about the past' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['guardMode' => 'observe'], new PeriodFacts(1000, 900), []];
 
         yield 'several notices, the most important first' => [
-            LinksInterface::VIEW_EXTENSIONS, Period::Month, ['guardMode' => 'disabled', 'enabled' => false, 'retentionDays' => 7], new PeriodFacts(1000, 0, true), [$notice(2, 'guardDisabled'), $notice(1, 'recordingDisabled'), $notice(1, 'truncated', '#20000'), $notice(-1, 'beyondRetention', '#7')],
+            LinksInterface::VIEW_EXTENSIONS, Period::Month, ['guardMode' => 'disabled', 'enabled' => false, 'oldest' => 800, 'retentionDays' => 7], new PeriodFacts(1000, 0, true), [$notice(2, 'guardDisabled'), $outdated, $notice(1, 'truncated', '#20000'), $notice(-1, 'beyondRetention', '#7')],
         ];
 
         yield 'a period longer than the retention period' => [LinksInterface::VIEW_EXTENSIONS, Period::Month, ['retentionDays' => 29], $facts, [$notice(-1, 'beyondRetention', '#29')]];
@@ -246,6 +252,14 @@ final class StatePresenterTest extends TestCase
         yield 'the list of extensions shows no host' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, $derived, new PeriodFacts(1000, 0, false, true), []];
 
         yield 'clear text is what the settings ask for' => [LinksInterface::VIEW_DESTINATIONS, Period::Day, [], new PeriodFacts(1000, 0, false, true), []];
+    }
+
+    public function testTheNoticeOnMissingRecordingLeadsToTheSetup(): void
+    {
+        foreach ([null, 800] as $oldest) {
+            $notices = self::presenter()->notices(LinksInterface::VIEW_OVERVIEW, Period::Day, ModuleData::storage(['enabled' => false, 'oldest' => $oldest]), new PeriodFacts(covered: false));
+            self::assertSame(['url' => Manual::Setup->url('en'), 'label' => '[open.recording.link]', 'external' => true], $notices[0]['link'] ?? null);
+        }
     }
 
     public function testTheNoticeOnMissingDestinationsLeadsToTheSettings(): void

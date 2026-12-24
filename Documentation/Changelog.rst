@@ -25,17 +25,17 @@ The module needs TYPO3 13.4 or 14.3 with the optional packages
 
 Recording is off by default. After an administrator switched on the extension
 setting :literal:`statisticsEnabled`, every policy decision is counted in
-hourly, aggregated counters in the new table :literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body
-or resolved address is stored; destinations follow
-:literal:`logging.hostMode`. In the default configuration, the mode
-:literal:`hash` without a key, no destination is recorded, as in the
-decision log. The counters are bounded per process, per hour and by a
-retention period of 30 days, separately for allowed decisions and for all
-other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
+hourly, aggregated counters in the new table
+:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+address is stored; destinations follow :literal:`logging.hostMode`. In the
+default configuration, the mode :literal:`hash` without a key, no destination is
+recorded, as in the decision log. The counters are bounded per process, per hour
+and by a retention period of 30 days, separately for allowed decisions and for
+all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
 installing this version**: it creates the table. If recording is on without the
 table, each process that sends a request logs a warning and counts nothing;
-requests are not affected.
-Also run :literal:`http-guard:statistics-prune` daily.
+requests are not affected. Also run :literal:`http-guard:statistics-prune`
+daily.
 
 New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,

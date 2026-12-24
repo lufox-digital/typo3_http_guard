@@ -82,9 +82,9 @@ Extension-Einstellungen
 =======================
 
 Die Statistik wird in den Extension-Einstellungen konfiguriert, nicht in der
-Policy des Guards: :guilabel:`System > Settings > Extension Configuration` in
-TYPO3 14.3, :guilabel:`Admin Tools > Settings > Extension Configuration` in
-TYPO3 13.4. Sie beeinflusst nie eine Policy-Entscheidung.
+Policy des Guards: :guilabel:`System > Einstellungen > Extension Configuration`
+in TYPO3 14.3, :guilabel:`Verwaltungswerkzeuge > Einstellungen > Extension
+Configuration` in TYPO3 13.4. Sie beeinflusst nie eine Policy-Entscheidung.
 
 Ein Schalter ist an bei :literal:`1`, :literal:`true`, :literal:`on` oder
 :literal:`yes`, groß oder klein geschrieben. Jeder andere Wert schaltet ihn
@@ -246,9 +246,9 @@ Wann Zähler geschrieben werden
     das Ende des Webaufrufs, bis die Datenbank die Sperre freigibt oder
     aufgibt.
 *   Schlägt das Schreiben fehl, pausiert die Aufzeichnung für 15 Minuten, bei
-    einem Webaufruf also bis zu seinem Ende. Eine Warnung im TYPO3-Log nennt die Klasse der Exception und die
-    Zahl der verlorenen Entscheidungen. Eine Anfrage scheitert nie an der
-    Statistik.
+    einem Webaufruf also bis zu seinem Ende. Eine Warnung im TYPO3-Log nennt die
+    Klasse der Exception und die Zahl der verlorenen Entscheidungen. Eine
+    Anfrage scheitert nie an der Statistik.
 *   Entscheidungen, die aus einem anderen Grund nicht gezählt werden konnten,
     meldet die Warnung „HTTP Guard decision statistics are incomplete“ mit
     ihrer Zahl.

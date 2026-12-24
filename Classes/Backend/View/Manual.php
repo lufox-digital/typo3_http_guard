@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Backend\View;
 /** Sections of the manual that the control center links to. */
 enum Manual: string
 {
+    case Setup        = 'ControlCenter/Index.html#control-center-setup';
     case Scope        = 'ControlCenter/Index.html#control-center-scope';
     case Levels       = 'ControlCenter/Levels.html#control-center-risk';
     case Attribution  = 'ControlCenter/Levels.html#control-center-attribution';

@@ -153,9 +153,9 @@ erklärt:
     *   - :literal:`analysis_complete`
         - :literal:`no`, wenn die Auswertung gekürzt wurde
           (:ref:`control-center-limits`) oder die Zähler nicht den ganzen
-          Zeitraum abdecken (:ref:`Abdeckung <control-center-coverage>`). Der Dateiname
-          endet dann auf :file:`-incomplete.csv`: Zahlen und Zeilen können
-          fehlen.
+          Zeitraum abdecken (:ref:`Abdeckung <control-center-coverage>`). Der
+          Dateiname endet dann auf :file:`-incomplete.csv`: Zahlen und Zeilen
+          können fehlen.
     *   - :literal:`site`, :literal:`exported_at_utc`
         - Name der Installation und Zeitpunkt des Exports.
     *   - :literal:`period_start_utc`, :literal:`period_end_utc`,

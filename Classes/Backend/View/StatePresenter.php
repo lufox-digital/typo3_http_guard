@@ -143,7 +143,13 @@ final readonly class StatePresenter
             $notices[] = $this->notice(self::ERROR, 'guardDisabled');
         }
         if (!$storage['enabled']) {
-            $notices[] = $this->notice(self::WARNING, 'recordingDisabled');
+            // Off is the default, no fault. Figures from before are out of date, though.
+            $notices[] = [
+                'state' => $storage['oldest'] === null ? self::INFO : self::WARNING,
+                'title' => $this->labels->get('notice.recordingDisabled.title'),
+                'text'  => $this->labels->get($storage['oldest'] === null ? 'notice.recordingDisabled.text' : 'notice.recordingDisabled.outdated'),
+                'link'  => $this->tables->manual('open.recording.link', Manual::Setup),
+            ];
         }
         if ($facts->truncated) {
             $notices[] = $this->notice(self::WARNING, 'truncated', [$this->labels->number(CounterReader::LIMIT)]);
