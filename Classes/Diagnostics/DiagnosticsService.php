@@ -224,8 +224,8 @@ final readonly class DiagnosticsService
                 try {
                     if (in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
                         ConnectionRuntime::assertFileTransferSupported($profile['scheme'], $literal);
-                        if ($context->mode === 'enforce' && !$literal) {
-                            // The client pins these addresses; an IPv6 one needs a libcurl that can use it.
+                        if ($context->mode === 'enforce') {
+                            // The client connects to these addresses; an IPv6 one needs a libcurl that can use it.
                             ConnectionRuntime::assertPinSupported($approved);
                         }
                     } else {

@@ -109,8 +109,11 @@ final class FileTransferOptions
                 $options[CURLOPT_CAINFO] = $profile->caFile;
             }
         }
-        if ($approved !== null && $profile->literalIp() === null) {
-            $options[CURLOPT_RESOLVE] = [self::pin($profile, $approved)];
+        if ($approved !== null) {
+            ConnectionRuntime::assertPinSupported($approved);
+            if ($profile->literalIp() === null) {
+                $options[CURLOPT_RESOLVE] = [self::pin($profile, $approved)];
+            }
         }
         if ($operation === 'upload') {
             if ($size === null) {
@@ -138,7 +141,6 @@ final class FileTransferOptions
         if ($approved === []) {
             throw new PolicyException('resolution_unverified');
         }
-        ConnectionRuntime::assertPinSupported($approved);
         $addresses = [];
         foreach ($approved as $ip) {
             if (NativeOperation::attempt(static fn () => inet_pton($ip)) === false) {
