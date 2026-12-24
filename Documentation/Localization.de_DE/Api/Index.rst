@@ -187,8 +187,9 @@ Roh-URLs und PSR-7
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
 solange die unveränderte Zeichenkette vorhanden ist. Backslashes,
-Steuerzeichen und ungültige rohe Schreibweisen sind vor der URI-Erstellung
-abzulehnen.
+Steuerzeichen, Bytes, die kein gültiges UTF-8 sind, und ungültige rohe
+Schreibweisen sind vor der URI-Erstellung abzulehnen. Aus jeder URL, die diese
+Prüfung besteht, lässt sich ein URI-Objekt erzeugen.
 
 Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
 anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard

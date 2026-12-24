@@ -385,6 +385,11 @@ retrieves larger documents or waits longer has to pass
 implements :php:`PublicFetchClientInterface`, such as a test double, needs the
 new third parameter. See :ref:`api-public-fetch-limits`.
 
+:php:`TargetNormalizer::assertRawUri()` refuses a URL with bytes that are not
+valid UTF-8. It accepted such a URL, and creating the URI object from it then
+failed with an exception of Guzzle whose message contains the URL. See
+:ref:`api-raw-uri`.
+
 .. _changelog-unreleased-connections:
 
 Bound non-HTTP connections

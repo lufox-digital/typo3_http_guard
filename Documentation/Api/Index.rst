@@ -183,7 +183,9 @@ Raw URLs and PSR-7
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` checks forbidden syntax
 while the original string is still available. Reject backslashes, control
-characters and invalid raw forms before constructing a URI object.
+characters, bytes that are not valid UTF-8 and invalid raw forms before
+constructing a URI object. A URI object can be created from every URL that
+passes this check.
 
 A fragment such as :literal:`#prices` is for the browser that shows the page.
 No client sends it, so it is not part of the target. The guard removes it from

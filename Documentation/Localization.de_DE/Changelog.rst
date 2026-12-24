@@ -408,6 +408,11 @@ muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klas
 die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
 den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
 
+:php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
+gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
+URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
+enthält. Siehe :ref:`api-raw-uri`.
+
 .. _changelog-unreleased-connections:
 
 Gebundene Nicht-HTTP-Verbindungen

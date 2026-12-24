@@ -63,6 +63,7 @@ Installations without connection profiles keep their behavior and policy revisio
 - Name the endpoint or connection profile when a client of a missing or expired profile is refused with `grant_invalid`. The message of the exception did not name it, and the log entry of an expired endpoint profile had no profile ID. The manual now shows how to create a bound client only for its first request, so that a missing or expired profile stops only the request and not every page that TYPO3 creates the service for.
 - Let `http-guard:doctor` pass the HTTP settings of TYPO3 through the same checks as a request. In `enforce` mode, the command ends with exit code 3 and names the settings with which every request fails, for example `HTTP.debug`, `HTTP.stream`, an unreadable file in `HTTP.verify` or a value of `HTTP.allow_redirects.max` above the limit of the policy. In the other modes it warns about them. The command reported protected requests instead, also with `HTTP.proxy` set to `false`, which Guzzle 8 or HTTP Guard refuses for every request.
 - Apply the setting `HTTP.force_ip_resolve` of TYPO3 in `http-guard:policy-check`, as every request does. The command printed `allow` for a host without an approved address of that family, although its requests are refused with `resolution_unverified`.
+- Refuse a URL with bytes that are not valid UTF-8 with `invalid_target` in `TargetNormalizer::assertRawUri()`. The check accepted it, and creating the URI object from it then failed with an exception of Guzzle whose message contains the URL.
 
 ### Changed
 

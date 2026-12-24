@@ -115,10 +115,16 @@ final class TargetNormalizer
         return $host;
     }
 
-    /** Refuses every "#" as well: remove a fragment with withoutFragment() and use the result. */
+    /**
+     * Checks the form of a URL, not where it leads. A URL that passes can be made a URI object.
+     *
+     * It refuses every "#" as well: remove a fragment with withoutFragment() and use the result.
+     *
+     * @throws OutboundPolicyExceptionInterface when the URL is no plain HTTP or HTTPS URL (invalid_target, scheme_forbidden)
+     */
     public function assertRawUri(string $rawUri): void
     {
-        if (strlen($rawUri) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $rawUri) === 1 || str_contains($rawUri, '#')) {
+        if (strlen($rawUri) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $rawUri) === 1 || preg_match('//u', $rawUri) !== 1 || str_contains($rawUri, '#')) {
             throw new PolicyException('invalid_target');
         }
         if (preg_match('~^([A-Za-z][A-Za-z0-9+.-]*):~D', $rawUri, $scheme) !== 1) {

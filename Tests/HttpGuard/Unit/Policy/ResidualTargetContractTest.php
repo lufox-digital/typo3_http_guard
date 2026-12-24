@@ -183,4 +183,19 @@ final class ResidualTargetContractTest extends TestCase
         $this->expectExceptionMessage('authority_mismatch');
         (new TargetNormalizer())->normalize($request);
     }
+
+    /** No URI object can be created from such a string, and the exception of that attempt would contain it. */
+    public function testARawUrlHasToBeValidUtf8(): void
+    {
+        $normalizer = new TargetNormalizer();
+        $normalizer->assertRawUri('https://api.example/prices-in-€?name=Müller');
+        foreach (["https://api.example/\xFF", "https://api.example/?name=M\xFCller", "https://api.example/\xE2\x82"] as $url) {
+            try {
+                $normalizer->assertRawUri($url);
+                self::fail('Bytes that are no UTF-8 were accepted');
+            } catch (PolicyException $refusal) {
+                self::assertSame('invalid_target', $refusal->reasonCode());
+            }
+        }
+    }
 }
