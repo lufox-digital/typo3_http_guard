@@ -157,20 +157,23 @@ for fixture preparation and routing details.
 Mutation scope in CI
 ====================
 
-Pull-request verification selects production PHP files added, modified or
-renamed relative to the validated base commit. A NUL-separated Git file list
-is validated and passed as positional paths to Infection, which mutates
-the complete selected files, including unchanged functions. Direct and
-nested :file:`Classes/` files are included. MSI and Covered MSI both retain
-90% thresholds, default mutators, uncovered mutants and measured failures.
+Verification of a pull request and of a merge queue entry selects production
+PHP files added, modified or renamed relative to the validated base commit.
+A NUL-separated Git file list is validated and passed as positional paths to
+Infection, which mutates the complete selected files, including unchanged
+functions. Direct and nested :file:`Classes/` files are included. MSI and
+Covered MSI both retain 90% thresholds, default mutators, uncovered mutants
+and measured failures.
 
 When no production PHP was added, modified or renamed, the workflow records
 an explicit skipped mutation measurement. Unit and native behavior still
 run; that skip establishes no mutation score. Scheduled runs, pushes to
 :literal:`main` and manual dispatch retain the complete :file:`Classes/`
-scope without changed-file selection. Full alpha qualification is recorded
-separately with its actual measured score and source binding; configuring
-the threshold does not establish that it passed.
+scope without changed-file selection. The merge queue does not measure the
+complete scope: it removes a pull request after 180 minutes, and the
+measurement on :literal:`main` follows directly after the merge. Full alpha
+qualification is recorded separately with its actual measured score and
+source binding; configuring the threshold does not establish that it passed.
 
 .. _development-evidence:
 

@@ -174,6 +174,32 @@ exit "$RECORDING_EXIT"
         self.assertNotIn('90', result.stdout)
         self.assertFalse(self.trace.exists())
 
+    def test_merge_queue_measures_only_what_the_group_changes(self):
+        self.env['MUTATION_EVENT'] = 'merge_group'
+        self.change('Classes/Nested/Contract.php')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assert_common_scope()
+        self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_merge_queue_without_valid_base_is_rejected_without_measurement(self):
+        self.env['MUTATION_EVENT'] = 'merge_group'
+        for base in ('', 'invalid-base'):
+            with self.subTest(base=base):
+                self.env['MUTATION_DIFF_BASE'] = base
+                result = self.run_step()
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertFalse(self.trace.exists())
+
+    def test_workflow_supplies_the_base_commit_of_both_events(self):
+        # The shell block above gets its values from here. An event that is not
+        # named in both places would be refused, or measured in full too soon.
+        workflow = WORKFLOW.read_text(encoding='utf-8')
+        self.assertEqual(1, workflow.count(
+            'MUTATION_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\n'))
+        self.assertEqual(1, workflow.count(
+            '''contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && 75 || 180'''))
+
     def test_non_pr_events_preserve_full_scope(self):
         for event in ('push', 'schedule', 'workflow_dispatch'):
             with self.subTest(event=event):
