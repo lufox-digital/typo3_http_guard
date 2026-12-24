@@ -57,7 +57,12 @@ investigation; it does not permit an automatic replacement transport.
     * - :literal:`configuration_invalid`
       - Schema error, inconsistent registry or middleware position.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration.
+        correct the invalid deployment configuration. If only
+        :literal:`typo3 setup` fails, check whether an
+        :file:`ext_localconf.php` does not tolerate running twice, for
+        example because it assigns the whole array :literal:`HTTP.handler`
+        instead of adding a key, or changes the policy on the second run
+        with :php:`array_merge_recursive()`.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

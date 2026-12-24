@@ -9,6 +9,16 @@ Changelog
 Unveröffentlicht
 ================
 
+Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
+Extension bereits enthält. Er brach mit :literal:`configuration_invalid` ab, in
+jedem Release von 0.1.0 bis 0.1.5 und unter TYPO3 13.4 und 14.3, weil er den
+Bootvorgang zweimal in einem Prozess abschließt und der Guard seine eigene
+Registrierung für eine fremde hielt. Bei einem wiederholten Boot behält der
+Guard seine Registrierung, wenn seine beiden Handler die selbst registrierten
+sind, die Policy unverändert ist und die übrigen Handler und die
+Request-Factory gültig sind. In jedem anderen Fall lehnt er weiterhin mit
+:literal:`configuration_invalid` ab.
+
 Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
 Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
 Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
