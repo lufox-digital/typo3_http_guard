@@ -222,10 +222,20 @@ beiden, und es lässt sich weder serialisieren noch klonen. Die Werte
 erscheinen weder in Entscheidungsereignissen noch in Exception-Meldungen.
 
 Pfade, Upload-Inhalte und Zugangsdaten sind im Client als sensible Parameter
-markiert. Der Stack-Trace eines Fehlers zeigt für sie einen Platzhalter,
-auch wenn PHP Argumente erfasst (:literal:`zend.exception_ignore_args=0`).
-Das gilt für die Frames des Clients; Werte in den Frames des eigenen Codes
-folgen den eigenen Deklarationen. Ein Fehler, den der eigene Stream in
+markiert. In den Frames des Clients zeigt ein Stack-Trace für sie einen
+Platzhalter, auch wenn PHP Argumente erfasst
+(:literal:`zend.exception_ignore_args=Off`). Die Markierung reicht nicht bis zu
+den PHP-Funktionen, die der Client aufruft. Wird PHP in einer davon
+unterbrochen, kann der Trace einen Pfad, einen Teil eines Uploads oder das
+Passwort als Argument dieser Funktion zeigen. Das geschieht, wenn
+:literal:`max_execution_time` abläuft und :literal:`fatal_error_backtraces` an ist,
+die Vorgabe ab PHP 8.5, oder wenn ein Signal-Handler eine Exception wirft.
+Dagegen hilft
+:literal:`zend.exception_ignore_args=On`, wie in :file:`php.ini-production`: PHP
+erfasst dann gar keine Argumente. Ohne :file:`php.ini` ist die Einstellung aus.
+
+Werte in den Frames des eigenen Codes folgen den eigenen Deklarationen. Ein
+Fehler, den der eigene Stream in
 :php:`downloadTo()` oder :php:`uploadFrom()` wirft, wird nicht
 weitergereicht: Die Operation endet mit der Kategorie
 :literal:`transfer_failed`.

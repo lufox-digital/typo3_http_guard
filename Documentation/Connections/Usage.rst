@@ -146,12 +146,20 @@ array and :php:`var_export()` show neither, and it cannot be serialized or
 cloned. The values do not appear in decision events or exception messages.
 
 Paths, upload contents and credentials are marked as sensitive parameters in
-the client. A stack trace of a failure shows a placeholder for them, also
-when PHP collects arguments (:literal:`zend.exception_ignore_args=0`). This
-covers the frames of the client; values in the frames of your own code
-follow your own declarations. An error thrown by your stream in
-:php:`downloadTo()` or :php:`uploadFrom()` is not passed on: the operation
-ends with the category :literal:`transfer_failed`.
+the client. In the frames of the client, a stack trace shows a placeholder
+for them, also when PHP collects arguments
+(:literal:`zend.exception_ignore_args=Off`). The marking does not reach the
+functions of PHP that the client calls. If PHP is interrupted inside one of
+them, the trace can show a path, a part of an upload or the password as an
+argument of that function. This happens when :literal:`max_execution_time` runs
+out while :literal:`fatal_error_backtraces` is on, its default from PHP 8.5, or
+when a signal handler throws. Set :literal:`zend.exception_ignore_args=On`, as
+:file:`php.ini-production` does: PHP then records no arguments at all. Without
+a :file:`php.ini` the setting is off.
+
+Values in the frames of your own code follow your own declarations. An error
+thrown by your stream in :php:`downloadTo()` or :php:`uploadFrom()` is not
+passed on: the operation ends with the category :literal:`transfer_failed`.
 
 Keep credentials out of the policy configuration and out of the repository.
 Read them at run time from your deployment's secret store or environment.

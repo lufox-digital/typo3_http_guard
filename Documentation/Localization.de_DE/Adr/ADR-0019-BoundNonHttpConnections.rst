@@ -297,7 +297,14 @@ eines Uploads. Das zu verhindern hieße, für die Dauer eines Transfers die
 Signalbehandlung der Anwendung zu übernehmen.
 
 Stack-Traces zeigen in den Frames der Clients Platzhalter für Pfade, Inhalte
-und Zugangsdaten. Die Proxy-Prüfung liest nur die Prozessumgebung; unter
+und Zugangsdaten, nicht aber in den Frames der PHP-Funktionen, die sie
+aufrufen. Wird PHP in einer solchen Funktion unterbrochen, durch ein Zeitlimit
+oder durch einen Signal-Handler, der eine Exception wirft, kann der Trace den
+Wert zeigen, sofern :literal:`zend.exception_ignore_args` nicht eingeschaltet
+ist. In :file:`php.ini-production` ist die Einstellung an, ohne :file:`php.ini`
+aus.
+
+Die Proxy-Prüfung liest nur die Prozessumgebung; unter
 reinem CGI gehören Request-Header zu dieser Umgebung, daher muss der
 Webserver den Header :literal:`Proxy` entfernen.
 

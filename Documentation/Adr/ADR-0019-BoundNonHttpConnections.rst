@@ -268,7 +268,13 @@ carries no contents of an upload. Preventing it would mean taking over the
 signal handling of the application for the time of a transfer.
 
 Stack traces show placeholders for paths, contents and credentials in the
-frames of the clients. The proxy check reads the process environment only;
+frames of the clients, but not in the frames of the PHP functions they call.
+When PHP is interrupted inside such a function, by a time limit or by a signal
+handler that throws, the trace can show the value unless
+:literal:`zend.exception_ignore_args` is on. It is on in
+:file:`php.ini-production` and off without a :file:`php.ini`.
+
+The proxy check reads the process environment only;
 under plain CGI, request headers are part of that environment, so the web
 server must remove the :literal:`Proxy` header.
 
