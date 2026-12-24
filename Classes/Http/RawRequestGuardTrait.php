@@ -43,6 +43,10 @@ trait RawRequestGuardTrait
         if ($mode !== 'disabled') {
             try {
                 (new TargetNormalizer())->assertRawUri($uri);
+                if ($mode === 'enforce') {
+                    // An extension can replace the handlers after booting. Without them nothing would judge the request.
+                    MiddlewareRegistry::guardLayers();
+                }
             } catch (\Netresearch\HttpGuard\PolicyException $error) {
                 $this->policyEngine->reportDiagnostic(
                     $this->policyRegistry->newContext(),
