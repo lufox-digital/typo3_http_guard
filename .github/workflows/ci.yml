@@ -26,7 +26,6 @@ jobs:
          {"core":"13.4.42","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2"},
          {"core":"14.3.14","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8"},
          {"core":"14.3.14","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2"}]
-      matrix-exclude: '[{"php":"8.2","extra":{"core":"14.3.14"}}]'
       extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
       timeout-minutes: 15
       # Static commands below are committed code, never event-supplied input.

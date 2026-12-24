@@ -179,7 +179,7 @@ Netzwerk-I/O aus. Nach Entfernen der Sperre schlägt der gezielte Nachweis
 auf beiden aktuellen Guzzle-Hauptversionen fehl. Diese Zahlen gehören
 nicht zu den vollständigen Core- und Wire-Testläufen.
 
-Drei historische SDK-Teststände bleiben erhalten. Die CI führt 18 feste
+Drei historische SDK-Teststände bleiben erhalten. Die CI führt 20 feste
 PHP-Zellen aus. Die native Verifikation hat je eine feste Zelle pro
 Guzzle-Hauptversion und vier frei aufgelöste Zellen, insgesamt sechs native
 Zellen. Die vier Zellen

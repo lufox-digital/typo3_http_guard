@@ -112,8 +112,10 @@ can run policy tests with the separate bootstrap:
 
 Fixed fixtures preserve exact Core and SDK snapshots. Four floating native
 Core 13/14 and Guzzle 7/8 rows resolve compatible updates on pull requests
-and weekly schedules; six native rows and 18 fixed PHP CI cells remain
-separate matrices. See :ref:`verification-semantic-support` for recorded
+and weekly schedules. They run on PHP 8.2, 8.3, 8.4 and 8.6; the two fixed
+native rows run on PHP 8.5. The 20 fixed PHP CI cells are a separate matrix:
+each PHP version from 8.2 to 8.6 runs with each of the four Core/SDK sets.
+See :ref:`verification-semantic-support` for recorded
 versions and :ref:`assessment-reconciliation` for current remediation.
 
 .. _development-functional-routes:

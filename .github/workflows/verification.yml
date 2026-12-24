@@ -79,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   native-transport:
-    name: Native transport (${{ matrix.label }})
+    name: Native transport (TYPO3 ${{ matrix.core }}, Guzzle ${{ matrix.guzzle }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     # The 8.8.1 cell runs the full native mutation measurement outside pull requests. A lower per-mutant
     # timeout would end it sooner, but Infection would report more slow mutants as skipped and raise the score.
@@ -89,38 +89,40 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The transport depends on PHP and libcurl. The floating rows therefore spread over the supported PHP
+        # versions. The fixed rows keep PHP 8.5, because the mutation score of the 8.8.1 cell was measured there.
         include:
-          - label: Guzzle 7.19.1
+          - php: '8.5'
             core: '14.3.14'
             guzzle: '7.19.1'
             promises: '2.6.2'
             psr7: '2.13.8'
             coverage-id: '7.19.1'
-          - label: Guzzle 8.8.1
+          - php: '8.5'
             core: '14.3.14'
             guzzle: '8.8.1'
             promises: '3.2.0'
             psr7: '3.6.2'
             coverage-id: '8.8.1'
-          - label: Latest compatible TYPO3 13 / Guzzle 7
+          - php: '8.2'
             core: '^13.4.12'
             guzzle: '^7.15.2'
             promises: '^2.5.1'
             psr7: '^2.13'
             coverage-id: latest-core13-g7
-          - label: Latest compatible TYPO3 13 / Guzzle 8
+          - php: '8.3'
             core: '^13.4.12'
             guzzle: '^8.2'
             promises: '^3.0.2'
             psr7: '^3.1'
             coverage-id: latest-core13-g8
-          - label: Latest compatible TYPO3 14 / Guzzle 7
+          - php: '8.4'
             core: '^14.3'
             guzzle: '^7.15.2'
             promises: '^2.5.1'
             psr7: '^2.13'
             coverage-id: latest-core14-g7
-          - label: Latest compatible TYPO3 14 / Guzzle 8
+          - php: '8.6'
             core: '^14.3'
             guzzle: '^8.2'
             promises: '^3.0.2'
@@ -146,7 +148,7 @@ jobs:
       - name: Set up PHP and coverage
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php }}
           extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
           coverage: ${{ matrix.coverage-id == '8.8.1' && 'xdebug' || 'pcov' }}
           tools: composer:v2

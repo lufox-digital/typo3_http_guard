@@ -169,7 +169,7 @@ Removing the fence causes the guarded witness to fail on both current
 Guzzle majors. These targeted counts are separate from full transport and
 genuine Core process suites.
 
-Three historical fixed SDK snapshots are retained. CI runs 18 fixed PHP cells.
+Three historical fixed SDK snapshots are retained. CI runs 20 fixed PHP cells.
 The native verification matrix has one fixed row for each Guzzle major and
 four floating rows, six native rows in total.
 The four floating Core 13/14 and Guzzle 7/8 rows resolve the
