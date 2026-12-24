@@ -34,7 +34,7 @@ repräsentativer Pilotbetrieb ist abgeschlossen; beide werden zusammen mit den
 [Checklisten für den Betrieb](Documentation/Localization.de_DE/AdministratorGuide/Pitfalls.rst)
 für die Bewertung eines Produktivbetriebs empfohlen.
 
-## Vertrauliche Meldung
+## Schwachstelle melden
 
 Schwachstellen über die
 [vertrauliche Schwachstellenmeldung von GitHub](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new)

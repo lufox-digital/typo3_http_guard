@@ -227,9 +227,10 @@ fehlerhafter Host-Schlüssel, eine ID, die PHP in eine Ganzzahl umwandelt, oder
 eine ID, die auch ein Endpunktprofil trägt, führt zu
 :literal:`configuration_invalid`. Wie bei den HTTP-Optionen wird eine
 ungültige Konfiguration nicht durch eine schwächere ersetzt: Schon ein Fehler
-in einem Verbindungsprofil stoppt TYPO3 beim Start. Webaufrufe und alle
-Befehle außer :literal:`http-guard:*` schlagen fehl, bis er korrigiert ist;
-siehe :ref:`configuration-recovery`. Vor dem Ausrollen
+in einem Verbindungsprofil stoppt TYPO3 beim Start. Webaufrufe und fast alle
+Befehle schlagen fehl, bis er korrigiert ist; die Befehle
+:literal:`http-guard:*` laufen weiterhin. Siehe
+:ref:`configuration-recovery`. Vor dem Ausrollen
 :literal:`http-guard:config-check` ausführen.
 
 Zugangsdaten gehören nicht in ein Profil. Der Code übergibt sie dem Client

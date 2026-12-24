@@ -321,9 +321,10 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         von :literal:`redirects.max` erzeugen es nur Werte über fünf; die
         Option :literal:`true` und ein Array ohne :literal:`max` bleiben dann
         unsichtbar; siehe Schritt 5. Mit 0 erzeugen es nur Anfragen, die
-        :literal:`allow_redirects` selbst setzen; Versionen bis 0.1.5 erzeugen
-        es für jede RequestFactory-Anfrage, die Redirects nicht selbst
-        ausschaltet.
+        :literal:`allow_redirects` selbst setzen oder eine projekteigene
+        Einstellung :literal:`HTTP.allow_redirects` behalten, die Redirects
+        erlaubt; Versionen bis 0.1.5 erzeugen es für jede
+        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele

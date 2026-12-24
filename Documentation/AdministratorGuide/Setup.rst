@@ -267,9 +267,10 @@ Every line needs a decision before the switch to enforce:
         :literal:`redirects.max` of 5 only values above five produce it; the
         option :literal:`true` and an array without :literal:`max` then stay
         invisible; see step 5. With 0, only requests that set
-        :literal:`allow_redirects` themselves produce it; versions up to 0.1.5
-        produce it for every RequestFactory request that does not switch
-        redirects off itself.
+        :literal:`allow_redirects` themselves or keep a project-specific
+        :literal:`HTTP.allow_redirects` that permits redirects produce it;
+        versions up to 0.1.5 produce it for every RequestFactory request that
+        does not switch redirects off itself.
 
 .. warning::
     Observe mode shows only the redirects that targets answered with during

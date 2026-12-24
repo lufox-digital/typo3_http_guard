@@ -250,9 +250,10 @@ When fields or events are missing
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
     :literal:`grant_invalid`, when the connection factory rejects an unknown
-    profile, or when Public Fetch rejects a method other than :literal:`GET`
-    or :literal:`HEAD`. The exception is raised before a request or a
-    connection exists.
+    profile, when :php:`TransferCredentials` refuses a user name or password
+    with :literal:`option_forbidden`, or when Public Fetch rejects a method
+    other than :literal:`GET` or :literal:`HEAD`. The exception is raised
+    before a request or a connection exists.
 *   No event is written in mode :literal:`disabled`, except for
     :literal:`http-guard:policy-check` and
     :literal:`http-guard:connection-check` and for a request that is denied

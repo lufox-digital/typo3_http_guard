@@ -290,9 +290,10 @@ Redirects und TLS
         :literal:`unverifiable` mit :literal:`redirect_forbidden`. Die
         Beobachtungsphase deckt solche Aufrufe deshalb nicht auf.
     *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die
-        :literal:`allow_redirects` selbst setzen. Versionen bis 0.1.5 erzeugen
-        es auch hier für jede RequestFactory-Anfrage, die Redirects nicht
-        selbst ausschaltet.
+        :literal:`allow_redirects` selbst setzen oder eine projekteigene
+        Einstellung :literal:`HTTP.allow_redirects` behalten, die Redirects
+        erlaubt. Versionen bis 0.1.5 erzeugen es auch hier für jede
+        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
 
     Bevor der Wert unter 5 gesenkt wird, den installierten Code
     einschließlich :file:`vendor/` nach :literal:`allow_redirects`

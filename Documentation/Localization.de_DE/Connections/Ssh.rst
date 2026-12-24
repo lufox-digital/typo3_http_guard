@@ -128,7 +128,7 @@ nachdem der Guard den Stream geschlossen hat; er erzeugt kein
 Entscheidungsereignis. :php:`$socket->hostKeyFingerprint` nennt den
 angenommenen Schlüssel.
 
-Entfernte Befehle folgen denselben Schritten mit
+Befehle über SSH folgen denselben Schritten mit
 :php:`phpseclib3\Net\SSH2` und :php:`exec()` statt :php:`SFTP` und
 :php:`put()`.
 

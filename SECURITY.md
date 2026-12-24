@@ -25,7 +25,7 @@ operator pilot has been completed; both are recommended for assessing production
 use, together with the
 [checklists for operation](Documentation/AdministratorGuide/Pitfalls.rst).
 
-## Private reporting
+## Reporting a vulnerability
 
 Report vulnerabilities through
 [GitHub private vulnerability reporting](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new).

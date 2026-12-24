@@ -328,10 +328,11 @@ well, at most :literal:`logging.denyRateLimitPerMinute` denials per minute and
 PHP process. Some calls throw before a request or a connection exists and
 write no event: :php:`forEndpoint()` with an unknown profile, in
 :literal:`enforce` mode also with an expired one, the connection factory with
-an unknown profile, and Public Fetch with a method other than :literal:`GET`
-or :literal:`HEAD`; see :ref:`operations-events-missing`. The target is
-checked before a connection is opened. A forbidden redirect is refused when
-its response arrives, an :literal:`allow_redirects` option above
+an unknown profile, :php:`TransferCredentials` with a refused user name or
+password, and Public Fetch with a method other than :literal:`GET` or
+:literal:`HEAD`; see :ref:`operations-events-missing`. The target is checked
+before a connection is opened. A forbidden redirect is refused when its
+response arrives, an :literal:`allow_redirects` option above
 :literal:`redirects.max` before the request is sent. See
 :ref:`operations-reasons` for the thirteen reason codes.
 

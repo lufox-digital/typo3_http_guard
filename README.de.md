@@ -289,8 +289,8 @@ erlaubten Netze. Ohne ein solches Profil ändert sich nichts.
 - `openSshSocket()` liefert einen für `ssh` oder `sftp`, sobald der
   Host-Schlüssel, den die SSH-Bibliothek meldet, zu den im Profil hinterlegten
   Schlüsseln gehört.
-  Eine Bibliothek wie phpseclib 3 führt auf diesem Stream SFTP und entfernte
-  Befehle aus; HTTP Guard enthält keine SSH-Implementierung.
+  Eine Bibliothek wie phpseclib 3 führt auf diesem Stream SFTP und Befehle über
+  SSH aus; HTTP Guard enthält keine SSH-Implementierung.
 
 `http-guard:connection-check` listet die Profile auf und bewertet eines, ohne
 eine Verbindung zu öffnen. Das Kapitel

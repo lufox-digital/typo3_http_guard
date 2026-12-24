@@ -181,8 +181,8 @@ a wrong type, an unsupported scheme, a missing port for :literal:`tcp` or
 that PHP turns into an integer or an ID shared with an endpoint profile
 produces :literal:`configuration_invalid`. As for the HTTP options, an invalid
 configuration is not replaced by a weaker one: an error in one connection
-profile stops TYPO3 during boot. Web requests and all commands except
-:literal:`http-guard:*` fail until it is corrected; see
+profile stops TYPO3 during boot. Web requests and almost all commands fail
+until it is corrected; the :literal:`http-guard:*` commands still run. See
 :ref:`configuration-recovery`. Run :literal:`http-guard:config-check` before
 the deployment.
 

@@ -246,9 +246,11 @@ Redirects and TLS
         :literal:`max`, additionally produces an :literal:`unverifiable`
         event with :literal:`redirect_forbidden`, so the observation phase
         does not reveal such calls.
-    *   With 0, only requests that set :literal:`allow_redirects` themselves
-        produce that event. Versions up to 0.1.5 produce it here too for every
-        RequestFactory request that does not switch redirects off itself.
+    *   With 0, only requests that set :literal:`allow_redirects` themselves or
+        keep a project-specific :literal:`HTTP.allow_redirects` that permits
+        redirects produce that event. Versions up to 0.1.5 produce it here too
+        for every RequestFactory request that does not switch redirects off
+        itself.
 
     Before lowering the value below 5, search the installed code,
     including :file:`vendor/`, for :literal:`allow_redirects` and test

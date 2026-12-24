@@ -344,13 +344,15 @@ Entscheidungsereignis in das Log geschrieben, höchstens
 PHP-Prozess. Einige Aufrufe werfen die Exception, bevor eine Anfrage oder eine
 Verbindung existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
 einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
-abgelaufenen, die Verbindungs-Factory mit einem unbekannten Profil und Public
-Fetch mit einer anderen Methode als :literal:`GET` oder :literal:`HEAD`; siehe
-:ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine Verbindung
-aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab, wenn die
-Redirect-Antwort eintrifft, eine Option :literal:`allow_redirects` oberhalb
-von :literal:`redirects.max` schon, bevor die Anfrage gesendet wird. Die
-dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
+abgelaufenen, die Verbindungs-Factory mit einem unbekannten Profil,
+:php:`TransferCredentials` mit einem abgelehnten Benutzernamen oder Passwort
+und Public Fetch mit einer anderen Methode als :literal:`GET` oder
+:literal:`HEAD`; siehe :ref:`operations-events-missing`. Das Ziel wird
+geprüft, bevor eine Verbindung aufgebaut wird. Einen verbotenen Redirect lehnt
+der Guard ab, wenn die Redirect-Antwort eintrifft, eine Option
+:literal:`allow_redirects` oberhalb von :literal:`redirects.max` schon, bevor
+die Anfrage gesendet wird. Die dreizehn Ursachencodes stehen unter
+:ref:`operations-reasons`.
 
 .. _faq-where-denials:
 
