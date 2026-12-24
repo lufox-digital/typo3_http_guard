@@ -1,74 +1,87 @@
 <f:layout name="Module" />
 
 <f:section name="Content">
-    <f:be.pageRenderer includeCssFiles="{0: 'EXT:nr_http_guard/Resources/Public/Css/control-center.css'}" />
+    <f:be.pageRenderer includeCssFiles="{0: 'EXT:nr_http_guard/Resources/Public/Css/control-center.css'}" includeJavaScriptModules="{0: '@typo3/backend/copy-to-clipboard.js'}" />
     <div class="hg">
         <f:render partial="ControlCenter/Frame" arguments="{_all}" />
 
-        <section class="hg-section" aria-labelledby="hg-health">
-            <h2 id="hg-health">{ui.health_title}</h2>
-            <p class="hg-health"><span class="badge badge-{health.state}">{health.stateLabel}</span> {health.headline}</p>
-            <f:if condition="{health.items}">
-                <dl class="hg-facts">
-                    <f:for each="{health.items}" as="item">
-                        <dt>{item.label}</dt>
-                        <dd><code>{item.value}</code> <span class="hg-detail">{item.detail}</span></dd>
-                    </f:for>
-                </dl>
-            </f:if>
-            <f:if condition="{health.warnings}">
-                <h3>{ui.health_warnings}</h3>
-                <ul class="hg-warnings">
-                    <f:for each="{health.warnings}" as="warning">
-                        <li>{warning}</li>
-                    </f:for>
-                </ul>
+        <f:be.infobox title="{state.title}" state="{state.state}">
+            <f:for each="{state.texts}" as="text"><p>{text}</p></f:for>
+            <f:if condition="{state.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: state.link, ui: ui}" /></p></f:if>
+        </f:be.infobox>
+
+        <section class="hg-section" aria-labelledby="hg-first">
+            <h2 id="hg-first">{ui.first_title}</h2>
+            <f:if condition="{first.empty}">
+                <f:then><p>{first.empty}</p></f:then>
+                <f:else>
+                    <f:render partial="ControlCenter/Table" arguments="{table: first.table, nested: 1, ui: ui}" />
+                    <p><a class="btn btn-default" href="{first.url}">{ui.first_all}</a></p>
+                </f:else>
             </f:if>
         </section>
 
-        <section class="hg-section" aria-labelledby="hg-trend">
-            <h2 id="hg-trend">{ui.trend_title}</h2>
+        <f:if condition="{points}">
+            <section class="hg-section" aria-labelledby="hg-points">
+                <h2 id="hg-points">{ui.open_title}</h2>
+                <ul class="hg-points">
+                    <f:for each="{points}" as="point">
+                        <li>
+                            <span class="badge badge-{point.priority}">{point.label}</span>
+                            <span class="hg-points__text">{point.text}</span>
+                            <f:if condition="{point.link}"><f:render partial="ControlCenter/Link" arguments="{link: point.link, ui: ui}" /></f:if>
+                        </li>
+                    </f:for>
+                </ul>
+            </section>
+        </f:if>
+
+        <section class="hg-section" aria-labelledby="hg-figures">
+            <h2 id="hg-figures">{ui.figures_title}</h2>
             <div class="hg-tiles">
                 <f:for each="{tiles}" as="tile">
-                    <div class="hg-tile">
-                        <div class="hg-tile__label">
-                            <f:if condition="{tile.series}"><span class="hg-swatch hg-swatch--{tile.series}" aria-hidden="true"></span></f:if>{tile.label}
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-header-body">
+                                <span class="card-title">{tile.value}</span>
+                                <span class="card-subtitle"><f:if condition="{tile.series}"><span class="hg-swatch hg-swatch--{tile.series}" aria-hidden="true"></span></f:if>{tile.label}</span>
+                            </div>
                         </div>
-                        <div class="hg-tile__value">{tile.value}</div>
-                        <div class="hg-tile__detail">{tile.detail}</div>
+                        <f:if condition="{tile.detail}"><div class="card-body"><p class="card-text">{tile.detail}</p></div></f:if>
                     </div>
                 </f:for>
             </div>
-            <f:render partial="ControlCenter/Chart" arguments="{chart: chart}" />
-            <details class="hg-details">
-                <summary>{ui.trend_table}</summary>
-                <f:render partial="ControlCenter/Table" arguments="{table: trendTable, ui: ui}" />
+            <f:for each="{charts}" as="chart">
+                <f:render partial="ControlCenter/Chart" arguments="{chart: chart}" />
+            </f:for>
+            <details class="hg-more">
+                <summary>{ui.chart_table}</summary>
+                <f:render partial="ControlCenter/Table" arguments="{table: trendTable, nested: 1, ui: ui}" />
             </details>
         </section>
 
         <section class="hg-section" aria-labelledby="hg-totals">
             <h2 id="hg-totals">{ui.totals_title}</h2>
-            <f:render partial="ControlCenter/Table" arguments="{table: totals, ui: ui}" />
+            <f:render partial="ControlCenter/Table" arguments="{table: totals, nested: 1, ui: ui}" />
         </section>
 
-        <f:for each="{top}" as="list" iteration="position">
-            <section class="hg-section" aria-labelledby="hg-top-{position.cycle}">
-                <h2 id="hg-top-{position.cycle}">{list.title}</h2>
-                <f:render partial="ControlCenter/Table" arguments="{table: list.table, ui: ui}" />
-                <p><a href="{list.url}">{ui.top_all}</a></p>
-            </section>
-        </f:for>
-        <p class="hg-note">{ui.risk_note}</p>
-
-        <section class="hg-section" aria-labelledby="hg-storage">
-            <h2 id="hg-storage">{ui.storage_title}</h2>
+        <section class="hg-section" aria-labelledby="hg-status">
+            <h2 id="hg-status">{ui.status_title}</h2>
             <dl class="hg-facts">
-                <f:for each="{storage}" as="item">
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
+                <f:for each="{status}" as="fact">
+                    <dt>{fact.label}</dt>
+                    <dd>
+                        <f:if condition="{fact.code}">
+                            <f:then><code>{fact.value}</code></f:then>
+                            <f:else>{fact.value}</f:else>
+                        </f:if>
+                        <f:if condition="{fact.copy}"><typo3-copy-to-clipboard class="btn btn-default btn-sm" text="{fact.copy}" title="{ui.status_copy}" aria-label="{ui.status_copy}"><core:icon identifier="actions-clipboard" size="small" /></typo3-copy-to-clipboard></f:if>
+                        <f:if condition="{fact.detail}"><span class="hg-detail">{fact.detail}</span></f:if>
+                    </dd>
                 </f:for>
             </dl>
         </section>
-        <p class="hg-note">{timeZone}</p>
+
+        <f:render partial="ControlCenter/Foot" arguments="{levels: levels, scope: scope, timeZone: timeZone, ui: ui}" />
     </div>
 </f:section>

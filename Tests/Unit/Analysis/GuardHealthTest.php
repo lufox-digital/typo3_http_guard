@@ -17,6 +17,7 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -261,6 +262,7 @@ final class GuardHealthTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 }

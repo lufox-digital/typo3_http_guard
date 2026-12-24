@@ -30,6 +30,14 @@ final class CsvExporterTest extends TestCase
         self::assertSame("\"Only\",\"header\"\r\n", (new CsvExporter())->render(['Only', 'header'], []));
     }
 
+    public function testAFileForASpreadsheetHasSemicolonsAndAByteOrderMark(): void
+    {
+        self::assertSame(
+            "\xEF\xBB\xBF\"Extension\";\"Note\"\r\n\"news\";\"one; two, \"\"three\"\"\"\r\n\"'=1+1\";\"4\"\r\n",
+            (new CsvExporter())->render(['Extension', 'Note'], [['news', 'one; two, "three"'], ['=1+1', 4]], true),
+        );
+    }
+
     #[DataProvider('cells')]
     public function testCellsThatASpreadsheetWouldEvaluateAreMadeText(int|string $value, string $expected): void
     {

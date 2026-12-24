@@ -21,9 +21,10 @@ use Throwable;
 final readonly class DiagnosticsService
 {
     /**
-     * @param Closure(): \Netresearch\NrHttpGuard\Http\MiddlewareRegistry $registry
-     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine              $engine
-     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry            $policyRegistry
+     * @param Closure(): \Netresearch\NrHttpGuard\Http\MiddlewareRegistry     $registry
+     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine                  $engine
+     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry                $policyRegistry
+     * @param Closure(): \Netresearch\NrHttpGuard\Statistics\StatisticsStatus $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -33,6 +34,7 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
+        private Closure $statistics,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -63,6 +65,7 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
+            'statistics' => ($this->statistics)()->report(),
         ];
         try {
             $config = $this->configuration();

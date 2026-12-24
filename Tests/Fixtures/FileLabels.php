@@ -41,7 +41,7 @@ final class FileLabels implements LabelsInterface
             return $fallback;
         }
 
-        return $this->labels[$key];
+        return strtr($this->labels[$key], ['{policyFile}' => 'config/system/additional.php', '{typo3}' => 'vendor/bin/typo3']);
     }
 
     public function format(string $key, array $arguments, string $fallback = ''): string
@@ -54,9 +54,24 @@ final class FileLabels implements LabelsInterface
         return number_format($value, 0, '.', $this->language === 'en' ? ',' : '.');
     }
 
+    public function percent(float $percentage): string
+    {
+        return $this->language === 'en' ? round($percentage, 1) . '%' : str_replace('.', ',', (string) round($percentage, 1)) . ' %';
+    }
+
     public function time(int $timestamp): string
     {
         return $timestamp <= 0 ? '' : gmdate('Y-m-d H:i', $timestamp);
+    }
+
+    public function date(int $timestamp): string
+    {
+        return $timestamp <= 0 ? '' : gmdate('Y-m-d', $timestamp);
+    }
+
+    public function slot(int $timestamp, bool $daily): string
+    {
+        return gmdate($daily ? 'm-d' : 'H:i', $timestamp);
     }
 
     public function manualLanguage(): string

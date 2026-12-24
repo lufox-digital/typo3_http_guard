@@ -143,6 +143,7 @@ final class AdapterRuntimeFixture
             fn (): PolicyEngine => $this->engine,
             fn (): PolicyRegistry => $this->policy,
             $this->clock,
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

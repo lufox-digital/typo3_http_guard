@@ -1,0 +1,19 @@
+<f:if condition="{pagination.back}">
+    <f:then>
+        <nav class="pagination-wrap" aria-label="{ui.pagination_label}">
+            <ul class="pagination">
+                <f:for each="{pagination.back}" as="step"><f:render section="Step" arguments="{step: step}" /></f:for>
+                <li class="page-item"><span class="page-link">{pagination.summary}</span></li>
+                <f:for each="{pagination.forward}" as="step"><f:render section="Step" arguments="{step: step}" /></f:for>
+            </ul>
+        </nav>
+    </f:then>
+    <f:else><p>{pagination.summary}</p></f:else>
+</f:if>
+
+<f:section name="Step">
+    <f:if condition="{step.url}">
+        <f:then><li class="page-item"><a class="page-link" href="{step.url}" title="{step.label}"><core:icon identifier="{step.icon}" size="small" /><span class="visually-hidden">{step.label}</span></a></li></f:then>
+        <f:else><li class="page-item disabled"><span class="page-link" aria-hidden="true"><core:icon identifier="{step.icon}" size="small" /></span></li></f:else>
+    </f:if>
+</f:section>

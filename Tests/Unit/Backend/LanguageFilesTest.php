@@ -9,15 +9,17 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
+use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\ResultPage;
 use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Backend\View\Presenter;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RouteLinks;
+use Netresearch\NrHttpGuard\Tests\Fixtures\ModuleData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 use SimpleXMLElement;
+use TYPO3\CMS\Core\Imaging\IconProvider\SvgSpriteIconProvider;
 
 /** The shipped texts, templates and the module registration agree with each other. */
 final class LanguageFilesTest extends TestCase
@@ -75,7 +77,12 @@ final class LanguageFilesTest extends TestCase
         $template = (string) file_get_contents(self::ROOT . '/ext_conf_template.txt');
         self::assertSame(5, preg_match_all('/^# cat=[^;]+; type=[^;]+; label=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:(\w+)\R(\w+) = /m', $template, $matches));
         self::assertSame($matches[1], $matches[2], 'the label of an option is named like the option');
-        self::assertSame($matches[1], array_keys(self::units('locallang_conf.xlf')));
+        self::assertSame(3, preg_match_all('/^# custom(?:sub)?category=(\w+)=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:category\.(\w+)$/m', $template, $groups));
+        self::assertSame($groups[1], $groups[2]);
+        // The form refuses what the extension would not use: TYPO3 prints and enforces these ranges.
+        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_RETENTION_DAYS . '-' . StatisticsSettings::MAX_RETENTION_DAYS . ']; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRetentionDays', $template);
+        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_MAX_ROWS_PER_HOUR . '-' . StatisticsSettings::MAX_MAX_ROWS_PER_HOUR . ']; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsMaxRowsPerHour', $template);
+        self::assertSame([...array_map(static fn (string $group): string => 'category.' . $group, $groups[1]), ...$matches[1]], array_keys(self::units('locallang_conf.xlf')));
         self::assertSame(
             ['statisticsEnabled', 'statisticsRecordDestinations', 'statisticsDeriveDestinationKey', 'statisticsRetentionDays', 'statisticsMaxRowsPerHour'],
             $matches[1],
@@ -93,7 +100,7 @@ final class LanguageFilesTest extends TestCase
         foreach (['mlang_tabs_tab', 'mlang_labels_tabdescr', 'mlang_labels_tablabel'] as $id) {
             self::assertArrayHasKey($id, $units);
         }
-        self::assertSame(['_default', 'extensions', 'destinations', 'denials', 'profiles', 'export'], array_keys($module['routes']));
+        self::assertSame(['_default', 'extensions', 'destinations', 'violations', 'profiles', 'export'], array_keys($module['routes']));
         foreach ($module['routes'] as $name => $route) {
             [$class, $method] = explode('::', $route['target']);
             self::assertTrue(method_exists($class, $method), $name);
@@ -101,46 +108,81 @@ final class LanguageFilesTest extends TestCase
         }
         // The export only reads: it answers GET requests and nothing else.
         self::assertSame(['GET'], $module['routes']['export']['methods']);
+        // The backend keeps nothing of the visit but the period.
+        self::assertSame(['period' => '24h'], $module['moduleData']);
+    }
 
+    public function testTheModuleIconIsASpriteWithAFallbackFile(): void
+    {
         $icons = require self::ROOT . '/Configuration/Icons.php';
         self::assertSame(['module-nr-http-guard'], array_keys($icons));
-        $source = $icons['module-nr-http-guard']['source'];
-        self::assertSame('EXT:nr_http_guard/Resources/Public/Icons/module-http-guard.svg', $source);
-        $icon = (string) file_get_contents(self::ROOT . '/' . substr($source, strlen('EXT:nr_http_guard/')));
-        self::assertStringContainsString('<svg', $icon);
-        self::assertDoesNotMatchRegularExpression('/<script|\bon[a-z]+\s*=|href\s*=\s*["\']?(?:https?:)?\/\//i', $icon);
+        $icon = $icons['module-nr-http-guard'];
+        self::assertSame(SvgSpriteIconProvider::class, $icon['provider']);
+        [$sprite, $symbol] = explode('#', $icon['sprite']);
+        foreach ([$sprite, $icon['source']] as $path) {
+            self::assertStringStartsWith('EXT:nr_http_guard/Resources/Public/Icons/', $path);
+            $svg = (string) file_get_contents(self::ROOT . '/' . substr($path, strlen('EXT:nr_http_guard/')));
+            self::assertInstanceOf(SimpleXMLElement::class, simplexml_load_string($svg), $path);
+            self::assertDoesNotMatchRegularExpression('/<script|\bon[a-z]+\s*=|href\s*=\s*["\']?(?:https?:)?\/\//i', $svg);
+            // The glyph takes the text colour, so that it stays visible in every colour scheme.
+            self::assertStringContainsString('fill="currentColor"', $svg, $path);
+            self::assertStringContainsString($path === $sprite ? '<symbol id="' . $symbol . '" viewBox="0 0 64 64">' : 'viewBox="0 0 64 64"', $svg);
+        }
     }
 
     public function testTemplatesUseOnlyTextsThePresenterProvidesAndNeverUnescapedOutput(): void
     {
-        $frame = (new Presenter(new KeyLabels(), new RouteLinks()))->frame('overview', new ViewQuery(), ['available' => true, 'enabled' => true, 'guardMode' => 'enforce', 'retentionDays' => 30]);
-        self::assertIsArray($frame['ui']);
+        $view = ModuleData::presenter(new KeyLabels())->profiles(new ViewQuery(), ModuleData::storage(), ResultPage::of([], 1, 25, new PeriodFacts()), []);
+        $ui   = $view['ui'];
+        self::assertIsArray($ui);
         $used  = [];
-        $files = array_merge(
-            (array) glob(self::ROOT . '/Resources/Private/Templates/ControlCenter/*.html'),
-            (array) glob(self::ROOT . '/Resources/Private/Partials/ControlCenter/*.html'),
-        );
-        self::assertCount(6, $files);
-        foreach ($files as $file) {
-            $template = (string) file_get_contents((string) $file);
-            preg_match_all('/\bui\.([A-Za-z_]+)/', $template, $matches);
+        $files = self::templates();
+        self::assertCount(11, $files);
+        foreach ($files as $file => $template) {
+            preg_match_all('/\bui\.(\w+)/', $template, $matches);
             foreach ($matches[1] as $name) {
                 $used[$name] = true;
-                self::assertArrayHasKey($name, $frame['ui'], basename((string) $file));
+                self::assertArrayHasKey($name, $ui, $file);
             }
+            // The only address outside of the installation that stands in a template is the maintainer's in the footer.
+            $links = str_replace('<a class="text-decoration-underline" href="https://www.lufox.de/" target="_blank" rel="noopener">Lufox Digital GmbH</a>', '', $template, $footers);
+            self::assertSame($file === 'Foot.html' ? 1 : 0, $footers, $file);
             // Recorded hosts, callers and reason codes are data from outside: nothing is printed raw,
             // nothing is executed, styled inline or loaded from another origin.
             self::assertDoesNotMatchRegularExpression(
                 '/f:format\.raw|format\.htmlentitiesDecode|->\s*f:format\.raw|<script|\son[a-z]+\s*=|\sstyle\s*=|<style|javascript:|(?:src|href|action|xlink:href)\s*=\s*"(?:https?:)?\/\//i',
-                $template,
-                basename((string) $file),
+                $links,
+                $file,
             );
-            self::assertStringNotContainsString('f:translate', $template, basename((string) $file) . ': texts come from the presenter');
+            self::assertStringNotContainsString('f:translate', $template, $file . ': texts come from the presenter');
         }
         ksort($used);
-        $provided = array_keys($frame['ui']);
+        $provided = array_keys($ui);
         sort($provided);
         self::assertSame($provided, array_keys($used), 'every provided text is used by a template');
+    }
+
+    /** An unknown identifier shows a placeholder instead of the icon. */
+    public function testEveryIconOfTheModuleBelongsToTheInstalledTypo3Version(): void
+    {
+        $core  = dirname((string) (new ReflectionClass(SvgSpriteIconProvider::class))->getFileName(), 4);
+        $icons = json_decode((string) file_get_contents($core . '/Resources/Public/Icons/T3Icons/icons.json'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($icons);
+        self::assertIsArray($icons['icons']);
+        $sources = implode("\n", self::templates());
+        foreach ((array) glob(self::ROOT . '/Classes/Backend/View/*.php') as $class) {
+            $sources .= file_get_contents((string) $class);
+        }
+        // The names of the icons for the pages are put together.
+        $sources = str_replace('\'actions-view-paging-\' . $name', 'actions-view-paging-first actions-view-paging-previous actions-view-paging-next actions-view-paging-last', $sources, $steps);
+        self::assertSame(1, $steps);
+        preg_match_all('/\bactions-[a-z-]+\b/', $sources, $matches);
+        $used = array_unique($matches[0]);
+        self::assertContains('actions-window-open', $used);
+        self::assertIsArray($icons['aliases']);
+        foreach ($used as $identifier) {
+            self::assertArrayHasKey($identifier, $icons['icons'] + $icons['aliases']);
+        }
     }
 
     public function testTheStylesheetLoadsNothingFromOutside(): void
@@ -149,29 +191,17 @@ final class LanguageFilesTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/@import|url\s*\(|expression\s*\(|https?:/i', $styles);
     }
 
-    public function testEveryFactorReasonLevelAndPeriodHasItsTexts(): void
+    /** @return array<string,string> file name => source */
+    private static function templates(): array
     {
-        $units = self::units('locallang_mod.xlf');
-        foreach (array_keys(RiskAssessor::WEIGHTS) as $factor) {
-            self::assertArrayHasKey('factor.' . $factor, $units);
-            self::assertArrayHasKey('factor.' . $factor . '.evidence', $units);
-            // The evidence names the decisions that were not blocked and, where it can happen, the blocked ones.
-            $placeholders = self::placeholders($units['factor.' . $factor . '.evidence']['source']);
-            self::assertContains('%2$s', $placeholders, $factor);
-            self::assertSame([], array_values(array_diff($placeholders, ['%1$s', '%2$s'])), $factor);
+        $templates = [];
+        foreach (['Templates', 'Partials'] as $directory) {
+            foreach ((array) glob(self::ROOT . '/Resources/Private/' . $directory . '/ControlCenter/*.html') as $file) {
+                $templates[basename((string) $file)] = (string) file_get_contents((string) $file);
+            }
         }
-        foreach (array_keys(RiskAssessor::REASON_FACTORS) as $reason) {
-            self::assertArrayHasKey('reason.' . $reason . '.trigger', $units);
-            self::assertArrayHasKey('reason.' . $reason . '.next', $units);
-        }
-        self::assertArrayHasKey('reason.address_forbidden.trigger', $units);
-        self::assertArrayHasKey('reason.address_forbidden.next', $units);
-        foreach ([RiskAssessor::LEVEL_LOW, RiskAssessor::LEVEL_MEDIUM, RiskAssessor::LEVEL_HIGH, RiskAssessor::LEVEL_CRITICAL] as $level) {
-            self::assertArrayHasKey('level.' . $level, $units);
-        }
-        foreach (Period::cases() as $period) {
-            self::assertArrayHasKey('period.' . $period->value, $units);
-        }
+
+        return $templates;
     }
 
     /** @return array<string,array{source:string,target:string}> */

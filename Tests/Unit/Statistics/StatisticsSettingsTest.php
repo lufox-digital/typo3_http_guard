@@ -87,15 +87,15 @@ final class StatisticsSettingsTest extends TestCase
             ['statisticsRetentionDays' => 100000, 'statisticsMaxRowsPerHour' => 1],
             [true, 730, 50, true, false],
         ];
-        yield 'garbage keeps the defaults' => [
+        yield 'an unclear switch is off, an unclear number has its default' => [
             ['statisticsEnabled' => 'maybe', 'statisticsRetentionDays' => '-5', 'statisticsMaxRowsPerHour' => [1], 'statisticsRecordDestinations' => 2, 'statisticsDeriveDestinationKey' => 'maybe'],
-            $defaults,
+            [false, 30, 500, false, false],
         ];
         yield 'numbers with signs, spaces or fractions are not numbers' => [
             ['statisticsRetentionDays' => ' 30', 'statisticsMaxRowsPerHour' => '2e3'],
             $defaults,
         ];
-        yield 'empty string disables nothing' => [['statisticsEnabled' => ''], $defaults];
+        yield 'a switch that is null has its default' => [['statisticsEnabled' => null, 'statisticsRecordDestinations' => null, 'statisticsDeriveDestinationKey' => null], $defaults];
     }
 
     public function testConfigurationReadsTheExtensionConfigurationOnceAndToleratesBrokenGlobals(): void
@@ -118,38 +118,21 @@ final class StatisticsSettingsTest extends TestCase
         self::assertSame($fixed, StatisticsConfiguration::fixed($fixed)->settings());
     }
 
+    /** A value that names no clear "on" records less instead of more, whatever the default is. */
     #[DataProvider('switches')]
-    public function testOnlyAnExplicitOffValueTurnsASwitchOff(mixed $value, bool $expected): void
+    public function testOnlyAClearOnValueSwitchesOn(mixed $value, bool $expected): void
     {
-        $settings = StatisticsSettings::fromArray(['statisticsEnabled' => $value, 'statisticsRecordDestinations' => $value]);
-        self::assertSame([$expected, $expected], [$settings->enabled, $settings->recordDestinations]);
+        $settings = StatisticsSettings::fromArray(['statisticsEnabled' => $value, 'statisticsRecordDestinations' => $value, 'statisticsDeriveDestinationKey' => $value]);
+        self::assertSame([$expected, $expected, $expected], [$settings->enabled, $settings->recordDestinations, $settings->deriveDestinationKey]);
     }
 
     /** @return iterable<string,array{mixed,bool}> */
     public static function switches(): iterable
     {
-        foreach ([false, 0, '0', 'false', 'off', 'no'] as $off) {
-            yield 'off: ' . var_export($off, true) => [$off, false];
-        }
-        foreach ([true, 1, '1', 'true', 'on', 'yes', null, '', 'maybe', 2, 0.0, '0.0', '00', ' 0', 'FALSE', 'Off', [0], [false]] as $on) {
+        foreach ([true, 1, '1', 'true', 'on', 'yes', 'TRUE', 'On', 'YES', ' 1', "yes\n"] as $on) {
             yield 'on: ' . json_encode($on) . ' (' . gettype($on) . ')' => [$on, true];
         }
-    }
-
-    /** The derived key stores more than the decision log does, so only an explicit "on" value enables it. */
-    #[DataProvider('optIns')]
-    public function testOnlyAnExplicitOnValueTurnsTheDerivedDestinationKeyOn(mixed $value, bool $expected): void
-    {
-        self::assertSame($expected, StatisticsSettings::fromArray(['statisticsDeriveDestinationKey' => $value])->deriveDestinationKey);
-    }
-
-    /** @return iterable<string,array{mixed,bool}> */
-    public static function optIns(): iterable
-    {
-        foreach ([true, 1, '1', 'true', 'on', 'yes'] as $on) {
-            yield 'on: ' . var_export($on, true) => [$on, true];
-        }
-        foreach ([false, 0, '0', 'false', 'off', 'no', null, '', 'maybe', 2, '2', 1.0, '1.0', '01', ' 1', 'TRUE', 'On', [1], [true]] as $off) {
+        foreach ([false, 0, '0', 'false', 'off', 'no', 'FALSE', 'Off', 'No', '', ' ', 'maybe', 'disabled', 2, '2', 0.0, 1.0, '1.0', '01', [1], [true], []] as $off) {
             yield 'off: ' . json_encode($off) . ' (' . gettype($off) . ')' => [$off, false];
         }
     }

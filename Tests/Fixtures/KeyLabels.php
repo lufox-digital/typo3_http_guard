@@ -13,7 +13,7 @@ use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
 
 /**
  * Labels that show which key and arguments were asked for: "[key]", "[key|argument|…]",
- * "#number" and "@timestamp". Tests can then state the exact request for every text.
+ * "#number", "%percentage" and "@timestamp". Tests can then state the exact request for every text.
  */
 final class KeyLabels implements LabelsInterface
 {
@@ -41,9 +41,24 @@ final class KeyLabels implements LabelsInterface
         return '#' . $value;
     }
 
+    public function percent(float $percentage): string
+    {
+        return '%' . round($percentage, 1);
+    }
+
     public function time(int $timestamp): string
     {
         return $timestamp <= 0 ? '' : '@' . $timestamp;
+    }
+
+    public function date(int $timestamp): string
+    {
+        return $timestamp <= 0 ? '' : '@day' . $timestamp;
+    }
+
+    public function slot(int $timestamp, bool $daily): string
+    {
+        return ($daily ? '@slot' : '@clock') . $timestamp;
     }
 
     public function manualLanguage(): string

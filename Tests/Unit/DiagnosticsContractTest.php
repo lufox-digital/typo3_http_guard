@@ -17,6 +17,7 @@ use Netresearch\HttpGuard\ResolverInterface;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Information\Typo3Version;
@@ -61,6 +62,7 @@ final class DiagnosticsContractTest extends TestCase
                     'streamHandlerSupported'              => false,
                     'earlyBootstrapCallsCovered'          => false,
                 ],
+                'statistics'     => ['enabled' => true, 'tableAvailable' => true],
                 'mode'           => $mode,
                 'policyRevision' => $this->fixture->config->revision,
                 'registryValid'  => true,
@@ -270,6 +272,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => $engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
         self::assertSame($exit, $result->exitCode);

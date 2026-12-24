@@ -18,18 +18,25 @@ namespace Netresearch\NrHttpGuard\Analysis;
  */
 final class CsvExporter
 {
+    /** Marks a file as UTF-8 for spreadsheet programs that would otherwise guess the encoding. */
+    private const BYTE_ORDER_MARK = "\xEF\xBB\xBF";
+
     /**
      * @param list<string>               $header
      * @param iterable<list<int|string>> $rows
+     * @param bool                       $spreadsheet for opening in a spreadsheet program with a double click:
+     *                                                semicolons, which Excel expects where the comma is the
+     *                                                decimal sign, and a byte order mark
      */
-    public function render(array $header, iterable $rows): string
+    public function render(array $header, iterable $rows, bool $spreadsheet = false): string
     {
-        $lines = [$this->line($header)];
+        $separator = $spreadsheet ? ';' : ',';
+        $lines     = [$this->line($header, $separator)];
         foreach ($rows as $row) {
-            $lines[] = $this->line($row);
+            $lines[] = $this->line($row, $separator);
         }
 
-        return implode("\r\n", $lines) . "\r\n";
+        return ($spreadsheet ? self::BYTE_ORDER_MARK : '') . implode("\r\n", $lines) . "\r\n";
     }
 
     public static function cell(int|string $value): string
@@ -47,10 +54,10 @@ final class CsvExporter
     }
 
     /** @param list<int|string> $row */
-    private function line(array $row): string
+    private function line(array $row, string $separator): string
     {
         return implode(
-            ',',
+            $separator,
             array_map(static fn (int|string $value): string => '"' . str_replace('"', '""', self::cell($value)) . '"', $row),
         );
     }

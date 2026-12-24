@@ -2,66 +2,70 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
  *
- * HTTP Guard control center. Text keeps the colours of the TYPO3 backend; only marks are
- * coloured. A status is never shown by colour alone: a label or figure stands next to it.
+ * HTTP Guard control center. Buttons, tables, forms, badges and info boxes are those of the
+ * TYPO3 backend, as are cards and pages; this file adds what it has no component for: charts,
+ * the level symbol and the rows that open. All colours come from the variables of the selected backend theme.
+ * Nothing is told by colour alone: a text or a figure always stands next to a coloured mark.
  */
 .hg {
-    --hg-allowed: #8c8c8c;
-    --hg-blocked: #fbb315;
-    --hg-not-blocked: #dc3c3d;
-    --hg-low: #8c8c8c;
-    --hg-medium: #fbb315;
-    --hg-high: #f18a59;
-    --hg-critical: #dc3c3d;
-    --hg-muted: color-mix(in srgb, currentColor 68%, transparent);
-    --hg-line: color-mix(in srgb, currentColor 18%, transparent);
-    --hg-track: color-mix(in srgb, currentColor 14%, transparent);
+    --hg-allowed: var(--typo3-text-color-variant);
+    --hg-blocked: var(--typo3-text-color-primary);
+    --hg-sent: var(--typo3-text-color-danger);
+    --hg-line: var(--typo3-component-border-color);
+    --hg-plot: 120px;
 }
 
-.hg-intro,
-.hg-note,
-.hg-detail {
-    color: var(--hg-muted);
-}
-
-.hg-detail {
-    font-size: 0.875em;
-    font-weight: normal;
-}
-
-.hg-note {
-    max-width: 60rem;
-}
-
-.hg-tabs {
-    margin-block: 1rem;
-}
-
+.hg-tabs,
 .hg-periods {
+    margin-block-end: var(--typo3-spacing);
+}
+
+.hg-periods,
+.hg-actions,
+.hg-points li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    margin-block-end: 1rem;
+    gap: calc(var(--typo3-spacing) / 2);
+}
+
+/* On a narrow screen, or with large text, the words on a button break instead of the row. */
+.hg-periods .btn-group {
+    max-width: 100%;
+}
+
+.hg-periods .btn,
+.hg .callout .btn {
+    white-space: normal;
 }
 
 .hg-section {
-    margin-block: 1.5rem;
+    margin-block: calc(var(--typo3-spacing) * 2);
 }
 
-.hg-filter {
-    margin-block: 1rem;
+.hg-notes {
+    max-width: 60rem;
+    margin-block-start: calc(var(--typo3-spacing) * 2);
 }
 
-.hg-filter__fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.75rem;
+.hg-search {
+    flex: 1 1 12rem;
+    max-width: 24rem;
 }
 
-.hg-filter__field--search {
-    flex: 1 1 16rem;
-    max-width: 28rem;
+.hg .form-select {
+    max-width: 14rem;
+}
+
+.hg-empty {
+    margin-block: var(--typo3-spacing);
+}
+
+/* Tables */
+
+/* The rows that open are as wide as the visible part of the table, also when the table scrolls. */
+.hg-frame {
+    container-type: inline-size;
 }
 
 .hg-table th,
@@ -69,107 +73,202 @@
     vertical-align: top;
 }
 
-.hg-table th[scope="row"] {
-    font-weight: normal;
+.hg-table thead th {
+    vertical-align: bottom;
+    white-space: normal;
 }
 
-.hg-num {
+.hg-table th[scope="row"] {
+    font-weight: normal;
+    white-space: normal;
+}
+
+.hg-table .hg-num {
     text-align: end;
+}
+
+.hg-table td.hg-num {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+}
+
+.hg-table .hg-toggle-cell {
+    width: 1px;
 }
 
 .hg-name {
-    font-weight: bold;
     overflow-wrap: anywhere;
 }
 
-.hg-links a {
-    margin-inline-end: 0.75rem;
+/* Day and time stand in one line until the table gets narrow. */
+.hg-time {
+    white-space: nowrap;
 }
 
-.hg-empty {
-    padding-block: 1rem;
-    color: var(--hg-muted);
+@container (max-width: 68rem) {
+    .hg-time {
+        white-space: normal;
+    }
 }
 
-.hg-factors,
-.hg-list,
-.hg-legend,
-.hg-warnings {
+/* Long keys and addresses may break, but short ones are not broken to make room for other columns. */
+.hg-table .hg-name {
+    display: inline-block;
+    min-width: 9rem;
+}
+
+.hg-detail {
+    color: var(--typo3-text-color-variant);
+    font-size: var(--typo3-font-size-small);
+    font-weight: normal;
+}
+
+.hg-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.5rem;
+}
+
+.hg-sort {
+    color: inherit;
+}
+
+.hg-toggle .icon {
+    transition: rotate 0.2s ease;
+}
+
+.hg-toggle.collapsed .icon {
+    rotate: calc(-90deg * var(--typo3-position-modifier, 1));
+}
+
+.hg-table .hg-details {
+    padding: 0;
+    white-space: normal;
+}
+
+.hg-details__content {
+    position: sticky;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: 100cqi;
+    padding: var(--typo3-spacing);
+}
+
+.hg-details__blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--typo3-spacing) calc(var(--typo3-spacing) * 2);
+    max-width: 80rem;
+}
+
+.hg-details__title {
+    margin-block: 0 0.25rem;
+    font-size: inherit;
+    font-weight: bold;
+}
+
+.hg-details__blocks p {
+    margin-block-end: 0.5rem;
+}
+
+.hg-details__blocks ul {
+    margin-block-end: 0;
+    padding-inline-start: 1.25rem;
+}
+
+.hg-details .hg-actions {
+    margin-block-start: var(--typo3-spacing);
+}
+
+/* Level symbol: the number of bars tells the level, the colour only supports it. */
+
+.hg-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.hg-level--none {
+    font-weight: normal;
+}
+
+.hg-meter {
+    flex: none;
+    color: var(--typo3-text-color-variant);
+}
+
+.hg-level--medium .hg-meter {
+    color: var(--typo3-text-color-warning);
+}
+
+.hg-level--high .hg-meter,
+.hg-level--critical .hg-meter {
+    color: var(--typo3-text-color-danger);
+}
+
+.hg-meter__on {
+    fill: currentColor;
+}
+
+.hg-meter__off {
+    fill: var(--hg-line);
+}
+
+/* Overview */
+
+.hg-points,
+.hg-legend {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.hg-warnings li {
-    margin-block-end: 0.25rem;
-}
-
-.hg-points {
-    display: inline-block;
-    min-width: 2.25rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: bold;
-}
-
-.hg-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-block: 1rem;
-}
-
-.hg-pagination__summary {
-    margin-inline-end: 0.5rem;
-}
-
-.hg-risk {
-    display: inline-flex;
+.hg-points li {
     align-items: baseline;
-    gap: 0.4rem;
-    white-space: nowrap;
+    padding-block: calc(var(--typo3-spacing) / 2);
+    border-block-end: 1px solid var(--hg-line);
 }
 
-.hg-risk__label {
-    font-weight: bold;
+.hg-points li:last-child {
+    border-block-end: 0;
 }
 
-.hg-meter {
-    align-self: center;
-    flex: none;
+.hg-points__text {
+    flex: 1 1 20rem;
 }
 
-.hg-meter__bar {
-    fill: var(--hg-track);
+/* Four cards in a row, then two, then one: never three and one. */
+.hg-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--typo3-spacing);
+    margin-block-end: calc(var(--typo3-spacing) * 1.5);
 }
 
-.hg-meter__bar--on {
-    fill: var(--hg-low);
+.hg-tiles .card {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
 }
 
-.hg-risk--medium .hg-meter__bar--on {
-    fill: var(--hg-medium);
-}
-
-.hg-risk--high .hg-meter__bar--on {
-    fill: var(--hg-high);
-}
-
-.hg-risk--critical .hg-meter__bar--on {
-    fill: var(--hg-critical);
+@media (max-width: 62rem) {
+    .hg-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .hg-facts {
     display: grid;
     grid-template-columns: minmax(10rem, max-content) 1fr;
-    gap: 0.25rem 1.5rem;
+    gap: 0.5rem calc(var(--typo3-spacing) * 1.5);
     margin: 0;
 }
 
 .hg-facts dt {
-    color: var(--hg-muted);
+    color: var(--typo3-text-color-variant);
     font-weight: normal;
 }
 
@@ -178,33 +277,39 @@
     overflow-wrap: anywhere;
 }
 
-.hg-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    gap: 0.75rem;
-    margin-block-end: 1rem;
+.hg-more {
+    margin-block-start: var(--typo3-spacing);
 }
 
-.hg-tile {
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--hg-line);
-    border-radius: 4px;
+.hg-more summary {
+    width: fit-content;
+    margin-block-end: 0.5rem;
+    padding-block: 0.25rem;
+    cursor: pointer;
 }
 
-.hg-tile__label,
-.hg-tile__detail {
-    color: var(--hg-muted);
+/* Charts */
+
+.hg-chart {
+    margin-block: 0 calc(var(--typo3-spacing) * 1.5);
 }
 
-.hg-tile__value {
-    font-size: 1.75rem;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
+.hg-chart__title {
+    margin-block-end: 0.5rem;
+    font-weight: bold;
 }
 
-.hg-tile__detail {
-    min-height: 1.4em;
-    font-size: 0.875em;
+.hg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-block-end: 0.75rem;
+}
+
+/* TYPO3 14 mixes the grey from the colour of the text around it: legend, tiles and bars need the same. */
+.hg-swatch,
+.hg-slot__bar {
+    color: var(--typo3-text-color-base);
 }
 
 .hg-swatch {
@@ -223,55 +328,67 @@
     background: var(--hg-blocked);
 }
 
-.hg-swatch--not-blocked {
-    background: var(--hg-not-blocked);
+.hg-swatch--sent {
+    background: var(--hg-sent);
 }
 
-.hg-swatch--partial {
-    background: var(--hg-allowed);
-    opacity: 0.45;
+.hg-chart__frame {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem;
+    font-size: var(--typo3-font-size-small);
 }
 
-.hg-swatch--expired {
-    border: 1px dashed var(--hg-muted);
-}
-
-.hg-chart {
-    margin: 0 0 0.5rem;
-}
-
-.hg-legend {
+.hg-chart__ticks {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin-block-end: 0.5rem;
-}
-
-.hg-chart__scroll {
-    overflow-x: auto;
-}
-
-.hg-chart__svg {
-    display: block;
-}
-
-.hg-chart__grid {
-    stroke: var(--hg-line);
-    stroke-width: 1;
-}
-
-.hg-chart__text {
-    fill: currentColor;
-    font-size: 11px;
+    flex-direction: column;
+    justify-content: space-between;
+    height: var(--hg-plot);
+    color: var(--typo3-text-color-variant);
     font-variant-numeric: tabular-nums;
+    line-height: 0;
+    text-align: end;
 }
 
-.hg-chart__hit {
-    fill: transparent;
+.hg-chart__plot {
+    position: relative;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
 }
 
-.hg-chart__bar:hover .hg-chart__hit {
-    fill: var(--hg-track);
+/* The top, middle and base line of the plot. */
+.hg-chart__plot::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--hg-plot);
+    border-block: 1px solid var(--hg-line);
+    background: linear-gradient(var(--hg-line), var(--hg-line)) center / 100% 1px no-repeat;
+    content: "";
+}
+
+.hg-slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.hg-slot:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.hg-slot__bar {
+    display: block;
+    width: min(24px, 100% - 2px);
+}
+
+.hg-slot__label {
+    height: 1.5em;
+    margin-block-start: 0.35rem;
+    color: var(--typo3-text-color-variant);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .hg-series--allowed {
@@ -282,25 +399,41 @@
     fill: var(--hg-blocked);
 }
 
-.hg-series--not-blocked {
-    fill: var(--hg-not-blocked);
-}
-
-/* A column that covers only part of its hour or day is drawn lighter; its tooltip and the table say which part. */
-.hg-chart__bar--partial .hg-series {
-    opacity: 0.45;
+.hg-series--sent {
+    fill: var(--hg-sent);
 }
 
 /* Days before the retention period count nothing: their slot is outlined. */
-.hg-chart__bar--expired .hg-chart__hit {
-    stroke: var(--hg-muted);
-    stroke-dasharray: 2 3;
+.hg-slot--expired .hg-slot__bar,
+.hg-swatch--expired {
+    outline: 1px dashed var(--hg-allowed);
+    outline-offset: -1px;
 }
 
-.hg-details {
-    margin-block: 0.5rem 1rem;
+@media (max-width: 575.98px) {
+    .hg-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hg-facts {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .hg-facts dd {
+        margin-block-end: 0.75rem;
+    }
 }
 
-.hg-details summary {
-    cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+    .hg-toggle .icon {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .hg-swatch,
+    .hg-slot__bar {
+        forced-color-adjust: none;
+    }
 }

@@ -12,10 +12,16 @@ namespace Netresearch\NrHttpGuard\Backend\View;
 use NumberFormatter;
 use Throwable;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 
-/** Labels from the module language file, resolved with the language service of the backend user. */
+/**
+ * Labels from the module language file, resolved with the language service of the backend user.
+ *
+ * A label names the policy file as {policyFile} and the command line tool as {typo3}: both paths
+ * differ between installations with and without Composer.
+ */
 final class Labels implements LabelsInterface
 {
     public const FILE = 'LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf:';
@@ -34,7 +40,7 @@ final class Labels implements LabelsInterface
             $text = '';
         }
 
-        return $text !== '' ? $text : $fallback;
+        return $text !== '' ? strtr($text, $this->paths()) : $fallback;
     }
 
     public function format(string $key, array $arguments, string $fallback = ''): string
@@ -62,14 +68,72 @@ final class Labels implements LabelsInterface
         return is_string($formatted) ? $formatted : (string) $value;
     }
 
+    public function percent(float $percentage): string
+    {
+        $value = round($percentage, 1);
+        try {
+            $formatter = new NumberFormatter($this->language(), NumberFormatter::PERCENT);
+            $formatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 1);
+            $formatted = $formatter->format($value / 100);
+        } catch (Throwable) {
+            $formatted = false;
+        }
+
+        return is_string($formatted) ? $formatted : $value . '%';
+    }
+
     public function time(int $timestamp): string
     {
-        return $timestamp <= 0 ? '' : date('Y-m-d H:i', $timestamp);
+        return $timestamp <= 0 ? '' : date($this->pattern('ddmmyy', 'Y-m-d') . ' ' . $this->pattern('hhmm', 'H:i'), $timestamp);
+    }
+
+    public function date(int $timestamp): string
+    {
+        return $timestamp <= 0 ? '' : date($this->pattern('ddmmyy', 'Y-m-d'), $timestamp);
+    }
+
+    public function slot(int $timestamp, bool $daily): string
+    {
+        if (!$daily) {
+            return date($this->pattern('hhmm', 'H:i'), $timestamp);
+        }
+        // The charts cover a month at most: the year is left out, with the separator next to it.
+        $day = trim(str_replace(['Y', 'y', 'o'], '', $this->pattern('ddmmyy', 'Y-m-d')), '-/ ,');
+
+        return date($day !== '' ? $day : 'm-d', $timestamp);
     }
 
     public function manualLanguage(): string
     {
         return str_starts_with($this->language(), 'de') ? 'de' : 'en';
+    }
+
+    /** @return array<string,string> placeholder => path on this installation */
+    private function paths(): array
+    {
+        try {
+            $project  = Environment::getProjectPath() . '/';
+            $settings = Environment::getConfigPath() . '/system/additional.php';
+            $composer = Environment::isComposerMode();
+        } catch (Throwable) {
+            // Outside of a started TYPO3 the usual paths of a Composer installation are named.
+            [$project, $settings, $composer] = ['', 'config/system/additional.php', true];
+        }
+
+        return [
+            '{policyFile}' => $project !== '' && str_starts_with($settings, $project) ? substr($settings, strlen($project)) : $settings,
+            '{typo3}'      => $composer ? 'vendor/bin/typo3' : 'typo3/sysext/core/bin/typo3',
+        ];
+    }
+
+    /** The date or time format that the installation has set for the whole backend. */
+    private function pattern(string $setting, string $default): string
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $system        = is_array($configuration) ? $configuration['SYS'] ?? null : null;
+        $pattern       = is_array($system) ? $system[$setting] ?? null : null;
+
+        return is_string($pattern) && $pattern !== '' ? $pattern : $default;
     }
 
     private function language(): string

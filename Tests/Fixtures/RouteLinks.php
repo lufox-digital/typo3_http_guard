@@ -18,4 +18,9 @@ final class RouteLinks implements LinksInterface
     {
         return '/' . $view . ($arguments === [] ? '' : '?' . http_build_query($arguments));
     }
+
+    public function route(string $view): string
+    {
+        return 'route.' . $view;
+    }
 }

@@ -20,6 +20,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 final class StatisticsPruneCommandTest extends TestCase
 {
@@ -144,7 +145,7 @@ final class StatisticsPruneCommandTest extends TestCase
     {
         $this->database = StatisticsDatabase::create($withTable);
         $command        = new StatisticsPruneCommand(
-            new StatisticsRepository($this->database),
+            new StatisticsRepository(fn (): ConnectionPool => $this->database),
             StatisticsConfiguration::fixed($settings),
             new class ($now) implements ClockInterface {
                 public function __construct(private readonly string $now) {}
@@ -172,7 +173,7 @@ final class StatisticsPruneCommandTest extends TestCase
         foreach ($hoursAgo as $hours) {
             $entries[] = Entries::entry(['bucket' => self::HOUR - $hours * 3600, 'lastSeen' => self::NOW - $hours * 3600]);
         }
-        self::assertSame(0, (new StatisticsRepository($this->database))->add($entries, 1000));
+        self::assertSame(0, (new StatisticsRepository(fn (): ConnectionPool => $this->database))->add($entries, 1000));
     }
 
     /** @return list<int> */

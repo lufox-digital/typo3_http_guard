@@ -19,5 +19,5 @@ interface ModuleViewInterface
      * @param string              $template  template below Resources/Private/Templates, without suffix
      * @param array<string,mixed> $variables values for the template; the template escapes every one of them
      */
-    public function render(ServerRequestInterface $request, string $template, string $title, array $variables): ResponseInterface;
+    public function render(ServerRequestInterface $request, string $template, ViewHeader $header, array $variables): ResponseInterface;
 }

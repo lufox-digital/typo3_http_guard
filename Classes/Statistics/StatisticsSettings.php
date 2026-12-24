@@ -11,8 +11,8 @@ namespace Netresearch\NrHttpGuard\Statistics;
 
 /**
  * Extension settings of the decision statistics. They live in the TYPO3 extension
- * configuration, not in the strictly validated guard policy: an invalid value falls
- * back to its default and never affects a policy decision.
+ * configuration, not in the strictly validated guard policy: an invalid number falls back
+ * to its default, an unclear switch counts as off, and neither affects a policy decision.
  */
 final readonly class StatisticsSettings
 {
@@ -37,7 +37,7 @@ final readonly class StatisticsSettings
         $raw = is_array($raw) ? $raw : [];
 
         return new self(
-            self::enabled($raw['statisticsEnabled'] ?? null),
+            self::switched($raw['statisticsEnabled'] ?? null, true),
             self::integer(
                 $raw['statisticsRetentionDays'] ?? null,
                 self::DEFAULT_RETENTION_DAYS,
@@ -50,21 +50,22 @@ final readonly class StatisticsSettings
                 self::MIN_MAX_ROWS_PER_HOUR,
                 self::MAX_MAX_ROWS_PER_HOUR,
             ),
-            self::enabled($raw['statisticsRecordDestinations'] ?? null),
-            self::requested($raw['statisticsDeriveDestinationKey'] ?? null),
+            self::switched($raw['statisticsRecordDestinations'] ?? null, true),
+            self::switched($raw['statisticsDeriveDestinationKey'] ?? null, false),
         );
     }
 
-    /** These switches default to on: only an explicit "off" value turns one off. */
-    private static function enabled(mixed $value): bool
+    /**
+     * Only a missing value has a default. Of all others, "1", "true", "on" and "yes" switch on,
+     * in any case; everything else, a typing error included, records less instead of more.
+     */
+    private static function switched(mixed $value, bool $default): bool
     {
-        return !in_array($value, [false, 0, '0', 'false', 'off', 'no'], true);
-    }
+        if ($value === null) {
+            return $default;
+        }
 
-    /** This switch defaults to off: only an explicit "on" value turns it on. */
-    private static function requested(mixed $value): bool
-    {
-        return in_array($value, [true, 1, '1', 'true', 'on', 'yes'], true);
+        return in_array(is_string($value) ? strtolower(trim($value)) : $value, [true, 1, '1', 'true', 'on', 'yes'], true);
     }
 
     private static function integer(mixed $value, int $default, int $min, int $max): int

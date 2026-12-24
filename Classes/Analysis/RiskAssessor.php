@@ -10,156 +10,116 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Analysis;
 
 /**
- * Explainable risk indicator for a subject, derived only from recorded policy decisions.
+ * Says what to check first, derived only from recorded policy decisions.
  *
- * Every factor that applies contributes its points once, however many decisions back it; the
- * decisions are reported next to the factor as evidence. A factor weighs more when requests
- * were sent although they failed the policy (observe mode) than when they were blocked.
- * The score is the sum, capped at 100. It ranks what to look at first; it does not prove a
- * vulnerability and a low score does not prove safety.
+ * Every violated rule and every hint has a fixed level. It is higher when a request was sent
+ * although it violated the rule (observe mode) than when all of them were blocked. A subject
+ * has the level of its most serious factor: factors are not added up, because one request can
+ * be behind several of them. The level does not prove a vulnerability, and a low one does not
+ * prove safety.
  */
 final class RiskAssessor
 {
+    public const LEVEL_NONE     = 'none';
     public const LEVEL_LOW      = 'low';
     public const LEVEL_MEDIUM   = 'medium';
     public const LEVEL_HIGH     = 'high';
     public const LEVEL_CRITICAL = 'critical';
 
-    public const THRESHOLD_MEDIUM   = 20;
-    public const THRESHOLD_HIGH     = 50;
-    public const THRESHOLD_CRITICAL = 80;
+    /** Requests that the policy allows and that are worth a look nevertheless. */
+    public const HINT_CLEARTEXT    = 'cleartext';
+    public const HINT_DESTINATIONS = 'many_destinations';
+    public const HINT_REVIEW       = 'review_overdue';
+    public const HINT_PORT         = 'unusual_port';
 
-    /** Distinct destinations from which an extension counts as contacting many hosts. */
+    /** Distinct destinations from which an extension counts as contacting many of them. */
     public const MANY_DESTINATIONS = 20;
 
-    /** Points per factor: when every such decision was blocked, and when at least one request was sent. */
-    public const WEIGHTS = [
-        'metadata_target'        => ['blocked' => 50, 'sent' => 80],
-        'mixed_addresses'        => ['blocked' => 50, 'sent' => 80],
-        'internal_target'        => ['blocked' => 30, 'sent' => 55],
-        'forbidden_address'      => ['blocked' => 15, 'sent' => 30],
-        'policy_violation'       => ['blocked' => 15, 'sent' => 30],
-        'malformed_target'       => ['blocked' => 15, 'sent' => 25],
-        'unsafe_options'         => ['blocked' => 10, 'sent' => 20],
-        'unverified_resolution'  => ['blocked' => 10, 'sent' => 20],
-        'guard_misconfiguration' => ['blocked' => 10, 'sent' => 20],
-        'cleartext'              => ['blocked' => 0, 'sent' => 20],
-        'unreviewed_destination' => ['blocked' => 0, 'sent' => 10],
-        'many_destinations'      => ['blocked' => 0, 'sent' => 10],
-        'review_overdue'         => ['blocked' => 0, 'sent' => 10],
-        'unusual_port'           => ['blocked' => 0, 'sent' => 5],
+    /**
+     * Level per factor: when every such request was blocked, and when at least one was sent.
+     * Of two factors with the same level the one that stands first here is the more serious one.
+     */
+    public const LEVELS = [
+        Reason::ADDRESS_METADATA => ['blocked' => self::LEVEL_HIGH, 'sent' => self::LEVEL_CRITICAL],
+        Reason::ADDRESS_MIXED    => ['blocked' => self::LEVEL_HIGH, 'sent' => self::LEVEL_CRITICAL],
+        Reason::ADDRESS_LOCAL    => ['blocked' => self::LEVEL_MEDIUM, 'sent' => self::LEVEL_HIGH],
+        Reason::ADDRESS_INTERNAL => ['blocked' => self::LEVEL_MEDIUM, 'sent' => self::LEVEL_HIGH],
+        'redirect_forbidden'     => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'endpoint_mismatch'      => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        Reason::ADDRESS_OTHER    => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'grant_invalid'          => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'authority_mismatch'     => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'invalid_target'         => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'scheme_forbidden'       => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'option_forbidden'       => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'proxy_unsupported'      => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'transport_unsupported'  => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'resolution_unverified'  => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'resolution_limit'       => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        'configuration_invalid'  => ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM],
+        self::HINT_CLEARTEXT     => ['blocked' => self::LEVEL_NONE, 'sent' => self::LEVEL_MEDIUM],
+        self::HINT_REVIEW        => ['blocked' => self::LEVEL_NONE, 'sent' => self::LEVEL_LOW],
+        self::HINT_DESTINATIONS  => ['blocked' => self::LEVEL_NONE, 'sent' => self::LEVEL_LOW],
+        self::HINT_PORT          => ['blocked' => self::LEVEL_NONE, 'sent' => self::LEVEL_LOW],
     ];
 
-    /** Reason codes behind the factors that are not derived from the address class. */
-    public const REASON_FACTORS = [
-        'endpoint_mismatch'     => 'policy_violation',
-        'grant_invalid'         => 'policy_violation',
-        'redirect_forbidden'    => 'policy_violation',
-        'authority_mismatch'    => 'policy_violation',
-        'invalid_target'        => 'malformed_target',
-        'scheme_forbidden'      => 'malformed_target',
-        'option_forbidden'      => 'unsafe_options',
-        'proxy_unsupported'     => 'unsafe_options',
-        'transport_unsupported' => 'unsafe_options',
-        'resolution_unverified' => 'unverified_resolution',
-        'resolution_limit'      => 'unverified_resolution',
-        'configuration_invalid' => 'guard_misconfiguration',
-    ];
-
-    private const ADDRESS_FACTORS = [
-        UsageFacts::ADDRESS_METADATA  => 'metadata_target',
-        UsageFacts::ADDRESS_MIXED     => 'mixed_addresses',
-        UsageFacts::ADDRESS_INTERNAL  => 'internal_target',
-        UsageFacts::ADDRESS_FORBIDDEN => 'forbidden_address',
-    ];
+    /** What applies to a reason code that this version does not know. */
+    private const UNKNOWN = ['blocked' => self::LEVEL_LOW, 'sent' => self::LEVEL_MEDIUM];
 
     /**
      * @param list<string> $overdueProfiles identifiers of endpoint profiles whose review date has passed
      */
     public function assess(UsageFacts $facts, array $overdueProfiles = []): RiskAssessment
     {
-        /** @var array<string,array{blocked:int,notBlocked:int,details:array<string,true>}> $evidence */
-        $evidence = [];
-        $collect  = static function (string $factor, int $blocked, int $notBlocked, string ...$details) use (&$evidence): void {
-            $evidence[$factor] ??= ['blocked' => 0, 'notBlocked' => 0, 'details' => []];
-            $evidence[$factor]['blocked'] += $blocked;
-            $evidence[$factor]['notBlocked'] += $notBlocked;
-            foreach ($details as $detail) {
-                $evidence[$factor]['details'][$detail] = true;
-            }
-        };
-        foreach ($facts->addresses as $category => $counts) {
-            $collect(self::ADDRESS_FACTORS[$category] ?? 'forbidden_address', $counts['blocked'], $counts['notBlocked'], ...array_map(strval(...), array_keys($counts['classes'])));
-        }
+        $factors = [];
         foreach ($facts->reasons as $reason => $counts) {
-            if (isset(self::REASON_FACTORS[$reason])) {
-                $collect(self::REASON_FACTORS[$reason], $counts['blocked'], $counts['notBlocked'], $reason);
-            }
+            $factors[] = $this->factor((string) $reason, $counts['blocked'], $counts['sent'], array_map(strval(...), array_keys($counts['classes'])));
         }
         if ($facts->cleartextSent > 0) {
-            $collect('cleartext', 0, $facts->cleartextSent);
+            $factors[] = $this->factor(self::HINT_CLEARTEXT, 0, $facts->cleartextSent);
         }
-        if ($facts->unboundSent > 0) {
-            $collect('unreviewed_destination', 0, $facts->unboundSent);
+        $profiles = array_values(array_filter($overdueProfiles, static fn (string $profile): bool => ($facts->profiles[$profile] ?? 0) > 0));
+        if ($profiles !== []) {
+            $factors[] = $this->factor(self::HINT_REVIEW, 0, array_sum(array_map(static fn (string $profile): int => $facts->profiles[$profile], $profiles)), $profiles);
         }
         if (count($facts->destinations) >= self::MANY_DESTINATIONS) {
-            $collect('many_destinations', 0, count($facts->destinations));
+            $factors[] = $this->factor(self::HINT_DESTINATIONS, 0, count($facts->destinations));
         }
         if ($facts->unusualPortSent > 0) {
-            $collect('unusual_port', 0, $facts->unusualPortSent);
+            $factors[] = $this->factor(self::HINT_PORT, 0, $facts->unusualPortSent);
         }
-        foreach ($overdueProfiles as $profile) {
-            if (($facts->profiles[$profile] ?? 0) > 0) {
-                $collect('review_overdue', 0, $facts->profiles[$profile], $profile);
-            }
-        }
-        $factors = [];
-        $score   = 0;
-        foreach ($evidence as $id => $item) {
-            if ($item['blocked'] + $item['notBlocked'] <= 0) {
-                continue;
-            }
-            $points = self::weight($id, $item['notBlocked'] > 0);
-            if ($points <= 0) {
-                continue;
-            }
-            $details = array_map(strval(...), array_keys($item['details']));
-            sort($details, SORT_STRING);
-            $factors[] = new RiskFactor($id, $points, $item['blocked'], $item['notBlocked'], $details);
-            $score += $points;
-        }
+        $order = array_flip(array_keys(self::LEVELS));
         usort(
             $factors,
-            static fn (RiskFactor $left, RiskFactor $right): int => [$right->points, $left->id] <=> [$left->points, $right->id],
+            static fn (RiskFactor $left, RiskFactor $right): int => [self::rank($right->level), $order[$left->id] ?? count($order), $left->id]
+                <=> [self::rank($left->level), $order[$right->id] ?? count($order), $right->id],
         );
-        $score = min(100, $score);
 
-        return new RiskAssessment($score, self::level($score), $factors);
+        return new RiskAssessment($factors === [] ? self::LEVEL_NONE : $factors[0]->level, $factors);
     }
 
-    /** Points of a factor: the higher value applies when at least one such request was sent. */
-    public static function weight(string $factor, bool $sent): int
+    /** Level of a factor: the higher one applies when at least one such request was sent. */
+    public static function level(string $factor, bool $sent): string
     {
-        return self::WEIGHTS[$factor][$sent ? 'sent' : 'blocked'] ?? 0;
-    }
-
-    public static function level(int $score): string
-    {
-        return match (true) {
-            $score >= self::THRESHOLD_CRITICAL => self::LEVEL_CRITICAL,
-            $score >= self::THRESHOLD_HIGH     => self::LEVEL_HIGH,
-            $score >= self::THRESHOLD_MEDIUM   => self::LEVEL_MEDIUM,
-            default                            => self::LEVEL_LOW,
-        };
+        return (self::LEVELS[$factor] ?? self::UNKNOWN)[$sent ? 'sent' : 'blocked'];
     }
 
     public static function rank(string $level): int
     {
         return match ($level) {
-            self::LEVEL_CRITICAL => 3,
-            self::LEVEL_HIGH     => 2,
-            self::LEVEL_MEDIUM   => 1,
+            self::LEVEL_CRITICAL => 4,
+            self::LEVEL_HIGH     => 3,
+            self::LEVEL_MEDIUM   => 2,
+            self::LEVEL_LOW      => 1,
             default              => 0,
         };
+    }
+
+    /** @param list<string> $details */
+    private function factor(string $id, int $blocked, int $sent, array $details = []): RiskFactor
+    {
+        sort($details, SORT_STRING);
+
+        return new RiskFactor($id, self::level($id, $sent > 0), $blocked, $sent, $details);
     }
 }

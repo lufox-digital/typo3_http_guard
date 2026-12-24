@@ -93,7 +93,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertNull($provider->getModule('system_httpguard', $editor));
 
         $router = $this->get(Router::class);
-        foreach (['system_httpguard', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.denials', 'system_httpguard.profiles', 'system_httpguard.export'] as $name) {
+        foreach (['system_httpguard', 'system_httpguard.violations', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.profiles', 'system_httpguard.export'] as $name) {
             self::assertTrue($router->hasRoute($name), $name);
             $route = $router->getRoute($name);
             self::assertNotSame('public', $route->getOption('access'), $name . ' needs a session and a route token');
@@ -108,10 +108,10 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         // passes such a request on, and the controller refuses it. In the backend, the module
         // access check of the middleware stops it before; the controller does not rely on that.
         $this->setUpBackendUser(2);
-        foreach (['overview' => 'system_httpguard', 'extensions' => 'system_httpguard.extensions', 'destinations' => 'system_httpguard.destinations', 'denials' => 'system_httpguard.denials', 'profiles' => 'system_httpguard.profiles', 'export' => 'system_httpguard.export'] as $action => $route) {
+        foreach (['system_httpguard', 'system_httpguard.violations', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.profiles', 'system_httpguard.export'] as $route) {
             $response = $this->get(RouteDispatcher::class)->dispatch($this->request($route, ['view' => 'extensions']));
-            self::assertSame(403, $response->getStatusCode(), $action);
-            self::assertSame('This module is available to administrators only.', (string) $response->getBody(), $action);
+            self::assertSame(403, $response->getStatusCode(), $route);
+            self::assertSame('This module is available to administrators only.', (string) $response->getBody(), $route);
         }
     }
 
@@ -155,30 +155,71 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         }
 
         $pages = [];
-        foreach (['system_httpguard' => 'Guard state', 'system_httpguard.extensions' => 'Extensions', 'system_httpguard.destinations' => 'Destinations', 'system_httpguard.denials' => 'Denials', 'system_httpguard.profiles' => 'Endpoint profiles'] as $route => $heading) {
+        foreach (['system_httpguard' => 'HTTP Guard control center', 'system_httpguard.violations' => 'Policy violations', 'system_httpguard.extensions' => 'Extensions', 'system_httpguard.destinations' => 'Destinations', 'system_httpguard.profiles' => 'Endpoint profiles'] as $route => $heading) {
             $response = $this->dispatch($route, ['period' => '7d']);
             self::assertSame(200, $response->getStatusCode(), $route);
             self::assertStringContainsString('text/html', $response->getHeaderLine('Content-Type'), $route);
             $html          = (string) $response->getBody();
             $pages[$route] = $html;
-            self::assertStringContainsString($heading, $html, $route);
+            // The main heading names the view, as the title of the document does.
+            self::assertStringContainsString('<h1>' . $heading . '</h1>', $html, $route);
             self::assertStringContainsString('control-center.css', $html, $route);
             self::assertStringContainsString('class="hg"', $html, $route);
+            self::assertSame(1, substr_count($html, '<h1'), $route);
             // Nothing recorded becomes markup, and no Fluid tag or variable is left unrendered.
-            foreach (['<b>bold</b>', '<img src=x', '<script>alert(2)', '<i>p</i>', '<u>c</u>', '<f:', '{ui.', '{table.', '{cell.', '{column.', '<html xmlns'] as $forbidden) {
+            foreach (['<b>bold</b>', '<img src=x', '<script>alert(2)', '<i>p</i>', '<u>c</u>', '<f:', '{ui.', '{table.', '{cell.', '{column.', '{fact.', '<html xmlns', '{policyFile}', '{typo3}', 'default-not-found'] as $forbidden) {
                 self::assertStringNotContainsString($forbidden, $html, $route . ': ' . $forbidden);
             }
+            // The view is exported from the document header, as plain CSV and as a file for spreadsheets.
+            self::assertStringContainsString('CSV (comma, UTF-8)', $html, $route);
+            self::assertSame(1, substr_count($html, 'format=excel'), $route);
         }
-        self::assertStringContainsString('<svg', $pages['system_httpguard']);
-        // The list is sorted by risk, highest first: exactly that column says so, and it links to the reverse order.
+        self::assertStringContainsString('<h2 id="hg-first">Check this first</h2>', $pages['system_httpguard']);
+        // The headings of the details follow the heading above their table.
+        self::assertStringContainsString('<h3 class="hg-details__title">', $pages['system_httpguard']);
+        self::assertStringContainsString('<h2 class="hg-details__title">', $pages['system_httpguard.violations']);
+        // A table without links or buttons can be scrolled with the keyboard all the same.
+        self::assertSame(2, substr_count($pages['system_httpguard'], 'role="group" tabindex="0"'));
+        self::assertStringNotContainsString('role="group" tabindex="0"', $pages['system_httpguard.violations']);
+        self::assertStringContainsString('hg-series--sent', $pages['system_httpguard']);
+        self::assertStringContainsString('hg-series--blocked', $pages['system_httpguard']);
+        // The list is sorted by level, highest first: exactly that column says so, and it links to the reverse order.
         self::assertSame(1, substr_count($pages['system_httpguard.extensions'], 'aria-sort="descending"'));
         self::assertSame(0, substr_count($pages['system_httpguard.extensions'], 'aria-sort="ascending"'));
-        self::assertMatchesRegularExpression('~<th scope="col" aria-sort="descending"[^>]*>\s*<a href="[^"]*direction=asc[^"]*"~', $pages['system_httpguard.extensions']);
+        self::assertMatchesRegularExpression('~<th scope="col" aria-sort="descending"[^>]*>\s*<a class="hg-head hg-sort" href="[^"]*direction=asc[^"]*"~', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $pages['system_httpguard.destinations']);
-        self::assertStringContainsString('&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $pages['system_httpguard.denials']);
+        self::assertStringContainsString('&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $pages['system_httpguard.violations']);
         self::assertStringContainsString('intranet.example', $pages['system_httpguard.destinations']);
-        self::assertStringContainsString('address_forbidden', $pages['system_httpguard.denials']);
+        self::assertStringContainsString('Internal network address', $pages['system_httpguard.violations']);
+        // Every row with details has a button that names them, and the row that it opens.
+        preg_match_all('~aria-controls="(hg-violation-\d+)"~', $pages['system_httpguard.violations'], $buttons);
+        self::assertCount(3, $buttons[1]);
+        foreach ($buttons[1] as $id) {
+            self::assertSame(1, substr_count($pages['system_httpguard.violations'], ' id="' . $id . '"'));
+        }
+    }
+
+    #[Test]
+    public function longListsHaveTheStepsOfTheCore(): void
+    {
+        $this->setUpBackendUser(1);
+        $hour       = time() - time() % 3600;
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        for ($index = 0; $index < 60; ++$index) {
+            $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', (string) $index), 'caller' => 'news', 'host' => 'host' . $index . '.example', 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => 'allow', 'reason_code' => '', 'profile_id' => '', 'address_class' => 'public', 'hits' => 1, 'first_seen' => $hour, 'last_seen' => $hour]);
+        }
+        $page = fn (string $page): string => (string) $this->dispatch('system_httpguard.destinations', ['period' => '24h', 'page' => $page])->getBody();
+        $list = $page('2');
+        self::assertStringContainsString('<span class="page-link">Rows 26 to 50 of 60</span>', $list);
+        self::assertSame(4, preg_match_all('~<a class="page-link" href="[^"]+" title="(?:First|Previous|Next|Last) page">~', $list));
+        self::assertStringNotContainsString('page-item disabled', $list);
+        self::assertStringNotContainsString('default-not-found', $list);
+        // The first and the last page show the steps that lead nowhere without a link.
+        self::assertSame([2, 2], [substr_count($page('1'), 'page-item disabled'), substr_count($page('3'), 'page-item disabled')]);
+        $single = (string) $this->dispatch('system_httpguard.extensions', ['period' => '24h'])->getBody();
+        self::assertStringContainsString('Rows 1 to 1 of 1', $single);
+        self::assertStringNotContainsString('pagination-wrap', $single);
     }
 
     #[Test]
@@ -190,7 +231,12 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         foreach ([['news', 'api.example', 'allow', '', 5], ['=HYPERLINK("http://evil.example","x")', '@SUM(1+1)', 'deny', 'endpoint_mismatch', 1]] as $index => [$caller, $host, $decision, $reason, $hits]) {
             $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', (string) $index), 'caller' => $caller, 'host' => $host, 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => $decision, 'reason_code' => $reason, 'profile_id' => '', 'address_class' => 'public', 'hits' => $hits, 'first_seen' => $hour, 'last_seen' => $hour]);
         }
-        $filtered = (string) $this->dispatch('system_httpguard.extensions', ['period' => '24h'], ['search' => 'news'])->getBody();
+        $answer = $this->dispatch('system_httpguard.extensions', ['period' => '24h', 'page' => '2'], ['search' => 'news']);
+        self::assertSame(303, $answer->getStatusCode());
+        parse_str((string) parse_url($answer->getHeaderLine('Location'), PHP_URL_QUERY), $address);
+        self::assertSame(['period' => '24h', 'search' => 'news'], array_diff_key($address, ['token' => '']));
+        self::assertNotSame('', $address['token'] ?? '');
+        $filtered = (string) $this->dispatch('system_httpguard.extensions', ['period' => '24h', 'search' => 'news'])->getBody();
         self::assertStringContainsString('news', $filtered);
         self::assertStringNotContainsString('HYPERLINK', $filtered);
         self::assertMatchesRegularExpression('/<form[^>]+method="post"/i', $filtered);
@@ -198,19 +244,19 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         $response = $this->dispatch('system_httpguard.export', ['view' => 'extensions', 'period' => '24h']);
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('text/csv; charset=utf-8', $response->getHeaderLine('Content-Type'));
-        self::assertSame('attachment; filename="http-guard-extensions-24h.csv"', $response->getHeaderLine('Content-Disposition'));
+        self::assertMatchesRegularExpression('/^attachment; filename="http-guard-[a-z0-9-]*extensions-24h-\d{4}-\d\d-\d\d\.csv"$/D', $response->getHeaderLine('Content-Disposition'));
         self::assertSame('nosniff', $response->getHeaderLine('X-Content-Type-Options'));
         $lines = explode("\r\n", trim((string) $response->getBody()));
-        self::assertSame(['caller', 'kind', 'title', 'endpoint_profiles', 'risk_level', 'risk_score'], array_slice(str_getcsv($lines[0], ',', '"', ''), 0, 6));
+        self::assertSame(['extension', 'extension_kind', 'extension_title', 'level', 'level_reasons'], array_slice(str_getcsv($lines[0], ',', '"', ''), 0, 5));
         self::assertCount(3, $lines);
         $cells = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), array_slice($lines, 1));
         $first = array_column($cells, 0);
         sort($first);
         self::assertSame(["'=HYPERLINK(\"http://evil.example\",\"x\")", 'news'], $first);
 
-        $destinations = (string) $this->dispatch('system_httpguard.export', ['view' => 'destinations', 'period' => '24h'])->getBody();
-        // The destination is exported with the form it was recorded in, which also keeps the cell from starting a formula.
-        self::assertStringContainsString('"plain:@SUM(1+1)","plain"', $destinations);
+        $destinations = (string) $this->dispatch('system_httpguard.export', ['view' => 'destinations', 'period' => '24h', 'format' => 'excel'])->getBody();
+        // The scheme in front of the host keeps the cell from starting a formula.
+        self::assertStringContainsString('"https://@SUM(1+1)";"plain"', $destinations);
         self::assertSame(400, $this->dispatch('system_httpguard.export', ['view' => 'overview'])->getStatusCode());
     }
 
@@ -219,12 +265,15 @@ final class ControlCenterModuleTest extends FunctionalTestCase
     {
         $this->setUpBackendUser(3);
         $overview = (string) $this->dispatch('system_httpguard')->getBody();
-        self::assertStringContainsString('Zustand des Guards', $overview);
-        self::assertStringContainsString('Übersicht', $overview);
-        self::assertStringNotContainsString('Guard state', $overview);
+        self::assertStringContainsString('HTTP-Guard-Schaltzentrale', $overview);
+        self::assertStringContainsString('Modus enforce: Der Guard blockiert Verstöße', $overview);
+        self::assertStringNotContainsString('Check this first', $overview);
         $extensions = (string) $this->dispatch('system_httpguard.extensions')->getBody();
-        self::assertStringContainsString('In diesem Zeitraum wurde keine Entscheidung aufgezeichnet.', $extensions);
-        self::assertStringContainsString('Endpoint-Profile', $extensions);
+        self::assertStringContainsString('Noch keine Entscheidungen aufgezeichnet.', $extensions);
+        $profiles = (string) $this->dispatch('system_httpguard.profiles')->getBody();
+        self::assertStringContainsString('Die Policy enthält kein Endpunktprofil.', $profiles);
+        // The first steps name the policy file of this installation.
+        self::assertStringContainsString('system/additional.php', $profiles);
     }
 
     /**

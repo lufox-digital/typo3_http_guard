@@ -15,12 +15,12 @@ interface LinksInterface
     public const VIEW_OVERVIEW     = 'overview';
     public const VIEW_EXTENSIONS   = 'extensions';
     public const VIEW_DESTINATIONS = 'destinations';
-    public const VIEW_DENIALS      = 'denials';
+    public const VIEW_VIOLATIONS   = 'violations';
     public const VIEW_PROFILES     = 'profiles';
     public const VIEW_EXPORT       = 'export';
 
     /** The views that list rows and can be exported. */
-    public const LISTS = [self::VIEW_EXTENSIONS, self::VIEW_DESTINATIONS, self::VIEW_DENIALS, self::VIEW_PROFILES];
+    public const LISTS = [self::VIEW_EXTENSIONS, self::VIEW_DESTINATIONS, self::VIEW_VIOLATIONS, self::VIEW_PROFILES];
 
     /**
      * Address of a view, with the request token the backend expects.
@@ -29,4 +29,11 @@ interface LinksInterface
      * @param array<string,string> $arguments
      */
     public function to(string $view, array $arguments = []): string;
+
+    /**
+     * Name of the backend route of a view.
+     *
+     * @param self::VIEW_* $view
+     */
+    public function route(string $view): string;
 }

@@ -22,10 +22,15 @@ final class LinksTest extends TestCase
     public static function views(): iterable
     {
         yield 'overview is the module itself' => [LinksInterface::VIEW_OVERVIEW, 'system_httpguard'];
+
+        yield 'violations' => [LinksInterface::VIEW_VIOLATIONS, 'system_httpguard.violations'];
+
         yield 'extensions' => [LinksInterface::VIEW_EXTENSIONS, 'system_httpguard.extensions'];
+
         yield 'destinations' => [LinksInterface::VIEW_DESTINATIONS, 'system_httpguard.destinations'];
-        yield 'denials' => [LinksInterface::VIEW_DENIALS, 'system_httpguard.denials'];
+
         yield 'profiles' => [LinksInterface::VIEW_PROFILES, 'system_httpguard.profiles'];
+
         yield 'export' => [LinksInterface::VIEW_EXPORT, 'system_httpguard.export'];
     }
 
@@ -39,7 +44,9 @@ final class LinksTest extends TestCase
             ->with($route, $arguments)
             ->willReturn(new Uri('/typo3/module/system/http-guard?token=abc&period=7d'));
 
-        self::assertSame('/typo3/module/system/http-guard?token=abc&period=7d', (new Links($builder))->to($view, $arguments));
+        $links = new Links($builder);
+        self::assertSame('/typo3/module/system/http-guard?token=abc&period=7d', $links->to($view, $arguments));
+        self::assertSame($route, $links->route($view));
     }
 
     public function testALinkWithoutArgumentsPassesNone(): void
@@ -50,12 +57,11 @@ final class LinksTest extends TestCase
         self::assertSame('/module', (new Links($builder))->to(LinksInterface::VIEW_OVERVIEW));
     }
 
-    public function testTheListViewsAreTheFourReports(): void
+    public function testEveryListIsAView(): void
     {
-        self::assertSame(['extensions', 'destinations', 'denials', 'profiles'], LinksInterface::LISTS);
         self::assertSame(
-            ['overview', 'extensions', 'destinations', 'denials', 'profiles', 'export'],
-            [LinksInterface::VIEW_OVERVIEW, LinksInterface::VIEW_EXTENSIONS, LinksInterface::VIEW_DESTINATIONS, LinksInterface::VIEW_DENIALS, LinksInterface::VIEW_PROFILES, LinksInterface::VIEW_EXPORT],
+            [LinksInterface::VIEW_EXTENSIONS, LinksInterface::VIEW_DESTINATIONS, LinksInterface::VIEW_VIOLATIONS, LinksInterface::VIEW_PROFILES],
+            LinksInterface::LISTS,
         );
     }
 }

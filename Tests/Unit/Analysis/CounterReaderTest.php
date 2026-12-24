@@ -1,0 +1,260 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+
+use Netresearch\NrHttpGuard\Analysis\ControlCenter;
+use Netresearch\NrHttpGuard\Analysis\Period;
+use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\ProfileReport;
+use Netresearch\NrHttpGuard\Analysis\ResultPage;
+use Netresearch\NrHttpGuard\Analysis\ViewQuery;
+use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Netresearch\NrHttpGuard\Tests\Fixtures\ControlCenters;
+use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
+use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use PHPUnit\Framework\TestCase;
+
+/** What the control center knows about the store and about a period, see CounterReader. */
+final class CounterReaderTest extends TestCase
+{
+    use ControlCenters;
+
+    protected function tearDown(): void
+    {
+        $this->closeControlCenter();
+    }
+
+    public function testStorageReportsSettingsSizeAndAvailability(): void
+    {
+        $center  = $this->controlCenter([], new StatisticsSettings(retentionDays: 45, maxRowsPerHour: 700));
+        $storage = $center->storage();
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $storage['policyRevision']);
+        unset($storage['policyRevision']);
+        self::assertSame(
+            [
+                'enabled'            => true,
+                'available'          => true,
+                'rows'               => 0,
+                'oldest'             => null,
+                'newest'             => null,
+                'retentionDays'      => 45,
+                'maxRowsPerHour'     => 700,
+                'recordDestinations' => true,
+                'destinationSource'  => DestinationIdentifier::SOURCE_PLAIN,
+                'guardMode'          => 'enforce',
+            ],
+            $storage,
+        );
+        $this->record($this->decided(30, ['lastSeen' => self::CENTER_NOW - 100000]), $this->decided(0, ['lastSeen' => self::CENTER_NOW - 7]));
+        $storage = $center->storage();
+        self::assertSame([2, self::CENTER_HOUR - 30 * 3600, self::CENTER_NOW - 7], [$storage['rows'], $storage['oldest'], $storage['newest']]);
+    }
+
+    public function testStorageTellsHowDestinationsAreRecorded(): void
+    {
+        $hash = ['logging' => ['hostMode' => 'hash']];
+        // In hash mode without a configured key the decision log keeps no destination, and so do the statistics.
+        $storage = $this->controlCenter($hash, new StatisticsSettings(enabled: false))->storage();
+        self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$storage['enabled'], $storage['destinationSource']]);
+        $storage = $this->controlCenter($hash, new StatisticsSettings(deriveDestinationKey: true))->storage();
+        self::assertSame([true, DestinationIdentifier::SOURCE_DERIVED], [$storage['recordDestinations'], $storage['destinationSource']]);
+        $storage = $this->controlCenter($hash, new StatisticsSettings(recordDestinations: false, deriveDestinationKey: true))->storage();
+        self::assertSame(DestinationIdentifier::SOURCE_NONE, $storage['destinationSource']);
+        $storage = $this->controlCenter([], new StatisticsSettings(recordDestinations: false))->storage();
+        self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$storage['recordDestinations'], $storage['destinationSource']]);
+    }
+
+    public function testStorageTellsModeAndRevisionOfThePolicy(): void
+    {
+        $enforce = $this->controlCenter()->storage();
+        $observe = $this->controlCenter(['mode' => 'observe'])->storage();
+        self::assertSame(['enforce', 'observe'], [$enforce['guardMode'], $observe['guardMode']]);
+        self::assertNotSame($enforce['policyRevision'], $observe['policyRevision']);
+        self::assertSame('disabled', $this->controlCenter(['mode' => 'disabled'])->storage()['guardMode']);
+        $invalid = $this->controlCenter(['unknownKey' => true])->storage();
+        self::assertSame(['', ''], [$invalid['guardMode'], $invalid['policyRevision']], 'an invalid configuration states neither');
+    }
+
+    public function testMostViewsOnlyProbeTheStoreInsteadOfCountingItsRows(): void
+    {
+        $center = $this->controlCenter();
+        $this->record($this->decided(30), $this->decided(0, ['lastSeen' => self::CENTER_NOW - 7]));
+        self::assertNotNull($this->statistics);
+        $before  = $this->statistics->queryBuilders;
+        $storage = $center->storage(false);
+        self::assertSame(1, $this->statistics->queryBuilders - $before);
+        self::assertSame([true, 0, self::CENTER_HOUR - 30 * 3600, null], [$storage['available'], $storage['rows'], $storage['oldest'], $storage['newest']]);
+        self::assertSame([2, self::CENTER_NOW - 7], [$center->storage()['rows'], $center->storage()['newest']]);
+        self::assertFalse($this->controlCenter(withTable: false)->storage(false)['available']);
+    }
+
+    public function testAMissingTableIsReportedAsUnavailableStorage(): void
+    {
+        $center = $this->controlCenter(withTable: false);
+        self::assertSame([false, 0, null], [$center->storage()['available'], $center->storage()['rows'], $center->storage()['oldest']]);
+        foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
+            self::assertSame([[], 0, 1], [$page->rows, $page->total, $page->pages], $name);
+            self::assertEquals(new PeriodFacts(), $page->facts, $name);
+        }
+        self::assertSame([], $center->callerLabels(Period::Day));
+        self::assertSame(0, array_sum(array_column($center->totals(), 'total')));
+    }
+
+    public function testEveryReportTellsWhenSomethingWasRecordedAndSentAnyway(): void
+    {
+        $center = $this->controlCenter();
+        $this->record(
+            $this->decided(0, ['hits' => 5, 'lastSeen' => self::CENTER_NOW - 60]),
+            $this->decided(1, ['guardMode' => 'observe', 'hits' => 7, 'lastSeen' => self::CENTER_NOW - 5000]),
+            $this->decided(1, ['decision' => 'deny', 'reasonCode' => 'endpoint_mismatch', 'lastSeen' => self::CENTER_NOW - 5500]),
+            $this->decided(1, ['guardMode' => 'observe', 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'lastSeen' => self::CENTER_NOW - 6000]),
+            $this->decided(2, ['guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'endpoint_mismatch', 'lastSeen' => self::CENTER_NOW - 7000]),
+            $this->decided(3, ['guardMode' => 'disabled', 'lastSeen' => self::CENTER_NOW - 9000]),
+        );
+        // Neither an allowed request in observe mode nor a blocked one was sent although it failed.
+        $expected = new PeriodFacts(self::CENTER_NOW - 60, self::CENTER_NOW - 6000, false, true);
+        foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
+            self::assertEquals($expected, $page->facts, $name);
+        }
+        self::assertEquals($expected, $center->facts(Period::Day));
+        // A filter narrows the rows, not what is said about the period.
+        $nobody = $center->extensions(new ViewQuery(caller: 'nobody'));
+        self::assertSame(0, $nobody->total);
+        self::assertEquals($expected, $nobody->facts);
+    }
+
+    public function testClearTextIsReportedForThePeriodThatHoldsIt(): void
+    {
+        $center = $this->controlCenter(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'NO_SUCH_KEY']]);
+        // Recorded in plain mode two days ago, before the switch to hash mode.
+        $this->record(
+            $this->decided(48, ['host' => 'customer-42.shop.example']),
+            $this->decided(0, ['hostMode' => 'hmac', 'host' => str_repeat('a', 64)]),
+            $this->decided(1, ['hostMode' => 'folded', 'host' => '', 'port' => 0]),
+            $this->decided(2, ['hostMode' => 'hmac', 'host' => str_repeat('b', 64)]),
+        );
+        self::assertTrue($center->facts(Period::Week)->plainHosts);
+        self::assertFalse($center->facts(Period::Day)->plainHosts, 'the last 24 hours hold only pseudonyms and a counter without a destination');
+    }
+
+    public function testAnIncompleteAnalysisIsMarkedOnEveryReport(): void
+    {
+        $data = function (): void {
+            $this->record(
+                $this->decided(0, ['caller' => 'news', 'host' => 'erp.test', 'profileId' => 'erp', 'hits' => 40]),
+                $this->decided(1, ['caller' => 'shop', 'host' => 'pay.example', 'hits' => 6]),
+                $this->decided(0, ['caller' => 'vendor/importer', 'host' => 'intranet.test', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4', 'hits' => 3]),
+                $this->decided(3, ['caller' => '.unknown', 'host' => '169.254.169.254', 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'metadata_hard_deny']),
+                $this->decided(5, ['caller' => 'core', 'host' => 'get.typo3.org', 'hits' => 2]),
+            );
+        };
+        $center = $this->controlCenter(limit: 3);
+        $data();
+        foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
+            self::assertTrue($page->facts->truncated, $name);
+        }
+        // Violations are read first, so that they survive a cut.
+        self::assertSame(['169.254.169.254', 'intranet.test'], array_map(static fn ($row): string => $row->destination->host, $center->violations(new ViewQuery())->rows));
+        self::assertSame(['.unknown', 'vendor/importer', 'news'], array_column($center->extensions(new ViewQuery())->rows, 'key'));
+
+        $complete = $this->controlCenter(limit: 5);
+        $data();
+        self::assertSame([false, 5], [$complete->extensions(new ViewQuery())->facts->truncated, $complete->extensions(new ViewQuery())->total]);
+    }
+
+    public function testAnIncompleteAnalysisStillKnowsUseSentRequestsAndClearTextOfTheWholePeriod(): void
+    {
+        $profiles = ['payments' => self::profile(), 'feeds' => self::profile(), 'Payments' => self::profile(), 'idle' => self::profile()];
+        $center   = $this->controlCenter(['endpoints' => $profiles], limit: 3);
+        $sent     = ['guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'redirect_forbidden'];
+        $this->record(
+            $this->decided(0, $sent + ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('a', 64), 'profileId' => 'feeds', 'hits' => 50, 'lastSeen' => self::CENTER_NOW - 900]),
+            $this->decided(0, $sent + ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('b', 64), 'hits' => 40, 'lastSeen' => self::CENTER_NOW - 900]),
+            $this->decided(0, $sent + ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('c', 64), 'hits' => 30, 'lastSeen' => self::CENTER_NOW - 900]),
+            // The one counter that the shortened analysis leaves out.
+            $this->decided(1, $sent + ['caller' => 'shop', 'host' => 'pay.example', 'profileId' => 'payments', 'hits' => 1, 'lastSeen' => self::CENTER_NOW - 700]),
+        );
+        $page = $center->profiles(new ViewQuery());
+        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 700, self::CENTER_NOW - 700, true, true), $page->facts);
+        // A database that ignores case cannot tell "Payments" from "payments": both count as used.
+        self::assertSame(['Payments' => ['ok'], 'feeds' => ['ok'], 'idle' => ['unused'], 'payments' => ['ok']], $this->statuses($page));
+
+        $complete = $this->controlCenter(['endpoints' => $profiles], limit: 4);
+        $this->record($this->decided(1, ['host' => 'pay.example', 'guardMode' => 'observe', 'profileId' => 'payments', 'hits' => 1]));
+        // Read completely, the counters tell the spellings apart.
+        self::assertSame(['Payments' => ['unused'], 'feeds' => ['unused'], 'idle' => ['unused'], 'payments' => ['ok']], $this->statuses($complete->profiles(new ViewQuery())));
+    }
+
+    public function testAProfileIsNotCalledUnusedWhenTheCountersCannotBeRead(): void
+    {
+        $center = $this->controlCenter(['endpoints' => ['payments' => self::profile()]], withTable: false);
+        self::assertSame(['payments' => ['ok']], $this->statuses($center->profiles(new ViewQuery())));
+
+        // The shortened analysis was read, the look-up over the whole period failed.
+        $center = $this->controlCenter(['endpoints' => ['payments' => self::profile(), 'feeds' => self::profile()]], limit: 1);
+        $this->record(
+            $this->decided(0, ['profileId' => 'feeds', 'hits' => 5, 'lastSeen' => self::CENTER_NOW - 40]),
+            $this->decided(0, ['host' => 'b.example', 'guardMode' => 'observe', 'hits' => 2]),
+        );
+        self::assertInstanceOf(StatisticsDatabase::class, $this->statistics);
+        $connection = $this->statistics->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertInstanceOf(RecordingConnection::class, $connection);
+        $connection->failingQuery = '/sent_until/';
+        $page                     = $center->profiles(new ViewQuery());
+        // What was read is still reported, and marked as incomplete. An allowed decision in observe
+        // mode is no request that was sent although it failed.
+        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 40, 0, true, true), $page->facts);
+        self::assertSame(['feeds' => ['ok'], 'payments' => ['ok']], $this->statuses($page));
+    }
+
+    public function testTheCountersOfAPeriodAreReadOnce(): void
+    {
+        $center = $this->controlCenter();
+        $this->record($this->decided(0));
+        $center->extensions(new ViewQuery());
+        self::assertNotNull($this->statistics);
+        $before = $this->statistics->queryBuilders;
+        foreach ($this->reports($center, new ViewQuery(search: 'news')) as $page) {
+            self::assertFalse($page->facts->truncated);
+        }
+        self::assertSame($before, $this->statistics->queryBuilders);
+        $center->extensions(new ViewQuery(Period::Week));
+        self::assertGreaterThan($before, $this->statistics->queryBuilders);
+    }
+
+    /** @return array<string,ResultPage<covariant object>> */
+    private function reports(ControlCenter $center, ViewQuery $query): array
+    {
+        return [
+            'extensions'   => $center->extensions($query),
+            'destinations' => $center->destinations($query),
+            'violations'   => $center->violations($query),
+            'profiles'     => $center->profiles($query),
+        ];
+    }
+
+    /**
+     * @param ResultPage<ProfileReport> $page
+     *
+     * @return array<string,list<string>> identifier => states
+     */
+    private function statuses(ResultPage $page): array
+    {
+        $statuses = [];
+        foreach ($page->rows as $row) {
+            $statuses[$row->id] = $row->statuses;
+        }
+        ksort($statuses);
+
+        return $statuses;
+    }
+}

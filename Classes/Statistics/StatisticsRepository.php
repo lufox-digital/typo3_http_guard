@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Statistics;
 
+use Closure;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
@@ -52,7 +53,14 @@ final readonly class StatisticsRepository
 
     private const EMPTY_HOUR = ['allowed' => 0, 'other' => 0];
 
-    public function __construct(private ConnectionPool $connectionPool) {}
+    /**
+     * TYPO3 refuses to create its connection pool while ext_localconf.php files and TCA are
+     * loaded, but an extension may create a request factory there, and that creates this class.
+     * The pool is therefore fetched when the table is used, not before.
+     *
+     * @param Closure():ConnectionPool $connections
+     */
+    public function __construct(private Closure $connections) {}
 
     /**
      * Adds counters to their hour buckets, with as few statements as their number allows.
@@ -91,7 +99,7 @@ final readonly class StatisticsRepository
     public function inTransaction(): bool
     {
         try {
-            return $this->connectionPool->getConnectionForTable(self::TABLE)->isTransactionActive();
+            return ($this->connections)()->getConnectionForTable(self::TABLE)->isTransactionActive();
         } catch (Throwable) {
             // Without a connection there is no transaction; storing then fails for the same reason.
             return false;
@@ -112,7 +120,7 @@ final readonly class StatisticsRepository
             }
             $limit = min($limit, $oldest + $maxHours * 3600);
         }
-        $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
 
         return $query
             ->delete(self::TABLE)
@@ -123,7 +131,7 @@ final readonly class StatisticsRepository
     /** Removes every counter, the current hour included. */
     public function removeAll(): int
     {
-        return $this->connectionPool->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
+        return ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
     }
 
     /** The oldest stored hour, null for an empty table. The primary key answers this. */
@@ -219,22 +227,25 @@ final readonly class StatisticsRepository
     }
 
     /**
-     * What a truncated analysis must still judge from every counter since $from: the decisions
-     * taken in observe mode, whether a counter holds a host name in clear text, and which of the
-     * given profile identifiers a decision named. A database that compares text without regard
-     * to case returns one spelling for identifiers that differ only in case.
+     * What a truncated analysis must still judge from every counter since $from: when the last
+     * decision was taken, when a request was last sent although it failed a check, whether a
+     * counter holds a host name in clear text, and which of the given profile identifiers a
+     * decision named. A database
+     * that compares text without regard to case returns one spelling for identifiers that
+     * differ only in case.
      *
      * @param list<string> $profiles
      *
-     * @return array{observed:int,plainHosts:bool,profiles:list<string>}
+     * @return array{lastDecision:int,sentUntil:int,plainHosts:bool,profiles:list<string>}
      */
     public function periodFacts(int $from, array $profiles): array
     {
         $query = $this->select();
         $row   = $query
             ->selectLiteral(
-                'SUM(' . $this->either($query->quoteIdentifier('guard_mode') . ' = ' . $query->createNamedParameter('observe'), $query->quoteIdentifier('hits'), '0')
-                . ') AS ' . $query->quoteIdentifier('observed'),
+                $query->expr()->max('last_seen', 'last_decision'),
+                'MAX(' . $this->either($query->expr()->in('decision', $query->createNamedParameter(StatisticsEntry::SENT_ANYWAY, Connection::PARAM_STR_ARRAY)), $query->quoteIdentifier('last_seen'), '0')
+                . ') AS ' . $query->quoteIdentifier('sent_until'),
                 'MAX(' . $this->either($query->quoteIdentifier('host_mode') . ' = ' . $query->createNamedParameter(StatisticsEntry::HOST_PLAIN), '1', '0')
                 . ') AS ' . $query->quoteIdentifier('plain_hosts'),
             )
@@ -260,9 +271,10 @@ final readonly class StatisticsRepository
         }
 
         return [
-            'observed'   => StoredValue::number($row['observed'] ?? null),
-            'plainHosts' => StoredValue::number($row['plain_hosts'] ?? null) > 0,
-            'profiles'   => $used,
+            'lastDecision' => StoredValue::number($row['last_decision'] ?? null),
+            'sentUntil'    => StoredValue::number($row['sent_until'] ?? null),
+            'plainHosts'   => StoredValue::number($row['plain_hosts'] ?? null) > 0,
+            'profiles'     => $used,
         ];
     }
 
@@ -416,7 +428,7 @@ final readonly class StatisticsRepository
      */
     private function increase(int $bucket, array $counters): int
     {
-        $query  = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $query  = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
         $key    = $query->quoteIdentifier('key_hash');
         $first  = $query->quoteIdentifier('first_seen');
         $last   = $query->quoteIdentifier('last_seen');
@@ -479,7 +491,7 @@ final readonly class StatisticsRepository
         $text       = Connection::PARAM_STR;
         $number     = Connection::PARAM_INT;
         $rowTypes   = [$number, $text, $text, $text, $text, $text, $number, $text, $text, $text, $text, $text, $number, $number, $number];
-        $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
+        $connection = ($this->connections)()->getConnectionForTable(self::TABLE);
         $values     = [];
         $types      = [];
         foreach ($counters as $entry) {
@@ -567,7 +579,7 @@ final readonly class StatisticsRepository
     /** The table has no enable fields; the default record restrictions do not apply to it. */
     private function select(): QueryBuilder
     {
-        $query = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
         $query->getRestrictions()->removeAll();
 
         return $query;

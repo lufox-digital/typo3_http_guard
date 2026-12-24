@@ -17,20 +17,16 @@ namespace Netresearch\NrHttpGuard\Analysis;
 final readonly class ResultPage
 {
     /**
-     * @param list<T> $rows       rows of this page
-     * @param int     $total      rows over all pages
-     * @param bool    $truncated  true when the analysis could not read every stored counter
-     * @param int     $observed   decisions of the whole period that were taken in observe mode
-     * @param bool    $plainHosts true when counters of the period hold a host name in clear text
+     * @param list<T>     $rows  rows of this page
+     * @param int         $total rows over all pages
+     * @param PeriodFacts $facts what holds for the whole period
      */
     public function __construct(
         public array $rows,
         public int $total,
         public int $page,
         public int $pages,
-        public bool $truncated,
-        public int $observed = 0,
-        public bool $plainHosts = false,
+        public PeriodFacts $facts = new PeriodFacts(),
     ) {}
 
     /**
@@ -40,12 +36,12 @@ final readonly class ResultPage
      *
      * @return self<R>
      */
-    public static function of(array $rows, int $page, int $pageSize, bool $truncated, int $observed, bool $plainHosts = false): self
+    public static function of(array $rows, int $page, int $pageSize, PeriodFacts $facts): self
     {
         $total = count($rows);
         $pages = max(1, (int) ceil($total / max(1, $pageSize)));
         $page  = max(1, min($page, $pages));
 
-        return new self(array_slice($rows, ($page - 1) * $pageSize, $pageSize), $total, $page, $pages, $truncated, $observed, $plainHosts);
+        return new self(array_slice($rows, ($page - 1) * $pageSize, $pageSize), $total, $page, $pages, $facts);
     }
 }

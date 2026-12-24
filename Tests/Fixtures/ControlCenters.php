@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\NrHttpGuard\Analysis\CallerCatalog;
 use Netresearch\NrHttpGuard\Analysis\ControlCenter;
+use Netresearch\NrHttpGuard\Analysis\CounterReader;
 use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
@@ -21,6 +22,7 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use RuntimeException;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
  * A control center on an in-memory SQLite store with the clock fixed at
@@ -35,12 +37,13 @@ trait ControlCenters
 
     private ?StatisticsDatabase $statistics             = null;
     private ?StatisticsRepository $statisticsRepository = null;
+    private ?DestinationIdentifier $destinationNames    = null;
     private mixed $centerGlobals                        = null;
     private bool $centerHadGlobals                      = false;
     private bool $centerStarted                         = false;
 
     /** @param array<string,mixed> $extension guard configuration of the extension */
-    private function controlCenter(array $extension = [], ?StatisticsSettings $settings = null, bool $withTable = true, int $limit = ControlCenter::DATASET_LIMIT): ControlCenter
+    private function controlCenter(array $extension = [], ?StatisticsSettings $settings = null, bool $withTable = true, int $limit = CounterReader::LIMIT, int $now = self::CENTER_NOW): ControlCenter
     {
         if (!$this->centerStarted) {
             $this->centerHadGlobals = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
@@ -53,29 +56,39 @@ trait ControlCenters
             'SYS'     => ['encryptionKey' => 'installation secret'],
         ];
         $this->statistics           = StatisticsDatabase::create($withTable);
-        $this->statisticsRepository = new StatisticsRepository($this->statistics);
+        $this->statisticsRepository = new StatisticsRepository(fn (): ConnectionPool => $this->statistics);
         $loader                     = new ConfigurationLoader();
         $configuration              = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
+        $this->destinationNames     = new DestinationIdentifier($loader, $configuration);
+        $clock                      = new class ($now) implements ClockInterface {
+            public function __construct(private readonly int $now) {}
+
+            public function now(): DateTimeImmutable
+            {
+                return new DateTimeImmutable('@' . $this->now);
+            }
+
+            public function monotonic(): float
+            {
+                return 0.0;
+            }
+        };
 
         return new ControlCenter(
-            $this->statisticsRepository,
-            $configuration,
+            new CounterReader($this->statisticsRepository, $configuration, $loader, $this->destinationNames, $clock, $limit),
             $loader,
-            new DestinationIdentifier($loader, $configuration),
-            new CallerCatalog($this->packageManager(['news' => ['path' => '/app/ext/news', 'title' => 'News']])),
+            $this->destinationNames,
+            new CallerCatalog(
+                $this->packageManager(
+                    [
+                        'news' => ['path' => '/app/ext/news', 'title' => 'News'],
+                        'shop' => ['path' => '/app/ext/shop', 'title' => 'Shop'],
+                        'core' => ['path' => '/app/core', 'title' => 'TYPO3 Core', 'framework' => true],
+                    ],
+                ),
+            ),
             new RiskAssessor(),
-            new class implements ClockInterface {
-                public function now(): DateTimeImmutable
-                {
-                    return new DateTimeImmutable('2026-10-09T12:20:00Z');
-                }
-
-                public function monotonic(): float
-                {
-                    return 0.0;
-                }
-            },
-            $limit,
+            $clock,
         );
     }
 
@@ -90,6 +103,30 @@ trait ControlCenters
         if (!$this->statisticsRepository instanceof StatisticsRepository || $this->statisticsRepository->add(array_values($entries), 1000) !== 0) {
             throw new RuntimeException('The statistics fixture could not store the entries.');
         }
+    }
+
+    /** The stored form of a host name in the present control center. */
+    private function stored(string $host): string
+    {
+        return $this->destinationNames instanceof DestinationIdentifier ? $this->destinationNames->identify($host)[0] : '';
+    }
+
+    /**
+     * A valid endpoint profile for https://erp.test.
+     *
+     * @param array<string,mixed> $overrides
+     *
+     * @return array<string,mixed>
+     */
+    private static function profile(array $overrides = []): array
+    {
+        return $overrides + [
+            'origin'       => 'https://erp.test',
+            'allowedCidrs' => ['10.23.5.12/32'],
+            'methods'      => ['GET', 'POST'],
+            'purpose'      => 'Offline contract fixture',
+            'owner'        => 'Test maintainers',
+        ];
     }
 
     private function closeControlCenter(): void

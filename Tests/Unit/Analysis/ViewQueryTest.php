@@ -19,7 +19,7 @@ final class ViewQueryTest extends TestCase
     public function testWithoutInputTheDefaultsApply(): void
     {
         self::assertEquals(new ViewQuery(), ViewQuery::fromInput([]));
-        self::assertEquals(new ViewQuery(Period::Day, '', '', '', '', 'risk', true, 1), new ViewQuery());
+        self::assertEquals(new ViewQuery(Period::Day, '', '', '', '', '', 'level', true, 1), new ViewQuery());
         self::assertSame(['period' => '24h'], (new ViewQuery())->arguments());
         self::assertFalse((new ViewQuery())->filtered());
     }
@@ -32,15 +32,16 @@ final class ViewQueryTest extends TestCase
                 'caller'    => 'vendor/importer',
                 'decision'  => 'would_deny',
                 'level'     => 'high',
+                'binding'   => 'without',
                 'search'    => '  api.example  ',
-                'sort'      => 'lastSeen',
+                'sort'      => 'lastViolation',
                 'direction' => 'asc',
                 'page'      => '3',
             ],
         );
-        self::assertEquals(new ViewQuery(Period::Month, 'vendor/importer', 'would_deny', 'high', 'api.example', 'lastSeen', false, 3), $query);
+        self::assertEquals(new ViewQuery(Period::Month, 'vendor/importer', 'would_deny', 'high', 'without', 'api.example', 'lastViolation', false, 3), $query);
         self::assertSame(
-            ['period' => '30d', 'caller' => 'vendor/importer', 'decision' => 'would_deny', 'level' => 'high', 'search' => 'api.example', 'sort' => 'lastSeen', 'direction' => 'asc', 'page' => '3'],
+            ['period' => '30d', 'caller' => 'vendor/importer', 'decision' => 'would_deny', 'level' => 'high', 'binding' => 'without', 'search' => 'api.example', 'sort' => 'lastViolation', 'direction' => 'asc', 'page' => '3'],
             $query->arguments(),
         );
         self::assertTrue($query->filtered());
@@ -66,7 +67,9 @@ final class ViewQueryTest extends TestCase
         yield 'caller as array' => [['caller' => ['news']]];
         yield 'unknown decision' => [['decision' => 'approve']];
         yield 'decision in upper case' => [['decision' => 'DENY']];
-        yield 'unknown level' => [['level' => 'low']];
+        yield 'level of a subject without anything to check' => [['level' => 'none']];
+        yield 'unknown profile filter' => [['binding' => 'maybe']];
+        yield 'profile filter as array' => [['binding' => ['with']]];
         yield 'unknown sort column' => [['sort' => 'hits; DROP TABLE x']];
         yield 'direction other than asc' => [['direction' => 'ASC; --']];
         yield 'search with control character' => [['search' => "a\x00b"]];
@@ -94,18 +97,45 @@ final class ViewQueryTest extends TestCase
         self::assertSame(7, ViewQuery::fromInput(['page' => 7])->page);
     }
 
+    public function testEveryFilterCountsAsOne(): void
+    {
+        foreach (['caller' => 'news', 'decision' => 'sent_anyway', 'level' => 'low', 'binding' => 'with', 'search' => 'api'] as $name => $value) {
+            $query = ViewQuery::fromInput([$name => $value]);
+            self::assertTrue($query->filtered(), $name);
+            self::assertSame(['period' => '24h', $name => $value], $query->arguments());
+        }
+        self::assertFalse((new ViewQuery(Period::Month, sort: 'total', descending: false, page: 3))->filtered());
+    }
+
+    public function testThePeriodOfTheUserAppliesOnlyWithoutOneInTheAddress(): void
+    {
+        self::assertSame(Period::Month, ViewQuery::fromInput([], Period::Month)->period);
+        self::assertSame(Period::Week, ViewQuery::fromInput(['period' => '7d'], Period::Month)->period);
+        self::assertSame(Period::Day, ViewQuery::fromInput(['period' => 'nonsense'], Period::Month)->period);
+    }
+
     public function testDerivedQueriesKeepTheFiltersAndResetThePage(): void
     {
-        $query = new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'api', 'total', true, 4);
-        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'api', 'total', true, 2), $query->withPage(2));
+        $query = new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with', 'api', 'total', true, 4);
+        self::assertEquals($query, $query->with([]));
+        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with', 'api', 'total', true, 2), $query->withPage(2));
         self::assertSame(1, $query->withPage(-5)->page);
-        self::assertEquals(new ViewQuery(Period::Day, 'news', 'deny', 'medium', 'api', 'total', true, 1), $query->withPeriod(Period::Day));
+        self::assertEquals(new ViewQuery(Period::Day, 'news', 'deny', 'medium', 'with', 'api', 'total', true, 1), $query->withPeriod(Period::Day));
         self::assertEquals(new ViewQuery(Period::Week), $query->reset());
-        // The current column toggles its direction, another column starts descending, labels ascending.
-        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'api', 'total', false, 1), $query->withSort('total'));
+        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with'), $query->keep(['caller', 'decision', 'level', 'binding']));
+        self::assertEquals(new ViewQuery(Period::Week, level: 'medium'), $query->keep(['level', 'search', 'sort']));
+        self::assertEquals($query->reset(), $query->keep([]));
+        self::assertEquals(
+            new ViewQuery(Period::Month, 'shop', 'allow', 'low', 'without', 'erp', 'blocked', false, 9),
+            $query->with(['period' => Period::Month, 'caller' => 'shop', 'decision' => 'allow', 'level' => 'low', 'binding' => 'without', 'search' => 'erp', 'sort' => 'blocked', 'descending' => false, 'page' => 9]),
+        );
+        // The current column toggles its direction, another column starts descending, a text ascending.
+        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with', 'api', 'total', false, 1), $query->withSort('total'));
         self::assertTrue($query->withSort('total')->withSort('total')->descending);
-        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'api', 'blocked', true, 1), $query->withSort('blocked'));
-        self::assertFalse($query->withSort('label')->descending);
-        self::assertTrue($query->withSort('label')->withSort('label')->descending);
+        self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with', 'api', 'blocked', true, 1), $query->withSort('blocked'));
+        foreach (['label', 'destination'] as $text) {
+            self::assertFalse($query->withSort($text)->descending);
+            self::assertTrue($query->withSort($text)->withSort($text)->descending);
+        }
     }
 }

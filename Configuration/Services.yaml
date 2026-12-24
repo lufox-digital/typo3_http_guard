@@ -16,10 +16,13 @@ services:
       - '../Classes/Statistics/StatisticsEntry.php'
       - '../Classes/Statistics/StatisticsSettings.php'
       - '../Classes/Statistics/StoredValue.php'
-      - '../Classes/Analysis/DenialReport.php'
+      - '../Classes/Analysis/Counters.php'
+      - '../Classes/Analysis/Destination.php'
       - '../Classes/Analysis/HealthInterface.php'
       - '../Classes/Analysis/Period.php'
+      - '../Classes/Analysis/PeriodFacts.php'
       - '../Classes/Analysis/ProfileReport.php'
+      - '../Classes/Analysis/Reason.php'
       - '../Classes/Analysis/ResultPage.php'
       - '../Classes/Analysis/RiskAssessment.php'
       - '../Classes/Analysis/RiskFactor.php'
@@ -28,6 +31,7 @@ services:
       - '../Classes/Analysis/TrendPoint.php'
       - '../Classes/Analysis/UsageFacts.php'
       - '../Classes/Analysis/ViewQuery.php'
+      - '../Classes/Analysis/ViolationReport.php'
       - '../Classes/Backend/'
 
   Netresearch\HttpGuard\GuardConfig:
@@ -58,6 +62,11 @@ services:
   Netresearch\NrHttpGuard\Statistics\CallerResolver:
     arguments:
       $ownRoot: ~
+
+  # TYPO3 creates no connection pool while ext_localconf.php files and TCA are loaded.
+  Netresearch\NrHttpGuard\Statistics\StatisticsRepository:
+    arguments:
+      $connections: !service_closure '@TYPO3\CMS\Core\Database\ConnectionPool'
 
   Netresearch\NrHttpGuard\Statistics\CallerResolverInterface:
     alias: Netresearch\NrHttpGuard\Statistics\CallerResolver
@@ -120,6 +129,7 @@ services:
       $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
       $engine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
       $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+      $statistics: !service_closure '@Netresearch\NrHttpGuard\Statistics\StatisticsStatus'
 
   Netresearch\NrHttpGuard\Client\EndpointClientFactory:
     public: true

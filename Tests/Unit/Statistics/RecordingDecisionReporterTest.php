@@ -27,6 +27,7 @@ use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -231,6 +232,7 @@ final class RecordingDecisionReporterTest extends TestCase
             static fn (): PolicyEngine => $engine,
             static fn (): PolicyRegistry => $fixture->policy,
             $fixture->clock,
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
         self::assertSame('allow', $diagnostics->policyCheck('https://api.example/')->payload['decision'] ?? null);
         self::assertSame('deny', $diagnostics->policyCheck('https://erp.test/')->payload['decision'] ?? null);

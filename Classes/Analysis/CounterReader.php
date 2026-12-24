@@ -1,0 +1,174 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Analysis;
+
+use Netresearch\HttpGuard\ClockInterface;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
+use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Throwable;
+
+/**
+ * Reads the stored counters for the control center. A store that cannot be read gives empty
+ * results; storage() tells that it is unavailable.
+ *
+ * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string,policyRevision:string}
+ */
+final class CounterReader
+{
+    /** Counters read for one analysis; more than this marks the result as truncated. */
+    public const LIMIT = 20000;
+
+    /** @var array<int,Counters> first hour => counters */
+    private array $counters = [];
+
+    /** @var array<int,array<string,int>>|null */
+    private ?array $hours = null;
+
+    public function __construct(
+        private readonly StatisticsRepository $repository,
+        private readonly StatisticsConfiguration $configuration,
+        private readonly ConfigurationLoader $loader,
+        private readonly DestinationIdentifier $destinations,
+        private readonly ClockInterface $clock,
+        private readonly int $limit = self::LIMIT,
+    ) {}
+
+    /**
+     * State of the statistics store. "available" is false when the table cannot be read.
+     * "guardMode" is the configured mode of the guard, empty when the configuration is invalid.
+     * Counting the rows reads the whole table. Without $size the table is only probed: "rows"
+     * and "newest" are then not determined, which is enough for most views.
+     *
+     * @return Storage
+     */
+    public function storage(bool $size = true): array
+    {
+        $settings = $this->configuration->settings();
+        try {
+            $summary   = $size ? $this->repository->summary() : ['rows' => 0, 'oldest' => $this->repository->firstHour(), 'newest' => null];
+            $available = true;
+        } catch (Throwable) {
+            $summary   = ['rows' => 0, 'oldest' => null, 'newest' => null];
+            $available = false;
+        }
+        try {
+            $policy   = $this->loader->load();
+            $mode     = $policy->mode;
+            $revision = $policy->revision;
+        } catch (Throwable) {
+            $mode     = '';
+            $revision = '';
+        }
+
+        return [
+            'enabled'            => $settings->enabled,
+            'available'          => $available,
+            'rows'               => $summary['rows'],
+            'oldest'             => $summary['oldest'],
+            'newest'             => $summary['newest'],
+            'retentionDays'      => $settings->retentionDays,
+            'maxRowsPerHour'     => $settings->maxRowsPerHour,
+            'recordDestinations' => $settings->recordDestinations,
+            'destinationSource'  => $settings->recordDestinations ? $this->destinations->source() : DestinationIdentifier::SOURCE_NONE,
+            'guardMode'          => $mode,
+            'policyRevision'     => $revision,
+        ];
+    }
+
+    /**
+     * The counters of a period. When there are more than the limit, the period facts and the
+     * named profiles still come from every counter. The named profiles are unknown (null) when
+     * these cannot be read, or the store not at all.
+     *
+     * @param list<string> $profiles identifiers of the configured endpoint profiles
+     */
+    public function read(Period $period, array $profiles): Counters
+    {
+        $from = $this->from($period);
+
+        return $this->counters[$from] ??= $this->load($from, $profiles);
+    }
+
+    /** @return array<int,array<string,int>> hour => decision => hits, over the longest period */
+    public function hours(): array
+    {
+        if ($this->hours === null) {
+            try {
+                $this->hours = $this->repository->decisionsByHour($this->from(Period::Month));
+            } catch (Throwable) {
+                $this->hours = [];
+            }
+        }
+
+        return $this->hours;
+    }
+
+    /**
+     * The first hour a period reports. Hours before the retention period are left out even
+     * while they are still stored, so that every figure covers the same hours.
+     */
+    public function from(Period $period): int
+    {
+        return max($period->start($this->clock->now()->getTimestamp()), $this->retainedFrom());
+    }
+
+    /** The first hour of the retention period: the recorder and the prune command remove older hours. */
+    public function retainedFrom(): int
+    {
+        $before = $this->clock->now()->getTimestamp() - $this->configuration->settings()->retentionDays * 86400;
+
+        return $before - $before % 3600;
+    }
+
+    /** @param list<string> $profiles */
+    private function load(int $from, array $profiles): Counters
+    {
+        try {
+            $data = $this->repository->collapsed($from, $this->limit);
+        } catch (Throwable) {
+            return new Counters([], new PeriodFacts(), null);
+        }
+        [$entries, $named, $hosts, $last, $sent, $plain] = [[], [], [], 0, 0, false];
+        foreach ($data['entries'] as $entry) {
+            $last                     = max($last, $entry->lastSeen);
+            $sent                     = $entry->violation() && $entry->sent() ? max($sent, $entry->lastSeen) : $sent;
+            $named[$entry->profileId] = true;
+            if ($entry->hostMode === StatisticsEntry::HOST_PLAIN) {
+                $plain = true;
+                // After a switch to hash mode a host recorded in clear text is reported under its
+                // pseudonym, so that it stays one destination and its name is no longer shown.
+                [$host, $mode] = $hosts[$entry->host] ??= $this->destinations->identify($entry->host);
+                $entry         = $mode === StatisticsEntry::HOST_HMAC ? $entry->withHost($host, $mode) : $entry;
+            }
+            $entries[] = $entry;
+        }
+        if (!$data['truncated']) {
+            return new Counters($entries, new PeriodFacts($last, $sent, false, $plain), $named);
+        }
+        try {
+            $whole = $this->repository->periodFacts($from, $profiles);
+        } catch (Throwable) {
+            return new Counters($entries, new PeriodFacts($last, $sent, true, $plain), null);
+        }
+        // A database that ignores case names one spelling for all: each of them counts as named.
+        foreach ($profiles as $id) {
+            foreach ($whole['profiles'] as $name) {
+                if (strcasecmp($id, $name) === 0) {
+                    $named[$id] = true;
+                }
+            }
+        }
+
+        return new Counters($entries, new PeriodFacts($whole['lastDecision'], $whole['sentUntil'], true, $whole['plainHosts']), $named);
+    }
+}

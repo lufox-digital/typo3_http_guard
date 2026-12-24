@@ -13,89 +13,63 @@ use DateTimeImmutable;
 use Netresearch\HttpGuard\ClockInterface;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Throwable;
 
 /**
- * Read model of the control center: turns the stored counters into reports per extension,
- * destination, reason code and endpoint profile.
+ * Read model of the control center: turns the stored counters into reports on policy
+ * violations, extensions, destinations and endpoint profiles.
  *
  * @phpstan-import-type EndpointConfiguration from \Netresearch\HttpGuard\GuardConfig
+ * @phpstan-import-type Storage from CounterReader
  *
  * @phpstan-type Totals array{allowed:int,blocked:int,wouldDeny:int,unverifiable:int,total:int}
- * @phpstan-type Dataset array{entries:list<StatisticsEntry>,truncated:bool,observed:int,plainHosts:bool,used:array<string,true>|null,aliases:array<string,string>}
- * @phpstan-type Storage array{enabled:bool,available:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string}
  */
-final class ControlCenter
+final readonly class ControlCenter
 {
-    /** Counters read for one analysis; more than this marks the result as truncated. */
-    public const DATASET_LIMIT = 20000;
-
     private const NO_DECISIONS = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
 
-    /** @var array<int,Dataset> */
-    private array $datasets = [];
-
-    /** @var array<int,array<string,int>>|null */
-    private ?array $hours = null;
+    /** Characters of a pseudonym that a search needs at least: a shorter text could match by chance. */
+    private const PSEUDONYM_SEARCH = 6;
 
     public function __construct(
-        private readonly StatisticsRepository $repository,
-        private readonly StatisticsConfiguration $configuration,
-        private readonly ConfigurationLoader $loader,
-        private readonly DestinationIdentifier $destinations,
-        private readonly CallerCatalog $callers,
-        private readonly RiskAssessor $assessor,
-        private readonly ClockInterface $clock,
-        private readonly int $datasetLimit = self::DATASET_LIMIT,
+        private CounterReader $reader,
+        private ConfigurationLoader $loader,
+        private DestinationIdentifier $destinations,
+        private CallerCatalog $callers,
+        private RiskAssessor $assessor,
+        private ClockInterface $clock,
     ) {}
 
-    /**
-     * State of the statistics store. "available" is false when the table cannot be read.
-     * "guardMode" is the configured mode of the guard, empty when the configuration is invalid.
-     * Counting the rows reads the whole table. Without $size the table is only probed: "rows"
-     * and "newest" are then not determined, which is enough for the list views.
-     *
-     * @return Storage
-     */
+    /** @return Storage see CounterReader::storage() */
     public function storage(bool $size = true): array
     {
-        $settings = $this->configuration->settings();
-        try {
-            $summary   = $size ? $this->repository->summary() : ['rows' => 0, 'oldest' => $this->repository->firstHour(), 'newest' => null];
-            $available = true;
-        } catch (Throwable) {
-            $summary   = ['rows' => 0, 'oldest' => null, 'newest' => null];
-            $available = false;
-        }
-
-        return [
-            'enabled'            => $settings->enabled,
-            'available'          => $available,
-            'rows'               => $summary['rows'],
-            'oldest'             => $summary['oldest'],
-            'newest'             => $summary['newest'],
-            'retentionDays'      => $settings->retentionDays,
-            'maxRowsPerHour'     => $settings->maxRowsPerHour,
-            'recordDestinations' => $settings->recordDestinations,
-            'destinationSource'  => $settings->recordDestinations ? $this->destinations->source() : DestinationIdentifier::SOURCE_NONE,
-            'guardMode'          => $this->guardMode(),
-        ];
+        return $this->reader->storage($size);
     }
 
     /**
-     * @return array<string,Totals> period value => decisions
+     * The time that the figures of a period cover.
+     *
+     * @return array{from:int,until:int} start of the first hour that is still kept, and now
      */
+    public function span(Period $period): array
+    {
+        return ['from' => $this->reader->from($period), 'until' => $this->clock->now()->getTimestamp()];
+    }
+
+    public function facts(Period $period): PeriodFacts
+    {
+        return $this->counters($period)->facts;
+    }
+
+    /** @return array<string,Totals> period value => decisions */
     public function totals(): array
     {
-        $now    = $this->now();
         $totals = [];
         foreach (Period::cases() as $period) {
-            $from = $this->from($period, $now);
+            $from = $this->reader->from($period);
             $sum  = self::NO_DECISIONS;
-            foreach ($this->hours() as $bucket => $decisions) {
+            foreach ($this->reader->hours() as $bucket => $decisions) {
                 if ($bucket >= $from) {
                     $sum = $this->sum($sum, $decisions);
                 }
@@ -116,9 +90,9 @@ final class ControlCenter
      */
     public function trend(Period $period): array
     {
-        $now    = $this->now();
-        $kept   = $this->retainedFrom($now);
-        $hours  = $this->hours();
+        $now    = $this->clock->now()->getTimestamp();
+        $kept   = $this->reader->retainedFrom();
+        $hours  = $this->reader->hours();
         $daily  = $period !== Period::Day;
         $groups = [];
         foreach (range($period->start($now), $now, 3600) as $bucket) {
@@ -140,12 +114,11 @@ final class ControlCenter
             };
             $points[] = new TrendPoint(
                 $coverage === TrendPoint::COVERAGE_EXPIRED ? $group['first'] : $start,
-                date($daily ? 'm-d' : 'H:i', $group['first']),
+                $until,
                 $group['sum']['allowed'],
                 $group['sum']['blocked'],
                 $group['sum']['wouldDeny'] + $group['sum']['unverifiable'],
                 $coverage,
-                $until,
             );
         }
 
@@ -155,135 +128,130 @@ final class ControlCenter
     /** @return list<string> caller labels recorded in the period, for the filter list */
     public function callerLabels(Period $period): array
     {
-        $labels = array_unique(array_map(static fn (StatisticsEntry $entry): string => $entry->caller, $this->dataset($period)['entries']));
+        $labels = array_values(array_unique(array_map(static fn (StatisticsEntry $entry): string => $entry->caller, $this->counters($period)->entries)));
         sort($labels, SORT_STRING);
 
         return $labels;
     }
 
+    /**
+     * One report per extension, destination and violated rule.
+     *
+     * @param array<string,string> $names reason as in Reason::of() => its name in the language of the reader, for the search
+     *
+     * @return ResultPage<ViolationReport>
+     */
+    public function violations(ViewQuery $query, int $pageSize = ViewQuery::PAGE_SIZE, array $names = []): ResultPage
+    {
+        $counters = $this->counters($query->period);
+        $entries  = array_filter(
+            $this->ofCaller($counters, $query),
+            static fn (StatisticsEntry $entry): bool => $entry->violation() && match ($query->binding) {
+                ViewQuery::BINDING_WITH    => $entry->profileId !== '',
+                ViewQuery::BINDING_WITHOUT => $entry->profileId === '',
+                default                    => true,
+            },
+        );
+        $rows = [];
+        foreach ($this->group($entries, static fn (StatisticsEntry $entry): string => implode("\n", [
+            $entry->caller,
+            Destination::of($entry)->key(),
+            $entry->profileId,
+            Reason::of($entry),
+            $entry->reasonCode === Reason::CODE_ADDRESS ? $entry->addressClass : '',
+        ])) as $group) {
+            $rows[] = $this->violation($group);
+        }
+        $minimum    = RiskAssessor::rank($query->level);
+        $needle     = self::lower($query->search);
+        $identifier = $this->destinations->identify($query->search)[0];
+        $rows       = array_filter(
+            $rows,
+            fn (ViolationReport $row): bool => $row->rank() >= $minimum
+                && self::decided($query->decision, 0, $row->blocked, $row->wouldDeny, $row->unverifiable)
+                && ($needle === ''
+                    || self::contains([$row->caller, $row->title, $row->profile, $names[$row->reason] ?? '', $row->reason, $row->addressClass], $needle)
+                    || $this->names($row->destination, $needle, $identifier)),
+        );
+        $value = static fn (ViolationReport $row): int|string => match ($query->sort) {
+            'total'          => $row->total(),
+            'blocked'        => $row->blocked,
+            'sentAnyway'     => $row->sentAnyway(),
+            'firstViolation' => $row->firstSeen,
+            'lastViolation'  => $row->lastSeen,
+            'label'          => $row->caller,
+            'destination'    => $row->destination->address(),
+            default          => $row->rank(),
+        };
+        usort(
+            $rows,
+            static fn (ViolationReport $left, ViolationReport $right): int => self::order(
+                self::directed($query, $value($left), $value($right)),
+                self::compare($right->total(), $left->total()),
+                strcmp($left->caller, $right->caller),
+                strcmp($left->destination->key(), $right->destination->key()),
+                strcmp($left->reason . $left->addressClass . ' ' . $left->profile, $right->reason . $right->addressClass . ' ' . $right->profile),
+            ),
+        );
+
+        return ResultPage::of($rows, $query->page, $pageSize, $counters->facts);
+    }
+
     /** @return ResultPage<SubjectReport> */
     public function extensions(ViewQuery $query, int $pageSize = ViewQuery::PAGE_SIZE): ResultPage
     {
-        $data    = $this->dataset($query->period);
-        $overdue = $this->overdueProfiles();
-        $rows    = [];
-        foreach ($this->group($this->entries($data['entries'], $query), static fn (StatisticsEntry $entry): string => $entry->caller) as [$caller, $entries]) {
-            $facts          = UsageFacts::fromEntries($entries, $data['aliases']);
+        $counters = $this->counters($query->period);
+        $overdue  = $this->overdueProfiles();
+        $needle   = self::lower($query->search);
+        $rows     = [];
+        foreach ($this->group($this->ofCaller($counters, $query), static fn (StatisticsEntry $entry): string => $entry->caller) as $entries) {
+            $caller         = $entries[0]->caller;
             [$kind, $title] = $this->callers->describe($caller);
-            $rows[]         = new SubjectReport($caller, $caller, $kind, $title, $facts, $this->assessor->assess($facts, $overdue));
+            if ($needle !== '' && !self::contains([$caller, $title], $needle)) {
+                continue;
+            }
+            $facts  = UsageFacts::fromEntries($entries);
+            $rows[] = new SubjectReport($caller, $kind, $title, $facts, $this->assessor->assess($facts, $overdue));
         }
-        $needle = self::lower($query->search);
-        $rows   = array_filter(
-            $rows,
-            static fn (SubjectReport $row): bool => self::matches($row, $query)
-                && ($needle === '' || str_contains(self::lower(implode(' ', [$row->label, $row->title])), $needle)),
-        );
 
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
+        return ResultPage::of($this->subjects($rows, $query), $query->page, $pageSize, $counters->facts);
     }
 
     /** @return ResultPage<SubjectReport> */
     public function destinations(ViewQuery $query, int $pageSize = ViewQuery::PAGE_SIZE): ResultPage
     {
-        $data    = $this->dataset($query->period);
-        $overdue = $this->overdueProfiles();
-        $aliases = $this->destinationAliases();
-        $rows    = [];
-        $groups  = $this->group(
-            $this->entries($data['entries'], $query),
-            static fn (StatisticsEntry $entry): string => self::destinationKey($entry),
-        );
-        foreach ($groups as [$key, $entries]) {
-            $facts         = UsageFacts::fromEntries($entries, $data['aliases']);
-            [$mode, $host] = explode(':', $key, 2) + ['', ''];
-            $rows[]        = new SubjectReport(
-                $key,
-                $mode === StatisticsEntry::HOST_HMAC ? substr($host, 0, 12) : $host,
-                $mode,
-                $host,
-                $facts,
-                $this->assessor->assess($facts, $overdue),
-                $aliases[$key] ?? [],
-            );
-        }
-        $rows = array_filter($rows, fn (SubjectReport $row): bool => self::matches($row, $query) && $this->matchesDestination($row, $query->search));
-
-        return ResultPage::of($this->sortSubjects($rows, $query), $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
-    }
-
-    /** @return ResultPage<DenialReport> */
-    public function denials(ViewQuery $query, int $pageSize = ViewQuery::PAGE_SIZE): ResultPage
-    {
-        $data   = $this->dataset($query->period);
-        $groups = $this->group(
-            array_filter(
-                $this->entries($data['entries'], $query),
-                static fn (StatisticsEntry $entry): bool => $entry->violation() && ($query->decision === '' || $entry->decision === $query->decision),
-            ),
-            static fn (StatisticsEntry $entry): string => $entry->reasonCode,
-        );
-        $needle = self::lower($query->search);
-        $rows   = [];
-        foreach ($groups as [$reason, $entries]) {
-            if ($needle !== '' && !str_contains($reason, $needle)) {
+        $counters   = $this->counters($query->period);
+        $overdue    = $this->overdueProfiles();
+        $profiles   = $this->profilesByDestination();
+        $needle     = self::lower($query->search);
+        $identifier = $this->destinations->identify($query->search)[0];
+        $rows       = [];
+        foreach ($this->group($this->ofCaller($counters, $query), static fn (StatisticsEntry $entry): string => Destination::of($entry)->key()) as $entries) {
+            $destination = Destination::of($entries[0]);
+            $bound       = $profiles[$destination->key()] ?? [];
+            if ($needle !== '' && !self::contains($bound, $needle) && !$this->names($destination, $needle, $identifier)) {
                 continue;
             }
-            $facts   = UsageFacts::fromEntries($entries, $data['aliases']);
-            $classes = [];
-            foreach ($entries as $entry) {
-                if ($entry->addressClass !== '' && $entry->addressClass !== 'unknown') {
-                    $classes[$entry->addressClass] = ($classes[$entry->addressClass] ?? 0) + $entry->hits;
-                }
-            }
-            arsort($classes, SORT_NUMERIC);
-            $callers = $facts->callers;
-            arsort($callers, SORT_NUMERIC);
-            $rows[] = new DenialReport(
-                $reason,
-                $this->reasonFactor($reason, $facts),
-                $facts->blocked,
-                $facts->notBlocked(),
-                $classes,
-                $callers,
-                count($facts->destinations),
-                $facts->lastSeen,
-            );
+            $facts  = UsageFacts::fromEntries($entries);
+            $rows[] = new SubjectReport($destination->key(), $destination->mode, '', $facts, $this->assessor->assess($facts, $overdue), $destination, $bound);
         }
-        $value = static fn (DenialReport $row): int|string => match ($query->sort) {
-            'blocked'    => $row->blocked,
-            'notBlocked' => $row->notBlocked,
-            'lastSeen'   => $row->lastSeen,
-            'label'      => $row->reason,
-            'total'      => $row->total(),
-            default      => RiskAssessor::weight($row->factor, $row->notBlocked > 0),
-        };
-        usort(
-            $rows,
-            static fn (DenialReport $left, DenialReport $right): int => self::order(
-                self::directed($query, $value($left), $value($right)),
-                self::directed($query, $left->total(), $right->total()),
-                strcmp($left->reason, $right->reason),
-            ),
-        );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
+        return ResultPage::of($this->subjects($rows, $query), $query->page, $pageSize, $counters->facts);
     }
 
     /** @return ResultPage<ProfileReport> */
     public function profiles(ViewQuery $query, int $pageSize = ViewQuery::PAGE_SIZE): ResultPage
     {
-        $data  = $this->dataset($query->period);
-        $usage = [];
-        $bound = array_filter($this->entries($data['entries'], $query), static fn (StatisticsEntry $entry): bool => $entry->profileId !== '');
-        foreach ($this->group($bound, static fn (StatisticsEntry $entry): string => $entry->profileId) as [$id, $entries]) {
-            $usage[$id] = [$id, $entries];
+        $counters = $this->counters($query->period);
+        $usage    = [];
+        $bound    = array_filter($this->ofCaller($counters, $query), static fn (StatisticsEntry $entry): bool => $entry->profileId !== '');
+        foreach ($this->group($bound, static fn (StatisticsEntry $entry): string => $entry->profileId) as $entries) {
+            $usage[$entries[0]->profileId] = $entries;
         }
-        // Whether a profile was used in the period does not depend on the extension filter.
-        $used = $data['used'];
-        $now  = $this->clock->now();
         $rows = [];
         foreach ($this->endpoints() as $id => $endpoint) {
-            $rows[] = new ProfileReport(
+            $expires = $this->instant($endpoint['expiresAt']);
+            $rows[]  = new ProfileReport(
                 $id,
                 true,
                 $endpoint['origin'],
@@ -292,29 +260,30 @@ final class ControlCenter
                 $endpoint['methods'],
                 $endpoint['redirects'],
                 $endpoint['reviewAfter'] ?? '',
-                $endpoint['expiresAt'] ?? '',
-                $this->statuses($endpoint, $used === null ? null : isset($used[$id]), $now),
-                UsageFacts::fromEntries($usage[$id][1] ?? [], $data['aliases']),
+                $expires,
+                // Whether a profile was used in the period does not depend on the extension filter.
+                $this->statuses($endpoint['reviewAfter'], $expires, $counters->profiles === null ? null : isset($counters->profiles[$id])),
+                UsageFacts::fromEntries($usage[$id] ?? []),
             );
             unset($usage[$id]);
         }
-        foreach ($usage as [$id, $entries]) {
-            $rows[] = new ProfileReport($id, false, '', '', '', [], '', '', '', [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries, $data['aliases']));
+        foreach ($usage as $id => $entries) {
+            $rows[] = new ProfileReport((string) $id, false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries));
         }
         $needle = self::lower($query->search);
-        if ($needle !== '') {
-            $rows = array_filter(
-                $rows,
-                static fn (ProfileReport $row): bool => str_contains(self::lower(implode(' ', [$row->id, $row->origin, $row->owner, $row->purpose])), $needle),
-            );
-        }
+        $rows   = array_filter(
+            $rows,
+            // With an extension selected the list holds the profiles that this extension used.
+            static fn (ProfileReport $row): bool => ($query->caller === '' || $row->facts->total > 0)
+                && ($needle === '' || self::contains([$row->id, $row->origin, $row->owner, $row->purpose], $needle)),
+        );
         $value = static fn (ProfileReport $row): int|string => match ($query->sort) {
-            'total'      => $row->facts->total,
-            'blocked'    => $row->facts->blocked,
-            'notBlocked' => $row->facts->notBlocked(),
-            'lastSeen'   => $row->facts->lastSeen,
-            'label'      => $row->id,
-            default      => (int) $row->urgent(),
+            'total'         => $row->facts->total,
+            'blocked'       => $row->facts->blocked,
+            'sentAnyway'    => $row->facts->sentAnyway(),
+            'lastViolation' => $row->facts->lastViolation,
+            'label'         => $row->id,
+            default         => $row->urgency(),
         };
         usort(
             $rows,
@@ -324,7 +293,7 @@ final class ControlCenter
             ),
         );
 
-        return ResultPage::of($rows, $query->page, $pageSize, $data['truncated'], $data['observed'], $data['plainHosts']);
+        return ResultPage::of($rows, $query->page, $pageSize, $counters->facts);
     }
 
     /** @return list<string> identifiers of configured profiles whose review date has passed */
@@ -341,155 +310,73 @@ final class ControlCenter
         return $overdue;
     }
 
-    /** The stored value a host name would have, for looking up a pseudonymised destination. */
-    public function destinationKeyFor(string $host): string
+    /** @param non-empty-list<StatisticsEntry> $entries decisions with the same caller, destination, profile and reason */
+    private function violation(array $entries): ViolationReport
     {
-        [$identifier, $mode] = $this->destinations->identify($host);
+        $first          = $entries[0];
+        $facts          = UsageFacts::fromEntries($entries);
+        $sent           = array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->sent());
+        $blocked        = array_filter($entries, static fn (StatisticsEntry $entry): bool => !$entry->sent());
+        $reason         = Reason::of($first);
+        [$kind, $title] = $this->callers->describe($first->caller);
 
-        return $identifier === '' ? '' : $mode . ':' . $identifier;
+        return new ViolationReport(
+            $first->caller,
+            $kind,
+            $title,
+            Destination::of($first),
+            $reason,
+            $first->reasonCode === Reason::CODE_ADDRESS ? $first->addressClass : '',
+            $first->profileId,
+            RiskAssessor::level($reason, $sent !== []),
+            $facts->blocked,
+            $facts->wouldDeny,
+            $facts->unverifiable,
+            $facts->firstSeen,
+            $facts->lastSeen,
+            $blocked === [] ? 0 : max(array_map(static fn (StatisticsEntry $entry): int => $entry->lastSeen, $blocked)),
+            $sent === [] ? 0 : min(array_map(static fn (StatisticsEntry $entry): int => $entry->firstSeen, $sent)),
+            $sent === [] ? 0 : max(array_map(static fn (StatisticsEntry $entry): int => $entry->lastSeen, $sent)),
+        );
     }
 
     /**
      * The review and use state of a configured profile, most urgent first.
      *
-     * @param EndpointConfiguration $endpoint
-     * @param bool|null             $used     whether a decision of the period named the profile, null when unknown
+     * @param string|null $reviewAfter date as configured
+     * @param int         $expires     time of the expiry, 0 without one
+     * @param bool|null   $used        whether a decision of the period named the profile, null when unknown
      *
      * @return non-empty-list<string> ProfileReport::STATUS_* values
      */
-    private function statuses(array $endpoint, ?bool $used, DateTimeImmutable $now): array
+    private function statuses(?string $reviewAfter, int $expires, ?bool $used): array
     {
+        $now      = $this->clock->now();
+        $soon     = $now->modify('+' . ProfileReport::WARNING_DAYS . ' days');
+        $expired  = $expires > 0 && $now->getTimestamp() >= $expires;
         $statuses = [];
-        $expires  = $endpoint['expiresAt'] === null ? null : $this->instant($endpoint['expiresAt']);
-        if ($expires instanceof DateTimeImmutable && $now >= $expires) {
+        if ($expired) {
             $statuses[] = ProfileReport::STATUS_EXPIRED;
-        } elseif ($expires instanceof DateTimeImmutable && $expires->getTimestamp() - $now->getTimestamp() <= ProfileReport::EXPIRY_WARNING_DAYS * 86400) {
+        } elseif ($expires > 0 && $expires <= $soon->getTimestamp()) {
             $statuses[] = ProfileReport::STATUS_EXPIRES_SOON;
         }
-        if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $now->format('Y-m-d')) {
+        if ($reviewAfter !== null && $reviewAfter < $now->format('Y-m-d')) {
             $statuses[] = ProfileReport::STATUS_REVIEW_OVERDUE;
+        } elseif ($reviewAfter !== null && $reviewAfter <= $soon->format('Y-m-d')) {
+            $statuses[] = ProfileReport::STATUS_REVIEW_DUE;
         }
-        // After its expiry a profile is never named in a decision: the guard rejects the grant
-        // first. Whether it is still in use cannot be told, so it is not called unused.
-        // Nor is a profile whose use cannot be told because the counters could not be read.
-        if ($used === false && !in_array(ProfileReport::STATUS_EXPIRED, $statuses, true)) {
+        // Whether an expired profile is still in use cannot be told, see ProfileReport::countable().
+        // Nor can it for any profile when the counters could not be read.
+        if ($used === false && !$expired) {
             $statuses[] = ProfileReport::STATUS_UNUSED;
         }
 
         return $statuses === [] ? [ProfileReport::STATUS_OK] : $statuses;
     }
 
-    private function now(): int
+    private function counters(Period $period): Counters
     {
-        return $this->clock->now()->getTimestamp();
-    }
-
-    /** The first hour of the retention period: the recorder and the prune command remove older hours. */
-    private function retainedFrom(int $now): int
-    {
-        $before = $now - $this->configuration->settings()->retentionDays * 86400;
-
-        return $before - $before % 3600;
-    }
-
-    /**
-     * The first hour a period reports. Hours before the retention period are left out even
-     * while they are still stored, so that every figure covers the same hours.
-     */
-    private function from(Period $period, int $now): int
-    {
-        return max($period->start($now), $this->retainedFrom($now));
-    }
-
-    private function guardMode(): string
-    {
-        try {
-            return $this->loader->load()->mode;
-        } catch (Throwable) {
-            return '';
-        }
-    }
-
-    /**
-     * The counters of a period, how many of its decisions were taken in observe mode, whether
-     * a counter holds a host name in clear text (one recorded in plain mode stays so after a
-     * switch to hash mode or after destinations were turned off), which profiles a decision
-     * named, and the destination each clear-text host has now.
-     *
-     * A truncated analysis takes the observe-mode count, the clear-text flag and the used
-     * profiles from every counter of the period. When that cannot be read, or the store not at
-     * all, the used profiles are unknown (null).
-     *
-     * @return Dataset
-     */
-    private function dataset(Period $period): array
-    {
-        $from = $this->from($period, $this->now());
-        if (!isset($this->datasets[$from])) {
-            $available = true;
-            try {
-                $data = $this->repository->collapsed($from, $this->datasetLimit);
-            } catch (Throwable) {
-                // A store that cannot be read gives empty reports; storage() tells that it is unavailable.
-                $data      = ['entries' => [], 'truncated' => false];
-                $available = false;
-            }
-            $observed = 0;
-            $plain    = false;
-            $used     = [];
-            $aliases  = [];
-            foreach ($data['entries'] as $entry) {
-                if ($entry->guardMode === 'observe') {
-                    $observed += $entry->hits;
-                }
-                $used[$entry->profileId] = true;
-                if ($entry->hostMode === StatisticsEntry::HOST_PLAIN) {
-                    $plain = true;
-                    $aliases[self::destinationKey($entry)] ??= $this->destinationKeyFor($entry->host);
-                }
-            }
-            if ($data['truncated']) {
-                try {
-                    $profiles = array_keys($this->endpoints());
-                    $whole    = $this->repository->periodFacts($from, $profiles);
-                    $observed = $whole['observed'];
-                    $plain    = $whole['plainHosts'];
-                    // A database that ignores case names one spelling for all: each of them counts as used.
-                    foreach ($whole['profiles'] as $named) {
-                        foreach ($profiles as $id) {
-                            if (strcasecmp($id, $named) === 0) {
-                                $used[$id] = true;
-                            }
-                        }
-                    }
-                } catch (Throwable) {
-                    $available = false;
-                }
-            }
-            $this->datasets[$from] = $data + [
-                'observed'   => $observed,
-                'plainHosts' => $plain,
-                'used'       => $available ? $used : null,
-                // After a switch to hash mode a host counts as one destination with its old and its new value.
-                'aliases' => array_filter($aliases, static fn (string $current, string $old): bool => $current !== '' && $current !== $old, ARRAY_FILTER_USE_BOTH),
-            ];
-        }
-
-        return $this->datasets[$from];
-    }
-
-    /** @return array<int,array<string,int>> */
-    private function hours(): array
-    {
-        if ($this->hours === null) {
-            try {
-                $this->hours = $this->repository->decisionsByHour($this->from(Period::Month, $this->now()));
-            } catch (Throwable) {
-                $this->hours = [];
-            }
-        }
-
-        return $this->hours;
+        return $this->reader->read($period, array_map(strval(...), array_keys($this->endpoints())));
     }
 
     /** @return array<string,EndpointConfiguration> */
@@ -502,124 +389,134 @@ final class ControlCenter
         }
     }
 
-    /**
-     * @param list<StatisticsEntry> $entries
-     *
-     * @return array<StatisticsEntry> the entries of the selected caller, or all of them
-     */
-    private function entries(array $entries, ViewQuery $query): array
+    /** @return array<string,non-empty-list<string>> Destination::key() => profiles with that origin */
+    private function profilesByDestination(): array
     {
-        if ($query->caller === '') {
-            return $entries;
+        $profiles = [];
+        foreach ($this->endpoints() as $id => $endpoint) {
+            $scheme        = strtolower((string) parse_url($endpoint['origin'], PHP_URL_SCHEME));
+            $port          = parse_url($endpoint['origin'], PHP_URL_PORT);
+            [$host, $mode] = $this->destinations->identify((string) parse_url($endpoint['origin'], PHP_URL_HOST));
+            if ($host !== '') {
+                $profiles[(new Destination($mode, $host, $scheme, is_int($port) ? $port : Destination::defaultPort($scheme)))->key()][] = $id;
+            }
         }
 
-        return array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->caller === $query->caller);
+        return $profiles;
+    }
+
+    /** @return array<StatisticsEntry> the entries of the selected extension, or all of them */
+    private function ofCaller(Counters $counters, ViewQuery $query): array
+    {
+        return $query->caller === ''
+            ? $counters->entries
+            : array_filter($counters->entries, static fn (StatisticsEntry $entry): bool => $entry->caller === $query->caller);
     }
 
     /**
-     * Groups entries by a string key, in the order the keys first appear. The result holds
-     * pairs with the key as a string: as an array key PHP would turn a numeric one into an
-     * integer.
+     * Groups entries by a key, in the order the keys first appear.
      *
      * @param iterable<StatisticsEntry>        $entries
      * @param callable(StatisticsEntry):string $key
      *
-     * @return list<array{0:string,1:list<StatisticsEntry>}>
+     * @return list<non-empty-list<StatisticsEntry>>
      */
     private function group(iterable $entries, callable $key): array
     {
         $groups = [];
         foreach ($entries as $entry) {
-            $name = $key($entry);
-            $groups[$name] ??= [$name, []];
-            $groups[$name][1][] = $entry;
+            $groups[$key($entry)][] = $entry;
         }
 
         return array_values($groups);
     }
 
-    /** @return array<string,list<string>> destination key => profile identifiers with that origin host */
-    private function destinationAliases(): array
+    /**
+     * Whether a search text names a destination: a part of its address, or for a pseudonym the
+     * complete host name, the start of the pseudonym or the shortened address.
+     *
+     * @param string $identifier what the search text would be stored as if it were a host name
+     */
+    private function names(Destination $destination, string $needle, string $identifier): bool
     {
-        $aliases = [];
-        foreach ($this->endpoints() as $id => $endpoint) {
-            $host = parse_url($endpoint['origin'], PHP_URL_HOST);
-            $key  = $this->destinationKeyFor(is_string($host) ? $host : '');
-            if ($key !== '') {
-                $aliases[$key][] = $id;
+        if ($destination->mode !== StatisticsEntry::HOST_HMAC) {
+            return $destination->named() && str_contains($destination->address(), $needle);
+        }
+
+        return $destination->host === $identifier
+            || $destination->address() === $needle
+            || strlen($needle) >= self::PSEUDONYM_SEARCH && str_starts_with($destination->host, $needle);
+    }
+
+    /** @param array<string> $texts */
+    private static function contains(array $texts, string $needle): bool
+    {
+        foreach ($texts as $text) {
+            if (str_contains(self::lower($text), $needle)) {
+                return true;
             }
         }
 
-        return $aliases;
-    }
-
-    private function matchesDestination(SubjectReport $row, string $search): bool
-    {
-        $needle = self::lower($search);
-        if ($needle === '') {
-            return true;
-        }
-
-        return match ($row->kind) {
-            SubjectReport::KIND_HOST => str_contains($row->title, $needle),
-            // A pseudonym is found by the exact host, by the start of the identifier or by a profile.
-            SubjectReport::KIND_HMAC => $row->key === $this->destinationKeyFor($search)
-                || (strlen($needle) >= 6 && str_starts_with($row->title, $needle))
-                || array_filter($row->aliases, static fn (string $alias): bool => str_contains(self::lower($alias), $needle)) !== [],
-            default => false,
-        };
-    }
-
-    private static function destinationKey(StatisticsEntry $entry): string
-    {
-        return match ($entry->hostMode) {
-            StatisticsEntry::HOST_PLAIN, StatisticsEntry::HOST_HMAC => $entry->hostMode . ':' . $entry->host,
-            StatisticsEntry::HOST_FOLDED                            => StatisticsEntry::HOST_FOLDED . ':',
-            default                                                 => StatisticsEntry::HOST_NONE . ':',
-        };
-    }
-
-    private static function matches(SubjectReport $row, ViewQuery $query): bool
-    {
-        $decision = match ($query->decision) {
-            'allow'        => $row->facts->allowed > 0,
-            'deny'         => $row->facts->blocked > 0,
-            'would_deny'   => $row->facts->wouldDeny > 0,
-            'unverifiable' => $row->facts->unverifiable > 0,
-            default        => true,
-        };
-
-        return $decision && ($query->level === '' || $row->assessment->rank() >= RiskAssessor::rank($query->level));
+        return false;
     }
 
     /**
-     * @param array<SubjectReport> $rows
+     * Applies the filters for whole rows and sorts them.
+     *
+     * @param list<SubjectReport> $rows
      *
      * @return list<SubjectReport>
      */
-    private function sortSubjects(array $rows, ViewQuery $query): array
+    private function subjects(array $rows, ViewQuery $query): array
     {
-        $value = static fn (SubjectReport $row): int|string => match ($query->sort) {
-            'total'        => $row->facts->total,
-            'blocked'      => $row->facts->blocked,
-            'notBlocked'   => $row->facts->notBlocked(),
-            'cleartext'    => $row->facts->cleartextSent,
-            'unreviewed'   => $row->facts->unboundSent,
-            'destinations' => count($row->facts->destinations),
-            'lastSeen'     => $row->facts->lastSeen,
-            'label'        => $row->key,
-            default        => $row->assessment->score,
+        $minimum = RiskAssessor::rank($query->level);
+        $rows    = array_filter($rows, static fn (SubjectReport $row): bool => $row->assessment->rank() >= $minimum && self::has($row->facts, $query));
+        $value   = static fn (SubjectReport $row): int|string => match ($query->sort) {
+            'total'         => $row->facts->total,
+            'blocked'       => $row->facts->blocked,
+            'sentAnyway'    => $row->facts->sentAnyway(),
+            'lastViolation' => $row->facts->lastViolation,
+            'label'         => $row->destination?->address() ?? $row->key,
+            default         => $row->assessment->rank(),
         };
         usort(
             $rows,
             static fn (SubjectReport $left, SubjectReport $right): int => self::order(
                 self::directed($query, $value($left), $value($right)),
-                self::directed($query, $left->facts->total, $right->facts->total),
+                self::compare($right->facts->violations(), $left->facts->violations()),
+                self::compare($right->facts->total, $left->facts->total),
                 strcmp($left->key, $right->key),
             ),
         );
 
         return $rows;
+    }
+
+    /** Whether a subject belongs to a list with the selected decision and endpoint profile. */
+    private static function has(UsageFacts $facts, ViewQuery $query): bool
+    {
+        return self::decided($query->decision, $facts->allowed, $facts->blocked, $facts->wouldDeny, $facts->unverifiable)
+            && match ($query->binding) {
+                ViewQuery::BINDING_WITH    => $facts->profiles !== [],
+                ViewQuery::BINDING_WITHOUT => $facts->withoutProfile > 0,
+                default                    => true,
+            };
+    }
+
+    /**
+     * Whether a row holds at least one of the selected decisions. The filter selects rows and
+     * never changes their figures: a 0 always means that there was none.
+     */
+    private static function decided(string $decision, int $allowed, int $blocked, int $wouldDeny, int $unverifiable): bool
+    {
+        return match ($decision) {
+            'allow'                         => $allowed > 0,
+            'deny'                          => $blocked > 0,
+            ViewQuery::DECISION_SENT_ANYWAY => $wouldDeny + $unverifiable > 0,
+            'would_deny'                    => $wouldDeny > 0,
+            'unverifiable'                  => $unverifiable > 0,
+            default                         => true,
+        };
     }
 
     private static function lower(string $value): string
@@ -651,20 +548,6 @@ final class ControlCenter
         return is_int($left) && is_int($right) ? $left <=> $right : strcmp((string) $left, (string) $right);
     }
 
-    private function reasonFactor(string $reason, UsageFacts $facts): string
-    {
-        if ($reason !== 'address_forbidden') {
-            return RiskAssessor::REASON_FACTORS[$reason] ?? '';
-        }
-        foreach ([UsageFacts::ADDRESS_METADATA => 'metadata_target', UsageFacts::ADDRESS_MIXED => 'mixed_addresses', UsageFacts::ADDRESS_INTERNAL => 'internal_target'] as $category => $factor) {
-            if (isset($facts->addresses[$category])) {
-                return $factor;
-            }
-        }
-
-        return 'forbidden_address';
-    }
-
     /**
      * @param Totals            $sum
      * @param array<string,int> $decisions
@@ -687,12 +570,13 @@ final class ControlCenter
         return $sum;
     }
 
-    private function instant(string $value): ?DateTimeImmutable
+    /** A configured time as a timestamp, 0 for none. */
+    private function instant(?string $value): int
     {
         try {
-            return new DateTimeImmutable($value);
+            return $value === null ? 0 : (new DateTimeImmutable($value))->getTimestamp();
         } catch (Throwable) {
-            return null;
+            return 0;
         }
     }
 }

@@ -15,6 +15,7 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StoreTally;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 final class StatisticsRepositoryTest extends TestCase
 {
@@ -24,7 +25,7 @@ final class StatisticsRepositoryTest extends TestCase
     protected function setUp(): void
     {
         $this->database   = StatisticsDatabase::create();
-        $this->repository = new StatisticsRepository($this->database);
+        $this->repository = new StatisticsRepository(fn (): ConnectionPool => $this->database);
     }
 
     protected function tearDown(): void
@@ -284,7 +285,7 @@ final class StatisticsRepositoryTest extends TestCase
         // MySQL and MariaDB compare the text columns of a TYPO3 table without regard to case.
         $this->database->close();
         $this->database   = StatisticsDatabase::create(caseInsensitive: true);
-        $this->repository = new StatisticsRepository($this->database);
+        $this->repository = new StatisticsRepository(fn (): ConnectionPool => $this->database);
         $this->repository->add([$this->entry(['profileId' => 'ERP', 'hits' => 9]), $this->entry(['profileId' => 'erp', 'hits' => 5]), $this->entry(['bucket' => 7200, 'profileId' => 'erp', 'hits' => 2])], 1000);
         $merged = array_map(static fn (StatisticsEntry $entry): array => [$entry->profileId, $entry->hits], $this->repository->collapsed(0, 10)['entries']);
         self::assertSame([['ERP', 9], ['erp', 7]], $merged);
@@ -499,30 +500,42 @@ final class StatisticsRepositoryTest extends TestCase
 
     public function testPeriodFactsReadEveryCounterOfThePeriod(): void
     {
-        self::assertSame(['observed' => 0, 'plainHosts' => false, 'profiles' => []], $this->repository->periodFacts(0, ['payments']));
+        $nothing = ['lastDecision' => 0, 'sentUntil' => 0, 'plainHosts' => false, 'profiles' => []];
+        self::assertSame($nothing, $this->repository->periodFacts(0, ['payments']));
         $this->repository->add(
             [
-                $this->entry(['bucket' => 3600, 'guardMode' => 'observe', 'hits' => 4, 'profileId' => 'old']),
-                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'hits' => 3, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('a', 64), 'profileId' => 'payments']),
-                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'scheme_forbidden', 'hits' => 2, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('b', 64)]),
-                $this->entry(['bucket' => 7200, 'hits' => 50, 'hostMode' => StatisticsEntry::HOST_NONE, 'host' => '', 'profileId' => 'feeds']),
-                $this->entry(['bucket' => 10800, 'hits' => 1, 'hostMode' => StatisticsEntry::HOST_FOLDED, 'host' => '', 'profileId' => 'unknown']),
+                $this->entry(['bucket' => 3600, 'guardMode' => 'observe', 'lastSeen' => 3700, 'profileId' => 'old']),
+                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'lastSeen' => 7300, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('a', 64), 'profileId' => 'payments']),
+                $this->entry(['bucket' => 7200, 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'scheme_forbidden', 'lastSeen' => 7250, 'hostMode' => StatisticsEntry::HOST_HMAC, 'host' => str_repeat('b', 64)]),
+                $this->entry(['bucket' => 7200, 'lastSeen' => 9000, 'hostMode' => StatisticsEntry::HOST_NONE, 'host' => '', 'profileId' => 'feeds']),
+                $this->entry(['bucket' => 10800, 'lastSeen' => 10900, 'hostMode' => StatisticsEntry::HOST_FOLDED, 'host' => '', 'profileId' => 'unknown']),
             ],
             1000,
         );
         self::assertSame(
-            ['observed' => 9, 'plainHosts' => true, 'profiles' => ['feeds', 'old', 'payments']],
+            // An allowed decision in observe mode is no request that was sent although it failed.
+            ['lastDecision' => 10900, 'sentUntil' => 7250, 'plainHosts' => true, 'profiles' => ['feeds', 'old', 'payments']],
             self::sortedProfiles($this->repository->periodFacts(0, ['payments', 'feeds', 'old', 'missing'])),
         );
-        // From the second hour on the clear-text host and the profile "old" are outside the period.
+        // From the second hour on the host in clear text and the profile "old" are outside the period.
         self::assertSame(
-            ['observed' => 5, 'plainHosts' => false, 'profiles' => ['feeds', 'payments']],
+            ['lastDecision' => 10900, 'sentUntil' => 7250, 'plainHosts' => false, 'profiles' => ['feeds', 'payments']],
             self::sortedProfiles($this->repository->periodFacts(7200, ['payments', 'feeds', 'old'])),
         );
+        self::assertSame(['lastDecision' => 10900, 'sentUntil' => 0, 'plainHosts' => false, 'profiles' => []], $this->repository->periodFacts(10800, ['payments']));
         // Only the profiles asked for are looked up; without any, no lookup is made.
         self::assertSame(['payments'], $this->repository->periodFacts(0, ['payments'])['profiles']);
         self::assertSame([], $this->repository->periodFacts(0, [])['profiles']);
-        self::assertSame(['observed' => 0, 'plainHosts' => false, 'profiles' => []], $this->repository->periodFacts(14400, ['payments']));
+        self::assertSame($nothing, $this->repository->periodFacts(14400, ['payments']));
+        // What could not be checked was sent as well, a blocked request was not.
+        $this->repository->add(
+            [
+                $this->entry(['bucket' => 18000, 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'lastSeen' => 18100]),
+                $this->entry(['bucket' => 18000, 'decision' => 'deny', 'reasonCode' => 'scheme_forbidden', 'lastSeen' => 18200]),
+            ],
+            1000,
+        );
+        self::assertSame([18200, 18100], array_values(array_slice($this->repository->periodFacts(18000, []), 0, 2)));
     }
 
     /**

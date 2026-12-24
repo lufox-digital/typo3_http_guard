@@ -20,6 +20,7 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
 use Stringable;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
  * A decision recorder on the in-memory statistics database with a controllable clock, a
@@ -45,7 +46,7 @@ final class RecorderHarness
     public function __construct(CallerResolverInterface $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
     {
         $this->database     = StatisticsDatabase::create();
-        $this->repository   = new StatisticsRepository($this->database);
+        $this->repository   = new StatisticsRepository(fn (): ConnectionPool => $this->database);
         $this->loader       = $loader ?? new ConfigurationLoader();
         $configuration      = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
         $this->destinations = new DestinationIdentifier($this->loader, $configuration);

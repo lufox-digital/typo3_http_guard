@@ -20,9 +20,11 @@ final readonly class Links implements LinksInterface
 
     public function to(string $view, array $arguments = []): string
     {
-        return (string) $this->uriBuilder->buildUriFromRoute(
-            $view === self::VIEW_OVERVIEW ? self::MODULE : self::MODULE . '.' . $view,
-            $arguments,
-        );
+        return (string) $this->uriBuilder->buildUriFromRoute($this->route($view), $arguments);
+    }
+
+    public function route(string $view): string
+    {
+        return $view === self::VIEW_OVERVIEW ? self::MODULE : self::MODULE . '.' . $view;
     }
 }

@@ -9,14 +9,22 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Analysis;
 
-/** Score, level and the factors that explain them. An indicator, never a verdict. */
 final readonly class RiskAssessment
 {
-    /** @param list<RiskFactor> $factors highest contribution first */
-    public function __construct(public int $score, public string $level, public array $factors) {}
+    /**
+     * @param string           $level   level of the most serious factor, RiskAssessor::LEVEL_NONE without any
+     * @param list<RiskFactor> $factors most serious first
+     */
+    public function __construct(public string $level, public array $factors) {}
 
     public function rank(): int
     {
         return RiskAssessor::rank($this->level);
+    }
+
+    /** The factor that decides the level, null when there is none. */
+    public function main(): ?RiskFactor
+    {
+        return $this->factors[0] ?? null;
     }
 }

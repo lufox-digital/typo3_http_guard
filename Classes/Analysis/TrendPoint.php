@@ -12,30 +12,35 @@ namespace Netresearch\NrHttpGuard\Analysis;
 /** Decisions of one hour or one day of a trend. */
 final readonly class TrendPoint
 {
-    /** The column covers its whole hour or day. */
+    /** The point covers its whole hour or day. */
     public const COVERAGE_FULL = 'full';
-    /** The column covers part of its day or hour: the period or the retention period begins in it, or it is still running. */
+    /** The point covers a part of its hour or day: the period or the retention period begins in it, or it is still running. */
     public const COVERAGE_PARTIAL = 'partial';
-    /** The column lies before the retention period: it counts nothing, its hours are removed. */
+    /** The point lies before the retention period: it counts nothing, its hours are removed. */
     public const COVERAGE_EXPIRED = 'expired';
 
     /**
-     * @param int              $start    first hour the column counts
+     * @param int              $start    first hour the point counts
+     * @param int              $until    end of the time it covers: the end of its last hour, or now while that hour runs
      * @param self::COVERAGE_* $coverage
-     * @param int              $until    end of the time the column covers: the end of its last hour, or now while that hour runs
      */
     public function __construct(
         public int $start,
-        public string $label,
+        public int $until,
         public int $allowed,
         public int $blocked,
-        public int $notBlocked,
+        public int $sentAnyway,
         public string $coverage = self::COVERAGE_FULL,
-        public int $until = 0,
     ) {}
+
+    /** Decisions that found the policy violated, or could not check it. */
+    public function violations(): int
+    {
+        return $this->blocked + $this->sentAnyway;
+    }
 
     public function total(): int
     {
-        return $this->allowed + $this->blocked + $this->notBlocked;
+        return $this->allowed + $this->violations();
     }
 }

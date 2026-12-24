@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
 
 /*
@@ -25,9 +26,11 @@ return [
             '_default'     => ['target' => ControlCenterController::class . '::overviewAction'],
             'extensions'   => ['target' => ControlCenterController::class . '::extensionsAction'],
             'destinations' => ['target' => ControlCenterController::class . '::destinationsAction'],
-            'denials'      => ['target' => ControlCenterController::class . '::denialsAction'],
+            'violations'   => ['target' => ControlCenterController::class . '::violationsAction'],
             'profiles'     => ['target' => ControlCenterController::class . '::profilesAction'],
             'export'       => ['target' => ControlCenterController::class . '::exportAction', 'methods' => ['GET']],
         ],
+        // The backend stores a period from the address with the settings of the user.
+        'moduleData' => ['period' => Period::Day->value],
     ],
 ];

@@ -11,9 +11,12 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
 
 use Netresearch\NrHttpGuard\Backend\View\Labels;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Core\ApplicationContext;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locale;
@@ -136,6 +139,101 @@ final class LabelsTest extends TestCase
         self::assertSame('2026-10-09 12:20', $labels->time(1_791_548_400));
         self::assertSame('', $labels->time(0));
         self::assertSame('', $labels->time(-1));
+        self::assertSame(['2026-10-09', '', ''], [$labels->date(1_791_548_400), $labels->date(0), $labels->date(-1)]);
+    }
+
+    /** @return iterable<string,array{string,float,string}> */
+    public static function percentages(): iterable
+    {
+        yield 'English' => ['en', 12.34, '12.3%'];
+
+        yield 'rounded up' => ['en', 12.35, '12.4%'];
+
+        yield 'without a superfluous decimal' => ['en', 50.0, '50%'];
+
+        yield 'everything' => ['en', 100.0, '100%'];
+
+        yield 'nothing' => ['en', 0.0, '0%'];
+
+        yield 'German separator and space' => ['de', 12.34, "12,3\u{00A0}%"];
+    }
+
+    #[DataProvider('percentages')]
+    public function testPercentagesFollowTheLanguageOfTheUser(string $language, float $percentage, string $expected): void
+    {
+        $service = $this->createStub(LanguageService::class);
+        $service->method('getLocale')->willReturn(new Locale($language));
+        self::assertSame($expected, (new Labels($this->factory($service)))->percent($percentage));
+    }
+
+    /** The axis of a chart has no space for the year, whatever its place in the format is. */
+    #[DataProvider('axisFormats')]
+    public function testTheAxisShowsTheHourOrTheDayWithoutTheYear(string $day, string $clock, string $expectedDay, string $expectedClock): void
+    {
+        $labels   = new Labels($this->factory($this->createStub(LanguageService::class)));
+        $original = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        try {
+            $GLOBALS['TYPO3_CONF_VARS'] = ['SYS' => ['ddmmyy' => $day, 'hhmm' => $clock]];
+            self::assertSame([$expectedDay, $expectedClock], [$labels->slot(1_791_548_400, true), $labels->slot(1_791_548_400, false)]);
+        } finally {
+            $GLOBALS['TYPO3_CONF_VARS'] = $original;
+        }
+    }
+
+    /** @return iterable<string,array{string,string,string,string}> */
+    public static function axisFormats(): iterable
+    {
+        yield 'default' => ['Y-m-d', 'H:i', '10-09', '12:20'];
+
+        yield 'German' => ['d.m.Y', 'H:i', '09.10.', '12:20'];
+
+        yield 'British' => ['d/m/y', 'g:i A', '09/10', '12:20 PM'];
+
+        yield 'American' => ['M j, Y', 'H.i', 'Oct 9', '12.20'];
+
+        yield 'only a year' => ['Y', 'H:i', '10-09', '12:20'];
+    }
+
+    /** The unit tests run without a started TYPO3: the paths belong to a process of their own. */
+    #[RunInSeparateProcess]
+    public function testATextNamesThePathsOfThisInstallation(): void
+    {
+        $service = $this->createStub(LanguageService::class);
+        $service->method('sL')->willReturn('Edit {policyFile}, then run {typo3} http-guard:config-check. {other}');
+        $labels = new Labels($this->factory($service));
+        self::assertSame('Edit config/system/additional.php, then run vendor/bin/typo3 http-guard:config-check. {other}', $labels->get('a'));
+
+        $context = new ApplicationContext('Testing');
+        Environment::initialize($context, true, true, '/app', '/app/public', '/app/var', '/app/config', '/app/typo3', 'UNIX');
+        self::assertSame('Edit config/system/additional.php, then run vendor/bin/typo3 http-guard:config-check. {other}', $labels->get('a'));
+        Environment::initialize($context, true, false, '/app', '/app', '/app/typo3temp/var', '/app/typo3conf', '/app/typo3', 'UNIX');
+        self::assertSame('Edit typo3conf/system/additional.php, then run typo3/sysext/core/bin/typo3 http-guard:config-check. {other}', $labels->get('a'));
+        // A configuration outside of the project is named with its whole path.
+        Environment::initialize($context, true, true, '/app', '/app/public', '/app/var', '/etc/typo3', '/app/typo3', 'UNIX');
+        self::assertStringStartsWith('Edit /etc/typo3/system/additional.php,', $labels->get('a'));
+    }
+
+    /** @return iterable<string,array{0:mixed,1:string,2:string}> */
+    public static function dateFormats(): iterable
+    {
+        yield 'formats of the installation' => [['SYS' => ['ddmmyy' => 'd.m.Y', 'hhmm' => 'H.i']], '09.10.2026', '09.10.2026 12.20'];
+        yield 'day only' => [['SYS' => ['ddmmyy' => 'd.m.Y', 'hhmm' => '']], '09.10.2026', '09.10.2026 12:20'];
+        yield 'unusable values' => [['SYS' => ['ddmmyy' => 7, 'hhmm' => ['H']]], '2026-10-09', '2026-10-09 12:20'];
+        yield 'no system settings' => [['SYS' => 'none'], '2026-10-09', '2026-10-09 12:20'];
+        yield 'no configuration' => [null, '2026-10-09', '2026-10-09 12:20'];
+    }
+
+    #[DataProvider('dateFormats')]
+    public function testDatesFollowTheFormatOfTheInstallation(mixed $configuration, string $day, string $time): void
+    {
+        $labels   = new Labels($this->factory($this->createStub(LanguageService::class)));
+        $original = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        try {
+            $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+            self::assertSame([$day, $time], [$labels->date(1_791_548_400), $labels->time(1_791_548_400)]);
+        } finally {
+            $GLOBALS['TYPO3_CONF_VARS'] = $original;
+        }
     }
 
     public function testTheLanguageServiceOfTheRequestIsPreferredAndCreatedOnlyOnce(): void

@@ -1,5 +1,4 @@
-<h1>{ui.title}</h1>
-<p class="hg-intro">{ui.intro}</p>
+<h1>{heading}</h1>
 <nav aria-label="{ui.views}">
     <ul class="nav nav-tabs hg-tabs">
         <f:for each="{tabs}" as="tab">
@@ -13,16 +12,19 @@
     </ul>
 </nav>
 <div class="hg-periods">
-    <span class="hg-periods__label" id="hg-periods-label">{ui.period}</span>
+    <span id="hg-periods-label">{ui.period}</span>
     <nav class="btn-group" aria-labelledby="hg-periods-label">
         <f:for each="{periods}" as="period">
             <f:if condition="{period.active}">
-                <f:then><a class="btn btn-default active" aria-current="true" href="{period.url}">{period.label}</a></f:then>
+                <f:then><a class="btn btn-default active" aria-current="true" href="{period.url}"><core:icon identifier="actions-check" size="small" /> {period.label}</a></f:then>
                 <f:else><a class="btn btn-default" href="{period.url}">{period.label}</a></f:else>
             </f:if>
         </f:for>
     </nav>
 </div>
 <f:for each="{notices}" as="notice">
-    <f:be.infobox title="{notice.title}" state="{notice.state}">{notice.text}</f:be.infobox>
+    <f:be.infobox title="{notice.title}" state="{notice.state}">
+        <p>{notice.text}</p>
+        <f:if condition="{notice.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: notice.link, ui: ui}" /></p></f:if>
+    </f:be.infobox>
 </f:for>

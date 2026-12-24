@@ -1,0 +1,322 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Backend\View;
+
+use Netresearch\NrHttpGuard\Analysis\CounterReader;
+use Netresearch\NrHttpGuard\Analysis\Period;
+use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
+use Netresearch\NrHttpGuard\Analysis\ProfileReport;
+use Netresearch\NrHttpGuard\Analysis\ViewQuery;
+use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+
+/**
+ * What the guard does at the moment, what needs an action, and what limits the figures: the
+ * line at the top of the overview, the open points, the notices and the state of the recording.
+ *
+ * @phpstan-import-type Health from \Netresearch\NrHttpGuard\Analysis\HealthInterface
+ * @phpstan-import-type Storage from \Netresearch\NrHttpGuard\Analysis\CounterReader
+ * @phpstan-import-type Totals from \Netresearch\NrHttpGuard\Analysis\ControlCenter
+ * @phpstan-import-type Link from Tables
+ *
+ * @phpstan-type State array{state:int,title:string,texts:list<string>,link:Link|null}
+ * @phpstan-type Point array{priority:string,label:string,text:string,link:Link|null}
+ * @phpstan-type Notice array{state:int,title:string,text:string,link:Link|null}
+ * @phpstan-type Fact array{label:string,value:string,code:bool,detail:string,copy:string}
+ */
+final readonly class StatePresenter
+{
+    /** States of an info box, as f:be.infobox takes them in TYPO3 13 and 14. */
+    private const INFO    = -1;
+    private const OK      = 0;
+    private const WARNING = 1;
+    private const ERROR   = 2;
+
+    /** Characters shown of the policy revision, which has 64; the complete one can be copied. */
+    private const REVISION_LENGTH = 12;
+
+    public function __construct(private LabelsInterface $labels, private Wording $wording, private Tables $tables) {}
+
+    /**
+     * What the guard does now and what it found, in one or two sentences.
+     *
+     * @param Health               $health
+     * @param array<string,Totals> $totals
+     * @param Storage              $storage
+     *
+     * @return State
+     */
+    public function state(array $health, array $totals, array $storage): array
+    {
+        $doctor = [$this->labels->get('state.doctor')];
+        if (!$health['available']) {
+            return $this->line(self::ERROR, 'unavailable', $doctor);
+        }
+        if (!$health['configurationValid']) {
+            return $this->line(self::ERROR, 'invalid', [$this->labels->get('state.invalid.text')]);
+        }
+        if ($health['mode'] === 'disabled') {
+            return $this->line(self::ERROR, 'disabled', [$this->labels->get('state.disabled.text')]);
+        }
+        if ($health['reasonCode'] !== '') {
+            return $this->line(self::ERROR, 'unsupported', [$this->wording->happened($health['reasonCode']), $this->wording->advice($health['reasonCode'])]);
+        }
+        $findings = $this->findings($health['mode'], $totals, $storage);
+        if ($health['mode'] === 'observe') {
+            $month = $totals[Period::Month->value] ?? ['wouldDeny' => 0, 'unverifiable' => 0];
+            $query = new ViewQuery(Period::Month, decision: ViewQuery::DECISION_SENT_ANYWAY);
+            $link  = $month['wouldDeny'] + $month['unverifiable'] > 0 ? $this->tables->link($this->labels->get('state.wouldBlock'), LinksInterface::VIEW_VIOLATIONS, $query->arguments()) : null;
+
+            return ['link' => $link] + $this->line(self::WARNING, 'observe', $findings);
+        }
+
+        return $health['protected'] ? $this->line(self::OK, 'enforce', $findings) : $this->line(self::WARNING, 'unprotected', [...$doctor, ...$findings]);
+    }
+
+    /**
+     * Everything that needs an action or a decision, the most urgent first.
+     *
+     * @param Health              $health
+     * @param Storage             $storage
+     * @param list<ProfileReport> $profiles
+     *
+     * @return list<Point>
+     */
+    public function points(array $health, array $storage, array $profiles): array
+    {
+        $points = [];
+        $open   = $this->tables->link($this->labels->get('open.profiles'), LinksInterface::VIEW_PROFILES, []);
+        foreach ([
+            ProfileReport::STATUS_EXPIRED        => ['danger', 'open.expired'],
+            ProfileReport::STATUS_EXPIRES_SOON   => ['warning', 'open.expiresSoon'],
+            ProfileReport::STATUS_REVIEW_OVERDUE => ['warning', 'open.reviewOverdue'],
+            ProfileReport::STATUS_REVIEW_DUE     => ['info', 'open.reviewDue'],
+        ] as $status => [$priority, $label]) {
+            $names = [];
+            foreach ($profiles as $profile) {
+                if (in_array($status, $profile->statuses, true)) {
+                    $expiry  = in_array($status, [ProfileReport::STATUS_EXPIRED, ProfileReport::STATUS_EXPIRES_SOON], true);
+                    $names[] = $this->labels->format('open.item', [$profile->id, $expiry ? $this->labels->time($profile->expiresAt) : $profile->reviewAfter]);
+                }
+            }
+            if ($names !== []) {
+                $points[] = $this->point($priority, $this->labels->format($label, [implode(', ', $names)]), $open);
+            }
+        }
+        if ($health['proxyVariables'] !== []) {
+            $points[] = $this->point('warning', $this->labels->format('open.proxy', [implode(', ', $health['proxyVariables'])]), $this->tables->manual('open.proxy.link', Manual::Reasons));
+        }
+        if ($health['tlsVerificationNotRequired']) {
+            $points[] = $this->point('info', $this->labels->get('open.tls'), $this->tables->manual('open.tls.link', Manual::Tls));
+        }
+        if ($storage['enabled'] && $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE) {
+            $points[] = $this->point('info', $this->unrecorded($storage), $this->tables->manual('open.destinations.link', Manual::Destinations));
+        }
+        $rank = ['danger' => 0, 'warning' => 1, 'info' => 2];
+        usort($points, static fn (array $left, array $right): int => $rank[$left['priority']] <=> $rank[$right['priority']]);
+
+        return $points;
+    }
+
+    /**
+     * What a reader has to know about the figures of a view.
+     *
+     * @param LinksInterface::VIEW_* $view
+     * @param Storage                $storage
+     *
+     * @return list<Notice>
+     */
+    public function notices(string $view, Period $period, array $storage, PeriodFacts $facts): array
+    {
+        if (!$storage['available']) {
+            return [$this->notice(self::ERROR, 'storageUnavailable')];
+        }
+        $notices = [];
+        if ($storage['guardMode'] === 'disabled' && $view !== LinksInterface::VIEW_OVERVIEW) {
+            $notices[] = $this->notice(self::ERROR, 'guardDisabled');
+        }
+        if (!$storage['enabled']) {
+            $notices[] = $this->notice(self::WARNING, 'recordingDisabled');
+        }
+        if ($facts->truncated) {
+            $notices[] = $this->notice(self::WARNING, 'truncated', [$this->labels->number(CounterReader::LIMIT)]);
+        }
+        if ($facts->sentUntil > 0 && $storage['guardMode'] === 'enforce') {
+            $notices[] = $this->notice(self::INFO, 'observeBefore', [$this->labels->time($facts->sentUntil)]);
+        }
+        if ($period->hours() > $storage['retentionDays'] * 24) {
+            $notices[] = $this->notice(self::INFO, 'beyondRetention', [$this->labels->number($storage['retentionDays'])]);
+        }
+        if ($view === LinksInterface::VIEW_DESTINATIONS && $storage['enabled'] && $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE) {
+            $notices[] = [
+                'state' => self::INFO,
+                'title' => $this->labels->get('notice.destinationsNotRecorded.title'),
+                'text'  => $this->unrecorded($storage),
+                'link'  => $this->tables->manual('open.destinations.link', Manual::Destinations),
+            ];
+        }
+        // Names in clear text where the setting no longer allows them: only lists show them.
+        if ($facts->plainHosts && $storage['destinationSource'] !== DestinationIdentifier::SOURCE_PLAIN && in_array($view, [LinksInterface::VIEW_DESTINATIONS, LinksInterface::VIEW_VIOLATIONS], true)) {
+            $notices[] = $this->notice(self::INFO, 'destinationsPlainKept');
+        }
+
+        return $notices;
+    }
+
+    /**
+     * Mode, policy revision and recording, for the section at the end of the overview.
+     *
+     * @param Health  $health
+     * @param Storage $storage
+     *
+     * @return list<Fact>
+     */
+    public function facts(array $health, array $storage, PeriodFacts $period): array
+    {
+        $never = $this->labels->get('storage.never');
+        $time  = fn (?int $timestamp): string => $timestamp === null || $timestamp <= 0 ? $never : $this->labels->time($timestamp);
+        $facts = [];
+        if ($health['mode'] !== '') {
+            $facts[] = $this->fact('status.mode', $health['mode'], $this->labels->get('mode.' . $health['mode']), code: true);
+        }
+        if ($health['policyRevision'] !== '') {
+            $facts[] = $this->fact('status.revision', substr($health['policyRevision'], 0, self::REVISION_LENGTH), $this->labels->get('status.revision.detail'), code: true, copy: $health['policyRevision']);
+        }
+        $facts[] = $this->fact('storage.recording', $this->labels->get(match (true) {
+            !$storage['enabled']                 => 'storage.off',
+            $storage['guardMode'] === 'disabled' => 'storage.paused',
+            default                              => 'storage.on',
+        }));
+        if ($storage['available']) {
+            $facts[] = $this->fact('storage.rows', $this->labels->number($storage['rows']));
+            $facts[] = $this->fact('storage.oldest', $time($storage['oldest']));
+            $facts[] = $this->fact('storage.newest', $time($storage['newest']));
+        }
+        $facts[] = $this->fact('storage.retention', $this->labels->number($storage['retentionDays']));
+        $facts[] = $this->fact('storage.limit', $this->labels->format('storage.limit.value', [$this->labels->number($storage['maxRowsPerHour'])]));
+        $kept    = $period->plainHosts && $storage['destinationSource'] !== DestinationIdentifier::SOURCE_PLAIN;
+        $facts[] = $this->fact('storage.destinations', $this->labels->get('storage.source.' . $storage['destinationSource']), $kept ? $this->labels->get('storage.plainKept') : '');
+
+        return $facts;
+    }
+
+    /**
+     * Why a list shows no row.
+     *
+     * @param LinksInterface::VIEW_* $view
+     * @param Storage                $storage
+     */
+    public function nothing(string $view, ViewQuery $query, array $storage, PeriodFacts $facts): string
+    {
+        return match (true) {
+            $query->search !== ''                                       => $this->labels->format('empty.search', [$query->search]),
+            $query->filtered()                                          => $this->labels->get('empty.filtered'),
+            $view === LinksInterface::VIEW_PROFILES                     => $this->labels->get('empty.profiles'),
+            $facts->lastDecision > 0                                    => $this->labels->get('empty.violations'),
+            $view === LinksInterface::VIEW_VIOLATIONS                   => $this->labels->get('empty.unknown'),
+            $storage['newest'] !== null && $storage['newest'] > 0       => $this->labels->format('empty.period', [$this->labels->time($storage['newest'])]),
+            $storage['enabled'] && $storage['guardMode'] !== 'disabled' => $this->labels->get('empty.never'),
+            default                                                     => $this->labels->get('empty.unknown'),
+        };
+    }
+
+    /**
+     * The violations of the last day and week. A request was blocked in one mode and sent in the
+     * other: a period with both states both numbers instead of adding them up.
+     *
+     * @param array<string,Totals> $totals
+     * @param Storage              $storage
+     *
+     * @return list<string>
+     */
+    private function findings(string $mode, array $totals, array $storage): array
+    {
+        if (!$storage['available'] || !$storage['enabled']) {
+            return [$this->labels->get('state.unknown')];
+        }
+        $none  = ['allowed' => 0, 'blocked' => 0, 'wouldDeny' => 0, 'unverifiable' => 0, 'total' => 0];
+        $day   = $totals[Period::Day->value] ?? $none;
+        $week  = $totals[Period::Week->value] ?? $none;
+        $span  = $this->labels->get(Period::Week->hours() > $storage['retentionDays'] * 24 ? 'state.kept' : 'state.week');
+        $count = fn (int $value): string => $this->labels->number($value);
+        $sent  = $week['wouldDeny'] + $week['unverifiable'];
+        if ($week['total'] === 0) {
+            return [$this->labels->format('state.nothing', [$span])];
+        }
+        if ($week['blocked'] + $sent === 0) {
+            $texts = [$this->labels->format('state.none', [$span, $count($day['total'])])];
+
+            return $storage['newest'] === null ? $texts : [...$texts, $this->labels->format('state.last', [$this->labels->time($storage['newest'])])];
+        }
+        $texts = [];
+        if ($mode === 'observe') {
+            if ($sent > 0) {
+                $texts[] = $this->labels->format('state.sent', [$count($day['wouldDeny'] + $day['unverifiable']), $count($sent), $span]);
+            }
+            if ($week['blocked'] > 0) {
+                $texts[] = $this->labels->format('state.blockedBefore', [$count($week['blocked']), $span]);
+            }
+
+            return $texts;
+        }
+        $texts[] = $this->labels->format('state.blocked', [$count($day['blocked']), $count($week['blocked']), $span]);
+        if ($sent > 0) {
+            $texts[] = $this->labels->format('state.sentBefore', [$count($sent), $span]);
+        }
+
+        return $texts;
+    }
+
+    /** @param Storage $storage */
+    private function unrecorded(array $storage): string
+    {
+        return $this->labels->get($storage['recordDestinations'] ? 'notice.destinationsNotRecorded.text' : 'notice.destinationsOff.text');
+    }
+
+    /**
+     * @param list<string> $texts
+     *
+     * @return State
+     */
+    private function line(int $state, string $key, array $texts): array
+    {
+        return ['state' => $state, 'title' => $this->labels->get('state.' . $key . '.title'), 'texts' => $texts, 'link' => null];
+    }
+
+    /**
+     * @param Link $link
+     *
+     * @return Point
+     */
+    private function point(string $priority, string $text, array $link): array
+    {
+        return ['priority' => $priority, 'label' => $this->labels->get('priority.' . $priority), 'text' => $text, 'link' => $link];
+    }
+
+    /**
+     * @param list<int|string> $arguments
+     *
+     * @return Notice
+     */
+    private function notice(int $state, string $key, array $arguments = []): array
+    {
+        return [
+            'state' => $state,
+            'title' => $this->labels->get('notice.' . $key . '.title'),
+            'text'  => $this->labels->format('notice.' . $key . '.text', $arguments),
+            'link'  => null,
+        ];
+    }
+
+    /** @return Fact */
+    private function fact(string $label, string $value, string $detail = '', bool $code = false, string $copy = ''): array
+    {
+        return ['label' => $this->labels->get($label), 'value' => $value, 'code' => $code, 'detail' => $detail, 'copy' => $copy];
+    }
+}

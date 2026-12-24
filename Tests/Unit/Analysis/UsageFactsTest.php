@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
+use Netresearch\NrHttpGuard\Analysis\Reason;
 use Netresearch\NrHttpGuard\Analysis\UsageFacts;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
@@ -16,128 +17,111 @@ use PHPUnit\Framework\TestCase;
 
 final class UsageFactsTest extends TestCase
 {
-    public function testDecisionsAreCountedByOutcome(): void
+    private const UNCHECKED = ['decision' => 'unverifiable', 'guardMode' => 'observe', 'reasonCode' => 'resolution_unverified'];
+
+    public function testDecisionsAreCountedByWhatBecameOfTheRequest(): void
     {
         $facts = UsageFacts::fromEntries(
             [
                 Entries::entry(['hits' => 10, 'firstSeen' => 500, 'lastSeen' => 900]),
                 Entries::violation('address_forbidden', true, 'private_ipv4', 3),
                 Entries::violation('address_forbidden', false, 'private_ipv4', 2),
-                Entries::entry(['decision' => 'unverifiable', 'guardMode' => 'observe', 'reasonCode' => 'resolution_unverified', 'hits' => 1, 'firstSeen' => 100, 'lastSeen' => 3000]),
+                Entries::violation('address_forbidden', false, 'shared_cgnat', 4),
+                Entries::entry(self::UNCHECKED + ['hits' => 1, 'firstSeen' => 100, 'lastSeen' => 1500]),
+                Entries::entry(['hits' => 5, 'firstSeen' => 700, 'lastSeen' => 3000]),
             ],
         );
         self::assertSame(
-            [16, 10, 3, 2, 1, 3, 13, 100, 3000],
-            [$facts->total, $facts->allowed, $facts->blocked, $facts->wouldDeny, $facts->unverifiable, $facts->notBlocked(), $facts->sent(), $facts->firstSeen, $facts->lastSeen],
+            [25, 15, 3, 6, 1, 7, 10],
+            [$facts->total, $facts->allowed, $facts->blocked, $facts->wouldDeny, $facts->unverifiable, $facts->sentAnyway(), $facts->violations()],
         );
+        // The last decision was allowed: the last violation is older.
+        self::assertSame([100, 3000, 2000], [$facts->firstSeen, $facts->lastSeen, $facts->lastViolation]);
         self::assertSame(
-            ['address_forbidden' => ['blocked' => 3, 'notBlocked' => 2], 'resolution_unverified' => ['blocked' => 0, 'notBlocked' => 1]],
-            $facts->reasons,
-        );
-        self::assertSame(
-            [UsageFacts::ADDRESS_INTERNAL => ['blocked' => 3, 'notBlocked' => 2, 'classes' => ['private_ipv4' => 5]]],
-            $facts->addresses,
-        );
-    }
-
-    public function testEveryFigureAddsUpOverSeveralCounters(): void
-    {
-        $unverified = ['decision' => 'unverifiable', 'guardMode' => 'observe', 'reasonCode' => 'resolution_unverified'];
-        $folded     = ['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED, 'port' => 0];
-        $facts      = UsageFacts::fromEntries(
             [
-                Entries::violation('endpoint_mismatch', false, 'unknown', 2),
-                Entries::violation('endpoint_mismatch', false, 'unknown', 3, 'b.example'),
-                Entries::entry($unverified + ['hits' => 4]),
-                Entries::entry($unverified + ['host' => 'b.example', 'hits' => 5]),
-                Entries::entry($folded + ['hits' => 6]),
-                Entries::entry($folded + ['caller' => 'shop', 'hits' => 7]),
-                Entries::entry(['profileId' => 'erp', 'hits' => 8]),
-                Entries::entry(['profileId' => 'erp', 'host' => 'b.example', 'hits' => 9]),
+                Reason::ADDRESS_INTERNAL => ['blocked' => 3, 'sent' => 6, 'classes' => ['private_ipv4' => 5, 'shared_cgnat' => 4]],
+                'resolution_unverified'  => ['blocked' => 0, 'sent' => 1, 'classes' => []],
             ],
-        );
-        self::assertSame([44, 5, 9, 13], [$facts->total, $facts->wouldDeny, $facts->unverifiable, $facts->folded]);
-        self::assertSame(['erp' => 17], $facts->profiles);
-        self::assertSame(
-            ['endpoint_mismatch' => ['blocked' => 0, 'notBlocked' => 5], 'resolution_unverified' => ['blocked' => 0, 'notBlocked' => 9]],
             $facts->reasons,
         );
     }
 
-    public function testOnlyDecisionsThatFailedThePolicyAndNameAReasonAreListedByReason(): void
+    public function testNothingRecordedLeavesEveryFigureAtZero(): void
+    {
+        $facts = UsageFacts::fromEntries([]);
+        self::assertSame([0, 0, 0, 0, 0, 0], [$facts->total, $facts->violations(), $facts->sentAnyway(), $facts->firstSeen, $facts->lastSeen, $facts->lastViolation]);
+        self::assertSame([[], [], [], []], [$facts->reasons, $facts->callers, $facts->destinations, $facts->profiles]);
+    }
+
+    public function testOnlyViolationsThatNameAReasonAreListedByReason(): void
     {
         $facts = UsageFacts::fromEntries(
             [
                 // Allowed decisions are not listed, whatever they carry as a reason code.
                 Entries::entry(['reasonCode' => 'endpoint_mismatch', 'hits' => 2]),
-                // A failed decision without a reason code has no entry to be listed under.
                 Entries::entry(['decision' => 'deny', 'reasonCode' => '', 'hits' => 3]),
-                Entries::violation('scheme_forbidden', true, 'unknown', 4),
+                Entries::violation('scheme_forbidden', true, 'private_ipv4', 4),
+                Entries::violation('address_forbidden', true, ''),
             ],
         );
-        self::assertSame(['scheme_forbidden' => ['blocked' => 4, 'notBlocked' => 0]], $facts->reasons);
-        self::assertSame([9, 2, 7], [$facts->total, $facts->allowed, $facts->blocked]);
+        self::assertSame(
+            [
+                'scheme_forbidden'    => ['blocked' => 4, 'sent' => 0, 'classes' => []],
+                Reason::ADDRESS_OTHER => ['blocked' => 1, 'sent' => 0, 'classes' => ['unknown' => 1]],
+            ],
+            $facts->reasons,
+        );
+        self::assertSame([10, 2, 8, 2000], [$facts->total, $facts->allowed, $facts->blocked, $facts->lastViolation]);
     }
 
-    public function testCleartextUnreviewedAndUnusualPortsCountOnlyRequestsThatWereSent(): void
+    public function testMissingTlsAndOtherPortsCountOnlyRequestsThatWereSent(): void
     {
         $facts = UsageFacts::fromEntries(
             [
                 Entries::entry(['scheme' => 'http', 'port' => 8080, 'hits' => 2]),
-                Entries::entry(['scheme' => 'http', 'port' => 80, 'hits' => 3, 'profileId' => 'erp']),
+                Entries::entry(['scheme' => 'http', 'port' => 80, 'hits' => 3]),
+                Entries::entry(['scheme' => 'https', 'port' => 9200, 'hits' => 1]),
                 Entries::entry(['scheme' => 'http', 'port' => 8080, 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'hits' => 50]),
                 Entries::entry(['scheme' => 'http', 'port' => 8080, 'decision' => 'would_deny', 'guardMode' => 'observe', 'reasonCode' => 'address_forbidden', 'hits' => 4]),
-                // No target: neither a destination nor reviewable.
-                Entries::entry(['scheme' => '', 'port' => 0, 'host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'decision' => 'unverifiable', 'guardMode' => 'observe', 'reasonCode' => 'option_forbidden', 'hits' => 7]),
+                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED, 'port' => 0, 'hits' => 6]),
             ],
         );
-        self::assertSame([9, 6, 6], [$facts->cleartextSent, $facts->unboundSent, $facts->unusualPortSent]);
-        self::assertSame(['http' => 59], $facts->schemes);
-        self::assertSame([8080 => 56, 80 => 3], $facts->ports);
-        self::assertSame(['erp' => 3], $facts->profiles);
+        self::assertSame([9, 7], [$facts->cleartextSent, $facts->unusualPortSent]);
     }
 
-    public function testDestinationsAreCountedPerIdentifierAndFoldedOrMissingOnesAreNotDestinations(): void
+    public function testDecisionsWithoutAnEndpointProfileCountOnlyWithAKnownTarget(): void
     {
         $facts = UsageFacts::fromEntries(
             [
-                Entries::entry(['host' => 'a.example', 'hits' => 2]),
-                Entries::entry(['host' => 'a.example', 'port' => 8443]),
-                Entries::entry(['host' => str_repeat('ab', 32), 'hostMode' => StatisticsEntry::HOST_HMAC]),
-                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED, 'port' => 0, 'hits' => 9]),
-                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'caller' => 'shop']),
+                Entries::entry(['hits' => 2]),
+                Entries::violation('address_forbidden', true, 'loopback', 3),
+                Entries::entry(['profileId' => 'erp', 'hits' => 8]),
+                Entries::entry(['profileId' => 'erp', 'host' => 'b.example', 'hits' => 9]),
+                Entries::entry(['profileId' => 'crm']),
+                // Refused before the target was read: no profile could have covered it.
+                Entries::entry(['scheme' => '', 'port' => 0, 'host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'decision' => 'deny', 'reasonCode' => 'option_forbidden', 'hits' => 7]),
             ],
         );
-        self::assertSame(['plain:a.example' => 3, 'hmac:' . str_repeat('ab', 32) => 1], $facts->destinations);
-        self::assertSame(9, $facts->folded);
-        self::assertSame(['news' => 13, 'shop' => 1], $facts->callers);
+        self::assertSame(5, $facts->withoutProfile);
+        self::assertSame(['erp' => 17, 'crm' => 1], $facts->profiles);
     }
 
-    public function testAddressCategories(): void
+    public function testCallersAndDestinationsAreCountedWithoutDecisionsThatNameNone(): void
     {
-        $expected = [
-            'metadata_hard_deny' => UsageFacts::ADDRESS_METADATA,
-            'platform_hard_deny' => UsageFacts::ADDRESS_METADATA,
-            'loopback'           => UsageFacts::ADDRESS_INTERNAL,
-            'link_local'         => UsageFacts::ADDRESS_INTERNAL,
-            'private_ipv4'       => UsageFacts::ADDRESS_INTERNAL,
-            'unique_local_ipv6'  => UsageFacts::ADDRESS_INTERNAL,
-            'shared_cgnat'       => UsageFacts::ADDRESS_INTERNAL,
-            // 0.0.0.0 and :: reach services of the local host.
-            'unspecified_or_this_network' => UsageFacts::ADDRESS_INTERNAL,
-            // The guard records only that an answer held several classes; one of them can be a metadata address.
-            'mixed'                   => UsageFacts::ADDRESS_MIXED,
-            'ordinary_global_unicast' => UsageFacts::ADDRESS_FORBIDDEN,
-            'documentation'           => UsageFacts::ADDRESS_FORBIDDEN,
-            'multicast'               => UsageFacts::ADDRESS_FORBIDDEN,
-            'unknown'                 => UsageFacts::ADDRESS_FORBIDDEN,
-            ''                        => UsageFacts::ADDRESS_FORBIDDEN,
-        ];
-        foreach ($expected as $class => $category) {
-            self::assertSame($category, UsageFacts::addressCategory($class), $class);
-        }
-        // Address classes only qualify a denial because of the address itself.
-        $facts = UsageFacts::fromEntries([Entries::violation('endpoint_mismatch', true, 'private_ipv4'), Entries::violation('address_forbidden', true, '')]);
-        self::assertSame([UsageFacts::ADDRESS_FORBIDDEN => ['blocked' => 1, 'notBlocked' => 0, 'classes' => ['unknown' => 1]]], $facts->addresses);
+        $pseudonym = str_repeat('ab', 32);
+        $facts     = UsageFacts::fromEntries(
+            [
+                Entries::entry(['host' => 'a.example', 'hits' => 2]),
+                Entries::entry(['host' => 'a.example', 'hits' => 3]),
+                Entries::entry(['host' => 'a.example', 'port' => 8443]),
+                Entries::entry(['host' => $pseudonym, 'hostMode' => StatisticsEntry::HOST_HMAC]),
+                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED, 'port' => 0, 'hits' => 9]),
+                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'caller' => 'shop']),
+                Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'caller' => '']),
+            ],
+        );
+        self::assertSame(['plain https 443 a.example' => 5, 'plain https 8443 a.example' => 1, 'hmac https 443 ' . $pseudonym => 1], $facts->destinations);
+        self::assertSame(['news' => 16, 'shop' => 1], $facts->callers);
+        self::assertSame(18, $facts->total);
     }
 }

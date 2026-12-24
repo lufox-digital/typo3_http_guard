@@ -9,21 +9,25 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Backend\Controller;
 
+use Closure;
 use Netresearch\NrHttpGuard\Analysis\ControlCenter;
 use Netresearch\NrHttpGuard\Analysis\CsvExporter;
 use Netresearch\NrHttpGuard\Analysis\HealthInterface;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
 use Netresearch\NrHttpGuard\Analysis\ViewQuery;
+use Netresearch\NrHttpGuard\Backend\View\ExportPresenter;
 use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
 use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
 use Netresearch\NrHttpGuard\Backend\View\ModuleViewInterface;
 use Netresearch\NrHttpGuard\Backend\View\Presenter;
+use Netresearch\NrHttpGuard\Backend\View\Wording;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 
 /**
@@ -31,24 +35,28 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
  *
  * The module is registered for administrators and the backend checks that before it calls
  * an action. Every action checks it again, so that a changed registration cannot open it.
- * Nothing in here changes data; filters arrive as request arguments and are validated by
- * ViewQuery before use.
+ * Nothing in here changes the policy or the statistics; filters arrive as request arguments
+ * and are validated by ViewQuery before use. The backend stores the period that a user chose
+ * last with the settings of that user, filters are only part of the address.
  */
 #[AsController]
 final readonly class ControlCenterController
 {
-    /** Rows of the lists on the overview. */
+    /** Rows of the list on the overview. */
     public const TOP_ROWS = 5;
 
     /** More rows than an analysis can produce: an export is never cut on its own. */
-    private const EXPORT_ROWS = 1_000_000;
+    private const ALL_ROWS = 1_000_000;
 
     public function __construct(
         private ControlCenter $center,
         private HealthInterface $health,
         private Presenter $presenter,
+        private ExportPresenter $exports,
+        private Wording $wording,
         private ModuleViewInterface $view,
         private LabelsInterface $labels,
+        private LinksInterface $links,
         private CsvExporter $csv,
         private ResponseFactoryInterface $responses,
         private StreamFactoryInterface $streams,
@@ -59,72 +67,58 @@ final readonly class ControlCenterController
         if (!$this->administrator()) {
             return $this->refuse(403);
         }
-        $query = new ViewQuery(Period::fromInput($this->input($request)['period'] ?? null));
+        $query = new ViewQuery($this->query($request)->period);
 
         return $this->view->render(
             $request,
             'ControlCenter/Overview',
-            $this->labels->get('title'),
+            $this->presenter->header(LinksInterface::VIEW_OVERVIEW, $query),
             $this->presenter->overview(
                 $query,
                 $this->center->storage(),
                 $this->health->report(),
                 $this->center->totals(),
                 $this->center->trend($query->period),
-                $this->center->extensions($query, self::TOP_ROWS),
-                $this->center->destinations($query, self::TOP_ROWS),
-                $this->center->denials(new ViewQuery($query->period, sort: 'total'), self::TOP_ROWS),
+                $this->center->violations($query, self::TOP_ROWS),
+                $this->center->profiles($query, self::ALL_ROWS),
             ),
         );
     }
 
     public function extensionsAction(ServerRequestInterface $request): ResponseInterface
     {
-        if (!$this->administrator()) {
-            return $this->refuse(403);
-        }
-        $query = ViewQuery::fromInput($this->input($request));
+        return $this->list($request, LinksInterface::VIEW_EXTENSIONS, function (ViewQuery $query): array {
+            $page = $this->center->extensions($query);
 
-        return $this->list($request, $this->presenter->extensions($query, $this->center->storage(false), $this->center->extensions($query)));
+            return $this->presenter->extensions($query, $this->center->storage($page->total === 0), $page);
+        });
     }
 
     public function destinationsAction(ServerRequestInterface $request): ResponseInterface
     {
-        if (!$this->administrator()) {
-            return $this->refuse(403);
-        }
-        $query = ViewQuery::fromInput($this->input($request));
+        return $this->list($request, LinksInterface::VIEW_DESTINATIONS, function (ViewQuery $query): array {
+            $page = $this->center->destinations($query);
 
-        return $this->list(
-            $request,
-            $this->presenter->destinations($query, $this->center->storage(false), $this->center->destinations($query), $this->center->callerLabels($query->period)),
-        );
+            return $this->presenter->destinations($query, $this->center->storage($page->total === 0), $page, $this->center->callerLabels($query->period));
+        });
     }
 
-    public function denialsAction(ServerRequestInterface $request): ResponseInterface
+    public function violationsAction(ServerRequestInterface $request): ResponseInterface
     {
-        if (!$this->administrator()) {
-            return $this->refuse(403);
-        }
-        $query = ViewQuery::fromInput($this->input($request));
+        return $this->list($request, LinksInterface::VIEW_VIOLATIONS, function (ViewQuery $query): array {
+            $page = $this->center->violations($query, names: $this->wording->reasons());
 
-        return $this->list(
-            $request,
-            $this->presenter->denials($query, $this->center->storage(false), $this->center->denials($query), $this->center->callerLabels($query->period)),
-        );
+            return $this->presenter->violations($query, $this->center->storage($page->total === 0), $page, $this->center->callerLabels($query->period));
+        });
     }
 
     public function profilesAction(ServerRequestInterface $request): ResponseInterface
     {
-        if (!$this->administrator()) {
-            return $this->refuse(403);
-        }
-        $query = ViewQuery::fromInput($this->input($request));
+        return $this->list($request, LinksInterface::VIEW_PROFILES, function (ViewQuery $query): array {
+            $page = $this->center->profiles($query);
 
-        return $this->list(
-            $request,
-            $this->presenter->profiles($query, $this->center->storage(false), $this->center->profiles($query), $this->center->callerLabels($query->period)),
-        );
+            return $this->presenter->profiles($query, $this->center->storage($page->total === 0), $page, $this->center->callerLabels($query->period));
+        });
     }
 
     /** Sends every row of a list view, with its filters and sorting, as a CSV file. */
@@ -133,34 +127,81 @@ final readonly class ControlCenterController
         if (!$this->administrator()) {
             return $this->refuse(403);
         }
-        $input = $this->input($request);
-        $view  = $input['view'] ?? null;
-        $query = ViewQuery::fromInput($input)->withPage(1);
+        $view  = $request->getQueryParams()['view'] ?? null;
+        $query = $this->query($request)->withPage(1);
         $page  = match ($view) {
-            LinksInterface::VIEW_EXTENSIONS   => $this->center->extensions($query, self::EXPORT_ROWS),
-            LinksInterface::VIEW_DESTINATIONS => $this->center->destinations($query, self::EXPORT_ROWS),
-            LinksInterface::VIEW_DENIALS      => $this->center->denials($query, self::EXPORT_ROWS),
-            LinksInterface::VIEW_PROFILES     => $this->center->profiles($query, self::EXPORT_ROWS),
+            LinksInterface::VIEW_EXTENSIONS   => $this->center->extensions($query, self::ALL_ROWS),
+            LinksInterface::VIEW_DESTINATIONS => $this->center->destinations($query, self::ALL_ROWS),
+            LinksInterface::VIEW_VIOLATIONS   => $this->center->violations($query, self::ALL_ROWS, $this->wording->reasons()),
+            LinksInterface::VIEW_PROFILES     => $this->center->profiles($query, self::ALL_ROWS),
             default                           => null,
         };
         if (!$page instanceof ResultPage || !is_string($view)) {
             return $this->refuse(400);
         }
-        $export = $this->presenter->export($view, $page);
+        $storage = $this->center->storage(false);
+        $file    = $this->exports->file($view, $query, $page, $this->center->span($query->period) + [
+            'site'     => $this->site(),
+            'mode'     => $storage['guardMode'],
+            'revision' => $storage['policyRevision'],
+        ]);
+        $excel = ($request->getQueryParams()['format'] ?? null) === 'excel';
 
         return $this->responses
             ->createResponse()
             ->withHeader('Content-Type', 'text/csv; charset=utf-8')
-            ->withHeader('Content-Disposition', 'attachment; filename="http-guard-' . $view . '-' . $query->period->value . ($page->truncated ? '-incomplete' : '') . '.csv"')
+            ->withHeader('Content-Disposition', 'attachment; filename="' . $file['name'] . '"')
             ->withHeader('X-Content-Type-Options', 'nosniff')
             ->withHeader('Cache-Control', 'no-store')
-            ->withBody($this->streams->createStream($this->csv->render($export['header'], $export['rows'])));
+            ->withBody($this->streams->createStream($this->csv->render($file['header'], $file['rows'], $excel)));
     }
 
-    /** @param array<string,mixed> $variables */
-    private function list(ServerRequestInterface $request, array $variables): ResponseInterface
+    /**
+     * A list view. A submitted filter form is answered with the address of the filtered list, so
+     * that reload, the back button and a bookmark show the same rows.
+     *
+     * @param LinksInterface::VIEW_*                 $view
+     * @param Closure(ViewQuery):array<string,mixed> $variables
+     */
+    private function list(ServerRequestInterface $request, string $view, Closure $variables): ResponseInterface
     {
-        return $this->view->render($request, 'ControlCenter/List', $this->labels->get('title'), $variables);
+        if (!$this->administrator()) {
+            return $this->refuse(403);
+        }
+        $form = $request->getParsedBody();
+        if (is_array($form) && $form !== []) {
+            $query = $this->query($request, $form)->withPage(1);
+
+            return $this->responses->createResponse(303)->withHeader('Location', $this->links->to($view, $query->arguments()));
+        }
+        $query = $this->query($request);
+
+        return $this->view->render($request, 'ControlCenter/List', $this->presenter->header($view, $query), $variables($query));
+    }
+
+    /**
+     * Filters, sorting and page from the request. Without a period in it, the one that the user
+     * chose last applies.
+     *
+     * @param array<array-key,mixed> $form
+     */
+    private function query(ServerRequestInterface $request, array $form = []): ViewQuery
+    {
+        $settings = $request->getAttribute('moduleData');
+
+        return ViewQuery::fromInput(
+            $form + $request->getQueryParams(),
+            Period::fromInput($settings instanceof ModuleData ? $settings->get('period') : null),
+        );
+    }
+
+    private function site(): string
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $system        = is_array($configuration) ? $configuration['SYS'] ?? null : null;
+        $name          = is_array($system) ? $system['sitename'] ?? null : null;
+
+        return is_string($name) ? $name : '';
     }
 
     private function refuse(int $status): ResponseInterface
@@ -177,17 +218,5 @@ final readonly class ControlCenterController
         $user = $GLOBALS['BE_USER'] ?? null;
 
         return $user instanceof BackendUserAuthentication && $user->isAdmin();
-    }
-
-    /**
-     * Request arguments; a submitted filter form takes precedence over the address.
-     *
-     * @return array<array-key,mixed>
-     */
-    private function input(ServerRequestInterface $request): array
-    {
-        $body = $request->getParsedBody();
-
-        return (is_array($body) ? $body : []) + $request->getQueryParams();
     }
 }
