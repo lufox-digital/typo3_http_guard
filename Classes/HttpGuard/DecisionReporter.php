@@ -23,6 +23,7 @@ final class DecisionReporter implements DecisionReporterInterface
     private float $windowStart  = -1;
     private int $windowCount    = 0;
     private int $loggerFailures = 0;
+    private bool $logging       = false;
 
     /** @param (Closure(array<string,mixed>): void)|null $logger */
     public function __construct(
@@ -47,6 +48,11 @@ final class DecisionReporter implements DecisionReporterInterface
         $key      = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
+        if ($this->logging) {
+            // The log writer itself sends a request, for example to a central log system. Its decision is counted; logging
+            // it would call the writer again, for ever when the policy refuses the log system.
+            return;
+        }
         $logging = $this->config->data['logging'];
         if ($decision === 'allow') {
             $rate = $logging['allowedSampleRate'];
@@ -95,10 +101,13 @@ final class DecisionReporter implements DecisionReporterInterface
                 }
             }
         }
+        $this->logging = true;
         try {
             ($this->logger)($row);
         } catch (Throwable) {
             ++$this->loggerFailures;
+        } finally {
+            $this->logging = false;
         }
     }
 

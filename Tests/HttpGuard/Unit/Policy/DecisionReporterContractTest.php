@@ -18,6 +18,7 @@ use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -157,6 +158,43 @@ final class DecisionReporterContractTest extends TestCase
             'synthetic private',
             json_encode($reporter->__debugInfo(), JSON_THROW_ON_ERROR),
         );
+    }
+
+    /**
+     * A log writer can send its records over HTTP, for example to a central log system. It must not be called again for the
+     * decisions on its own requests: with a refused log system that would never end.
+     */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testALogWriterIsNotCalledForTheRequestsThatItSendsItself(bool $fails): void
+    {
+        $rows     = [];
+        $reporter = null;
+        $reporter = new DecisionReporter(
+            GuardConfig::fromArray(['logging' => ['denyRateLimitPerMinute' => 2, 'allowedSampleRate' => 1]]),
+            new ReporterContractClock(),
+            function (array $row) use (&$rows, &$reporter, $fails): void {
+                $rows[] = $row['decision'];
+                if (count($rows) > 5) {
+                    return;
+                }
+                $reporter->report($this->event('allow'));
+                $reporter->report($this->event('deny'));
+                if ($fails) {
+                    throw new RuntimeException('The log system refused the record');
+                }
+            },
+        );
+        foreach (['deny', 'deny', 'allow'] as $decision) {
+            $reporter->report($this->event($decision));
+        }
+        self::assertSame(['deny', 'deny', 'allow'], $rows, 'The writer is called for the application only, and its own requests use up no budget');
+        self::assertSame($fails ? 3 : 0, $reporter->loggerFailureCount());
+        $counts = array_combine(
+            array_map(static fn (array $metric): string => $metric['labels']['decision'], $reporter->metrics()),
+            array_column($reporter->metrics(), 'count'),
+        );
+        self::assertSame(['deny' => 5, 'allow' => 4], $counts, 'Every decision is counted');
     }
 
     public function testAbsentLoggerKeepsCountersWithoutAnInvocationFailure(): void
