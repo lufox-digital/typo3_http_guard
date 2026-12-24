@@ -186,13 +186,18 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
-die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
-Ende. Ein Promise-Callback
-darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
-außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
-Callbacks, wie der nächste Absatz beschreibt.
+Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Für
+Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der Guard
+ihn nicht auf; er zählt sie nur. Lehnt die Policy das Log-System ab, steht diese
+Ablehnung daher in keinem Eintrag dieses Writers. Prüfen Sie die Adresse des
+Log-Systems vorher mit :literal:`http-guard:policy-check`. Ein eigener Resolver
+oder Decision-Reporter, der bei jedem Aufruf eine Anfrage sendet, muss die
+Aufrufe überspringen, die seine eigene Anfrage auslöst; sonst verschachteln sich
+die Anfragen ohne Ende.
+
+Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
+Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
+einem seiner Callbacks, wie der nächste Absatz beschreibt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
@@ -234,13 +239,79 @@ den er wartet, auch wenn der fehlgeschlagene Callback zu einem anderen
 Transfer gehört. Der Guard weist diesen Transfer ab und bricht ihn ab, und ein
 synchrones Warten auf ihn wirft die :php:`LogicException` der Bibliothek.
 
-Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
-Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,
-verzögerter Transportversand, Debug-Dumps, unbekannte Optionen und
-:literal:`stream=true` werden im geschützten Pfad abgelehnt. Eine
-Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler.
-Guzzle-intern erzeugte und quellgeprüfte Digest-/NTLM-Steuerung unter
-Guzzle 7 ist von beliebigen rohen cURL-Optionen unterschieden.
+.. _api-refused-options:
+
+Optionen, die der Guard ablehnt
+-------------------------------
+
+Eine Option, die den Weg einer Anfrage ändern könnte oder die der Guard nicht
+kennt, lehnt er im Durchsetzungsmodus ab, bevor die Anfrage gesendet wird. Der
+Ursachencode ist :literal:`option_forbidden`, sofern die Tabelle keinen anderen
+nennt.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Option
+      - Abgelehnter Wert
+    * - :literal:`proxy`
+      - Jeder Proxy, mit :literal:`proxy_unsupported`. Eine leere Zeichenkette,
+        ein leeres Array und :php:`null` sind erlaubt.
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`
+      - Jeder Wert, auch ein leeres Array. Für Digest- und NTLM-Anmeldungen
+        setzt Guzzle 7 :literal:`curl` selbst; der Guard erkennt genau diese
+        beiden Einstellungen.
+    * - :literal:`handler`
+      - Jeder Handler außer dem Handler-Stack des Clients
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
+      - Jeder Wert außer :php:`false`
+    * - :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - Jeder Wert
+    * - :literal:`allow_redirects`
+      - Mehr Redirects als :literal:`redirects.max`, mit
+        :literal:`redirect_forbidden`
+    * - :literal:`verify`
+      - :php:`false`, wenn :literal:`tls.requireVerification` gesetzt ist
+    * - :literal:`auth`
+      - Alles außer einer Liste aus Benutzername, Passwort und, wenn
+        gewünscht, :literal:`basic`, :literal:`digest` oder :literal:`ntlm`
+    * - :literal:`cert`, :literal:`ssl_key`
+      - Eine Datei, die PHP nicht lesen kann, und ein Array ohne Passphrase
+    * - Optionen, die der Guard nicht kennt
+      - Jeder Wert
+
+Der Typ eines Werts zählt: :literal:`timeout` akzeptiert :php:`5` und
+:php:`2.5`, aber nicht :php:`'5'`, und :literal:`http_errors` akzeptiert
+:php:`false`, aber nicht :php:`0`. Eine Response-Sink-Datei ist kein
+alternativer Stream-HTTP-Handler.
+
+.. _api-concurrency:
+
+Mehrere Anfragen gleichzeitig
+-----------------------------
+
+Die Anfragen eines Clients kommen gemeinsam voran, wie bei Guzzle. Das gilt für
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` und
+:php:`GuzzleHttp\Promise\Utils::settle()`: Wer auf ein Promise wartet, treibt
+auch die übrigen Anfragen desselben Clients an. Jeder Client treibt nur seine
+eigenen Anfragen an, auch wenn TYPO3 mehrere Clients erzeugt. Eine Anfrage, deren
+Promise verworfen wurde, etwa weil eine Exception die Methode vor
+:php:`wait()` verlassen hat, sendet daher kein anderer Code.
+
+Eine Namensauflösung blockiert den PHP-Prozess. Der Guard löst die Namen aller
+wartenden Anfragen auf, bevor er die erste von ihnen sendet. Fügt ein Pool später
+eine Anfrage hinzu, zählt deren Namensauflösung trotzdem zum
+:literal:`timeout` der Anfragen, die dann bereits laufen. Wählen Sie für einen
+Pool mit vielen verschiedenen Hostnamen einen längeren :literal:`timeout`; wie
+lange eine Namensauflösung dauern kann, steht unter :ref:`security`.
+
+Die Option :literal:`delay` hält eine Anfrage um eine Anzahl Millisekunden
+zurück. Die Retry-Middleware von Guzzle setzt sie für jeden weiteren Versuch. Der
+Guard löst den Namen erst nach dieser Zeit auf und beurteilt die Anfrage dann.
+Ist eine Freigabe inzwischen abgelaufen, lehnt er die Anfrage ab.
 
 Abbruch und inkrementelles Streaming benötigen einen Adapter, der den
 zugehörigen internen Fortschrittstreiber verwendet. Der aufgezeichnete

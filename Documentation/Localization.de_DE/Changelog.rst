@@ -45,6 +45,47 @@ sie ab, sodass der Linkvalidator von TYPO3 funktionierende Links als defekt
 meldete. Das Fragment gehört nicht zum Ziel: Der Guard entfernt es vor der
 Prüfung und fragt genau das an, was er geprüft hat. Siehe :ref:`api-raw-uri`.
 
+Jeder Client sendet nur seine eigenen Anfragen. TYPO3 erzeugt fast für jede
+Anfrage einen Client, und alle teilten sich eine Liste der wartenden Anfragen.
+Verwarf Code das Promise eines Aufrufs von :php:`requestAsync()`, etwa weil eine
+Exception die Methode vor :php:`wait()` verließ, sendete die nächste geschützte
+Anfrage irgendeines anderen Codes die verworfene mit. Anfragen, die mehrere
+Clients mit :php:`requestAsync()` senden, kommen nicht mehr gleichzeitig voran;
+verwenden Sie für parallele Anfragen einen gemeinsamen Client. Siehe
+:ref:`api-concurrency`.
+
+Die Namen aller wartenden Anfragen werden aufgelöst, bevor die erste von ihnen
+gesendet wird. Bei zwei parallelen Anfragen lief die Namensauflösung der zweiten,
+während die erste schon auf ihre Antwort wartete. Ein langsamer Nameserver ließ
+die erste Anfrage dadurch an ihrem Timeout scheitern, obwohl deren Server
+geantwortet hatte.
+
+Der Guard akzeptiert vier Optionen, die er bisher ablehnte. Die Retry-Middleware
+von Guzzle setzt :literal:`delay` für jeden weiteren Versuch, daher gelang keine
+Wiederholung; eine verzögerte Anfrage wird aufgelöst und beurteilt, wenn sie
+gesendet wird. Drei weitere können den Weg einer Anfrage nicht ändern: die
+Einstellung :literal:`allowed_hosts` in einem Client, den eine Extension aus den
+vollständigen :literal:`HTTP`-Einstellungen baut, der :literal:`sink` des
+Aufrufers während einer Digest-Anmeldung mit Guzzle 8 und
+:literal:`multiplex` mit dem Wert :literal:`none`. Ist die TYPO3-Einstellung
+:literal:`HTTP.allow_redirects` :php:`null`, wird wie ohne den Guard keinem
+Redirect gefolgt; der Durchsetzungsmodus ersetzte den Wert durch höchstens fünf
+Redirects. Siehe :ref:`api-refused-options`.
+
+Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
+aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
+das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
+Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
+nur noch gezählt. Siehe :ref:`api-sdk-options`.
+
+Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
+Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
+abgelehnten Adresse, daher wurde derselbe Name einmal als
+:literal:`private_ipv4` und einmal als :literal:`mixed` gemeldet und bei einem
+Endpunktprofil einmal mit :literal:`endpoint_mismatch` und einmal mit
+:literal:`address_forbidden`. Die Entscheidung selbst hing nicht von der
+Reihenfolge ab.
+
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
 Extension bereits enthält. Er brach mit :literal:`configuration_invalid` ab, in
 jedem Release von 0.1.0 bis 0.1.5 und unter TYPO3 13.4 und 14.3, weil er den
@@ -107,9 +148,9 @@ mit der :php:`RejectionException` der Promise-Bibliothek. Verarbeiten Sie die
 Antwort in :php:`$promise->then()`, oder warten Sie erst, nachdem Resolver,
 Reporter, Log-Writer oder Body-Stream zurückgekehrt sind; Code an diesen
 Stellen, der selbst eine HTTP-Antwort braucht, kann einen eigenen geschützten
-Request senden. Dieser Request nutzt denselben Resolver, Reporter und
-Log-Writer; sie dürfen für ihn nicht wieder einen Request senden. Ein zweites Warten auf ein Promise, auf das bereits gewartet
-wird, liegt außerhalb dieser Prüfung: Ruft der Aufrufer
+Request senden. Dieser Request nutzt denselben Resolver und Reporter; sie dürfen
+für ihn nicht wieder einen Request senden. Ein zweites Warten auf ein Promise,
+auf das bereits gewartet wird, liegt außerhalb dieser Prüfung: Ruft der Aufrufer
 :php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
 dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser
 Warten mit einer :php:`RejectionException`, und der Request wird unter

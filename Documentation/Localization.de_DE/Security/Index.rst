@@ -71,10 +71,11 @@ Die Defaultfrist beträgt eine Sekunde je Nameserver und Query. Bei drei
 Nameservern, neun Namen in der maximalen CNAME-Kette und drei Querytypen
 kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden benötigen,
 zuzüglich lokalem Verwaltungsaufwand. Dies ist keine zugesicherte
-Gesamtfrist für Anwendung und HTTP. SDK-Timeouts beginnen nicht als
-allgemeiner Resolver-Abbruchvertrag. Ein eigener Resolver ist eine
-vertrauenswürdige interne Erweiterung und muss dieselbe vollständige,
-begrenzt überprüfbare Antwortsemantik erfüllen.
+Gesamtfrist für Anwendung und HTTP. SDK-Timeouts brechen eine
+Namensauflösung nicht ab, und eine Namensauflösung während eines laufenden
+Transfers zählt zu dessen Timeouts; siehe :ref:`api-concurrency`. Ein
+eigener Resolver ist eine vertrauenswürdige interne Erweiterung und muss
+dieselbe vollständige, begrenzt überprüfbare Antwortsemantik erfüllen.
 
 Positive DNS-Memo-Einträge gelten höchstens fünf Sekunden und nie länger
 als die kleinste verbleibende TTL der benutzten Kette. Auch ein Memo-Treffer

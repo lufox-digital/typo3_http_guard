@@ -55,6 +55,28 @@ authorized on the actual new attempt, not when scheduled. Policy changes apply
 to new attempts; already running allowed transfers are not presented as
 automatically revoked.
 
+.. _adr-0010-clients:
+
+Supplement: one client does not touch the transfers of another
+==============================================================
+
+Added on 2026-12-24. TYPO3 creates a new Guzzle client for almost every
+request, and all of them share the handlers of the guard. In the first version
+they shared its list of waiting transfers as well.
+
+* **Each client drives its own transfers.** A wait drives the other requests
+  of the same client, as with Guzzle without the guard, and no request of
+  another client. Before, code that dropped a promise left a request behind,
+  which the next guarded request of any other code then sent.
+* **Names are resolved before the first waiting transfer starts.** A lookup
+  blocks the PHP process, while the time limits of a running transfer go on.
+  Before, a slow name server for the second host let the first request fail
+  with a timeout, although its server had answered.
+* **The option** :literal:`delay` **is accepted.** Guzzle's retry middleware
+  sets it for every further attempt, so that no retry worked. The transfer is
+  resolved, judged and prepared after the delay. That is the rule above:
+  deferred work is authorized on the actual new attempt.
+
 .. _adr-0010-rejected-alternatives:
 
 Rejected alternatives

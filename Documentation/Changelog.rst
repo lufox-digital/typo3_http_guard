@@ -45,6 +45,42 @@ link validator of TYPO3 reported working links as broken. The fragment is not
 part of the target: the guard removes it before the check and requests exactly
 what it checked. See :ref:`api-raw-uri`.
 
+Each client sends only its own requests. TYPO3 creates a client for almost
+every request, and all of them shared one list of waiting requests. When code
+dropped the promise of a :php:`requestAsync()` call, for example because an
+exception left the method before :php:`wait()`, the next guarded request of any
+other code sent the dropped one as well. Requests that several clients send
+with :php:`requestAsync()` no longer progress at the same time; use one client
+for requests that should run in parallel. See :ref:`api-concurrency`.
+
+The names of all waiting requests are resolved before the first of them is
+sent. The lookup for the second of two parallel requests ran while the first
+one was already waiting for its answer, so a slow name server let the first
+request fail with a timeout, although its server had answered.
+
+The guard accepts four options that it refused before. Guzzle's retry middleware
+sets :literal:`delay` for every further attempt, so no retry worked; a delayed
+request is resolved and judged when it is sent. The setting
+:literal:`allowed_hosts` in a client that an extension builds from the complete
+:literal:`HTTP` settings, the :literal:`sink` of the caller during a digest
+login with Guzzle 8 and :literal:`multiplex` with the value :literal:`none`
+cannot change the route of a request. When the TYPO3 setting
+:literal:`HTTP.allow_redirects` is :php:`null`, no redirect is followed, as
+without the guard; enforce mode replaced the value by a limit of five
+redirects. See :ref:`api-refused-options`.
+
+A log writer is not called for decisions on requests that it sends itself. A
+writer that sends its records over HTTP to a log system that the policy refuses
+was called again for each refusal, until the limit of log entries per minute
+was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
+
+The reported reason and address class are the same for every order of the
+addresses in a DNS answer. The check stopped at the first refused address, so
+the same name was reported once as :literal:`private_ipv4` and once as
+:literal:`mixed`, and with an endpoint profile once as
+:literal:`endpoint_mismatch` and once as :literal:`address_forbidden`. The
+decision itself did not depend on the order.
+
 The command :literal:`typo3 setup` completes in a new project that already
 contains this extension. It stopped with :literal:`configuration_invalid`, in
 every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it
@@ -101,16 +137,16 @@ response or, when the code waited on every call, failed with the
 :php:`RejectionException` of the promise library. Handle the response in
 :php:`$promise->then()`, or wait after the resolver, reporter, log writer or
 body stream has returned; code there that needs an HTTP answer of its own can
-send a separate guarded request. That request uses the same resolver, reporter
-and log writer, so they must not send another one for it. A second wait on a promise that is already
-awaited is outside this check: when the caller runs :php:`$promise->wait()` and
-code inside that transfer waits for the same promise, the promise library ends
-every such wait with a :php:`RejectionException`, as before, and the request
-may still be sent. A wait from a method of a
-caller-supplied body or sink stream that the native handler calls while it
-runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
-PSR-17 :literal:`response_factory`; a request body that is read while the
-transfer is prepared is covered.
+send a separate guarded request. That request uses the same resolver and
+reporter, so they must not send another one for it. A second wait on a promise
+that is already awaited is outside this check: when the caller runs
+:php:`$promise->wait()` and code inside that transfer waits for the same
+promise, the promise library ends every such wait with a
+:php:`RejectionException`, as before, and the request may still be sent. A wait
+from a method of a caller-supplied body or sink stream that the native handler
+calls while it runs is still not detected, nor, on Guzzle 8, a wait from a
+caller-supplied PSR-17 :literal:`response_factory`; a request body that is read
+while the transfer is prepared is covered.
 A transfer stays registered until its cancellation has returned; previously,
 when one of its callbacks ran during the cancellation and sent a guarded
 request, the native handle was released inside the cancellation. When a

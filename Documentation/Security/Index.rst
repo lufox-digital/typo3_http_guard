@@ -71,9 +71,10 @@ three nameservers, nine names in a maximum-length CNAME chain and
 three query types, sequential resolution can theoretically take up
 to 81 seconds plus local overhead. This is not a guaranteed total
 deadline for the application and HTTP. SDK timeouts do not provide
-a general resolver cancellation contract. A custom resolver is a
-trusted internal extension and must preserve the same complete,
-bounded and verifiable response semantics.
+a general resolver cancellation contract, and a lookup during a running
+transfer counts against its timeouts; see :ref:`api-concurrency`. A
+custom resolver is a trusted internal extension and must preserve the
+same complete, bounded and verifiable response semantics.
 
 Positive DNS memo entries last at most five seconds and never longer
 than the smallest remaining TTL in the chain. A memo hit still passes

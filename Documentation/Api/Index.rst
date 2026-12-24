@@ -181,8 +181,14 @@ guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
-One of these that sends a request for every call has to skip the calls that
-its own request causes; otherwise the requests nest without end.
+The guard does not call the log writer for the decisions on requests that the
+log writer itself sends; it only counts them. When the policy refuses the log
+system, this refusal therefore appears in no entry of that writer. Check the
+address of the log system with :literal:`http-guard:policy-check` first. A
+resolver or decision reporter of your own that sends a request for every call
+has to skip the calls that its own request causes; otherwise the requests nest
+without end.
+
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
 callbacks at that moment, as the next paragraph describes.
@@ -222,13 +228,77 @@ guard is driving or awaiting at that moment, which need not be the one
 whose callback failed. The guard rejects that transfer and stops it, and a
 synchronous wait for it throws the library's :php:`LogicException`.
 
-Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
-Unix sockets, proxy routes, custom handlers, transport sharing,
-delayed transport sends, debug dumps, unknown options and
-:literal:`stream=true` are rejected in the protected path. A response
-sink file does not provide an alternative stream HTTP handler.
-Guzzle-internal Digest and NTLM control options, inspected at source
-level for Guzzle 7, are distinguished from arbitrary raw cURL options.
+.. _api-refused-options:
+
+Options that the guard refuses
+------------------------------
+
+An option that could change the route of a request, or that the guard does not
+know, is refused in enforce mode before the request is sent. The reason code is
+:literal:`option_forbidden` unless the table names another one.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 35 65
+
+    * - Option
+      - Refused value
+    * - :literal:`proxy`
+      - Every proxy, with :literal:`proxy_unsupported`. An empty string, an
+        empty array and :php:`null` are accepted.
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`
+      - Every value, also an empty array. Digest and NTLM logins of Guzzle 7
+        set :literal:`curl` themselves; the guard recognizes exactly these two
+        settings.
+    * - :literal:`handler`
+      - Every handler other than the handler stack of the client
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
+      - Every value except :php:`false`
+    * - :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - Every value
+    * - :literal:`allow_redirects`
+      - More redirects than :literal:`redirects.max`, with
+        :literal:`redirect_forbidden`
+    * - :literal:`verify`
+      - :php:`false` when :literal:`tls.requireVerification` is set
+    * - :literal:`auth`
+      - Everything except a list of user name, password and, optionally,
+        :literal:`basic`, :literal:`digest` or :literal:`ntlm`
+    * - :literal:`cert`, :literal:`ssl_key`
+      - A file that PHP cannot read, and an array without a passphrase
+    * - Options that the guard does not know
+      - Every value
+
+The type of a value counts: :literal:`timeout` accepts :php:`5` and
+:php:`2.5`, but not :php:`'5'`, and :literal:`http_errors` accepts
+:php:`false`, but not :php:`0`. A response sink file does not provide an
+alternative stream HTTP handler.
+
+.. _api-concurrency:
+
+Several requests at the same time
+---------------------------------
+
+The requests of one client progress together, as with Guzzle. This holds for
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` and
+:php:`GuzzleHttp\Promise\Utils::settle()`: a wait for one promise also drives
+the other requests of the same client. Each client drives only its own
+requests, also when TYPO3 creates several clients. A request whose promise was
+dropped, for example because an exception left the method before
+:php:`wait()`, is therefore not sent by other code.
+
+A lookup blocks the PHP process. The guard resolves the names of all waiting
+requests before it sends the first of them. When a pool adds a request later,
+its lookup still counts against the :literal:`timeout` of the requests that are
+running then. Choose a longer :literal:`timeout` for a pool with many
+different host names; :ref:`security` names the time that a lookup can take.
+
+The option :literal:`delay` holds a request back for a number of milliseconds.
+Guzzle's retry middleware sets it for every further attempt. The guard resolves
+and judges the request after the delay, so a permission that has expired
+meanwhile refuses it.
 
 Cancellation and incremental streaming require an adapter that uses
 the associated internal progress driver. The recorded nr-vault reference
