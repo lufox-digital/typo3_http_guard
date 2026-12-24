@@ -30,8 +30,9 @@ Die Extension (Schlüssel `nr_http_guard`, Composer-Paket
 TYPO3 über den Handler-Stack von TYPO3 sendet, einschließlich der DNS-Ergebnisse
 und Redirects, und lehnt Verbindungen zu privaten Adressen, Loopback-Adressen,
 Cloud-Metadatenadressen und anderen nicht öffentlichen Adressen ab, bevor sie
-aufgebaut werden. Mit Guzzle 7 wird eine Anfrage mit eigener Option `handler`
-nicht geprüft; siehe [Grenzen](#grenzen).
+aufgebaut werden. Bestehende Aufrufe sind geschützt, ohne dass Code oder
+Konfiguration zu ändern sind. Mit Guzzle 7 wird eine Anfrage mit eigener Option
+`handler` nicht geprüft; siehe [Grenzen](#grenzen).
 
 **Interaktiver Policy-Explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
@@ -43,14 +44,11 @@ Adresskorpus der Extension und kontaktiert eingegebene Ziele nie. Siehe die
 
 ## Inhalt
 
-- [Was HTTP Guard leistet](#was-http-guard-leistet)
+- [Wie schütze ich TYPO3 vor SSRF?](#wie-schütze-ich-typo3-vor-ssrf)
 - [Eckdaten](#eckdaten)
-- [Funktionsweise in fünf Schritten](#funktionsweise-in-fünf-schritten)
-- [Funktionen](#funktionen)
 - [Schnellstart](#schnellstart)
 - [Beispiel für Entwicklerinnen und Entwickler](#beispiel-für-entwicklerinnen-und-entwickler)
 - [Dokumentation](#dokumentation)
-- [Häufige Fragen](#häufige-fragen)
 - [Grenzen](#grenzen)
 - [Voraussetzungen](#voraussetzungen)
 - [Sicherheit und Release-Status](#sicherheit-und-release-status)
@@ -59,29 +57,31 @@ Adresskorpus der Extension und kontaktiert eingegebene Ziele nie. Siehe die
 - [Mitwirkende](#mitwirkende)
 - [Lizenz](#lizenz)
 
-## Was HTTP Guard leistet
+## Wie schütze ich TYPO3 vor SSRF?
 
-Nach Installation und Aktivierung ergänzt **HTTP Guard** den Standard-HTTP-Client
-von TYPO3 (`TYPO3\CMS\Core\Http\RequestFactory`) um einen Schutz vor Server-Side
-Request Forgery (SSRF). Bestehende Aufrufe über die registrierte Factory werden
-automatisch geschützt. Für den Standardschutz sind weder Änderungen an der
-Anwendung noch eine eigene Policy-Konfiguration nötig.
+Server-Side Request Forgery (SSRF) ist ein Angriff, bei dem jemand einen Server
+dazu bringt, eine Anfrage an ein Ziel nach Wahl des Angreifers zu senden,
+typischerweise an einen internen Dienst, an `localhost` oder an eine
+Cloud-Metadatenadresse wie `169.254.169.254`. Typische Einfallstore sind
+URL-Felder, Importe und Redirects.
 
-Ruft eine Anwendung URLs aus Benutzereingaben, Importen oder externen Daten ab,
-sperrt der Standardmodus `enforce` private Adressen, Loopback-Adressen,
-Cloud-Metadatenziele und Adressbereiche für besondere Zwecke, bevor eine
-Verbindung beginnt.
-DNS-Ergebnisse und Redirects werden ebenfalls geprüft; erlaubte Verbindungen
-werden an die geprüften IP-Adressen gebunden.
+Drei Maßnahmen zusammen sichern ausgehende HTTP-Anfragen (Requests) von TYPO3
+ab:
 
-Interne Integrationen benötigen Endpunktprofile und Clients, die ausdrücklich an
-diese Profile gebunden sind. Ein Profil gibt gewöhnlichen RequestFactory-Aufrufen
-keinen internen Zugriff; eine Profil-ID aus einer Benutzereingabe erteilt diese
-Berechtigung nicht.
+1. **Das Ziel jeder Anfrage prüfen.** HTTP Guard übernimmt das für Anfragen über
+   die `RequestFactory` von TYPO3.
+2. **Die Hostnamen begrenzen, wo die Ziele bekannt sind**, zum Beispiel für
+   Webhooks, mit der TYPO3-Einstellung `HTTP.allowed_hosts`.
+3. **Ausgehende Verbindungen im Netzwerk filtern.** Nur eine Firewall oder ein
+   Egress-Filter erfasst auch Code, der den HTTP-Client von TYPO3 nicht
+   verwendet.
 
-Der Extension-Schlüssel lautet `nr_http_guard`, der Name des Composer-Pakets
-`netresearch/nr-http-guard`. Sicherheitskern, Policydaten und Handbuch sind in
-dieser einen Extension enthalten.
+Die [FAQ des Handbuchs](Documentation/Localization.de_DE/Faq/Index.rst) vergleicht
+die drei und beantwortet weitere Fragen, zum Beispiel zu Proxys, zum Testen und
+zum Produktivbetrieb. Das
+[Kapitel zur Sicherheit](Documentation/Localization.de_DE/Security/Index.rst)
+nennt die Angriffe, die HTTP Guard verhindert, und beschreibt den Ablauf der
+Prüfung.
 
 ## Eckdaten
 
@@ -90,7 +90,7 @@ dieser einen Extension enthalten.
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation |
 | Extension-Schlüssel und Paket | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard` |
 | Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung |
-| Unterstützte Versionen | TYPO3 `^13.4.12` oder `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl` |
+| Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
@@ -100,45 +100,6 @@ dieser einen Extension enthalten.
 | Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle als HTTP und HTTPS |
 | Lizenz | GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter der MIT-Lizenz |
 
-## Funktionsweise in fünf Schritten
-
-1. **Registrieren.** Nach dem Start von TYPO3 setzt die Extension je eine
-   Guard-Middleware vor und hinter die Guzzle-Middlewares des Projekts und
-   dekoriert `RequestFactory`.
-2. **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP und HTTPS
-   werden akzeptiert; Zugangsdaten in der URL, Fragmente, Backslashes,
-   Steuerzeichen und nicht kanonische IPv4-Schreibweisen wie `127.1` oder
-   `0x7f.0.0.1` werden abgelehnt. Andere Schreibweisen einer IPv6-Adresse und
-   ein abschließender Punkt werden vor der Prüfung normalisiert.
-3. **Auflösen und klassifizieren.** Der Hostname wird vom eigenen DNS-Resolver
-   des Guards oder aus statischen Policy-Einträgen aufgelöst. Jede ermittelte
-   Adresse wird anhand versionierter Adressregeln klassifiziert. Eine einzige
-   verbotene Adresse führt zur Ablehnung der gesamten Anfrage.
-4. **Binden und senden.** Eine erlaubte Anfrage wird mit cURL gesendet und an
-   die geprüften Adressen gebunden. Es gibt keinen Rückfall auf einen anderen
-   Transport.
-5. **Erneut prüfen und melden.** Redirect-Schritte und neue Versuche durchlaufen
-   dieselben Prüfungen erneut. Entscheidungen werden als bereinigte Ereignisse
-   mit einem stabilen Ursachencode gemeldet.
-
-## Funktionen
-
-- Strenge Normalisierung der Ziele und Klassifizierung von IPv4- und
-  IPv6-Adressen, einschließlich gemappter IPv6-Adressen und der Sperre von
-  Metadatenadressen.
-- Kontrollierte DNS-Auflösung mit vollständiger Auswertung von CNAME-Ketten,
-  Prüfung der gesamten Adressmenge, begrenzten Abfragen und Wiederholung über
-  TCP bei abgeschnittenen Antworten.
-- Bindung des cURL-Ziels an die geprüften Adressen und Policyprüfungen für
-  Redirects, Wiederholungen und den Start der Übertragung; nicht unterstützte
-  Proxys und Transportoptionen werden abgelehnt (fail closed).
-- Gebundene PSR-18-Clients für Endpunkte und eine Public-Fetch-API ohne
-  Zugangsdaten.
-- Die Modi `enforce`, `observe` und `disabled`, Konfigurationsprüfung,
-  Offline-Diagnose und bereinigte Entscheidungsereignisse.
-- Klassische TYPO3-Installation aus einem Extension-ZIP ohne Composer-Befehl und
-  ohne separate HTTP-Guard-Bibliothek.
-
 ## Schnellstart
 
 > [!WARNING]
@@ -146,8 +107,8 @@ dieser einen Extension enthalten.
 > Bestehende Integrationen, die interne Hosts aufrufen, Redirects auf einen
 > anderen Origin folgen, einen HTTP-Proxy benötigen oder nicht unterstützte
 > Anfrageoptionen verwenden, funktionieren dann nicht mehr: Der Guard lehnt ihre
-> Anfragen ab. Zuerst auf einem Staging-System installieren; das
-> [Vorgehen zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
+> Anfragen ab. Zuerst auf einem Staging-System installieren; die
+> [Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 > beschreibt eine Beobachtungsphase.
 
 ### Composer-Projekte
@@ -162,35 +123,30 @@ composer require netresearch/nr-http-guard:^0.1
 
 Composer registriert die Extension automatisch. In einem neuen Projekt zuerst
 `typo3 setup` ausführen: Versionen bis 0.1.5 brechen diesen Befehl ab, solange
-die Extension installiert ist. Version 0.1.5 ist eine Alpha-Version zur
-Evaluierung; die Voraussetzungen für Core und Transport nennt die
+die Extension installiert ist. Wie es nach einem solchen Abbruch weitergeht,
+beschreibt die
 [Installationsanleitung](Documentation/Localization.de_DE/Installation/Index.rst).
 
 ### Klassisches TYPO3
 
-`nr_http_guard` aus dem
+In TYPO3 ab 13.4.34 oder 14.3.6 `nr_http_guard` aus dem
 [TYPO3 Extension Repository](https://extensions.typo3.org/extension/nr_http_guard)
-installieren. Die Extension im Extension Manager aktivieren und die System- und
-Dependency-Injection-Caches neu aufbauen.
+installieren, im Extension Manager aktivieren und die System- und
+Dependency-Injection-Caches neu aufbauen. Ältere TYPO3-Pakete enthalten eine
+Guzzle-Version, die HTTP Guard nicht unterstützt.
 
 Für eine manuelle Installation aus den
 [GitHub-Releases](https://github.com/lufox-digital/typo3_http_guard/releases)
 das Quellarchiv entpacken und den Inhalt seines Ordners `nr-http-guard/` nach
 `typo3conf/ext/nr_http_guard/` kopieren, dann die Extension aktivieren und die
-Caches neu aufbauen. Für den ZIP-Import des Extension Managers das TER-Paket
-verwenden.
-
-Das unterstützte offizielle TYPO3-Archiv liefert die Laufzeit-Dependencies von
-Drittanbietern. Die `composer.json` der Extension beibehalten: TYPO3 verwendet
-ihre Metadaten zum Laden der Klassen auch im klassischen Modus. Eine separate
-HTTP-Guard-Bibliothek ist nicht nötig.
+Caches neu aufbauen. Die `composer.json` der Extension beibehalten: TYPO3
+braucht sie auch im klassischen Modus. Eine separate Bibliothek ist nicht nötig.
 
 ### Installation prüfen
 
-Der standardmäßige SSRF-Schutz ist nach Installation und Aktivierung aktiv. Für
-gewöhnliche öffentliche HTTP-Anfragen ist keine Endpunktkonfiguration nötig.
-
-Installation und Laufzeit in einem Composer-Projekt prüfen:
+In einem Composer-Projekt die Caches neu aufbauen und die Diagnose ausführen.
+Eine klassische Installation verwendet
+`php typo3/sysext/core/bin/typo3` statt `vendor/bin/typo3`:
 
 ```bash
 vendor/bin/typo3 cache:flush
@@ -217,19 +173,18 @@ Bei einer Ablehnung endet der Befehl mit dem Exitcode 2. Die gezeigte Ausgabe
 gehört zur Standardpolicy; der Wert von `policyRevision` ändert sich mit der
 Policy.
 
-Klassische Installationen verwenden stattdessen den CLI-Einstieg ihres Core.
-Diese Diagnosebefehle senden keine HTTP-Anfrage an ein Ziel. Der
-[Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
-folgen und sowohl ein öffentliches Ziel als auch ein abgelehntes internes Ziel
-über den tatsächlichen Client-Pfad der Anwendung testen.
+Keiner dieser Befehle sendet eine Anfrage an ein Ziel. Wie der Guard echte
+Anfragen behandelt, zeigt das
+[Skript mit zwei Anfragen](Documentation/Localization.de_DE/Installation/Index.rst#installation-check-request)
+aus der Installationsanleitung.
 
 ## Beispiel für Entwicklerinnen und Entwickler
 
-Die Beispiele stammen aus dem
-[Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
-und seinen [Rezepten](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst).
-Sie wurden zuletzt am 24. Dezember 2026 mit dem Code des Commits `b6454cd`
-ausgeführt, unter TYPO3 13.4 mit Guzzle 7 und unter TYPO3 14.3 mit Guzzle 8.
+Der [Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
+und seine [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
+erklären diese Beispiele ausführlich. Sie wurden zuletzt am 24. Dezember 2026
+mit dem Code des Commits `b6454cd` ausgeführt, mit TYPO3 13.4 und Guzzle 7 und
+mit TYPO3 14.3 und Guzzle 8.
 
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter
 
@@ -265,38 +220,29 @@ Ein internes Ziel benötigt ein Endpunktprofil in der Projektkonfiguration, zum
 Beispiel in `config/system/additional.php`:
 
 ```php
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
-    'schemaVersion' => 1,
-    'mode' => 'enforce',
-    'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
-    'tls' => ['requireVerification' => true],
-    'endpoints' => [
-        'erp-orders' => [
-            'origin' => 'https://erp.internal.example:8443',
-            'allowedCidrs' => ['10.23.4.12/32'],
-            'methods' => ['GET', 'POST'],
-            'redirects' => 'none',
-            'allowLoopback' => false,
-            'purpose' => 'Bestellabgleich mit dem internen ERP',
-            'owner' => 'ERP-Team',
-            // Eigenes Reviewdatum setzen.
-            'reviewAfter' => '2027-01-15',
-        ],
-    ],
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders'] = [
+    'origin' => 'https://erp.internal.example:8443',
+    'allowedCidrs' => ['10.23.4.12/32'],
+    'methods' => ['GET', 'POST'],
+    'purpose' => 'Bestellabgleich mit dem internen ERP',
+    'owner' => 'ERP-Team',
 ];
 ```
 
-Dieses Beispiel weist das ganze Policy-Array zu. Eine spätere Zuweisung des
-ganzen Arrays ersetzt es ohne Fehlermeldung. Enthält `additional.php` bereits
-eine Policy, gehören die Einträge für `endpoints` und `resolver.staticHosts` in
-dieses Array und nicht in ein zweites.
+Das [Kapitel zur Konfiguration](Documentation/Localization.de_DE/Configuration/Index.rst)
+zeigt eine vollständige Policy mit statischem Hosteintrag, verpflichtender
+TLS-Prüfung und Reviewdatum.
 
-In der Service-Konfiguration einen PSR-18-Client an das Profil binden. Die
-Profil-ID steht einmal in vertrauenswürdiger Konfiguration und wird nie aus
-einer Anfrage übernommen:
+In der `Configuration/Services.yaml` der eigenen Extension einen PSR-18-Client
+an das Profil binden. Die Profil-ID steht einmal in vertrauenswürdiger
+Konfiguration und wird nie aus einer Anfrage übernommen:
 
 ```yaml
 services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
   vendor.site_package.erp_client:
     class: Psr\Http\Client\ClientInterface
     # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
@@ -341,86 +287,10 @@ enthalten.
 | Einführen, sicher konfigurieren und auditieren | [Administrationsleitfaden](Documentation/Localization.de_DE/AdministratorGuide/Index.rst), [Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst), [sichere Konfiguration](Documentation/Localization.de_DE/AdministratorGuide/SecureConfiguration.rst), [Auditing](Documentation/Localization.de_DE/AdministratorGuide/Auditing.rst), [Stolperfallen](Documentation/Localization.de_DE/AdministratorGuide/Pitfalls.rst), [Vorfallsbehandlung](Documentation/Localization.de_DE/AdministratorGuide/IncidentResponse.rst) |
 | Eine Option oder ein Feld eines Endpunktprofils nachschlagen | [Policy-Konfiguration](Documentation/Localization.de_DE/Configuration/Index.rst), [Optionen](Documentation/Localization.de_DE/Configuration/Options.rst), [Endpunktprofile](Documentation/Localization.de_DE/Configuration/Endpoints.rst) |
 | Einen Befehl, ein Ereignisfeld oder einen Ursachencode nachschlagen | [Befehle](Documentation/Localization.de_DE/Operations/Cli.rst), [Entscheidungsereignisse](Documentation/Localization.de_DE/Operations/DecisionEvents.rst), [Ursachencodes](Documentation/Localization.de_DE/Operations/Reasons.rst) |
-| Die Client-APIs verwenden | [Client-APIs und Umgang mit Roh-URLs](Documentation/Localization.de_DE/Api/Index.rst) |
-| Betreiben, die Policy ändern und zurückrollen | [Diagnose, Betrieb und Rollback](Documentation/Localization.de_DE/Operations/Index.rst) |
-| Das Schutzmodell und seine Grenzen verstehen | [Schutzmodell und Grenzen](Documentation/Localization.de_DE/Security/Index.rst) |
+| Ein Interface oder eine Anfrageoption nachschlagen | [Client-API](Documentation/Localization.de_DE/Api/Index.rst) |
+| Wissen, was geschützt ist und was nicht | [Sicherheit](Documentation/Localization.de_DE/Security/Index.rst) |
 | Eine kurze Antwort oder einen Begriff finden | [FAQ](Documentation/Localization.de_DE/Faq/Index.rst), [Glossar](Documentation/Localization.de_DE/Glossary/Index.rst) |
-| An der Extension selbst arbeiten | [Entwicklung und Verifikation](Documentation/Localization.de_DE/Development/Index.rst), [Architekturentscheidungen](Documentation/Localization.de_DE/Adr/Index.rst) |
-
-## Häufige Fragen
-
-### Was ist SSRF?
-
-Server-Side Request Forgery: Ein Angreifer bringt den Server dazu, eine Anfrage
-an ein Ziel seiner Wahl zu senden, typischerweise an einen internen Dienst, an
-`localhost` oder an eine Cloud-Metadatenadresse wie `169.254.169.254`. Typische
-Einfallstore sind URL-Felder, Importe und Redirects.
-
-### Wie schütze ich TYPO3 vor SSRF?
-
-Drei Maßnahmen zusammen sichern ausgehende HTTP-Anfragen (Requests) von TYPO3
-ab. HTTP Guard prüft das Ziel von Anfragen über die `RequestFactory` von TYPO3.
-Die TYPO3-Einstellung `HTTP.allowed_hosts` begrenzt die Hostnamen für einzelne
-Zwecke wie Webhooks. Eine Firewall oder ein Egress-Filter erfasst auch Code, der
-den HTTP-Client von TYPO3 nicht verwendet. Die
-[FAQ des Handbuchs](Documentation/Localization.de_DE/Faq/Index.rst) vergleicht
-die drei.
-
-### Muss ich bestehenden Code ändern?
-
-Nicht für Anfragen an öffentliche Ziele über die `RequestFactory`. Im Modus
-`enforce` werden Aufrufe interner Hosts, Redirects auf einen anderen Origin,
-Proxys und nicht unterstützte Anfrageoptionen wie `stream`, `curl` oder `debug`
-abgelehnt und erfordern eine Änderung.
-
-### Wie erlaube ich eine Anfrage an ein internes System?
-
-Ein Endpunktprofil mit dem Origin, den Methoden und einem engen Adressbereich
-anlegen und einen daran gebundenen Client mit
-`EndpointClientFactoryInterface::forEndpoint()` injizieren. Ein Profil öffnet
-die interne Adresse nie für gewöhnliche Anfragen.
-
-### Funktioniert HTTP Guard hinter einem HTTP-Proxy?
-
-Nein. Eine gesetzte TYPO3-Einstellung `HTTP.proxy`, eine Anfrageoption `proxy`
-oder eine Proxyvariable in der Prozessumgebung (`HTTP_PROXY`, `HTTPS_PROXY`,
-`ALL_PROXY` oder `NO_PROXY` in beliebiger Groß- und Kleinschreibung) führt zu
-`proxy_unsupported`.
-
-### Schützt HTTP Guard jede ausgehende Verbindung von TYPO3?
-
-Nein. Sie schützt den registrierten HTTP-Pfad von TYPO3. Siehe
-[Grenzen](#grenzen).
-
-### Kann ich testen, ohne etwas zu blockieren?
-
-Ja. Im Modus `observe` bewertet der Guard Ziel und Optionen jeder Anfrage und
-sendet die Anfrage trotzdem. Er protokolliert `would_deny` für eine Anfrage, die
-`enforce` ablehnen würde, und `unverifiable` für einen Proxy, eine nicht
-unterstützte Anfrageoption oder Laufzeitumgebung und einen Hostnamen, der sich
-nicht auflösen lässt; in beiden Fällen schlägt die Anfrage im Modus `enforce`
-fehl. Einen Redirect, den `enforce` ablehnen würde, protokolliert er als
-`would_deny` mit `redirect_forbidden` und folgt ihm; Versionen bis 0.1.5 melden
-in diesem Modus keine Redirects. Der Modus bietet weder Schutz noch eine Bindung
-an geprüfte Adressen. Schritt 3 der
-[Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
-erklärt, wie die Ereignisse auszuwerten sind.
-
-### Gibt es ein Backend-Modul oder ein Dashboard?
-
-Nein. Entscheidungen werden als Logereignisse geschrieben; Statistiken
-entstehen aus diesen Logs. Siehe
-[Auditing](Documentation/Localization.de_DE/AdministratorGuide/Auditing.rst).
-
-### Ist HTTP Guard reif für den Produktivbetrieb?
-
-HTTP Guard ist eine Alpha-Version zur Evaluierung. Weder eine menschliche
-Sicherheitsprüfung noch ein repräsentativer Pilotbetrieb bei einem Betreiber ist
-abgeschlossen. Siehe
-[Sicherheit und Release-Status](#sicherheit-und-release-status).
-
-Weitere Fragen beantwortet die
-[FAQ des Handbuchs](Documentation/Localization.de_DE/Faq/Index.rst).
+| An der Extension selbst arbeiten | [Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst), [Architekturentscheidungen](Documentation/Localization.de_DE/Adr/Index.rst) |
 
 ## Grenzen
 
@@ -429,8 +299,10 @@ Weitere Fragen beantwortet die
   `RequestFactory`-Pfad, von der Factory erzeugte Clients, gebundene Clients und
   Public Fetch ab. Mit `new \GuzzleHttp\Client()` erzeugte Clients, direkte
   cURL- oder Socket-Aufrufe, SDKs von Drittanbietern mit eigenem HTTP-Stack und
-  Anfragen im frühen Bootstrap erfasst er nicht. Übergibt eine Anfrage unter
-  Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
+  Anfragen im frühen Bootstrap erfasst er nicht; ein
+  [Rezept](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst#developer-howto-migrate)
+  beschreibt die Umstellung eines eigenen Guzzle-Clients. Übergibt eine Anfrage
+  mit Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
   Handler-Stack und ist ebenfalls nicht geschützt. Dasselbe gilt für Anfragen,
   nachdem Code das ganze Array `HTTP.handler` nach dem Start von TYPO3 ersetzt
   hat.
@@ -456,108 +328,41 @@ Weitere Fragen beantwortet die
 - **Keine Statistikoberfläche.** Es gibt weder ein Backend-Modul noch ein
   Dashboard noch einen Metrik-Endpunkt; Zähler existieren nur im Speicher des
   PHP-Prozesses.
-- **Unveränderliche Policy-Snapshots.** Nach einer Policyänderung die Caches neu
-  aufbauen und langlebige Worker neu starten.
+- **Ein laufender Prozess behält seine Policy.** Nach einer Policyänderung die
+  Caches neu aufbauen und langlebige Worker neu starten.
 
-Die vollständige Liste steht unter
-[Schutzmodell und Grenzen](Documentation/Localization.de_DE/Security/Index.rst).
+Die vollständige Liste steht im
+[Kapitel zur Sicherheit](Documentation/Localization.de_DE/Security/Index.rst).
 
 ## Voraussetzungen
 
-Die Composer-Bereiche sind **TYPO3 `^13.4.12 || ^14.3`** und **PHP `^8.2`**.
-Core 13.4.12 ist das erste 13.4-Release, dessen `RequestFactory::request()` das
-von der geschützten Factory benötigte Argument `$context` annimmt.
-Versionen bis 0.1.4 benötigen TYPO3 `^13.4.36 || ^14.3.8`, und ihre
-Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe die
+| Komponente | Version |
+| --- | --- |
+| TYPO3 | 13.4 ab 13.4.12 oder 14 ab 14.3.0; ohne Composer ab 13.4.34 oder 14.3.6 |
+| PHP | 8.2 oder neuer; die eingesetzte TYPO3-Version kann mehr verlangen |
+| Guzzle | 7 ab 7.15.2 oder 8 ab 8.2 |
+| PHP-Erweiterung `curl` | mit `curl_multi_exec` und libcurl 7.59.0 oder neuer |
+| DNS | Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge in der Policy |
+| HTTP-Proxy | nicht unterstützt; keine Proxyvariablen in der Umgebung von PHP |
+
+Versionen bis 0.1.4 benötigen mindestens TYPO3 13.4.36 oder 14.3.8. Die genauen
+Versionsbereiche, die Prüfungen zur Laufzeit und die getesteten Kombinationen
+nennt die
 [Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
-PHP muss zusätzlich die Anforderungen des gewählten Core erfüllen. Kompatible
-Updates innerhalb dieser Bereiche lassen sich ohne neue HTTP-Guard-Version
-installieren und betreiben. Die Laufzeitprüfung kontrolliert die tatsächliche
-API der Core-Elternklasse, die Middleware-Struktur und die cURL-Fähigkeiten; bei
-inkompatiblen APIs oder nicht unterstützten Transportpfaden schlägt die Anfrage
-fehl, bevor sie gesendet wird.
-
-Der geschützte Transport unterstützt diese Dependency-Bereiche:
-
-| Guzzle | Promises | PSR-7 |
-|---|---|---|
-| `^7.15.2` | `^2.5.1` | `^2.13.0` |
-| `^8.2` | `^3.0.2` | `^3.1` |
-
-Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Jede Lease kann
-nur ein natives Handle erzeugen, unabhängig von den privaten
-Wiederholungszählern von Guzzle. Composer muss innerhalb der unterstützten
-Hauptversionen einen vollständigen, kompatiblen Satz von Dependencies finden.
-TYPO3 selbst erlaubt Guzzle 8 erst ab 13.4.35 und 14.3.7; mit älteren Releases
-installiert Composer Guzzle 7.
-
-Der [Prüfbericht](Documentation/Localization.de_DE/Development/Verification.rst)
-trennt feste Testläufe mit Angabe des Quellstands von den aktuellen
-Kompatibilitätsprüfungen. Frühere Testläufe des Sicherheitskerns umfassen PHP
-8.2–8.5; das heißt nicht, dass jede künftige PHP-Version oder jede Kombination
-aus Framework und PHP bereits getestet wurde. Die klassischen
-Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99 und PHP 8.2.0–8.99.99. Ihre
-TYPO3-Obergrenze ist enger als die Caret-Bereiche von Composer. Die
-zusammenhängende TER-Schreibweise kann die getrennte Untergrenze für Core 14
-nicht ausdrücken; die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die
-PHP-Anforderungen des Core und die Fähigkeitsprüfungen zur Laufzeit gelten
-weiterhin.
-
-Der aufgezeichnete Stand mit semantischen Versionsbereichen hat fünf vollständige
-Unit- und Native-Läufe unter PHP 8.5.10 mit jeweils **201 Tests und 2.405
-Assertions** bestanden; sie decken vier unterschiedliche Kombinationen von
-SDK-Versionen ab, darunter beide unterstützten SDK-Untergrenzen. Der Prüfbericht
-hält die tatsächlichen
-Versionen, die Quell-Hashes und die getrennten Ergebnisse der Core-Prozesse
-fest.
-
-Der Host benötigt außerdem `ext-curl`, `curl_multi_exec`, eine unterstützte
-libcurl und Zugriff auf kontrollierte DNS-Server oder konfigurierte statische
-Hosteinträge. Proxyvariablen des Prozesses werden nicht unterstützt. Alle
-Anforderungen an die Laufzeitumgebung nennen die
-[Installationsvoraussetzungen](Documentation/Localization.de_DE/Installation/Index.rst).
 
 ## Sicherheit und Release-Status
 
-Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
-erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde
-und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche Freigabe
-oder ein Pilotbetrieb bei einem Betreiber ist dafür nicht erforderlich. Weder
-eine menschliche Sicherheitsprüfung noch ein Pilotbetrieb ist abgeschlossen;
-beide werden für die Bewertung eines Produktivbetriebs weiterhin empfohlen. Den
-genauen Stand der Prüfungen und die Grenzen der externen Veröffentlichung
-beschreibt der
-[Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst).
-Er trennt Infection-Läufe über den gesamten Quellcode von gezielten
-Vertragstests: Ein erfolgreicher gezielter Lauf belegt nicht, dass die
-Mutationsziele von 90 % insgesamt erreicht sind.
+Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine menschliche
+Sicherheitsprüfung noch ein Pilotbetrieb bei einem Betreiber ist abgeschlossen;
+beide werden vor einem Produktivbetrieb empfohlen. Wie Änderungen in der
+Alpha-Phase geprüft werden, beschreibt [SECURITY.de.md](SECURITY.de.md).
 
-Codecov veröffentlicht die
-[Zeilenabdeckung von `main`](https://app.codecov.io/gh/lufox-digital/typo3_http_guard).
-Eine Zweigabdeckung belegt dieser Bericht nicht. Das öffentliche
-Scorecard-Ergebnis gilt nur für seinen eigenen Quellstand. Die Registrierung bei
-OpenSSF Best Practices/Baseline steht noch aus: Die öffentlichen Suchen nach der
-genauen Repository-URL und dem Projektnamen liefern keine Projekt-ID, und ein
-angemeldeter Zugang zur Registrierung ist derzeit nicht verfügbar.
-Projektmetadaten und belegte Antworten sind vorbereitet; eine erreichte
-Badge-Stufe wird nicht angegeben.
-
-Jedes [Release](https://github.com/lufox-digital/typo3_http_guard/releases) ab
-v0.1.1 stellt Signaturdateien, ergänzende SBOMs und Prüfsummen bereit. Für v0.1.1
-hat ein [reiner Verifikationslauf](https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091)
-die vorhandenen Signaturen und die Archivherkunft geprüft, ohne erneut zu
-veröffentlichen. Prüfbefehle und Umfang beschreibt die
-[Release-Herkunft](Documentation/Localization.de_DE/Development/ReleaseProvenance.rst);
-dies ist keine Zertifizierung nach SLSA Level 3.
-
-Der Guard deckt den dokumentierten registrierten TYPO3-Pfad und von der Factory
-erzeugte Clients ab. Direkte cURL-Aufrufe, eigene Sockets, Anfragen im frühen
-Bootstrap und unabhängige SDK-Clients benötigen eine eigene Integration. Die
-optionale Migration von nr-vault ist im
-[API-Kapitel](Documentation/Localization.de_DE/Api/Index.rst) mit einem
-unveränderlichen Referenzpatch dokumentiert; die Extension schützt Vault nicht
-automatisch. Policy-Snapshots sind unveränderlich; Änderungen erfordern deshalb
-neu erzeugte Clients und einen Neustart langlebiger Worker.
+Test- und Releasenachweise:
+[Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst). Die
+Seite
+[Release-Herkunft](Documentation/Localization.de_DE/Development/ReleaseProvenance.rst)
+nennt die Befehle, mit denen sich die Signaturen, SBOMs und Prüfsummen eines
+Releases prüfen lassen.
 
 Schwachstellen vertraulich über das
 [Meldeformular von GitHub](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new)
@@ -579,47 +384,11 @@ einen Pre-Push-Hook, der die Unit-Tests ausführt. `composer check:harness`,
 `composer check:secrets` und `composer check:local` führen die entsprechenden
 Repository-Prüfungen aus. Maßgeblich für Merges bleibt die CI.
 
-Die folgenden Zahlen sind die Aufzeichnung vom 10. Oktober 2026 (Commit
-`45273b9`); spätere Änderungen haben Tests ergänzt. Die integrierte
-Offline-Unit-Suite lief unter PHP 8.5.11 mit **1.535 Tests und 7.199
-Assertions** fehlerfrei durch, sowohl mit Core 13/Guzzle 7 als auch mit
-Core 14/Guzzle 8. Die Analyse auf Level 10 für den Kern, Core 13 und Core 14,
-die Architekturprüfung und Rector meldeten keine Befunde. Der aufgezeichnete
-Dry-Run der Stilprüfung schlug in **196 Dateien** aus den getrennten Bereichen
-Extension/Tests/Werkzeuge und eingebetteter Kern keine Änderungen vor. Diese
-lokalen Ergebnisse gelten nur für ihren Quellstand und sind von den
-abschließenden Remote-Prüfungen getrennt.
-Der vollständige lokale Qualitätslauf und die 118 Tool-Kontrollen liefen mit 850
-unveränderten Arbeitsdateien und 21.601 unveränderten installierten
-Dependency-Dateien erfolgreich durch. Dieser eingefrorene Stand liegt vor den
-generierten Berichten und Handbüchern sowie vor den Korrekturen der
-Prüfsummenkontrolle und der Baseline; für diese späteren Korrekturen gibt es
-eigene aktuelle Prüfbelege.
-
-Der abgeschlossene native Lauf über den gesamten Quellcode erreichte die
-unveränderten Ziele von 90 %/90 %: **90,43 % MSI und 91,54 % Covered MSI** über
-3.794 Mutanten, ohne übersprungene oder ignorierte Mutanten. Alle 263 gemessenen
-Eingaben und 21.601 installierten Dependency-Dateien bleiben unverändert;
-3.424 Mutanten werden durch Tests erkannt. Frühere Werte gelten nur für ihren
-damaligen Quellumfang. Die benannte GitHub-Policy-Referenz liegt bei
-**0,604912 ms p95** (Grenze: 2 ms) auf ihrem getrennt aufgezeichneten Quell- und
-Laufzeitstand.
-Der Bericht je ID enthält alle 940 ursprünglichen IDs und die historischen
-Ergebnisse. Siehe den
-[Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst).
-
 Der TYPO3-Adapter liegt unter `Classes/`, sein eingebetteter Sicherheitskern
 unter `Classes/HttpGuard/`. Beide Namespaces gehören zu dieser einen Extension.
-Unit-Tests, kontrollierte Wire-Fixtures und Reproduktionsläufe beschreibt das
-Kapitel [Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst).
-
-Das Handbuch enthält die
-[aktuelle Verifikation](Documentation/Localization.de_DE/Development/Verification.rst)
-und die
-[ursprünglichen Anforderungs-IDs](Documentation/Localization.de_DE/Development/Requirements.rst).
-Gepflegte Zusammenfassungen mit Angabe des Quellstands liegen unter
-`Build/Reports/Assessment/`; das Handbuch verlinkt unveränderliche historische
-Spezifikationen und Ausführungsprotokolle.
+Das Kapitel
+[Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst)
+beschreibt die Testsuiten, die Architektur und die aufgezeichneten Ergebnisse.
 
 [GitHub-Issues](https://github.com/lufox-digital/typo3_http_guard/issues) für
 Fehler und Funktionswünsche verwenden. Änderungen an unterstützten Versionen,
