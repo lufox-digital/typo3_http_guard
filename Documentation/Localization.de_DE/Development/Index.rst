@@ -224,7 +224,9 @@ quellgebundene Berichte unter :file:`Build/Reports/Assessment/`.
 84 Szenarien und acht Invarianten den heutigen Tests und der unveränderten
 Historie zu. Der :ref:`verification-report` trennt aktuelle Läufe von alten
 Messungen; diese Entwicklungsnachweise sind keine Laufzeitabhängigkeiten
-des TER-ZIP.
+des TER-ZIP. Die deutschen Seiten fassen die datierten Nachweise zusammen;
+alle Messwerte enthält das `englische Handbuch
+<https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/Development/Index.html>`__.
 
 Die Prüfungen umfassen insbesondere:
 

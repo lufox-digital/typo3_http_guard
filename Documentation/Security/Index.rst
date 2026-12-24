@@ -391,12 +391,13 @@ certificate configuration, CA trust or secret management.
 Proxies and incoming headers
 ----------------------------
 
-Explicit proxy routes and actual HTTP, HTTPS, ALL and NO_PROXY process
-variables are rejected, even when a NO_PROXY match is expected.
-The guard reads process variables locally rather than trusting the
-incoming :literal:`Proxy` HTTP header as proxy configuration.
-PHP SAPIs may remove that header from :php:`$_SERVER`; SAPI sanitization
-and the independent process check are different mechanisms.
+A proxy that is set explicitly and the process variables
+:literal:`HTTP_PROXY`, :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` and
+:literal:`NO_PROXY` lead to a denial, even when :literal:`NO_PROXY` would
+exempt the target. The guard reads the process variables itself and does not
+take the incoming HTTP header :literal:`Proxy` as proxy configuration. PHP
+SAPIs can remove that header from :php:`$_SERVER`; that mechanism is separate
+from the guard's own check of the process variables.
 
 A variable counts only when the environment of the PHP process itself holds it
 with a value that is not empty. PHP-FPM also lists the variables of the
