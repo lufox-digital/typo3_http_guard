@@ -144,9 +144,9 @@ reports neither these redirects nor that default; a request that sets its
 own redirects is judged. With :literal:`redirects.max` from 1 to 4, the
 terminal reports the default maximum of five of a client that keeps it as
 :literal:`unverifiable` with :literal:`redirect_forbidden`. The redirect of
-a request is not judged when the policy evaluation of its target refuses the
-request or cannot verify it: :literal:`enforce` mode would not have sent that
-request, and its refusal has been reported. An :literal:`unverifiable` report
+a request is not judged when observe mode has already reported that
+:literal:`enforce` mode would not have sent the request, or when its target
+cannot be verified. An :literal:`unverifiable` report
 about an option, such as redirects that the caller sets with
 :literal:`redirects.max` 0, does not have that effect: the redirect is judged
 and can be reported in addition.

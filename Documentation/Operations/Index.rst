@@ -137,6 +137,12 @@ can still stop the request, for example at the maximum number of redirects.
 A request that follows is evaluated on its own. Observe mode keeps the redirect
 defaults of Guzzle and of the TYPO3 Core; :ref:`security-redirects` lists
 what it reports where :literal:`enforce` mode installs other defaults.
+It also includes a request that a middleware between the two handlers of the
+guard changes in a way that :literal:`enforce` mode refuses: another origin
+(:literal:`authority_mismatch`), replaced options (:literal:`grant_invalid`),
+or a method, body or header that Public Fetch does not permit
+(:literal:`option_forbidden`). Such a request is reported once, with the
+reason that :literal:`enforce` mode would report, and it is still sent.
 :literal:`unverifiable` indicates missing verifiable transport binding or
 resolution. These events do not prove an enforced safe connection.
 

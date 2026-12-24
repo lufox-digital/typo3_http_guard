@@ -16,7 +16,7 @@ use GuzzleHttp\Promise\{Create, PromiseInterface, Utils};
 use GuzzleHttp\Psr7\{Request, Response};
 use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, PolicyEngine, PolicyException, PolicyRegistry, SystemClock, TargetNormalizer};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecycleReporter, LifecycleResolver};
-use Netresearch\HttpGuard\Transport\{GuardedTransferFactory, InvocationRegistry, TerminalGuardMiddleware, TransferDriver};
+use Netresearch\HttpGuard\Transport\{GuardedTransferFactory, InvocationRegistry, ObservedRequest, TerminalGuardMiddleware, TransferDriver};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -53,6 +53,7 @@ final class TerminalMutationBoundaryTest extends TestCase
         $request                                                = new Request('GET', 'https://public.example');
         $response                                               = new Response(204);
         $options                                                = ['handler' => $stack];
+        $observation                                            = new ObservedRequest('https://public.example', false, $stack);
         $handle                                                 = $terminal(
             static function ($actualRequest, $actualOptions) use ($request, $options, $response) {
                 self::assertSame($request, $actualRequest);
@@ -61,7 +62,8 @@ final class TerminalMutationBoundaryTest extends TestCase
                 return Create::promiseFor($response);
             },
         );
-        self::assertSame($response, $handle($request, $options)->wait());
+        self::assertSame($response, $handle($request, $options + [ObservedRequest::OPTION => $observation])->wait());
+        self::assertFalse($observation->refused);
         self::assertSame(['allow'], array_column($reporter->events, 'decision'));
         self::assertSame(0, $driver->counters()['created']);
         self::assertSame(0, $invocations->activeCount());
@@ -73,7 +75,7 @@ final class TerminalMutationBoundaryTest extends TestCase
         $this->unsupportedMetadata();
         $response = new Response(202);
         $handle   = $terminal(static fn () => Create::promiseFor($response));
-        self::assertSame($response, $handle(new Request('GET', 'https://public.example'), [])->wait());
+        self::assertSame($response, $handle(new Request('GET', 'https://public.example'), [ObservedRequest::OPTION => new ObservedRequest('https://public.example')])->wait());
         self::assertSame(['allow', 'unverifiable'], array_column($reporter->events, 'decision'));
         self::assertSame('transport_unsupported', $reporter->events[1]->reasonCode);
         self::assertSame(0, $driver->counters()['created']);

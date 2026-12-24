@@ -74,6 +74,15 @@ writer that sends its records over HTTP to a log system that the policy refuses
 was called again for each refusal, until the limit of log entries per minute
 was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
 
+Observe mode reports every request that enforce mode refuses because of a
+middleware between the two handlers of the guard: another host, port or scheme
+(:literal:`authority_mismatch`), replaced options or an option reserved for the
+guard (:literal:`grant_invalid`), and a method, body or header that Public
+Fetch does not permit (:literal:`option_forbidden`). It reported such requests
+as allowed before, or an option as :literal:`unverifiable`, so they failed only
+after the switch to enforce mode. The requests are still sent. See
+:ref:`operations-logging`.
+
 The reported reason and address class are the same for every order of the
 addresses in a DNS answer. The check stopped at the first refused address, so
 the same name was reported once as :literal:`private_ipv4` and once as

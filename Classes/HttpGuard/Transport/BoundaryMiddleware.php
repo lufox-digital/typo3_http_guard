@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\RequestPolicyContext;
+use Netresearch\HttpGuard\Target;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -60,13 +61,7 @@ final class BoundaryMiddleware
                 if ($this->config->mode !== 'enforce') {
                     return $this->forward($next, $request, $options);
                 }
-                foreach (['nr_http_guard_context', 'nr_http_guard_envelope', 'nr_http_guard_invocation', 'nr_http_guard_grant'] as $key) {
-                    if (array_key_exists($key, $options)) {
-                        throw new PolicyException('grant_invalid');
-                    }
-                }
-                $target = (new TargetNormalizer())->normalize($request);
-                $this->policyRegistry->validateContext($this->context);
+                $target    = $this->admit($request, $options);
                 $sanitizer = new OptionSanitizer(
                     $this->config->data['redirects']['max'],
                     $this->config->data['tls']['requireVerification'],
@@ -142,7 +137,24 @@ final class BoundaryMiddleware
     }
 
     /**
-     * Sends a request on unchanged. Observe mode also judges the redirect that its response asks for.
+     * What a request has to fulfil before anything below the boundary sees it.
+     *
+     * @param array<array-key,mixed> $options
+     */
+    private function admit(RequestInterface $request, array $options): Target
+    {
+        if (array_intersect_key($options, RequestEnvelope::RESERVED_OPTIONS) !== []) {
+            throw new PolicyException('grant_invalid');
+        }
+        $target = (new TargetNormalizer())->normalize($request);
+        $this->policyRegistry->validateContext($this->context);
+
+        return $target;
+    }
+
+    /**
+     * Sends a request on unchanged. Observe mode reports a request that enforce mode would stop here, and
+     * judges the redirect that its response asks for.
      *
      * @param callable(RequestInterface,array<array-key,mixed>):PromiseInterface $next
      * @param array<array-key,mixed>                                             $options
@@ -152,7 +164,13 @@ final class BoundaryMiddleware
         if ($this->config->mode === 'disabled') {
             return $next($request, $options);
         }
-        $observation                      = new ObservedRequest();
+        $origin = null;
+        try {
+            $origin = $this->admit($request, $options)->origin;
+        } catch (PolicyException $error) {
+            $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+        }
+        $observation                      = new ObservedRequest($origin, $this->publicFetch, $options['handler'] ?? null);
         $options[ObservedRequest::OPTION] = $observation;
         $observed                         = $next($request, $options);
         $this->observeRedirect($observed, $request, $options, $observation);
@@ -191,10 +209,10 @@ final class BoundaryMiddleware
      * each Throwable of a callback and rejects that promise with it. The request that follows is
      * evaluated on its own when it reaches the terminal.
      *
-     * Enforce mode never receives the response of a request that the policy refuses. The terminal has
-     * reported such a request and recorded the refusal, so its response is not judged. Nor is a response
-     * that is followed only because observe mode keeps following where enforce mode installs a redirect
-     * setting that follows nothing.
+     * Enforce mode never receives the response of a request that it refuses. Such a request has been
+     * reported and recorded as refused, so its response is not judged. Nor is a response that is followed
+     * only because observe mode keeps following where enforce mode installs a redirect setting that follows
+     * nothing.
      *
      * @param array<array-key,mixed> $options
      */
@@ -209,7 +227,6 @@ final class BoundaryMiddleware
                     if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'])) {
                         return;
                     }
-                    // The terminal has already reported a request that the normalizer refuses.
                     $target = (new TargetNormalizer())->normalize($request);
                 } catch (Throwable) {
                     return;

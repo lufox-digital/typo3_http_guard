@@ -144,10 +144,10 @@ bisher, meldet aber weder diese Redirects noch die Vorgabe; ein Request, der
 eigene Redirects festlegt, wird beurteilt. Mit :literal:`redirects.max` von
 1 bis 4 meldet das Terminal das Standardmaximum von fünf eines Clients, der
 es behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
-Der Redirect eines Requests wird nicht beurteilt, wenn die Policybewertung
-seines Ziels den Request ablehnt oder ihn nicht prüfen kann: Der Modus
-:literal:`enforce` hätte diesen Request nicht gesendet, und seine Ablehnung ist
-bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option, etwa zu
+Der Redirect einer Anfrage wird nicht beurteilt, wenn der Modus observe bereits
+gemeldet hat, dass der Modus :literal:`enforce` die Anfrage nicht gesendet
+hätte, oder wenn sich ihr Ziel nicht prüfen lässt. Eine Meldung
+:literal:`unverifiable` zu einer Option, etwa zu
 Redirects, die der Aufrufer bei :literal:`redirects.max` 0 setzt, hat diese
 Wirkung nicht: Der Redirect wird beurteilt und kann zusätzlich gemeldet werden.
 

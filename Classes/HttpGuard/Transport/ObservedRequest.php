@@ -13,15 +13,28 @@ use GuzzleHttp\RedirectMiddleware;
 use ReflectionClass;
 
 /**
- * Observe mode only. The boundary passes it down with a request; the terminal records there that the
- * policy refuses the request, which enforce mode would not have sent. The terminal has reported that
- * refusal, and the boundary does not judge the response of the request.
+ * Observe mode only. The boundary passes down with a request what it was when it passed there; the
+ * terminal compares it, as enforce mode does with its envelope. Whoever of the two finds that enforce
+ * mode would not have sent the request reports that and records it here. The boundary then does not
+ * judge the response of the request.
  */
 final class ObservedRequest
 {
     public const OPTION = 'nr_http_guard_observation';
 
     public bool $refused = false;
+
+    /**
+     * @param string|null $origin  the origin at the boundary; null when enforce mode refuses the request there
+     * @param mixed       $handler the handler option at the boundary
+     */
+    public function __construct(
+        public readonly ?string $origin,
+        public readonly bool $publicFetch = false,
+        public readonly mixed $handler = null,
+    ) {
+        $this->refused = $origin === null;
+    }
 
     /**
      * Key inside a redirect setting, with the values it stands for. Guzzle ignores a key it does not know there

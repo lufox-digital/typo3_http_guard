@@ -136,12 +136,18 @@ Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
 :literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
 gemeldet. Ob er befolgt wird, bleibt Guzzle überlassen, das den Request
 weiterhin beenden kann, etwa bei der Höchstzahl der Redirects. Ein folgender
-Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
-TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
-Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
-kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
-Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
-dar.
+Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben
+von Guzzle und des TYPO3 Core; :ref:`security-redirects` beschreibt, was er
+meldet, wo der Modus :literal:`enforce` andere Vorgaben setzt. Ebenso gehört
+eine Anfrage dazu, die eine Middleware zwischen den beiden Handlern des Guards
+so ändert, dass der Modus :literal:`enforce` sie ablehnt: ein anderer Origin
+(:literal:`authority_mismatch`), ersetzte Optionen (:literal:`grant_invalid`)
+oder eine Methode, ein Body oder ein Header, die Public Fetch nicht zulässt
+(:literal:`option_forbidden`). Eine solche Anfrage wird einmal gemeldet, mit
+dem Ursachencode, den der Modus :literal:`enforce` melden würde, und trotzdem
+gesendet. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
+Transportbindung oder Auflösung. Diese Ereignisse stellen keinen Nachweis einer
+erzwungenen sicheren Verbindung dar.
 
 .. _operations-rollback:
 

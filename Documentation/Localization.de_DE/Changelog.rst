@@ -78,6 +78,16 @@ das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
 Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
 nur noch gezählt. Siehe :ref:`api-sdk-options`.
 
+Der Modus observe meldet jede Anfrage, die der Modus enforce wegen einer
+Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
+Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte Optionen
+oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`) und eine
+Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
+(:literal:`option_forbidden`). Bisher meldete er solche Anfragen als erlaubt
+oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
+in den Modus enforce scheiterten. Die Anfragen werden weiterhin gesendet. Siehe
+:ref:`operations-logging`.
+
 Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
 Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
 abgelehnten Adresse, daher wurde derselbe Name einmal als
