@@ -1,8 +1,9 @@
+.. _operations-rollout:
 .. _admin-setup:
 
-========================================================
-Einrichtung: von der Installation zum Durchsetzungsmodus
-========================================================
+=======================================================
+Einführung: von der Installation zum Durchsetzungsmodus
+=======================================================
 
 Dieses Kapitel beschreibt eine stufenweise Einführung von HTTP Guard:
 ausgehende Verbindungen erfassen, beobachten, die Entscheidungen
@@ -428,6 +429,26 @@ liest den Schlüssel nur aus der Umgebung des PHP-Prozesses selbst:
 *   **Kommandozeile.** Die Befehle und der Scheduler lesen den Schlüssel
     aus der Umgebung der Shell, des Cronjobs oder der systemd-Unit, die
     sie startet.
+
+.. _operations-rollback:
+
+Zurückrollen
+------------
+
+Viele Ablehnungen sind ein Grund, die Ursache zu suchen, nicht den Schutz
+auszuschalten: Zuerst den Ursachencode und die betroffene Integration
+bestimmen, wie in :ref:`admin-incident` beschrieben. HTTP Guard wechselt seinen
+Modus nie von selbst.
+
+Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy,
+die Extension und den Dependency-Lock gemeinsam wiederherstellen. Danach die
+Caches neu aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die
+drei Testanfragen aus Schritt 5 wiederholen. Auch der Wechsel des Modus auf
+:literal:`observe` oder :literal:`disabled` ist möglich, entfernt aber den
+Schutz: Das System bis zur nächsten Umstellung als ungeschützt behandeln.
+:literal:`http-guard:doctor` endet dann mit dem Exitcode 2 oder, wenn etwas
+anderes ungültig ist, mit 3. Der Modus ändert nicht die Kontrollen anderer
+Extensions, zum Beispiel die von nr-vault.
 
 .. _admin-setup-after:
 

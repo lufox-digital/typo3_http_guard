@@ -22,7 +22,8 @@ During the alpha phase, development and merging require independent agent review
 resolved findings and green applicable checks. No additional human approval or
 operator pilot is required. Neither a human security review nor a representative
 operator pilot has been completed; both are recommended for assessing production
-use, together with [the operations manual](Documentation/Operations/Index.rst).
+use, together with the
+[checklists for operation](Documentation/AdministratorGuide/Pitfalls.rst).
 
 ## Private reporting
 

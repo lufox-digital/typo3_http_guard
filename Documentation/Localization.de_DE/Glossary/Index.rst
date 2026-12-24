@@ -68,8 +68,8 @@ Fail closed
 
 Freigabe (grant)
     Die Berechtigung, die ein gebundener Client durch sein Endpunktprofil
-    erhält. Sie ist an den Client und an die Policy
-    gebunden, mit der der Client erzeugt wurde.
+    erhält. Sie ist an den Client und an die Policy gebunden, mit der der
+    Client erzeugt wurde.
 
 Gebundener Client (bound client)
     Ein PSR-18-Client, den
@@ -118,7 +118,7 @@ Policyrevision (policy revision)
 Policy-Snapshot (policy snapshot)
     Die unveränderliche Policy, mit der eine Registry, ihre Engine und
     ihre Clients erzeugt wurden. Eine geänderte Konfiguration wirkt erst
-    in neu erzeugten Clients; siehe :ref:`operations-changes`.
+    in neu erzeugten Clients; siehe :ref:`admin-pitfalls-processes`.
 
 Public Fetch
     Der Client :php:`PublicFetchClientInterface` für URLs aus nicht

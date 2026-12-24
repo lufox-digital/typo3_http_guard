@@ -257,6 +257,7 @@ Checkliste für die Inbetriebnahme
 13. Der Rollback ist beschrieben und wurde auf Staging erprobt; siehe
     :ref:`operations-rollback`.
 
+.. _operations-changes:
 .. _admin-pitfalls-change-checklist:
 
 Checkliste für jede Policyänderung
@@ -273,6 +274,10 @@ Checkliste für jede Policyänderung
     starten.
 5.  Die :literal:`policyRevision` aller Server vergleichen.
 6.  Die Ablehnungen in den folgenden Stunden beobachten.
+
+Um eine Freigabe sofort zu entziehen, zusätzlich die betroffenen Worker
+beenden oder den Netzwerkpfad sperren: Ein bereits laufender Transfer wird
+nicht unterbrochen.
 
 .. _admin-pitfalls-update-checklist:
 
@@ -297,4 +302,4 @@ Checkliste für Updates der Extension
     wiederholen.
 5.  Die Produktion aktualisieren und alle Worker neu starten.
 6.  Für einen Rollback die Extension, den Dependency-Lock und die Policy
-    gemeinsam wiederherstellen.
+    gemeinsam wiederherstellen; siehe :ref:`operations-rollback`.

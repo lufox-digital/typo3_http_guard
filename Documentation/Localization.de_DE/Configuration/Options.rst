@@ -202,7 +202,9 @@ Resolver
     Ergebnisse gespeichert.
 
     Der Cache liegt in der Resolver-Instanz und damit in einem
-    PHP-Prozess. Webanfragen und Server verwenden ihn nicht gemeinsam.
+    PHP-Prozess. Webanfragen und Server verwenden ihn nicht gemeinsam. Er
+    enthält Adressen, keine Entscheidungen: Eine geänderte Policy wirkt nach
+    dem Neustart des Prozesses, nicht nach dem Ablauf eines Eintrags.
 
     Beispiel: :php:`'cacheTtlSeconds' => 0`.
 

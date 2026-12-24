@@ -304,8 +304,8 @@ Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
 Worker neu starten. Bereits erzeugte Clients verwenden ihren unveränderlichen
 Policy-Snapshot, bis sie ersetzt werden.
 
-Deployment- und Rollback-Schritte stehen unter :ref:`operations-rollout` und
-:ref:`operations-rollback`.
+Die Schritte eines Updates nennt :ref:`admin-pitfalls-update-checklist`, den
+Weg zurück beschreibt :ref:`operations-rollback`.
 
 .. _installation-removal:
 

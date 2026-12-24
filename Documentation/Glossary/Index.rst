@@ -114,7 +114,7 @@ Policy revision (Policyrevision)
 Policy snapshot (Policy-Snapshot)
     The immutable policy with which a registry, its engine and its
     clients were created. A changed configuration takes effect only in
-    newly created clients; see :ref:`operations-changes`.
+    newly created clients; see :ref:`admin-pitfalls-processes`.
 
 Public Fetch
     The client :php:`PublicFetchClientInterface` for URLs from untrusted

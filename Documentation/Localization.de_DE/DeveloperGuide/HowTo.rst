@@ -195,7 +195,7 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
             if ($response->getStatusCode() !== 200) {
                 throw new RuntimeException('Unexpected status ' . $response->getStatusCode(), 1765000012);
             }
-            // HTTP Guard begrenzt die Größe der Antwort nicht. Die Übertragung ist hier
+            // HTTP Guard begrenzt die Größe der Antwort nicht. Der Transfer ist hier
             // abgeschlossen; diese Prüfung deshalb mit einem endlichen HTTP-Timeout kombinieren.
             $size = $response->getBody()->getSize();
             if ($size === null || $size > self::MAX_BYTES) {

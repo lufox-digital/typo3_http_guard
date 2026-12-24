@@ -30,9 +30,9 @@ In der Alpha-Phase erfordern Entwicklung und Merges ein unabhängiges
 Agentenreview, behobene Befunde und erfolgreiche einschlägige Prüfungen. Eine
 zusätzliche menschliche Freigabe oder ein Pilotbetrieb bei einem Betreiber ist
 dafür nicht erforderlich. Weder eine menschliche Sicherheitsprüfung noch ein
-repräsentativer Pilotbetrieb ist abgeschlossen; beide werden zusammen mit dem
-[Betriebskapitel](Documentation/Localization.de_DE/Operations/Index.rst) für die
-Bewertung eines Produktivbetriebs empfohlen.
+repräsentativer Pilotbetrieb ist abgeschlossen; beide werden zusammen mit den
+[Checklisten für den Betrieb](Documentation/Localization.de_DE/AdministratorGuide/Pitfalls.rst)
+für die Bewertung eines Produktivbetriebs empfohlen.
 
 ## Vertrauliche Meldung
 

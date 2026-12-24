@@ -1,8 +1,8 @@
 .. _developer-guide:
 
-==============================
-Getting started for developers
-==============================
+===============
+Developer guide
+===============
 
 This guide explains HTTP Guard to developers who write or maintain TYPO3
 extensions and site packages that send outbound HTTP requests. It

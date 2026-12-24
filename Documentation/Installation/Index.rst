@@ -291,8 +291,8 @@ Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
 
-Deployment and rollback steps are described in :ref:`operations-rollout` and
-:ref:`operations-rollback`.
+:ref:`admin-pitfalls-update-checklist` lists the steps of an update,
+:ref:`operations-rollback` describes the way back.
 
 .. _installation-removal:
 

@@ -1,8 +1,8 @@
 .. _developer-guide:
 
-===========================================
-Einstieg für Entwicklerinnen und Entwickler
-===========================================
+===================
+Entwicklerleitfaden
+===================
 
 Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions oder
 Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er

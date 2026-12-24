@@ -1,8 +1,8 @@
 .. _operations-reasons:
 
-==========================
-Ablehnungsgründe verstehen
-==========================
+=============
+Ursachencodes
+=============
 
 Jede Ablehnung von HTTP Guard hat einen von dreizehn stabilen
 Ursachencodes. Der Code erscheint in der Meldung der Exception
@@ -157,8 +157,8 @@ Womit beginnen
         Fehler, gehört der Code zu einer einzelnen Anfrage oder zu einem
         anderen Prozess: :literal:`proxy_unsupported` zu einer Anfrage
         mit eigener Option :literal:`proxy`,
-        :literal:`transport_unsupported` zum Beispiel zu einer
-        Übertragung, deren verbundene Adresse nicht zu den geprüften
+        :literal:`transport_unsupported` zum Beispiel zu einem
+        Transfer, dessen verbundene Adresse nicht zu den geprüften
         Adressen passte. :literal:`doctor` beschreibt den Prozess, der
         ihn ausführt, nicht den Webserver; siehe
         :ref:`operations-cli-doctor`.

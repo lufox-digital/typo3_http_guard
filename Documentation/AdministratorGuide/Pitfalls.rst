@@ -244,6 +244,7 @@ Go-live checklist
 13. The rollback is described and was tried on staging; see
     :ref:`operations-rollback`.
 
+.. _operations-changes:
 .. _admin-pitfalls-change-checklist:
 
 Checklist for every policy change
@@ -259,6 +260,9 @@ Checklist for every policy change
 4.  Deploy, rebuild the caches and restart PHP-FPM and all workers.
 5.  Compare the :literal:`policyRevision` of all servers.
 6.  Watch the denials for the following hours.
+
+To withdraw a permission at once, also stop the affected workers or block the
+network path: a transfer that is already running is not interrupted.
 
 .. _admin-pitfalls-update-checklist:
 
@@ -279,4 +283,4 @@ Checklist for extension updates
 4.  Repeat the three test requests of the go-live checklist.
 5.  Update production and restart all workers.
 6.  For a rollback, restore the extension, the dependency lock and the
-    policy together.
+    policy together; see :ref:`operations-rollback`.

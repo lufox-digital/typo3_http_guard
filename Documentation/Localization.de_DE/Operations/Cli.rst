@@ -1,17 +1,21 @@
+.. _operations-diagnostics:
 .. _operations-cli:
 
 ===============
 Befehlsreferenz
 ===============
 
-HTTP Guard stellt vier Diagnosebefehle für die TYPO3-Kommandozeile
-bereit: :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
+HTTP Guard stellt vier Diagnosebefehle für die TYPO3-Kommandozeile bereit:
+:literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
 :literal:`http-guard:policy-check` und :literal:`http-guard:legacy-report`.
 Jeder Befehl gibt eine Zeile JSON aus und meldet sein Ergebnis über den
-Exitcode. Bei ungültigen Argumenten oder Optionen antwortet stattdessen
-die Konsole mit einem Fehlertext und dem Exitcode 1. Keiner der Befehle
-sendet eine HTTP-Anfrage an ein Ziel oder ändert die Policy. Die
-Beispielausgaben auf dieser Seite sind echte Ausgaben, zuletzt am
+Exitcode. Bei ungültigen Argumenten oder Optionen antwortet stattdessen die
+Konsole mit einem Fehlertext und dem Exitcode 1. Keiner der Befehle sendet
+eine HTTP-Anfrage an ein Ziel oder ändert die Policy, und nur
+:literal:`policy-check` sendet DNS-Abfragen. Das Feld
+:literal:`"httpSent":false` sagt das über den Befehl aus, nicht über spätere
+Anfragen einer Anwendung. Die Beispielausgaben auf dieser Seite sind echte
+Ausgaben, zuletzt am
 24. Dezember 2026 mit dem Code des Commits :literal:`b6454cd` verglichen;
 Versionsnummern und Revisionen unterscheiden sich je Installation.
 

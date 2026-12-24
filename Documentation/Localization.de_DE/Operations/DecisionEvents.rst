@@ -1,3 +1,4 @@
+.. _operations-logging:
 .. _operations-events:
 
 ====================================
@@ -99,8 +100,8 @@ Felder
         Entscheidungen, die fallen, bevor das Ziel geparst wurde.
 
 Ein Ereignis enthält nie den Pfad, die Query, die vollständige URL,
-Header, Cookies, den Body, Zugangsdaten, Zertifikatspfade oder die
-aufgelösten IP-Adressen.
+Header, Cookies, den Body, Zugangsdaten, die Pfade von Zertifikaten oder
+Schlüsseln oder die aufgelösten IP-Adressen.
 
 .. _operations-events-decisions:
 
@@ -165,9 +166,11 @@ einer URL, die beim Parsen repariert wird, etwa mit einem Backslash, einem
 Leerzeichen, einem leeren Fragmentzeichen :literal:`#` oder einem Port mit
 führender Null, ist es die Entscheidung für die reparierte URL, zum Beispiel
 :literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus einer
-Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach. Ereignisse außer
-:literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute` je
-PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
+Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach. Im Modus
+:literal:`enforce` kann eine Middleware des Projekts, die synchron auf die
+Anfrage wartet, zwei Ereignisse für eine Ablehnung verursachen. Ereignisse
+außer :literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
+je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
 
@@ -287,4 +290,5 @@ existieren nur im Speicher des PHP-Prozesses und enden mit ihm. HTTP
 Guard speichert sie nicht, stellt sie nicht bereit und hat weder ein
 Backend-Modul noch ein Dashboard noch einen Metrik-Endpunkt.
 Statistiken über die Zeit entstehen deshalb aus den protokollierten
-Ereignissen; siehe :ref:`admin-auditing-analysis`.
+Ereignissen; siehe :ref:`admin-auditing-analysis`. Um die Zähler zentral
+auszuwerten, benötigt ein Projekt eine eigene Metrik-Anbindung.

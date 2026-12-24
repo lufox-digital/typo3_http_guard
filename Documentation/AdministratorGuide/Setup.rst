@@ -1,8 +1,9 @@
+.. _operations-rollout:
 .. _admin-setup:
 
-========================================
-Setup: from installation to enforce mode
-========================================
+==========================================
+Rollout: from installation to enforce mode
+==========================================
 
 This chapter describes a staged rollout of HTTP Guard: take stock of the
 outbound connections, observe, evaluate the decisions, permit internal
@@ -365,6 +366,25 @@ key only from the environment of the PHP process itself:
 *   **Command line.** The commands and the scheduler read the key from
     the environment of the shell, cron job or systemd unit that starts
     them.
+
+.. _operations-rollback:
+
+Roll back
+---------
+
+Many denials are a reason to look for the cause, not to switch off the
+protection: find the reason code and the affected integration first, as
+described in :ref:`admin-incident`. HTTP Guard never changes its mode by
+itself.
+
+To return to the last working state, restore the previous policy, the
+extension and the dependency lock together. Rebuild the caches, restart
+PHP-FPM and all long-running workers and repeat the three test requests from
+step 5. Changing only the mode to :literal:`observe` or :literal:`disabled`
+is possible as well, but removes the protection: treat the system as
+unprotected until the next switch. :literal:`http-guard:doctor` then ends
+with exit code 2, or with 3 when something else is invalid. The mode does not
+change the controls of other extensions, for example of nr-vault.
 
 .. _admin-setup-after:
 

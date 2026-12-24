@@ -122,12 +122,11 @@ Felder
     :type: boolean
     :default: false
 
-    Loopback erfordert sowohl :literal:`true` als auch Loopback-Einträge,
-    die einzelne Adressen sind: /32 für IPv4 oder /128 für IPv6. Ein
-    Profil darf mehrere solche Einträge nennen. Das gesamte
-    Netz :literal:`127.0.0.0/8` bleibt ungültig. Diese Einstellung
-    erlaubt weder andere Adressen für besondere Zwecke noch
-    Metadatenadressen.
+    Loopback erfordert sowohl :literal:`true` als auch Loopback-Einträge, die
+    einzelne Adressen sind: /32 für IPv4 oder /128 für IPv6. Ein Profil darf
+    mehrere solche Einträge nennen. Das gesamte Netz :literal:`127.0.0.0/8`
+    bleibt ungültig. Diese Einstellung erlaubt weder andere Adressen für
+    besondere Zwecke noch Metadatenadressen.
 
     Beispiel: :php:`'allowLoopback' => true` zusammen mit
     :php:`'allowedCidrs' => ['127.0.0.1/32']`.
@@ -178,7 +177,7 @@ Felder
     Serverzeitzone wird nicht akzeptiert. Nach dem Ablauf wird jeder neue
     Versuch abgelehnt, auch ein Redirect, eine Wiederholung oder das Senden
     nach der Vorbereitung von Secrets oder Body. Bereits laufende
-    Übertragungen werden nicht sofort abgebrochen.
+    Transfers werden nicht sofort abgebrochen.
 
     Ab dem angegebenen Zeitpunkt werden Anfragen des gebundenen Clients
     mit :literal:`grant_invalid` abgelehnt. Im Modus :literal:`enforce`

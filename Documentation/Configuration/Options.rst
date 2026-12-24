@@ -164,7 +164,9 @@ Resolver
     results.
 
     The cache lives in the resolver instance and therefore in one PHP
-    process. It is not shared between web requests or servers.
+    process. It is not shared between web requests or servers. It holds
+    addresses, not decisions: a changed policy takes effect when the process
+    restarts, not when an entry expires.
 
     Example: :php:`'cacheTtlSeconds' => 0`.
 

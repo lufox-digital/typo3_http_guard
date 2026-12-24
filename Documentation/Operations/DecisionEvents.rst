@@ -1,3 +1,4 @@
+.. _operations-logging:
 .. _operations-events:
 
 ========================
@@ -98,8 +99,8 @@ Fields
         parsed.
 
 An event never contains the path, the query, the complete URL, headers,
-cookies, the body, credentials, certificate paths or the resolved IP
-addresses.
+cookies, the body, credentials, the paths of certificates or keys, or the
+resolved IP addresses.
 
 .. _operations-events-decisions:
 
@@ -159,9 +160,11 @@ the same :literal:`would_deny` event again. For a URL that parsing repairs,
 such as a backslash, a space, an empty fragment marker :literal:`#` or a port
 with a leading zero, it is the decision for the repaired URL, for example
 :literal:`would_deny` with :literal:`address_forbidden`. Counts from an
-observation phase therefore include such calls more than once. Events other
-than :literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute`
-per PHP process; see :ref:`configuration-logging`.
+observation phase therefore include such calls more than once. In
+:literal:`enforce` mode, a project middleware that waits synchronously for the
+request can cause two events for one refusal. Events other than
+:literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute` per
+PHP process; see :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
 
@@ -275,4 +278,5 @@ ID, including decisions that are not logged because of sampling or the rate
 limit. These counters exist only in the memory of the PHP process and end with
 it. HTTP Guard does not persist or expose them and has no backend module,
 dashboard or metrics endpoint. Statistics over time therefore come from the
-logged events; see :ref:`admin-auditing-analysis`.
+logged events; see :ref:`admin-auditing-analysis`. To collect the counters
+centrally, a project needs a metrics integration of its own.
