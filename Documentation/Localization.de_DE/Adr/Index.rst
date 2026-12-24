@@ -47,7 +47,7 @@ Status der Entscheidungen
 * :ref:`adr-0014`: historischer Vorschlag.
 * :ref:`adr-0015`: angenommen.
 * :ref:`adr-0016`: angenommen.
-* :ref:`adr-0017`: angenommen.
+* :ref:`adr-0017`: angenommen, ergänzt am 2026-12-24.
 * :ref:`adr-0018`: angenommen.
 
 .. toctree::

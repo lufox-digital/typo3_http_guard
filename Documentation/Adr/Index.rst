@@ -45,7 +45,7 @@ Record status
 * :ref:`adr-0014`: historical proposal.
 * :ref:`adr-0015`: accepted.
 * :ref:`adr-0016`: accepted.
-* :ref:`adr-0017`: accepted.
+* :ref:`adr-0017`: accepted, amended on 2026-12-24.
 * :ref:`adr-0018`: accepted.
 
 .. toctree::
