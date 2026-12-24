@@ -367,6 +367,11 @@ auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
 :literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
 anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 
+:literal:`http-guard:policy-check` wendet die Einstellung
+:literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab
+:literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
+obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

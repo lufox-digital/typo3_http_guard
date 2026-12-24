@@ -392,6 +392,19 @@ final class DiagnosticsContractTest extends TestCase
         self::assertTrue($result->payload['diagnosticOnly']);
     }
 
+    /** TYPO3 applies this setting to every request, so an address of the other family permits nothing. */
+    public function testPolicyCheckAppliesTheAddressFamilyOfTheHttpSettings(): void
+    {
+        foreach ([[null, 0, 'allow', null], ['v4', 0, 'allow', null], ['v6', 4, 'unverifiable', 'resolution_unverified']] as [$family, $exit, $decision, $reason]) {
+            $this->fixture?->restore();
+            $this->fixture = new AdapterRuntimeFixture([], $family === null ? [] : ['force_ip_resolve' => $family]);
+            $result        = $this->fixture->diagnostics->policyCheck('https://api.example/', null, true);
+            self::assertSame([$exit, $decision, $reason], [$result->exitCode, $result->payload['decision'], $result->payload['reasonCode']]);
+        }
+        $this->expectExceptionMessage('resolution_unverified');
+        $this->fixture->guarded->request('https://api.example/');
+    }
+
     /** Damaged rules for addresses only show when the policy is asked. That is an error of the installation and no refusal. */
     public function testPolicyCheckNamesTheCauseWhenItCannotAskThePolicy(): void
     {

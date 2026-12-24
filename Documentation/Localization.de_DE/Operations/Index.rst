@@ -44,7 +44,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         Erzeugt weder Profile noch automatische Freigaben.
     * - :literal:`policy-check <url>`
       - Aktuelle diagnostische Bewertung als GET, optional mit benanntem
-        Profil. Keine übertragbare Grant-/Transportberechtigung.
+        Profil. Keine übertragbare Grant-/Transportberechtigung. Die
+        HTTP-Einstellung :literal:`force_ip_resolve` von TYPO3 gilt wie für jede
+        Anfrage.
         :literal:`decision` ist :literal:`allow`, :literal:`deny`, im
         Beobachtungsmodus :literal:`would_deny` oder :literal:`unverifiable`,
         wenn sich die Adressen oder der Transport nicht überprüfen lassen.

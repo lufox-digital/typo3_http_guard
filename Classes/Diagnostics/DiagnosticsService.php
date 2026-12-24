@@ -229,7 +229,8 @@ final readonly class DiagnosticsService
             throw new PolicyException('resolution_unverified');
         }
 
-        return ($this->engine)()->evaluate($request, $context);
+        // TYPO3 applies this setting to every request, and it decides which of the approved addresses are left.
+        return ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily($this->httpConfiguration()));
     }
 
     private function configuration(): GuardConfig

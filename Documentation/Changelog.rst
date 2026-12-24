@@ -346,6 +346,11 @@ example, if another extension decorates the service
 :literal:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The
 message only had the reason code.
 
+:literal:`http-guard:policy-check` applies the setting
+:literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
+printed :literal:`allow` for a host without an approved address of that family,
+although its requests are refused with :literal:`resolution_unverified`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

@@ -44,7 +44,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         Does not create profiles or automatic permissions.
     * - :literal:`policy-check <url>`
       - Current diagnostic evaluation as GET, optionally with a named
-        profile. Does not grant a transferable transport permission.
+        profile. Does not grant a transferable transport permission. The
+        HTTP setting :literal:`force_ip_resolve` of TYPO3 applies, as for every
+        request.
         :literal:`decision` is :literal:`allow`, :literal:`deny`, in observe
         mode :literal:`would_deny`, or :literal:`unverifiable` if the addresses
         or the transport cannot be verified.
