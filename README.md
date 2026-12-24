@@ -114,6 +114,7 @@ configuration is required for ordinary public HTTP requests.
 Validate the installation and runtime in a Composer project:
 
 ```bash
+vendor/bin/typo3 extension:setup
 vendor/bin/typo3 cache:flush
 vendor/bin/typo3 http-guard:config-check
 vendor/bin/typo3 http-guard:doctor
@@ -143,28 +144,36 @@ PSR-7 URI object. The [API guide](Documentation/Api/Index.rst) provides examples
   diagnostics and redacted decision events.
 - Classic TYPO3 installation from an extension ZIP without a Composer command
   or a separate HTTP Guard library.
-- A backend control center for administrators with aggregated statistics of
-  policy decisions per extension, destination, reason code and endpoint
-  profile (unreleased, see below).
+- A backend control center for administrators: policy violations with their
+  causes, and the requests per extension, destination and endpoint profile
+  (unreleased, see below).
 
 ## Control center
 
-The backend module **HTTP Guard** (System > HTTP Guard) shows which extensions
-cause outbound HTTP requests through the guard, where the requests go, which of
-them fail the policy and why, and which endpoint profiles are in use. The
-calling extension is derived from the call stack, which is a heuristic, and a
-documented risk indicator ranks what to look at first. The indicator is a
-reading aid, not a security verdict.
+The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
+which outbound requests failed the policy and why, which extension sent them,
+where they went and what to do about it. Its lists name the figures per
+extension, destination and endpoint profile, with a risk level and its reasons,
+and can be exported as CSV. The calling extension is derived from the call
+stack, which is a heuristic, and a risk level says what to check first; it is
+not a security verdict.
 
-It counts policy decisions in hourly, aggregated counters and stores no URL,
-path, header or body. In the default configuration it records no destination
-either, as the decision log does; the chapter names the three ways to record
-them. It only sees requests that pass through the guard: code
-that bypasses the guarded clients produces no decision, so the module cannot
-detect unguarded connections. Update the database schema after installing a
-version that contains the module. The
-[control center chapter](Documentation/ControlCenter/Index.rst) describes the
-views, the risk indicator, the stored data and the limits.
+The module counts policy decisions in hourly, aggregated counters and stores no
+URL, path, header or body. In the default configuration it records no
+destination either, as the decision log does; the manual names the three ways to
+record them. It only sees requests that pass through the guard: code that
+bypasses the guarded clients produces no decision, so the module cannot detect
+unguarded connections.
+
+Create its table after installing a version that contains the module:
+
+```bash
+vendor/bin/typo3 extension:setup
+vendor/bin/typo3 cache:flush
+```
+
+The [control center chapter](Documentation/ControlCenter/Index.rst) describes
+the views, the risk levels, the stored data and the limits.
 
 ## Requirements
 

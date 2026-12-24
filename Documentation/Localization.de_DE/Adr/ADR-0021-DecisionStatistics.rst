@@ -13,17 +13,17 @@ ADR-0021: Aggregierte Entscheidungsstatistik für die Backend-Schaltzentrale
 Kontext
 =======
 
-Betreiber wollen sehen, welche Extensions ausgehende Requests verursachen,
-wohin die Requests gehen und welche an der Policy scheitern. Das
+Betreiber wollen sehen, welche Extensions ausgehende Anfragen verursachen,
+wohin die Anfragen gehen und welche an der Policy scheitern. Das
 Entscheidungsprotokoll aus :ref:`adr-0012` beantwortet das nicht: Erlaubte
 Entscheidungen werden nur als Stichprobe protokolliert, Ablehnungen
 gedrosselt, ein Ereignis nennt die aufrufende Extension nicht, und ein Log
 lässt sich aus dem Backend nicht abfragen.
 
-Was immer die Frage beantwortet, läuft auf dem Pfad jedes ausgehenden
-Requests. Es darf keine Policy-Entscheidung ändern, keinen Request
-scheitern lassen, nicht unbegrenzt wachsen und nicht mehr über einen
-Request speichern, als das Entscheidungsprotokoll darf. Der Sicherheitskern in
+Was immer die Frage beantwortet, läuft bei jeder ausgehenden Anfrage mit. Es
+darf keine Policy-Entscheidung ändern, keine Anfrage scheitern lassen, nicht
+unbegrenzt wachsen und nicht mehr über eine Anfrage speichern, als das
+Entscheidungsprotokoll darf. Der Sicherheitskern in
 :file:`Classes/HttpGuard` bleibt frei von TYPO3-Code (:ref:`adr-0015`).
 
 .. _adr-0021-decision:
@@ -39,7 +39,7 @@ geändert.
     unverändert an das bestehende Entscheidungsprotokoll weiter und
     übergibt es danach dem Recorder.
 *   :php:`DecisionRecorder` zählt im Arbeitsspeicher und schreibt einmal je
-    Prozess, also je Web-Request oder Kommandozeilenaufruf, in einer
+    Prozess, also je Webaufruf oder Kommandozeilenaufruf, in einer
     Shutdown-Funktion, die er bei seiner Erzeugung registriert, oder in
     einem lange laufenden Prozess mit der ersten Entscheidung nach fünf
     Minuten. Eine Entscheidung, die nach dem Lauf der Shutdown-Funktion
@@ -52,8 +52,8 @@ geändert.
     ersten Verlust mit dem nächsten Schreiben, spätere am Ende des
     Prozesses.
 *   Der Speicher ist eine Tabelle stündlicher Zähler. Ein Zähler ist durch
-    Aufrufer, Zielkennung, Scheme, Port, Guard-Modus, Entscheidung,
-    Reason-Code, Endpoint-Profil und Adressklasse bestimmt. URLs, Pfade,
+    Aufrufer, Zielkennung, Schema, Port, Modus des Guards, Entscheidung,
+    Ursachencode, Endpunktprofil und Adressklasse bestimmt. URLs, Pfade,
     Header, Bodys, aufgelöste Adressen und Korrelationskennungen werden
     nicht gespeichert.
 *   Die Zielkennung folgt :literal:`logging.hostMode`. Im Modus
@@ -61,7 +61,7 @@ geändert.
     Entscheidungsprotokoll kein Ziel, und die Statistik speichert ebenfalls
     keines. Die Extension-Einstellung
     :literal:`statisticsDeriveDestinationKey`, standardmäßig aus, leitet
-    stattdessen einen Schlüssel aus dem TYPO3-Encryption-Key ab; die
+    stattdessen einen Schlüssel aus dem Encryption Key von TYPO3 ab; die
     Statistik enthält dann ein Pseudonym, das das Protokoll nicht
     enthält. Die Statistik speichert das Ziel jeder Entscheidung, auch der
     erlaubten Entscheidungen, von denen das Protokoll keine Stichprobe
@@ -69,10 +69,10 @@ geändert.
     behält die Form, in der er aufgezeichnet wurde: Im Klartext
     aufgezeichnete Hostnamen bleiben nach einem Wechsel zu
     :literal:`hash`, bis die Aufbewahrungsfrist sie entfernt. Das Modul
-    weist in einem Hinweis darauf hin, und der Befehl zum Aufräumen
-    entfernt mit :literal:`--all` alle Zähler.
+    weist darauf hin, und das Kommando zum Aufräumen entfernt mit
+    :literal:`--all` alle Zähler.
 *   Jede Dimension ist begrenzt. Erlaubte Entscheidungen sind getrennt von
-    allen anderen begrenzt, damit erlaubte Requests den Platz der
+    allen anderen begrenzt, damit erlaubte Anfragen den Platz der
     Entscheidungen, die gegen die Policy verstießen, nicht aufbrauchen können.
     Jede der beiden Arten hat 200 Zähler mit Ziel je Prozess und 400 insgesamt
     zwischen zwei Schreibvorgängen sowie eine konfigurierbare Zahl von Zeilen
@@ -82,11 +82,20 @@ geändert.
     Jenseits einer Grenze entfallen zuerst Ziel und Port, dann der Zähler.
 *   Der Aufrufer wird zum Zeitpunkt der Entscheidung aus dem Aufrufstapel
     abgeleitet. Das ist eine Heuristik mit dokumentierten Grenzen.
-*   Der Risikoindikator wird beim Rendern einer Ansicht aus festen,
-    dokumentierten Gewichten berechnet. Er wird nicht gespeichert.
-*   Das Backend-Modul liest nur, ist Administratoren vorbehalten, wird auf
-    dem Server mit Fluid gerendert und lädt weder eigenes JavaScript noch
-    externe Assets. Backend- und Fluid-Paket bleiben optional.
+*   Der Recorder fordert die Datenbankverbindung erst an, wenn er schreibt.
+    TYPO3 erzeugt keine Verbindungen, solange die Dateien
+    :file:`ext_localconf.php` und das TCA geladen werden, und eine Extension
+    kann schon dabei eine Anfrage senden.
+*   Die Einstufung des Risikos entsteht beim Rendern einer Ansicht aus der
+    dokumentierten Tabelle der Befunde und Stufen
+    (:ref:`control-center-risk`): Der schwerste Befund entscheidet. Sie wird
+    nicht gespeichert.
+*   Das Backend-Modul zeigt nur an: Es ändert weder die Policy noch einen
+    Zähler. Es speichert nur den Zeitraum, den jemand gewählt hat, bei den
+    übrigen Moduleinstellungen dieses Kontos. Es ist Administratoren
+    vorbehalten, wird auf dem Server mit Fluid gerendert und lädt weder
+    eigenes JavaScript noch externe Dateien. Die Pakete für Backend und Fluid
+    bleiben optional.
 
 .. _adr-0021-alternatives:
 
@@ -98,8 +107,8 @@ Betrachtete Alternativen
 *   **Eine Zeile je Entscheidung speichern:** wächst mit dem Verkehr,
     braucht einen Schreibvorgang je Entscheidung und hält mehr Details
     fest, als ein Überblick braucht.
-*   **Bei jeder Entscheidung in die Datenbank schreiben:** legt
-    Datenbankzugriffe und deren Fehler auf den Request-Pfad.
+*   **Bei jeder Entscheidung in die Datenbank schreiben:** Jede Anfrage
+    wartet dann auf die Datenbank und ist von deren Fehlern betroffen.
 *   **Den Aufrufer in das Entscheidungsereignis des Kerns aufnehmen:** Die
     Paketzuordnung ist TYPO3-spezifisch, und das Ereignis ist ein
     öffentlicher Vertrag des Kerns.
@@ -109,6 +118,9 @@ Betrachtete Alternativen
     Clients umgeht, erzeugt keine Entscheidung. Ihn zu finden erfordert
     statische Analyse oder Netzwerküberwachung; beides leistet diese
     Extension nicht.
+*   **Risiko als Summe von Punkten:** Viele harmlose Anfragen wögen schwerer
+    als ein ernster Befund, und an der Zahl wäre nicht abzulesen, was zu tun
+    ist.
 *   **Dashboard-Widgets:** einer Folgearbeit überlassen; sie brächten eine
     Abhängigkeit von :literal:`typo3/cms-dashboard`.
 
@@ -117,25 +129,27 @@ Betrachtete Alternativen
 Folgen
 ======
 
-Die Zahlen zählen Entscheidungen, nicht Requests, und sind eine
+Die Zahlen zählen Entscheidungen, nicht Anfragen, und sind eine
 Untergrenze: Ein hart beendeter Prozess verliert seine Zähler, und Zähler
 jenseits einer Grenze werden zusammengefasst oder verworfen. Das TYPO3-Log
 nennt, wie viele Entscheidungen ein Prozess verloren hat, außer für einen
 hart beendeten Prozess, für Entscheidungen nach einem Speicherfehler und
 für einen Prozess, dessen Recorder erst entsteht, nachdem PHP seine
-Shutdown-Funktionen ausgeführt hat. Requests am Guard vorbei und Requests
-im Modus :literal:`disabled` erscheinen nicht.
-Die Zuordnung kann die falsche Extension nennen. Das Handbuch nennt diese
-Grenzen unter :ref:`control-center-scope`.
+Shutdown-Funktionen ausgeführt hat. Anfragen am Guard vorbei und Anfragen
+im Modus :literal:`disabled` erscheinen nicht. Die Zuordnung kann die falsche
+Extension nennen. Das Handbuch nennt diese Grenzen unter
+:ref:`control-center-scope`.
 
 Installationen benötigen für die neue Tabelle eine Aktualisierung des
-Datenbankschemas. Bis dahin pausiert die Aufzeichnung je Prozess nach einer
-protokollierten Warnung; jeder Web-Request, der eine Policy-Entscheidung
-auslöst, fügt dem TYPO3-Log also eine Warnung hinzu.
+Datenbankschemas, zum Beispiel mit
+:literal:`vendor/bin/typo3 extension:setup`. Bis dahin pausiert die
+Aufzeichnung je Prozess nach einer protokollierten Warnung; jeder Webaufruf,
+der eine Policy-Entscheidung auslöst, fügt dem TYPO3-Log also eine Warnung
+hinzu.
 
 Jeder Prozess, der Policy-Entscheidungen ausgelöst hat, endet mit wenigen
 Statements. Ein Zähler, der schon existiert, braucht ein :literal:`UPDATE`;
-das ist der übliche Fall eines Web-Requests. Sonst braucht jede Stunde eine
+das ist der übliche Fall eines Webaufrufs. Sonst braucht jede Stunde eine
 Abfrage der vorhandenen Zähler, ein :literal:`UPDATE` für bis zu 50 von ihnen,
 ein :literal:`COUNT`, wenn ein Zähler neu ist, und ein :literal:`INSERT` für
 bis zu 50 neue Zähler; ein einzelner Zähler, der sich als neu erweist, kostet
@@ -156,19 +170,19 @@ Datenbank beendet dann eines der beiden Statements, und der Recorder
 behandelt das wie jeden Speicherfehler: eine Warnung, und die
 Aufzeichnung pausiert für diesen Prozess. Der unten beschriebene Versuch
 ergab keinen Deadlock. Eine Sperre auf der Tabelle verzögert weiterhin
-das Schreiben und damit das Ende des Requests oder, in einem lange
-laufenden Prozess, den ausgehenden Request, der das Schreiben ausgelöst
+das Schreiben und damit das Ende des Webaufrufs oder, in einem lange
+laufenden Prozess, die ausgehende Anfrage, die das Schreiben ausgelöst
 hat. Ausgabe, die PHP noch puffert, erreicht den Client erst nach dem
-Schreiben; ein Client oder Proxy mit kürzerem Timeout gibt den Request
-deshalb auf. Das Schreiben setzt kein eigenes Sperr-Timeout, weil diese
-Einstellung je Datenbank verschieden ist und die Verbindung ändern
+Schreiben; ein Client oder Proxy mit kürzerem Timeout bricht den
+Webaufruf deshalb ab. Das Schreiben setzt kein eigenes Sperr-Timeout, weil
+diese Einstellung je Datenbank verschieden ist und die Verbindung ändern
 würde, die sich die Anwendung teilt.
 
-Abgelaufene Stunden entfernt der Befehl
+Abgelaufene Stunden entfernt das Kommando
 :literal:`http-guard:statistics-prune` und, höchstens sechs auf einmal,
-der Prozess, der den ersten Zähler einer Stunde speichert. Ein Request
+der Prozess, der den ersten Zähler einer Stunde speichert. Ein Webaufruf
 führt kein :literal:`DELETE` ohne Grenze mehr aus. Mit :literal:`--all`
-entfernt der Befehl jeden Zähler, zum Beispiel Hostnamen, die vor einem
+entfernt das Kommando jeden Zähler, zum Beispiel Hostnamen, die vor einem
 Wechsel zu :literal:`hash` im Klartext aufgezeichnet wurden.
 
 .. _adr-0021-verification:
@@ -187,7 +201,8 @@ den Query Builder des Core auf einer SQLite-Datenbank im Arbeitsspeicher,
 die aus :file:`ext_tables.sql` erzeugt wird.
 :file:`Tests/Functional/Backend/` startet eine TYPO3-Instanz und prüft
 Service-Verdrahtung, Modulregistrierung, Zugriffskontrolle, Routen-Token,
-Rendering und Export. Diese Suite hat eine eigene Konfiguration,
+Rendering, Export und eine Anfrage, die eine Extension sendet, während ihre
+:file:`ext_localconf.php` geladen wird. Diese Suite hat eine eigene Konfiguration,
 :file:`Build/phpunit-backend.xml`, und ist nicht Teil der CI-Workflows:
 Der PHPUnit-Job dort ist ein geteilter Workflow, der einen Befehl
 ausführt, die Unit-Suite. Die CI deckt Zugriffskontrolle und Rendering
@@ -221,7 +236,7 @@ dem lokalen PostgreSQL; mit einem Statement je Zähler waren es etwa 17
 und 60. Das Addieren zu 200 vorhandenen Zählern dauerte etwa 7
 Millisekunden auf SQLite, so lange wie mit einzelnen Statements, und etwa
 10 statt 27 auf PostgreSQL. Das Addieren zu einem vorhandenen Zähler, der
-übliche Fall eines Web-Requests, wurde langsamer, weil es das Statement
+übliche Fall eines Webaufrufs, wurde langsamer, weil es das Statement
 verwendet, das auch mehrere Zähler bedient: etwa 0,09 Millisekunden statt
 0,04 auf SQLite und etwa 0,4 statt 0,14 auf PostgreSQL. Der
 PostgreSQL-Server lief auf derselben Maschine ohne synchrone
@@ -232,7 +247,7 @@ Schreibvorgänge auf die Platte. Das sind keine Produktionswerte.
 Anlass für eine Neubewertung
 ============================
 
-Diese Entscheidung ist neu zu bewerten, wenn einzelne Requests im Backend
+Diese Entscheidung ist neu zu bewerten, wenn einzelne Anfragen im Backend
 nachvollziehbar sein müssen, wenn ein zweiter Verbraucher den Aufrufer im
 Entscheidungsereignis des Kerns benötigt oder wenn die Schreibvorgänge am
 Prozessende in der Produktion messbar werden.

@@ -14,11 +14,13 @@ Unreleased
 Control center
 --------------
 
-The backend module :guilabel:`HTTP Guard` shows recorded policy decisions
-per extension, destination, reason code and endpoint profile, with a
-documented risk indicator, filters, sorting, paging and CSV export. It is
-available to administrators on TYPO3 13.4 and 14.3 and needs the optional
-packages :literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+The backend module :guilabel:`HTTP Guard` shows administrators how the guard
+decided on outbound requests: what to check first, the policy violations with
+their causes and a remedy, and the figures per extension, destination and
+endpoint profile. Each row has a risk level with its reasons. Lists can be
+searched, filtered and sorted and exported as CSV files, one of them for Excel.
+The module needs TYPO3 13.4 or 14.3 with the optional packages
+:literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
 :ref:`control-center`.
 
 Every policy decision is counted in hourly, aggregated counters in the new
@@ -28,8 +30,10 @@ or resolved address is stored; destinations follow
 :literal:`hash` without a key, no destination is recorded, as in the
 decision log. The counters are bounded per process, per hour and by a
 retention period of 30 days, separately for allowed decisions and for all
-other decisions. **Update the database schema after installing this
-version**, and run :literal:`http-guard:statistics-prune` regularly.
+other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
+installing this version**: it creates the table. Until then each process that
+sends a request logs a warning and counts nothing; requests are not affected.
+Also run :literal:`http-guard:statistics-prune` daily.
 
 New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,
@@ -37,7 +41,9 @@ New are the extension settings :literal:`statisticsEnabled`,
 :literal:`statisticsRetentionDays` and
 :literal:`statisticsMaxRowsPerHour`, the command
 :literal:`http-guard:statistics-prune`, which removes expired counters or,
-with :literal:`--all`, all of them, and :ref:`adr-0021`.
+with :literal:`--all`, all of them, and :ref:`adr-0021`. The output of
+:literal:`http-guard:doctor` has the new entry :literal:`statistics` with
+:literal:`enabled` and :literal:`tableAvailable`.
 
 Policy decisions, the decision log and the security core are unchanged.
 The module only sees requests that pass through the guard; it cannot detect

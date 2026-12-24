@@ -72,11 +72,17 @@ The TYPO3 adapter counts decisions; the security core is not changed.
     dropped first, then the counter.
 *   The caller is derived from the call stack at decision time. This is a
     heuristic with documented limits.
-*   The risk indicator is computed when a view is rendered, from fixed,
-    documented weights. It is not stored.
-*   The backend module is read-only, restricted to administrators, rendered
-    on the server with Fluid, and loads neither JavaScript of its own nor
-    external assets. The backend and Fluid packages stay optional.
+*   The recorder asks for the database connection only when it writes. TYPO3
+    creates no connections while the :file:`ext_localconf.php` files and the
+    TCA are loaded, and an extension can already send a request then.
+*   The risk level is determined when a view is rendered, from the documented
+    table of findings and levels (:ref:`control-center-risk`): the most
+    serious finding decides. It is not stored.
+*   The backend module only displays: it changes neither the policy nor a
+    counter. The one thing it stores is the period a user has chosen, with the
+    other module settings of that user. It is restricted to administrators,
+    rendered on the server with Fluid, and loads neither JavaScript of its own
+    nor external assets. The backend and Fluid packages stay optional.
 
 .. _adr-0021-alternatives:
 
@@ -96,6 +102,8 @@ Alternatives considered
 *   **Detect unguarded connections:** code that bypasses the guarded
     clients produces no decision. Finding it needs static analysis or
     network monitoring, which this extension does not do.
+*   **A risk score of added points:** many harmless requests would outweigh one
+    serious finding, and nobody could tell from the number what to do.
 *   **Dashboard widgets:** left for a follow-up; they would add a
     dependency on :literal:`typo3/cms-dashboard`.
 
@@ -114,9 +122,10 @@ functions. Requests that bypass the guard and requests in
 extension. The manual states these limits under
 :ref:`control-center-scope`.
 
-Installations need a database schema update for the new table. Until then
-recording pauses for each process after one logged warning, so every web
-request that causes a policy decision adds one warning to the TYPO3 log.
+Installations need a database schema update for the new table, for example
+with :literal:`vendor/bin/typo3 extension:setup`. Until then recording pauses
+for each process after one logged warning, so every web request that causes a
+policy decision adds one warning to the TYPO3 log.
 
 Each process that caused policy decisions ends with a few statements. One
 counter that exists, the usual case of a web request, takes one
@@ -167,7 +176,8 @@ Unit tests are in :file:`Tests/Unit/Statistics/`,
 Core query builder on an in-memory SQLite database created from
 :file:`ext_tables.sql`. :file:`Tests/Functional/Backend/` boots a TYPO3
 instance and exercises the service wiring, module registration, access
-control, route token, rendering and export. This suite has its own
+control, route token, rendering, export and a request that an extension sends
+while its :file:`ext_localconf.php` is loaded. This suite has its own
 configuration, :file:`Build/phpunit-backend.xml`, and is not part of the CI
 workflows: the PHPUnit job there is a shared workflow that runs one
 command, the unit suite. CI therefore covers access control and rendering

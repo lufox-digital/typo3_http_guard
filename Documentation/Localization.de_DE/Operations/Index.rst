@@ -33,7 +33,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt.
+        Enforce-Modus ohne Proxykonflikt. :literal:`statistics` nennt, ob die
+        :ref:`control-center` aufzeichnet und ob ihre Tabelle existiert; der
+        Exitcode hängt davon nicht ab.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.

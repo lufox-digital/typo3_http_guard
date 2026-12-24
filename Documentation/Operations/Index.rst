@@ -33,7 +33,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
-        mode without a proxy conflict.
+        mode without a proxy conflict. :literal:`statistics` tells whether
+        the :ref:`control-center` records and whether its table exists;
+        neither changes the exit code.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.

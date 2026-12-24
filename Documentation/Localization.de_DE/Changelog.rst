@@ -14,13 +14,14 @@ Unveröffentlicht
 Schaltzentrale
 --------------
 
-Das Backend-Modul :guilabel:`HTTP Guard` zeigt aufgezeichnete
-Policy-Entscheidungen je Extension, Ziel, Reason-Code und Endpoint-Profil,
-mit einem dokumentierten Risikoindikator, Filtern, Sortierung,
-Seitennavigation und CSV-Export. Es steht Administratoren unter TYPO3 13.4
-und 14.3 zur Verfügung und benötigt die optionalen Pakete
-:literal:`typo3/cms-backend` und :literal:`typo3/cms-fluid`. Siehe
-:ref:`control-center`.
+Das Backend-Modul :guilabel:`HTTP Guard` zeigt Administratoren, wie der Guard
+über ausgehende Anfragen entschieden hat: was zuerst zu prüfen ist, die
+Policy-Verstöße mit Ursache und Abhilfe und die Zahlen je Extension, Ziel und
+Endpunktprofil. Jede Zeile hat eine Einstufung des Risikos mit ihren Gründen.
+Listen lassen sich durchsuchen, filtern und sortieren und als CSV-Datei
+exportieren, auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3 mit den
+optionalen Paketen :literal:`typo3/cms-backend` und
+:literal:`typo3/cms-fluid`. Siehe :ref:`control-center`.
 
 Jede Policy-Entscheidung wird in stündlichen, aggregierten Zählern in der
 neuen Tabelle :literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL
@@ -29,20 +30,24 @@ folgen :literal:`logging.hostMode`. In der Standardkonfiguration, dem
 Modus :literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im
 Entscheidungsprotokoll. Die Zähler sind je Prozess, je Stunde und durch eine
 Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte
-Entscheidungen und für alle anderen. **Nach der Installation dieser
-Version das Datenbankschema aktualisieren** und
-:literal:`http-guard:statistics-prune` regelmäßig ausführen.
+Entscheidungen und für alle anderen. **Nach der Installation dieser Version**
+:literal:`vendor/bin/typo3 extension:setup` **ausführen**: Das legt die Tabelle
+an. Bis dahin protokolliert jeder Prozess, der eine Anfrage sendet, eine Warnung
+und zählt nichts; Anfragen sind davon nicht betroffen. Außerdem
+:literal:`http-guard:statistics-prune` täglich ausführen.
 
 Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
 :literal:`statisticsRecordDestinations`,
 :literal:`statisticsDeriveDestinationKey`,
 :literal:`statisticsRetentionDays` und
-:literal:`statisticsMaxRowsPerHour`, der Befehl
-:literal:`http-guard:statistics-prune`, der abgelaufene Zähler oder mit
-:literal:`--all` alle entfernt, und :ref:`adr-0021`.
+:literal:`statisticsMaxRowsPerHour`, das Kommando
+:literal:`http-guard:statistics-prune`, das abgelaufene Zähler oder mit
+:literal:`--all` alle entfernt, und :ref:`adr-0021`. Die Ausgabe von
+:literal:`http-guard:doctor` hat den neuen Eintrag :literal:`statistics` mit
+:literal:`enabled` und :literal:`tableAvailable`.
 
 Policy-Entscheidungen, das Entscheidungsprotokoll und der Sicherheitskern sind
-unverändert. Das Modul sieht nur Requests, die durch den Guard laufen;
+unverändert. Das Modul sieht nur Anfragen, die durch den Guard laufen;
 Verbindungen am Guard vorbei kann es nicht erkennen.
 
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese

@@ -23,11 +23,14 @@ Install the published 0.1 series from
     :caption: Installation in a TYPO3 project
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Composer registers the extension automatically. After rebuilding caches,
+:literal:`extension:setup` creates the table of the :ref:`control-center`. Run
+it after every update as well. Composer registers the extension automatically.
+After rebuilding caches,
 ordinary RequestFactory calls use the protected default. Version 0.1.5
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
@@ -71,8 +74,9 @@ Guzzle, PSR components and Symfony.
    the project links the Core.
 
 .. code-block:: bash
-    :caption: Diagnostics for a classic installation
+    :caption: Table of the control center and diagnostics in a classic project
 
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
