@@ -113,6 +113,8 @@ final class StatePresenterTest extends TestCase
 
         yield 'no violation' => ['enforce', ['24h' => ['allowed' => 3, 'total' => 3], '7d' => ['allowed' => 9, 'total' => 9]], ['newest' => 500], ['[state.none|[state.week]|#3]', '[state.last|@500]']];
 
+        yield 'no violation, with the time from which that is known' => ['enforce', ['24h' => ['allowed' => 3, 'total' => 3], '7d' => ['allowed' => 9, 'total' => 9]], ['newest' => 500, 'oldest' => 400], ['[state.none|[state.week]|#3]', '[state.last|@500]', '[state.since|@400]']];
+
         yield 'no violation, time of the last decision unknown' => ['enforce', ['7d' => ['allowed' => 9, 'total' => 9]], ['newest' => null], ['[state.none|[state.week]|#0]']];
 
         yield 'blocked, and sent anyway before the switch to enforce mode' => [
@@ -216,6 +218,12 @@ final class StatePresenterTest extends TestCase
         yield 'recording is off' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false], $facts, [$notice(1, 'recordingDisabled')]];
 
         yield 'an incomplete analysis' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000')]];
+
+        yield 'counters that begin late in the period' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, covered: false, firstHour: 800), [$notice(-1, 'startsLate', '@800')]];
+
+        yield 'a period without counters has a text of its own' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(covered: false), []];
+
+        yield 'without recording the missing counters are explained once' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['enabled' => false], new PeriodFacts(1000, covered: false, firstHour: 800), [$notice(1, 'recordingDisabled')]];
 
         yield 'requests sent anyway earlier in the period' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 900), [$notice(-1, 'observeBefore', '@900')]];
 

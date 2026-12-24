@@ -232,8 +232,9 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         $this->setUpBackendUser(1);
         $hour       = time() - time() % 3600;
         $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        // Counters from early in the period: the export is complete.
         foreach ([['news', 'api.example', 'allow', '', 5], ['=HYPERLINK("http://evil.example","x")', '@SUM(1+1)', 'deny', 'endpoint_mismatch', 1]] as $index => [$caller, $host, $decision, $reason, $hits]) {
-            $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', (string) $index), 'caller' => $caller, 'host' => $host, 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => $decision, 'reason_code' => $reason, 'profile_id' => '', 'address_class' => 'public', 'hits' => $hits, 'first_seen' => $hour, 'last_seen' => $hour]);
+            $connection->insert(self::TABLE, ['bucket' => $hour - 22 * 3600, 'key_hash' => hash('sha256', (string) $index), 'caller' => $caller, 'host' => $host, 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => $decision, 'reason_code' => $reason, 'profile_id' => '', 'address_class' => 'public', 'hits' => $hits, 'first_seen' => $hour, 'last_seen' => $hour]);
         }
         $answer = $this->dispatch('system_httpguard.extensions', ['period' => '24h', 'page' => '2'], ['search' => 'news']);
         self::assertSame(303, $answer->getStatusCode());

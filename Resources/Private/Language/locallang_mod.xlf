@@ -99,6 +99,9 @@
             <trans-unit id="state.last" resname="state.last">
                 <source>The last one was recorded on %s.</source>
             </trans-unit>
+            <trans-unit id="state.since" resname="state.since">
+                <source>The first stored counter dates from %s.</source>
+            </trans-unit>
             <trans-unit id="state.nothing" resname="state.nothing">
                 <source>No decision was recorded %s.</source>
             </trans-unit>
@@ -137,6 +140,12 @@
             </trans-unit>
             <trans-unit id="notice.observeBefore.text" resname="notice.observeBefore.text">
                 <source>Until %s the guard only reported. "Sent anyway" refers to that time.</source>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.title" resname="notice.startsLate.title">
+                <source>The figures do not cover the whole period</source>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.text" resname="notice.startsLate.text">
+                <source>The first counter of this period dates from %s. Whether the guard decided anything before that is not known: recording may have been off, or no request was sent.</source>
             </trans-unit>
             <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
                 <source>This period is longer than the retention period</source>

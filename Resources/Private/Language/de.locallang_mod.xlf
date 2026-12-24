@@ -131,6 +131,10 @@
                 <source>The last one was recorded on %s.</source>
                 <target>Die letzte wurde am %s aufgezeichnet.</target>
             </trans-unit>
+            <trans-unit id="state.since" resname="state.since">
+                <source>The first stored counter dates from %s.</source>
+                <target>Der erste gespeicherte Zähler stammt vom %s.</target>
+            </trans-unit>
             <trans-unit id="state.nothing" resname="state.nothing">
                 <source>No decision was recorded %s.</source>
                 <target>Es wurde keine Entscheidung %s aufgezeichnet.</target>
@@ -182,6 +186,14 @@
             <trans-unit id="notice.observeBefore.text" resname="notice.observeBefore.text">
                 <source>Until %s the guard only reported. "Sent anyway" refers to that time.</source>
                 <target>Bis %s hat der Guard nur gemeldet. „Trotzdem gesendet“ bezieht sich auf diese Zeit.</target>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.title" resname="notice.startsLate.title">
+                <source>The figures do not cover the whole period</source>
+                <target>Die Zahlen decken nicht den ganzen Zeitraum ab</target>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.text" resname="notice.startsLate.text">
+                <source>The first counter of this period dates from %s. Whether the guard decided anything before that is not known: recording may have been off, or no request was sent.</source>
+                <target>Der erste Zähler dieses Zeitraums stammt vom %s. Ob der Guard davor etwas entschieden hat, ist nicht bekannt: Die Aufzeichnung kann aus gewesen sein, oder es wurde keine Anfrage gesendet.</target>
             </trans-unit>
             <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
                 <source>This period is longer than the retention period</source>

@@ -52,8 +52,9 @@ final readonly class ExportPresenter
             LinksInterface::VIEW_PROFILES     => ['endpoint_profile', 'configured', 'status', 'origin', 'owner', 'purpose', 'methods', 'redirects', 'review_after', 'expires_at_utc', 'extensions', ...self::FIGURES],
             default                           => ['level', 'reason_code', 'reason', 'address_class', 'extension', 'extension_kind', 'extension_title', 'destination', 'destination_kind', 'scheme', 'port', 'endpoint_profile', 'violations', 'blocked', 'sent_anyway', 'sent_rule_violated', 'sent_not_checkable', 'first_violation_utc', 'last_violation_utc'],
         };
+        $complete = !$page->facts->truncated && $page->facts->covered;
         $constant = [
-            $page->facts->truncated ? 'no' : 'yes',
+            $complete ? 'yes' : 'no',
             $context['site'],
             $this->instant($context['until']),
             $this->instant($context['from']),
@@ -71,7 +72,7 @@ final readonly class ExportPresenter
             }, ...$constant];
         }
 
-        return ['name' => $this->name($view, $query, $page->facts->truncated, $context), 'header' => [...$header, ...self::CONTEXT], 'rows' => $rows];
+        return ['name' => $this->name($view, $query, !$complete, $context), 'header' => [...$header, ...self::CONTEXT], 'rows' => $rows];
     }
 
     /** @return list<int|string> */
@@ -191,7 +192,7 @@ final readonly class ExportPresenter
     }
 
     /** @param Context $context */
-    private function name(string $view, ViewQuery $query, bool $truncated, array $context): string
+    private function name(string $view, ViewQuery $query, bool $incomplete, array $context): string
     {
         $site = strtr(mb_strtolower($context['site'], 'UTF-8'), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
         $site = trim((string) preg_replace('/[^a-z0-9]+/', '-', $site), '-');
@@ -203,7 +204,7 @@ final readonly class ExportPresenter
             $query->period->value,
             gmdate('Y-m-d', $context['until']),
             $query->filtered() ? 'filtered' : '',
-            $truncated ? 'incomplete' : '',
+            $incomplete ? 'incomplete' : '',
         ];
 
         return implode('-', array_filter($parts, static fn (string $part): bool => $part !== '')) . '.csv';

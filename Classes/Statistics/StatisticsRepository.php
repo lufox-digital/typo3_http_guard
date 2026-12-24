@@ -134,13 +134,14 @@ final readonly class StatisticsRepository
         return ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
     }
 
-    /** The oldest stored hour, null for an empty table. The primary key answers this. */
-    public function firstHour(): ?int
+    /** The oldest stored hour that is not before $from, null without one. The primary key answers this. */
+    public function firstHour(int $from = 0): ?int
     {
         $query = $this->select();
         $value = $query
             ->selectLiteral($query->expr()->min('bucket', 'oldest'))
             ->from(self::TABLE)
+            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
             ->executeQuery()
             ->fetchOne();
 

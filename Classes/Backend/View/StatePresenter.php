@@ -148,6 +148,9 @@ final readonly class StatePresenter
         if ($facts->truncated) {
             $notices[] = $this->notice(self::WARNING, 'truncated', [$this->labels->number(CounterReader::LIMIT)]);
         }
+        if ($storage['enabled'] && !$facts->covered && $facts->firstHour > 0) {
+            $notices[] = $this->notice(self::INFO, 'startsLate', [$this->labels->time($facts->firstHour)]);
+        }
         if ($facts->sentUntil > 0 && $storage['guardMode'] === 'enforce') {
             $notices[] = $this->notice(self::INFO, 'observeBefore', [$this->labels->time($facts->sentUntil)]);
         }
@@ -253,7 +256,14 @@ final readonly class StatePresenter
         if ($week['blocked'] + $sent === 0) {
             $texts = [$this->labels->format('state.none', [$span, $count($day['total'])])];
 
-            return $storage['newest'] === null ? $texts : [...$texts, $this->labels->format('state.last', [$this->labels->time($storage['newest'])])];
+            // "No violation" holds for the time that was recorded, which can be shorter than the span.
+            foreach (['state.last' => $storage['newest'], 'state.since' => $storage['oldest']] as $key => $time) {
+                if ($time !== null) {
+                    $texts[] = $this->labels->format($key, [$this->labels->time($time)]);
+                }
+            }
+
+            return $texts;
         }
         $texts = [];
         if ($mode === 'observe') {

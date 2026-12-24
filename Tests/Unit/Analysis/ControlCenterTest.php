@@ -519,6 +519,8 @@ final class ControlCenterTest extends TestCase
             $this->decided(0, ['profileId' => '', 'host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'addressClass' => 'unknown', 'hits' => 2]),
             $this->decided(0, ['profileId' => 'removed', 'host' => 'gone.example', 'hits' => 3]),
             $this->decided(0, ['profileId' => '', 'host' => 'public.example', 'hits' => 50]),
+            // Recording reaches back over the period: only then "unused" can be told.
+            $this->decided(22, ['profileId' => '', 'host' => 'public.example', 'hits' => 1]),
         );
         $page = $center->profiles(new ViewQuery());
         self::assertSame(

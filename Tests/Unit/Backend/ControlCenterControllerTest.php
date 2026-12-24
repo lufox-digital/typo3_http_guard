@@ -261,6 +261,8 @@ final class ControlCenterControllerTest extends TestCase
         for ($index = 10; $index < 40; ++$index) {
             $entries[] = $this->decided(0, ['caller' => 'ext' . $index, 'host' => 'h' . $index . '.example', 'hits' => $index]);
         }
+        // An early counter: the file covers the whole period.
+        $entries[] = $this->decided(165, ['caller' => 'ext39', 'host' => 'h39.example', 'hits' => 1]);
         $this->record(...$entries);
         $response = $this->controller($center)->exportAction(self::request(['view' => 'extensions', 'sort' => 'total', 'page' => '2', 'period' => '7d']));
         self::assertSame(200, $response->getStatusCode());
@@ -303,7 +305,7 @@ final class ControlCenterControllerTest extends TestCase
         foreach ([null, [], ['SYS' => 'none'], ['SYS' => []], ['SYS' => ['sitename' => ['a']]]] as $configuration) {
             $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
             self::assertSame(
-                'attachment; filename="http-guard-extensions-24h-2026-10-09.csv"',
+                'attachment; filename="http-guard-extensions-24h-2026-10-09-incomplete.csv"',
                 $this->controller($center)->exportAction(self::request(['view' => 'extensions']))->getHeaderLine('Content-Disposition'),
             );
         }

@@ -88,7 +88,7 @@ final class CounterReader
     /**
      * The counters of a period. When there are more than the limit, the period facts and the
      * named profiles still come from every counter. The named profiles are unknown (null) when
-     * these cannot be read, or the store not at all.
+     * these cannot be read, or the store not at all, and when recording does not cover the period.
      *
      * @param list<string> $profiles identifiers of the configured endpoint profiles
      */
@@ -97,6 +97,18 @@ final class CounterReader
         $from = $this->from($period);
 
         return $this->counters[$from] ??= $this->load($from, $profiles);
+    }
+
+    /**
+     * Whether the counters can tell that something did not happen since $from: recording is on
+     * and the first counter lies in the first tenth of the time since then. Otherwise, for
+     * example soon after recording was switched on, a missing counter means nothing.
+     */
+    private function covers(int $from, ?int $first): bool
+    {
+        return $this->configuration->settings()->enabled
+            && $first !== null
+            && ($first - $from) * 10 <= $this->clock->now()->getTimestamp() - $from;
     }
 
     /** @return array<int,array<string,int>> hour => decision => hits, over the longest period */
@@ -134,10 +146,13 @@ final class CounterReader
     private function load(int $from, array $profiles): Counters
     {
         try {
-            $data = $this->repository->collapsed($from, $this->limit);
+            $data  = $this->repository->collapsed($from, $this->limit);
+            $first = $this->repository->firstHour($from);
         } catch (Throwable) {
-            return new Counters([], new PeriodFacts(), null);
+            return new Counters([], new PeriodFacts(covered: false), null);
         }
+        $covered = $this->covers($from, $first);
+        $first ??= 0;
         [$entries, $named, $hosts, $last, $sent, $plain] = [[], [], [], 0, 0, false];
         foreach ($data['entries'] as $entry) {
             $last                     = max($last, $entry->lastSeen);
@@ -153,12 +168,12 @@ final class CounterReader
             $entries[] = $entry;
         }
         if (!$data['truncated']) {
-            return new Counters($entries, new PeriodFacts($last, $sent, false, $plain), $named);
+            return new Counters($entries, new PeriodFacts($last, $sent, false, $plain, $covered, $first), $covered ? $named : null);
         }
         try {
             $whole = $this->repository->periodFacts($from, $profiles);
         } catch (Throwable) {
-            return new Counters($entries, new PeriodFacts($last, $sent, true, $plain), null);
+            return new Counters($entries, new PeriodFacts($last, $sent, true, $plain, $covered, $first), null);
         }
         // A database that ignores case names one spelling for all: each of them counts as named.
         foreach ($profiles as $id) {
@@ -169,6 +184,6 @@ final class CounterReader
             }
         }
 
-        return new Counters($entries, new PeriodFacts($whole['lastDecision'], $whole['sentUntil'], true, $whole['plainHosts']), $named);
+        return new Counters($entries, new PeriodFacts($whole['lastDecision'], $whole['sentUntil'], true, $whole['plainHosts'], $covered, $first), $covered ? $named : null);
     }
 }

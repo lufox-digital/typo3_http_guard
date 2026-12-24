@@ -103,7 +103,7 @@ final class CounterReaderTest extends TestCase
         self::assertSame([false, 0, null], [$center->storage()['available'], $center->storage()['rows'], $center->storage()['oldest']]);
         foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
             self::assertSame([[], 0, 1], [$page->rows, $page->total, $page->pages], $name);
-            self::assertEquals(new PeriodFacts(), $page->facts, $name);
+            self::assertEquals(new PeriodFacts(covered: false), $page->facts, $name);
         }
         self::assertSame([], $center->callerLabels(Period::Day));
         self::assertSame(0, array_sum(array_column($center->totals(), 'total')));
@@ -118,10 +118,10 @@ final class CounterReaderTest extends TestCase
             $this->decided(1, ['decision' => 'deny', 'reasonCode' => 'endpoint_mismatch', 'lastSeen' => self::CENTER_NOW - 5500]),
             $this->decided(1, ['guardMode' => 'observe', 'decision' => 'unverifiable', 'reasonCode' => 'resolution_unverified', 'lastSeen' => self::CENTER_NOW - 6000]),
             $this->decided(2, ['guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'endpoint_mismatch', 'lastSeen' => self::CENTER_NOW - 7000]),
-            $this->decided(3, ['guardMode' => 'disabled', 'lastSeen' => self::CENTER_NOW - 9000]),
+            $this->decided(22, ['guardMode' => 'disabled', 'lastSeen' => self::CENTER_NOW - 9000]),
         );
         // Neither an allowed request in observe mode nor a blocked one was sent although it failed.
-        $expected = new PeriodFacts(self::CENTER_NOW - 60, self::CENTER_NOW - 6000, false, true);
+        $expected = new PeriodFacts(self::CENTER_NOW - 60, self::CENTER_NOW - 6000, false, true, true, self::CENTER_HOUR - 22 * 3600);
         foreach ($this->reports($center, new ViewQuery()) as $name => $page) {
             self::assertEquals($expected, $page->facts, $name);
         }
@@ -181,15 +181,15 @@ final class CounterReaderTest extends TestCase
             $this->decided(0, $sent + ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('b', 64), 'hits' => 40, 'lastSeen' => self::CENTER_NOW - 900]),
             $this->decided(0, $sent + ['caller' => 'news', 'hostMode' => 'hmac', 'host' => str_repeat('c', 64), 'hits' => 30, 'lastSeen' => self::CENTER_NOW - 900]),
             // The one counter that the shortened analysis leaves out.
-            $this->decided(1, $sent + ['caller' => 'shop', 'host' => 'pay.example', 'profileId' => 'payments', 'hits' => 1, 'lastSeen' => self::CENTER_NOW - 700]),
+            $this->decided(22, $sent + ['caller' => 'shop', 'host' => 'pay.example', 'profileId' => 'payments', 'hits' => 1, 'lastSeen' => self::CENTER_NOW - 700]),
         );
         $page = $center->profiles(new ViewQuery());
-        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 700, self::CENTER_NOW - 700, true, true), $page->facts);
+        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 700, self::CENTER_NOW - 700, true, true, true, self::CENTER_HOUR - 22 * 3600), $page->facts);
         // A database that ignores case cannot tell "Payments" from "payments": both count as used.
         self::assertSame(['Payments' => ['ok'], 'feeds' => ['ok'], 'idle' => ['unused'], 'payments' => ['ok']], $this->statuses($page));
 
         $complete = $this->controlCenter(['endpoints' => $profiles], limit: 4);
-        $this->record($this->decided(1, ['host' => 'pay.example', 'guardMode' => 'observe', 'profileId' => 'payments', 'hits' => 1]));
+        $this->record($this->decided(22, ['host' => 'pay.example', 'guardMode' => 'observe', 'profileId' => 'payments', 'hits' => 1]));
         // Read completely, the counters tell the spellings apart.
         self::assertSame(['Payments' => ['unused'], 'feeds' => ['unused'], 'idle' => ['unused'], 'payments' => ['ok']], $this->statuses($complete->profiles(new ViewQuery())));
     }
@@ -212,8 +212,39 @@ final class CounterReaderTest extends TestCase
         $page                     = $center->profiles(new ViewQuery());
         // What was read is still reported, and marked as incomplete. An allowed decision in observe
         // mode is no request that was sent although it failed.
-        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 40, 0, true, true), $page->facts);
+        self::assertEquals(new PeriodFacts(self::CENTER_NOW - 40, 0, true, true, false, self::CENTER_HOUR), $page->facts);
         self::assertSame(['feeds' => ['ok'], 'payments' => ['ok']], $this->statuses($page));
+    }
+
+    /**
+     * Soon after recording was switched on, or while it is off, a missing counter means nothing:
+     * no profile is called unused, and the period is marked as not covered.
+     */
+    public function testAMissingCounterMeansSomethingOnlyWhenRecordingCoversThePeriod(): void
+    {
+        $state = function (?int $hoursAgo, bool $enabled, int ...$more): array {
+            $center = $this->controlCenter(['endpoints' => ['idle' => self::profile()]], new StatisticsSettings(enabled: $enabled));
+            foreach ($hoursAgo === null ? $more : [$hoursAgo, ...$more] as $hour) {
+                $this->record($this->decided($hour));
+            }
+            $page = $center->profiles(new ViewQuery());
+
+            return [$page->facts->covered, $page->facts->firstHour, $this->statuses($page)['idle']];
+        };
+        $hour = static fn (int $ago): int => self::CENTER_HOUR - $ago * 3600;
+        // The day began 23 hours and 20 minutes ago; a tenth of that is 2 hours and 20 minutes.
+        self::assertSame([true, $hour(21), ['unused']], $state(21, true));
+        self::assertSame([false, $hour(20), ['ok']], $state(20, true));
+        self::assertSame([false, $hour(0), ['ok']], $state(0, true), 'one hour after switching on');
+        self::assertSame([false, 0, ['ok']], $state(null, true), 'nothing recorded yet');
+        self::assertSame([false, $hour(0), ['ok']], $state(0, true, 200), 'recording may have been off since an older counter');
+        self::assertSame([false, $hour(23), ['ok']], $state(23, false), 'recording is off');
+
+        // The same holds when the analysis was shortened.
+        $center = $this->controlCenter(['endpoints' => ['idle' => self::profile()]], limit: 1);
+        $this->record($this->decided(0), $this->decided(0, ['host' => 'b.example']));
+        $page = $center->profiles(new ViewQuery());
+        self::assertSame([true, false, ['idle' => ['ok']]], [$page->facts->truncated, $page->facts->covered, $this->statuses($page)]);
     }
 
     public function testTheCountersOfAPeriodAreReadOnce(): void
