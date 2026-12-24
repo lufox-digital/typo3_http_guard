@@ -10,7 +10,8 @@ relative to :literal:`EXTCONF.nr_http_guard`. Missing fields use the
 defaults below. A value outside the stated type or range is rejected
 with :literal:`configuration_invalid`; values are never converted or
 clamped. The options of a single endpoint profile are described in
-:ref:`configuration-endpoints`.
+:ref:`configuration-endpoints`, those of a connection profile for FTP, SSH or
+a socket in :ref:`connections-configuration`.
 
 .. literalinclude:: _Defaults.php
     :language: php

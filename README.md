@@ -173,7 +173,7 @@ from the installation guide shows how the guard treats real requests.
 
 The [developer guide](Documentation/DeveloperGuide/Index.rst) and its
 [how-to recipes](Documentation/DeveloperGuide/HowTo.rst) explain these examples
-in full. They were last run on 2026-12-24 with the code of commit `b6454cd`, on
+in full. They were last run on 2026-12-24 with the code of commit `e8ffb14`, on
 TYPO3 13.4 with Guzzle 7 and on TYPO3 14.3 with Guzzle 8. GitHub's preview of
 the manual shows only the file names of the complete classes:
 [`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),

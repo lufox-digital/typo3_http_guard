@@ -235,5 +235,7 @@ Not supported
   :ref:`security-proxy`.
 * The PHP stream handler and requests with :literal:`stream => true`.
 * HTTP/3. HTTP/1.0, HTTP/1.1 and HTTP/2 are accepted.
-* Protocols other than HTTP and HTTPS. FTP, SFTP, SSH and similar
-  connections are neither guarded nor provided by this version.
+* E-mail, database, LDAP and Redis connections. FTP, FTPS, SFTP, SSH, TCP
+  and TLS are supported through a connection profile only; the versions of
+  libcurl and the PHP extensions they need are listed in
+  :ref:`connections-operations-requirements`.

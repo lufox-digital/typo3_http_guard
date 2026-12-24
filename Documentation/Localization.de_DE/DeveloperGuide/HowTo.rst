@@ -6,7 +6,7 @@ Wie mache ich …? Rezepte
 
 Aufgabenorientierte Rezepte für alle, die HTTP Guard in einer
 TYPO3-Extension oder einem Site Package verwenden. Jedes Rezept verwendet
-nur die drei öffentlichen Interfaces und, um Roh-URLs zu prüfen, die
+nur die öffentlichen Interfaces und, um Roh-URLs zu prüfen, die
 unter :ref:`api-raw-uri` beschriebene Methode
 :php:`TargetNormalizer::assertRawUri()`. Die PHP- und YAML-Beispiele
 wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
@@ -553,4 +553,16 @@ Die Option :literal:`stream => true` wird mit :literal:`option_forbidden`
 abgelehnt, weil der PHP-Stream-Handler kein kontrollierter Transport ist.
 Mit der Option :literal:`sink` der :php:`RequestFactory` lässt sich der
 Body der Antwort in eine Datei schreiben; siehe :ref:`api-sdk-options`.
-HTTP Guard begrenzt die Größe einer Antwort nicht.
+HTTP Guard begrenzt die Größe einer HTTP-Antwort nicht.
+
+.. _developer-howto-connections:
+
+Wie übertrage ich Dateien per FTP oder SFTP?
+============================================
+
+HTTP-Clients decken diese Protokolle nicht ab. Dafür
+:php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` injizieren und
+ein Verbindungsprofil nennen. FTP und FTPS brauchen nichts weiter; für SFTP und
+entfernte Befehle ist eine SSH-Bibliothek nötig, die mit dem geschützten Stream
+arbeitet. Vollständige Klassen enthalten :ref:`connections-usage` und
+:ref:`connections-ssh`.

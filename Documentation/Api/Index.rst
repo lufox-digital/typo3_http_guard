@@ -9,9 +9,10 @@ are provided through TYPO3 services. Applications should inject bound
 PSR-18 clients or Public Fetch. The Guzzle client behind them is internal and
 not a public API.
 
-This page is the reference of the client API. For a guided start
+This page is the reference of the API for HTTP requests. For a guided start
 with complete examples, see :ref:`developer-guide`; for task-oriented
-recipes, see :ref:`developer-howto`.
+recipes, see :ref:`developer-howto`. The clients for FTP, SSH and sockets are
+described in :ref:`connections-usage`.
 
 .. _api-core:
 

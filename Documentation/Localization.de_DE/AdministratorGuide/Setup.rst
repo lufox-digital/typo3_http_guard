@@ -78,15 +78,16 @@ stehen in den Konfigurationsdateien:
 Keine Ausgabe bedeutet, dass das Projekt keine solche Liste hat. HTTP
 Guard macht aus einem Eintrag keine Freigabe.
 
-**Quellcode.** Die projekteigenen Extensions nach HTTP-Clients
-durchsuchen:
+**Quellcode.** Die projekteigenen Extensions nach HTTP-, FTP- und
+SSH-Clients und nach Sockets durchsuchen:
 
 .. code-block:: bash
-    :caption: HTTP-Clients im Projektcode finden; Verzeichnis anpassen
+    :caption: Clients im Projektcode finden; Verzeichnis anpassen
 
     grep -rnE --include='*.php' \
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
         packages/
 
 Danach die installierten Extensions von Drittanbietern durchsuchen. Der
@@ -94,11 +95,12 @@ Befehl entnimmt ihre Namen der :file:`composer.lock`; in einer
 klassischen Installation stattdessen :file:`typo3conf/ext/` durchsuchen:
 
 .. code-block:: bash
-    :caption: HTTP-Clients in installierten Extensions finden
+    :caption: Clients in installierten Extensions finden
 
     grep -rnE --include='*.php' \
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
         $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
 
 PHP-Bibliotheken, die eine Extension verwendet, erfasst die Suche nicht,
@@ -111,8 +113,10 @@ auch für einen Client, den der Container als
 :php:`Psr\Http\Client\ClientInterface` injiziert, sofern die
 Service-Konfiguration des Projekts diesen Interfaces keinen anderen
 Client zuweist. Ein mit :php:`new \GuzzleHttp\Client()` erzeugter
-Client, cURL-Funktionen, Sockets und :php:`SoapClient` sind
-Verbindungen, die HTTP Guard **nicht** erfasst.
+Client, cURL-Funktionen, Sockets, FTP- und SSH-Funktionen und
+:php:`SoapClient` öffnen Verbindungen, die HTTP Guard **nicht** erfasst.
+Code für FTP, FTPS, SFTP, SSH, TCP oder TLS lässt sich auf einen Client mit
+Verbindungsprofil umstellen; siehe :ref:`connections`.
 
 PHP-Stream-Funktionen öffnen ebenfalls HTTP-URLs und werden auch nicht
 erfasst. Eine zweite Suche listet die gebräuchlichen auf:
@@ -454,17 +458,19 @@ Schritt 6: Betreiben
     :literal:`0` senken.
 *   Bei Ablehnungen alarmieren; siehe :ref:`admin-auditing-analysis` und
     :ref:`admin-incident`.
-*   :literal:`warnings.overdueEndpointReviews` aus
+*   :literal:`warnings.overdueEndpointReviews` und
+    :literal:`warnings.overdueConnectionReviews` aus
     :literal:`http-guard:config-check` regelmäßig auswerten, zum Beispiel
     in einer zeitgesteuerten Pipeline.
 *   :literal:`expiresAt` jedes Profils prüfen, bevor der Zeitpunkt
-    erreicht ist. :literal:`config-check` und :literal:`doctor` werten
-    den Wert nicht aus, und im Modus :literal:`enforce` wirft
-    :php:`forEndpoint()` bei einem abgelaufenen Profil eine Exception,
-    ohne ein Entscheidungsereignis zu schreiben; siehe
-    :ref:`admin-incident-classify`. :literal:`reviewAfter` vor
-    :literal:`expiresAt` legen, damit die Review-Warnung rechtzeitig
-    erscheint, und bei :literal:`grant_invalid` im TYPO3-Log alarmieren.
+    erreicht ist. :literal:`config-check` und :literal:`doctor` werten den
+    Wert nicht aus, und im Modus :literal:`enforce` wirft :php:`forEndpoint()`
+    bei einem abgelaufenen Endpunktprofil eine Exception, ohne ein
+    Entscheidungsereignis zu schreiben; siehe :ref:`admin-incident-classify`.
+    Bei Verbindungsprofilen zeigt :literal:`http-guard:connection-check` das
+    Feld :literal:`expired`. :literal:`reviewAfter` vor :literal:`expiresAt`
+    legen, damit die Review-Warnung rechtzeitig erscheint, und bei
+    :literal:`grant_invalid` im TYPO3-Log alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.
 *   Die Bestandsaufnahme wiederholen, wenn Extensions hinzukommen oder

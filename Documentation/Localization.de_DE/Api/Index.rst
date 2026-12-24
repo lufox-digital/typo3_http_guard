@@ -9,9 +9,10 @@ werden durch TYPO3-Services bereitgestellt. Anwendungen sollten sich
 gebundene PSR-18-Clients oder Public Fetch injizieren lassen. Der Guzzle-Client
 dahinter ist intern und keine öffentliche API.
 
-Diese Seite ist die Referenz der Client-API. Einen geführten Einstieg mit
-vollständigen Beispielen bietet :ref:`developer-guide`; aufgabenorientierte
-Rezepte enthält :ref:`developer-howto`.
+Diese Seite ist die Referenz der API für HTTP-Anfragen. Einen geführten
+Einstieg mit vollständigen Beispielen bietet :ref:`developer-guide`;
+aufgabenorientierte Rezepte enthält :ref:`developer-howto`. Die Clients für
+FTP, SSH und Sockets beschreibt :ref:`connections-usage`.
 
 .. _api-core:
 

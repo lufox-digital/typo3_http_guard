@@ -22,7 +22,7 @@ Adressklasse (address class)
     :literal:`ordinary_global_unicast`, :literal:`private_ipv4`,
     :literal:`loopback` oder :literal:`metadata_hard_deny`. Die Klasse
     entscheidet, ob eine Adresse überhaupt erreichbar ist und ob ein
-    Endpunktprofil sie freigeben kann. Siehe
+    Profil sie freigeben kann. Siehe
     :ref:`operations-events-address-classes`.
 
 Beobachtungsmodus (observe mode)
@@ -41,7 +41,7 @@ Cloud-Metadatenadresse (cloud metadata address)
     Eine Adresse, unter der Cloud-Plattformen einer virtuellen Maschine
     Instanzdaten und Zugangsdaten anbieten, zum Beispiel
     :literal:`169.254.169.254`. HTTP Guard lehnt diese Adressen immer ab;
-    kein Endpunktprofil kann sie freigeben.
+    kein Profil kann sie freigeben.
 
 Decision-Reporter (decision reporter)
     Die Komponente, die jede Entscheidung zählt und die
@@ -66,8 +66,8 @@ Endpunktprofil (endpoint profile)
     :ref:`configuration-endpoints`.
 
 Entscheidungsereignis (decision event)
-    Der Logeintrag, den HTTP Guard für eine bewertete Anfrage schreibt.
-    Er enthält die Entscheidung, den Ursachencode und bereinigte
+    Der Logeintrag, den HTTP Guard für eine bewertete Anfrage oder Verbindung
+    schreibt. Er enthält die Entscheidung, den Ursachencode und bereinigte
     Zieldaten. Siehe :ref:`operations-events`.
 
 Fail closed
@@ -154,7 +154,7 @@ Sicherheitskern (security core)
 
 Sperrliste (deny list)
     Die Netze in :literal:`deniedCidrs`. Sie sind für jede Anfrage
-    gesperrt, auch für gebundene Clients.
+    gesperrt, auch für gebundene Clients, und für jedes Verbindungsprofil.
 
 SSRF (Server-Side Request Forgery)
     Ein Angriff, bei dem ein Server dazu gebracht wird, Anfragen an Ziele
@@ -171,3 +171,9 @@ Ursachencode (reason code)
     Einer von dreizehn festen Werten, die die Ursache einer Ablehnung
     benennen, zum Beispiel :literal:`address_forbidden`. Siehe
     :ref:`operations-reasons`.
+
+Verbindungsprofil (connection profile)
+    Ein benannter Eintrag in :literal:`connections`, der eine Verbindung ohne
+    HTTP beschreibt: Protokoll, Host, Port, erlaubte Netze, Zweck,
+    verantwortliche Stelle und Termine. Nur die Clients für FTP, SSH und
+    Sockets verwenden es. Siehe :ref:`connections-configuration`.

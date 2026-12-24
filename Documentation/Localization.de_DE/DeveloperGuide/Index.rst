@@ -9,7 +9,7 @@ Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er
 beschreibt das Grundprinzip in einfachen Worten, zeigt, welche API zu
 welcher Aufgabe passt, und führt durch eine erste Integration. Alle
 Beispiele des Leitfadens wurden zuletzt am 24. Dezember 2026 mit dem Code
-des Commits :literal:`b6454cd` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
+des Commits :literal:`e8ffb14` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
 7.19.1 und unter TYPO3 14.3.14 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 
 .. _developer-mental-model:
@@ -81,6 +81,11 @@ Welche API für welche Aufgabe
       - :php:`PublicFetchClientInterface::fetch()`.
       - Nur GET und HEAD; keine Zugangsdaten, Cookies oder eigenen
         Header; darf Redirects auf andere öffentliche Origins folgen.
+    * - Dateien über FTP oder FTPS übertragen oder eine SSH-, TCP- oder
+        TLS-Verbindung öffnen.
+      - Einen Client aus :php:`ConnectionClientFactoryInterface`.
+      - Benötigt ein Verbindungsprofil; siehe :ref:`connections`. Für SFTP
+        und SSH bindet das Projekt eine SSH-Bibliothek ein.
     * - Eine URL prüfen, ohne eine Anfrage zu senden.
       - Den Befehl :literal:`http-guard:policy-check`.
       - Nur diagnostisch; siehe :ref:`operations-cli-policy-check`.
@@ -281,8 +286,8 @@ Vier weitere Punkte werden leicht übersehen:
     Modus :literal:`enforce` anders gemeldet: Der Guard löst den Namen
     selbst auf, der Fehler kommt deshalb als :php:`PolicyException` mit
     :literal:`resolution_unverified` an.
-*   HTTP Guard begrenzt weder die Größe der Antwort noch die
-    Gesamtdauer. Bei einem RequestFactory-Aufruf die Optionen
+*   HTTP Guard begrenzt weder die Größe einer HTTP-Antwort noch die
+    Gesamtdauer einer Anfrage. Bei einem RequestFactory-Aufruf die Optionen
     :literal:`timeout` und :literal:`connect_timeout` setzen. Gebundene
     Clients und Public Fetch nehmen keine Optionen an; sie verwenden die
     globalen Einstellungen :literal:`HTTP.timeout` und
@@ -303,9 +308,11 @@ Vier weitere Punkte werden leicht übersehen:
         }
 
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
-verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Die
-strenge Prüfung des unveränderten URL-Strings gehört zur dekorierten
-:php:`RequestFactory`; sie bleibt deshalb der empfohlene Einstiegspunkt.
+verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Zwei
+Prüfungen gibt es nur in der dekorierten :php:`RequestFactory`: die strenge
+Prüfung des unveränderten URL-Strings und im Modus :literal:`enforce` die
+Prüfung, ob der Guard noch in der Handler-Liste steht. Sie bleibt deshalb der
+empfohlene Einstiegspunkt.
 
 Einen mit :php:`new \GuzzleHttp\Client()` erzeugten Client und SDKs von
 Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe

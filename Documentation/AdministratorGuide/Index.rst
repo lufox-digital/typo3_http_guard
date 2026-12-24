@@ -10,7 +10,7 @@ the first installation to the enforce mode, explains how to configure
 every security-relevant option, shows how to audit outbound connections
 with the decision data and lists the pitfalls that matter in operation.
 All commands of the guide were last executed on 2026-12-24 with the code of
-commit :literal:`b6454cd`, on TYPO3 13.4.42 with Guzzle 7.19.1 and on
+commit :literal:`e8ffb14`, on TYPO3 13.4.42 with Guzzle 7.19.1 and on
 TYPO3 14.3.14 with Guzzle 8.8.1, with equal results.
 
 .. list-table:: Chapters of the administrator guide
@@ -40,10 +40,12 @@ What the extension does for operations
 
 *   It evaluates every guarded outbound HTTP request and denies requests
     to internal, special-purpose and metadata addresses.
+*   It gives code a client for FTP, FTPS, SSH, TCP and TLS that connects
+    only for a configured connection profile; see :ref:`connections`.
 *   It writes a redacted decision event with a stable reason code to
     TYPO3's logging framework.
-*   It provides four diagnostic commands that send no HTTP request; see
-    :ref:`operations-cli`.
+*   It provides five diagnostic commands that send no request and open no
+    connection to a target; see :ref:`operations-cli`.
 *   It fails closed: an invalid policy or an unsupported runtime denies
     requests instead of sending them unguarded.
 
@@ -61,8 +63,9 @@ function that does not exist:
     PHP process; see :ref:`operations-events-counters`.
 *   It does not support HTTP proxies. A proxy in the environment makes
     guarded requests fail.
-*   It does not cover connections that bypass TYPO3's HTTP client, and
-    no protocols other than HTTP and HTTPS; see :ref:`security-coverage`.
+*   It does not cover connections that bypass TYPO3's HTTP client and the
+    clients of HTTP Guard, for example e-mail, databases or FTP code of
+    another library; see :ref:`security-coverage`.
 *   It does not replace a network firewall, egress filtering or network
     segmentation. Use it in addition to them.
 *   Version 0.1.5 is an alpha release for evaluation. Neither an

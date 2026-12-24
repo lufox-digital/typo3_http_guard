@@ -25,7 +25,7 @@ Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 **Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
 falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
 Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
-:literal:`typo3 list` starten nur noch die vier
+:literal:`typo3 list` starten nur noch die fünf
 :literal:`http-guard`-Befehle. Sie melden den Ursachencode, nicht den
 fehlerhaften Eintrag; den Weg zurück beschreibt
 :ref:`configuration-recovery`. :literal:`http-guard:config-check` in der
@@ -86,7 +86,7 @@ eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
 Split-DNS, in denen derselbe Name interne und externe Einträge hat.
 
 **Timeouts legt TYPO3 fest.** HTTP Guard begrenzt weder die Dauer noch
-die Größe einer Antwort. Der Standardwert von TYPO3 für
+die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
 :literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung.
 Einen endlichen Wert setzen.
 
@@ -95,7 +95,7 @@ Einen endlichen Wert setzen.
 Abdeckung
 =========
 
-**Nur der HTTP-Client von TYPO3 ist geschützt.** Anfragen über
+**Von allen HTTP-Clients ist nur der von TYPO3 geschützt.** Anfragen über
 :php:`RequestFactory`, über Clients der :php:`GuzzleClientFactory` von
 TYPO3, über gebundene Clients und über Public Fetch werden bewertet. Ein
 Client, den Code selbst mit :php:`new \GuzzleHttp\Client()` erzeugt,
@@ -103,8 +103,12 @@ direkte cURL-Aufrufe, PHP-Stream-Funktionen wie
 :php:`file_get_contents()`, SOAP-Clients und Bibliotheken mit eigenem
 Transport umgehen den Guard ohne jedes Ereignis.
 
-**Nur HTTP und HTTPS.** Verbindungen für E-Mail, Datenbanken, FTP, SFTP,
-SSH, LDAP oder Redis deckt diese Version nicht ab.
+**Andere Protokolle nur mit Verbindungsprofil.** Verbindungen über FTP, FTPS,
+SFTP, SSH, TCP und TLS werden geprüft, wenn Code sie mit den Clients aus
+:ref:`connections` öffnet. FTP-, SSH- oder Socketcode, der diese Clients nicht
+verwendet, wird weder gefunden noch blockiert. Verbindungen für E-Mail,
+Datenbanken, LDAP oder Redis sind nicht abgedeckt. Versionen bis 0.1.5 kennen
+keine Verbindungsprofile.
 
 **Eine Anfrageoption kann den Handler-Stack ersetzen.** Mit Guzzle 7
 sendet Code, der eine eigene Anfrageoption :literal:`handler` übergibt,
@@ -115,8 +119,12 @@ Installationen mit Guzzle 7 den Projektcode nach dieser Option durchsuchen.
 unter einem eigenen Schlüssel in :file:`ext_localconf.php` oder in
 :file:`config/system/additional.php` registrieren. :literal:`HTTP.handler`
 später, zum Beispiel in :file:`ext_tables.php`, nie ein neues Array
-zuweisen: Das entfernt den Guard, und Anfragen werden ungeprüft und ohne
-Ereignis gesendet. :literal:`http-guard:doctor` meldet diesen Fall mit
+zuweisen: Das entfernt den Guard. Im Modus :literal:`enforce` lehnt die
+:php:`RequestFactory` ihre Anfragen dann mit :literal:`configuration_invalid`
+ab. Andere Clients von TYPO3, in den Modi :literal:`observe` und
+:literal:`disabled` auch die :php:`RequestFactory`, senden ungeprüft und ohne
+Ereignis; in Versionen bis 0.1.5 gilt das für jeden Client.
+:literal:`http-guard:doctor` meldet diesen Fall mit
 :literal:`configuration_invalid` und Exitcode 3.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
@@ -145,6 +153,22 @@ Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
 **Jeder Server hat seine eigene Policy.** Nach einem Deployment die
 :literal:`policyRevision` aller Server vergleichen; siehe
 :ref:`admin-auditing-revision`.
+
+.. _operations-language-packs:
+
+**Ein Scheduler-Task für Sprachpakete schlägt fehl.** Unter TYPO3 13.4 und unter
+14.3 vor 14.3.8 endet ein Scheduler-Task, der :literal:`language:update`
+ausführt, mit :literal:`configuration_invalid`. Der Befehl baut im laufenden
+Prozess einen zweiten Service-Container auf, und HTTP Guard akzeptiert nur die
+Registrierung des ersten. Den Befehl stattdessen direkt ausführen, zum Beispiel
+über die Cron-Tabelle des Systems:
+
+.. code-block:: bash
+    :caption: Befehl anstelle des Scheduler-Tasks
+
+    vendor/bin/typo3 language:update
+
+Ab TYPO3 14.3.8 funktioniert der Task.
 
 **Die Kommandozeile ist nicht der Webserver.** Die Diagnosebefehle
 beschreiben den Prozess, in dem sie laufen. Proxyvariablen, der
@@ -176,11 +200,12 @@ meldet :literal:`would_deny` mit :literal:`grant_invalid`; eine
 Beobachtungsphase zeigt den Ausfall also nicht. Das Review vor dem Datum
 einplanen und eine Erinnerung außerhalb des Systems führen.
 
-:literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in
-den :literal:`warnings` von :literal:`http-guard:doctor` und
-:literal:`http-guard:config-check` sichtbar. Keine Anfrage wird blockiert
-und kein Ereignis protokolliert. Das Feld in einem zeitgesteuerten Job
-auswerten.
+:literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in der
+Ausgabe der Befehle sichtbar: unter :literal:`warnings` von
+:literal:`http-guard:doctor` und :literal:`http-guard:config-check`, bei einem
+Verbindungsprofil auch als :literal:`reviewOverdue` von
+:literal:`http-guard:connection-check`. Keine Anfrage wird blockiert und kein
+Ereignis protokolliert. Das Feld in einem zeitgesteuerten Job auswerten.
 
 **Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
 :literal:`resolver.staticHosts`, unabhängig von DNS. Zieht das Ziel um,
@@ -269,7 +294,9 @@ Checkliste für jede Policyänderung
     :literal:`http-guard:policy-check <url> --endpoint <profil-id>`
     bewerten. Der Befehl prüft nur :literal:`GET`; ein Profil ohne
     :literal:`GET` antwortet mit :literal:`endpoint_mismatch` und
-    braucht stattdessen eine Anfrage auf dem Staging-System.
+    braucht stattdessen eine Anfrage auf dem Staging-System. Ein
+    Verbindungsprofil mit :literal:`http-guard:connection-check <profil-id>`
+    bewerten.
 4.  Ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle Worker neu
     starten.
 5.  Die :literal:`policyRevision` aller Server vergleichen.

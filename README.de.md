@@ -187,7 +187,7 @@ aus der Installationsanleitung.
 Der [Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
 und seine [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
 erklären diese Beispiele ausführlich. Sie wurden zuletzt am 24. Dezember 2026
-mit dem Code des Commits `b6454cd` ausgeführt, mit TYPO3 13.4 und Guzzle 7 und
+mit dem Code des Commits `e8ffb14` ausgeführt, mit TYPO3 13.4 und Guzzle 7 und
 mit TYPO3 14.3 und Guzzle 8.
 
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter
@@ -284,10 +284,11 @@ erlaubten Netze. Ohne ein solches Profil ändert sich nichts.
 - `fileTransfer()` liefert einen Client für Dateien über `ftp`, `ftpes`
   (explizites TLS) und `ftps` (implizites TLS). Er prüft Pfade, verwendet nur den
   passiven Modus und öffnet die Datenverbindung zur Adresse der
-  Kontrollverbindung.
+  Steuerverbindung.
 - `openSocket()` liefert einen verbundenen Stream für `tcp` oder `tls`.
-- `openSshSocket()` liefert einen für `ssh` oder `sftp`, sobald der Host-Key, den
-  die SSH-Bibliothek meldet, zu den im Profil hinterlegten Schlüsseln gehört.
+- `openSshSocket()` liefert einen für `ssh` oder `sftp`, sobald der
+  Host-Schlüssel, den die SSH-Bibliothek meldet, zu den im Profil hinterlegten
+  Schlüsseln gehört.
   Eine Bibliothek wie phpseclib 3 führt auf diesem Stream SFTP und entfernte
   Befehle aus; HTTP Guard enthält keine SSH-Implementierung.
 

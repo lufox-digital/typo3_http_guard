@@ -7,8 +7,9 @@ Konfiguration
 HTTP Guard braucht keine Konfiguration, um öffentliche Anfragen zu
 schützen: Ohne Eintrag läuft die Extension im Modus :literal:`enforce`
 mit den Standardwerten aus :ref:`configuration-options`. Eine Policy ist
-nötig, um interne Endpunkte freizugeben, die Standardwerte zu verschärfen
-oder einen anderen Modus zu wählen.
+nötig, um interne Endpunkte freizugeben, FTP-, SSH- oder Socketverbindungen
+festzulegen, die Standardwerte zu verschärfen oder einen anderen Modus zu
+wählen.
 
 Die Policy wird ausschließlich in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
@@ -51,7 +52,7 @@ einen einzelnen Schlüssel setzen, etwa
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
     dann beim Start mit :literal:`configuration_invalid`: Webanfragen und
-    alle Befehle außer den vier Diagnosebefehlen :literal:`http-guard:*`
+    alle Befehle außer den fünf Diagnosebefehlen :literal:`http-guard:*`
     schlagen fehl, bis die Policy korrigiert ist.
     :literal:`http-guard:config-check` in der Deployment-Pipeline
     ausführen, bevor ein Release live geht; siehe

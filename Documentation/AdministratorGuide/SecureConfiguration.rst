@@ -100,6 +100,10 @@ A profile restricts neither paths nor query parameters. If the target
 system offers functions that the integration must not call, restrict
 them on the target system with its own authorization.
 
+The same rules apply to a connection profile for FTP, SSH or a socket, apart
+from the methods. It also names what identifies the server: the CA file or
+the SSH host keys. See :ref:`connections-configuration-fields`.
+
 .. _admin-configuration-typo3:
 
 TYPO3 HTTP settings
@@ -118,7 +122,7 @@ These settings are part of a secure configuration:
     * - :literal:`HTTP.timeout`
       - A finite value, for example :literal:`30`
       - TYPO3's default is :literal:`0`, which means no limit. HTTP
-        Guard limits neither the duration nor the size of a response.
+        Guard limits neither the duration nor the size of an HTTP response.
     * - :literal:`HTTP.connect_timeout`
       - A few seconds
       - Bounds the time for connection attempts to all permitted

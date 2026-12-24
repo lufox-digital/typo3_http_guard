@@ -11,7 +11,9 @@ Felder verwenden die unten genannten Standardwerte. Ein Wert mit falschem
 Typ oder außerhalb des angegebenen Bereichs wird mit
 :literal:`configuration_invalid` abgelehnt; Werte werden nie umgewandelt
 oder auf den Bereich begrenzt. Die Optionen eines einzelnen
-Endpunktprofils beschreibt :ref:`configuration-endpoints`.
+Endpunktprofils beschreibt :ref:`configuration-endpoints`, die eines
+Verbindungsprofils für FTP, SSH oder einen Socket
+:ref:`connections-configuration`.
 
 .. code-block:: php
     :caption: Alle allgemeinen Optionen mit ihren Standardwerten

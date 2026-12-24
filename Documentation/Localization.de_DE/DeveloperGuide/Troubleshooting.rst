@@ -94,7 +94,7 @@ TYPO3 stoppt mit configuration_invalid
 
 Bei einer ungültigen Registrierung stoppt die Extension TYPO3, statt
 ungeschützt weiterzulaufen (fail closed). Webanfragen und Befehle enden
-dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Die vier
+dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Die fünf
 Diagnosebefehle laufen weiterhin und melden den Zustand.
 
 *   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
@@ -111,7 +111,14 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
     :literal:`nr/http-guard-terminal`. Ein Eintrag, den Code nach dem Start
     von TYPO3, zum Beispiel in :file:`ext_tables.php`, vor den ersten oder
     hinter den letzten Guard-Eintrag setzt, lässt jede geschützte Anfrage
-    mit diesem Code scheitern.
+    mit diesem Code scheitern. Ersetzt Code das ganze Array, scheitert nur die
+    :php:`RequestFactory` im Modus :literal:`enforce`; siehe
+    :ref:`admin-pitfalls-coverage`.
+*   Code sendet mit der :php:`RequestFactory` eine Anfrage, bevor TYPO3
+    vollständig gestartet ist, zum Beispiel in :file:`ext_localconf.php`. Die
+    Anfrage erst nach dem Start senden.
+*   Ein Scheduler-Task führt :literal:`language:update` aus; siehe
+    :ref:`operations-language-packs`.
 *   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
     bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
     :ref:`installation-composer`.

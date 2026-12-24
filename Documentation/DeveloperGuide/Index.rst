@@ -8,7 +8,7 @@ This guide explains HTTP Guard to developers who write or maintain TYPO3
 extensions and site packages that send outbound HTTP requests. It
 describes the mental model in plain language, shows which API fits which
 task and leads through a first integration. All examples of the guide were
-last executed on 2026-12-24 with the code of commit :literal:`b6454cd`, on
+last executed on 2026-12-24 with the code of commit :literal:`e8ffb14`, on
 TYPO3 13.4.42 with Guzzle 7.19.1 and on TYPO3 14.3.14 with Guzzle 8.8.1,
 with equal results.
 
@@ -75,6 +75,11 @@ Which API for which task
       - :php:`PublicFetchClientInterface::fetch()`.
       - GET and HEAD only; no credentials, cookies or custom headers;
         may follow redirects to other public origins.
+    * - Transfer files over FTP or FTPS, or open an SSH, TCP or TLS
+        connection.
+      - A client from :php:`ConnectionClientFactoryInterface`.
+      - Needs a connection profile; see :ref:`connections`. For SFTP and
+        SSH the project adds an SSH library.
     * - Check a URL without sending a request.
       - The command :literal:`http-guard:policy-check`.
       - Diagnostic only; see :ref:`operations-cli-policy-check`.
@@ -196,11 +201,12 @@ Four further points are easy to overlook:
     DNS failure is different in :literal:`enforce` mode: the guard
     resolves the name itself, so the failure arrives as a
     :php:`PolicyException` with :literal:`resolution_unverified`.
-*   HTTP Guard limits neither the response size nor the total duration.
-    Set the options :literal:`timeout` and :literal:`connect_timeout` in a
-    RequestFactory call. Bound clients and Public Fetch accept no options;
-    they use the global settings :literal:`HTTP.timeout` and
-    :literal:`HTTP.connect_timeout`. Check sizes in the application.
+*   HTTP Guard limits neither the size of an HTTP response nor the total
+    duration of a request. Set the options :literal:`timeout` and
+    :literal:`connect_timeout` in a RequestFactory call. Bound clients and
+    Public Fetch accept no options; they use the global settings
+    :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. Check sizes
+    in the application.
 *   :php:`GeneralUtility::getUrl()` returns :php:`false` for a connection
     error or an error status. A denial leaves it as a
     :php:`PolicyException`, also for a host name that cannot be resolved.
@@ -216,9 +222,10 @@ Four further points are easy to overlook:
         }
 
 Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the
-same handler list and are evaluated as well. The strict check of the
-unchanged URL string is part of the decorated :php:`RequestFactory`,
-which therefore remains the recommended entry point.
+same handler list and are evaluated as well. Two checks are part of the
+decorated :php:`RequestFactory` only: the strict check of the unchanged URL
+string and, in :literal:`enforce` mode, the check that the guard is still in
+the handler list. It therefore remains the recommended entry point.
 
 A client created with :php:`new \GuzzleHttp\Client()` and third-party
 SDKs with their own HTTP stack are outside the guard. The same applies to

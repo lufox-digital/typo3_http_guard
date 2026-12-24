@@ -174,7 +174,7 @@ depend on the installation:
         "proxy": {"processVariablesPresent": [], "serverHttpProxyPresent": false, "valuesRedacted": true},
         "mode": "enforce",
         "registryValid": true,
-        "warnings": {"overdueEndpointReviews": [], "tlsVerificationPolicyNotRequired": true},
+        "warnings": {"overdueEndpointReviews": [], "overdueConnectionReviews": [], "tlsVerificationPolicyNotRequired": true},
         "protected": true,
         "reasonCode": null
     }

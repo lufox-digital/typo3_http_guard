@@ -151,6 +151,11 @@ Ein Profil schränkt weder Pfade noch Query-Parameter ein. Bietet das
 Zielsystem Funktionen an, die die Integration nicht aufrufen darf, sind
 sie am Zielsystem mit dessen eigener Autorisierung einzuschränken.
 
+Für ein Verbindungsprofil (FTP, SSH oder Socket) gelten dieselben Regeln,
+abgesehen von den Methoden. Es nennt außerdem, woran der Server zu erkennen
+ist: die CA-Datei oder die SSH-Host-Schlüssel. Siehe
+:ref:`connections-configuration-fields`.
+
 .. _admin-configuration-typo3:
 
 HTTP-Einstellungen von TYPO3
@@ -170,7 +175,7 @@ Diese Einstellungen gehören zu einer sicheren Konfiguration:
       - Ein endlicher Wert, zum Beispiel :literal:`30`
       - Der Standardwert von TYPO3 ist :literal:`0` und bedeutet: keine
         Begrenzung. HTTP Guard begrenzt weder die Dauer noch die Größe
-        einer Antwort.
+        einer HTTP-Antwort.
     * - :literal:`HTTP.connect_timeout`
       - Wenige Sekunden
       - Begrenzt die Zeit für Verbindungsversuche zu allen erlaubten

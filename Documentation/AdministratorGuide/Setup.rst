@@ -74,14 +74,16 @@ configuration files:
 No output means that the project has no such list. HTTP Guard does not
 turn an entry into a permission.
 
-**Source code.** Search the project's own extensions for HTTP clients:
+**Source code.** Search the project's own extensions for HTTP, FTP and SSH
+clients and for sockets:
 
 .. code-block:: bash
-    :caption: Find HTTP clients in project code; adjust the directory
+    :caption: Find clients in project code; adjust the directory
 
     grep -rnE --include='*.php' \
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
         packages/
 
 Then search the installed third-party extensions. The command takes their
@@ -89,11 +91,12 @@ names from :file:`composer.lock`; in a classic installation, search
 :file:`typo3conf/ext/` instead:
 
 .. code-block:: bash
-    :caption: Find HTTP clients in installed extensions
+    :caption: Find clients in installed extensions
 
     grep -rnE --include='*.php' \
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
         $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
 
 The search does not cover PHP libraries that an extension uses, for
@@ -104,9 +107,10 @@ TYPO3's :php:`GuzzleClientFactory` are guarded paths. So is a client
 that the container injects as :php:`GuzzleHttp\ClientInterface` or
 :php:`Psr\Http\Client\ClientInterface`, unless the service configuration
 of the project assigns another client to these interfaces. A client
-created with :php:`new \GuzzleHttp\Client()`, cURL functions, sockets
-and :php:`SoapClient` are connections that HTTP Guard does **not**
-cover.
+created with :php:`new \GuzzleHttp\Client()`, cURL functions, sockets,
+FTP and SSH functions and :php:`SoapClient` open connections that HTTP
+Guard does **not** cover. Code for FTP, FTPS, SFTP, SSH, TCP or TLS can be
+changed to a client with a connection profile; see :ref:`connections`.
 
 PHP stream functions open HTTP URLs as well and are not covered either.
 A second search lists the common ones:
@@ -390,14 +394,17 @@ Step 6: operate
 *   Reduce :literal:`logging.allowedSampleRate` to a small value or zero.
 *   Alert on denials; see :ref:`admin-auditing-analysis` and
     :ref:`admin-incident`.
-*   Evaluate :literal:`warnings.overdueEndpointReviews` from
+*   Evaluate :literal:`warnings.overdueEndpointReviews` and
+    :literal:`warnings.overdueConnectionReviews` from
     :literal:`http-guard:config-check` regularly, for example in a
     scheduled pipeline.
 *   Check :literal:`expiresAt` of every profile before it is reached.
     :literal:`config-check` and :literal:`doctor` do not evaluate it,
-    and in :literal:`enforce` mode an expired profile makes
+    and in :literal:`enforce` mode an expired endpoint profile makes
     :php:`forEndpoint()` throw without a decision event; see
-    :ref:`admin-incident-classify`. Set :literal:`reviewAfter` before
+    :ref:`admin-incident-classify`. For connection profiles,
+    :literal:`http-guard:connection-check` lists the field
+    :literal:`expired`. Set :literal:`reviewAfter` before
     :literal:`expiresAt` so that the review warning appears in time,
     and alert on :literal:`grant_invalid` in the TYPO3 log.
 *   Run :literal:`http-guard:config-check` and

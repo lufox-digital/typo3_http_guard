@@ -11,7 +11,7 @@ zum Durchsetzungsmodus, erklärt die Konfiguration aller
 sicherheitsrelevanten Optionen, zeigt die Auswertung ausgehender
 Verbindungen anhand der Entscheidungsdaten und nennt die Stolperfallen,
 die im Betrieb wichtig sind. Alle Befehle des Leitfadens wurden zuletzt
-am 24. Dezember 2026 mit dem Code des Commits :literal:`b6454cd`
+am 24. Dezember 2026 mit dem Code des Commits :literal:`e8ffb14`
 ausgeführt, unter TYPO3 13.4.42 mit Guzzle 7.19.1 und unter TYPO3 14.3.14
 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 
@@ -44,10 +44,13 @@ Was die Extension für den Betrieb leistet
 *   Sie bewertet jede geschützte ausgehende HTTP-Anfrage und lehnt
     Anfragen an interne Adressen, an Adressen für besondere Zwecke und an
     Metadatenadressen ab.
+*   Sie stellt Code einen Client für FTP, FTPS, SSH, TCP und TLS bereit, der
+    sich nur für ein konfiguriertes Verbindungsprofil verbindet; siehe
+    :ref:`connections`.
 *   Sie schreibt ein bereinigtes Entscheidungsereignis mit einem stabilen
     Ursachencode in das Logging-Framework von TYPO3.
-*   Sie stellt vier Diagnosebefehle bereit, die keine HTTP-Anfrage
-    senden; siehe :ref:`operations-cli`.
+*   Sie stellt fünf Diagnosebefehle bereit, die keine Anfrage senden und
+    keine Verbindung zu einem Ziel öffnen; siehe :ref:`operations-cli`.
 *   Sie lehnt im Fehlerfall ab (fail closed): Bei einer ungültigen Policy
     oder einer nicht unterstützten Laufzeitumgebung werden Anfragen
     abgelehnt und nicht ungeschützt gesendet.
@@ -66,9 +69,9 @@ Funktion verlässt, die es nicht gibt:
     eines PHP-Prozesses; siehe :ref:`operations-events-counters`.
 *   Sie unterstützt keine HTTP-Proxys. Ein Proxy in der Umgebung lässt
     geschützte Anfragen fehlschlagen.
-*   Sie erfasst keine Verbindungen, die den HTTP-Client von TYPO3
-    umgehen, und keine anderen Protokolle als HTTP und HTTPS; siehe
-    :ref:`security-coverage`.
+*   Sie erfasst keine Verbindungen, die den HTTP-Client von TYPO3 und die
+    Clients von HTTP Guard umgehen, zum Beispiel für E-Mail und Datenbanken
+    oder FTP-Code einer anderen Bibliothek; siehe :ref:`security-coverage`.
 *   Sie ersetzt weder eine Netzwerk-Firewall noch Egress-Filter noch
     eine Netzsegmentierung. Sie wird zusätzlich dazu eingesetzt.
 *   Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine

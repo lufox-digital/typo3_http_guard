@@ -7,7 +7,8 @@ Configuration
 HTTP Guard needs no configuration to protect public requests: without
 any entry it runs in :literal:`enforce` mode with the defaults from
 :ref:`configuration-options`. A policy is required to permit internal
-endpoints, to tighten the defaults or to select another mode.
+endpoints, to define FTP, SSH or socket connections, to tighten the defaults
+or to select another mode.
 
 The policy is configured exclusively in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
@@ -46,7 +47,7 @@ array. Lines that set a single key, such as
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
     :literal:`configuration_invalid`: web requests and all commands except
-    the four :literal:`http-guard:*` diagnostic commands fail until the
+    the five :literal:`http-guard:*` diagnostic commands fail until the
     policy is corrected. Run :literal:`http-guard:config-check` in the
     deployment pipeline before a release receives traffic; see
     :ref:`operations-cli-config-check`.

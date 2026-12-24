@@ -275,18 +275,22 @@ Does HTTP Guard protect every outbound connection of TYPO3?
 
 No. It guards requests through TYPO3's :php:`RequestFactory`, through
 clients of TYPO3's :php:`GuzzleClientFactory`, through bound clients and
-through Public Fetch. Clients that code creates itself, direct cURL
-calls, PHP stream functions and libraries with their own transport are
-not covered; see :ref:`security-coverage`.
+through Public Fetch, and connections that code opens for a
+:ref:`connection profile <connections>`. Clients that code creates itself,
+direct cURL calls, PHP stream functions and libraries with their own
+transport are not covered; see :ref:`security-coverage`.
 
 .. _faq-other-protocols:
 
 Does HTTP Guard cover FTP, SFTP, SSH, e-mail or database connections?
 ---------------------------------------------------------------------
 
-No. HTTP Guard evaluates HTTP and HTTPS requests only; see
-:ref:`security-coverage`. :ref:`admin-pitfalls-coverage` describes how to
-close the gaps.
+FTP, FTPS, SFTP, SSH, TCP and TLS: only connections that code opens with
+the clients of HTTP Guard. Each of them needs a connection profile, and for
+SFTP and SSH the project brings its own SSH library; see :ref:`connections`.
+FTP or SSH code that opens its connection itself is not covered. Neither are
+e-mail and database connections. :ref:`admin-pitfalls-coverage` describes how
+to close the gaps. Versions up to 0.1.5 evaluate HTTP and HTTPS requests only.
 
 .. _faq-backend-module:
 

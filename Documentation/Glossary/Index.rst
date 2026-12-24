@@ -17,8 +17,8 @@ Address class (Adressklasse)
     address rules shipped with the extension, for example
     :literal:`ordinary_global_unicast`, :literal:`private_ipv4`,
     :literal:`loopback` or :literal:`metadata_hard_deny`. The class
-    decides whether an address is reachable at all and whether an
-    endpoint profile can permit it. See
+    decides whether an address is reachable at all and whether a
+    profile can permit it. See
     :ref:`operations-events-address-classes`.
 
 Bound client (gebundener Client)
@@ -41,7 +41,13 @@ Cloud metadata address (Cloud-Metadatenadresse)
     An address under which cloud platforms offer instance data and
     credentials to a virtual machine, for example
     :literal:`169.254.169.254`. HTTP Guard always denies these addresses;
-    no endpoint profile can permit them.
+    no profile can permit them.
+
+Connection profile (Verbindungsprofil)
+    A named entry in :literal:`connections` that describes one connection
+    without HTTP: protocol, host, port, permitted networks, purpose, owner
+    and dates. Only the clients for FTP, SSH and sockets use it. See
+    :ref:`connections-configuration`.
 
 Controlled transport (kontrollierter Transport)
     The cURL-based sending path of the extension. It connects only to
@@ -49,9 +55,9 @@ Controlled transport (kontrollierter Transport)
     for every request.
 
 Decision event (Entscheidungsereignis)
-    The log entry that HTTP Guard writes for an evaluated request. It
-    contains the decision, the reason code and redacted target data. See
-    :ref:`operations-events`.
+    The log entry that HTTP Guard writes for an evaluated request or
+    connection. It contains the decision, the reason code and redacted target
+    data. See :ref:`operations-events`.
 
 Decision reporter (Decision-Reporter)
     The component that counts every decision and writes the decision events
@@ -59,7 +65,7 @@ Decision reporter (Decision-Reporter)
 
 Deny list (Sperrliste)
     The networks in :literal:`deniedCidrs`. They are denied for every
-    request, also for bound clients.
+    request, also for bound clients, and for every connection profile.
 
 DNS rebinding
     An attack in which a host name resolves to a harmless address when
