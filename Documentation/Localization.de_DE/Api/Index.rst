@@ -86,7 +86,8 @@ Public Fetch
     .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
         :returntype: Psr\Http\Message\ResponseInterface
 
-        Akzeptiert ausschließlich GET oder HEAD und baut eine eigene öffentliche Anfrage ohne geerbte Zugangsdaten oder Body auf.
+        Akzeptiert ausschließlich GET oder HEAD und baut eine eigene
+        öffentliche Anfrage ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
 SSL-Keys, benutzerdefinierten Header, Bodys oder Query-Defaults eines

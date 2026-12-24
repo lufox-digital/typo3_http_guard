@@ -176,8 +176,9 @@ Die folgenden kurzen Testnamen beziehen sich auf :file:`Tests/Unit/`,
   Die Vault-Anteile von T059–T061 sind nur durch externe historische Läufe
   belegt.
 * T065–T073: DiagnosticsContractTest, CommandContractTest,
-  ManagedAuthenticationContractTest und :file:`Tests/Functional/mode-bootstrap.php`.
-  T070–T072 benötigen Vault; Kerntests ersetzen dessen vollständige Suite nicht.
+  ManagedAuthenticationContractTest und
+  :file:`Tests/Functional/mode-bootstrap.php`. T070–T072 benötigen Vault;
+  Kerntests ersetzen dessen vollständige Suite nicht.
 * T074–T077: Integrationstests, die das Ausbleiben von Kontakten am Ziel und
   das Verhalten bei Parallelität prüfen, und der versionierte Korpus unter
   :file:`Resources/Private/HttpGuard/data/`. Der Vault-Teil von T076 bleibt

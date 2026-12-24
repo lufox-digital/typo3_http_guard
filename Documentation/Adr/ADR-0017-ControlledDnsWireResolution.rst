@@ -98,8 +98,9 @@ are documented under :ref:`security-dns`.
 
 :file:`Tests/HttpGuard/Unit/Policy/WireDnsQueryTest.php` maintains real local
 UDP-to-TCP truncation and blackhole deadline probes, numeric-server controls
-and lazy configuration reading. :file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php`
-and :file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
+and lazy configuration reading.
+:file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php` and
+:file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
 exercise I/O and packet boundaries. Separate target-contact controls are in
 :file:`Tests/HttpGuard/Integration/DnsPolicyTransportTest.php`.
 Previously executed source-bound results are under :ref:`verification-report`.

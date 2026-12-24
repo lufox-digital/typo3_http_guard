@@ -50,14 +50,14 @@ CI reference. The later source-bound CI result is recorded separately under
 separately include the actual 4 MiB sink test without an additional guard
 body buffer.
 
-The historical verification qualifies its recorded Linux/PHP/SDK tuples and actual
-Core paths. It does not qualify every framework/PHP cross-product, hosting
-environment or future patch version. That historical runtime blocked unknown
-and mixed SDK tuples before native send. Current semantic support is
-described in :ref:`verification-semantic-support`. Early bootstrap requests, third-party SDKs,
-request-owned handler replacement before middleware entry and direct socket
-calls need their own integration. Vault is integrated only through its
-explicitly selected adapter.
+The historical verification qualifies its recorded Linux/PHP/SDK tuples and
+actual Core paths. It does not qualify every framework/PHP cross-product,
+hosting environment or future patch version. That historical runtime blocked
+unknown and mixed SDK tuples before native send. Current semantic support is
+described in :ref:`verification-semantic-support`. Early bootstrap requests,
+third-party SDKs, request-owned handler replacement before middleware entry
+and direct socket calls need their own integration. Vault is integrated only
+through its explicitly selected adapter.
 
 .. list-table:: Acceptance gates recorded in the archived report
     :header-rows: 1

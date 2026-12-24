@@ -17,16 +17,17 @@ vollständige englische Fassung im Handbuch enthält alle Messwerte und
 Verweise. Das Verschieben oder Übersetzen des Berichts ist kein neuer
 Testlauf.
 
-Die damalige Matrix für das eine Paket prüft zwölf Kombinationen aus PHP und SDK mit jeweils
-126 Tests und 2.180 Assertions sowie 18 gezielte Sicherheitsmutanten.
-Die echte Composer-Core-Matrix umfasst 168 Prozesse, 140 Bootstrap-Prüfungen
-und 156 Offline-Nachweise ohne zusätzliche Kontakte. Die damaligen
-klassischen Core-Archive 13.4.35 und 14.3.7 umfassen separat 84 Prozesse,
-70 Bootstrap-Prüfungen und 78 Offline-Nachweise. Das damalige Extension-ZIP
-enthält 106 Dateien. Seine erneute Installation liefert zusätzliche
-70 Bootstrap-Prüfungen, die nicht zur 252-Prozess-Matrix gerechnet werden.
-Diese Zahlen schließen erwartete Ablehnungen durch den Guard ohne Zielkontakt ein;
-die Bezeichnungen der unveränderten Originalberichte bleiben erhalten.
+Die damalige Matrix für das eine Paket prüft zwölf Kombinationen aus PHP und
+SDK mit jeweils 126 Tests und 2.180 Assertions sowie 18 gezielte
+Sicherheitsmutanten. Die echte Composer-Core-Matrix umfasst 168 Prozesse, 140
+Bootstrap-Prüfungen und 156 Offline-Nachweise ohne zusätzliche Kontakte. Die
+damaligen klassischen Core-Archive 13.4.35 und 14.3.7 umfassen separat 84
+Prozesse, 70 Bootstrap-Prüfungen und 78 Offline-Nachweise. Das damalige
+Extension-ZIP enthält 106 Dateien. Seine erneute Installation liefert
+zusätzliche 70 Bootstrap-Prüfungen, die nicht zur 252-Prozess-Matrix gerechnet
+werden. Diese Zahlen schließen erwartete Ablehnungen durch den Guard ohne
+Zielkontakt ein; die Bezeichnungen der unveränderten Originalberichte bleiben
+erhalten.
 
 .. _verification-historical-evidence:
 

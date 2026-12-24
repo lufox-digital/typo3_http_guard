@@ -157,17 +157,16 @@ PHPUnit-Konfigurationsdateien sind zu Beginn und am Ende der Läufe identisch.
 Die fünf Läufe prüfen vier unterschiedliche Kombinationen von SDK-Versionen.
 Die getrennte Auflösung der Guzzle-8-Untergrenze ergibt dieselben
 SDK-Versionen wie der feste Guzzle-8-Teststand. Läufe mit künftigen
-kompatiblen Versionen sind damit nicht belegt.
-Die getrennt wiederholte Composer-Core-Matrix lief nach der Korrektur der
-Elternklassen-ABI erfolgreich durch: **168 Prozesse, 140 Bootstrap-Prüfungen
-einschließlich erwarteter Ablehnungen durch den Guard und 156
-Offline-Nachweise ohne neue TCP- oder HTTP-Kontakte**. Die gemeinsamen
-ausgewählten PHPStan-Profile für Core 13 und 14 melden keine Fehler.
-Der Regressionstest für Referenzparameter der Elternklasse läuft mit 19 Tests
-und 31 Assertions erfolgreich durch. Mutationen der Sicherheitsuntergrenze, der Annahme
-künftiger Minor-Versionen und der Wiederherstellung des Warning-Handlers
-scheitern an ihren vorgesehenen Kontrollen. Die Nachweise der klassischen
-Installation stehen separat in
+kompatiblen Versionen sind damit nicht belegt. Die getrennt wiederholte
+Composer-Core-Matrix lief nach der Korrektur der Elternklassen-ABI erfolgreich
+durch: **168 Prozesse, 140 Bootstrap-Prüfungen einschließlich erwarteter
+Ablehnungen durch den Guard und 156 Offline-Nachweise ohne neue TCP- oder
+HTTP-Kontakte**. Die gemeinsamen ausgewählten PHPStan-Profile für Core 13 und
+14 melden keine Fehler. Der Regressionstest für Referenzparameter der
+Elternklasse läuft mit 19 Tests und 31 Assertions erfolgreich durch.
+Mutationen der Sicherheitsuntergrenze, der Annahme künftiger Minor-Versionen
+und der Wiederherstellung des Warning-Handlers scheitern an ihren vorgesehenen
+Kontrollen. Die Nachweise der klassischen Installation stehen separat in
 :file:`Build/Reports/Assessment/review-loop/semantic-qualification/summary.json`;
 die früheren klassischen Ergebnisse gelten weiterhin nur für ihren damaligen
 Quellstand. Die aktuellen Berichte mit Angabe der Quellstände liegen im

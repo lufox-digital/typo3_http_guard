@@ -37,8 +37,8 @@ das Standard-Audit mit Exitcode 0 durch. Wartungsstatus und bekannte
 Sicherheitslücken sind getrennte
 Aussagen.
 
-Der dokumentierte Main-Security-Lauf
-`37964357280 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
+Der dokumentierte Main-Security-Lauf `37964357280
+<https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
 lief am Commit :literal:`e2e125f` für beide Produktionsgraphen erfolgreich
 durch. Spätere Änderungen brauchen vor dem Merge neue einschlägige
 Prüfergebnisse.
