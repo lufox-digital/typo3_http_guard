@@ -126,6 +126,15 @@ Die Zahlen sind eine Untergrenze
     werden. Das TYPO3-Log nennt, wie viele Entscheidungen ein Prozess nicht
     zählen konnte.
 
+.. _control-center-coverage:
+
+Kein Zähler heißt nicht: keine Anfrage
+    Die Zähler sprechen nur für die Zeit, in der aufgezeichnet wurde. Ist die
+    Aufzeichnung aus oder liegt mehr als ein Zehntel des Zeitraums vor seinem
+    ersten Zähler, nennt das Modul kein Endpunktprofil unbenutzt, und ein
+    Export ist als unvollständig gekennzeichnet. Ein Hinweis nennt den ersten
+    Zähler. Eine spätere Pause der Aufzeichnung ist nicht erkennbar.
+
 Bei einer ungültigen Policy fehlt auch das Modul
     TYPO3 beantwortet dann jede Seite mit einem Fehler, auch im Backend. Auf
     der Kommandozeile hilft :literal:`http-guard:config-check`.

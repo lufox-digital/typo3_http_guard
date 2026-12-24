@@ -122,6 +122,15 @@ The figures are a lower bound
     bound how many are kept. The TYPO3 log states how many decisions a
     process could not count.
 
+.. _control-center-coverage:
+
+No counter does not mean no request
+    The counters can only speak for the time in which recording was on. When
+    recording is off, or when more than a tenth of the period lies before its
+    first counter, the module does not call an endpoint profile unused and an
+    export is marked as incomplete. A notice names the first counter. A later
+    pause of recording cannot be recognised.
+
 The module is not available with an invalid policy
     TYPO3 answers every page with an error then, the backend included. Use
     :literal:`http-guard:config-check` on the command line.

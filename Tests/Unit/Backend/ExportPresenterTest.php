@@ -51,6 +51,10 @@ final class ExportPresenterTest extends TestCase
         );
         $complete = self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), self::page([$row]), self::CONTEXT);
         self::assertSame(['yes', ''], [$complete['rows'][0][count($complete['header']) - 8], $complete['rows'][0][count($complete['header']) - 3]]);
+        // Counters that begin late in the period make the file incomplete as well.
+        $late = self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ResultPage::of([$row], 1, 1000, new PeriodFacts(2000, covered: false, firstHour: 1800)), self::CONTEXT);
+        self::assertSame('no', $late['rows'][0][count($late['header']) - 8]);
+        self::assertStringEndsWith('-incomplete.csv', $late['name']);
     }
 
     /** @param LinksInterface::VIEW_* $view */
