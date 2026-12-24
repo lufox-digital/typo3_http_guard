@@ -155,10 +155,10 @@ ausgeführten Quellen und Graphen gebunden. Einzelheiten stehen unter
 Mutationsumfang in CI
 ====================
 
-Bei Pull Requests werden seit dem validierten Basiscommit hinzugefügte,
-geänderte oder umbenannte produktive PHP-Dateien ausgewählt. Die mit NUL
-getrennte Git-Dateiliste wird geprüft und als positionale Pfade an Infection
-übergeben. Die vollständigen Dateien einschließlich unveränderter Funktionen
+Bei Pull Requests und ihren Einträgen in der Merge-Queue werden seit dem
+validierten Basiscommit hinzugefügte, geänderte oder umbenannte produktive
+PHP-Dateien ausgewählt. Die mit NUL getrennte Git-Dateiliste wird geprüft und
+als positionale Pfade an Infection übergeben. Die vollständigen Dateien einschließlich unveränderter Funktionen
 werden mutiert, direkt unter :file:`Classes/` und in Unterverzeichnissen.
 MSI und Covered MSI behalten jeweils 90 %; Standardmutatoren, nicht
 abgedeckte Mutanten und gemessene Fehler bleiben im Prüfumfang.
