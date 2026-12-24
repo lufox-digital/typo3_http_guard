@@ -72,7 +72,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 $registration = new RawRequestFactoryRegistration($lookup, $lookup);
                 $guzzle       = new GuzzleClientFactory();
                 $core         = new RequestFactory($guzzle);
-                $guarded      = new $replacement($guzzle, $loader, $registration, $engine, $registry, $core);
+                $guarded      = new $replacement($guzzle, $loader, $registration, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry, $core);
                 $raw          = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {

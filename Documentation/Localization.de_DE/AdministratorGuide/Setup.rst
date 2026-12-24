@@ -455,18 +455,14 @@ Schritt 6: Betreiben
     :literal:`0` senken.
 *   Bei Ablehnungen alarmieren; siehe :ref:`admin-auditing-analysis` und
     :ref:`admin-incident`.
-*   :literal:`warnings.overdueEndpointReviews` und
-    :literal:`warnings.overdueConnectionReviews` aus
-    :literal:`http-guard:config-check` regelmäßig auswerten, zum Beispiel
-    in einer zeitgesteuerten Pipeline.
-*   :literal:`expiresAt` jedes Profils prüfen, bevor der Zeitpunkt
-    erreicht ist. :literal:`config-check` und :literal:`doctor` werten den
-    Wert nicht aus, und im Modus :literal:`enforce` wirft :php:`forEndpoint()`
-    bei einem abgelaufenen Endpunktprofil eine Exception, ohne ein
-    Entscheidungsereignis zu schreiben; siehe :ref:`admin-incident-classify`.
-    Bei Verbindungsprofilen zeigt :literal:`http-guard:connection-check` das
-    Feld :literal:`expired`. :literal:`reviewAfter` vor :literal:`expiresAt`
-    legen, damit die Review-Warnung rechtzeitig erscheint, und bei
+*   :literal:`http-guard:config-check --fail-on-warning` täglich in einem
+    zeitgesteuerten Job ausführen. Der Befehl endet ab 30 Tage vor dem Ablauf
+    eines Profils und bei einem überfälligen Review mit Exitcode 5; siehe
+    :ref:`operations-warnings`.
+*   Ein Profil vor seinem :literal:`expiresAt` verlängern. Im Modus
+    :literal:`enforce` wirft :php:`forEndpoint()` bei einem abgelaufenen
+    Endpunktprofil eine Exception, ohne ein Entscheidungsereignis zu schreiben;
+    siehe :ref:`admin-incident-classify`. Zusätzlich bei
     :literal:`grant_invalid` im TYPO3-Log alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.

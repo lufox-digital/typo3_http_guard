@@ -6,12 +6,15 @@
  */
 
 declare(strict_types=1);
+use Netresearch\HttpGuard\PolicyEngine;
+use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container): void {
     $services    = $container->services();
@@ -23,6 +26,8 @@ return static function (ContainerConfigurator $container): void {
         ->autowire()
         ->autoconfigure()
         ->public()
+        ->arg('$policyEngine', service_closure(PolicyEngine::class))
+        ->arg('$policyRegistry', service_closure(PolicyRegistry::class))
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
 };

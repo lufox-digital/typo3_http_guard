@@ -52,45 +52,61 @@ einen einzelnen Schlüssel setzen, etwa
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
     dann beim Start mit :literal:`configuration_invalid`: Webanfragen und
-    alle Befehle außer den fünf Diagnosebefehlen :literal:`http-guard:*`
-    schlagen fehl, bis die Policy korrigiert ist.
+    alle Befehle außer den fünf Diagnosebefehlen :literal:`http-guard:*` und
+    :literal:`cache:flush` schlagen fehl, bis die Policy korrigiert ist.
     :literal:`http-guard:config-check` in der Deployment-Pipeline
     ausführen, bevor ein Release live geht; siehe
     :ref:`operations-cli-config-check`.
 
 .. _configuration-recovery:
+.. _operations-recovery:
 
 Eine ungültige Policy reparieren
 ================================
 
+Bei einer ungültigen Policy oder Registrierung enden das Frontend, das Backend
+und die meisten Befehle mit einem Fehler. Der Browser zeigt „Oops, an error
+occurred!“, die Kommandozeile die Meldung der Exception. Die Diagnosebefehle von
+HTTP Guard und :literal:`cache:flush` starten trotzdem, auch unter einem
+abgekürzten Namen wie :literal:`http-guard:doc`. Dort wird jede Anfrage der
+Clients von TYPO3 und jede Anfrage und Verbindung der Clients von HTTP Guard mit
+:literal:`configuration_invalid` abgelehnt.
+
 1.  Die letzte funktionierende :file:`additional.php` wiederherstellen. Die
     Website verwendet sie nach wenigen Sekunden. Prüft OPcache keine
-    Zeitstempel der Dateien, PHP-FPM neu laden. Die Caches von TYPO3 nicht
-    leeren: :literal:`cache:flush` schlägt fehl, solange die Policy ungültig
-    ist, und ist danach nicht nötig.
+    Zeitstempel der Dateien, PHP-FPM neu laden. Die Caches müssen nicht geleert
+    werden. :literal:`cache:flush` leert sie auch mit einer ungültigen Policy,
+    endet dann aber mit Exitcode 1 und der Meldung, damit ein Deployment anhält.
 2.  Den Fehler auf einem System ohne Besucher suchen. Zuerst die PHP-Syntax
     prüfen: :literal:`php -l config/system/additional.php`.
-3.  Die Befehle nennen den fehlerhaften Eintrag nicht. Am Ende der Datei eine
-    Zeile anfügen, die einen Eintrag entfernt, und
-    :literal:`http-guard:config-check` ausführen:
+3.  :literal:`http-guard:config-check` ausführen. Der Eintrag
+    :literal:`message` nennt die Ursache und :literal:`problems` jeden Fehler
+    der Policy; siehe :ref:`operations-invalid-configuration`.
+4.  Die Einträge anhand von :ref:`configuration-options` oder
+    :ref:`configuration-endpoint-fields` korrigieren und den Befehl wiederholen,
+    bis er mit Exitcode 0 endet. :literal:`endpointCount` und
+    :literal:`connectionCount` müssen der Zahl der eigenen Profile entsprechen,
+    und :literal:`misplacedPolicies` muss leer sein.
 
-    .. code-block:: php
-        :caption: Ein Profil für den Test entfernen
+Ohne Kommandozeile die Meldung im TYPO3-Log lesen und die Datei mit der Policy
+ersetzen, zum Beispiel per SFTP oder mit einem neuen Deployment. Das Install
+Tool zeigt und ändert die Policy nicht. Es öffnet sich, aber seine Funktionen,
+die die Extensions laden, wie das Leeren der Caches, enden mit demselben Fehler.
 
-        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders']);
+Lässt sich die Policy nicht sofort korrigieren, ersetzt eine leere Policy am
+Ende von :file:`config/system/additional.php` die ganze Policy. Dann gelten die
+Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschützt:
 
-    Exitcode 0: Dieser Eintrag enthält den Fehler. Exitcode 3: Die Zeile
-    stehen lassen und die nächste anfügen, für ein weiteres Profil oder einen
-    Schlüssel der obersten Ebene wie :literal:`['mode']` oder
-    :literal:`['resolver']`. Bleibt der Exitcode 3, wenn alle Einträge entfernt
-    sind, liegt die Ursache nicht in der Policy; siehe
-    :ref:`developer-troubleshooting-configuration-invalid`.
-4.  Den Eintrag anhand von :ref:`configuration-options` oder
-    :ref:`configuration-endpoint-fields` korrigieren, die Zeilen mit
-    :php:`unset()` entfernen und :literal:`config-check` erneut ausführen.
-    :literal:`endpointCount` muss der Zahl der eigenen Profile entsprechen: Ein
-    falsch geschriebener Extension-Schlüssel in der Datei lässt ohne
-    Fehlermeldung die Standardpolicy gelten.
+.. code-block:: php
+    :caption: Notfall-Policy ohne jede Option
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+
+Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
+aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft, wenn die
+Meldung einen Handler oder eine Klasse einer anderen Extension nennt, denn
+diese stoppen TYPO3 in jedem Modus.
 
 .. _configuration-structure:
 
@@ -131,7 +147,15 @@ Aufbau der Policy
       - :ref:`configuration-logging`
 
 Jeder Schlüssel ist optional. Unbekannte Schlüssel werden abgelehnt,
-damit ein Tippfehler die Policy nicht unbemerkt schwächen kann.
+damit ein Tippfehler darin die Policy nicht unbemerkt schwächen kann.
+
+:literal:`http-guard:config-check` nennt in :literal:`policySource`, woher die
+Policy stammt: :literal:`EXTCONF.nr_http_guard` oder :literal:`default`, wenn es
+dieses Array nicht gibt. Eine Policy an einer anderen Stelle, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard`, oder unter einem Schlüssel mit Tippfehler
+wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
+Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
+Stelle in der Warnung :literal:`misplacedPolicies`.
 
 .. _configuration-example:
 
@@ -187,7 +211,9 @@ Schema und Validierung
 ======================
 
 Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
-zu :literal:`configuration_invalid`. Strings wie :literal:`"5"` oder
+zu :literal:`configuration_invalid`. Die Meldung nennt die Option und was
+erwartet wird; siehe :ref:`operations-invalid-configuration`. Strings wie
+:literal:`"5"` oder
 :literal:`"true"` werden nicht als Ganzzahl oder boolescher Wert akzeptiert.
 :literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen aus
 höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten, Unterstrichen und

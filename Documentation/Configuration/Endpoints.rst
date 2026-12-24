@@ -151,7 +151,8 @@ Fields
 
     The profile ID appears under
     :literal:`warnings.overdueEndpointReviews` from the day after the
-    stated date. The exit code of the commands does not change.
+    stated date. The exit code of the commands does not change without
+    :literal:`--fail-on-warning`; see :ref:`operations-warnings`.
 
     Example: :php:`'reviewAfter' => '2027-01-15'`.
 
@@ -166,6 +167,8 @@ Fields
     is not accepted. After expiry, every new attempt is denied, including
     redirects, retries and sends after secret or body preparation.
     Transfers already in progress are not immediately revoked.
+    :literal:`config-check` and :literal:`doctor` warn 30 days before, see
+    :ref:`operations-warnings`.
 
     From the stated instant on, requests of the bound client are denied
     with :literal:`grant_invalid`. In :literal:`enforce` mode,

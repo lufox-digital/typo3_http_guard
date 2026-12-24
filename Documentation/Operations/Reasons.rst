@@ -6,7 +6,8 @@ Reason codes
 
 Every denial of HTTP Guard carries one of thirteen stable reason codes.
 The code appears in the exception message
-(:literal:`Outbound HTTP policy: <code>`), in
+(:literal:`Outbound HTTP policy: <code>`), where a sentence after it can
+explain the cause, in
 :php:`OutboundPolicyExceptionInterface::reasonCode()`, in decision events
 and in the output of the diagnostic commands. This reference lists the
 cause and the remedy for each code. The table is written for HTTP requests;
@@ -63,7 +64,8 @@ investigation; it does not permit an automatic replacement transport.
         addresses with the profile.
     * - :literal:`grant_invalid`
       - Unknown, foreign or expired binding.
-      - Check profile ID and validity and recreate the client correctly.
+      - Read the message: it names a missing or expired profile. Correct the
+        profile or the ID and recreate the client.
         A worker keeps the policy that it loaded until it is restarted:
         it keeps applying removed profiles, and after a renewal it keeps
         reporting this code for a profile that has expired in its
@@ -83,22 +85,25 @@ investigation; it does not permit an automatic replacement transport.
         :literal:`verify=false` while the policy requires verification;
         an unreadable certificate, key or CA file; Public Fetch with a
         method other than GET or HEAD.
-      - The denial does not name the option. Compare the options of the
-        call and TYPO3's :literal:`HTTP` settings with
+      - If every request fails, :literal:`doctor` names the HTTP setting of
+        TYPO3; see :ref:`operations-http-settings`. The denial of a single
+        call does not name the option: compare the options of the call with
         :ref:`api-sdk-options`.
     * - :literal:`redirect_forbidden`
       - Forbidden redirect origin, downgrade or invalid redirect option;
         a redirect limit above :literal:`redirects.max`.
       - Inspect the actual Location and profile rules. For the option,
         omit :literal:`allow_redirects` or set :literal:`max` to at most
-        :literal:`redirects.max`; :literal:`true` counts as five.
+        :literal:`redirects.max`; :literal:`true` counts as five. If every
+        request fails, :literal:`doctor` names the setting of TYPO3; see
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - An invalid policy, a missing or wrongly placed guard middleware, a
         request that is sent before TYPO3 has finished booting, another
         extension that replaces the :php:`RequestFactory`, or a request
         factory that code created with a client factory class of its own.
-      - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration. If only
+      - Read the message: it names the cause; see
+        :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is
         HTTP Guard itself; see :ref:`installation-composer`. In later
         versions, check whether an :file:`ext_localconf.php` does not

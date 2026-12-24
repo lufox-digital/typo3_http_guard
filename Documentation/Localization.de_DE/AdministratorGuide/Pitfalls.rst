@@ -25,9 +25,9 @@ Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 **Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
 falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
 Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
-:literal:`typo3 list` starten nur noch die fünf
-:literal:`http-guard`-Befehle. Sie melden den Ursachencode, nicht den
-fehlerhaften Eintrag; den Weg zurück beschreibt
+:literal:`typo3 list` und :literal:`cache:flush` starten nur noch die fünf
+:literal:`http-guard`-Befehle. Sie nennen die fehlerhafte Option; den Weg zurück
+beschreibt
 :ref:`configuration-recovery`. :literal:`http-guard:config-check` in der
 Deployment-Pipeline ausführen, bevor das Release live geht.
 
@@ -152,7 +152,10 @@ Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
 
 **Jeder Server hat seine eigene Policy.** Nach einem Deployment die
 :literal:`policyRevision` aller Server vergleichen; siehe
-:ref:`admin-auditing-revision`.
+:ref:`admin-auditing-revision`. Auch den :literal:`hostKeyFingerprint`
+vergleichen, den :literal:`http-guard:config-check` ausgibt: Server mit
+verschiedenen Schlüsseln protokollieren verschiedene Pseudonyme für denselben
+Host.
 
 **Die Kommandozeile ist nicht der Webserver.** Die Diagnosebefehle
 beschreiben den Prozess, in dem sie laufen. Proxyvariablen, der
@@ -182,14 +185,16 @@ schlägt die Integration mit :literal:`grant_invalid` fehl. Im Modus
 :literal:`observe` wird die Anfrage trotzdem gesendet und ihr Ereignis
 meldet :literal:`would_deny` mit :literal:`grant_invalid`; eine
 Beobachtungsphase zeigt den Ausfall also nicht. Das Review vor dem Datum
-einplanen und eine Erinnerung außerhalb des Systems führen.
+einplanen. :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
+warnen 30 Tage vorher; siehe :ref:`operations-warnings`.
 
 :literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in der
 Ausgabe der Befehle sichtbar: unter :literal:`warnings` von
 :literal:`http-guard:doctor` und :literal:`http-guard:config-check`, bei einem
 Verbindungsprofil auch als :literal:`reviewOverdue` von
 :literal:`http-guard:connection-check`. Keine Anfrage wird blockiert und kein
-Ereignis protokolliert. Das Feld in einem zeitgesteuerten Job auswerten.
+Ereignis protokolliert. Ein zeitgesteuerter Job mit
+:literal:`--fail-on-warning` kann den Ablauf und das überfällige Review melden.
 
 **Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
 :literal:`resolver.staticHosts`, unabhängig von DNS. Zieht das Ziel um,
@@ -220,7 +225,8 @@ neue Datei ausrichten.
 **Kein Schlüssel, kein Host.** Mit :literal:`hostMode` :literal:`hash`
 und ohne lesbaren Schlüssel enthalten Ereignisse kein Feld
 :literal:`host`. Die Auswertung nach Hosts ist dann nachträglich nicht
-mehr möglich.
+mehr möglich. :literal:`http-guard:config-check` gibt dann
+:literal:`"hostKeyFingerprint":null` aus.
 
 **Die Ratenbegrenzung gilt je Prozess.** Unter PHP-FPM bearbeitet ein
 Prozess jeweils eine Anfrage, und die Begrenzung beginnt mit jeder
@@ -252,15 +258,16 @@ Checkliste für die Inbetriebnahme
 5.  In der Umgebung von PHP-FPM und der Kommandozeile gibt es keine
     Proxyvariablen, und :literal:`HTTP.proxy` ist nicht gesetzt.
 6.  :literal:`HTTP.timeout` hat einen endlichen Wert.
-7.  :literal:`http-guard:config-check` liefert den Exitcode 0 ohne
-    Warnungen, die niemand bewertet hat.
+7.  :literal:`http-guard:config-check --fail-on-warning` liefert den Exitcode 0,
+    oder jemand hat die verbleibenden Warnungen bewertet.
 8.  :literal:`http-guard:doctor` liefert auf jedem Server den Exitcode 0
     und :literal:`"protected":true`.
 9.  Eine öffentliche Anfrage, eine gebundene interne Anfrage und eine
     verbotene Anfrage verhalten sich über die Webanwendung wie erwartet.
 10. Entscheidungsereignisse kommen im Logsystem an, enthalten ein Feld
     :literal:`host` und haben auf allen Servern dieselbe
-    :literal:`policyRevision`.
+    :literal:`policyRevision`. Auch der :literal:`hostKeyFingerprint` ist
+    überall gleich.
 11. Ein Alarm für Ablehnungen ist eingerichtet, und jemand erhält ihn.
 12. Egress-Filter decken die Verbindungen ab, die HTTP Guard nicht sieht.
 13. Der Rollback ist beschrieben und wurde auf Staging erprobt; siehe
@@ -273,7 +280,9 @@ Checkliste für jede Policyänderung
 ==================================
 
 1.  Die Policy in der Versionsverwaltung ändern und prüfen lassen.
-2.  :literal:`http-guard:config-check` in der Pipeline ausführen.
+2.  :literal:`http-guard:config-check` in der Pipeline ausführen, mit
+    :literal:`--fail-on-warning=<warnung>` für jede Warnung, die ein Deployment
+    anhalten soll.
 3.  Neue oder geänderte Profile mit
     :literal:`http-guard:policy-check <url> --endpoint <profil-id>`
     bewerten. Der Befehl prüft nur :literal:`GET`; ein Profil ohne

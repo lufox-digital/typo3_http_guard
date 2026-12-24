@@ -164,8 +164,9 @@ Versionen von TYPO3 und Guzzle, cURL und die Proxyeinstellungen. Beide Befehle
 senden keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor`
 bestätigt den unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet
 einen ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige
-Konfiguration, einen konfigurierten Proxy oder eine nicht unterstützte
-Fähigkeit. Alle Befehle, Argumente und Exitcodes beschreibt
+Konfiguration, einen konfigurierten Proxy, eine nicht unterstützte Fähigkeit oder
+eine HTTP-Einstellung von TYPO3, mit der jede Anfrage scheitert.
+:literal:`message` nennt dann die Ursache. Alle Befehle, Argumente und Exitcodes beschreibt
 :ref:`operations-cli`.
 
 Eine fehlerfreie Standardinstallation meldet :literal:`"protected":true` und

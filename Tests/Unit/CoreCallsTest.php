@@ -66,7 +66,7 @@ final class CoreCallsTest extends TestCase
         $this->start();
         $this->provide(new RequestFactory(new GuzzleClientFactory()));
         $this->expectException(PolicyException::class);
-        $this->expectExceptionMessage('configuration_invalid');
+        $this->expectExceptionMessage('configuration_invalid. The service ' . RequestFactory::class . ' is of the type ' . RequestFactory::class . '. It has to be of the type ' . RequestFactoryCompatibility::replacementClass() . ': ');
         GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory());
     }
 
@@ -94,6 +94,15 @@ final class CoreCallsTest extends TestCase
         yield 'enforce' => ['enforce', ['deny:configuration_invalid'], 0];
         yield 'observe' => ['observe', ['would_deny:configuration_invalid'], 1];
         yield 'disabled' => ['disabled', [], 1];
+    }
+
+    public function testTheRefusalNamesTheClientFactoryOfAnotherClass(): void
+    {
+        $this->start();
+        $clients = $this->clientFactory(new MockHandler());
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('configuration_invalid. This request factory was created with a client factory of the type ' . $clients::class . '. ');
+        GeneralUtility::makeInstance(RequestFactory::class, $clients)->request('https://api.example/');
     }
 
     public function testTheClientFactoryClassOfTheContainerIsNoForeignOne(): void
@@ -203,7 +212,7 @@ final class CoreCallsTest extends TestCase
         $engine   = new PolicyEngine(new TargetNormalizer(), new AddressClassifier(), $resolver, $fixture->policy, $fixture->clock, $reporter);
         $class    = RequestFactoryCompatibility::replacementClass();
 
-        return new $class($clients, $fixture->loader, $fixture->registration, $engine, $fixture->policy, new RequestFactory($clients));
+        return new $class($clients, $fixture->loader, $fixture->registration, static fn () => $engine, static fn () => $fixture->policy, new RequestFactory($clients));
     }
 
     private function clientFactory(MockHandler $handler): GuzzleClientFactory

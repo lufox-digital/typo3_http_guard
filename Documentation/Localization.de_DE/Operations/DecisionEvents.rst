@@ -265,10 +265,9 @@ Wann Felder oder Ereignisse fehlen
     der Prüfung der Roh-URL und aus den Middlewares. Die
     :literal:`correlationId` führt zu dem Ereignis derselben Anfrage, das den
     Host nennt, wenn es eines gibt. Ein
-    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
-    Endpunktprofil hat in :literal:`profileId` den Wert :literal:`null`,
-    weil seine Bindung nicht mehr gültig ist. Ein abgelaufenes
-    Verbindungsprofil nennt das Ereignis.
+    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes Profil nennt das
+    Profil in :literal:`profileId`; Versionen bis 0.1.5 schreiben dort
+    :literal:`null`.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
     Profil mit :literal:`grant_invalid` ablehnt, wenn die

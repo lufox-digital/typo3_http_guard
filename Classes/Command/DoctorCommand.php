@@ -16,8 +16,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('http-guard:doctor', 'Reports HTTP Guard integration without connecting to targets.')]
 final class DoctorCommand extends AbstractGuardCommand
 {
+    protected function configure(): void
+    {
+        $this->addWarningOption();
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        return $this->result($this->diagnostics->doctor(), $output);
+        return $this->resultWithWarnings($this->diagnostics->doctor(), $input, $output);
     }
 }

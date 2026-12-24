@@ -75,10 +75,10 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         $registry = self::httpConfiguration()['handler'] ?? null;
         if (!is_array($registry) || ($registry[self::BOUNDARY] ?? null) !== $pair->boundary || ($registry[self::TERMINAL] ?? null) !== $pair->terminal) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         if ((new ConfigurationLoader())->load()->revision !== $this->config->revision) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.');
         }
         unset($registry[self::BOUNDARY], $registry[self::TERMINAL]);
         $this->assertForeignHandlers($registry);
@@ -91,7 +91,7 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         $registry = self::httpConfiguration()['handler'] ?? [];
         if ($this->pair instanceof MiddlewarePair || !is_array($registry) || array_key_exists(self::BOUNDARY, $registry) || array_key_exists(self::TERMINAL, $registry)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         $this->assertForeignHandlers($registry);
         $pair      = $this->createPair();
@@ -110,7 +110,7 @@ final class MiddlewareRegistry
     {
         foreach ($handlers as $middleware) {
             if (!is_callable($middleware) || $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($handlers));
             }
         }
     }
@@ -127,7 +127,7 @@ final class MiddlewareRegistry
         $this->rawFactory->assertValid();
         [$boundary, $terminal] = self::guardLayers();
         if (!$this->pair instanceof MiddlewarePair || $boundary !== $this->pair->boundary || $terminal !== $this->pair->terminal) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers(self::httpConfiguration()['handler'] ?? null));
         }
     }
 
@@ -142,17 +142,17 @@ final class MiddlewareRegistry
     {
         $registry = self::httpConfiguration()['handler'] ?? null;
         if (!is_array($registry)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         $boundary = $registry[self::BOUNDARY] ?? null;
         $terminal = $registry[self::TERMINAL] ?? null;
         if (!$boundary instanceof BoundaryMiddleware || !$terminal instanceof TerminalGuardMiddleware || array_key_first($registry) !== self::BOUNDARY || array_key_last($registry) !== self::TERMINAL) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
         foreach ($registry as $key => $middleware) {
             $layer = $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware;
             if (!is_callable($middleware) || $layer && $key !== self::BOUNDARY && $key !== self::TERMINAL) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
             }
         }
 
@@ -176,21 +176,25 @@ final class MiddlewareRegistry
         return $this->globalFactory->middlewarePair();
     }
 
-    /** @return array<string, mixed> */
-    private static function httpConfiguration(): array
+    /**
+     * The section HTTP of TYPO3_CONF_VARS.
+     *
+     * @return array<string, mixed>
+     */
+    public static function httpConfiguration(): array
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $http = $configuration['HTTP'] ?? null;
         if (!is_array($http)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $validated = [];
         foreach ($http as $key => $value) {
             if (!is_string($key)) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
             }
             $validated[$key] = $value;
         }
@@ -203,7 +207,7 @@ final class MiddlewareRegistry
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $configuration['HTTP']      = $http;
         $GLOBALS['TYPO3_CONF_VARS'] = $configuration;

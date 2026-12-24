@@ -6,7 +6,8 @@ Ursachencodes
 
 Jede Ablehnung von HTTP Guard hat einen von dreizehn stabilen
 Ursachencodes. Der Code erscheint in der Meldung der Exception
-(:literal:`Outbound HTTP policy: <code>`), in
+(:literal:`Outbound HTTP policy: <code>`), wo ein Satz danach die Ursache
+erklären kann, in
 :php:`OutboundPolicyExceptionInterface::reasonCode()`, in
 Entscheidungsereignissen und in der Ausgabe der Diagnosebefehle. Diese
 Referenz nennt zu jedem Code die Ursache und die Abhilfe. Die Tabelle gilt für
@@ -69,8 +70,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         dem Profil vergleichen.
     * - :literal:`grant_invalid`
       - Unbekannte, fremde oder abgelaufene Bindung.
-      - Profil-ID und Gültigkeit des Profils prüfen und den Client
-        korrekt neu erzeugen. Ein Worker behält die geladene Policy, bis
+      - Die Meldung lesen: Sie nennt ein fehlendes oder abgelaufenes Profil.
+        Das Profil oder die ID korrigieren und den Client neu erzeugen. Ein
+        Worker behält die geladene Policy, bis
         er neu gestartet wird: Er wendet entfernte Profile weiter an und
         meldet nach einer Verlängerung diesen Code weiter für ein Profil,
         das in seiner Policy abgelaufen ist.
@@ -93,8 +95,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         verlangt; eine nicht lesbare Zertifikats-, Schlüssel- oder
         CA-Datei; Public Fetch mit einer anderen Methode als GET oder
         HEAD.
-      - Die Ablehnung nennt die Option nicht. Die Optionen des Aufrufs und
-        die :literal:`HTTP`-Einstellungen von TYPO3 mit
+      - Scheitert jede Anfrage, nennt :literal:`doctor` die HTTP-Einstellung
+        von TYPO3; siehe :ref:`operations-http-settings`. Die Ablehnung eines
+        einzelnen Aufrufs nennt die Option nicht: Die Optionen des Aufrufs mit
         :ref:`api-sdk-options` vergleichen.
     * - :literal:`redirect_forbidden`
       - Verbotener Redirect-Origin, Downgrade oder ungültige
@@ -102,16 +105,17 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Den tatsächlichen Header :literal:`Location` und die Profilregeln
         prüfen. Die Option :literal:`allow_redirects` weglassen oder ihren
         Wert :literal:`max` höchstens auf :literal:`redirects.max` setzen;
-        :literal:`true` zählt als fünf.
+        :literal:`true` zählt als fünf. Scheitert jede Anfrage, nennt
+        :literal:`doctor` die Einstellung von TYPO3; siehe
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Eine ungültige Policy, eine fehlende oder falsch platzierte
         Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet
         ist, eine andere Extension, die die :php:`RequestFactory` ersetzt,
         oder eine Request-Factory, die Code mit einer eigenen
         Client-Factory-Klasse erzeugt hat.
-      - :literal:`config-check`, :literal:`doctor` und die
-        Service-Konfiguration prüfen; die ungültige
-        Deployment-Konfiguration korrigieren. Scheitert nur
+      - Die Meldung lesen: Sie nennt die Ursache; siehe
+        :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst
         die Ursache; siehe :ref:`installation-composer`. In späteren
         Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht

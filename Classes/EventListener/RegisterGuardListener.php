@@ -34,7 +34,7 @@ final readonly class RegisterGuardListener
             )) {
                 throw $exception;
             }
-            $this->boot->recordAndBlock($exception->reasonCode());
+            $this->boot->recordAndBlock($exception->reasonCode(), $exception->explanation);
         }
     }
 }

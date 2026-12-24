@@ -16,9 +16,30 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 final class DiagnosticBootState
 {
+    /**
+     * The commands that start although HTTP Guard cannot register: those that say why, and the one an
+     * administrator needs to put the correction into effect. Every outbound request and connection is refused there.
+     */
+    private const COMMANDS = [
+        'http-guard:doctor',
+        'http-guard:config-check',
+        'http-guard:policy-check',
+        'http-guard:connection-check',
+        'http-guard:legacy-report',
+        'cache:flush',
+    ];
+
     public ?string $failureReason = null;
 
-    /** @param array<array-key, mixed> $argv */
+    /** What is wrong and what is expected, without a configured value; empty if the reason code has to do. */
+    public string $failureExplanation = '';
+
+    /**
+     * Whether the console runs one of these commands, or shows its help. It completes each part of a
+     * name between colons, so that "cache:fl" is "cache:flush". If other commands match as well, it runs none.
+     *
+     * @param array<array-key, mixed> $argv
+     */
     public function isDiagnosticInvocation(array $argv): bool
     {
         if (PHP_SAPI !== 'cli' || !array_is_list($argv)) {
@@ -30,18 +51,27 @@ final class DiagnosticBootState
             }
         }
         $command = (new ArgvInput($argv))->getFirstArgument();
+        if ($command === 'help') {
+            $command = (new ArgvInput(array_slice($argv, (int) array_search('help', $argv, true))))->getFirstArgument();
+        }
+        if ($command === null) {
+            return false;
+        }
+        $pattern = '{^' . implode('[^:]*:', array_map(preg_quote(...), explode(':', $command))) . '[^:]*$}i';
+        foreach (self::COMMANDS as $name) {
+            if (preg_match($pattern, $name) === 1) {
+                return true;
+            }
+        }
 
-        return in_array(
-            $command,
-            ['http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check', 'http-guard:legacy-report', 'http-guard:connection-check'],
-            true,
-        );
+        return false;
     }
 
-    public function recordAndBlock(string $reason): void
+    public function recordAndBlock(string $reason, string $explanation = ''): void
     {
-        $this->failureReason = $reason;
-        $configuration       = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
+        $this->failureReason      = $reason;
+        $this->failureExplanation = $explanation;
+        $configuration            = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
         if (!is_array($configuration)) {
             $configuration = [];
         }
@@ -52,8 +82,8 @@ final class DiagnosticBootState
         $http['handler'] = [
             'nr/http-guard-diagnostic-denial' => static fn (
                 callable $next,
-            ): callable => static function (RequestInterface $request, array $options) use ($reason): PromiseInterface {
-                throw new PolicyException($reason);
+            ): callable => static function (RequestInterface $request, array $options) use ($reason, $explanation): PromiseInterface {
+                throw new PolicyException($reason, $explanation);
             },
         ];
         $configuration['HTTP']      = $http;

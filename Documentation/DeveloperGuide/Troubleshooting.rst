@@ -37,7 +37,9 @@ A request fails with "Outbound HTTP policy: ..."
 ------------------------------------------------
 
 The text after the colon is the reason code. HTTP Guard denied the
-request, usually before a connection was opened.
+request, usually before a connection was opened. A sentence after the code
+explains the cause of :literal:`configuration_invalid` and
+:literal:`grant_invalid`.
 
 .. list-table:: Most frequent reason codes in application code
     :header-rows: 1
@@ -82,21 +84,24 @@ Run :literal:`http-guard:doctor` and read :literal:`reasonCode`.
     :ref:`compatibility-runtime`. An unsupported TYPO3 version stops
     TYPO3 with this reason code when the extension is loaded, before any
     command runs.
+*   :literal:`option_forbidden`, :literal:`redirect_forbidden`: a setting in
+    TYPO3's :literal:`HTTP` makes every request fail. :literal:`message` names
+    it; see :ref:`operations-http-settings`.
 
 .. _developer-troubleshooting-configuration-invalid:
 
 TYPO3 stops with configuration_invalid
 --------------------------------------
 
-The extension fails closed when its registration is not valid. Web
-requests and commands then end with
-:literal:`Outbound HTTP policy: configuration_invalid`. The five
-diagnostic commands still run and report the state.
+The extension fails closed when its policy or its registration is not valid.
+Web requests and commands then end with
+:literal:`Outbound HTTP policy: configuration_invalid`. The message continues
+with the cause; the TYPO3 log contains it, and the five diagnostic commands,
+which still run, print it. These are the possible causes:
 
 *   The policy in :literal:`EXTCONF.nr_http_guard` is invalid: an unknown
-    key, a wrong type or a value outside its range.
-    :ref:`configuration-recovery` describes how to restore the website and
-    find the faulty entry.
+    key, a wrong type or a value outside its range. The message names the
+    option; :ref:`configuration-recovery` describes how to restore the website.
 *   Another extension replaces
     :php:`TYPO3\CMS\Core\Http\RequestFactory` through
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does
@@ -165,6 +170,8 @@ Compare the request with the profile field by field:
 
 The bound client reports grant_invalid
 --------------------------------------
+
+The message names the profile and which of these causes applies:
 
 *   The profile ID does not exist. Check the spelling in
     :file:`Configuration/Services.yaml` and the policy.

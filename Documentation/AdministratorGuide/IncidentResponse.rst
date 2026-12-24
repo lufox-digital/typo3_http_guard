@@ -94,13 +94,10 @@ the deployments before treating them as an attack.
       - First measure
     * - :literal:`grant_invalid`
       - Check :literal:`expiresAt` of the profile and the profile ID in
-        the service configuration. Events for an expired profile carry
-        no :literal:`profileId`. To find the profile, compare
-        :literal:`expiresAt` of each profile in the policy with the time
-        of the first event, or run :literal:`http-guard:policy-check`
-        with :literal:`--endpoint` for each profile and its origin; an
-        expired profile answers with :literal:`grant_invalid`. Renew the
-        profile only after its review. After a renewal, workers that
+        the service configuration. The message of the exception in the TYPO3
+        log names an expired or missing profile, and events name an expired
+        one in :literal:`profileId`. Renew the profile only after its review.
+        After a renewal, workers that
         still run with the old policy keep producing this code until
         they are restarted; find them by their
         :literal:`policyRevision`.
@@ -119,8 +116,10 @@ the deployments before treating them as an attack.
         :literal:`Proxy` request header causes the same denial.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
-      - Compare the installed versions and the policy with the last
-        working release; roll back the change.
+      - Read the message in the TYPO3 log or run
+        :literal:`http-guard:config-check`: both name the cause of
+        :literal:`configuration_invalid`. Compare the installed versions and
+        the policy with the last working release; roll back the change.
     * - :literal:`endpoint_mismatch`
       - The target system moved or the code calls another origin or
         method. Compare with the profile.

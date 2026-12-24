@@ -363,7 +363,16 @@ Logging
     HMAC-Schlüssel enthält. Der Name besteht aus ASCII-Buchstaben,
     Ziffern und Unterstrichen, beginnt mit einem Buchstaben oder
     Unterstrich und enthält höchstens 128 Zeichen. Der Schlüssel selbst
-    darf nicht Teil eines Policy-Arrays oder einer Anfrage sein.
+    darf nicht Teil eines Policy-Arrays oder einer Anfrage sein. Einen langen
+    Zufallswert verwenden, zum Beispiel aus :literal:`openssl rand -hex 32`.
+    Wer den Schlüssel erraten kann, findet auch die Hosts heraus.
+
+    Alle Server einer Website brauchen denselben Schlüssel, sonst haben ihre
+    Logs verschiedene Pseudonyme für denselben Host. Zum Vergleich gibt
+    :literal:`http-guard:config-check` den :literal:`hostKeyFingerprint` aus:
+    die ersten 8 Zeichen eines Hashes, der vom Schlüssel abhängt, oder
+    :literal:`null` ohne Schlüssel. Der Befehl liest die Umgebung der
+    Kommandozeile. Die von PHP-FPM kann abweichen.
 
     Der Wert ist der HMAC-SHA256 des kanonischen Hostnamens. Eine nicht
     gesetzte oder leere Variable wirkt wie ein fehlender Schlüssel:

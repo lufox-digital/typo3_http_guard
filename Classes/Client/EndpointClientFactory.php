@@ -9,16 +9,18 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Client;
 
+use Closure;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\EndpointClientFactoryInterface;
 use Psr\Http\Client\ClientInterface;
 
 final readonly class EndpointClientFactory implements EndpointClientFactoryInterface
 {
-    public function __construct(private GuardedClientFactory $factory) {}
+    /** @param Closure(): GuardedClientFactory $factory An invalid policy refuses the clients, not the construction of a service that needs this object. */
+    public function __construct(private Closure $factory) {}
 
     public function forEndpoint(string $configuredEndpointId): ClientInterface
     {
-        return $this->factory->forEndpoint($configuredEndpointId);
+        return ($this->factory)()->forEndpoint($configuredEndpointId);
     }
 }

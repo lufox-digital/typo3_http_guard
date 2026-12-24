@@ -117,8 +117,9 @@ Punkt, an dem eine Verbindung geöffnet würde:
         es durchsetzen.
     * - 2
       - Ablehnung: :literal:`deny`, oder :literal:`would_deny` im Modus
-        :literal:`observe`. Dazu gehören eine unbekannte ID und ein
-        abgelaufenes Profil.
+        :literal:`observe`. Dazu gehört ein abgelaufenes Profil. Eine
+        unbekannte ID ist in jedem Modus :literal:`deny`, und
+        :literal:`message` nennt sie.
     * - 3
       - Ungültige Konfiguration, eine fehlende Laufzeitvoraussetzung
         (:literal:`transport_unsupported`) oder eine Proxyvariable im
@@ -193,7 +194,8 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - Unbekannte oder entfernte Profil-ID, die ID eines
         Endpunktprofils oder ein abgelaufenes Profil. Eine unbekannte
         oder entfernte ID wird ohne Ereignis abgelehnt.
-      - ID und :literal:`expiresAt` prüfen.
+      - ID und :literal:`expiresAt` prüfen. Die Meldung der Exception nennt das
+        Profil.
     * - :literal:`endpoint_mismatch`
       - Eine aufgelöste Adresse liegt außerhalb von
         :literal:`allowedCidrs`, das Profil gehört zur anderen Clientart,
@@ -247,7 +249,8 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
     * - :literal:`configuration_invalid`
       - Die Konfiguration, einschließlich eines Verbindungsprofils, ist
         ungültig.
-      - :literal:`http-guard:config-check` ausführen.
+      - :literal:`http-guard:config-check` ausführen, der Befehl nennt jeden
+        Fehler.
 
 .. _connections-operations-failures:
 

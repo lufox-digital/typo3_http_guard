@@ -89,7 +89,9 @@ A profile is a firewall exception written in PHP. Treat it like one.
 *   **Review and expiry.** Set :literal:`reviewAfter` for every profile
     and :literal:`expiresAt` for temporary integrations. An expired
     profile denies requests with :literal:`grant_invalid`; plan the
-    renewal before that date.
+    renewal before that date. :literal:`http-guard:config-check` with the
+    option :literal:`--fail-on-warning` ends with exit code 5 from 30 days
+    before.
 *   **No loopback in production** unless a local service really is the
     target. :literal:`allowLoopback` permits single addresses only
     (/32 or /128), never a loopback network.
@@ -180,7 +182,9 @@ Environment
 *   **Configuration as code.** Keep the policy in version control,
     review every change by a second person and run
     :literal:`http-guard:config-check` in the pipeline before a release
-    receives traffic. An invalid policy stops TYPO3.
+    receives traffic. An invalid policy stops TYPO3. With
+    :literal:`--fail-on-warning`, the command also stops the pipeline for a
+    policy in the wrong place or a profile that can send nothing.
 
 .. _admin-configuration-avoid:
 

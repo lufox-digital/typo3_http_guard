@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\ResolverInterface;
 use Netresearch\HttpGuard\StaticThenDnsResolver;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\WireDnsQuery;
+use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use TYPO3\CMS\Core\Log\LogManager;
 
@@ -32,8 +33,6 @@ final readonly class LibraryServiceFactory
     public function reporter(GuardConfig $config, ClockInterface $clock): DecisionReporterInterface
     {
         $logger = $this->logManager->getLogger('Netresearch.HttpGuard');
-        $env    = $config->data['logging']['hostHmacKeyEnv'];
-        $key    = $env === null ? false : getenv($env, true);
 
         return new DecisionReporter(
             $config,
@@ -45,7 +44,7 @@ final readonly class LibraryServiceFactory
                     $event,
                 );
             },
-            is_string($key) && $key !== '' ? $key : null,
+            HostKey::read($config),
         );
     }
 

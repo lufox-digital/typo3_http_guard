@@ -37,7 +37,9 @@ Eine Anfrage schlägt mit „Outbound HTTP policy: …“ fehl
 -------------------------------------------------------
 
 Der Text nach dem Doppelpunkt ist der Ursachencode. HTTP Guard hat die
-Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde.
+Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde. Ein Satz
+nach dem Code erklärt die Ursache von :literal:`configuration_invalid` und
+:literal:`grant_invalid`.
 
 .. list-table:: Häufigste Ursachencodes im Anwendungscode
     :header-rows: 1
@@ -85,21 +87,25 @@ Nach dem Deployment schlägt jede ausgehende Anfrage fehl
     Bereichs; siehe :ref:`compatibility-runtime`. Bei einer nicht
     unterstützten TYPO3-Version stoppt TYPO3 schon beim Laden der
     Extension mit diesem Ursachencode, also bevor ein Befehl läuft.
+*   :literal:`option_forbidden`, :literal:`redirect_forbidden`: Eine Einstellung
+    in :literal:`HTTP` von TYPO3 lässt jede Anfrage scheitern.
+    :literal:`message` nennt sie; siehe :ref:`operations-http-settings`.
 
 .. _developer-troubleshooting-configuration-invalid:
 
 TYPO3 stoppt mit configuration_invalid
 --------------------------------------
 
-Bei einer ungültigen Registrierung stoppt die Extension TYPO3, statt
+Bei einer ungültigen Policy oder Registrierung stoppt die Extension TYPO3, statt
 ungeschützt weiterzulaufen (fail closed). Webanfragen und Befehle enden
-dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Die fünf
-Diagnosebefehle laufen weiterhin und melden den Zustand.
+dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Danach nennt die
+Meldung die Ursache; sie steht im TYPO3-Log, und die fünf Diagnosebefehle, die
+weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
 
 *   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
-    seines Bereichs. Wie die Website wieder läuft und sich der fehlerhafte
-    Eintrag finden lässt, beschreibt :ref:`configuration-recovery`.
+    seines Bereichs. Die Meldung nennt die Option; wie die Website wieder läuft,
+    beschreibt :ref:`configuration-recovery`.
 *   Eine andere Extension ersetzt
     :php:`TYPO3\CMS\Core\Http\RequestFactory` über
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard
@@ -171,6 +177,8 @@ Die Anfrage Feld für Feld mit dem Profil vergleichen:
 
 Der gebundene Client meldet grant_invalid
 -----------------------------------------
+
+Die Meldung nennt das Profil und welche dieser Ursachen zutrifft:
 
 *   Die Profil-ID existiert nicht. Die Schreibweise in
     :file:`Configuration/Services.yaml` und in der Policy prüfen.

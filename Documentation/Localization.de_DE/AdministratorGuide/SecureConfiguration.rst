@@ -139,7 +139,8 @@ so behandelt werden.
     setzen, für befristete Integrationen zusätzlich
     :literal:`expiresAt`. Ein abgelaufenes Profil lehnt Anfragen mit
     :literal:`grant_invalid` ab; die Verlängerung rechtzeitig vor diesem
-    Datum einplanen.
+    Datum einplanen. :literal:`http-guard:config-check` endet mit der Option
+    :literal:`--fail-on-warning` ab 30 Tage vorher mit Exitcode 5.
 *   **Kein Loopback in der Produktion,** außer ein lokaler Dienst ist
     tatsächlich das Ziel. :literal:`allowLoopback` erlaubt nur einzelne
     Adressen (/32 oder /128), nie ein Loopback-Netz.
@@ -236,7 +237,10 @@ Umgebung
 *   **Konfiguration als Code.** Die Policy in der Versionsverwaltung
     führen, jede Änderung von einer zweiten Person prüfen lassen und
     :literal:`http-guard:config-check` in der Pipeline ausführen, bevor
-    ein Release live geht. Eine ungültige Policy stoppt TYPO3.
+    ein Release live geht. Eine ungültige Policy stoppt TYPO3. Mit
+    :literal:`--fail-on-warning` hält der Befehl die Pipeline auch bei einer
+    Policy an der falschen Stelle und bei einem Profil an, das nichts senden
+    kann.
 
 .. _admin-configuration-avoid:
 

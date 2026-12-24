@@ -70,8 +70,8 @@ Policy assertions in the pipeline
 
 The diagnostic commands return exit codes that a deployment pipeline can
 evaluate. They send no HTTP request to the target. The following
-commands fail the pipeline when the policy is invalid, when HTTP Guard
-does not protect the process (a mode other than :literal:`enforce`, an
+commands fail the pipeline when the policy is invalid, when a profile has
+expired or expires within 30 days, when HTTP Guard does not protect the process (a mode other than :literal:`enforce`, an
 unsupported runtime or a proxy), when the bound endpoint would be denied
 or when the metadata address would be allowed.
 
@@ -79,7 +79,7 @@ or when the metadata address would be allowed.
     :caption: Shell steps for a release pipeline
 
     set -e
-    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:config-check --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
     vendor/bin/typo3 http-guard:doctor
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
 

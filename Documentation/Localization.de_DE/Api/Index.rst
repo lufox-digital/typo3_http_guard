@@ -165,7 +165,9 @@ Policyfehler behandeln
 
 :php:`PolicyException` implementiert :php:`OutboundPolicyExceptionInterface`.
 Die Methode :php:`reasonCode()` liefert einen stabilen Code aus
-:ref:`operations-reasons`. Exception-Meldungen enthalten weder URLs noch
+:ref:`operations-reasons`. Nach dem Code kann die Meldung die Ursache erklären,
+zum Beispiel, welche Option der Policy falsch ist. Der Wortlaut kann sich ändern;
+auszuwerten ist der Code. Exception-Meldungen enthalten weder URLs noch
 Zugangsdaten noch den Body der Anfrage. Anwendungen können den Code für eine
 verständliche Fehlermeldung verwenden; Secrets oder vollständige Anfragen
 gehören nicht in ein zusätzliches Fehlerlog.

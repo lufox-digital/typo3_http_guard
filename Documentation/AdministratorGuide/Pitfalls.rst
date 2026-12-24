@@ -25,8 +25,8 @@ first or deploy an observe policy together with the extension; see
 **An invalid policy stops TYPO3.** An unknown key, a wrong type or a
 non-canonical network makes the frontend, the backend and the command
 line fail with :literal:`configuration_invalid`. Apart from
-:literal:`typo3 list`, only the five :literal:`http-guard` commands still
-start. They report the reason code, not the faulty entry;
+:literal:`typo3 list` and :literal:`cache:flush`, only the five
+:literal:`http-guard` commands still start. They name the faulty option;
 :ref:`configuration-recovery` describes the way back. Run
 :literal:`http-guard:config-check` in the deployment pipeline before the
 release receives traffic.
@@ -148,7 +148,9 @@ after PHP-FPM was reloaded.
 
 **Every server has its own policy.** Compare the
 :literal:`policyRevision` of all servers after a deployment; see
-:ref:`admin-auditing-revision`.
+:ref:`admin-auditing-revision`. Also compare the
+:literal:`hostKeyFingerprint` that :literal:`http-guard:config-check` prints:
+servers with different keys log different pseudonyms for the same host.
 
 **The command line is not the web server.** The diagnostic commands
 describe the process in which they run. Proxy variables, the HMAC key,
@@ -175,15 +177,17 @@ reachable with the permitted methods.
 integration fails with :literal:`grant_invalid`. In :literal:`observe`
 mode the request is still sent and its event reports
 :literal:`would_deny` with :literal:`grant_invalid`, so an observation
-phase does not show the stop. Plan the review before the date and keep a
-reminder outside the system.
+phase does not show the stop. Plan the review before the date.
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn 30
+days before; see :ref:`operations-warnings`.
 
 :literal:`reviewAfter` **only warns.** An overdue review is visible only
 in the output of the commands: under :literal:`warnings` of
 :literal:`http-guard:doctor` and :literal:`http-guard:config-check`, for a
 connection profile also as :literal:`reviewOverdue` of
 :literal:`http-guard:connection-check`. No request is blocked and no event
-is logged. Evaluate the field in a scheduled job.
+is logged. A scheduled job with :literal:`--fail-on-warning` can report both
+the expiry and the overdue review.
 
 **Static hosts become outdated.** The connection goes to the address in
 :literal:`resolver.staticHosts`, whatever DNS says. When the target
@@ -210,7 +214,8 @@ the general TYPO3 log file. Point the monitoring to the new file.
 
 **No key, no host.** With :literal:`hostMode` :literal:`hash` and no
 readable key, events contain no :literal:`host` field. The analysis by
-host is then impossible afterwards.
+host is then impossible afterwards. :literal:`http-guard:config-check` then
+prints :literal:`"hostKeyFingerprint":null`.
 
 **The rate limit is per process.** Under PHP-FPM a process handles one
 request at a time and the limit starts anew with each request. It
@@ -239,15 +244,16 @@ Go-live checklist
 5.  No proxy variables exist in the environment of PHP-FPM and the
     command line, and :literal:`HTTP.proxy` is not set.
 6.  :literal:`HTTP.timeout` has a finite value.
-7.  :literal:`http-guard:config-check` returns exit code 0 without
-    warnings that nobody has assessed.
+7.  :literal:`http-guard:config-check --fail-on-warning` returns exit code 0,
+    or somebody has assessed the warnings that remain.
 8.  :literal:`http-guard:doctor` returns exit code 0 and
     :literal:`"protected":true` on every server.
 9.  A public request, a bound internal request and a forbidden request
     behave as expected through the web application.
 10. Decision events arrive in the log system, contain a
     :literal:`host` field and carry the same
-    :literal:`policyRevision` on all servers.
+    :literal:`policyRevision` on all servers. The
+    :literal:`hostKeyFingerprint` is the same as well.
 11. An alert on denials exists and somebody receives it.
 12. Egress filtering covers the connections that HTTP Guard cannot see.
 13. The rollback is described and was tried on staging; see
@@ -260,7 +266,9 @@ Checklist for every policy change
 =================================
 
 1.  Change the policy in version control and have it reviewed.
-2.  Run :literal:`http-guard:config-check` in the pipeline.
+2.  Run :literal:`http-guard:config-check` in the pipeline, with
+    :literal:`--fail-on-warning=<warning>` for every warning that must stop a
+    deployment.
 3.  Evaluate new or changed profiles with
     :literal:`http-guard:policy-check <url> --endpoint <profile-id>`.
     The command tests :literal:`GET` only; a profile without

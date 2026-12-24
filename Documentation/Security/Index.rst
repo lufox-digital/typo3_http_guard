@@ -153,8 +153,8 @@ Audit an installation in five steps
 2.  **Policy.** Run :literal:`http-guard:config-check` on every server. The
     :literal:`policyRevision` is the same everywhere,
     :literal:`endpointCount` and :literal:`connectionCount` equal the numbers
-    of approved profiles, and :literal:`overdueEndpointReviews` and
-    :literal:`overdueConnectionReviews` are empty.
+    of approved profiles, and the lists under :literal:`warnings` are empty;
+    see :ref:`operations-warnings`.
 3.  **Permissions.** Read the profiles under :literal:`endpoints` and
     :literal:`connections` in the policy. Each one names its purpose, its owner
     and the narrowest network; see :ref:`admin-configuration-profiles`.
@@ -264,6 +264,11 @@ below. The :ref:`changelog` describes each change.
 *   **Events.** Every event has a :literal:`correlationId` of its own. A log
     writer that sends its records over HTTP calls itself again for each of its
     own requests.
+*   **Diagnosis.** With an invalid policy these versions report only
+    :literal:`configuration_invalid`, without the faulty option, and
+    :literal:`cache:flush` fails. The commands do not check
+    :literal:`expiresAt`, the HTTP settings of TYPO3 or the place of the
+    policy, and they have no option :literal:`--fail-on-warning`.
 *   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
     task that runs :literal:`language:update` ends with
     :literal:`configuration_invalid`. Run the command directly, for example

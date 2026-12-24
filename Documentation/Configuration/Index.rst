@@ -47,40 +47,60 @@ array. Lines that set a single key, such as
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
     :literal:`configuration_invalid`: web requests and all commands except
-    the five :literal:`http-guard:*` diagnostic commands fail until the
-    policy is corrected. Run :literal:`http-guard:config-check` in the
+    the five :literal:`http-guard:*` diagnostic commands and
+    :literal:`cache:flush` fail until the policy is corrected. Run :literal:`http-guard:config-check` in the
     deployment pipeline before a release receives traffic; see
     :ref:`operations-cli-config-check`.
 
 .. _configuration-recovery:
+.. _operations-recovery:
 
 Recovering from an invalid policy
 =================================
 
+With an invalid policy or registration, the frontend, the backend and most
+commands end with an error. The browser shows "Oops, an error occurred!", and
+the command line shows the message of the exception. The diagnostic commands of
+HTTP Guard and :literal:`cache:flush` still start, also under an abbreviated
+name such as :literal:`http-guard:doc`. There, every request of TYPO3's clients
+and every request and connection of the clients of HTTP Guard is refused with
+:literal:`configuration_invalid`.
+
 1.  Restore the last working :file:`additional.php`. The website uses it after
     a few seconds. If OPcache does not check file timestamps, reload PHP-FPM.
-    Do not flush TYPO3's caches: :literal:`cache:flush` fails while the policy
-    is invalid and is not needed afterwards.
+    The caches need no flush. :literal:`cache:flush` flushes them with an
+    invalid policy as well, but it then ends with exit code 1 and the message,
+    so that a deployment stops.
 2.  Search for the error on a system without visitors. Check the PHP syntax
     first: :literal:`php -l config/system/additional.php`.
-3.  The commands do not name the faulty entry. Append a line that removes one
-    entry to the end of the file and run :literal:`http-guard:config-check`:
+3.  Run :literal:`http-guard:config-check`. Its :literal:`message` names the
+    cause and :literal:`problems` every mistake of the policy; see
+    :ref:`operations-invalid-configuration`.
+4.  Correct the entries with :ref:`configuration-options` or
+    :ref:`configuration-endpoint-fields` and repeat the command until it ends
+    with exit code 0. :literal:`endpointCount` and :literal:`connectionCount`
+    must equal the numbers of your profiles, and :literal:`misplacedPolicies`
+    must be empty.
 
-    .. code-block:: php
-        :caption: Remove one profile for the test
+Without a command line, read the message in the TYPO3 log and replace the file
+that contains the policy, for example with SFTP or a new deployment. The
+Install Tool neither shows nor changes the policy. It opens, but its functions
+that load the extensions, such as flushing the caches, end with the same error.
 
-        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders']);
+If the policy cannot be corrected at once, replace the whole policy with an
+empty one at the end of :file:`config/system/additional.php`. The defaults then
+apply, and requests to public targets remain possible and protected:
 
-    Exit code 0: this entry contains the error. Exit code 3: keep the line and
-    add the next one, for another profile or for a top-level key such as
-    :literal:`['mode']` or :literal:`['resolver']`. If exit code 3 remains
-    after all entries have been removed, the policy is not the cause; see
-    :ref:`developer-troubleshooting-configuration-invalid`.
-4.  Correct the entry with :ref:`configuration-options` or
-    :ref:`configuration-endpoint-fields`, remove the :php:`unset()` lines and
-    run :literal:`config-check` again. :literal:`endpointCount` must equal the
-    number of your profiles: a misspelled extension key in the file leaves the
-    default policy active without an error.
+.. code-block:: php
+    :caption: Emergency policy without any option
+
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+
+The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
+nothing. Neither of the two contains a profile, so every client that is bound to
+one fails with :literal:`grant_invalid`. Neither helps if the message names a
+handler or a class of another extension, because these stop TYPO3 in every
+mode.
 
 .. _configuration-structure:
 
@@ -119,8 +139,16 @@ Structure of the policy
       - Sampling, rate limit and host representation of decision events.
       - :ref:`configuration-logging`
 
-Every key is optional. Unknown keys are rejected, so a typing error
-cannot silently weaken the policy.
+Every key is optional. Unknown keys are rejected, so a typing error in
+one of them cannot silently weaken the policy.
+
+:literal:`http-guard:config-check` names in :literal:`policySource` where the
+policy comes from: :literal:`EXTCONF.nr_http_guard`, or :literal:`default` if
+this array does not exist. A policy in another place, for example
+:literal:`EXTENSIONS.nr_http_guard`, or under a key with a typing error has no
+effect. Without a policy in the right place, HTTP Guard uses the default policy.
+:literal:`config-check` and :literal:`doctor` name the wrong place in the
+warning :literal:`misplacedPolicies`.
 
 .. _configuration-example:
 
@@ -151,7 +179,8 @@ Schema and validation
 =====================
 
 Unknown fields, incorrect types, invalid origins and invalid CIDRs
-produce :literal:`configuration_invalid`. Strings such as
+produce :literal:`configuration_invalid`. The message names the option and
+what is expected; see :ref:`operations-invalid-configuration`. Strings such as
 :literal:`"5"` or :literal:`"true"` do not substitute for integers or
 booleans. :literal:`CONNECT` is forbidden as an endpoint method.
 Profile IDs contain at most 64 ASCII characters: letters, digits,

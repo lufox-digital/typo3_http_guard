@@ -39,12 +39,16 @@ final class PolicyException extends TransferException implements OutboundPolicyE
         'configuration_invalid',
     ];
 
-    public function __construct(private readonly string $reason)
+    /**
+     * @param string $explanation What is wrong and what is expected, in sentences. An exception ends in logs and on
+     *                            pages: the text names options, keys and classes, never a configured value or a URL.
+     */
+    public function __construct(private readonly string $reason, public readonly string $explanation = '')
     {
         if (!in_array($reason, self::REASONS, true)) {
             throw new InvalidArgumentException('Unknown policy reason');
         }
-        parent::__construct('Outbound HTTP policy: ' . $reason, ...$this->request('GuzzleHttp\Exception\ResponseException'));
+        parent::__construct('Outbound HTTP policy: ' . $reason . ($explanation === '' ? '' : '. ' . $explanation), ...$this->request('GuzzleHttp\Exception\ResponseException'));
     }
 
     public function reasonCode(): string

@@ -254,9 +254,8 @@ When fields or events are missing
     :literal:`invalid_target` and :literal:`scheme_forbidden` from the
     raw URL check and the middlewares. The :literal:`correlationId` leads to
     the event of the same request that names the host, if there is one. A :literal:`grant_invalid` event for an
-    expired endpoint profile has :literal:`profileId` set to :literal:`null`,
-    because its binding is no longer valid. An expired connection profile is
-    named.
+    expired profile names the profile in :literal:`profileId`; versions up to
+    0.1.5 write :literal:`null` there.
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
     :literal:`grant_invalid`, when the connection factory rejects an unknown

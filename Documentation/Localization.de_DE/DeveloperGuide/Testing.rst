@@ -212,7 +212,8 @@ Policy-Prüfungen in der Pipeline
 Die Diagnosebefehle liefern Exitcodes, die eine Deployment-Pipeline
 auswerten kann. Sie senden keine HTTP-Anfrage an das Ziel. Die folgenden
 Befehle lassen die Pipeline fehlschlagen, wenn die Policy ungültig ist,
-wenn HTTP Guard den Prozess nicht schützt (ein anderer Modus als
+wenn ein Profil abgelaufen ist oder in den nächsten 30 Tagen abläuft, wenn
+HTTP Guard den Prozess nicht schützt (ein anderer Modus als
 :literal:`enforce`, eine nicht unterstützte Laufzeitumgebung oder ein
 Proxy), wenn der gebundene Endpunkt abgelehnt würde oder wenn die
 Metadatenadresse erlaubt würde.
@@ -221,7 +222,7 @@ Metadatenadresse erlaubt würde.
     :caption: Shell-Schritte für eine Release-Pipeline
 
     set -e
-    vendor/bin/typo3 http-guard:config-check
+    vendor/bin/typo3 http-guard:config-check --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
     vendor/bin/typo3 http-guard:doctor
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
 

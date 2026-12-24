@@ -95,13 +95,9 @@ vergleichen, bevor sie als Angriff behandelt werden.
       - Erste Maßnahme
     * - :literal:`grant_invalid`
       - :literal:`expiresAt` des Profils und die Profil-ID in der
-        Service-Konfiguration prüfen. Ereignisse für ein abgelaufenes
-        Profil enthalten keine :literal:`profileId`. Um das Profil zu
-        finden, :literal:`expiresAt` jedes Profils in der Policy mit dem
-        Zeitpunkt des ersten Ereignisses vergleichen oder
-        :literal:`http-guard:policy-check` mit :literal:`--endpoint`
-        für jedes Profil und dessen Origin ausführen; ein abgelaufenes
-        Profil antwortet mit :literal:`grant_invalid`. Das Profil erst
+        Service-Konfiguration prüfen. Die Meldung der Exception im TYPO3-Log
+        nennt ein abgelaufenes oder fehlendes Profil, und Ereignisse nennen
+        ein abgelaufenes in :literal:`profileId`. Das Profil erst
         nach seinem Review verlängern. Nach einer Verlängerung erzeugen
         Worker, die noch mit der alten Policy laufen, diesen Code weiter,
         bis sie neu gestartet werden; sie lassen sich an ihrer
@@ -121,8 +117,11 @@ vergleichen, bevor sie als Angriff behandelt werden.
         Clients zur selben Ablehnung.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
-      - Die installierten Versionen und die Policy mit dem letzten
-        funktionierenden Release vergleichen; die Änderung zurückrollen.
+      - Die Meldung im TYPO3-Log lesen oder
+        :literal:`http-guard:config-check` ausführen: Beide nennen die Ursache
+        von :literal:`configuration_invalid`. Die installierten Versionen und
+        die Policy mit dem letzten funktionierenden Release vergleichen; die
+        Änderung zurückrollen.
     * - :literal:`endpoint_mismatch`
       - Das Zielsystem ist umgezogen, oder der Code ruft einen anderen
         Origin oder eine andere Methode auf. Mit dem Profil vergleichen.

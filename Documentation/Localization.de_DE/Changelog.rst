@@ -317,6 +317,101 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+Die Diagnosebefehle starten bei einer ungültigen Policy auch dann, wenn eine
+andere Extension während des Starts von TYPO3 die :literal:`RequestFactory`,
+:literal:`EndpointClientFactoryInterface`,
+:literal:`ConnectionClientFactoryInterface` oder
+:literal:`PublicFetchClientInterface` braucht, zum Beispiel in einem Listener
+für :literal:`BootCompletedEvent`. Der Container konnte den Service dieser
+Extension nicht bauen, deshalb endeten :literal:`http-guard:doctor` und
+:literal:`http-guard:config-check` mit Exitcode 1 und einfachem Text statt mit
+Exitcode 3 und JSON. Diese Services entstehen jetzt auch bei einer
+ungültigen Policy und lehnen jede Anfrage und jede Verbindung mit
+:literal:`configuration_invalid` ab.
+
+Wenn HTTP Guard TYPO3 mit :literal:`configuration_invalid` stoppt, sagt die
+Meldung der Exception, was falsch ist. Sie nennt die Option der Policy und was
+dort erwartet wird, und sie sagt, wo die Policy steht. Bei einer ungültigen
+Registrierung nennt sie den Handler in :literal:`HTTP.handler` mit seinem
+Schlüssel, die Klasse, die in :literal:`SYS.Objects` die Request-Factory
+ersetzt, oder den Service, den eine andere Extension definiert oder dekoriert.
+Die Diagnosebefehle geben denselben Text als :literal:`message` aus und, außer
+:literal:`http-guard:legacy-report`, jeden Fehler der Policy als
+:literal:`problems`. Bisher hatten alle diese Ursachen dieselbe Meldung. Außer
+den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
+Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
+
+Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
+Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
+er nur einen Teil der Caches entfernt hatte. Jetzt leert er alle, lehnt jede
+ausgehende Anfrage ab und endet weiterhin mit Exitcode 1 und dem Grund, damit
+ein Deployment anhält. Bei einer ungültigen Konfiguration halten alle anderen
+Befehle weiterhin an, außer den Diagnosebefehlen. Siehe
+:ref:`operations-recovery`.
+
+Die Diagnosebefehle starten bei einer ungültigen Policy auch unter einem
+abgekürzten Namen, den die Konsole annimmt, wie :literal:`http-guard:doc`, und
+nach :literal:`help`. Sie endeten mit Exitcode 1 und der Exception statt mit dem
+JSON-Bericht.
+
+:literal:`http-guard:policy-check` gibt bei jeder Ablehnung die Entscheidung des
+Modus aus: :literal:`would_deny` im Beobachtungsmodus und
+:literal:`unverifiable` bei einem Hostnamen mit :literal:`--no-dns`, immer mit
+Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
+der URL, erschien ohne diese Angaben als :literal:`deny`. Ein fehlendes Profil
+bleibt in jedem Modus :literal:`deny`, weil kein Modus einen Client dafür
+erzeugt, und :literal:`message` sagt, dass es fehlt.
+
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen vor
+Problemen mit Endpunkt- und Verbindungsprofilen: Profile, die abgelaufen sind
+oder in den nächsten 30 Tagen ablaufen, und Widersprüche, zum Beispiel eine
+Adresse außerhalb der Netze ihres Profils oder ein Review nach dem Ablauf des
+Profils. Mit :literal:`--fail-on-warning`, für alle oder für genannte Warnungen,
+enden beide Befehle mit Exitcode 5 statt 0, wenn es eine Warnung gibt, damit ein
+Deployment anhalten kann. Siehe :ref:`operations-warnings`.
+
+Wird ein Client eines fehlenden oder abgelaufenen Endpunkt- oder
+Verbindungsprofils mit :literal:`grant_invalid` abgelehnt, nennt die Meldung der
+Exception das Profil. Auch der Logeintrag eines abgelaufenen Endpunktprofils
+nennt es; bisher hatte er keine Profil-ID. :ref:`developer-howto-several` zeigt,
+wie ein gebundener Client erst für seine erste Anfrage erzeugt wird, damit ein
+fehlendes oder abgelaufenes Profil nur die Anfrage stoppt und nicht jede Seite,
+für die TYPO3 den Service erzeugt.
+
+:literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
+die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
+einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
+solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
+
+:literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint` einen
+Fingerabdruck des Schlüssels für Hostnamen aus, nie den Schlüssel selbst. Server
+mit verschiedenen Schlüsseln protokollieren verschiedene Pseudonyme für denselben
+Host, und kein Befehl zeigte das. Alle Server einer Website brauchen denselben
+Schlüssel; siehe :ref:`configuration-logging`.
+
+:literal:`http-guard:doctor` lässt die HTTP-Einstellungen von TYPO3 dieselben
+Prüfungen durchlaufen wie eine Anfrage. Im Modus :literal:`enforce` endet der
+Befehl mit Exitcode 3 und nennt die Einstellungen, mit denen jede Anfrage
+scheitert, zum Beispiel :literal:`HTTP.debug`, :literal:`HTTP.stream`, eine
+unlesbare Datei in :literal:`HTTP.verify` oder einen Wert von
+:literal:`HTTP.allow_redirects.max` über dem Limit der Policy. In den anderen
+Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
+:literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
+jeder Anfrage ablehnt. Siehe :ref:`operations-http-settings`.
+
+Wenn HTTP Guard es mit :literal:`configuration_invalid` ablehnt, den Client
+eines Endpunktprofils oder von Public Fetch zu erzeugen, weil seine Handler in
+einer falschen Reihenfolge stehen, zählt die Meldung der Exception diese Handler
+auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
+:literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
+anfügt. Bisher enthielt die Meldung nur den Ursachencode.
+
+:literal:`http-guard:policy-check` wendet die Einstellung
+:literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab
+:literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
+obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
+
 Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
 neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
 Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer

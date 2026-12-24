@@ -163,7 +163,8 @@ Felder
 
     Die Profil-ID erscheint ab dem Tag nach dem angegebenen Datum unter
     :literal:`warnings.overdueEndpointReviews`. Der Exitcode der Befehle
-    ändert sich nicht.
+    ändert sich ohne :literal:`--fail-on-warning` nicht; siehe
+    :ref:`operations-warnings`.
 
     Beispiel: :php:`'reviewAfter' => '2027-01-15'`.
 
@@ -178,7 +179,8 @@ Felder
     Serverzeitzone wird nicht akzeptiert. Nach dem Ablauf wird jeder neue
     Versuch abgelehnt, auch ein Redirect, eine Wiederholung oder das Senden
     nach der Vorbereitung von Secrets oder Body. Bereits laufende
-    Transfers werden nicht sofort abgebrochen.
+    Transfers werden nicht sofort abgebrochen. :literal:`config-check` und
+    :literal:`doctor` warnen 30 Tage vorher; siehe :ref:`operations-warnings`.
 
     Ab dem angegebenen Zeitpunkt werden Anfragen des gebundenen Clients
     mit :literal:`grant_invalid` abgelehnt. Im Modus :literal:`enforce`

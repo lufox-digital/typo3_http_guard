@@ -117,6 +117,16 @@ final class RepeatedBootTest extends TestCase
             self::fail('A changed registration or policy was accepted');
         } catch (PolicyException $failure) {
             self::assertSame('configuration_invalid', $failure->reasonCode());
+            self::assertStringContainsString(
+                match ($change) {
+                    'other mode', 'other valid policy' => 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.',
+                    'invalid policy'                   => 'The policy of HTTP Guard is invalid: unknownKey is not an option',
+                    'policy not an array'              => 'The policy of HTTP Guard is invalid: policy must be an array.',
+                    'other request factory'            => "\$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']",
+                    default                            => "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']",
+                },
+                $failure->explanation,
+            );
         }
         self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
     }

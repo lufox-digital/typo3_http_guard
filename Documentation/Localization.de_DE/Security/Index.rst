@@ -163,8 +163,8 @@ Eine Installation in fünf Schritten prüfen
 2.  **Policy.** :literal:`http-guard:config-check` auf jedem Server
     ausführen. Die :literal:`policyRevision` ist überall gleich,
     :literal:`endpointCount` und :literal:`connectionCount` entsprechen der Zahl
-    der genehmigten Profile, und :literal:`overdueEndpointReviews` und
-    :literal:`overdueConnectionReviews` sind leer.
+    der genehmigten Profile, und die Listen unter :literal:`warnings` sind leer;
+    siehe :ref:`operations-warnings`.
 3.  **Freigaben.** Die Profile unter :literal:`endpoints` und
     :literal:`connections` in der Policy lesen. Jedes nennt seinen Zweck, die
     verantwortliche Stelle und das engste Netz; siehe
@@ -282,6 +282,12 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 *   **Ereignisse.** Jedes Ereignis hat eine eigene :literal:`correlationId`. Ein
     Log-Writer, der seine Einträge über HTTP sendet, ruft sich für jede seiner
     Anfragen selbst wieder auf.
+*   **Diagnose.** Bei einer ungültigen Policy melden diese Versionen nur
+    :literal:`configuration_invalid`, ohne die fehlerhafte Option, und
+    :literal:`cache:flush` schlägt fehl. Die Befehle prüfen weder
+    :literal:`expiresAt` noch die HTTP-Einstellungen von TYPO3 noch die Stelle,
+    an der die Policy steht, und kennen die Option
+    :literal:`--fail-on-warning` nicht.
 *   **Sprachpakete.** Unter TYPO3 13.4 und unter 14.3 vor 14.3.8 endet ein
     Scheduler-Task, der :literal:`language:update` ausführt, mit
     :literal:`configuration_invalid`. Den Befehl direkt ausführen, zum Beispiel

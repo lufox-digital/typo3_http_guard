@@ -80,6 +80,11 @@ services:
       - name: event.listener
         identifier: nr-http-guard/register
 
+  Netresearch\NrHttpGuard\EventListener\CacheFlushListener:
+    tags:
+      - name: event.listener
+        identifier: nr-http-guard/cache-flush
+
   Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService:
     arguments:
       $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
@@ -88,6 +93,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\EndpointClientFactory:
     public: true
+    arguments:
+      $factory: !service_closure '@nr_http_guard.context_factory'
 
   Netresearch\HttpGuard\EndpointClientFactoryInterface:
     alias: Netresearch\NrHttpGuard\Client\EndpointClientFactory
@@ -95,6 +102,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\PublicFetchClient:
     public: true
+    arguments:
+      $factory: !service_closure '@nr_http_guard.context_factory'
 
   Netresearch\HttpGuard\PublicFetchClientInterface:
     alias: Netresearch\NrHttpGuard\Client\PublicFetchClient
@@ -102,6 +111,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\ConnectionClientFactory:
     public: true
+    arguments:
+      $factory: !service_closure '@Netresearch\HttpGuard\Client\GuardedConnectionFactory'
 
   Netresearch\HttpGuard\ConnectionClientFactoryInterface:
     alias: Netresearch\NrHttpGuard\Client\ConnectionClientFactory

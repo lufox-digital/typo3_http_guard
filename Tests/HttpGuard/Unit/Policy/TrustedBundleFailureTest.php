@@ -38,7 +38,10 @@ final class TrustedBundleFailureTest extends TestCase
         }
         self::assertSame(PolicyException::class, $result['class'] ?? null);
         self::assertSame('configuration_invalid', $result['reason']);
-        self::assertSame('Outbound HTTP policy: configuration_invalid', $result['message']);
+        self::assertSame(
+            'Outbound HTTP policy: configuration_invalid. The file address-rules.json, which belongs to the guard, is missing or damaged. Install the guard again.',
+            $result['message'],
+        );
         self::assertTrue($result['handlerRestored']);
         self::assertSame([], $result['warnings']);
         self::assertSame('', $stderr);

@@ -394,19 +394,13 @@ Step 6: operate
 *   Reduce :literal:`logging.allowedSampleRate` to a small value or zero.
 *   Alert on denials; see :ref:`admin-auditing-analysis` and
     :ref:`admin-incident`.
-*   Evaluate :literal:`warnings.overdueEndpointReviews` and
-    :literal:`warnings.overdueConnectionReviews` from
-    :literal:`http-guard:config-check` regularly, for example in a
-    scheduled pipeline.
-*   Check :literal:`expiresAt` of every profile before it is reached.
-    :literal:`config-check` and :literal:`doctor` do not evaluate it,
-    and in :literal:`enforce` mode an expired endpoint profile makes
-    :php:`forEndpoint()` throw without a decision event; see
-    :ref:`admin-incident-classify`. For connection profiles,
-    :literal:`http-guard:connection-check` lists the field
-    :literal:`expired`. Set :literal:`reviewAfter` before
-    :literal:`expiresAt` so that the review warning appears in time,
-    and alert on :literal:`grant_invalid` in the TYPO3 log.
+*   Run :literal:`http-guard:config-check --fail-on-warning` in a daily
+    scheduled job. From 30 days before a profile expires, and once a review is
+    overdue, it ends with exit code 5; see :ref:`operations-warnings`.
+*   Renew a profile before its :literal:`expiresAt`. In :literal:`enforce`
+    mode an expired endpoint profile makes :php:`forEndpoint()` throw without
+    a decision event; see :ref:`admin-incident-classify`. Alert on
+    :literal:`grant_invalid` in the TYPO3 log as well.
 *   Run :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor` in every deployment.
 *   Repeat the inventory when extensions are added or updated.

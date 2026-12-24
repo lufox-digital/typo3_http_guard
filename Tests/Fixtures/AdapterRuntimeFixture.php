@@ -126,8 +126,8 @@ final class AdapterRuntimeFixture
             $core,
             $this->loader,
             $this->registration,
-            $this->engine,
-            $this->policy,
+            fn (): PolicyEngine => $this->engine,
+            fn (): PolicyRegistry => $this->policy,
             new RequestFactory($core),
         );
         $this->guarded    = $guarded;
