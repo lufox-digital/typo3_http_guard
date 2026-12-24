@@ -93,9 +93,35 @@ final class PolicyRegistryContractTest extends TestCase
             self::fail('Expiry is inclusive across equal timezone instants');
         } catch (PolicyException $failure) {
             self::assertSame('grant_invalid', $failure->reasonCode());
+            self::assertSame('Outbound HTTP policy: grant_invalid. The endpoint profile erp has expired.', $failure->getMessage());
         }
+        // A report still names the profile. That permits nothing.
+        self::assertSame($profile, $registry->issuedProfile($first));
         $this->expectException(PolicyException::class);
         $registry->validateContext($second);
+    }
+
+    #[DataProvider('unknownEndpoints')]
+    public function testAnUnknownEndpointIsNamedUnlessItCannotBeAnId(string $endpoint, string $message): void
+    {
+        $registry = new PolicyRegistry(GuardConfig::fromArray([]), new RegistryTransitionClock());
+        try {
+            $registry->newContext($endpoint);
+            self::fail('An unknown profile grants nothing');
+        } catch (PolicyException $failure) {
+            self::assertSame('grant_invalid', $failure->reasonCode());
+            self::assertSame('Outbound HTTP policy: grant_invalid. ' . $message, $failure->getMessage());
+        }
+    }
+
+    /** @return iterable<string,array{string,string}> */
+    public static function unknownEndpoints(): iterable
+    {
+        yield 'possible ID' => ['erp-orders', 'The policy has no endpoint profile erp-orders.'];
+        yield 'longest ID' => [str_repeat('a', 64), 'The policy has no endpoint profile ' . str_repeat('a', 64) . '.'];
+        foreach (['a URL with a secret' => 'https://user:secret@erp.test', 'two lines' => "erp\n", 'too long' => str_repeat('a', 65), 'nothing' => ''] as $case => $endpoint) {
+            yield $case => [$endpoint, 'The policy has no endpoint profile with the requested ID.'];
+        }
     }
 
     public function testUnknownEndpointCannotBecomeAPublicContext(): void
@@ -127,6 +153,8 @@ final class PolicyRegistryContractTest extends TestCase
             'other-registry' => (new PolicyRegistry($config, $clock))->newContext('erp'),
         };
         self::assertNotNull($registry->validateContext($context));
+        self::assertNotNull($registry->issuedProfile($context));
+        self::assertNull($registry->issuedProfile($foreign));
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
         $registry->validateContext($foreign);

@@ -323,6 +323,13 @@ Modus aus: :literal:`would_deny` im Beobachtungsmodus und
 Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
 der URL, erschien ohne diese Angaben als :literal:`deny`.
 
+Wird ein Client eines fehlenden oder abgelaufenen Endpunktprofils mit
+:literal:`grant_invalid` abgelehnt, nennt die Meldung der Exception das Profil,
+ebenso der Logeintrag eines abgelaufenen Profils, der keine Profil-ID hatte.
+:ref:`api-endpoint` zeigt jetzt, wie ein gebundener Client erst für seine erste
+Anfrage erzeugt wird, damit ein fehlendes oder abgelaufenes Profil nur die
+Anfrage stoppt und nicht jede Seite, für die TYPO3 den Service erzeugt.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

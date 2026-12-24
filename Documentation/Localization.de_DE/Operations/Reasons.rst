@@ -41,7 +41,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Servicebindung, Zielport und Methode abgleichen.
     * - :literal:`grant_invalid`
       - Unbekannte, fremde oder abgelaufene Bindung.
-      - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
+      - Die Meldung lesen, sie nennt ein fehlendes oder abgelaufenes Profil. Das
+        Profil prüfen und den Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
         Untergrenze, inkompatible Core-/SDK-API, zweiter nativer Versuch

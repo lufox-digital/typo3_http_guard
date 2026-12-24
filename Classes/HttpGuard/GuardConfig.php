@@ -21,6 +21,9 @@ use Throwable;
  */
 final readonly class GuardConfig
 {
+    /** @internal What an ID of a profile looks like. Text of this form can be printed, also when no profile has the ID. */
+    public const PROFILE_ID = '/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D';
+
     /** @param ValidatedConfiguration $data */
     private function __construct(public string $mode, public string $revision, public array $data) {}
 
@@ -323,7 +326,7 @@ final readonly class GuardConfig
         $position = 0;
         foreach ($value as $id => $profile) {
             ++$position;
-            if (!is_string($id) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D', $id) !== 1) {
+            if (!is_string($id) || preg_match(self::PROFILE_ID, $id) !== 1) {
                 $problems[] = 'endpoints#' . $position . ' must have an ID as its key: a letter or digit, then at most 63 letters, digits, dots, hyphens or underscores, and not digits only';
                 continue;
             }

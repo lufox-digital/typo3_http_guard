@@ -40,7 +40,8 @@ investigation; it does not permit an automatic replacement transport.
       - Compare service binding, target port and method.
     * - :literal:`grant_invalid`
       - Unknown, foreign or expired binding.
-      - Check profile validity and recreate the client correctly.
+      - Read the message, which names a missing or expired profile. Check the
+        profile and recreate the client correctly.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         incompatible Core/SDK API, a second native attempt in one lease, or a

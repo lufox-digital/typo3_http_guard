@@ -210,7 +210,8 @@ mit Zeitpunkt, Modus, Entscheidung, festem Reason-Code, Profil-ID,
 Policyrevision, Adressklasse, Scheme, Port, Resolverquelle und einer
 intern erzeugten Korrelations-ID. Ein Host kann gemäß
 :ref:`configuration-logging` fehlen, als HMAC erscheinen oder ausdrücklich
-im Klartext stehen.
+im Klartext stehen. Die Profil-ID steht auch dann dort, wenn das Profil
+abgelaufen ist.
 
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.

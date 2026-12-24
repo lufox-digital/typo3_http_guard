@@ -303,6 +303,13 @@ host name with :literal:`--no-dns`, always with mode, profile and policy
 revision. A refusal before the evaluation, for example of the URL, was printed
 as :literal:`deny` without them.
 
+When a client of a missing or expired endpoint profile is refused with
+:literal:`grant_invalid`, the message of the exception names the profile, and so
+does the log entry of an expired one, which had no profile ID.
+:ref:`api-endpoint` now shows how to create a bound client only for its first
+request, so that a missing or expired profile stops only the request and not
+every page that TYPO3 creates the service for.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

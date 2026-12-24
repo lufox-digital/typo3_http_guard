@@ -277,11 +277,7 @@ final class PolicyEngine
 
     private function profileId(RequestPolicyContext $context): ?string
     {
-        try {
-            return $this->registry->validateContext($context)?->id;
-        } catch (PolicyException) {
-            return null;
-        }
+        return $this->registry->issuedProfile($context)?->id;
     }
 
     /** @param array<string,true> $classes

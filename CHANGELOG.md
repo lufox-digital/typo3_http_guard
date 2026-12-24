@@ -46,6 +46,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Let `cache:flush` start with an invalid policy or registration, so that a correction can be put into effect. It stopped after it had removed only a part of the caches. It now flushes all of them, refuses every outbound request, and still ends with exit code 1 and the reason, so that a deployment stops. With an invalid configuration, all other commands still stop, except the four diagnostic commands.
 - Start the diagnostic commands with an invalid policy also under an abbreviated name that the console accepts, such as `http-guard:doc`, and after `help`. They ended with exit code 1 and the exception instead of the JSON report.
 - Print the decision of the mode for every refusal in `http-guard:policy-check`: `would_deny` in observe mode and `unverifiable` for a host name with `--no-dns`, always with mode, profile and policy revision. A refusal before the evaluation, for example of the URL, was printed as `deny` without them.
+- Name the endpoint profile when a client of a missing or expired profile is refused with `grant_invalid`. The message of the exception did not name it, and the log entry of an expired profile had no profile ID. The manual now shows how to create a bound client only for its first request, so that a missing or expired profile stops only the request and not every page that TYPO3 creates the service for.
 
 ### Changed
 

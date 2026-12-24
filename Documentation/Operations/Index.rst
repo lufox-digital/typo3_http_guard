@@ -201,7 +201,8 @@ channel. The reporter uses event version 1 with timestamp, mode,
 decision, fixed reason code, profile ID, policy revision, address class,
 scheme, port, resolver source and an internally generated correlation
 ID. According to :ref:`configuration-logging`, the host can be omitted,
-represented by an HMAC or explicitly logged in clear text.
+represented by an HMAC or explicitly logged in clear text. The profile ID is
+also there when the profile has expired.
 
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event

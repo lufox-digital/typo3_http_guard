@@ -71,6 +71,21 @@ aus :ref:`configuration-example`:
     :language: php
     :caption: Classes/Service/ErpClient.php im Sitepackage
 
+.. literalinclude:: _Services.yaml
+    :language: yaml
+    :caption: Services dazu in Configuration/Services.yaml des Sitepackage
+
+Mit :literal:`lazy` erzeugt der Container den Client erst für dessen erste
+Anfrage. Diese Zeile sollte bleiben: :php:`forEndpoint()` scheitert mit
+:literal:`grant_invalid`, wenn die Policy kein solches Profil hat und, im Modus
+:literal:`enforce`, wenn das Profil abgelaufen ist. Ohne :literal:`lazy`
+geschieht das, sobald TYPO3 den Service erzeugt. Braucht zum Beispiel eine
+Middleware des Frontends den Service, endet dann jede Seite mit HTTP 500, auch
+eine Seite, die nichts an das ERP-System sendet. Mit :literal:`lazy` scheitert
+nur die Anfrage, und der Code, der sie sendet, kann die Exception abfangen. Ihre
+Meldung nennt das Profil. Ein Service, der :php:`forEndpoint()` selbst aufruft,
+sollte das erst kurz vor dem Senden tun, nicht im Konstruktor.
+
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
 HTTP-Fehlerantworten wie 404 oder 500 als Response zurück. Netzwerkfehler
