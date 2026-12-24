@@ -32,16 +32,15 @@ and copy only the lines that follow them. A second opening tag or
 :php:`declare` statement is a PHP error that stops every page and every
 command of TYPO3, including the HTTP Guard diagnostics.
 
-Each policy example in this manual is a complete policy: it assigns the
-whole array
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`.
-A later assignment of the whole array replaces an earlier one without
-an error, so two complete examples in one file leave only the last
-policy. Start from one example and merge further keys, for example
-additional :literal:`endpoints` or :literal:`resolver.staticHosts`
-entries, into that one array. Lines that set a single key, such as
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [...]`,
-must come after the assignment of the whole array.
+Each policy example in this manual is a complete policy: it assigns the whole
+array :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`.
+A later assignment of the whole array replaces an earlier one without an
+error, so two complete examples in one file leave only the last policy. Start
+from one example and merge further keys, for example additional
+:literal:`endpoints` or :literal:`resolver.staticHosts` entries, into that one
+array. Lines that set a single key, such as
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
+= [...]`, must come after the assignment of the whole array.
 
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
@@ -50,6 +49,36 @@ must come after the assignment of the whole array.
     policy is corrected. Run :literal:`http-guard:config-check` in the
     deployment pipeline before a release receives traffic; see
     :ref:`operations-cli-config-check`.
+
+.. _configuration-recovery:
+
+Recovering from an invalid policy
+=================================
+
+1.  Restore the last working :file:`additional.php`. The website uses it after
+    a few seconds. If OPcache does not check file timestamps, reload PHP-FPM.
+    Do not flush TYPO3's caches: :literal:`cache:flush` fails while the policy
+    is invalid and is not needed afterwards.
+2.  Search for the error on a system without visitors. Check the PHP syntax
+    first: :literal:`php -l config/system/additional.php`.
+3.  The commands do not name the faulty entry. Append a line that removes one
+    entry to the end of the file and run :literal:`http-guard:config-check`:
+
+    .. code-block:: php
+        :caption: Remove one profile for the test
+
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders']);
+
+    Exit code 0: this entry contains the error. Exit code 3: keep the line and
+    add the next one, for another profile or for a top-level key such as
+    :literal:`['mode']` or :literal:`['resolver']`. If exit code 3 remains
+    after all entries have been removed, the policy is not the cause; see
+    :ref:`developer-troubleshooting-configuration-invalid`.
+4.  Correct the entry with :ref:`configuration-options` or
+    :ref:`configuration-endpoint-fields`, remove the :php:`unset()` lines and
+    run :literal:`config-check` again. :literal:`endpointCount` must equal the
+    number of your profiles: a misspelled extension key in the file leaves the
+    default policy active without an error.
 
 .. _configuration-structure:
 

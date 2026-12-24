@@ -17,8 +17,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
             'allowLoopback' => false,
             'purpose' => 'Order reconciliation with the internal ERP',
             'owner' => 'ERP team',
+            // Set your own review date.
             'reviewAfter' => '2027-01-15',
-            'expiresAt' => '2027-04-01T00:00:00Z',
         ],
     ],
 ];

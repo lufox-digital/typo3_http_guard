@@ -2,12 +2,7 @@
 
 **English** · [Deutsch](CONTRIBUTING.de.md)
 
-HTTP Guard is one TYPO3 extension with an embedded security kernel. Use an
-isolated branch and pull request. Resolve review findings, repeat independent
-review and merge only after the applicable protected checks pass. Alpha work does
-not require an additional human acceptance. An agent review is recorded as agent
-review; it is never evidence of a human security review or a completed operator
-pilot.
+HTTP Guard is one TYPO3 extension with an embedded security kernel.
 
 ## Where to start
 
@@ -19,6 +14,12 @@ pilot.
 | Report a vulnerability | [SECURITY.md](SECURITY.md), through the private reporting channel only |
 
 ## Commits and review
+
+Use an isolated branch and pull request. Resolve review findings, repeat
+independent review and merge only after the applicable protected checks pass.
+Alpha work does not require an additional human acceptance. An agent review is
+recorded as agent review; it is never evidence of a human security review or a
+completed operator pilot.
 
 Use Conventional Commits and cryptographically signed commits. Include a
 matching `Signed-off-by:` trailer under the
@@ -38,8 +39,15 @@ for bugs and feature requests. Report vulnerabilities privately through
 ## Development setup
 
 Use PHP and dependencies within [the supported ranges](Documentation/Installation/Index.rst),
-Composer, Git, Bash and Python 3 with virtual-environment support. Run `composer install` in the development
-checkout. Development tools are installed in `.Build/vendor/`; they are excluded
+Composer, Git, Bash and Python 3 with virtual-environment support:
+
+```bash
+git clone https://github.com/lufox-digital/typo3_http_guard.git
+cd typo3_http_guard
+composer install
+```
+
+Development tools are installed in `.Build/vendor/`; they are excluded
 from the extension package. The library root does not track `composer.lock`.
 Disposable qualification fixtures keep their own reproducible graphs.
 
@@ -78,17 +86,17 @@ is rejected. CI also runs the broader history scanner.
 
 ## Local verification
 
-| Command | Scope |
-| --- | --- |
-| `composer ci:test:php:cgl` | PHP style, dry run |
-| `composer ci:test:php:rector` | PHP modernization, dry run |
-| `composer ci:test:php:phpstan` | Curated kernel and actual Core static profiles |
-| `composer ci:test:php:unit` | Offline adapter and kernel Unit tests |
-| `composer ci:test:php:functional` | Controlled native transport tests |
-| `composer ci:test:php:architecture` | Declared architecture boundaries |
-| `composer ci:test:php:mutation` | Infection mutation analysis of all of `Classes/` |
-| `composer ci:test:php:fuzz` | Deterministic input/property checks |
-| `composer ci:test:php:performance` | Recorded normalization/classification/policy benchmark |
+| Command | Scope | Needs |
+| --- | --- | --- |
+| `composer ci:test:php:cgl` | PHP style, dry run | – |
+| `composer ci:test:php:rector` | PHP modernization, dry run | – |
+| `composer ci:test:php:phpstan` | Curated kernel and actual Core static profiles | – |
+| `composer ci:test:php:unit` | Offline adapter and kernel Unit tests | No proxy variables in the environment; see [pitfalls in test environments](Documentation/DeveloperGuide/Testing.rst) |
+| `composer ci:test:php:functional` | Controlled native transport tests | Docker, `flock`, `openssl`, `curl`, Python 3, IPv6 on the loopback interface and the free ports 18090, 18091, 18443 and 18444 |
+| `composer ci:test:php:architecture` | Declared architecture boundaries | – |
+| `composer ci:test:php:mutation` | Infection mutation analysis of all of `Classes/` | Xdebug or PCOV |
+| `composer ci:test:php:fuzz` | Deterministic input/property checks | – |
+| `composer ci:test:php:performance` | Recorded normalization/classification/policy benchmark | – |
 
 See [Development](Documentation/Development/Index.rst),
 [genuine Core fixtures](Build/Fixtures/README.md) and

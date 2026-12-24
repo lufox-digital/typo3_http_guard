@@ -159,7 +159,8 @@ and warnings. It takes no arguments.
 
     {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true}
 
-An overdue profile review appears as
+This output does not name the faulty entry; :ref:`configuration-recovery`
+shows how to find it. An overdue profile review appears as
 :literal:`"overdueEndpointReviews":["erp-orders"]`. The exit code stays 0,
 so a pipeline that should stop on overdue reviews must evaluate the JSON.
 Exit code 0 confirms a valid policy. It says nothing about the mode or
@@ -217,7 +218,7 @@ reports as :literal:`allow` can therefore still be denied with
 .. code-block:: json
     :caption: An allowed bound endpoint, exit code 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"19e32bec85872a8ed154e3a08e0c31aa97e1a3c8ffe2465e08351f7bbae6595c","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"3194bd8c64fdd4c2f5c55d1e60658ae876064f2b60f87bf83fee8b2a85804fde","httpSent":false,"diagnosticOnly":true}
 
 .. code-block:: json
     :caption: A host name with --no-dns and without a static entry, exit code 4

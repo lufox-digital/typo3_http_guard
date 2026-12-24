@@ -35,17 +35,17 @@ Ein zweites öffnendes Tag oder eine zweite :php:`declare`-Anweisung ist ein
 PHP-Fehler, der jede Seite und jeden Befehl von TYPO3 stoppt, auch die
 Diagnosebefehle von HTTP Guard.
 
-Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy:
-Es weist das ganze Array
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`
-zu. Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
-Fehlermeldung; von zwei vollständigen Beispielen in einer Datei gilt also
-nur das letzte. Von einem Beispiel ausgehen und weitere
-Schlüssel, zum Beispiel zusätzliche :literal:`endpoints` oder Einträge
-in :literal:`resolver.staticHosts`, in dieses eine Array einfügen.
-Zeilen, die einen einzelnen Schlüssel setzen, etwa
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [...]`,
-müssen nach der Zuweisung des ganzen Arrays stehen.
+Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy: Es
+weist das ganze Array
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]` zu.
+Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
+Fehlermeldung; von zwei vollständigen Beispielen in einer Datei gilt also nur
+das letzte. Von einem Beispiel ausgehen und weitere Schlüssel, zum Beispiel
+zusätzliche :literal:`endpoints` oder Einträge in
+:literal:`resolver.staticHosts`, in dieses eine Array einfügen. Zeilen, die
+einen einzelnen Schlüssel setzen, etwa
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
+= [...]`, müssen nach der Zuweisung des ganzen Arrays stehen.
 
 .. warning::
     Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
@@ -55,6 +55,40 @@ müssen nach der Zuweisung des ganzen Arrays stehen.
     :literal:`http-guard:config-check` in der Deployment-Pipeline
     ausführen, bevor ein Release live geht; siehe
     :ref:`operations-cli-config-check`.
+
+.. _configuration-recovery:
+
+Eine ungültige Policy reparieren
+================================
+
+1.  Die letzte funktionierende :file:`additional.php` wiederherstellen. Die
+    Website verwendet sie nach wenigen Sekunden. Prüft OPcache keine
+    Zeitstempel der Dateien, PHP-FPM neu laden. Die Caches von TYPO3 nicht
+    leeren: :literal:`cache:flush` schlägt fehl, solange die Policy ungültig
+    ist, und ist danach nicht nötig.
+2.  Den Fehler auf einem System ohne Besucher suchen. Zuerst die PHP-Syntax
+    prüfen: :literal:`php -l config/system/additional.php`.
+3.  Die Befehle nennen den fehlerhaften Eintrag nicht. Am Ende der Datei eine
+    Zeile anfügen, die einen Eintrag entfernt, und
+    :literal:`http-guard:config-check` ausführen:
+
+    .. code-block:: php
+        :caption: Ein Profil für den Test entfernen
+
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders']);
+
+    Exitcode 0: Dieser Eintrag enthält den Fehler. Exitcode 3: Die Zeile
+    stehen lassen und die nächste anfügen, für ein weiteres Profil oder einen
+    Schlüssel der obersten Ebene wie :literal:`['mode']` oder
+    :literal:`['resolver']`. Bleibt der Exitcode 3, wenn alle Einträge entfernt
+    sind, liegt die Ursache nicht in der Policy; siehe
+    :ref:`developer-troubleshooting-configuration-invalid`.
+4.  Den Eintrag anhand von :ref:`configuration-options` oder
+    :ref:`configuration-endpoint-fields` korrigieren, die Zeilen mit
+    :php:`unset()` entfernen und :literal:`config-check` erneut ausführen.
+    :literal:`endpointCount` muss der Zahl der eigenen Profile entsprechen: Ein
+    falsch geschriebener Extension-Schlüssel in der Datei lässt ohne
+    Fehlermeldung die Standardpolicy gelten.
 
 .. _configuration-structure:
 
@@ -129,8 +163,8 @@ bindet.
                 'allowLoopback' => false,
                 'purpose' => 'Bestellabgleich mit dem internen ERP',
                 'owner' => 'ERP-Team',
+                // Eigenes Reviewdatum setzen.
                 'reviewAfter' => '2027-01-15',
-                'expiresAt' => '2027-04-01T00:00:00Z',
             ],
         ],
     ];
@@ -150,16 +184,14 @@ Client zeigt :ref:`developer-first-integration`.
 Schema und Validierung
 ======================
 
-Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs
-führen zu :literal:`configuration_invalid`. Strings wie :literal:`"5"`
-oder :literal:`"true"` werden nicht als Ganzzahl oder boolescher Wert
-akzeptiert.
-:literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen
-aus höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten,
-Unterstrichen und Bindestrichen, beginnend mit einem Buchstaben oder
-einer Ziffer. Eine ID, die PHP als ganzzahligen Array-Schlüssel
-speichert, etwa :literal:`'42'`, wird ebenfalls abgelehnt; siehe
-:ref:`configuration-endpoints`.
+Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
+zu :literal:`configuration_invalid`. Strings wie :literal:`"5"` oder
+:literal:`"true"` werden nicht als Ganzzahl oder boolescher Wert akzeptiert.
+:literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen aus
+höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten, Unterstrichen und
+Bindestrichen, beginnend mit einem Buchstaben oder einer Ziffer. Eine ID, die
+PHP als ganzzahligen Array-Schlüssel speichert, etwa :literal:`'42'`, wird
+ebenfalls abgelehnt; siehe :ref:`configuration-endpoints`.
 
 Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
 Adressregeln bestimmen die Revision. Die Normalisierung vereinheitlicht die

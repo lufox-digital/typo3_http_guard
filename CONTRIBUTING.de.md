@@ -5,13 +5,7 @@
 Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 [englische Fassung](CONTRIBUTING.md).
 
-HTTP Guard ist eine TYPO3-Extension mit einem eingebetteten Sicherheitskern. Für
-Änderungen einen isolierten Branch und einen Pull Request verwenden.
-Review-Befunde beheben, das unabhängige Review wiederholen und erst mergen, wenn
-alle zutreffenden geschützten Prüfungen erfolgreich durchgelaufen sind. Für
-Alpha-Arbeiten ist keine zusätzliche menschliche Abnahme nötig. Ein Agentenreview
-wird als Agentenreview festgehalten; es ist nie ein Nachweis für eine
-menschliche Sicherheitsprüfung oder einen durchgeführten Pilotbetrieb.
+HTTP Guard ist eine TYPO3-Extension mit einem eingebetteten Sicherheitskern.
 
 ## Wo anfangen
 
@@ -23,6 +17,13 @@ menschliche Sicherheitsprüfung oder einen durchgeführten Pilotbetrieb.
 | Eine Schwachstelle melden | [SECURITY.de.md](SECURITY.de.md), ausschließlich über den vertraulichen Meldeweg |
 
 ## Commits und Review
+
+Für Änderungen einen isolierten Branch und einen Pull Request verwenden.
+Review-Befunde beheben, das unabhängige Review wiederholen und erst mergen, wenn
+alle zutreffenden geschützten Prüfungen erfolgreich durchgelaufen sind. Für
+Alpha-Arbeiten ist keine zusätzliche menschliche Abnahme nötig. Ein Agentenreview
+wird als Agentenreview festgehalten; es ist nie ein Nachweis für eine
+menschliche Sicherheitsprüfung oder einen durchgeführten Pilotbetrieb.
 
 Conventional Commits und kryptografisch signierte Commits verwenden. Einen
 passenden Trailer `Signed-off-by:` gemäß dem
@@ -45,8 +46,15 @@ bereichsbezogenen Anweisungen.
 PHP und Dependencies innerhalb der
 [unterstützten Bereiche](Documentation/Localization.de_DE/Installation/Index.rst),
 Composer, Git, Bash und Python 3 mit Unterstützung für virtuelle Umgebungen
-verwenden. `composer install` im Entwicklungs-Checkout ausführen. Die
-Entwicklungswerkzeuge werden unter `.Build/vendor/` installiert; sie gehören
+verwenden:
+
+```bash
+git clone https://github.com/lufox-digital/typo3_http_guard.git
+cd typo3_http_guard
+composer install
+```
+
+Die Entwicklungswerkzeuge werden unter `.Build/vendor/` installiert; sie gehören
 nicht zum Extension-Paket. Im Wurzelverzeichnis ist keine `composer.lock`
 versioniert. Kurzlebige Fixtures für die Kompatibilitätsprüfungen haben eigene
 reproduzierbare Dependency-Graphen.
@@ -91,17 +99,17 @@ Historie zusätzlich mit dem umfassenderen Scanner.
 
 ## Lokale Verifikation
 
-| Befehl | Umfang |
-| --- | --- |
-| `composer ci:test:php:cgl` | PHP-Stil, Dry-Run |
-| `composer ci:test:php:rector` | PHP-Modernisierung, Dry-Run |
-| `composer ci:test:php:phpstan` | Statische Analyse mit ausgewählten Profilen für den Kern und echte Core-Versionen |
-| `composer ci:test:php:unit` | Offline-Unit-Tests für Adapter und Kern |
-| `composer ci:test:php:functional` | Kontrollierte Tests des nativen Transports |
-| `composer ci:test:php:architecture` | Deklarierte Architekturgrenzen |
-| `composer ci:test:php:mutation` | Mutationsanalyse von ganz `Classes/` mit Infection |
-| `composer ci:test:php:fuzz` | Deterministische Eingabe- und Eigenschaftsprüfungen |
-| `composer ci:test:php:performance` | Aufgezeichneter Benchmark für Normalisierung, Klassifizierung und Policy |
+| Befehl | Umfang | Benötigt |
+| --- | --- | --- |
+| `composer ci:test:php:cgl` | PHP-Stil, Dry-Run | – |
+| `composer ci:test:php:rector` | PHP-Modernisierung, Dry-Run | – |
+| `composer ci:test:php:phpstan` | Statische Analyse mit ausgewählten Profilen für den Kern und echte Core-Versionen | – |
+| `composer ci:test:php:unit` | Offline-Unit-Tests für Adapter und Kern | Keine Proxyvariablen in der Umgebung; siehe [Stolperfallen in Testumgebungen](Documentation/Localization.de_DE/DeveloperGuide/Testing.rst) |
+| `composer ci:test:php:functional` | Kontrollierte Tests des nativen Transports | Docker, `flock`, `openssl`, `curl`, Python 3, IPv6 auf dem Loopback-Interface und die freien Ports 18090, 18091, 18443 und 18444 |
+| `composer ci:test:php:architecture` | Deklarierte Architekturgrenzen | – |
+| `composer ci:test:php:mutation` | Mutationsanalyse von ganz `Classes/` mit Infection | Xdebug oder PCOV |
+| `composer ci:test:php:fuzz` | Deterministische Eingabe- und Eigenschaftsprüfungen | – |
+| `composer ci:test:php:performance` | Aufgezeichneter Benchmark für Normalisierung, Klassifizierung und Policy | – |
 
 Welche Eingaben nötig sind und wie sich die Ergebnisse reproduzieren lassen,
 beschreiben das Kapitel

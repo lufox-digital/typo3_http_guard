@@ -208,15 +208,57 @@ the default policy. When :literal:`tls.requireVerification` is set to
 :literal:`false`; see :ref:`configuration-redirect-tls` and
 :ref:`admin-configuration`.
 
-After activation, test a controlled public target followed by a forbidden
-internal target. The latter must leave the target's TCP and HTTP counters
-unchanged. Project tests must call the actual RequestFactory or bound
-client in use. Successful diagnostics do not qualify an arbitrary SDK path.
+.. _installation-check-request:
+
+Send two real requests
+----------------------
+
+The commands above send no request. To see the protection at work, send two
+requests through TYPO3's :php:`RequestFactory`. In a Composer project, save
+this file as :file:`check-http-guard.php` next to :file:`composer.json`, run
+:literal:`php check-http-guard.php` and delete the file afterwards:
+
+.. code-block:: php
+    :caption: check-http-guard.php
+
+    <?php
+
+    declare(strict_types=1);
+
+    use TYPO3\CMS\Core\Core\Bootstrap;
+    use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+    use TYPO3\CMS\Core\Http\RequestFactory;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    $classLoader = require __DIR__ . '/vendor/autoload.php';
+    SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
+    Bootstrap::init($classLoader);
+
+    $requestFactory = GeneralUtility::makeInstance(RequestFactory::class);
+    foreach (['https://www.example.org/', 'http://169.254.169.254/latest/meta-data/'] as $url) {
+        try {
+            $status = $requestFactory->request($url, 'GET', ['timeout' => 10])->getStatusCode();
+            echo $url, ' -> HTTP ', $status, PHP_EOL;
+        } catch (Throwable $exception) {
+            echo $url, ' -> ', $exception->getMessage(), PHP_EOL;
+        }
+    }
+
+.. code-block:: text
+    :caption: Output of a protected installation
+
+    https://www.example.org/ -> HTTP 200
+    http://169.254.169.254/latest/meta-data/ -> Outbound HTTP policy: address_forbidden
+
+Without the extension the second request is sent. The script checks the
+command line; for the web server and the code of the project see
+:ref:`developer-testing-staging`. It says nothing about clients that do not
+use TYPO3's HTTP path; see :ref:`security-coverage`.
 
 .. _installation-update:
 
-Updates and removal
-===================
+Updating the extension
+======================
 
 Update the project dependency lock within the supported ranges. A compatible
 dependency patch or minor does not require updating the extension. Review
@@ -249,10 +291,42 @@ Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
 
-Before removing the extension, adjust bound clients and service aliases
-in the project. Deactivation removes the additional protection from the
-TYPO3 HTTP path. Deployment and rollback steps are described in
-:ref:`operations-rollout` and :ref:`operations-rollback`.
+Deployment and rollback steps are described in :ref:`operations-rollout` and
+:ref:`operations-rollback`.
+
+.. _installation-removal:
+
+Removing the extension
+======================
+
+Without the extension, TYPO3's HTTP client sends every request without these
+checks. Prepare the code of the project first:
+
+1.  In :file:`Configuration/Services.yaml`, replace the factory of every bound
+    client by TYPO3's own and delete its :literal:`arguments` line. Otherwise
+    TYPO3 cannot build its service container and stops:
+
+    .. code-block:: yaml
+        :caption: The bound client of the developer guide after the change
+
+        vendor.site_package.erp_client:
+          class: Psr\Http\Client\ClientInterface
+          lazy: Psr\Http\Client\ClientInterface
+          factory: ['@TYPO3\CMS\Core\Http\Client\GuzzleClientFactory', 'getClient']
+
+2.  Classes that use :php:`PublicFetchClientInterface` or
+    :php:`TargetNormalizer` need a replacement of their own. :php:`catch`
+    blocks for :php:`OutboundPolicyExceptionInterface` may stay.
+3.  Deploy step 1 together with the removal: while the extension is still
+    active, the changed client is denied with :literal:`address_forbidden`.
+    In a classic installation, deactivate the extension in the Extension
+    Manager; in a Composer project, run:
+
+    .. code-block:: bash
+        :caption: Remove the extension from a Composer project
+
+        composer remove netresearch/nr-http-guard
+        vendor/bin/typo3 cache:flush
 
 .. toctree::
     :maxdepth: 1

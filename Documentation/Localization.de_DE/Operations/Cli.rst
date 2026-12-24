@@ -164,12 +164,12 @@ Warnungen aus. Der Befehl hat keine Argumente.
 
     {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true}
 
-Ein überfälliges Profil-Review erscheint als
-:literal:`"overdueEndpointReviews":["erp-orders"]`. Der Exitcode bleibt
-0; eine Pipeline, die bei überfälligen Reviews anhalten soll, muss
-deshalb das JSON auswerten. Der Exitcode 0 bestätigt eine gültige Policy.
-Über den Modus oder den Transport sagt er nichts; dafür ist
-:literal:`doctor` zuständig.
+Diese Ausgabe nennt den fehlerhaften Eintrag nicht; wie er sich finden lässt,
+zeigt :ref:`configuration-recovery`. Ein überfälliges Profil-Review erscheint
+als :literal:`"overdueEndpointReviews":["erp-orders"]`. Der Exitcode bleibt 0;
+eine Pipeline, die bei überfälligen Reviews anhalten soll, muss deshalb das
+JSON auswerten. Der Exitcode 0 bestätigt eine gültige Policy. Über den Modus
+oder den Transport sagt er nichts; dafür ist :literal:`doctor` zuständig.
 
 .. _operations-cli-policy-check:
 
@@ -223,7 +223,7 @@ mit :literal:`allow` meldet, kann deshalb trotzdem mit
 .. code-block:: json
     :caption: Ein erlaubter gebundener Endpunkt, Exitcode 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"00e13db2f51afd13d7c3d7925bd9b8bd54dd61158a4e1d23c45f1a1f4d90d190","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"f64f8a607ff681cc10869ca2d0bc2fafbb056006a20867d6f7e01573c7d77f37","httpSent":false,"diagnosticOnly":true}
 
 .. code-block:: json
     :caption: Ein Hostname mit --no-dns und ohne statischen Eintrag, Exitcode 4
