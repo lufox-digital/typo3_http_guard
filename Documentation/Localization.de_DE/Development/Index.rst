@@ -163,6 +163,11 @@ werden mutiert, direkt unter :file:`Classes/` und in Unterverzeichnissen.
 MSI und Covered MSI behalten jeweils 90 %; Standardmutatoren, nicht
 abgedeckte Mutanten und gemessene Fehler bleiben im Prüfumfang.
 
+Die Zusammenfassung des Jobs nennt jeden Mutanten, den kein Test bemerkt hat,
+zuerst die auf geänderten Zeilen. Bis zu zehn geänderte Zeilen erhalten im
+Pull Request eine Anmerkung. Die Liste entscheidet nichts; ein Mutant, der
+nichts ändert, braucht keinen Test.
+
 Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien wird die
 Mutationsmessung ausdrücklich als übersprungen dokumentiert. Unit-Tests und
 native Verhaltensprüfungen laufen weiterhin; daraus ergibt sich kein

@@ -232,8 +232,19 @@ jobs:
             done
           fi
           .Build/vendor/bin/infection --configuration infection.native.json5 --threads=1 \
-            --with-uncovered --with-timeouts --only-covering-test-cases \
+            --with-uncovered --with-timeouts --only-covering-test-cases --logger-github=false \
             --no-progress --show-mutations=0 -- "${mutation_scope[@]}"
+      # Replaces the annotations of Infection, which name the first ten mutants of
+      # the changed files. The list only informs: the thresholds above decide.
+      - name: List the mutants that no test noticed
+        if: ${{ !cancelled() && matrix.coverage-id == 'fixed-core14-g8' }}
+        continue-on-error: true
+        env:
+          CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Build/Scripts/mutation-summary.py --base "$CHANGE_BASE" --output "$GITHUB_STEP_SUMMARY"
       - name: Preserve mutation results including failed thresholds
         if: always() && matrix.coverage-id == 'fixed-core14-g8'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

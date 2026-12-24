@@ -166,6 +166,10 @@ the complete selected files, including unchanged functions. Direct and
 nested :file:`Classes/` files are included. MSI and Covered MSI both retain
 90% thresholds, default mutators, uncovered mutants and measured failures.
 
+The job summary lists every mutant that no test noticed, those on changed
+lines first. Up to ten changed lines get an annotation in the pull request.
+The list decides nothing; a mutant that changes nothing needs no test.
+
 When no production PHP was added, modified or renamed, the workflow records
 an explicit skipped mutation measurement. Unit and native behavior still
 run; that skip establishes no mutation score. Scheduled runs, pushes to
