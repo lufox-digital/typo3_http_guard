@@ -58,6 +58,11 @@ composer check:secrets
 composer check:local
 ```
 
+`composer check:harness` also starts the commands that this guide, `AGENTS.md`, the
+README, the fixture guide and the development page of the manual name, up to the
+point where a command has accepted its arguments. It fails when a script, an option,
+a make target or a Composer script that they name does not exist.
+
 The staged secret checker reads changed Git index blobs, including renames and
 unusual filenames. It uses the installed typed token detectors and a PEM private
 key check. It does not guarantee detection of every secret format. Exact

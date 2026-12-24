@@ -147,7 +147,7 @@ Use a native Linux runtime directory, PHP with curl/curl-multi, Composer and Doc
 From this package directory:
 
 ```sh
-Build/Fixtures/prepare-wire.sh
+bash Build/Fixtures/prepare-wire.sh
 python3 Build/Fixtures/prepare.py --runtime /absolute/native/typo3-fixtures
 python3 Build/Fixtures/run-matrix.py --runtime /absolute/native/typo3-fixtures --evidence /absolute/new/evidence
 ```

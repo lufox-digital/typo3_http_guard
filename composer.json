@@ -95,6 +95,8 @@
     "check:local": "bash Build/Scripts/check-local-quality.sh",
     "test": "@ci:test:php:unit",
     "ci:cgl": "@ci:fix:php:cgl",
+    "ci:rector": "echo 'Review the Rector dry-run and apply PHP edits with php-ast-edit.' >&2; exit 2",
+    "ci:test:php:phpstan:baseline": "echo 'Fix static-analysis diagnostics; this project does not generate suppressing baselines.' >&2; exit 2",
     "ci:test:php:lint": "bash Build/Scripts/lint-php.sh"
   }
 }

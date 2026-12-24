@@ -184,12 +184,15 @@ class HarnessBindingTest(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='http-guard-harness-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        scripts = self.root / 'Build/Scripts'
-        scripts.mkdir(parents=True)
-        shutil.copyfile(SOURCE / 'Build/Scripts/verify-harness.py', scripts / 'verify-harness.py')
+        shutil.copytree(SOURCE / 'Build/Scripts', self.root / 'Build/Scripts')
         for name in ('AGENTS.md', '.github/copilot-instructions.md', '.github/instructions/php.instructions.md',
-                     '.github/instructions/tests.instructions.md', '.github/CODEOWNERS', 'Build/captainhook.json'):
+                     '.github/instructions/tests.instructions.md', '.github/CODEOWNERS', 'Build/captainhook.json',
+                     'README.md', 'Documentation/Localization.de_DE/Development/Index.rst',
+                     'Build/Fixtures/prepare.py', 'Build/Fixtures/prepare-wire.sh', 'Build/Fixtures/run-matrix.py'):
             self.copy(name)
+        # The Makefile includes a file of a development package.
+        (self.root / '.Build').mkdir()
+        (self.root / '.Build/vendor').symlink_to((SOURCE / '.Build/vendor').resolve(), target_is_directory=True)
         # Copy only documented entry points, never vendor or historical evidence.
         import re
         for document in (self.root / 'AGENTS.md', self.root / '.github/copilot-instructions.md'):
@@ -209,6 +212,9 @@ class HarnessBindingTest(unittest.TestCase):
             'check:harness': 'python3 Build/Scripts/verify-harness.py',
             'check:secrets': 'python3 Build/Scripts/check-staged-secrets.py',
             'check:local': 'bash Build/Scripts/check-local-quality.sh'})
+        # The other documents and the make targets call more scripts than AGENTS.md.
+        for name, command in json.loads((SOURCE / 'composer.json').read_text())['scripts'].items():
+            manifest['scripts'].setdefault(name, command)
         self.manifest = manifest
         self.save_manifest()
         self.workflow = self.root / '.github/workflows/ci.yml'
@@ -227,6 +233,15 @@ class HarnessBindingTest(unittest.TestCase):
         result = subprocess.run(['python3', 'Build/Scripts/verify-harness.py'], cwd=self.root,
                                 capture_output=True, check=False)
         self.assertEqual(expected, result.returncode, result.stderr.decode(errors='replace'))
+        return result.stderr.decode()
+
+    def assert_refused(self, name, old, new, reason):
+        """Change one text and expect the harness to refuse it for exactly this reason."""
+        path = self.root / name
+        text = path.read_text()
+        self.assertEqual(1, text.count(old), old)
+        path.write_text(text.replace(old, new))
+        self.assertIn(reason, self.scan(1))
 
     def test_real_run_and_valid_pointers(self):
         self.scan(0)
@@ -264,6 +279,44 @@ class HarnessBindingTest(unittest.TestCase):
         hooks['config']['bootstrap'] = 'vendor/autoload.php'
         path.write_text(json.dumps(hooks))
         self.scan(1)
+
+    def test_documented_command_without_required_option_rejected(self):
+        self.assert_refused('AGENTS.md', 'build-extension.py --output .Build/nr_http_guard.zip', 'build-extension.py',
+                            'Documented command does not start: python3 Build/Scripts/build-extension.py: '
+                            'build-extension.py: error: the following arguments are required: --output')
+
+    def test_recipe_of_a_documented_make_target_is_followed(self):
+        self.assert_refused('Makefile', ' --output .Build/nr_http_guard.zip', '', 'arguments are required: --output')
+
+    def test_documented_make_target_without_rule_rejected(self):
+        self.assert_refused('AGENTS.md', '`make fuzz`', '`make fuzzing`', "No rule to make target 'fuzzing'")
+
+    def test_make_target_with_undeclared_composer_command_rejected(self):
+        del self.manifest['scripts']['ci:test:php:rector']
+        self.save_manifest()
+        path = self.root / 'CONTRIBUTING.md'
+        path.write_text(path.read_text().replace('`composer ci:test:php:rector`', 'Rector'))
+        self.assertIn('Undeclared Composer command: ci:test:php:rector', self.scan(1))
+
+    def test_composer_command_with_missing_script_rejected(self):
+        self.manifest['scripts']['ci:test:php:fuzz'] = ['bash Build/Scripts/removed.sh']
+        self.save_manifest()
+        self.assertIn('Documented script is missing: Build/Scripts/removed.sh', self.scan(1))
+
+    def test_documented_option_and_suite_must_exist(self):
+        command = 'bash Build/Scripts/runTests.sh -s unit -p 8.5 -t 14.3.14'
+        self.assert_refused('Build/Fixtures/README.md', command, command + ' -x', 'illegal option -- x')
+        self.assert_refused('Build/Fixtures/README.md', command + ' -x', command.replace('unit', 'units'),
+                            'Documented suite does not exist')
+
+    def test_documented_direct_call_needs_an_executable_script(self):
+        self.assert_refused('Build/Fixtures/README.md', 'bash Build/Fixtures/prepare-wire.sh',
+                            'Build/Fixtures/prepare-wire.sh', 'Documented script is not executable')
+
+    def test_document_without_a_recognised_command_rejected(self):
+        name = 'Documentation/Localization.de_DE/Development/Index.rst'
+        (self.root / name).write_text('Entwicklung\n===========\n')
+        self.assertIn(f'No command found in {name}', self.scan(1))
 
 
 if __name__ == '__main__':
