@@ -217,14 +217,9 @@ den Listen aus Schritt 1 vergleichen.
     Verbindung nicht verwendet. Die Beobachtungsphase nicht länger als
     nötig betreiben und nie als geschützten Zustand behandeln.
 
-Zwei Aufrufe schlagen in jedem Modus fehl, auch in :literal:`observe`
-und :literal:`disabled`, und schreiben kein Entscheidungsereignis:
-:php:`forEndpoint()` mit einer Profil-ID, die die aktive Policy nicht
-enthält, wirft :literal:`grant_invalid`, und Public Fetch mit einer
-anderen Methode als :literal:`GET` oder :literal:`HEAD` wirft
-:literal:`option_forbidden`. Ein Profil spätestens zusammen mit dem Code
-ausrollen, der einen Client daran bindet, und es erst nach diesem Code
-entfernen.
+Ein Profil spätestens zusammen mit dem Code ausrollen, der einen Client daran
+bindet, und es erst nach diesem Code entfernen: Ohne das Profil schlägt
+:php:`forEndpoint()` in jedem Modus fehl; siehe :ref:`configuration-mode`.
 
 .. _admin-setup-evaluate:
 

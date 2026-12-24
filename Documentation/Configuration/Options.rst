@@ -45,8 +45,9 @@ Mode and addresses
     Clients keep the redirect defaults of Guzzle and of the TYPO3 Core; see
     :ref:`security-redirects`. Versions up to 0.1.5 do not report redirects in
     this mode. :literal:`disabled` disables the additional protection. The
-    mode never changes automatically on error. Existing Core or Vault checks
-    remain effective in their respective adapter.
+    mode never changes automatically on error. Checks of TYPO3 itself, such as
+    :literal:`HTTP.allowed_hosts`, and of other extensions stay in effect in
+    every mode.
 
     Two calls fail in every mode without sending a request:
     :php:`forEndpoint()` with a profile ID that the active policy does
@@ -66,11 +67,6 @@ Mode and addresses
           - Fails with :php:`PolicyException`.
           - Is sent anyway, except with :literal:`configuration_invalid`.
           - Is sent anyway, except with :literal:`configuration_invalid`.
-        * - Unknown profile ID in :php:`forEndpoint()`; Public Fetch
-            with a method other than :literal:`GET` or :literal:`HEAD`
-          - Fails with :php:`PolicyException`.
-          - Fails with :php:`PolicyException`.
-          - Fails with :php:`PolicyException`.
         * - Connection bound to verified addresses
           - Yes.
           - No.
@@ -107,7 +103,7 @@ Mode and addresses
     :type: list<string>
     :default: []
 
-    Additional operator restrictions for IPv4 or IPv6 (deny list). These
+    Further IPv4 or IPv6 networks to block (deny list). These
     networks remain denied even with a valid endpoint profile. An empty
     value does not remove built-in restrictions. IPv4-mapped IPv6 CIDRs
     are not accepted; configure the corresponding IPv4 CIDR instead.
@@ -216,7 +212,7 @@ Redirects and TLS
     profiles may additionally forbid redirects entirely. PSR-18
     :php:`sendRequest()` never follows redirects, regardless of this value.
     With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
-    the kernel and TYPO3 Core clients that set no redirects of their own
+    the security core and TYPO3 Core clients that set no redirects of their own
     follow no redirect, and a redirect response reaches the caller
     unchanged; versions up to 0.1.5 differ, see :ref:`security-versions`.
 
@@ -262,8 +258,8 @@ Redirects and TLS
 
     With :literal:`true`, callers cannot disable TLS verification.
     The default :literal:`false` does not disable verification itself:
-    the transport normally uses :literal:`verify=true`, but permits an
-    explicitly configured :literal:`verify=false` SDK option.
+    the transport normally uses :literal:`verify=true`, but permits a request
+    that sets Guzzle's option :literal:`verify` to :literal:`false`.
     :literal:`doctor` warns when policy does not require verification.
     For internal HTTPS targets, use an appropriate CA bundle and
     :literal:`requireVerification=true`.
@@ -303,7 +299,7 @@ Logging
 
     :literal:`hash` pseudonymizes the host using the configured HMAC key.
     Without a key, the host is omitted. :literal:`plain` logs the canonical
-    host in clear text and is an explicit operator choice. Paths, queries
+    host in clear text; choose it deliberately. Paths, queries
     and complete URLs are omitted in both modes.
 
     Example: :php:`'hostMode' => 'plain'`.
@@ -341,11 +337,10 @@ Logging
     enforcement. The event format is documented in
     :ref:`operations-events`.
 
-    The limit applies to all events other than :literal:`allow` within a
-    60-second window of one reporter instance, that is one PHP process.
-    With PHP-FPM a new instance is created for every web request, so the
-    limit bounds the events of a single request or long-running worker
-    rather than the whole server.
+    The limit applies to all events other than :literal:`allow` within 60
+    seconds in one PHP process. With PHP-FPM the count starts anew with every
+    web request, so the limit bounds the events of a single request or
+    long-running worker rather than the whole server.
 
     Events that the limit drops are still counted in the memory of the
     PHP process, but HTTP Guard does not expose these counters; see

@@ -178,13 +178,9 @@ compare the number with the lists from step 1.
     connection. Do not run the observation phase longer than necessary
     and never treat it as a protected state.
 
-Two calls fail in every mode, also in :literal:`observe` and
-:literal:`disabled`, and write no decision event: :php:`forEndpoint()`
-with a profile ID that the active policy does not contain throws
-:literal:`grant_invalid`, and Public Fetch with a method other than
-:literal:`GET` or :literal:`HEAD` throws :literal:`option_forbidden`.
-Deploy a profile no later than the code that binds a client to it, and
-remove the profile only after that code.
+Deploy a profile no later than the code that binds a client to it, and remove
+the profile only after that code: without the profile, :php:`forEndpoint()`
+fails in every mode; see :ref:`configuration-mode`.
 
 .. _admin-setup-evaluate:
 

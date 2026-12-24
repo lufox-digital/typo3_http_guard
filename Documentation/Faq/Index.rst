@@ -350,7 +350,7 @@ Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates the
 target and the options of every request, logs what it would deny and sends the
 request anyway. A redirect that enforce mode would refuse is logged as well,
 but not by versions up to 0.1.5; see :ref:`admin-setup-evaluate`. Two calls
-fail in every mode; see :ref:`admin-setup-observe`. This mode does not protect
+fail in every mode; see :ref:`configuration-mode`. This mode does not protect
 and must be deployed together with the extension, because the default is
 :literal:`enforce`; see :ref:`admin-setup`.
 

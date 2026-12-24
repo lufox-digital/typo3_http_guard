@@ -239,9 +239,8 @@ verdienen einen eigenen Alarm: Keine legitime TYPO3-Funktion ruft diese
 Adressen auf. Ein solcher Alarm erfasst die oben beschriebenen Fälle
 nicht; sie gehen nur in die Zählung der Ablehnungen ein.
 
-Jeder Lauf von :literal:`http-guard:policy-check`, der die Bewertung erreicht,
-meldet dasselbe Entscheidungsereignis wie eine echte Anfrage, ohne
-Kennzeichnung; ein Lauf, der früher scheitert, meldet keines, siehe
+Ein Lauf von :literal:`http-guard:policy-check` protokolliert dasselbe Ereignis
+wie eine echte Anfrage, ohne Kennzeichnung; siehe
 :ref:`operations-cli-policy-check`. Die Prüfung der Metadatenadresse in der
 Release-Pipeline aus :ref:`developer-testing-pipeline` protokolliert deshalb
 bei jedem Deployment :literal:`metadata_hard_deny`, wenn die Pipeline in das

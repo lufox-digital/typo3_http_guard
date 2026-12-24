@@ -89,8 +89,9 @@ the semantic-range correction:
 There is no additional production package for the core. In addition to the
 Composer constraints, that historical runtime rejected unknown or mixed
 combinations before native send. The current semantic contract is described
-in :ref:`installation-requirements` and :ref:`verification-semantic-support`. Minimal test locks are resolved with PHP 8.2 platform
-requirements; higher PHP versions do not replace checking the lower bound.
+in :ref:`compatibility-constraints` and :ref:`verification-semantic-support`.
+Minimal test locks are resolved with PHP 8.2 platform requirements; higher PHP
+versions do not replace checking the lower bound.
 
 The recorded extension limited Core to 13.4.35 or 14.3.7. These Core versions
 were tested in four Composer bootstrap/RequestFactory instances and in

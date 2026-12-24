@@ -6,9 +6,8 @@ Client API
 
 The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
 are provided through TYPO3 services. Applications should inject bound
-PSR-18 clients or Public Fetch. The internal Guzzle client and its
-progress and cancellation driver belong together; they do not provide
-an additional public credential API.
+PSR-18 clients or Public Fetch. The Guzzle client behind them is internal and
+not a public API.
 
 This page is the reference of the client API. For a guided start
 with complete examples, see :ref:`developer-guide`; for task-oriented
@@ -223,22 +222,23 @@ alternative stream HTTP handler. Guzzle-internal Digest and NTLM control
 options, inspected at source level for Guzzle 7, are distinguished from
 arbitrary raw cURL options.
 
-Cancellation and incremental streaming require an adapter that uses
-the associated internal progress driver. The recorded nr-vault reference
-adapter does this for its existing APIs. Returning an arbitrary Guzzle client
-alone does not guarantee that lifecycle binding.
+Bound clients and Public Fetch return a response when it is complete.
+Cancelling a transfer or reading a response while it arrives needs an adapter
+that drives the internal transfer, as the reference patch for nr-vault does for
+its own APIs; passing on a Guzzle client is not enough.
 
 .. _api-vault:
 
 Optional nr-vault migration
 ===========================
 
-The extension does not read Vault secrets or automatically integrate Vault.
-The historical reference patch targets its recorded nr-vault source revision
-and requires deliberate integration in that project. Resource and OAuth token
-origins require their own bound clients and, where needed, their own profiles.
-A private token origin does not inherit a public resource permission, or vice
-versa.
+nr-vault is a separate TYPO3 extension that stores API keys, credentials and
+other secrets. HTTP Guard does not read them and does not check the requests
+of nr-vault automatically. The historical reference patch targets its recorded
+nr-vault source revision and requires deliberate integration in that project.
+Resource and OAuth token origins require their own bound clients and, where
+needed, their own profiles. A private token origin does not inherit a public
+resource permission, or vice versa.
 
 Secret retrieval, auditing, masking, size limits and Vault's existing
 cancellation and streaming semantics remain the adapter's responsibility.

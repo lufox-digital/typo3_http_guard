@@ -75,8 +75,8 @@ Felder
     IPv6-Netz höchstens ein /64. Einzelne Adressen werden als /32
     beziehungsweise /128 angegeben. Alle aufgelösten Adressen müssen in
     diesen Netzen liegen, auch bei einem Endpunkt, dessen Host auf
-    öffentliche Adressen auflöst. Sperren des Betreibers und die festen
-    Sperren für Metadatenadressen haben Vorrang.
+    öffentliche Adressen auflöst. :literal:`deniedCidrs` und die feste Sperre
+    der Metadatenadressen haben Vorrang.
 
     Die Schreibweise folgt derselben kanonischen Form wie bei
     :literal:`deniedCidrs`. Eine aufgelöste Adresse außerhalb dieser
@@ -232,9 +232,7 @@ klassifiziert und mit IPv4-Netzen verglichen. Eine Konfiguration wie
 :literal:`::ffff:10.23.4.12/128` ist ungültig; stattdessen
 :literal:`10.23.4.12/32` verwenden.
 
-Damit eine Profiländerung wirkt, sind der Policy-Snapshot und seine
-Clients zu ersetzen. Eine andere Registry lehnt fremde oder veraltete
-Kontexte ab. Ein Client in einem alten Worker verwendet weiterhin seine
-alte Registry: Um ihm den Zugriff zu entziehen, diesen Worker neu
-starten. Ein Treffer im DNS-Cache umgeht weder die
-Profilprüfungen der verwendeten Registry noch :literal:`expiresAt`.
+Ein geändertes Profil gilt für Clients, die danach erzeugt werden. Ein Client
+in einem bereits laufenden Worker behält das alte Profil: Um eine Freigabe zu
+entziehen, den Worker neu starten. Ein Treffer im DNS-Cache umgeht weder die
+Prüfungen des Profils noch :literal:`expiresAt`.

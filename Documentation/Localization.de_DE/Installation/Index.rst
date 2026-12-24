@@ -158,14 +158,15 @@ Release von HTTP Guard.
 Installation prüfen
 ===================
 
-:literal:`config-check` prüft das Schema und meldet die Policyrevision.
-:literal:`doctor` prüft den Modus, die Registry, die Versionen von Core und
-SDK, die cURL-Fähigkeiten und die Proxyeinstellungen. Beide Befehle senden
-keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor` bestätigt
-den unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet einen
-ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige Konfiguration,
-einen konfigurierten Proxy oder eine nicht unterstützte Fähigkeit. Alle
-Befehle, Argumente und Exitcodes beschreibt :ref:`operations-cli`.
+:literal:`config-check` prüft die Policy und meldet ihre Revision.
+:literal:`doctor` prüft den Modus, die Registrierung des Guards in TYPO3, die
+Versionen von TYPO3 und Guzzle, cURL und die Proxyeinstellungen. Beide Befehle
+senden keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor`
+bestätigt den unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet
+einen ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige
+Konfiguration, einen konfigurierten Proxy oder eine nicht unterstützte
+Fähigkeit. Alle Befehle, Argumente und Exitcodes beschreibt
+:ref:`operations-cli`.
 
 Eine fehlerfreie Standardinstallation meldet :literal:`"protected":true` und
 keinen Ursachencode. Die folgende Ausgabe ist gekürzt; die Versionsnummern
@@ -274,8 +275,7 @@ aktivierter Option :guilabel:`Overwrite` (vorhandene Extension
 :ref:`installation-classic` ausführen.
 
 Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
-Worker neu starten. Bereits erzeugte Clients verwenden ihren unveränderlichen
-Policy-Snapshot, bis sie ersetzt werden.
+Worker neu starten: Ein Client behält die Policy, mit der er erzeugt wurde.
 
 Die Schritte eines Updates nennt :ref:`admin-pitfalls-update-checklist`, den
 Weg zurück beschreibt :ref:`operations-rollback`.

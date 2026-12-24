@@ -6,10 +6,8 @@ Client-API
 
 Die öffentlichen Interfaces stehen unter :php:`Netresearch\HttpGuard` und
 werden durch TYPO3-Services bereitgestellt. Anwendungen sollten sich
-gebundene PSR-18-Clients oder Public Fetch injizieren lassen. Der interne
-Guzzle-Client und die Komponente, die seinen Fortschritt und Abbruch
-steuert, gehören zusammen; sie sind keine zusätzliche öffentliche API für
-Zugangsdaten.
+gebundene PSR-18-Clients oder Public Fetch injizieren lassen. Der Guzzle-Client
+dahinter ist intern und keine öffentliche API.
 
 Diese Seite ist die Referenz der Client-API. Einen geführten Einstieg mit
 vollständigen Beispielen bietet :ref:`developer-guide`; aufgabenorientierte
@@ -228,24 +226,25 @@ Stream-HTTP-Handler. Die Optionen, mit denen Guzzle 7 intern Digest- und
 NTLM-Authentifizierung steuert, sind am Quellcode geprüft; der Guard
 unterscheidet sie von beliebigen rohen cURL-Optionen.
 
-Abbruch und inkrementelles Streaming benötigen einen Adapter, der die
-zugehörige interne Komponente für Fortschritt und Abbruch verwendet. Der
-aufgezeichnete nr-vault-Referenzadapter tut dies für seine bestehenden APIs.
-Nur einen beliebigen Guzzle-Client zurückzugeben, garantiert diese Kopplung
-nicht.
+Gebundene Clients und Public Fetch geben eine Antwort zurück, wenn sie
+vollständig ist. Einen Transfer abzubrechen oder eine Antwort zu lesen, während
+sie eintrifft, erfordert einen Adapter, der den internen Transfer steuert, wie
+es der Referenzpatch für nr-vault für dessen eigene APIs tut; einen
+Guzzle-Client weiterzugeben, reicht dafür nicht.
 
 .. _api-vault:
 
 Optionale nr-vault-Migration
 ============================
 
-Die Extension liest keine Vault-Secrets und bindet Vault nicht automatisch
-ein. Der historische Referenzpatch ist für seinen aufgezeichneten
-nr-vault-Quellstand vorgesehen und muss im Projekt gezielt integriert
-werden. Resource-Origin und OAuth-Token-Origin benötigen jeweils eigene
-gebundene Clients und gegebenenfalls eigene Profile. Die Freigabe für eine
-öffentliche Resource gilt nicht für einen privaten Token-Origin und
-umgekehrt.
+nr-vault ist eine eigenständige TYPO3-Extension, die API-Schlüssel,
+Zugangsdaten und andere Secrets speichert. HTTP Guard liest sie nicht und
+prüft die Anfragen von nr-vault nicht automatisch. Der historische
+Referenzpatch ist für seinen aufgezeichneten nr-vault-Quellstand vorgesehen
+und muss im Projekt gezielt integriert werden. Resource-Origin und
+OAuth-Token-Origin benötigen jeweils eigene gebundene Clients und
+gegebenenfalls eigene Profile. Die Freigabe für eine öffentliche Resource gilt
+nicht für einen privaten Token-Origin und umgekehrt.
 
 Der Abruf von Secrets, Auditing, Maskierung, Größenlimits und das bestehende
 Abbruch- und Streamingverhalten von Vault bleiben Aufgaben des

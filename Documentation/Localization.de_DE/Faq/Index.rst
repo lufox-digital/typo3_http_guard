@@ -365,7 +365,7 @@ und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
 sendet die Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus
 ablehnen würde, protokolliert sie ebenfalls, Versionen bis 0.1.5 jedoch
 nicht; siehe :ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem
-Modus fehl; siehe :ref:`admin-setup-observe`. Dieser Modus schützt nicht und
+Modus fehl; siehe :ref:`configuration-mode`. Dieser Modus schützt nicht und
 muss zusammen mit der Extension ausgerollt werden, weil der Standard
 :literal:`enforce` ist; siehe :ref:`admin-setup`.
 

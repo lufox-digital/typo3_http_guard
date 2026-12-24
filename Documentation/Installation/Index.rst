@@ -152,14 +152,14 @@ release.
 Verify the installation
 =======================
 
-:literal:`config-check` validates the schema and reports the policy
-revision. :literal:`doctor` checks the mode, registry, Core and SDK
-versions, cURL capabilities and proxy settings. Neither command sends
-HTTP to a target. Exit code 0 from :literal:`doctor` confirms the
-supported protected mode. Exit code 2 identifies an explicitly
-unprotected mode; exit code 3 indicates invalid configuration, a
-configured proxy or an unsupported capability. See :ref:`operations-cli`
-for every command, argument and exit code.
+:literal:`config-check` validates the policy and reports its revision.
+:literal:`doctor` checks the mode, the registration of the guard in TYPO3, the
+versions of TYPO3 and Guzzle, cURL and the proxy settings. Neither command
+sends HTTP to a target. Exit code 0 from :literal:`doctor` confirms the
+supported protected mode. Exit code 2 identifies an explicitly unprotected
+mode; exit code 3 indicates invalid configuration, a configured proxy or an
+unsupported capability. See :ref:`operations-cli` for every command, argument
+and exit code.
 
 A healthy default installation reports :literal:`"protected":true` and
 no reason code. The following output is shortened; the version numbers
@@ -264,9 +264,8 @@ from the TER or by uploading the new archive with the option
 :guilabel:`Overwrite`. Then rebuild the caches and run the diagnostics as
 shown in :ref:`installation-classic`.
 
-Rebuild caches and restart long-lived workers after each policy or
-package change. Existing clients retain their immutable configuration
-snapshot until they are replaced.
+Rebuild the caches and restart long-running workers after each policy or
+package change: a client keeps the policy with which it was created.
 
 :ref:`admin-pitfalls-update-checklist` lists the steps of an update,
 :ref:`operations-rollback` describes the way back.

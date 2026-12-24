@@ -7,6 +7,11 @@ Glossary
 The terms of this manual in alphabetical order. Parentheses give the
 term of the German manual or, for an abbreviation, its expansion.
 
+Adapter (Adapter)
+    Code that connects TYPO3, another extension or a library to the security
+    core, so that its requests are checked as well. For nr-vault there is a
+    reference patch; see :ref:`api-vault`.
+
 Address class (Adressklasse)
     The category that HTTP Guard assigns to an IP address from the
     address rules shipped with the extension, for example
@@ -48,6 +53,10 @@ Decision event (Entscheidungsereignis)
     contains the decision, the reason code and redacted target data. See
     :ref:`operations-events`.
 
+Decision reporter (Decision-Reporter)
+    The component that counts every decision and writes the decision events
+    to the log. See :ref:`operations-events-counters`.
+
 Deny list (Sperrliste)
     The networks in :literal:`deniedCidrs`. They are denied for every
     request, also for bound clients.
@@ -85,6 +94,11 @@ Guard middlewares (Guard-Middlewares)
     terminal, makes sure that only a checked request reaches the
     transport.
 
+nr-vault, Vault
+    A separate TYPO3 extension that stores API keys, credentials and other
+    secrets. HTTP Guard does not need it and does not check its requests
+    automatically; see :ref:`api-vault`.
+
 Observe mode (Beobachtungsmodus)
     The mode :literal:`observe`. Requests are evaluated and logged with
     the decisions :literal:`would_deny` or :literal:`unverifiable`, but
@@ -112,9 +126,9 @@ Policy revision (Policyrevision)
     uses. See :ref:`admin-auditing-revision`.
 
 Policy snapshot (Policy-Snapshot)
-    The immutable policy with which a registry, its engine and its
-    clients were created. A changed configuration takes effect only in
-    newly created clients; see :ref:`admin-pitfalls-processes`.
+    The unchanged copy of the policy with which a client was created. A
+    changed configuration takes effect only in newly created clients; see
+    :ref:`admin-pitfalls-processes`.
 
 Public Fetch
     The client :php:`PublicFetchClientInterface` for URLs from untrusted
@@ -124,6 +138,19 @@ Public Fetch
 Reason code (Ursachencode)
     One of thirteen fixed values that name the cause of a denial, for
     example :literal:`address_forbidden`. See :ref:`operations-reasons`.
+
+Registry (Registry)
+    The object that holds the validated policy in a PHP process and accepts
+    only the bound clients that were created from it. The field
+    :literal:`registryValid` of :literal:`http-guard:doctor` means something
+    else: whether the guard is registered correctly in TYPO3; see
+    :ref:`operations-cli-doctor`.
+
+Security core (Sicherheitskern)
+    The part of the extension in :file:`Classes/HttpGuard/` that evaluates
+    targets and sends the requests. It does not depend on TYPO3 and has its
+    own license; see :ref:`licenses`. The development pages also call it
+    kernel.
 
 SSRF (server-side request forgery)
     An attack in which a server is made to send requests to targets of

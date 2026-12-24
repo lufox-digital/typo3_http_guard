@@ -75,8 +75,9 @@ Modus und Adressen
     des TYPO3 Core; siehe :ref:`security-redirects`. Versionen bis 0.1.5
     melden in diesem Modus keine Redirects. :literal:`disabled` schaltet
     den zusätzlichen Schutz ab. Der Modus wechselt bei einem Fehler nie
-    automatisch. Bestehende Prüfungen von Core oder Vault bleiben in ihrem
-    jeweiligen Adapter wirksam.
+    automatisch. Prüfungen von TYPO3 selbst, zum Beispiel
+    :literal:`HTTP.allowed_hosts`, und von anderen Extensions bleiben in jedem
+    Modus wirksam.
 
     Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
     gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
@@ -98,12 +99,6 @@ Modus und Adressen
             :literal:`configuration_invalid`.
           - Wird trotzdem gesendet, außer bei
             :literal:`configuration_invalid`.
-        * - Unbekannte Profil-ID in :php:`forEndpoint()`; Public Fetch
-            mit einer anderen Methode als :literal:`GET` oder
-            :literal:`HEAD`
-          - Schlägt mit :php:`PolicyException` fehl.
-          - Schlägt mit :php:`PolicyException` fehl.
-          - Schlägt mit :php:`PolicyException` fehl.
         * - Verbindung an geprüfte Adressen gebunden
           - Ja
           - Nein
@@ -141,7 +136,7 @@ Modus und Adressen
     :type: list<string>
     :default: []
 
-    Zusätzliche Sperren des Betreibers für IPv4 oder IPv6 (Sperrliste).
+    Weitere IPv4- oder IPv6-Netze, die gesperrt werden (Sperrliste).
     Diese Netze bleiben auch mit einem gültigen Endpunktprofil gesperrt.
     Ein leerer Wert hebt die eingebauten Sperren nicht auf. IPv4-gemappte
     IPv6-CIDRs werden nicht akzeptiert; stattdessen das entsprechende
@@ -306,8 +301,8 @@ Redirects und TLS
     Mit :literal:`true` können Aufrufer die TLS-Prüfung nicht abschalten.
     Der Standardwert :literal:`false` schaltet die Prüfung nicht selbst
     ab: Der Transport verwendet normalerweise :literal:`verify=true`,
-    lässt aber eine ausdrücklich konfigurierte SDK-Option
-    :literal:`verify=false` zu. :literal:`doctor` warnt, wenn die Policy
+    lässt aber eine Anfrage zu, die die Guzzle-Option :literal:`verify` auf
+    :literal:`false` setzt. :literal:`doctor` warnt, wenn die Policy
     die Prüfung nicht verlangt. Für interne HTTPS-Ziele ein passendes
     CA-Bundle und :literal:`requireVerification=true` verwenden.
 
@@ -348,9 +343,8 @@ Logging
 
     :literal:`hash` pseudonymisiert den Host mit dem konfigurierten
     HMAC-Schlüssel. Ohne Schlüssel entfällt der Host. :literal:`plain`
-    protokolliert den kanonischen Host im Klartext und ist eine
-    ausdrückliche Entscheidung des Betreibers. Pfade, Querys und
-    vollständige URLs entfallen in beiden Modi.
+    protokolliert den kanonischen Host im Klartext und ist bewusst zu wählen.
+    Pfade, Querys und vollständige URLs entfallen in beiden Modi.
 
     Beispiel: :php:`'hostMode' => 'plain'`.
 
@@ -388,10 +382,9 @@ Logging
     Ablehnungen, nie die Durchsetzung der Policy. Das Ereignisformat
     beschreibt :ref:`operations-events`.
 
-    Das Limit gilt für alle Ereignisse außer :literal:`allow` innerhalb
-    eines 60-Sekunden-Fensters einer Reporter-Instanz, also eines
-    PHP-Prozesses. Mit PHP-FPM entsteht für jede Webanfrage eine neue
-    Instanz; das Limit begrenzt deshalb die Ereignisse einer einzelnen
+    Das Limit gilt für alle Ereignisse außer :literal:`allow` innerhalb von 60
+    Sekunden in einem PHP-Prozess. Mit PHP-FPM beginnt die Zählung bei jeder
+    Webanfrage neu; das Limit begrenzt deshalb die Ereignisse einer einzelnen
     Anfrage oder eines langlebigen Workers und nicht die des gesamten
     Servers.
 

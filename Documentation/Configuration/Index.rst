@@ -11,9 +11,10 @@ endpoints, to tighten the defaults or to select another mode.
 
 The policy is configured exclusively in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
-It is loaded as an immutable snapshot. Changes to
-:literal:`HTTP.allowed_hosts` or Vault's legacy host lists do not
-create an HTTP Guard endpoint permission.
+A client keeps the policy with which it was created; see
+:ref:`admin-pitfalls-processes`. Changes to :literal:`HTTP.allowed_hosts` or
+to the host lists of the extension nr-vault do not permit an endpoint in HTTP
+Guard.
 
 Add the examples to the project configuration. TYPO3 reads
 :file:`config/system/additional.php` in a Composer project with a
@@ -166,9 +167,8 @@ of the fields within a profile or the spelling of the time in
 :literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` and
 :literal:`2027-04-01T02:00:00+02:00` are the same instant but give
 different revisions. Generate the policy of every server from the same
-file. Changing the rule file produces a different revision. To use a new
-revision, recreate the registry, engine and clients. This does not
-automatically revoke clients in existing workers.
+file. Changing the rule file produces a different revision. A worker that is
+already running keeps the old revision until it is restarted.
 
 The revision is a 64-character hexadecimal value. It appears as
 :literal:`policyRevision` in the successful output of

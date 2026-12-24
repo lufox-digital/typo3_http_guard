@@ -12,9 +12,10 @@ oder einen anderen Modus zu wählen.
 
 Die Policy wird ausschließlich in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
-konfiguriert. Sie wird als unveränderlicher Policy-Snapshot geladen.
-Änderungen an :literal:`HTTP.allowed_hosts` oder an den bisherigen
-Hostlisten von Vault erzeugen keine Endpunktfreigabe in HTTP Guard.
+konfiguriert. Ein Client behält die Policy, mit der er erzeugt wurde; siehe
+:ref:`admin-pitfalls-processes`. Änderungen an :literal:`HTTP.allowed_hosts`
+oder an den Hostlisten der Extension nr-vault geben in HTTP Guard keinen
+Endpunkt frei.
 
 Die Beispiele gehören in die Projektkonfiguration. TYPO3 liest in einem
 Composer-Projekt mit eigenem öffentlichem Verzeichnis
@@ -205,9 +206,8 @@ eines Profils und nicht die Schreibweise der Zeit in
 :literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
 ergeben aber verschiedene Revisionen. Die Policy aller Server aus
 derselben Datei erzeugen. Eine Änderung der Regeldatei ergibt eine
-andere Revision. Um eine neue Revision zu verwenden, sind Registry,
-Engine und Clients neu zu erzeugen. Clients in bestehenden Workern
-verlieren dadurch nicht automatisch ihre Freigabe.
+andere Revision. Ein bereits laufender Worker behält die alte Revision, bis er
+neu gestartet wird.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
 :literal:`policyRevision` in der erfolgreichen Ausgabe von

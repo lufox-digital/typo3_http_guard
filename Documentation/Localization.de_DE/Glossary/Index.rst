@@ -11,6 +11,11 @@ ihren ursprünglichen Wortlaut wieder und verwenden teilweise ältere
 Begriffe: „Endpointprofil“ für das Endpunktprofil, „Endpoint-Grant“ für die
 Freigabe und „Reason-Code“ für den Ursachencode.
 
+Adapter (adapter)
+    Code, der TYPO3, eine andere Extension oder eine Bibliothek an den
+    Sicherheitskern anbindet, damit auch deren Anfragen geprüft werden. Für
+    nr-vault gibt es einen Referenzpatch; siehe :ref:`api-vault`.
+
 Adressklasse (address class)
     Die Kategorie, die HTTP Guard einer IP-Adresse anhand der mit der
     Extension ausgelieferten Adressregeln zuweist, zum Beispiel
@@ -37,6 +42,11 @@ Cloud-Metadatenadresse (cloud metadata address)
     Instanzdaten und Zugangsdaten anbieten, zum Beispiel
     :literal:`169.254.169.254`. HTTP Guard lehnt diese Adressen immer ab;
     kein Endpunktprofil kann sie freigeben.
+
+Decision-Reporter (decision reporter)
+    Die Komponente, die jede Entscheidung zählt und die
+    Entscheidungsereignisse in das Log schreibt. Siehe
+    :ref:`operations-events-counters`.
 
 DNS-Rebinding
     Ein Angriff, bei dem ein Hostname bei der Prüfung auf eine harmlose
@@ -94,6 +104,11 @@ Kontrollierter Transport (controlled transport)
     nur mit den Adressen, die für die Entscheidung geprüft wurden, und
     verwendet für jede Anfrage eine neue Verbindung.
 
+nr-vault, Vault
+    Eine eigenständige TYPO3-Extension, die API-Schlüssel, Zugangsdaten und
+    andere Secrets speichert. HTTP Guard braucht sie nicht und prüft ihre
+    Anfragen nicht automatisch; siehe :ref:`api-vault`.
+
 Origin
     Die Kombination aus Schema, Host und Port einer URL, zum Beispiel
     :literal:`https://erp.internal.example:8443`.
@@ -116,14 +131,26 @@ Policyrevision (policy revision)
     Prozess verwendet. Siehe :ref:`admin-auditing-revision`.
 
 Policy-Snapshot (policy snapshot)
-    Die unveränderliche Policy, mit der eine Registry, ihre Engine und
-    ihre Clients erzeugt wurden. Eine geänderte Konfiguration wirkt erst
-    in neu erzeugten Clients; siehe :ref:`admin-pitfalls-processes`.
+    Die unveränderte Kopie der Policy, mit der ein Client erzeugt wurde. Eine
+    geänderte Konfiguration wirkt erst in neu erzeugten Clients; siehe
+    :ref:`admin-pitfalls-processes`.
 
 Public Fetch
     Der Client :php:`PublicFetchClientInterface` für URLs aus nicht
     vertrauenswürdiger Eingabe. Er sendet GET- und HEAD-Anfragen ohne
     Zugangsdaten an öffentliche Ziele. Siehe :ref:`api-public-fetch`.
+
+Registry (registry)
+    Das Objekt, das in einem PHP-Prozess die geprüfte Policy enthält und nur
+    die gebundenen Clients annimmt, die daraus erzeugt wurden. Das Feld
+    :literal:`registryValid` von :literal:`http-guard:doctor` meint etwas
+    anderes: ob der Guard in TYPO3 richtig registriert ist; siehe
+    :ref:`operations-cli-doctor`.
+
+Sicherheitskern (security core)
+    Der Teil der Extension in :file:`Classes/HttpGuard/`, der die Ziele bewertet
+    und die Anfragen sendet. Er hängt nicht von TYPO3 ab und hat eine eigene
+    Lizenz; siehe :ref:`licenses`.
 
 Sperrliste (deny list)
     Die Netze in :literal:`deniedCidrs`. Sie sind für jede Anfrage

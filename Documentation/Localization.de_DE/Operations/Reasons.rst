@@ -40,7 +40,7 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Host- oder Port-Überschreibungen aus dem aufrufenden Code
         entfernen.
     * - :literal:`address_forbidden`
-      - Verbotene Adressklasse, eine Sperre des Betreibers in
+      - Verbotene Adressklasse, ein Netz in
         :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne
         gebundenen Client. Loopback ohne :literal:`allowLoopback`.
       - Das Ereignis nennt die Adressklasse und den Port, den Host nur mit
@@ -72,19 +72,19 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         das in seiner Policy abgelaufen ist.
     * - :literal:`transport_unsupported`
       - cURL oder cURL-Multi fehlt, eine Dependency mit nicht unterstützter
-        Hauptversion oder zu alter Version, inkompatible Core- oder SDK-API,
-        ein zweiter nativer Versuch in einer Lease oder eine Verbindung
-        zu einer anderen als den geprüften Adressen.
+        Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
+        oder Guzzle, ein Transfer, den Guzzle von sich aus wiederholt, oder
+        eine Verbindung zu einer anderen als den geprüften Adressen.
       - :literal:`doctor`, die unterstützten Bereiche, APIs und
         PHP-Funktionen prüfen.
     * - :literal:`proxy_unsupported`
       - Ausdrückliche Proxyoption, TYPO3-Einstellung
         :literal:`HTTP.proxy` oder eine tatsächliche Proxyvariable des
         Prozesses.
-      - Die Deployment-Umgebung und den Proxybedarf mit dem Betreiber
-        klären.
+      - Die Umgebung des PHP-Prozesses prüfen und mit den Verantwortlichen
+        für den Server klären, ob ein Proxy nötig ist.
     * - :literal:`option_forbidden`
-      - Unbekannte oder nicht kontrollierte SDK- oder Transportoption;
+      - Eine Anfrageoption, die der Guard nicht unterstützt;
         :literal:`verify=false`, während die Policy die Prüfung
         verlangt; eine nicht lesbare Zertifikats-, Schlüssel- oder
         CA-Datei; Public Fetch mit einer anderen Methode als GET oder
@@ -100,8 +100,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Wert :literal:`max` höchstens auf :literal:`redirects.max` setzen;
         :literal:`true` zählt als fünf.
     * - :literal:`configuration_invalid`
-      - Schemafehler, inkonsistente Registrierung oder Middleware-Position;
-        eine konkurrierende Ersetzung der RequestFactory.
+      - Eine ungültige Policy, eine fehlende oder falsch platzierte
+        Guard-Middleware oder eine andere Extension, die die
+        :php:`RequestFactory` ersetzt.
       - :literal:`config-check`, :literal:`doctor` und die
         Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur
@@ -121,9 +122,9 @@ lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,
 :literal:`allow_redirects` und bei einer leeren Methode. Diese Anfragen
 werden nicht gesendet und haben weder einen Ursachencode noch ein Ereignis.
 
-Der Resolver kann interne DNS-Fehler zu
-:literal:`resolution_unverified` zusammenfassen. Ein Ursachencode ist kein
-vollständiger Bericht über die Netzwerkdiagnose und enthält keine Secrets.
+Mehrere Arten von DNS-Fehlern haben denselben Code
+:literal:`resolution_unverified`. Ein Ursachencode ersetzt keine Diagnose des
+Netzwerks und enthält bewusst keine Secrets.
 
 .. _operations-reasons-exit:
 

@@ -82,7 +82,7 @@ source boundaries are in :ref:`assessment-reconciliation`.
 Semantic support and recorded proof
 ===================================
 
-Production supports the semantic ranges in :ref:`installation-requirements`.
+Production supports the version ranges in :ref:`compatibility-constraints`.
 Compatible Core and SDK patches and minors do not require an extension
 release. PHP :literal:`^8.2` permits compatible future PHP versions, subject
 to Core's own requirements; this is not a claim that future PHP releases

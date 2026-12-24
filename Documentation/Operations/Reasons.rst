@@ -37,7 +37,7 @@ investigation; it does not permit an automatic replacement transport.
         middleware changed the origin of a request after its check.
       - Remove host or port overrides from the calling code.
     * - :literal:`address_forbidden`
-      - Forbidden address class, operator restriction in
+      - Forbidden address class, a network in
         :literal:`deniedCidrs`, or a non-public address without a bound
         client. Loopback without :literal:`allowLoopback`.
       - The event names the address class and the port, and the host only
@@ -67,15 +67,16 @@ investigation; it does not permit an automatic replacement transport.
         policy.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
-        incompatible Core/SDK API, a second native attempt in one lease, or a
-        connection to an address other than the checked ones.
+        an incompatible API of TYPO3 or Guzzle, a transfer that Guzzle repeats
+        on its own, or a connection to an address other than the checked ones.
       - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
     * - :literal:`proxy_unsupported`
       - Explicit proxy option, TYPO3 :literal:`HTTP.proxy` or actual
         proxy process variable.
-      - Review the deployment environment and proxy needs with the operator.
+      - Check the environment of the PHP process and, with the people who run
+        the server, whether a proxy is needed.
     * - :literal:`option_forbidden`
-      - Unknown or uncontrolled SDK or transport option;
+      - A request option that the guard does not support;
         :literal:`verify=false` while the policy requires verification;
         an unreadable certificate, key or CA file; Public Fetch with a
         method other than GET or HEAD.
@@ -89,8 +90,8 @@ investigation; it does not permit an automatic replacement transport.
         omit :literal:`allow_redirects` or set :literal:`max` to at most
         :literal:`redirects.max`; :literal:`true` counts as five.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position; a
-        competing RequestFactory replacement.
+      - An invalid policy, a missing or wrongly placed guard middleware, or
+        another extension that replaces the :php:`RequestFactory`.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is
@@ -108,10 +109,9 @@ options of a wrong type, for example :php:`'max' => '3'`,
 :literal:`allow_redirects` and for an empty method. These requests are not
 sent and have neither a reason code nor an event.
 
-Internal DNS errors may be summarized as
-:literal:`resolution_unverified` at the resolver boundary. A reason
-code is not a complete network diagnostic report and deliberately
-contains no secrets.
+Several kinds of DNS errors share the code
+:literal:`resolution_unverified`. A reason code does not replace a diagnosis of
+the network and deliberately contains no secrets.
 
 .. _operations-reasons-exit:
 

@@ -67,8 +67,8 @@ Fields
     Non-empty list. IPv4 networks must be no broader than /24; IPv6 networks
     no broader than /64. Specify individual addresses as /32 or /128
     respectively. All resolved addresses must match these networks, even
-    for an endpoint resolving publicly. Operator restrictions and hard
-    metadata restrictions take precedence.
+    for an endpoint resolving publicly. :literal:`deniedCidrs` and the fixed
+    denial of metadata addresses take precedence.
 
     The notation follows the same canonical form as
     :literal:`deniedCidrs`. A resolved address outside these networks is
@@ -218,9 +218,7 @@ and compared with IPv4 networks. A configuration such as
 :literal:`::ffff:10.23.4.12/128` is invalid; use
 :literal:`10.23.4.12/32` instead.
 
-Profile changes require replacing the configuration snapshot and its
-clients. A different registry rejects foreign or outdated contexts.
-A client retained in an old worker still owns its old registry: restart
-that worker to revoke access operationally. A DNS cache hit bypasses
-neither the profile checks of the registry in use nor
-:literal:`expiresAt`.
+A changed profile applies to clients that are created afterwards. A client in
+a worker that is already running keeps the old profile: restart the worker to
+withdraw a permission. A hit in the DNS cache bypasses neither the checks of
+the profile nor :literal:`expiresAt`.
