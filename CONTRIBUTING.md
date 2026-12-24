@@ -16,6 +16,13 @@ with `git commit -S -s`. Describe the problem, resulting behavior, meaningful
 validation and remaining limitations. Keep captured originals and historical
 reports unchanged.
 
+A change that users of the extension can notice needs an entry in three files, in
+the same pull request: `CHANGELOG.md`, `Documentation/Changelog.rst` and
+`Documentation/Localization.de_DE/Changelog.rst`. Add it under "Unreleased" (German:
+"Unveröffentlicht"), in `CHANGELOG.md` at the end of the fitting list. Changes to
+the build, the tests and the website get no entry. The three files list the same
+releases with the same dates; a build test compares them.
+
 The [Lufox code of conduct](https://github.com/lufox-digital/.github/blob/main/CODE_OF_CONDUCT.md)
 applies. Use [GitHub issues](https://github.com/lufox-digital/typo3_http_guard/issues)
 for bugs and feature requests. Report vulnerabilities privately through

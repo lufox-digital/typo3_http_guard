@@ -81,6 +81,7 @@ Keep English project metadata; extend both manual languages when changing docume
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), make a focused change, and run the relevant tests.
 Use Conventional Commits, a cryptographic signature and a matching DCO sign-off.
+Every `feat` or `fix` that users of the extension can notice adds an entry under "Unreleased" to [CHANGELOG.md](CHANGELOG.md), [Documentation/Changelog.rst](Documentation/Changelog.rst) and its [German page](Documentation/Localization.de_DE/Changelog.rst) in the same pull request. Changes to the build, the tests and the website add none.
 Hooks enforce local checks; CI and protected branch gates remain authoritative.
 Resolve review findings and repeat independent review before merging with green applicable checks.
 User-approved alpha work can proceed without a separate human acceptance gate; never describe agent review as human security review.
