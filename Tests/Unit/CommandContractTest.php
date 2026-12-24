@@ -19,8 +19,12 @@ use Netresearch\NrHttpGuard\Diagnostics\DiagnosticResult;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Exception\RuntimeException;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -69,6 +73,104 @@ final class CommandContractTest extends TestCase
         yield 'failed doctor' => ['doctor', 'enforce', 'transport_unsupported'];
         yield 'legacy inventory' => ['legacy', 'enforce', null];
         yield 'failed legacy inventory' => ['legacy', 'enforce', 'configuration_invalid'];
+    }
+
+    /**
+     * @param list<string> $arguments
+     * @param list<string> $warnings  what the output warns about
+     */
+    #[DataProvider('warnings')]
+    public function testAWarningEndsADeploymentOnlyOnRequest(string $mode, string $expiresAt, bool $tls, array $arguments, int $exit, array $warnings): void
+    {
+        $this->fixture = new AdapterRuntimeFixture([
+            'mode'      => $mode,
+            'tls'       => ['requireVerification' => $tls],
+            'endpoints' => ['erp' => ['expiresAt' => $expiresAt] + AdapterRuntimeFixture::endpoint()],
+        ]);
+        foreach ([new ConfigCheckCommand($this->fixture->diagnostics), new DoctorCommand($this->fixture->diagnostics)] as $command) {
+            $output = new BufferedOutput();
+            // An unprotected mode is a result of the doctor, which a warning does not replace.
+            self::assertSame($command instanceof DoctorCommand && $mode === 'observe' ? 2 : $exit, $command->run(new ArgvInput(['typo3', ...$arguments]), $output));
+            $payload = json_decode($output->fetch(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame($warnings, array_keys(array_filter($payload['warnings'])));
+        }
+    }
+
+    /** @return iterable<string,array{string,string,bool,list<string>,int,list<string>}> */
+    public static function warnings(): iterable
+    {
+        [$expired, $valid]        = ['2026-01-01T00:00:00Z', '2030-01-01T00:00:00Z'];
+        [$tlsWarning, $endOfTime] = ['tlsVerificationPolicyNotRequired', 'expiredEndpoints'];
+        foreach (['enforce', 'observe'] as $mode) {
+            yield $mode . ': only printed without the option' => [$mode, $expired, false, [], 0, [$tlsWarning, $endOfTime]];
+            yield $mode . ': any warning' => [$mode, $valid, false, ['--fail-on-warning'], 5, [$tlsWarning]];
+            yield $mode . ': another warning' => [$mode, $expired, true, ['--fail-on-warning'], 5, [$endOfTime]];
+            yield $mode . ': no warning' => [$mode, $valid, true, ['--fail-on-warning'], 0, []];
+            yield $mode . ': the named warning' => [$mode, $expired, false, ['--fail-on-warning=' . $endOfTime], 5, [$tlsWarning, $endOfTime]];
+            yield $mode . ': not the named warning' => [$mode, $valid, false, ['--fail-on-warning=' . $endOfTime], 0, [$tlsWarning]];
+            yield $mode . ': one of two names' => [$mode, $valid, false, ['--fail-on-warning=' . $endOfTime, '--fail-on-warning', $tlsWarning], 5, [$tlsWarning]];
+            yield $mode . ': a name does not limit the plain option' => [$mode, $valid, false, ['--fail-on-warning=' . $endOfTime, '--fail-on-warning'], 5, [$tlsWarning]];
+            yield $mode . ': an empty value is none' => [$mode, $valid, false, ['--fail-on-warning='], 5, [$tlsWarning]];
+        }
+    }
+
+    /** The scheduler of TYPO3 passes a list that holds an empty text for the option without a value. */
+    #[DataProvider('valuesFromCode')]
+    public function testTheOptionTakesTheValuesOfCallersOtherThanTheCommandLine(mixed $value, int $exit): void
+    {
+        $this->fixture = new AdapterRuntimeFixture();
+        foreach ([new ConfigCheckCommand($this->fixture->diagnostics), new DoctorCommand($this->fixture->diagnostics)] as $command) {
+            self::assertSame($exit, $command->run(new ArrayInput(['--fail-on-warning' => $value]), new NullOutput()));
+        }
+    }
+
+    /** @return iterable<string,array{mixed,int}> */
+    public static function valuesFromCode(): iterable
+    {
+        yield 'option without a value in the scheduler' => [[''], 5];
+        yield 'names in the scheduler' => [['expiredEndpoints', 'tlsVerificationPolicyNotRequired'], 5];
+        yield 'another name in the scheduler' => [['expiredEndpoints'], 0];
+        yield 'null' => [null, 5];
+        yield 'true' => [true, 5];
+        yield 'one name' => ['tlsVerificationPolicyNotRequired', 5];
+        yield 'another name' => ['expiredEndpoints', 0];
+        yield 'not given' => [[], 0];
+    }
+
+    public function testAnInvalidConfigurationIsNoWarning(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture();
+        $this->fixture->boot->recordAndBlock('configuration_invalid');
+        foreach ([new ConfigCheckCommand($this->fixture->diagnostics), new DoctorCommand($this->fixture->diagnostics)] as $command) {
+            self::assertSame(3, $command->run(new ArgvInput(['typo3', '--fail-on-warning', '--fail-on-warning=expiredEndpoints']), new BufferedOutput()));
+        }
+    }
+
+    #[DataProvider('unknownWarnings')]
+    public function testAMistypedWarningIsAUsageErrorAndNoSilentSuccess(string $name): void
+    {
+        $this->fixture = new AdapterRuntimeFixture(['tls' => ['requireVerification' => true]]);
+        $output        = new BufferedOutput();
+        foreach ([new ConfigCheckCommand($this->fixture->diagnostics), new DoctorCommand($this->fixture->diagnostics)] as $command) {
+            try {
+                $command->run(new ArgvInput(['typo3', '--fail-on-warning', '--fail-on-warning=' . $name]), $output);
+                self::fail('The name of the warning has to be refused.');
+            } catch (InvalidOptionException $exception) {
+                self::assertSame(
+                    'The option --fail-on-warning takes no value or one of these: ' . implode(', ', array_keys($this->fixture->diagnostics->configCheck()->payload['warnings'])) . '.',
+                    $exception->getMessage(),
+                );
+                self::assertSame('', $output->fetch());
+            }
+        }
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function unknownWarnings(): iterable
+    {
+        yield 'mistyped' => ['expiredEndpoint'];
+        yield 'wrong case' => ['ExpiredEndpoints'];
+        yield 'list in one value' => ['expiredEndpoints,expiringEndpoints'];
     }
 
     #[DataProvider('policies')]

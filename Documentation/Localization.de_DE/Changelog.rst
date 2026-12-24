@@ -323,6 +323,14 @@ Modus aus: :literal:`would_deny` im Beobachtungsmodus und
 Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
 der URL, erschien ohne diese Angaben als :literal:`deny`.
 
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen vor
+Problemen mit Endpunktprofilen: Profile, die abgelaufen sind oder in den
+nächsten 30 Tagen ablaufen, und Widersprüche, zum Beispiel eine Adresse
+außerhalb der Netze ihres Profils oder ein Prüfdatum nach dem Ablauf des
+Profils. Mit :literal:`--fail-on-warning`, für alle oder für genannte Warnungen,
+enden beide Befehle mit Exitcode 5 statt 0, wenn es eine Warnung gibt, damit ein
+Deployment anhalten kann. Siehe :ref:`operations-warnings`.
+
 Wird ein Client eines fehlenden oder abgelaufenen Endpunktprofils mit
 :literal:`grant_invalid` abgelehnt, nennt die Meldung der Exception das Profil,
 ebenso der Logeintrag eines abgelaufenen Profils, der keine Profil-ID hatte.

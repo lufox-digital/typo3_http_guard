@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Diagnostics;
 use Closure;
 use Composer\InstalledVersions;
 use GuzzleHttp\Psr7\Request;
+use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyDecision;
 use Netresearch\HttpGuard\PolicyException;
@@ -240,21 +241,10 @@ final readonly class DiagnosticsService
             + ($exception->reasonCode() === 'configuration_invalid' ? ['problems' => $this->loader->problems()] : []);
     }
 
-    /** @return array{overdueEndpointReviews: list<string>, tlsVerificationPolicyNotRequired: bool} */
+    /** @return array<string, bool|list<string>> */
     private function warnings(GuardConfig $config): array
     {
-        $overdue = [];
-        $today   = $this->clock->now()->format('Y-m-d');
-        foreach ($config->data['endpoints'] as $id => $endpoint) {
-            if ($endpoint['reviewAfter'] !== null && $endpoint['reviewAfter'] < $today) {
-                $overdue[] = $id;
-            }
-        }
-
-        return [
-            'overdueEndpointReviews'           => $overdue,
-            'tlsVerificationPolicyNotRequired' => $config->data['tls']['requireVerification'] === false,
-        ];
+        return (new PolicyReview($config, new AddressClassifier(), $this->clock->now()))->warnings();
     }
 
     /** @return array<string, mixed> */

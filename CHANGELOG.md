@@ -15,6 +15,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 ### Added
 
 - Say what is wrong when HTTP Guard stops TYPO3 with `configuration_invalid`. The message of the exception, which the TYPO3 log contains, names the option of the policy and what is expected there, for example "The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled", and says where the policy is. For an invalid registration it names the handler in `HTTP.handler` by its key, the class that replaces the request factory in `SYS.Objects`, or the service that another extension defines or decorates. `http-guard:config-check`, `http-guard:doctor` and `http-guard:policy-check` output the same text as `message` and every mistake of the policy as `problems`; `http-guard:legacy-report` outputs `message`. Until now every one of these causes had the same message. Apart from names of options, profiles, handlers, classes and services, no text repeats anything from the configuration.
+- Warn about endpoint profiles in `http-guard:config-check` and `http-guard:doctor`: profiles that have expired or expire within the next 30 days, and contradictions, such as an address outside the networks of its profile or a review date after the end of the profile. With `--fail-on-warning`, for all or for named warnings, both commands end with exit code 5 instead of 0 if there is a warning, so that a deployment can stop.
 
 ### Fixed
 

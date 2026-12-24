@@ -303,6 +303,14 @@ host name with :literal:`--no-dns`, always with mode, profile and policy
 revision. A refusal before the evaluation, for example of the URL, was printed
 as :literal:`deny` without them.
 
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn about
+endpoint profiles: profiles that have expired or expire within the next 30 days,
+and contradictions, such as an address outside the networks of its profile or a
+review date after the end of the profile. With :literal:`--fail-on-warning`, for
+all or for named warnings, both commands end with exit code 5 instead of 0 if
+there is a warning, so that a deployment can stop. See
+:ref:`operations-warnings`.
+
 When a client of a missing or expired endpoint profile is refused with
 :literal:`grant_invalid`, the message of the exception names the profile, and so
 does the log entry of an expired one, which had no profile ID.

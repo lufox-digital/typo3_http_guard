@@ -91,7 +91,8 @@ Felder
     ohne Uhrzeit, keine implizite Serverzeitzone. Nach Ablauf wird jeder neue
     Versuch abgelehnt, einschließlich Redirect, Retry und Versand nach
     Secret-/Body-Vorbereitung. Bereits gestartete Übertragungen werden nicht
-    als sofort widerrufen dargestellt.
+    als sofort widerrufen dargestellt. :literal:`config-check` und
+    :literal:`doctor` warnen 30 Tage vorher, siehe :ref:`operations-warnings`.
 
 .. _configuration-endpoint-networks:
 

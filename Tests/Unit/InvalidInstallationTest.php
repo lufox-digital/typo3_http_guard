@@ -17,8 +17,8 @@ use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /**
- * What an administrator learns from the mistakes in the configurations of 42 installations: which setting
- * is wrong and what is expected there. TYPO3 stops as before, and nothing repeats a configured value.
+ * What an administrator learns from the mistakes of different installations: which setting is wrong and what
+ * is expected there. TYPO3 stops as before, and nothing repeats a configured value.
  */
 final class InvalidInstallationTest extends TestCase
 {
@@ -62,15 +62,30 @@ final class InvalidInstallationTest extends TestCase
         $this->assertExplained($settings, $message, []);
     }
 
-    /** @param array<string,mixed> $settings */
+    /**
+     * @param array<string,mixed> $settings
+     * @param array<string,mixed> $warnings what the commands warn about in addition to a default installation
+     */
     #[DataProvider('acceptedInstallations')]
-    public function testAnAcceptedPolicyStartsAndHasNoProblem(array $settings): void
+    public function testAnAcceptedPolicyStartsAndHasNoProblem(array $settings, array $warnings = []): void
     {
         $this->container = (new ExtensionContainer($settings))->boot('scheduler:run');
         $result          = $this->container->diagnostics()->configCheck();
         self::assertSame(0, $result->exitCode);
         self::assertArrayNotHasKey('message', $result->payload);
         self::assertArrayNotHasKey('problems', $result->payload);
+        $expected = array_replace(
+            [
+                'overdueEndpointReviews'           => [],
+                'tlsVerificationPolicyNotRequired' => true,
+                'expiredEndpoints'                 => [],
+                'expiringEndpoints'                => [],
+                'ineffectiveEndpoints'             => [],
+            ],
+            $warnings,
+        );
+        self::assertSame($expected, $result->payload['warnings']);
+        self::assertSame($expected, $this->container->diagnostics()->doctor()->payload['warnings']);
     }
 
     /** @return iterable<string,array{array<string,mixed>,list<string>}> */
@@ -116,25 +131,38 @@ final class InvalidInstallationTest extends TestCase
         }
     }
 
-    /** @return iterable<string,array{array<string,mixed>}> */
+    /** @return iterable<string,array{0: array<string,mixed>, 1?: array<string,mixed>}> */
     public static function acceptedInstallations(): iterable
     {
         yield 'ok-default' => [[]];
         yield 'ok-profile' => [self::profile()];
         yield 'missing-schemaVersion' => [['EXTCONF' => ['nr_http_guard' => ['mode' => 'enforce']]]];
-        yield 'expired-profile' => [self::profile(['expiresAt' => '2026-01-01T00:00:00Z'])];
-        yield 'expired-review' => [self::profile(['reviewAfter' => '2026-01-01'])];
-        yield 'contra-static-outside-cidr' => [self::profile([], ['resolver' => ['staticHosts' => ['erp.internal.example' => ['10.99.0.1']]]])];
-        yield 'contra-denied-covers-allowed' => [self::profile([], ['deniedCidrs' => ['10.0.0.0/8']])];
+        yield 'expired-profile' => [self::profile(['expiresAt' => '2026-01-01T00:00:00Z', 'reviewAfter' => null]), ['expiredEndpoints' => ['erp-orders']]];
+        yield 'expiring-profile' => [self::profile(['expiresAt' => '2027-01-15T00:00:00Z', 'reviewAfter' => null]), ['expiringEndpoints' => ['erp-orders']]];
+        yield 'expired-review' => [self::profile(['reviewAfter' => '2026-01-01']), ['overdueEndpointReviews' => ['erp-orders']]];
+        yield 'contra-static-outside-cidr' => [
+            self::profile([], ['resolver' => ['staticHosts' => ['erp.internal.example' => ['10.99.0.1']]]]),
+            ['ineffectiveEndpoints' => ['endpoints.erp-orders.allowedCidrs does not contain every address that resolver.staticHosts names for the host in origin']],
+        ];
+        yield 'contra-denied-covers-allowed' => [
+            self::profile([], ['deniedCidrs' => ['10.0.0.0/8']]),
+            ['ineffectiveEndpoints' => ['endpoints.erp-orders.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses']],
+        ];
         yield 'contra-loopback-true-no-cidr' => [self::profile(['allowLoopback' => true])];
-        yield 'contra-review-after-expiry' => [self::profile(['reviewAfter' => '2030-01-01'])];
+        yield 'contra-review-after-expiry' => [
+            self::profile(['reviewAfter' => '2030-01-01']),
+            ['ineffectiveEndpoints' => ['endpoints.erp-orders.reviewAfter is too late: the profile expires before the warning about the review']],
+        ];
         yield 'contra-redirect-max-zero' => [self::profile(['redirects' => 'same-origin'], ['redirects' => ['max' => 0]])];
-        yield 'contra-http-origin-tls' => [self::profile(['origin' => 'http://erp.internal.example:8080'], ['tls' => ['requireVerification' => true]])];
-        yield 'contra-metadata-cidr' => [self::profile(['origin' => 'http://169.254.169.254', 'allowedCidrs' => ['169.254.169.254/32']])];
+        yield 'contra-http-origin-tls' => [self::profile(['origin' => 'http://erp.internal.example:8080'], ['tls' => ['requireVerification' => true]]), ['tlsVerificationPolicyNotRequired' => false]];
+        yield 'contra-metadata-cidr' => [
+            self::profile(['origin' => 'http://169.254.169.254', 'allowedCidrs' => ['169.254.169.254/32']]),
+            ['ineffectiveEndpoints' => ['endpoints.erp-orders.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses']],
+        ];
         yield 'hash-without-key' => [self::policy(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_KEY_NOT_SET']])];
         yield 'http-proxy' => [self::policy() + ['HTTP' => ['proxy' => 'http://proxy.example:3128']]];
         yield 'http-proxy-false' => [self::policy() + ['HTTP' => ['proxy' => false]]];
-        yield 'http-verify-false' => [self::policy(['tls' => ['requireVerification' => true]]) + ['HTTP' => ['verify' => false]]];
+        yield 'http-verify-false' => [self::policy(['tls' => ['requireVerification' => true]]) + ['HTTP' => ['verify' => false]], ['tlsVerificationPolicyNotRequired' => false]];
         yield 'http-debug' => [self::policy() + ['HTTP' => ['debug' => true]]];
         yield 'http-stream' => [self::policy() + ['HTTP' => ['stream' => true]]];
         yield 'http-curl' => [self::policy() + ['HTTP' => ['curl' => [CURLOPT_INTERFACE => 'eth0']]]];

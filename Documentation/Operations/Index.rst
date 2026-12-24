@@ -29,12 +29,13 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - Command
       - Result
     * - :literal:`config-check`
-      - Schema, mode, policy revision, profile count, review and TLS warnings;
-        for an invalid policy every mistake.
+      - Schema, mode, policy revision, profile count and
+        :ref:`warnings <operations-warnings>`; for an invalid policy every
+        mistake.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
-        coverage. :literal:`protected` applies only in supported enforce
-        mode without a proxy conflict.
+        coverage, and the same warnings. :literal:`protected` applies only in
+        supported enforce mode without a proxy conflict.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.
@@ -62,10 +63,55 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - 4
       - Resolution cannot be verified, for example a DNS host without a
         static entry when using :literal:`policy-check --no-dns`.
+    * - 5
+      - :literal:`config-check` and :literal:`doctor` with
+        :literal:`--fail-on-warning`: the check was successful, but there is a
+        warning.
 
 The actual JSON payload is authoritative. :literal:`httpSent=false`
 means the diagnostic command sent no target HTTP; it does not mean
 that an application will subsequently be protected automatically.
+
+.. _operations-warnings:
+
+Check a policy before a deployment
+----------------------------------
+
+For a valid policy, :literal:`config-check` and :literal:`doctor` output
+:literal:`warnings`. Each of them is a list of the entries concerned, or
+:literal:`true` or :literal:`false`:
+
+.. list-table:: Names of the warnings
+    :header-rows: 1
+
+    * - Name
+      - Meaning
+    * - :literal:`expiredEndpoints`
+      - Profiles whose :literal:`expiresAt` has passed. In :literal:`enforce`
+        mode all requests of their clients are refused.
+    * - :literal:`expiringEndpoints`
+      - Profiles that expire within the next 30 days.
+    * - :literal:`overdueEndpointReviews`
+      - Profiles whose :literal:`reviewAfter` has passed. They stay valid.
+    * - :literal:`ineffectiveEndpoints`
+      - Contradictions in a profile, each with the option and the reason. The
+        profile can send nothing, because its networks are refused or do not
+        contain the address of its origin, or it expires before the warning
+        about its review. A name that only DNS resolves is not checked.
+    * - :literal:`tlsVerificationPolicyNotRequired`
+      - :literal:`tls.requireVerification` is :literal:`false`, which is the
+        default.
+
+With the option :literal:`--fail-on-warning`, both commands end with exit code 5
+instead of 0 if there is a warning. The name of a warning restricts the option
+to it, and the option can be repeated. Other exit codes stay as they are.
+
+.. code-block:: bash
+    :caption: Stop at any warning, or only at profiles that expire
+
+    vendor/bin/typo3 http-guard:config-check --fail-on-warning
+    vendor/bin/typo3 http-guard:config-check \
+        --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
 
 .. _operations-invalid-configuration:
 
