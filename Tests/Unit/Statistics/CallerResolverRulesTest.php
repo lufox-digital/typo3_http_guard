@@ -59,7 +59,10 @@ final class CallerResolverRulesTest extends TestCase
         yield 'Guzzle client, asynchronous' => [self::CLIENT, 'sendAsync'];
         yield 'PSR-18 client' => ['Psr\Http\Client\ClientInterface', 'sendRequest'];
         yield 'guard kernel' => ['Netresearch\HttpGuard\Client\GuardedClient', 'request'];
+        yield 'guard kernel, file transfer' => ['Netresearch\HttpGuard\Transport\CurlFileTransferClient', 'upload'];
+        yield 'guard kernel, socket' => ['Netresearch\HttpGuard\Transport\SocketConnector', 'connect'];
         yield 'guard adapter' => ['Netresearch\NrHttpGuard\Http\GuardedRequestFactory', 'request'];
+        yield 'guard adapter, connections' => ['Netresearch\NrHttpGuard\Client\ConnectionClientFactory', 'openSocket'];
         yield 'Core client factory' => ['TYPO3\CMS\Core\Http\Client\GuzzleClientFactory', 'getClient'];
         yield 'Core request factory' => [RequestFactory::class, 'request'];
         yield 'Core PSR-18 client' => ['TYPO3\CMS\Core\Http\Client', 'sendRequest'];
@@ -99,23 +102,31 @@ final class CallerResolverRulesTest extends TestCase
         );
     }
 
-    public function testOnlyThePolicyCheckOfTheDiagnosticsServiceIsADiagnostic(): void
+    #[DataProvider('diagnostics')]
+    public function testOnlyTheChecksOfTheDiagnosticsServiceAreDiagnostics(string $check): void
     {
         $resolver = $this->resolver();
         $command  = self::GUARD . '/Classes/Command/PolicyCheckCommand.php';
         $entry    = self::call(self::SHOP, self::CLIENT, 'request');
-        self::assertNull($resolver->attribute([self::call($command, DiagnosticsService::class, 'policyCheck'), $entry]));
-        self::assertNull($resolver->attribute([['class' => DiagnosticsService::class, 'function' => 'policyCheck'], $entry]));
+        self::assertNull($resolver->attribute([self::call($command, DiagnosticsService::class, $check), $entry]));
+        self::assertNull($resolver->attribute([['class' => DiagnosticsService::class, 'function' => $check], $entry]));
         self::assertSame('shop', $resolver->attribute([self::call($command, DiagnosticsService::class, 'doctor'), $entry]));
-        self::assertSame('shop', $resolver->attribute([self::call($command, 'Acme\Shop\Checker', 'policyCheck'), $entry]));
+        self::assertSame('shop', $resolver->attribute([self::call($command, 'Acme\Shop\Checker', $check), $entry]));
 
         // The same holds for the frames above a library that sent the request.
         $library = self::call(self::LIBRARY, self::CLIENT, 'request');
         $user    = self::call(self::SHOP, 'League\OAuth2\Client\Provider\GenericProvider', 'getAccessToken');
-        self::assertNull($resolver->attribute([$library, self::call($command, DiagnosticsService::class, 'policyCheck'), $user]));
-        self::assertNull($resolver->attribute([$library, ['class' => DiagnosticsService::class, 'function' => 'policyCheck'], $user]));
+        self::assertNull($resolver->attribute([$library, self::call($command, DiagnosticsService::class, $check), $user]));
+        self::assertNull($resolver->attribute([$library, ['class' => DiagnosticsService::class, 'function' => $check], $user]));
         self::assertSame('shop', $resolver->attribute([$library, self::call($command, DiagnosticsService::class, 'doctor'), $user]));
-        self::assertSame('shop', $resolver->attribute([$library, self::call($command, 'Acme\Shop\Checker', 'policyCheck'), $user]));
+        self::assertSame('shop', $resolver->attribute([$library, self::call($command, 'Acme\Shop\Checker', $check), $user]));
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function diagnostics(): iterable
+    {
+        yield 'policy of a URL' => ['policyCheck'];
+        yield 'policy of a connection' => ['connectionCheck'];
     }
 
     public function testALibraryIsAttributedToThePackageOrProjectCodeThatUsesIt(): void

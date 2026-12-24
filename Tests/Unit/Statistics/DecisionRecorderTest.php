@@ -339,6 +339,24 @@ final class DecisionRecorderTest extends TestCase
         self::assertSame('site_package', $harness->rows()[0]['caller']);
     }
 
+    /** A connection that is not HTTP keeps its profile and the scheme that this profile names. */
+    public function testAConnectionProfileKeepsItsSchemeAndNoOtherDecisionDoes(): void
+    {
+        $connection = ['allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers'];
+        $harness    = $this->harness([
+            'endpoints'   => ['erp' => AdapterRuntimeFixture::endpoint()],
+            'connections' => ['stock' => ['target' => 'ftps://files.test'] + $connection, 'queue' => ['target' => 'tls://queue.test:5671'] + $connection],
+        ]);
+        foreach ([['stock', 'ftps', 990], ['queue', 'tls', 5671], ['queue', 'ftps', 990], ['erp', 'ftps', 443], ['gone', 'ftps', 990], [null, 'tls', 5671], [null, null, 0]] as [$profile, $scheme, $port]) {
+            $harness->recorder->record(RecorderHarness::event(host: null, scheme: $scheme, port: $port, profile: $profile));
+        }
+        $harness->shutdown();
+        self::assertEqualsCanonicalizing(
+            [['stock', 'ftps', 990], ['queue', 'tls', 5671], ['queue', '', 990], ['erp', '', 443], ['', '', 990], ['', '', 5671], ['', '', 0]],
+            array_map(static fn (array $row): array => [$row['profile_id'], $row['scheme'], (int) $row['port']], $harness->rows()),
+        );
+    }
+
     /** @param array<string,mixed> $extension */
     private function harness(array $extension = [], ?StatisticsSettings $settings = null, ?CallerResolver $callers = null, string $encryptionKey = 'installation secret'): RecorderHarness
     {

@@ -51,6 +51,9 @@ final class CallerResolver implements CallerResolverInterface
         'TYPO3\\CMS\\Core\\Http\\Client',
     ];
 
+    /** Methods of the DiagnosticsService that ask the policy for a decision and send nothing. */
+    private const DIAGNOSTICS = ['policyCheck', 'connectionCheck'];
+
     private const KIND_PLUMBING = 0;
     private const KIND_LIBRARY  = 1;
     private const KIND_PROJECT  = 2;
@@ -85,7 +88,7 @@ final class CallerResolver implements CallerResolverInterface
         $fallback = null;
         for ($index = 0; $index < $count; ++$index) {
             [$file, $class, $function] = $this->frame($frames[$index]);
-            if ($class === DiagnosticsService::class && $function === 'policyCheck') {
+            if ($class === DiagnosticsService::class && in_array($function, self::DIAGNOSTICS, true)) {
                 return null;
             }
             if ($file === '') {
@@ -113,7 +116,7 @@ final class CallerResolver implements CallerResolverInterface
         // from here outwards. The library's own frame is neither, so the search may start at it.
         for ($index = $entry; $index < $count; ++$index) {
             [$file, $class, $function] = $this->frame($frames[$index]);
-            if ($class === DiagnosticsService::class && $function === 'policyCheck') {
+            if ($class === DiagnosticsService::class && in_array($function, self::DIAGNOSTICS, true)) {
                 return null;
             }
             if ($file === '') {

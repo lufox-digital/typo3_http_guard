@@ -224,16 +224,7 @@ final class RecordingDecisionReporterTest extends TestCase
         $fixture = $this->fixture;
         self::assertInstanceOf(AdapterRuntimeFixture::class, $fixture);
         $engine      = $this->engine($fixture, new RecordingDecisionReporter(new NullDecisionReporter(), $harness->recorder));
-        $diagnostics = new DiagnosticsService(
-            $fixture->loader,
-            $fixture->boot,
-            new LegacyConfigurationInventory(),
-            static fn (): MiddlewareRegistry => $fixture->middleware,
-            static fn (): PolicyEngine => $engine,
-            static fn (): PolicyRegistry => $fixture->policy,
-            $fixture->clock,
-            static fn (): KnownStatistics => new KnownStatistics(),
-        );
+        $diagnostics = $this->diagnostics($fixture, $engine);
         self::assertSame('allow', $diagnostics->policyCheck('https://api.example/')->payload['decision'] ?? null);
         self::assertSame('deny', $diagnostics->policyCheck('https://erp.test/')->payload['decision'] ?? null);
         self::assertSame(0, $harness->recorder->metrics()['buffered']);
@@ -242,6 +233,39 @@ final class RecordingDecisionReporterTest extends TestCase
         // The same engine still records a real evaluation.
         $engine->evaluate(new Request('GET', 'https://api.example/'), $fixture->policy->newContext(null));
         self::assertSame(1, $harness->recorder->metrics()['buffered']);
+    }
+
+    public function testConnectionsAreCountedWithTheirProfileAndChecksOfThemAreNot(): void
+    {
+        $connection = ['purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers'];
+        $harness    = $this->harness([
+            'resolver'    => ['staticHosts' => ['files.test' => ['10.23.5.13'], 'queue.test' => ['10.23.6.14']]],
+            'connections' => [
+                'files' => ['target' => 'tls://files.test:990', 'allowedCidrs' => ['10.23.5.13/32']] + $connection,
+                'queue' => ['target' => 'tcp://queue.test:5672', 'allowedCidrs' => ['10.23.5.14/32']] + $connection,
+            ],
+        ]);
+        $fixture = $this->fixture;
+        self::assertInstanceOf(AdapterRuntimeFixture::class, $fixture);
+        $engine      = $this->engine($fixture, new RecordingDecisionReporter(new NullDecisionReporter(), $harness->recorder));
+        $diagnostics = $this->diagnostics($fixture, $engine);
+        self::assertSame('allow', $diagnostics->connectionCheck('files')->payload['decision'] ?? null);
+        self::assertSame('endpoint_mismatch', $diagnostics->connectionCheck('queue')->payload['reasonCode'] ?? null);
+        self::assertSame(0, $harness->recorder->metrics()['buffered']);
+
+        self::assertSame(['10.23.5.13'], $engine->planConnection($fixture->policy->newConnectionContext('files'))->addresses);
+        self::assertSame('endpoint_mismatch', $engine->evaluateConnection($fixture->policy->newConnectionContext('queue'))->reasonCode);
+        $harness->shutdown();
+        self::assertEqualsCanonicalizing(
+            [
+                ['allow', '', 'files', 'tls', 'files.test', 990, 'private_ipv4'],
+                ['deny', 'endpoint_mismatch', 'queue', 'tcp', 'queue.test', 5672, 'private_ipv4'],
+            ],
+            array_map(
+                static fn (array $row): array => [$row['decision'], $row['reason_code'], $row['profile_id'], $row['scheme'], $row['host'], (int) $row['port'], $row['address_class']],
+                $harness->rows(),
+            ),
+        );
     }
 
     public function testDisabledStatisticsLeaveTheDecisionLogUntouched(): void
@@ -277,6 +301,20 @@ final class RecordingDecisionReporterTest extends TestCase
             new CallerResolver($this->packageManager(['nr_http_guard' => ['path' => dirname(__DIR__, 3)]])),
             $settings,
             $this->fixture->loader,
+        );
+    }
+
+    private function diagnostics(AdapterRuntimeFixture $fixture, PolicyEngine $engine): DiagnosticsService
+    {
+        return new DiagnosticsService(
+            $fixture->loader,
+            $fixture->boot,
+            new LegacyConfigurationInventory(),
+            static fn (): MiddlewareRegistry => $fixture->middleware,
+            static fn (): PolicyEngine => $engine,
+            static fn (): PolicyRegistry => $fixture->policy,
+            $fixture->clock,
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

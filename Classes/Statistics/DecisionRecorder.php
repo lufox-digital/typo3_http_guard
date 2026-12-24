@@ -337,9 +337,11 @@ final class DecisionRecorder
         if ($event->reasonCode !== null) {
             $reason = in_array($event->reasonCode, PolicyException::REASONS, true) ? $event->reasonCode : 'configuration_invalid';
         }
-        $profile = '';
-        if ($event->profileId !== null && isset($this->loader->load()->data['endpoints'][$event->profileId])) {
-            $profile = $event->profileId;
+        $policy     = $this->loader->load();
+        $profile    = $event->profileId ?? '';
+        $connection = $policy->connections[$profile] ?? null;
+        if ($connection === null && !isset($policy->data['endpoints'][$profile])) {
+            $profile = '';
         }
         [$host, $hostMode] = $recordDestination ? $this->destinations->identify($event->host) : ['', StatisticsEntry::HOST_NONE];
 
@@ -348,7 +350,8 @@ final class DecisionRecorder
             preg_match('~^[A-Za-z0-9_.-]{1,60}(?:/[A-Za-z0-9_.-]{1,60})?$~D', $caller) === 1 ? $caller : CallerResolver::UNKNOWN,
             $host,
             $hostMode,
-            in_array($event->scheme, ['http', 'https'], true) ? $event->scheme : '',
+            // As in the decision log: another scheme is only recorded as the configured one of a connection profile.
+            $event->scheme !== null && in_array($event->scheme, ['http', 'https', $connection['scheme'] ?? null], true) ? $event->scheme : '',
             $event->port !== null && $event->port >= 1 && $event->port <= 65535 ? $event->port : 0,
             in_array($event->mode, ['enforce', 'observe', 'disabled'], true) ? $event->mode : 'enforce',
             $decision,
