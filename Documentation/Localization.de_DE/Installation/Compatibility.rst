@@ -4,15 +4,15 @@
 Kompatibilitätsmatrix
 =====================
 
-HTTP Guard läuft mit TYPO3 13.4 ab 13.4.12 und mit TYPO3 14 ab 14.3.0,
-mit PHP 8.2 oder neuer und mit Guzzle 7 oder Guzzle 8. Versionen bis
-0.1.4 benötigen TYPO3 13.4.36 oder 14.3.8; siehe
-:ref:`compatibility-releases`. Diese Seite nennt die deklarierten
-Versionsbedingungen, die Prüfungen der Extension zur Laufzeit und die
-Kombinationen, für die die Continuous Integration des Projekts
-konfiguriert ist. Die Bedingungen stammen aus
-:file:`composer.json` und :file:`ext_emconf.php`, die Testkombinationen
-aus den Workflow-Dateien unter :file:`.github/workflows/`.
+HTTP Guard läuft mit TYPO3 13.4 ab 13.4.12 und mit TYPO3 14 ab 14.3.0, mit PHP
+8.2 oder neuer und mit Guzzle 7 oder Guzzle 8. Versionen bis 0.1.4 benötigen
+TYPO3 13.4.36 oder 14.3.8; siehe :ref:`compatibility-releases`. Eine
+klassische Installation ohne Composer benötigt mindestens TYPO3 13.4.34 oder
+14.3.6. Diese Seite nennt die deklarierten Versionsbedingungen, die Prüfungen
+der Extension zur Laufzeit und die Kombinationen, für die die Continuous
+Integration des Projekts konfiguriert ist. Die Bedingungen stammen aus
+:file:`composer.json` und :file:`ext_emconf.php`, die Testkombinationen aus
+den Workflow-Dateien unter :file:`.github/workflows/`.
 
 .. _compatibility-releases:
 
@@ -101,7 +101,10 @@ Deklarierte Versionsbedingungen
     * - TYPO3
       - :literal:`13.4.12-14.3.99`. Die zusammenhängende Schreibweise kann
         das gesonderte Minimum für TYPO3 14 nicht ausdrücken; die Laufzeit
-        lehnt TYPO3 14.0 bis 14.2 ab.
+        lehnt TYPO3 14.0 bis 14.2 ab. Die offiziellen Pakete von TYPO3
+        13.4.12 bis 13.4.33 und 14.3.0 bis 14.3.5 enthalten Guzzle 7.14.1
+        oder älter; auch das lehnt die Laufzeit ab. Die ersten verwendbaren
+        Pakete sind 13.4.34 und 14.3.6.
     * - PHP
       - :literal:`8.2.0-8.99.99`
 
@@ -215,10 +218,9 @@ läuft einmal, im Job :literal:`quality` mit PHP 8.5.
 
 Der Workflow :file:`.github/workflows/verification.yml` konfiguriert die
 nativen Transporttests mit PHP 8.5. Zwei Matrixeinträge legen TYPO3 14.3.14
-mit Guzzle 7.19.1 und 8.8.1 fest. Vier weitere installieren
-die jeweils neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
-:literal:`^14.3`, jeweils mit Guzzle :literal:`^7.15.2` und
-:literal:`^8.2`.
+mit Guzzle 7.19.1 und 8.8.1 fest. Vier weitere installieren die jeweils
+neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
+:literal:`^14.3`, jeweils mit Guzzle :literal:`^7.15.2` und :literal:`^8.2`.
 
 Eine Workflow-Konfiguration beschreibt, was getestet wird, belegt aber
 nicht, dass ein bestimmter Lauf erfolgreich war. Die Ergebnisse der Pipeline

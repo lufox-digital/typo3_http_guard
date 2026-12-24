@@ -55,8 +55,8 @@ Caches neu aufbauen:
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
-Installation :literal:`nr_http_guard` aus dem `TER
-<https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
+Installation von TYPO3 ab 13.4.34 oder 14.3.6 :literal:`nr_http_guard` aus dem
+`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
 anschließend im Extension Manager aktivieren und die Caches neu aufbauen; ein
 weiteres Paket ist nicht nötig. Der Schutz ist ohne Endpunktkonfiguration
 aktiv. Voraussetzungen, Diagnose und eine Prüfung mit zwei echten Anfragen
@@ -114,8 +114,8 @@ Auf einen Blick
         :ref:`security-coverage`.
     * - Unterstützte Versionen
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Einzelheiten:
-        :ref:`compatibility`.
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; ohne Composer TYPO3
+        ab 13.4.34 oder 14.3.6. Einzelheiten: :ref:`compatibility`.
     * - Modi
       - :literal:`enforce` (Standard), :literal:`observe` und
         :literal:`disabled`; siehe :ref:`configuration-mode`.

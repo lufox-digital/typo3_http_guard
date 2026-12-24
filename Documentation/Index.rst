@@ -49,8 +49,8 @@ For a Composer project, install the published 0.1 series and rebuild caches:
     composer require netresearch/nr-http-guard:^0.1
     vendor/bin/typo3 cache:flush
 
-Composer registers the extension automatically. For a classic installation,
-install :literal:`nr_http_guard` from `TER
+Composer registers the extension automatically. For a classic installation of
+TYPO3 from 13.4.34 or 14.3.6, install :literal:`nr_http_guard` from `TER
 <https://extensions.typo3.org/extension/nr_http_guard>`_, then activate it in
 the Extension Manager and rebuild caches; no additional package is needed.
 Default protection is active without endpoint configuration. See
@@ -108,8 +108,8 @@ At a glance
         clients and Public Fetch. See also :ref:`security-coverage`.
     * - Supported versions
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Details:
-        :ref:`compatibility`.
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; without Composer,
+        TYPO3 from 13.4.34 or 14.3.6. Details: :ref:`compatibility`.
     * - Modes
       - :literal:`enforce` (default), :literal:`observe` and
         :literal:`disabled`; see :ref:`configuration-mode`.

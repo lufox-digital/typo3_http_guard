@@ -83,9 +83,17 @@ Ordner :file:`nr-http-guard/`. Keines der Archive enthält ein zusätzliches
 Vendor-Verzeichnis. Die offizielle TYPO3-Installation stellt Guzzle,
 PSR-Komponenten und Symfony bereit.
 
-1. Eine unterstützte klassische TYPO3-Version installieren oder bereitstellen.
-   Die geprüften offiziellen Archive 13.4.36 und 14.3.8 enthalten Guzzle
-   8.2.0, Promises 3.0.2 und PSR-7 3.1.0 innerhalb der erlaubten Bereiche.
+1. TYPO3 13.4.34 oder neuer oder 14.3.6 oder neuer verwenden. Die offiziellen
+   Pakete dieser Releases enthalten als erste eine unterstützte
+   Guzzle-Version. In einem älteren Release ab 13.4.12 oder 14.3.0 lässt sich
+   HTTP Guard aktivieren, aber :literal:`http-guard:doctor` endet mit dem
+   Exitcode 3, und im Modus :literal:`enforce` wird jede Anfrage über die
+   :php:`RequestFactory` mit :literal:`transport_unsupported` abgelehnt. In
+   TYPO3 14.0 bis 14.2 die Extension nicht aktivieren, obwohl der
+   Versionsbereich in :file:`ext_emconf.php` es erlaubt: Die Aktivierung bricht
+   mit demselben Code ab, und TYPO3 startet erst wieder, wenn der Eintrag
+   :literal:`nr_http_guard` aus :file:`typo3conf/PackageStates.php` entfernt
+   ist.
 2. Die Extension aus dem TER installieren oder das dort heruntergeladene
    ZIP im Extension Manager importieren. Für eine manuelle Installation
    aus einem GitHub-Release das Quellarchiv entpacken und den **Inhalt**
@@ -120,65 +128,30 @@ klassischen Modus benötigte :ref:`composer.json einer Extension
 Voraussetzungen
 ===============
 
-Die Composer-Anforderungen der Extension erlauben TYPO3
-:literal:`^13.4.12 || ^14.3` und PHP :literal:`^8.2`. Core 13.4.12 ist das
-erste 13.4-Release, dessen :literal:`RequestFactory::request()` das von der
-geschützten Factory benötigte Argument :literal:`$context` annimmt. Versionen
-bis 0.1.4 benötigen TYPO3 :literal:`^13.4.36 || ^14.3.8`, und ihre
-Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe
-:ref:`compatibility-releases`. PHP muss zusätzlich die Anforderungen des
-eingesetzten Core erfüllen. Kompatible Updates innerhalb dieser Bereiche
-benötigen keine neue HTTP-Guard-Version. Die Laufzeitprüfung kontrolliert die
-echte Core-Elternklasse und die SDK-Fähigkeiten; inkompatible APIs werden vor
-einem nativen Sendeversuch abgelehnt.
+*   TYPO3 13.4 ab 13.4.12 oder TYPO3 14 ab 14.3.0; ohne Composer ab 13.4.34
+    oder 14.3.6, siehe :ref:`installation-classic`. Versionen bis 0.1.4
+    benötigen TYPO3 13.4.36 oder 14.3.8.
+*   PHP 8.2 oder neuer. Die eingesetzte TYPO3-Version kann mehr verlangen.
+*   Guzzle 7 ab 7.15.2 oder Guzzle 8 ab 8.2. Composer wählt eine passende
+    Version.
+*   Die PHP-Erweiterung :literal:`curl` mit der Funktion
+    :literal:`curl_multi_exec` und libcurl 7.59.0 oder neuer.
+*   DNS-Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge;
+    siehe :ref:`configuration-resolver`.
+*   Kein HTTP-Proxy für ausgehende Anfragen; siehe die Warnung unten.
 
-.. list-table:: Unterstützte Versionsbereiche des Transports
-    :header-rows: 1
-
-    * - Guzzle
-      - Promises
-      - PSR-7
-    * - :literal:`^7.15.2`
-      - :literal:`^2.5.1`
-      - :literal:`^2.13.0`
-    * - :literal:`^8.2`
-      - :literal:`^3.0.2`
-      - :literal:`^3.1`
-
-Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Composer
-muss innerhalb der unterstützten Hauptversionen einen vollständigen,
-kompatiblen Satz von Dependencies finden. Jede Transfer-Lease darf höchstens
-ein natives Handle erzeugen. Verdeckte SDK-Wiederholungen können die
-Policyprüfung pro Versuch dadurch nicht umgehen.
-
-Die festen Core-/SDK-Fixtures dokumentieren reproduzierbare Prüfungen mit
-konkreten Versionen. Sie begrenzen nicht die installierbaren Dependencies. Die
-aktuellen Kompatibilitätsprüfungen stehen unter
-:ref:`verification-semantic-support`. Die historische Kernmatrix deckt PHP
-8.2–8.5 ab; künftige kompatible PHP-Versionen sind erlaubt, aber noch nicht
-geprüft. Die klassischen Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99
-und PHP 8.2.0–8.99.99. Die klassische TYPO3-Obergrenze ist enger als die
-Composer-Bereiche und bezieht sich derzeit auf die LTS-Zweige 13.4/14.3. Die
-zusammenhängende TER-Spanne kann die getrennte Core-14-Untergrenze nicht
-ausdrücken: Die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die
-Core-Anforderungen an PHP und dieselben Laufzeitprüfungen gelten auch dort.
-
-Der kontrollierte Transport benötigt :literal:`ext-curl`, die Funktion
-:literal:`curl_multi_exec` und mindestens libcurl 7.59.0. Diese Untergrenze
-ist nur funktional begründet und sagt nichts über den Sicherheitsstand aus.
-Sicherheitsupdates für Betriebssystem und PHP nach den Hinweisen des
-jeweiligen Herstellers installieren. Der Prozess benötigt Zugriff auf seine
-kontrollierten DNS-Server oder ausdrücklich konfigurierte statische
-Hosteinträge.
+Die genauen Versionsbereiche, die Folgen einer nicht erfüllten Voraussetzung
+und die getesteten Kombinationen nennt :ref:`compatibility`. Kompatible Updates
+von TYPO3, PHP oder Guzzle innerhalb dieser Bereiche benötigen kein neues
+Release von HTTP Guard.
 
 .. warning::
     Hat eine der Prozessvariablen :literal:`HTTP_PROXY`,
     :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` oder :literal:`NO_PROXY`
     einen Wert, lehnt der Guard im Modus :literal:`enforce` jede geschützte
     Anfrage ab, unabhängig von der Groß- und Kleinschreibung des Namens. Das
-    gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy benötigt einen
-    eigenen, dafür geprüften Adapter; diese Version unterstützt keinen
-    Proxybetrieb.
+    gilt auch für :literal:`NO_PROXY=*`. Diese Version unterstützt keine
+    Proxys; siehe :ref:`admin-pitfalls-network`.
 
 .. _installation-check:
 

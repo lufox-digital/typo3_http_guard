@@ -4,12 +4,13 @@
 Compatibility matrix
 ====================
 
-HTTP Guard runs on TYPO3 13.4 from 13.4.12 and on TYPO3 14 from 14.3.0,
-with PHP 8.2 or newer and Guzzle 7 or Guzzle 8. Versions up to 0.1.4 need
-TYPO3 13.4.36 or 14.3.8; see :ref:`compatibility-releases`. This page
-lists the declared version constraints, the checks the extension performs
-at runtime and the combinations that the project's continuous integration
-is configured to test. The constraints come from :file:`composer.json` and
+HTTP Guard runs on TYPO3 13.4 from 13.4.12 and on TYPO3 14 from 14.3.0, with
+PHP 8.2 or newer and Guzzle 7 or Guzzle 8. Versions up to 0.1.4 need TYPO3
+13.4.36 or 14.3.8; see :ref:`compatibility-releases`. A classic installation
+without Composer needs at least TYPO3 13.4.34 or 14.3.6. This page lists the
+declared version constraints, the checks the extension performs at runtime and
+the combinations that the project's continuous integration is configured to
+test. The constraints come from :file:`composer.json` and
 :file:`ext_emconf.php`; the test combinations come from the workflow files
 under :file:`.github/workflows/`.
 
@@ -100,7 +101,9 @@ Declared version constraints
     * - TYPO3
       - :literal:`13.4.12-14.3.99`. The contiguous notation cannot express
         the separate TYPO3 14 minimum; the runtime rejects TYPO3 14.0 to
-        14.2.
+        14.2. The official packages of TYPO3 13.4.12 to 13.4.33 and 14.3.0
+        to 14.3.5 contain Guzzle 7.14.1 or older, which the runtime rejects
+        as well. The first usable packages are 13.4.34 and 14.3.6.
     * - PHP
       - :literal:`8.2.0-8.99.99`
 
@@ -208,11 +211,11 @@ leaves 18 combinations. The code style check runs once, in the job
       - 3.2.0
       - 3.6.2
 
-The workflow :file:`.github/workflows/verification.yml` configures the
-native transport tests on PHP 8.5. Two rows pin TYPO3 14.3.14 with
-Guzzle 7.19.1 and 8.8.1. Four further rows resolve the
-newest compatible versions for TYPO3 :literal:`^13.4.12` and
-:literal:`^14.3`, each with Guzzle :literal:`^7.15.2` and :literal:`^8.2`.
+The workflow :file:`.github/workflows/verification.yml` configures the native
+transport tests on PHP 8.5. Two rows pin TYPO3 14.3.14 with Guzzle 7.19.1 and
+8.8.1. Four further rows resolve the newest compatible versions for TYPO3
+:literal:`^13.4.12` and :literal:`^14.3`, each with Guzzle :literal:`^7.15.2`
+and :literal:`^8.2`.
 
 A workflow configuration describes what is tested, not that a particular
 run passed. The results of the pipeline are shown on the repository's
