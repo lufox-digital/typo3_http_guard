@@ -60,7 +60,11 @@ final class StatisticsPruneCommand extends Command
             [$code, $result] = $days === null
                 ? [2, ['status' => 'error', 'reason' => 'invalid_days']]
                 : $this->remove(
-                    fn (): int => $this->repository->prune($this->clock->now()->getTimestamp() - $days * 86400),
+                    function () use ($days): int {
+                        $now = $this->clock->now()->getTimestamp();
+
+                        return $this->repository->prune($now - $days * 86400) + $this->repository->pruneAhead($now);
+                    },
                     ['status' => 'ok', 'retentionDays' => $days],
                 );
         }

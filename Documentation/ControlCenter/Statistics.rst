@@ -148,6 +148,10 @@ at most six hours of them per hour. That suffices for regular operation. After
 the retention period was shortened from 30 days to one, it takes about six
 days.
 
+The command also removes counters that lie more than a day in the future. Such
+counters come from a server whose clock was ahead. No view counts them, and
+nothing else removes them.
+
 .. list-table:: Options and results
     :header-rows: 1
 
@@ -218,7 +222,8 @@ When counters are written
 *   A process, that is one web request or one command, collects its counters in
     memory and writes them when it ends. A process that runs longer writes
     them every five minutes, with the next decision. A process that is killed
-    loses what it has not written.
+    or exceeds its memory limit loses what it has not written. No log entry
+    states that loss.
 *   In the usual case a web request ends with one :literal:`UPDATE`. A new
     counter takes four statements.
 *   Counters are never written inside an open database transaction of the

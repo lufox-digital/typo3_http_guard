@@ -36,6 +36,9 @@ final readonly class StatisticsRepository
     /** Counters one lookup asks for; each binds one value. */
     public const LOOKUP_CHUNK = 500;
 
+    /** How far ahead of the clock an hour may lie before pruneAhead() removes it. */
+    public const AHEAD_SECONDS = 86400;
+
     private const DIMENSIONS = [
         'caller',
         'host',
@@ -112,7 +115,7 @@ final readonly class StatisticsRepository
      */
     public function prune(int $before, ?int $maxHours = null): int
     {
-        $limit = $before - $before % 3600;
+        $limit = StatisticsEntry::hour($before);
         if ($maxHours !== null) {
             $oldest = $this->firstHour();
             if ($oldest === null || $oldest >= $limit) {
@@ -125,6 +128,21 @@ final readonly class StatisticsRepository
         return $query
             ->delete(self::TABLE)
             ->where($query->expr()->lt('bucket', $query->createNamedParameter($limit, Connection::PARAM_INT)))
+            ->executeStatement();
+    }
+
+    /**
+     * Removes the hours that lie more than a day after the given time. A process whose clock was
+     * ahead stored them. No period reports them, and prune() would keep them until that time has
+     * come. Hours of a clock that is wrong by a time zone stay.
+     */
+    public function pruneAhead(int $now): int
+    {
+        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
+
+        return $query
+            ->delete(self::TABLE)
+            ->where($query->expr()->gt('bucket', $query->createNamedParameter(StatisticsEntry::hour($now) + self::AHEAD_SECONDS, Connection::PARAM_INT)))
             ->executeStatement();
     }
 
@@ -148,16 +166,19 @@ final readonly class StatisticsRepository
     }
 
     /**
+     * The counters of the hours from $from to $until, both included. Without $until later hours
+     * count as well: a process whose clock was ahead may have stored some.
+     *
      * @return array<int,array<string,int>> hour bucket => decision => decisions
      */
-    public function decisionsByHour(int $from): array
+    public function decisionsByHour(int $from, ?int $until = null): array
     {
         $query  = $this->select();
         $result = $query
             ->select('bucket', 'decision')
             ->addSelectLiteral($query->expr()->sum('hits', 'hits_sum'))
             ->from(self::TABLE)
-            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
+            ->where(...$this->within($query, $from, $until))
             ->groupBy('bucket', 'decision')
             ->orderBy('bucket', 'ASC')
             ->setMaxResults(self::MAX_HOURLY_GROUPS)
@@ -171,14 +192,15 @@ final readonly class StatisticsRepository
     }
 
     /**
-     * All counters since $from with their hour buckets merged. Policy failures whose request was
-     * sent (would_deny, unverifiable) come first, then blocked ones, then the allowed decisions,
-     * each the most frequent first, so that a truncated result still holds every violation it
-     * can, the sent ones above all. The key hash orders counters with as many decisions.
+     * All counters from $from to $until, as in decisionsByHour(), with their hour buckets merged.
+     * Policy failures whose request was sent (would_deny, unverifiable) come first, then blocked
+     * ones, then the allowed decisions, each the most frequent first, so that a truncated result
+     * still holds every violation it can, the sent ones above all. The key hash orders counters
+     * with as many decisions.
      *
      * @return array{entries:list<StatisticsEntry>,truncated:bool}
      */
-    public function collapsed(int $from, int $limit): array
+    public function collapsed(int $from, int $limit, ?int $until = null): array
     {
         $query  = $this->select();
         $result = $query
@@ -194,7 +216,7 @@ final readonly class StatisticsRepository
                 ) . ' AS ' . $query->quoteIdentifier('failure_rank'),
             )
             ->from(self::TABLE)
-            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
+            ->where(...$this->within($query, $from, $until))
             // The key tells counters apart by the exact text of their values. The dimensions alone
             // would merge endpoint ids that differ only in case on databases that ignore case.
             ->groupBy('key_hash', ...self::DIMENSIONS)
@@ -227,18 +249,17 @@ final readonly class StatisticsRepository
     }
 
     /**
-     * What a truncated analysis must still judge from every counter since $from: when the last
-     * decision was taken, when a request was last sent although it failed a check, whether a
-     * counter holds a host name in clear text, and which of the given profile identifiers a
-     * decision named. A database
-     * that compares text without regard to case returns one spelling for identifiers that
-     * differ only in case.
+     * What a truncated analysis must still judge from every counter from $from to $until, as in
+     * decisionsByHour(): when the last decision was taken, when a request was last sent although
+     * it failed a check, whether a counter holds a host name in clear text, and which of the
+     * given profile identifiers a decision named. A database that compares text without regard
+     * to case returns one spelling for identifiers that differ only in case.
      *
      * @param list<string> $profiles
      *
      * @return array{lastDecision:int,sentUntil:int,plainHosts:bool,profiles:list<string>}
      */
-    public function periodFacts(int $from, array $profiles): array
+    public function periodFacts(int $from, array $profiles, ?int $until = null): array
     {
         $query = $this->select();
         $row   = $query
@@ -250,7 +271,7 @@ final readonly class StatisticsRepository
                 . ') AS ' . $query->quoteIdentifier('plain_hosts'),
             )
             ->from(self::TABLE)
-            ->where($query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)))
+            ->where(...$this->within($query, $from, $until))
             ->executeQuery()
             ->fetchAllAssociative()[0] ?? [];
         $used = [];
@@ -260,8 +281,8 @@ final readonly class StatisticsRepository
                 ->select('profile_id')
                 ->from(self::TABLE)
                 ->where(
-                    $query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT)),
                     $query->expr()->in('profile_id', $query->createNamedParameter($profiles, Connection::PARAM_STR_ARRAY)),
+                    ...$this->within($query, $from, $until),
                 )
                 ->groupBy('profile_id')
                 ->executeQuery();
@@ -574,6 +595,17 @@ final readonly class StatisticsRepository
     private function either(string $condition, string $then, string $else): string
     {
         return 'CASE WHEN ' . $condition . ' THEN ' . $then . ' ELSE ' . $else . ' END';
+    }
+
+    /** @return list<string> the conditions for the hours from $from to $until, both included */
+    private function within(QueryBuilder $query, int $from, ?int $until): array
+    {
+        $conditions = [$query->expr()->gte('bucket', $query->createNamedParameter($from, Connection::PARAM_INT))];
+        if ($until !== null) {
+            $conditions[] = $query->expr()->lte('bucket', $query->createNamedParameter($until, Connection::PARAM_INT));
+        }
+
+        return $conditions;
     }
 
     /** The table has no enable fields; the default record restrictions do not apply to it. */

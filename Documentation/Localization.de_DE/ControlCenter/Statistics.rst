@@ -154,6 +154,10 @@ aufgezeichnet werden, und höchstens sechs Stunden davon je Stunde. Für den
 laufenden Betrieb genügt das. Wird die Aufbewahrungsfrist von 30 Tagen auf einen
 Tag gekürzt, dauert es etwa sechs Tage.
 
+Das Kommando entfernt auch Zähler, die mehr als einen Tag in der Zukunft liegen.
+Sie stammen von einem Server, dessen Uhr vorging. Keine Ansicht zählt sie mit,
+und nichts anderes entfernt sie.
+
 .. list-table:: Optionen und Ergebnisse
     :header-rows: 1
 
@@ -226,7 +230,8 @@ Wann Zähler geschrieben werden
 *   Ein Prozess, also ein Webaufruf oder ein Kommando, sammelt seine Zähler im
     Speicher und schreibt sie am Ende. Läuft er länger, schreibt er sie alle
     fünf Minuten mit der nächsten Entscheidung. Ein Prozess, der abgebrochen
-    wird, verliert, was er noch nicht geschrieben hat.
+    wird oder sein Speicherlimit überschreitet, verliert, was er noch nicht
+    geschrieben hat. Kein Log-Eintrag nennt diesen Verlust.
 *   Im Regelfall endet ein Webaufruf mit einem :literal:`UPDATE`. Ein neuer
     Zähler braucht vier Datenbankabfragen.
 *   Zähler werden nie innerhalb einer offenen Datenbanktransaktion des

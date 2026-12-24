@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
+use Closure;
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
@@ -43,6 +44,9 @@ final class RecorderHarness
     public int $now         = 1_791_547_200;
     public bool $logFailure = false;
 
+    /** Called for every log entry, for example to send it with a guarded request. */
+    public ?Closure $onLog = null;
+
     public function __construct(CallerResolverInterface $callers, ?StatisticsSettings $settings = null, ?ConfigurationLoader $loader = null)
     {
         $this->database     = StatisticsDatabase::create();
@@ -61,6 +65,9 @@ final class RecorderHarness
                     throw new RuntimeException('log writer unavailable');
                 }
                 $this->harness->logs[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+                if ($this->harness->onLog !== null) {
+                    ($this->harness->onLog)();
+                }
             }
         };
         $this->recorder = new DecisionRecorder(

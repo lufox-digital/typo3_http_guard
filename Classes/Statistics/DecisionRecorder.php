@@ -67,12 +67,16 @@ final class DecisionRecorder
     private bool $flushing     = false;
     private bool $paused       = false;
     private bool $lossReported = false;
+    private bool $accounting   = false;
     private int $dropped       = 0;
 
     /** Lost decisions that a log entry states already. */
     private int $reported = 0;
     private int $failures = 0;
     private ?int $oldest  = null;
+
+    /** The process that the buffer and the numbers above belong to. */
+    private int|false $process;
 
     /** @var Closure():int */
     private readonly Closure $now;
@@ -91,7 +95,8 @@ final class DecisionRecorder
         ?Closure $scheduler = null,
         ?Closure $now = null,
     ) {
-        $this->now = $now ?? time(...);
+        $this->now     = $now ?? time(...);
+        $this->process = getmypid();
         $scheduler ??= static function (callable $hook): void {
             register_shutdown_function($hook);
         };
@@ -100,6 +105,14 @@ final class DecisionRecorder
         $scheduler(function (): void {
             // From here on the process is ending: nothing will flush a later decision.
             $this->ending = true;
+            if (preg_match('/^(Allowed memory size|Out of memory)/', error_get_last()['message'] ?? '') === 1) {
+                // What is left does not suffice for a write or a log entry, and a second memory error
+                // would keep PHP from running the shutdown functions of the application.
+                $this->paused = true;
+                $this->clear();
+
+                return;
+            }
             $this->flush();
             $this->account();
         });
@@ -111,6 +124,7 @@ final class DecisionRecorder
             return;
         }
         try {
+            $this->own();
             $settings = $this->configuration->settings();
             if (!$settings->enabled) {
                 return;
@@ -136,6 +150,7 @@ final class DecisionRecorder
      */
     public function flush(): void
     {
+        $this->own();
         if ($this->flushing || $this->buffer === []) {
             return;
         }
@@ -211,20 +226,41 @@ final class DecisionRecorder
 
     /**
      * Logs the decisions that were lost and that no log entry states yet: the first time at
-     * once, later ones when the process ends. The numbers of all entries add up to the losses.
+     * once, later ones when the process ends. The numbers of all entries add up to the losses,
+     * except for decisions that the last entry causes itself: a log writer that sends entries
+     * with guarded requests would otherwise cause one entry after the other.
      */
     private function account(): void
     {
         $unreported = $this->dropped - $this->reported;
-        if ($unreported <= 0 || ($this->lossReported && !$this->ending)) {
+        if ($this->accounting || $unreported <= 0 || ($this->lossReported && !$this->ending)) {
             return;
         }
+        $this->accounting   = true;
         $this->lossReported = true;
         $this->reported     = $this->dropped;
         $this->report(
             'HTTP Guard decision statistics are incomplete: decisions of this process were not counted.',
             ['decisions' => $unreported],
         );
+        $this->accounting = false;
+    }
+
+    /**
+     * A forked process inherits the buffer of its parent. The parent stores and reports what it
+     * holds; the child counts only what it decides itself.
+     */
+    private function own(): void
+    {
+        $process = getmypid();
+        if ($process === $this->process) {
+            return;
+        }
+        $this->process      = $process;
+        $this->dropped      = 0;
+        $this->reported     = 0;
+        $this->lossReported = false;
+        $this->clear();
     }
 
     private function clear(): void
@@ -290,7 +326,7 @@ final class DecisionRecorder
         [$host, $hostMode] = $recordDestination ? $this->destinations->identify($event->host) : ['', StatisticsEntry::HOST_NONE];
 
         return new StatisticsEntry(
-            $time - $time % 3600,
+            StatisticsEntry::hour($time),
             preg_match('~^[A-Za-z0-9_.-]{1,60}(?:/[A-Za-z0-9_.-]{1,60})?$~D', $caller) === 1 ? $caller : CallerResolver::UNKNOWN,
             $host,
             $hostMode,

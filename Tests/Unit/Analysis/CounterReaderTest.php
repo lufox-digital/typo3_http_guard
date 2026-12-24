@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
 use Netresearch\NrHttpGuard\Analysis\ControlCenter;
+use Netresearch\NrHttpGuard\Analysis\CounterReader;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\ResultPage;
+use Netresearch\NrHttpGuard\Analysis\TrendPoint;
 use Netresearch\NrHttpGuard\Analysis\ViewQuery;
 use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
@@ -130,6 +132,29 @@ final class CounterReaderTest extends TestCase
         $nobody = $center->extensions(new ViewQuery(caller: 'nobody'));
         self::assertSame(0, $nobody->total);
         self::assertEquals($expected, $nobody->facts);
+    }
+
+    public function testHoursAheadOfTheClockCountInNoFigure(): void
+    {
+        $profiles = ['endpoints' => ['payments' => self::profile(), 'feeds' => self::profile()]];
+        foreach ([CounterReader::LIMIT, 1] as $limit) {
+            $center = $this->controlCenter($profiles, limit: $limit);
+            $this->record(
+                $this->decided(0, ['hostMode' => 'hmac', 'host' => str_repeat('a', 64), 'hits' => 2, 'lastSeen' => self::CENTER_NOW - 30]),
+                $this->decided(1, ['hostMode' => 'hmac', 'host' => str_repeat('b', 64), 'hits' => 1, 'profileId' => 'feeds', 'lastSeen' => self::CENTER_NOW - 4000]),
+                // Stored by a process whose clock was ahead: one hour, and a year.
+                $this->decided(-1, ['caller' => 'shop', 'host' => 'b.example', 'hits' => 30, 'profileId' => 'payments', 'lastSeen' => self::CENTER_NOW + 3600]),
+                $this->decided(-8760, ['caller' => 'shop', 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'invalid_target', 'hits' => 500, 'lastSeen' => self::CENTER_NOW + 8760 * 3600]),
+            );
+            foreach (Period::cases() as $period) {
+                self::assertSame(3, $center->totals()[$period->value]['total'], $period->value);
+                self::assertSame(3, array_sum(array_map(static fn (TrendPoint $point): int => $point->total(), $center->trend($period))), $period->value);
+                self::assertSame(['news'], $center->callerLabels($period), $period->value);
+                self::assertEquals(new PeriodFacts(self::CENTER_NOW - 30, 0, $limit === 1, false), $center->facts($period), $period->value);
+                self::assertSame(['feeds' => ['ok'], 'payments' => ['unused']], $this->statuses($center->profiles(new ViewQuery(period: $period))), $period->value);
+            }
+            self::assertSame(4, $center->storage()['rows'], 'the size of the table counts them');
+        }
     }
 
     public function testClearTextIsReportedForThePeriodThatHoldsIt(): void

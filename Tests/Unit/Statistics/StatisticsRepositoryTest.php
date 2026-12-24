@@ -415,6 +415,40 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertSame([10800], array_map(static fn (array $row): int => (int) $row['bucket'], $this->database->rows()));
     }
 
+    public function testHoursMoreThanADayAheadAreRemoved(): void
+    {
+        $day = StatisticsRepository::AHEAD_SECONDS;
+        self::assertSame(86400, $day, 'the manual and the help of the command state one day');
+        $this->repository->add(array_map(fn (int $bucket): StatisticsEntry => $this->entry(['bucket' => $bucket]), [3600, 7200, $day + 3600, $day + 7200, $day * 400]), 1000);
+        self::assertSame(0, $this->repository->pruneAhead($day * 400));
+        self::assertSame(1, $this->repository->pruneAhead(7200));
+        self::assertSame(1, $this->repository->pruneAhead(7199), 'the hour of the given time decides, not the second');
+        self::assertSame(0, $this->repository->pruneAhead(3600));
+        self::assertSame([3600, 7200, $day + 3600], array_map(static fn (array $row): int => (int) $row['bucket'], $this->database->rows()));
+    }
+
+    public function testEveryFigureOfAPeriodCanEndWithAnHour(): void
+    {
+        $sent = ['guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'invalid_target'];
+        $this->repository->add(
+            [
+                $this->entry(['bucket' => 3600, 'hostMode' => 'hmac', 'host' => str_repeat('a', 64), 'hits' => 5, 'lastSeen' => 3700]),
+                $this->entry(['bucket' => 7200, 'hostMode' => 'hmac', 'host' => str_repeat('a', 64), 'hits' => 2, 'profileId' => 'payments', 'lastSeen' => 7300]),
+                $this->entry($sent + ['bucket' => 10800, 'host' => 'later.example', 'profileId' => 'feeds', 'lastSeen' => 10900]),
+            ],
+            1000,
+        );
+        self::assertSame([3600 => ['allow' => 5], 7200 => ['allow' => 2]], $this->repository->decisionsByHour(0, 7200));
+        self::assertSame([3600 => ['allow' => 5]], $this->repository->decisionsByHour(0, 7199));
+        self::assertSame([5, 2], array_map(static fn (StatisticsEntry $entry): int => $entry->hits, $this->repository->collapsed(0, 10, 7200)['entries']));
+        self::assertCount(3, $this->repository->collapsed(0, 10, 10800)['entries']);
+        self::assertSame(
+            ['lastDecision' => 7300, 'sentUntil' => 0, 'plainHosts' => false, 'profiles' => ['payments']],
+            $this->repository->periodFacts(0, ['payments', 'feeds'], 7200),
+        );
+        self::assertSame([10900, 10900, true], array_values(array_slice($this->repository->periodFacts(0, [], 10800), 0, 3)));
+    }
+
     public function testDecisionsByHourSumsPerBucketAndDecisionFromTheStart(): void
     {
         $this->repository->add(

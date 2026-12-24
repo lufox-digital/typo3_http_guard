@@ -478,6 +478,23 @@ final class DecisionRecorderBoundsTest extends TestCase
         self::assertCount(2, $harness->logs, 'nothing new, nothing logged');
     }
 
+    public function testAnEntryAboutLostDecisionsThatCausesFurtherOnesIsNotRepeatedForEver(): void
+    {
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event(host: 'first.example'));
+        // A log writer that sends every entry with a guarded request. The limit only ends a failing test.
+        $harness->onLog = static function () use ($harness): void {
+            if (count($harness->logs) < 50) {
+                $harness->recorder->record(RecorderHarness::event(host: 'logs.example'));
+            }
+        };
+        // An exception ends the process inside a transaction of the calling code: nothing can be stored.
+        $harness->database->getConnectionForTable(StatisticsRepository::TABLE)->beginTransaction();
+        $harness->shutdown();
+        self::assertSame([1, 1], array_map(static fn (array $log): mixed => $log['context']['decisions'] ?? null, $harness->logs), 'the second entry counts the request of the first one');
+        self::assertSame(['buffered' => 0, 'dropped' => 3, 'failures' => 0, 'paused' => false], $harness->recorder->metrics());
+    }
+
     public function testOnlyDecisionsThatDidNotReachTheTableCountAsLost(): void
     {
         $harness = $this->harness();

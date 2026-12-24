@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Analysis;
 
+use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+
 /** Reporting period of the control center, counted in whole hour buckets. */
 enum Period: string
 {
@@ -33,6 +35,6 @@ enum Period: string
     /** Start of the first hour bucket of the period that ends with the current hour. */
     public function start(int $now): int
     {
-        return $now - $now % 3600 - ($this->hours() - 1) * 3600;
+        return StatisticsEntry::hour($now) - ($this->hours() - 1) * 3600;
     }
 }

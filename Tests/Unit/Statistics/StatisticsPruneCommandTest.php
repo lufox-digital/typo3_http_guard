@@ -47,6 +47,19 @@ final class StatisticsPruneCommandTest extends TestCase
         self::assertSame(0, $this->payload($tester)['removedCounters']);
     }
 
+    public function testCountersMoreThanADayAheadOfTheClockAreRemoved(): void
+    {
+        $tester = $this->tester(new StatisticsSettings(retentionDays: 2));
+        // Stored by a process whose clock was ahead: by a time zone, by a day, by a day and an hour, by a year.
+        $this->seed(-8760, -25, -24, -11, 0, 49);
+        self::assertSame(0, $tester->execute(['--days' => '730']));
+        self::assertSame(['status' => 'ok', 'retentionDays' => 730, 'removedCounters' => 2], $this->payload($tester));
+        self::assertSame([self::HOUR - 49 * 3600, self::HOUR, self::HOUR + 11 * 3600, self::HOUR + 24 * 3600], $this->buckets());
+        $this->seed(-25);
+        self::assertSame(0, $tester->execute([]));
+        self::assertSame(['status' => 'ok', 'retentionDays' => 2, 'removedCounters' => 2], $this->payload($tester), 'expired and ahead of the clock');
+    }
+
     public function testTheDaysOptionOverridesTheConfiguredPeriod(): void
     {
         $tester = $this->tester(new StatisticsSettings(retentionDays: 90));

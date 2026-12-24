@@ -64,6 +64,12 @@ final readonly class StatisticsEntry
         );
     }
 
+    /** The hour bucket that a time belongs to: the start of its hour in UTC. */
+    public static function hour(int $time): int
+    {
+        return $time - $time % 3600;
+    }
+
     /**
      * The same decision without its destination and port. Destination and port are the only
      * dimensions a request URL controls, so folding them bounds the number of counters.

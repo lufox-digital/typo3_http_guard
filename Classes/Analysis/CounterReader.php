@@ -104,7 +104,7 @@ final class CounterReader
     {
         if ($this->hours === null) {
             try {
-                $this->hours = $this->repository->decisionsByHour($this->from(Period::Month));
+                $this->hours = $this->repository->decisionsByHour($this->from(Period::Month), $this->until());
             } catch (Throwable) {
                 $this->hours = [];
             }
@@ -125,16 +125,23 @@ final class CounterReader
     /** The first hour of the retention period: the recorder and the prune command remove older hours. */
     public function retainedFrom(): int
     {
-        $before = $this->clock->now()->getTimestamp() - $this->configuration->settings()->retentionDays * 86400;
+        return StatisticsEntry::hour($this->clock->now()->getTimestamp() - $this->configuration->settings()->retentionDays * 86400);
+    }
 
-        return $before - $before % 3600;
+    /**
+     * The current hour, the last one that a period reports. A process whose clock was ahead may
+     * have stored later hours. The chart cannot show them, so no other figure counts them.
+     */
+    private function until(): int
+    {
+        return StatisticsEntry::hour($this->clock->now()->getTimestamp());
     }
 
     /** @param list<string> $profiles */
     private function load(int $from, array $profiles): Counters
     {
         try {
-            $data = $this->repository->collapsed($from, $this->limit);
+            $data = $this->repository->collapsed($from, $this->limit, $this->until());
         } catch (Throwable) {
             return new Counters([], new PeriodFacts(), null);
         }
@@ -156,7 +163,7 @@ final class CounterReader
             return new Counters($entries, new PeriodFacts($last, $sent, false, $plain), $named);
         }
         try {
-            $whole = $this->repository->periodFacts($from, $profiles);
+            $whole = $this->repository->periodFacts($from, $profiles, $this->until());
         } catch (Throwable) {
             return new Counters($entries, new PeriodFacts($last, $sent, true, $plain), null);
         }
