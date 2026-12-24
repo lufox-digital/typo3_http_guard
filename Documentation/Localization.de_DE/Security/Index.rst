@@ -217,9 +217,13 @@ Core-Client keine privaten Rechte.
 Die Extension kann keine beliebige PHP-Codeausführung einschließen.
 Folgende Pfade benötigen eine eigene Integration:
 
-* Frühe Bootstrap-Aufrufe vor der Registrierung. Im Modus enforce lehnt die
-  geschützte RequestFactory sie mit :literal:`configuration_invalid` ab; andere
-  Clients sind nicht erfasst.
+* Frühe Bootstrap-Aufrufe vor der Registrierung. Der Guard registriert seine
+  Handler in einem Listener für
+  :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Der Listener einer anderen
+  Extension für dasselbe Event kann vorher laufen: Sendet er Requests, braucht er
+  den Eintrag :literal:`after: 'nr-http-guard/register'`. Im Modus enforce lehnt
+  die geschützte RequestFactory frühere Aufrufe mit
+  :literal:`configuration_invalid` ab; andere Clients sind nicht erfasst.
 * Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
   Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
   sendet sie die RequestFactory von TYPO3 selbst.

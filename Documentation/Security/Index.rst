@@ -215,9 +215,12 @@ not grant private access to the public Core client.
 The extension cannot contain arbitrary PHP code execution. These
 paths require their own integration:
 
-* Early bootstrap calls before registration. In enforce mode the guarded
-  RequestFactory refuses them with :literal:`configuration_invalid`; other
-  clients are not covered.
+* Early bootstrap calls before registration. The guard registers its handlers
+  in a listener for :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A
+  listener of another extension for the same event may run before it: give one
+  that sends requests the entry :literal:`after: 'nr-http-guard/register'`. In
+  enforce mode the guarded RequestFactory refuses earlier calls with
+  :literal:`configuration_invalid`; other clients are not covered.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   RequestFactory sends them.
