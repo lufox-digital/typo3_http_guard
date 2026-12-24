@@ -354,6 +354,16 @@ an ein Ziel seiner Wahl zu senden, typischerweise an einen internen Dienst, an
 `localhost` oder an eine Cloud-Metadatenadresse wie `169.254.169.254`. Typische
 Einfallstore sind URL-Felder, Importe und Redirects.
 
+### Wie schütze ich TYPO3 vor SSRF?
+
+Drei Maßnahmen zusammen sichern ausgehende HTTP-Anfragen (Requests) von TYPO3
+ab. HTTP Guard prüft das Ziel von Anfragen über die `RequestFactory` von TYPO3.
+Die TYPO3-Einstellung `HTTP.allowed_hosts` begrenzt die Hostnamen für einzelne
+Zwecke wie Webhooks. Eine Firewall oder ein Egress-Filter erfasst auch Code, der
+den HTTP-Client von TYPO3 nicht verwendet. Die
+[FAQ des Handbuchs](Documentation/Localization.de_DE/Faq/Index.rst) vergleicht
+die drei.
+
 ### Muss ich bestehenden Code ändern?
 
 Nicht für Anfragen an öffentliche Ziele über die `RequestFactory`. Im Modus
@@ -368,14 +378,14 @@ anlegen und einen daran gebundenen Client mit
 `EndpointClientFactoryInterface::forEndpoint()` injizieren. Ein Profil öffnet
 die interne Adresse nie für gewöhnliche Anfragen.
 
-### Funktioniert die Extension hinter einem HTTP-Proxy?
+### Funktioniert HTTP Guard hinter einem HTTP-Proxy?
 
 Nein. Eine gesetzte TYPO3-Einstellung `HTTP.proxy`, eine Anfrageoption `proxy`
 oder eine Proxyvariable in der Prozessumgebung (`HTTP_PROXY`, `HTTPS_PROXY`,
 `ALL_PROXY` oder `NO_PROXY` in beliebiger Groß- und Kleinschreibung) führt zu
 `proxy_unsupported`.
 
-### Schützt die Extension jede ausgehende Verbindung von TYPO3?
+### Schützt HTTP Guard jede ausgehende Verbindung von TYPO3?
 
 Nein. Sie schützt den registrierten HTTP-Pfad von TYPO3. Siehe
 [Grenzen](#grenzen).
@@ -400,7 +410,7 @@ Nein. Entscheidungen werden als Logereignisse geschrieben; Statistiken
 entstehen aus diesen Logs. Siehe
 [Auditing](Documentation/Localization.de_DE/AdministratorGuide/Auditing.rst).
 
-### Ist die Extension reif für den Produktivbetrieb?
+### Ist HTTP Guard reif für den Produktivbetrieb?
 
 HTTP Guard ist eine Alpha-Version zur Evaluierung. Weder eine menschliche
 Sicherheitsprüfung noch ein repräsentativer Pilotbetrieb bei einem Betreiber ist

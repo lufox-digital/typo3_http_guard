@@ -1,14 +1,15 @@
 .. _security:
 
-========================
-Schutzmodell und Grenzen
-========================
+=============================
+SSRF-Schutzmodell und Grenzen
+=============================
 
-Dieses Kapitel beschreibt das Schutzmodell von HTTP Guard für
-Sicherheitsprüfung, Architektur und Betrieb: wie ein Verbindungsversuch
-bewertet wird, wie DNS, Adressregeln, Redirects, TLS und Proxys
-behandelt werden, welche Pfade die Extension nicht abdeckt und was der
-Alpha-Status bedeutet.
+Dieses Kapitel beschreibt, wie HTTP Guard den HTTP-Client von TYPO3 vor
+Server-Side Request Forgery (SSRF) schützt. Es richtet sich an
+Sicherheitsprüfung, Architektur und Betrieb und erklärt, wie ein
+Verbindungsversuch bewertet wird, wie DNS, Adressregeln, Redirects, TLS und
+Proxys behandelt werden, welche Pfade die Extension nicht abdeckt und was
+der Alpha-Status bedeutet.
 
 .. _security-attempt:
 

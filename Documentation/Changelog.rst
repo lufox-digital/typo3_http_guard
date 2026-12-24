@@ -163,7 +163,9 @@ and troubleshooting, an administrator guide with rollout, secure
 configuration, auditing, pitfalls and incident response, references for
 commands, decision events and compatibility, a FAQ and a glossary. The option,
 endpoint profile and reason code references were rewritten from the code. The
-documentation work does not change HTTP protection.
+descriptions for Packagist and the TYPO3 Extension Repository name SSRF
+protection, and the documentation link of the Composer package leads to
+docs.typo3.org. The documentation work does not change HTTP protection.
 
 .. _changelog-015:
 

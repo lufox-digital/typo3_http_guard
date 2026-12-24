@@ -149,20 +149,18 @@ Decisions and log levels
         unresolvable host name is logged as :literal:`deny` with
         :literal:`resolution_unverified`.
 
-Every attempt is evaluated separately. A request that is redirected
-produces one event per hop. In :literal:`observe` mode one hop can
-produce more than one event: a second, :literal:`unverifiable` event
-about its request options, a :literal:`would_deny` event about the
-redirect it was answered with, and for a RequestFactory call whose URL
-fails the raw URL check a second decision. For credentials in the URL, a
-fragment or a scheme other than HTTP or HTTPS it is the same
-:literal:`would_deny` event again. For a URL that parsing repairs, such
-as a backslash, a space, an empty fragment marker :literal:`#` or a port
-with a leading zero, it is the decision for the repaired URL, for
-example :literal:`would_deny` with :literal:`address_forbidden`. Counts
-from an observation phase therefore include such calls more than once.
-Events other than
-:literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute`
+Every attempt is evaluated separately. A request that is redirected produces
+one event per hop. In :literal:`observe` mode one hop can produce more than
+one event: a second, :literal:`unverifiable` event about its request options,
+a :literal:`would_deny` event about the redirect it was answered with, and for
+a RequestFactory call whose URL fails the raw URL check a second decision. For
+credentials in the URL, a fragment or a scheme other than HTTP or HTTPS it is
+the same :literal:`would_deny` event again. For a URL that parsing repairs,
+such as a backslash, a space, an empty fragment marker :literal:`#` or a port
+with a leading zero, it is the decision for the repaired URL, for example
+:literal:`would_deny` with :literal:`address_forbidden`. Counts from an
+observation phase therefore include such calls more than once. Events other
+than :literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute`
 per PHP process; see :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
@@ -240,16 +238,18 @@ When fields or events are missing
     because its binding is no longer valid.
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
-    :literal:`grant_invalid`, or when Public Fetch
-    rejects a method other than :literal:`GET` or :literal:`HEAD`. The
-    exception is raised before a request exists.
+    :literal:`grant_invalid`, or when Public Fetch rejects a method other than
+    :literal:`GET` or :literal:`HEAD`. The exception is raised before a
+    request exists.
 *   No event is written in mode :literal:`disabled`, except for
     :literal:`http-guard:policy-check` and for a request that is denied
     with :literal:`configuration_invalid` because the handler list was
     changed after TYPO3 had booted.
 *   A request that Guzzle itself rejects, for example because an option has
     the wrong type, never reaches the guard and leaves no event; see
-    :ref:`operations-reasons`.
+    :ref:`operations-reasons`. The same applies to a request that TYPO3
+    refuses because of :literal:`HTTP.allowed_hosts`: the caller receives a
+    :php:`GuzzleHttp\Promise\RejectionException`.
 *   Events other than :literal:`allow` beyond
     :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
     are dropped. The counters still include them; see
@@ -270,10 +270,9 @@ When fields or events are missing
 Counters
 ========
 
-The reporter counts every decision by mode, decision, reason code and
-profile ID, including decisions that are not logged because of sampling
-or the rate limit. These counters exist only in the memory of the PHP
-process and end with it. HTTP Guard does not persist or expose them and
-has no backend module, dashboard or metrics endpoint.
-Statistics over time therefore come from the logged events; see
-:ref:`admin-auditing-analysis`.
+The reporter counts every decision by mode, decision, reason code and profile
+ID, including decisions that are not logged because of sampling or the rate
+limit. These counters exist only in the memory of the PHP process and end with
+it. HTTP Guard does not persist or expose them and has no backend module,
+dashboard or metrics endpoint. Statistics over time therefore come from the
+logged events; see :ref:`admin-auditing-analysis`.

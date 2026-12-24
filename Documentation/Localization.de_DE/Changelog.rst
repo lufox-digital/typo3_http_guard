@@ -183,8 +183,10 @@ Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer
 Konfiguration, Auditing, Stolperfallen und Vorfallsbehandlung, Referenzen zu
 Befehlen, Entscheidungsereignissen und Kompatibilität sowie eine FAQ und ein
 Glossar. Die Referenzen der Optionen, Endpunktprofile und Ursachencodes wurden
-anhand des Codes neu geschrieben. Die Arbeit an der Dokumentation ändert das
-HTTP-Schutzverhalten nicht.
+anhand des Codes neu geschrieben. Die Beschreibungen für Packagist und das
+TYPO3 Extension Repository nennen den SSRF-Schutz, und der Dokumentationslink
+des Composer-Pakets führt zu docs.typo3.org. Die Arbeit an der Dokumentation
+ändert das HTTP-Schutzverhalten nicht.
 
 .. _changelog-015:
 

@@ -1,6 +1,6 @@
 {
   "name": "netresearch/nr-http-guard",
-  "description": "HTTP Guard - Controlled outbound HTTP protection for qualified TYPO3 client combinations - by Lufox",
+  "description": "HTTP Guard - SSRF protection for outbound HTTP requests of TYPO3 - by Lufox",
   "type": "typo3-cms-extension",
   "license": "GPL-2.0-or-later",
   "require": {
@@ -48,7 +48,7 @@
   "support": {
     "issues": "https://github.com/lufox-digital/typo3_http_guard/issues",
     "source": "https://github.com/lufox-digital/typo3_http_guard",
-    "docs": "https://github.com/lufox-digital/typo3_http_guard/tree/main/Documentation"
+    "docs": "https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/"
   },
   "authors": [
     {

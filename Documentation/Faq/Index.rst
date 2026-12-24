@@ -39,6 +39,99 @@ reachable from the internet. Every function that fetches a URL from user
 input, an import or external data is a possible entry point. See
 :ref:`security` and the :ref:`glossary`.
 
+.. _faq-protect-ssrf:
+
+How do I protect TYPO3 against SSRF?
+------------------------------------
+
+Three measures together protect the outbound HTTP requests of TYPO3. Each
+one covers what the others do not see:
+
+1.  **Check the target of the request.** HTTP Guard does this for requests
+    through TYPO3's :php:`RequestFactory`: it resolves the host name, denies
+    private, loopback, link-local and cloud metadata addresses and connects
+    only to the addresses that it has checked. The protection is active
+    after the installation; see :ref:`installation`.
+2.  **Limit the host names where the targets are known.** TYPO3 has the
+    setting :literal:`HTTP.allowed_hosts` for this, for example for
+    webhooks; see :ref:`faq-outbound-allowlist`.
+3.  **Filter outbound connections in the network.** Only a firewall or an
+    egress filter also covers code that does not use TYPO3's HTTP client,
+    such as direct cURL calls or :php:`file_get_contents()` with a URL, and,
+    with Guzzle 7, requests with their own :literal:`handler` option; see
+    :ref:`security-coverage`.
+
+HTTP Guard is an alpha version for evaluation. Test it on a staging system
+first; see :ref:`admin-setup`.
+
+.. _faq-outbound-allowlist:
+
+Does TYPO3 have an allowlist for outbound HTTP requests?
+--------------------------------------------------------
+
+Yes, for single purposes:
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']` lists the
+permitted host names per context, for example for webhooks. Own code names
+its context in the fourth argument of :php:`RequestFactory::request()`.
+TYPO3 compares only the host name; it does not check to which IP address
+the name resolves. See :ref:`the TYPO3 reference of this setting
+<t3coreapi:typo3confvars-http-allowed-hosts>`.
+
+.. list-table:: Allowlist, HTTP Guard and firewall compared
+    :header-rows: 1
+    :widths: 22 26 26 26
+
+    * - Question
+      - :literal:`HTTP.allowed_hosts`
+      - HTTP Guard
+      - Firewall or egress filter
+    * - What is checked?
+      - The host name in the URL, also of a redirect
+      - The URL, every resolved IP address and redirects
+      - Usually the IP address and the port of the connection
+    * - Which requests?
+      - Requests with a context that has a list
+      - Requests through TYPO3's :php:`RequestFactory`
+      - All connections of the server
+    * - What applies without configuration?
+      - Every host is permitted.
+      - Public addresses are permitted, internal addresses are denied.
+      - This depends on the network.
+
+With HTTP Guard installed, both checks apply. An entry in
+:literal:`HTTP.allowed_hosts` does not permit an internal address; see
+:ref:`faq-internal-system`.
+
+.. _faq-block-internal:
+
+How do I block requests from TYPO3 to internal IP addresses?
+------------------------------------------------------------
+
+Install HTTP Guard and keep the default mode :literal:`enforce`. A request
+through :php:`RequestFactory` to a private, loopback, link-local or cloud
+metadata address then fails with the reason code
+:literal:`address_forbidden`, also when a public host name resolves to such
+an address. This command shows the decision without sending a request:
+
+.. code-block:: bash
+    :caption: Check an internal address against the policy
+
+    vendor/bin/typo3 http-guard:policy-check http://10.0.0.5/
+
+It prints :literal:`"decision":"deny","reasonCode":"address_forbidden"` and
+ends with exit code 2. Requests that do not use TYPO3's HTTP client and, with
+Guzzle 7, requests with their own :literal:`handler` option need a network
+filter; see :ref:`security-coverage`.
+
+.. _faq-incoming:
+
+Does HTTP Guard filter incoming requests like a web application firewall?
+-------------------------------------------------------------------------
+
+No. HTTP Guard checks requests that TYPO3 sends to other servers. It does
+not inspect requests that browsers or bots send to the website. A web
+application firewall or rules of the web server do that.
+
 .. _faq-versions:
 
 Which TYPO3 and PHP versions are supported?
@@ -54,8 +147,8 @@ listed in :ref:`compatibility`.
 
 .. _faq-production:
 
-Is the extension ready for production?
---------------------------------------
+Is HTTP Guard ready for production?
+-----------------------------------
 
 Version 0.1.5 is an alpha release for evaluation. No independent human
 security review and no pilot with an operator's real endpoints are
@@ -64,8 +157,8 @@ claimed. Assess it on a staging system before production use; see
 
 .. _faq-firewall:
 
-Does it replace a firewall?
----------------------------
+Does HTTP Guard replace a firewall?
+-----------------------------------
 
 No. HTTP Guard controls TYPO3's HTTP client inside the PHP process. It
 does not see connections that bypass this client and it cannot contain
@@ -74,8 +167,8 @@ egress filtering and network segmentation; see :ref:`security-coverage`.
 
 .. _faq-license:
 
-Which license does it have?
----------------------------
+Which license does HTTP Guard have?
+-----------------------------------
 
 The extension is licensed under GPL-2.0-or-later. The embedded security
 core keeps its MIT license. The repository's :file:`LICENSES.md`
@@ -88,15 +181,14 @@ Installation and configuration
 
 .. _faq-install:
 
-How do I install it?
---------------------
+How do I install HTTP Guard?
+----------------------------
 
-Run :literal:`composer require netresearch/nr-http-guard:^0.1` in a
-Composer project, or install :literal:`nr_http_guard` from the TYPO3
-Extension Repository in a classic installation. Then rebuild the caches
-and run :literal:`vendor/bin/typo3 http-guard:doctor`, in a classic
-installation usually
-:literal:`php typo3/sysext/core/bin/typo3 http-guard:doctor`. See
+Run :literal:`composer require netresearch/nr-http-guard:^0.1` in a Composer
+project, or install :literal:`nr_http_guard` from the TYPO3 Extension
+Repository in a classic installation. Then rebuild the caches and run
+:literal:`vendor/bin/typo3 http-guard:doctor`, in a classic installation
+usually :literal:`php typo3/sysext/core/bin/typo3 http-guard:doctor`. See
 :ref:`installation` and :ref:`installation-classic`.
 
 .. _faq-configure:
@@ -134,7 +226,7 @@ Replace the call with a bound client from
 Can I permit a host name for all requests?
 ------------------------------------------
 
-No. There is no global allow list. Public targets need no entry, and
+No. There is no global allowlist. Public targets need no entry, and
 internal targets are reachable only through a bound client. TYPO3's
 :literal:`HTTP.allowed_hosts` setting is not a permission for HTTP
 Guard; see :ref:`configuration`.
@@ -150,8 +242,8 @@ requests, including requests through bound clients; see
 
 .. _faq-proxy:
 
-Does it work behind an HTTP proxy?
-----------------------------------
+Does HTTP Guard work behind an HTTP proxy?
+------------------------------------------
 
 No. HTTP Guard does not support proxies. A proxy variable in the
 environment or TYPO3's :literal:`HTTP.proxy` setting makes guarded
@@ -177,8 +269,8 @@ Scope
 
 .. _faq-coverage:
 
-Does it protect every outbound connection of TYPO3?
----------------------------------------------------
+Does HTTP Guard protect every outbound connection of TYPO3?
+-----------------------------------------------------------
 
 No. It guards requests through TYPO3's :php:`RequestFactory`, through
 clients of TYPO3's :php:`GuzzleClientFactory`, through bound clients and
@@ -188,8 +280,8 @@ not covered; see :ref:`security-coverage`.
 
 .. _faq-other-protocols:
 
-Does it cover FTP, SFTP, SSH, e-mail or database connections?
--------------------------------------------------------------
+Does HTTP Guard cover FTP, SFTP, SSH, e-mail or database connections?
+---------------------------------------------------------------------
 
 No. HTTP Guard evaluates HTTP and HTTPS requests only. See
 :ref:`security-coverage` for the paths that are not covered and
@@ -206,8 +298,8 @@ with the decision events in the log; see :ref:`admin-auditing`.
 
 .. _faq-guzzle:
 
-Does it work with Guzzle 7 and Guzzle 8?
-----------------------------------------
+Does HTTP Guard work with Guzzle 7 and Guzzle 8?
+------------------------------------------------
 
 Yes, within the ranges in :ref:`compatibility`. One difference matters
 for the coverage: with Guzzle 7, a request that passes its own
@@ -253,13 +345,12 @@ Denials have the level :literal:`warning`. See
 Can I test without blocking anything?
 -------------------------------------
 
-Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates
-the target and the options of every request, logs what it would deny and
-sends the request anyway. A redirect that enforce mode would refuse is
-logged as well, but not by versions up to 0.1.5; see
-:ref:`admin-setup-evaluate`. Two calls fail in every
-mode; see :ref:`admin-setup-observe`. This mode does not protect and must
-be deployed together with the extension, because the default is
+Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates the
+target and the options of every request, logs what it would deny and sends the
+request anyway. A redirect that enforce mode would refuse is logged as well,
+but not by versions up to 0.1.5; see :ref:`admin-setup-evaluate`. Two calls
+fail in every mode; see :ref:`admin-setup-observe`. This mode does not protect
+and must be deployed together with the extension, because the default is
 :literal:`enforce`; see :ref:`admin-setup`.
 
 .. _faq-switch-off:
@@ -281,8 +372,8 @@ installation by deleting the folder :file:`typo3conf/ext/nr_http_guard/`.
 
 .. _faq-personal-data:
 
-Does it log URLs or personal data?
-----------------------------------
+Does HTTP Guard log URLs or personal data?
+------------------------------------------
 
 A decision event contains no path, no query string, no headers, no body
 and no credentials. By default it contains no host name either: the host
@@ -302,8 +393,8 @@ calling code. For an overview, search the code for HTTP clients; see
 
 .. _faq-performance:
 
-Does it slow requests down?
----------------------------
+Does HTTP Guard slow requests down?
+-----------------------------------
 
 Every guarded request is evaluated first; for a host name the guard
 performs its own DNS lookup, whose result is kept for at most five

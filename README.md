@@ -340,6 +340,14 @@ destination of the attacker's choice, typically an internal service,
 `localhost` or a cloud metadata address such as `169.254.169.254`. Typical
 entry points are URL fields, imports and redirects.
 
+### How do I protect TYPO3 against SSRF?
+
+Three measures together protect the outbound HTTP requests of TYPO3. HTTP Guard
+checks the target of requests through TYPO3's `RequestFactory`. TYPO3's setting
+`HTTP.allowed_hosts` limits the host names for single purposes such as webhooks.
+A firewall or an egress filter also covers code that does not use TYPO3's HTTP
+client. The [manual's FAQ](Documentation/Faq/Index.rst) compares the three.
+
 ### Do I have to change existing code?
 
 Not for requests to public destinations through `RequestFactory`. In `enforce`
@@ -354,13 +362,13 @@ range, and inject a client bound to it with
 `EndpointClientFactoryInterface::forEndpoint()`. A profile never opens the
 internal address for ordinary requests.
 
-### Does it work behind an HTTP proxy?
+### Does HTTP Guard work behind an HTTP proxy?
 
 No. A configured TYPO3 `HTTP.proxy` setting, a `proxy` request option or a proxy
 variable in the process environment (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`
 or `NO_PROXY` in any letter case) ends in `proxy_unsupported`.
 
-### Does it protect every outbound connection of TYPO3?
+### Does HTTP Guard protect every outbound connection of TYPO3?
 
 No. It protects TYPO3's registered HTTP path. See [Limitations](#limitations).
 
@@ -382,7 +390,7 @@ evaluate the events.
 No. Decisions are written as log events; statistics are derived from these
 logs. See [auditing](Documentation/AdministratorGuide/Auditing.rst).
 
-### Is it ready for production?
+### Is HTTP Guard ready for production?
 
 HTTP Guard is an alpha for evaluation. Neither a human security review nor
 a representative operator pilot has been completed. See

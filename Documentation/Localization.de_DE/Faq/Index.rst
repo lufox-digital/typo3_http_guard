@@ -41,6 +41,103 @@ Funktion, die eine URL aus Benutzereingaben, einem Import oder externen
 Daten abruft, ist ein möglicher Einstiegspunkt. Siehe :ref:`security` und
 das :ref:`glossary`.
 
+.. _faq-protect-ssrf:
+
+Wie schütze ich TYPO3 vor SSRF?
+-------------------------------
+
+Drei Maßnahmen zusammen sichern ausgehende HTTP-Anfragen (Requests) von
+TYPO3 ab. Jede erfasst, was die anderen nicht sehen:
+
+1.  **Das Ziel der Anfrage prüfen.** Das übernimmt HTTP Guard für Anfragen
+    über die :php:`RequestFactory` von TYPO3: Die Extension löst den
+    Hostnamen auf, lehnt private Adressen, Loopback-, Link-Local- und
+    Cloud-Metadatenadressen ab und verbindet sich nur mit den Adressen, die
+    sie geprüft hat. Der Schutz ist nach der Installation aktiv; siehe
+    :ref:`installation`.
+2.  **Die Hostnamen begrenzen, wo die Ziele bekannt sind.** Dafür hat TYPO3
+    die Einstellung :literal:`HTTP.allowed_hosts`, zum Beispiel für
+    Webhooks; siehe :ref:`faq-outbound-allowlist`.
+3.  **Ausgehende Verbindungen im Netzwerk filtern.** Nur eine Firewall oder
+    ein Egress-Filter erfasst auch Code, der den HTTP-Client von TYPO3
+    nicht verwendet, etwa direkte cURL-Aufrufe oder
+    :php:`file_get_contents()` mit einer URL, und mit Guzzle 7 Anfragen mit
+    eigener Option :literal:`handler`; siehe :ref:`security-coverage`.
+
+HTTP Guard ist eine Alpha-Version zur Evaluierung. Die Extension zuerst auf
+einem Staging-System testen; siehe :ref:`admin-setup`.
+
+.. _faq-outbound-allowlist:
+
+Hat TYPO3 eine Allowlist für ausgehende HTTP-Anfragen?
+------------------------------------------------------
+
+Ja, für einzelne Zwecke:
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']` nennt die
+erlaubten Hostnamen je Kontext, zum Beispiel für Webhooks. Eigener Code
+nennt seinen Kontext im vierten Argument von
+:php:`RequestFactory::request()`. TYPO3 vergleicht nur den Hostnamen und
+prüft nicht, auf welche IP-Adresse er auflöst. Siehe :ref:`die
+TYPO3-Referenz dieser Einstellung
+<t3coreapi:typo3confvars-http-allowed-hosts>`.
+
+.. list-table:: Allowlist, HTTP Guard und Firewall im Vergleich
+    :header-rows: 1
+    :widths: 22 26 26 26
+
+    * - Frage
+      - :literal:`HTTP.allowed_hosts`
+      - HTTP Guard
+      - Firewall oder Egress-Filter
+    * - Was wird geprüft?
+      - Der Hostname in der URL, auch der eines Redirects
+      - Die URL, jede aufgelöste IP-Adresse und Redirects
+      - Meist IP-Adresse und Port der Verbindung
+    * - Welche Anfragen?
+      - Anfragen mit einem Kontext, der eine Liste hat
+      - Anfragen über die :php:`RequestFactory` von TYPO3
+      - Alle Verbindungen des Servers
+    * - Was gilt ohne Konfiguration?
+      - Jeder Host ist erlaubt.
+      - Öffentliche Adressen sind erlaubt, interne Adressen abgelehnt.
+      - Das hängt vom Netzwerk ab.
+
+Ist HTTP Guard installiert, gelten beide Prüfungen. Ein Eintrag in
+:literal:`HTTP.allowed_hosts` erlaubt keine interne Adresse; siehe
+:ref:`faq-internal-system`.
+
+.. _faq-block-internal:
+
+Wie blockiere ich Anfragen von TYPO3 an interne IP-Adressen?
+------------------------------------------------------------
+
+HTTP Guard installieren und den Standardmodus :literal:`enforce`
+beibehalten. Eine Anfrage über :php:`RequestFactory` an eine private
+Adresse, eine Loopback-, Link-Local- oder Cloud-Metadatenadresse schlägt
+dann mit dem Ursachencode :literal:`address_forbidden` fehl, auch wenn ein
+öffentlicher Hostname auf eine solche Adresse auflöst. Dieser Befehl zeigt
+die Entscheidung, ohne eine Anfrage zu senden:
+
+.. code-block:: bash
+    :caption: Eine interne Adresse gegen die Policy prüfen
+
+    vendor/bin/typo3 http-guard:policy-check http://10.0.0.5/
+
+Er gibt :literal:`"decision":"deny","reasonCode":"address_forbidden"` aus
+und endet mit dem Exitcode 2. Anfragen, die den HTTP-Client von TYPO3 nicht
+verwenden, und mit Guzzle 7 Anfragen mit eigener Option :literal:`handler`
+brauchen einen Filter im Netzwerk; siehe :ref:`security-coverage`.
+
+.. _faq-incoming:
+
+Filtert HTTP Guard eingehende Anfragen wie eine Web Application Firewall?
+-------------------------------------------------------------------------
+
+Nein. HTTP Guard prüft Anfragen, die TYPO3 an andere Server sendet.
+Anfragen, die Browser oder Bots an die Website senden, untersucht die
+Extension nicht. Das übernehmen eine Web Application Firewall oder Regeln
+des Webservers.
+
 .. _faq-versions:
 
 Welche TYPO3- und PHP-Versionen werden unterstützt?
@@ -57,8 +154,8 @@ Kombinationen, die die Continuous Integration ausführt, stehen unter
 
 .. _faq-production:
 
-Ist die Extension reif für den Produktivbetrieb?
-------------------------------------------------
+Ist HTTP Guard reif für den Produktivbetrieb?
+---------------------------------------------
 
 Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
 unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb mit den
@@ -68,8 +165,8 @@ Produktivbetrieb die Extension auf einem Staging-System bewerten; siehe
 
 .. _faq-firewall:
 
-Ersetzt sie eine Firewall?
---------------------------
+Ersetzt HTTP Guard eine Firewall?
+---------------------------------
 
 Nein. HTTP Guard kontrolliert den HTTP-Client von TYPO3 innerhalb des
 PHP-Prozesses. Die Extension sieht keine Verbindungen, die diesen Client
@@ -79,8 +176,8 @@ eingesetzt; siehe :ref:`security-coverage`.
 
 .. _faq-license:
 
-Unter welcher Lizenz steht sie?
--------------------------------
+Unter welcher Lizenz steht HTTP Guard?
+--------------------------------------
 
 Die Extension steht unter GPL-2.0-or-later. Der eingebettete
 Sicherheitskern behält seine MIT-Lizenz. Welche Lizenz für welche Dateien
@@ -93,17 +190,16 @@ Installation und Konfiguration
 
 .. _faq-install:
 
-Wie installiere ich sie?
-------------------------
+Wie installiere ich HTTP Guard?
+-------------------------------
 
 In einem Composer-Projekt
-:literal:`composer require netresearch/nr-http-guard:^0.1` ausführen, in
-einer klassischen Installation :literal:`nr_http_guard` aus dem TYPO3
-Extension Repository installieren. Danach die Caches neu aufbauen und
-:literal:`vendor/bin/typo3 http-guard:doctor` ausführen, in einer
-klassischen Installation meist
-:literal:`php typo3/sysext/core/bin/typo3 http-guard:doctor`. Siehe
-:ref:`installation` und :ref:`installation-classic`.
+:literal:`composer require netresearch/nr-http-guard:^0.1` ausführen, in einer
+klassischen Installation :literal:`nr_http_guard` aus dem TYPO3 Extension
+Repository installieren. Danach die Caches neu aufbauen und
+:literal:`vendor/bin/typo3 http-guard:doctor` ausführen, in einer klassischen
+Installation meist :literal:`php typo3/sysext/core/bin/typo3
+http-guard:doctor`. Siehe :ref:`installation` und :ref:`installation-classic`.
 
 .. _faq-configure:
 
@@ -143,7 +239,7 @@ abgelehnt. Den Aufruf durch einen gebundenen Client aus
 Kann ich einen Hostnamen für alle Anfragen freigeben?
 -----------------------------------------------------
 
-Nein. Es gibt keine globale Erlaubnisliste. Öffentliche Ziele brauchen
+Nein. Es gibt keine globale Allowlist. Öffentliche Ziele brauchen
 keinen Eintrag, und interne Ziele sind nur über einen gebundenen Client
 erreichbar. Die TYPO3-Einstellung :literal:`HTTP.allowed_hosts` ist für
 HTTP Guard keine Freigabe; siehe :ref:`configuration`.
@@ -159,8 +255,8 @@ Anfragen gesperrt, auch für Anfragen über gebundene Clients; siehe
 
 .. _faq-proxy:
 
-Funktioniert sie hinter einem HTTP-Proxy?
------------------------------------------
+Funktioniert HTTP Guard hinter einem HTTP-Proxy?
+------------------------------------------------
 
 Nein. HTTP Guard unterstützt keine Proxys. Eine Proxyvariable in
 der Umgebung oder die TYPO3-Einstellung :literal:`HTTP.proxy` lässt
@@ -186,8 +282,8 @@ Umfang
 
 .. _faq-coverage:
 
-Schützt sie jede ausgehende Verbindung von TYPO3?
--------------------------------------------------
+Schützt HTTP Guard jede ausgehende Verbindung von TYPO3?
+--------------------------------------------------------
 
 Nein. Geschützt sind Anfragen über die :php:`RequestFactory` von TYPO3,
 über Clients der :php:`GuzzleClientFactory` von TYPO3, über gebundene
@@ -197,8 +293,8 @@ Transport sind nicht abgedeckt; siehe :ref:`security-coverage`.
 
 .. _faq-other-protocols:
 
-Deckt sie FTP-, SFTP-, SSH-, E-Mail- oder Datenbankverbindungen ab?
--------------------------------------------------------------------
+Deckt HTTP Guard FTP-, SFTP-, SSH-, E-Mail- oder Datenbankverbindungen ab?
+--------------------------------------------------------------------------
 
 Nein. HTTP Guard bewertet ausschließlich HTTP- und HTTPS-Anfragen. Welche
 Pfade nicht abgedeckt sind, beschreibt :ref:`security-coverage`; wie sich
@@ -216,8 +312,8 @@ Grundlage für Auswertungen sind die Entscheidungsereignisse im Log; siehe
 
 .. _faq-guzzle:
 
-Funktioniert sie mit Guzzle 7 und Guzzle 8?
--------------------------------------------
+Funktioniert HTTP Guard mit Guzzle 7 und Guzzle 8?
+--------------------------------------------------
 
 Ja, mit den Versionen, die :ref:`compatibility` nennt. Ein Unterschied
 ist für die Abdeckung wichtig: Mit Guzzle 7 wird eine Anfrage, die eine
@@ -234,20 +330,19 @@ Betrieb
 Was passiert, wenn eine Anfrage abgelehnt wird?
 -----------------------------------------------
 
-Der aufrufende Code erhält eine
-:php:`Netresearch\HttpGuard\PolicyException` mit einem stabilen
-Ursachencode. Für eine Anfrage wird außerdem ein Entscheidungsereignis in
-das Log geschrieben, höchstens :literal:`logging.denyRateLimitPerMinute`
-Ablehnungen je Minute und PHP-Prozess. Zwei Aufrufe werfen die Exception,
-bevor eine Anfrage existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
-einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
-abgelaufenen, und Public Fetch mit einer anderen Methode als
-:literal:`GET` oder :literal:`HEAD`; siehe
-:ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine
-Verbindung aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab,
-wenn die Redirect-Antwort eintrifft, eine Option :literal:`allow_redirects`
-oberhalb von :literal:`redirects.max` schon, bevor die Anfrage gesendet
-wird. Die dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
+Der aufrufende Code erhält eine :php:`Netresearch\HttpGuard\PolicyException`
+mit einem stabilen Ursachencode. Für eine Anfrage wird außerdem ein
+Entscheidungsereignis in das Log geschrieben, höchstens
+:literal:`logging.denyRateLimitPerMinute` Ablehnungen je Minute und
+PHP-Prozess. Zwei Aufrufe werfen die Exception, bevor eine Anfrage existiert,
+und schreiben kein Ereignis: :php:`forEndpoint()` mit einem unbekannten
+Profil, im Modus :literal:`enforce` auch mit einem abgelaufenen, und Public
+Fetch mit einer anderen Methode als :literal:`GET` oder :literal:`HEAD`; siehe
+:ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine Verbindung
+aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab, wenn die
+Redirect-Antwort eintrifft, eine Option :literal:`allow_redirects` oberhalb
+von :literal:`redirects.max` schon, bevor die Anfrage gesendet wird. Die
+dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 
 .. _faq-where-denials:
 
@@ -294,8 +389,8 @@ klassischen Installation durch Löschen des Ordners
 
 .. _faq-personal-data:
 
-Protokolliert sie URLs oder personenbezogene Daten?
----------------------------------------------------
+Protokolliert HTTP Guard URLs oder personenbezogene Daten?
+----------------------------------------------------------
 
 Ein Entscheidungsereignis enthält keinen Pfad, keinen Query-String, keine
 Header, keinen Body und keine Zugangsdaten. Standardmäßig enthält es auch
@@ -316,8 +411,8 @@ durchsuchen; siehe :ref:`admin-setup-inventory`.
 
 .. _faq-performance:
 
-Macht sie Anfragen langsamer?
------------------------------
+Macht HTTP Guard Anfragen langsamer?
+------------------------------------
 
 Jede geschützte Anfrage wird zuerst bewertet; für einen Hostnamen führt
 der Guard eine eigene DNS-Abfrage aus, deren Ergebnis je PHP-Prozess

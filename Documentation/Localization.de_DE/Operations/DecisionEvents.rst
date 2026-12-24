@@ -153,23 +153,21 @@ Entscheidungen und Logstufen
         auflösbarer Hostname wird als :literal:`deny` mit
         :literal:`resolution_unverified` protokolliert.
 
-Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
-wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
-ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
-:literal:`unverifiable` zu seinen Anfrageoptionen, ein Ereignis
-:literal:`would_deny` zu dem Redirect, mit dem er beantwortet wurde, und,
-bei einem RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL
-scheitert, eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
-oder einem anderen Schema als HTTP oder HTTPS ist es dasselbe Ereignis
-:literal:`would_deny` noch einmal. Bei einer URL, die beim Parsen
-repariert wird, etwa mit einem Backslash, einem Leerzeichen, einem leeren
-Fragmentzeichen :literal:`#` oder einem Port mit führender Null, ist es
-die Entscheidung für die reparierte URL, zum Beispiel
-:literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus
-einer Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach.
-Ereignisse außer
-:literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
-je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
+Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet wird,
+erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann ein Schritt
+mehr als ein Ereignis erzeugen: ein zweites Ereignis :literal:`unverifiable`
+zu seinen Anfrageoptionen, ein Ereignis :literal:`would_deny` zu dem Redirect,
+mit dem er beantwortet wurde, und, bei einem RequestFactory-Aufruf, dessen URL
+an der Prüfung der Roh-URL scheitert, eine zweite Entscheidung. Bei
+Zugangsdaten in der URL, einem Fragment oder einem anderen Schema als HTTP
+oder HTTPS ist es dasselbe Ereignis :literal:`would_deny` noch einmal. Bei
+einer URL, die beim Parsen repariert wird, etwa mit einem Backslash, einem
+Leerzeichen, einem leeren Fragmentzeichen :literal:`#` oder einem Port mit
+führender Null, ist es die Entscheidung für die reparierte URL, zum Beispiel
+:literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus einer
+Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach. Ereignisse außer
+:literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute` je
+PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
 
 .. _operations-events-address-classes:
 
@@ -249,17 +247,18 @@ Wann Felder oder Ereignisse fehlen
     Bindung nicht mehr gültig ist.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
-    Profil mit :literal:`grant_invalid` ablehnt oder wenn Public Fetch
-    eine andere Methode als :literal:`GET`
-    oder :literal:`HEAD` ablehnt. Die Exception entsteht, bevor eine
-    Anfrage existiert.
+    Profil mit :literal:`grant_invalid` ablehnt oder wenn Public Fetch eine
+    andere Methode als :literal:`GET` oder :literal:`HEAD` ablehnt. Die
+    Exception entsteht, bevor eine Anfrage existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
     für :literal:`http-guard:policy-check` und für eine Anfrage, die mit
     :literal:`configuration_invalid` abgelehnt wird, weil der Handler-Stack
     nach dem Start von TYPO3 geändert wurde.
 *   Eine Anfrage, die Guzzle selbst ablehnt, zum Beispiel weil eine Option
     den falschen Typ hat, erreicht den Guard nicht und hinterlässt kein
-    Ereignis; siehe :ref:`operations-reasons`.
+    Ereignis; siehe :ref:`operations-reasons`. Dasselbe gilt für eine Anfrage,
+    die TYPO3 wegen :literal:`HTTP.allowed_hosts` ablehnt: Der Aufrufer
+    erhält eine :php:`GuzzleHttp\Promise\RejectionException`.
 *   Ereignisse mit einer anderen Entscheidung als :literal:`allow` werden
     verworfen, sobald ihre Zahl je Minute und PHP-Prozess
     :literal:`logging.denyRateLimitPerMinute` überschreitet. Die Zähler

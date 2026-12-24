@@ -2,9 +2,9 @@
 
 .. _http-guard:
 
-==========
-HTTP Guard
-==========
+=================================
+HTTP Guard: SSRF-Schutz für TYPO3
+=================================
 
 .. image:: /Images/lufox-underline.svg
     :alt:
