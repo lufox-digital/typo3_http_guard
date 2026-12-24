@@ -321,9 +321,9 @@ Schlüssel, die Klasse, die in :literal:`SYS.Objects` die Request-Factory
 ersetzt, oder den Service, den eine andere Extension definiert oder dekoriert.
 Die Diagnosebefehle geben denselben Text als :literal:`message` aus und, außer
 :literal:`http-guard:legacy-report`, jeden Fehler der Policy als
-:literal:`problems`. Bisher hatten alle diese Ursachen dieselbe Meldung. Außer den Namen von Optionen, Profilen,
-Handlern, Klassen und Services wiederholt kein Text etwas aus der
-Konfiguration. Siehe :ref:`operations-invalid-configuration`.
+:literal:`problems`. Bisher hatten alle diese Ursachen dieselbe Meldung. Außer
+den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
+Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
 
 Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
 Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem

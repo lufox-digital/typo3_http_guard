@@ -156,10 +156,11 @@ Policyfehler behandeln
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
 liefert einen stabilen Code aus :ref:`operations-reasons`. Nach dem Code kann
 die Meldung die Ursache erklären, zum Beispiel, welche Option der Policy
-falsch ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code. Exceptiontexte
-enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
-den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
-vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
+falsch ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code.
+Exceptiontexte enthalten keine URL, Zugangsdaten oder Request-Bodies.
+Anwendungen können den Code für eine verständliche Fehlermeldung verwenden;
+Geheimnisse oder vollständige Requests gehören nicht in einen ergänzenden
+Fehlerlog.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder

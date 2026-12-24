@@ -328,17 +328,17 @@ that it is missing.
 :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn about
 endpoint and connection profiles: profiles that have expired or expire within
 the next 30 days, and contradictions, such as an address outside the networks of
-its profile or a review date after the end of the profile. With :literal:`--fail-on-warning`, for
-all or for named warnings, both commands end with exit code 5 instead of 0 if
-there is a warning, so that a deployment can stop. See
-:ref:`operations-warnings`.
+its profile or a review date after the end of the profile. With
+:literal:`--fail-on-warning`, for all or for named warnings, both commands end
+with exit code 5 instead of 0 if there is a warning, so that a deployment can
+stop. See :ref:`operations-warnings`.
 
 When a client of a missing or expired endpoint or connection profile is refused
 with :literal:`grant_invalid`, the message of the exception names the profile.
 The log entry of an expired endpoint profile names it as well; it had no profile
-ID. :ref:`api-endpoint` now shows how to create a bound client only for its first
-request, so that a missing or expired profile stops only the request and not
-every page that TYPO3 creates the service for.
+ID. :ref:`api-endpoint` now shows how to create a bound client only for its
+first request, so that a missing or expired profile stops only the request and
+not every page that TYPO3 creates the service for.
 
 :literal:`http-guard:config-check` prints in :literal:`policySource` where the
 policy comes from. This command and :literal:`http-guard:doctor` warn about a
