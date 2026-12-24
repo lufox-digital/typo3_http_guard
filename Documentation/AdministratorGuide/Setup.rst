@@ -44,6 +44,14 @@ in :literal:`enforce` mode on a staging system.
       - :ref:`Operate <admin-setup-after>`
       - Monitoring, reviews and updates are in place.
 
+The paths in this guide are those of a Composer project. A classic
+installation reads :file:`typo3conf/system/additional.php` instead of
+:file:`config/system/additional.php`, writes its log files to
+:file:`typo3temp/var/log/` instead of :file:`var/log/` and usually
+starts the commands with :literal:`php typo3/sysext/core/bin/typo3`
+instead of :literal:`vendor/bin/typo3`; see :ref:`installation-classic`.
+Use these paths in the commands of the following steps.
+
 .. _admin-setup-inventory:
 
 Step 1: take stock of outbound connections
@@ -52,14 +60,18 @@ Step 1: take stock of outbound connections
 HTTP Guard cannot list the outbound connections of an installation in
 advance. Collect them from three sources.
 
-**Legacy host lists.** The report counts the entries of TYPO3's
-:literal:`HTTP.allowed_hosts` setting. It prints counts, no host names,
-and creates no permissions:
+**Host lists in TYPO3.** The setting :literal:`HTTP.allowed_hosts` names
+the hosts that a project permits for certain requests, for example for
+webhooks. These targets belong in the inventory. Look them up in the
+configuration files:
 
 .. code-block:: bash
-    :caption: Count existing allowed_hosts entries
+    :caption: Find existing allowed_hosts entries
 
-    vendor/bin/typo3 http-guard:legacy-report
+    grep -rn -A 8 "allowed_hosts" config/system/
+
+No output means that the project has no such list. HTTP Guard does not
+turn an entry into a permission.
 
 **Source code.** Search the project's own extensions for HTTP clients:
 
@@ -70,6 +82,21 @@ and creates no permissions:
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
         packages/
+
+Then search the installed third-party extensions. The command takes their
+names from :file:`composer.lock`; in a classic installation, search
+:file:`typo3conf/ext/` instead:
+
+.. code-block:: bash
+    :caption: Find HTTP clients in installed extensions
+
+    grep -rnE --include='*.php' \
+        -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
+        -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
+        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
+
+The search does not cover PHP libraries that an extension uses, for
+example the SDK of a payment provider.
 
 Hits for :php:`RequestFactory`, :php:`GeneralUtility::getUrl()` and
 TYPO3's :php:`GuzzleClientFactory` are guarded paths. So is a client
@@ -106,8 +133,7 @@ target is public or internal.
 Step 2: install in observe mode
 ===============================
 
-Deploy the extension together with this policy to a staging system that
-resembles production:
+Use a staging system that resembles production. Add this policy first:
 
 .. literalinclude:: _ObservePolicy.php
     :language: php
@@ -120,58 +146,29 @@ kept as well. TYPO3's default configuration only writes warnings:
     :language: php
     :caption: config/system/additional.php: log routing for decision events
 
-Both examples belong in the same file. Keep :literal:`<?php` and
-:php:`declare(strict_types=1);` once at the top and append the second
-example without them; see :ref:`configuration`.
+Also add the lines from :ref:`admin-auditing-caller`: with them, every
+denial names the code that sent the request. All three examples belong in
+the same file. Keep :literal:`<?php` and :php:`declare(strict_types=1);`
+once at the top and append the other examples without them; see
+:ref:`configuration`.
 
-The paths in this guide are those of a Composer project. A classic
-installation reads :file:`typo3conf/system/additional.php` instead of
-:file:`config/system/additional.php`, writes its log files to
-:file:`typo3temp/var/log/` instead of :file:`var/log/` and usually
-starts the commands with :literal:`php typo3/sysext/core/bin/typo3`
-instead of :literal:`vendor/bin/typo3`; see :ref:`installation-classic`.
-Use these paths in the commands of the following steps.
-
-Provide the HMAC key for host names as an environment variable of the PHP
-processes, for example :literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a random value
-of at least 32 bytes from the secret store of the platform. HTTP Guard reads
-the key only from the environment of the PHP process itself:
-
-*   **PHP-FPM.** PHP-FPM removes the variables of its service from the
-    processes of a pool unless the pool passes them on;
-    :literal:`clear_env = yes` is the default. Add the line
-    :literal:`env[HTTP_GUARD_LOG_HMAC_KEY] = $HTTP_GUARD_LOG_HMAC_KEY`
-    to the pool configuration. It copies the variable from the
-    environment of the PHP-FPM service, for example from the systemd
-    unit or the container. :literal:`clear_env = no` works as well, but
-    passes every variable of the service to the pool, proxy variables
-    included. Restart PHP-FPM afterwards.
-*   **Web server.** Values that the web server passes with each
-    request, such as :literal:`fastcgi_param` in nginx or
-    :literal:`SetEnv` in Apache, are not read. Neither are values that
-    a :file:`.env` loader writes only into :php:`$_ENV` or
-    :php:`$_SERVER`.
-*   **Command line.** The commands and the scheduler read the key from
-    the environment of the shell, cron job or systemd unit that starts
-    them.
-
-Then rebuild the caches and check the state:
+Then install the extension and check the state. In the reverse order the
+extension starts in :literal:`enforce` mode:
 
 .. code-block:: bash
-    :caption: Verify the observation setup
+    :caption: Install the extension after the policy
 
+    composer require netresearch/nr-http-guard:^0.1
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
+    vendor/bin/typo3 http-guard:legacy-report
 
 :literal:`doctor` reports :literal:`"mode":"observe"`,
 :literal:`"protected":false` and exit code 2 in this phase. That is
-correct: the observation mode does not protect.
-
-None of these commands shows whether the PHP-FPM processes can read the
-HMAC key. Trigger an outgoing request through the website or the backend
-and check that its event in the log file contains a :literal:`host`
-field.
+correct: the observation mode does not protect. :literal:`legacy-report`
+counts the entries that TYPO3 loads from :literal:`HTTP.allowed_hosts`;
+compare the number with the lists from step 1.
 
 .. warning::
     In :literal:`observe` mode a denied request is sent anyway,
@@ -194,25 +191,27 @@ Step 3: evaluate the decisions
 ==============================
 
 Exercise the system: run the scheduler tasks and imports, submit forms,
-use the backend functions that fetch remote data. Then summarize the
-events by decision, reason code and profile:
+use the backend functions that fetch remote data. Then list the denials
+with their targets and the code that sent the requests:
 
-.. code-block:: bash
-    :caption: Summary of all decisions in the observation log
-
-    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_http_guard_*.log \
-        | jq -r '[.decision, (.reasonCode // "-"), (.profileId // "-")] | @tsv' \
-        | sort | uniq -c | sort -rn
+.. literalinclude:: _ListDenials.sh
+    :language: bash
+    :caption: Which requests would enforce mode deny?
 
 .. code-block:: text
-    :caption: Example result
+    :caption: Example result, columns aligned and paths shortened
 
-          5 would_deny address_forbidden -
-          4 allow - -
-          1 unverifiable resolution_unverified -
+    2  would_deny    redirect_forbidden  -                     -     …/FeedImport.php:16
+    1  would_deny    address_forbidden   erp.internal.example  8443  …/ErpExport.php:17
+    1  unverifiable  option_forbidden    -                     -     …/FeedImport.php:21
 
-Every line that is not :literal:`allow` needs a decision before the
-switch to enforce:
+The columns show the number of events, the decision, the reason code, the
+host, the port and the calling code. The command reads only the events of the
+current policy. No output means that enforce mode would deny none of the
+requests, provided that requests were logged at all; to count the events, run
+:literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
+
+Every line needs a decision before the switch to enforce:
 
 .. list-table:: How to handle observed decisions
     :header-rows: 1
@@ -235,11 +234,15 @@ switch to enforce:
         see :ref:`operations-events-decisions`.
     * - :literal:`unverifiable resolution_unverified`
       - The guard's resolver could not resolve the name. Check DNS or
-        add a static host entry; see :ref:`admin-pitfalls`.
+        add a static host entry; see :ref:`admin-pitfalls`. An internal
+        name also needs an endpoint profile and a bound client: with the
+        static entry alone, the next denial is
+        :literal:`address_forbidden`.
     * - :literal:`unverifiable` with :literal:`option_forbidden` or
         :literal:`proxy_unsupported`
       - The request uses options or a proxy that the controlled
         transport does not support. It will fail in enforce mode.
+        :ref:`api-sdk-options` lists the accepted options.
     * - :literal:`would_deny redirect_forbidden`
       - The target answered with a redirect that enforce mode refuses,
         and the request followed it. An ordinary RequestFactory request
@@ -273,11 +276,10 @@ switch to enforce:
     enforce mode on a staging system before the switch. See
     :ref:`security-redirects`.
 
-For decisions about a target, the log shows which host is affected; see
-:ref:`admin-auditing-hosts` for hashed host names. Events about request
-options, a proxy or redirects carry no host; correlate them by time and
-:literal:`profileId`. The log does not show which extension sent a request.
-Use the inventory from step 1 and the time of the event to find the caller.
+Events about request options, a proxy or redirects carry no host; the
+file and line of the caller show which request they belong to. After every
+change of the policy, exercise the system again: the command then shows
+only decisions under the new policy.
 
 .. _admin-setup-profiles:
 
@@ -288,8 +290,9 @@ For every legitimate internal integration, add one profile with the
 exact origin, the methods and the narrowest network; see
 :ref:`configuration-endpoints` and :ref:`admin-configuration-profiles`.
 A developer then binds a client to the profile; see
-:ref:`developer-first-integration`. A profile without a bound client has
-no effect.
+:ref:`developer-first-integration`. If a third-party extension sends the
+request, see :ref:`developer-howto-third-party`. A profile without a bound
+client has no effect.
 
 Check every profile without contacting the target:
 
@@ -312,12 +315,14 @@ Repeat step 3 until only expected denials remain.
 Step 5: switch to enforce
 =========================
 
-1.  Set :literal:`'mode' => 'enforce'` or remove the key, first on the
-    staging system. Use the remaining values of the production policy
-    there as well: a :literal:`redirects.max` below 5 makes calls fail
-    that pass :literal:`allow_redirects` as :literal:`true` or without
-    :literal:`max`, and the observation phase does not show them; see
-    :ref:`configuration-redirect-tls`.
+1.  Replace the observation policy by the production policy, first on the
+    staging system; :ref:`admin-configuration` shows a reviewed example.
+    Set :literal:`'mode' => 'enforce'` or remove the key, provide the
+    :ref:`key for hashed host names <admin-setup-hmac>` and remove the
+    lines from :ref:`admin-auditing-caller`. A :literal:`redirects.max`
+    below 5 makes calls fail that pass :literal:`allow_redirects` as
+    :literal:`true` or without :literal:`max`, and the observation phase
+    does not show them; see :ref:`configuration-redirect-tls`.
 2.  Deploy, rebuild the caches and restart PHP-FPM and all long-running
     workers.
 3.  Run :literal:`http-guard:doctor`. The expected result is
@@ -325,12 +330,41 @@ Step 5: switch to enforce
     code 0.
 4.  Test one permitted public request, one bound internal request and
     one forbidden request through the application; see
-    :ref:`developer-testing-staging`.
+    :ref:`developer-testing-staging`. The event of the forbidden request
+    must contain a :literal:`host` field. If it does not, the PHP-FPM
+    processes cannot read the key; none of the commands shows this.
 5.  Repeat on production. Compare the :literal:`policyRevision` of all
     servers; see :ref:`admin-auditing-revision`.
 
-An example of a reviewed production policy is shown in
-:ref:`admin-configuration`.
+.. _admin-setup-hmac:
+
+Provide the key for hashed host names
+-------------------------------------
+
+The production policy stores host names as keyed hashes; see
+:ref:`admin-auditing-hosts`. Provide the key as an environment variable of
+the PHP processes, for example :literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a
+random value of at least 32 bytes from the secret store of the platform;
+:literal:`openssl rand -hex 32` creates such a value. HTTP Guard reads the
+key only from the environment of the PHP process itself:
+
+*   **PHP-FPM.** PHP-FPM removes the variables of its service from the
+    processes of a pool unless the pool passes them on;
+    :literal:`clear_env = yes` is the default. Add the line
+    :literal:`env[HTTP_GUARD_LOG_HMAC_KEY] = $HTTP_GUARD_LOG_HMAC_KEY`
+    to the pool configuration. It copies the variable from the
+    environment of the PHP-FPM service, for example from the systemd
+    unit or the container. :literal:`clear_env = no` works as well, but
+    passes every variable of the service to the pool, proxy variables
+    included. Restart PHP-FPM afterwards.
+*   **Web server.** Values that the web server passes with each
+    request, such as :literal:`fastcgi_param` in nginx or
+    :literal:`SetEnv` in Apache, are not read. Neither are values that
+    a :file:`.env` loader writes only into :php:`$_ENV` or
+    :php:`$_SERVER`.
+*   **Command line.** The commands and the scheduler read the key from
+    the environment of the shell, cron job or systemd unit that starts
+    them.
 
 .. _admin-setup-after:
 
@@ -349,8 +383,7 @@ Step 6: operate
     :php:`forEndpoint()` throw without a decision event; see
     :ref:`admin-incident-classify`. Set :literal:`reviewAfter` before
     :literal:`expiresAt` so that the review warning appears in time,
-    and alert on the message
-    :literal:`Outbound HTTP policy: grant_invalid` in the TYPO3 log.
+    and alert on :literal:`grant_invalid` in the TYPO3 log.
 *   Run :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor` in every deployment.
 *   Repeat the inventory when extensions are added or updated.

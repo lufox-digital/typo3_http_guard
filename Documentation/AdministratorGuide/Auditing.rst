@@ -48,14 +48,13 @@ writer that feeds a central log system. On installations with several
 servers, collect the events centrally: each server only knows its own
 requests.
 
-The web server user and the command line user must both be able to
-write the log file, also when a command or the log rotation creates
-the file first. TYPO3 opens the file when it creates the
-writer, and HTTP Guard creates its logger while TYPO3 boots. If the file
-cannot be opened, TYPO3 stops with exception 1321804422 for every web
-request and every command, :literal:`http-guard:doctor` included.
-Errors while an event is written do not stop TYPO3; see
-:ref:`operations-events-missing`.
+The web server user and the command line user must both be able to write the
+log file, also when a command or the log rotation creates the file first.
+TYPO3 opens the file when it creates the writer, and HTTP Guard creates its
+logger while TYPO3 boots. If the file cannot be opened, TYPO3 stops with
+exception 1321804422 for every web request and every command,
+:literal:`http-guard:doctor` included. Errors while an event is written do not
+stop TYPO3; see :ref:`operations-events-missing`.
 
 .. _admin-auditing-hosts:
 
@@ -107,7 +106,7 @@ The port is not part of the hash; it is a separate field.
 *   Without a readable key the events contain no :literal:`host` field.
     The key is read from the environment of the PHP process, not from
     values that the web server passes with each request; see
-    :ref:`admin-setup-observe`. Check an event from a real web request
+    :ref:`admin-setup-hmac`. Check an event from a real web request
     after every change of the web server or PHP-FPM configuration.
 
 .. _admin-auditing-analysis:
@@ -222,6 +221,35 @@ to the monitored log. Exclude these runs from the alerts by the time of
 the deployment, or run the checks where their log does not feed the
 alerts.
 
+.. _admin-auditing-caller:
+
+Finding the calling code
+========================
+
+An event names neither the extension nor the class that sent the request.
+While you analyze denials, TYPO3 can add the call stack to them. Append
+these lines to :file:`config/system/additional.php`:
+
+.. literalinclude:: _CallStack.php
+    :language: php
+    :caption: config/system/additional.php: call stack for denials
+
+The following command then lists the denials under the current policy: the
+number of events, the decision, the reason code, the host, the port and the
+first file outside HTTP Guard, Guzzle and TYPO3's HTTP classes:
+
+.. literalinclude:: _ListDenials.sh
+    :language: bash
+    :caption: Which code sent the denied requests?
+
+It reads TYPO3's default log and the separate file from
+:ref:`admin-auditing-routing`. :ref:`admin-setup-evaluate` shows an example
+result. A run of :literal:`http-guard:policy-check` appears with a file of
+the Symfony Console.
+
+With the call stack, one event takes several kilobytes. Remove the lines
+after the analysis.
+
 .. _admin-auditing-revision:
 
 Verifying the active policy
@@ -285,7 +313,8 @@ What the data cannot prove
 *   :literal:`allow` **is not success.** It states that the policy
     permitted the attempt, not that the target answered.
 *   **No caller.** An event does not name the extension, class or user
-    that sent the request.
+    that sent the request. For an analysis, TYPO3 can add the calling
+    code; see :ref:`admin-auditing-caller`.
 *   **No statistics in the product.** The in-memory counters of a PHP
     process are neither persisted nor exposed; see
     :ref:`operations-events-counters`.

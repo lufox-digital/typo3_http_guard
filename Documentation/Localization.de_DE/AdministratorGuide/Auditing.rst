@@ -129,7 +129,7 @@ ist ein eigenes Feld.
 *   Ohne lesbaren Schlüssel enthalten die Ereignisse kein Feld
     :literal:`host`. Der Schlüssel wird aus der Umgebung des PHP-Prozesses
     gelesen, nicht aus Werten, die der Webserver mit jeder Anfrage
-    übergibt; siehe :ref:`admin-setup-observe`. Nach jeder Änderung an
+    übergibt; siehe :ref:`admin-setup-hmac`. Nach jeder Änderung an
     der Konfiguration des Webservers oder von PHP-FPM ein Ereignis aus
     einer echten Webanfrage prüfen.
 
@@ -239,16 +239,66 @@ verdienen einen eigenen Alarm: Keine legitime TYPO3-Funktion ruft diese
 Adressen auf. Ein solcher Alarm erfasst die oben beschriebenen Fälle
 nicht; sie gehen nur in die Zählung der Ablehnungen ein.
 
-Jeder Lauf von :literal:`http-guard:policy-check`, der die Bewertung
-erreicht, meldet dasselbe Entscheidungsereignis wie eine echte Anfrage,
-ohne Kennzeichnung; ein Lauf, der früher scheitert, meldet keines, siehe
-:ref:`operations-cli-policy-check`. Die Prüfung der Metadatenadresse in
-der Release-Pipeline aus
-:ref:`developer-testing-pipeline` protokolliert deshalb bei jedem
-Deployment :literal:`metadata_hard_deny`, wenn die Pipeline in das
-überwachte Log schreibt. Diese Läufe über den Zeitpunkt des Deployments
-von den Alarmen ausnehmen oder die Prüfungen dort ausführen, wo ihr Log
-keine Alarme auslöst.
+Jeder Lauf von :literal:`http-guard:policy-check`, der die Bewertung erreicht,
+meldet dasselbe Entscheidungsereignis wie eine echte Anfrage, ohne
+Kennzeichnung; ein Lauf, der früher scheitert, meldet keines, siehe
+:ref:`operations-cli-policy-check`. Die Prüfung der Metadatenadresse in der
+Release-Pipeline aus :ref:`developer-testing-pipeline` protokolliert deshalb
+bei jedem Deployment :literal:`metadata_hard_deny`, wenn die Pipeline in das
+überwachte Log schreibt. Diese Läufe über den Zeitpunkt des Deployments von
+den Alarmen ausnehmen oder die Prüfungen dort ausführen, wo ihr Log keine
+Alarme auslöst.
+
+.. _admin-auditing-caller:
+
+Den aufrufenden Code finden
+===========================
+
+Ein Ereignis nennt weder die Extension noch die Klasse, von der die Anfrage
+stammt. Für die Dauer einer Analyse kann TYPO3 den Aufrufstapel an die
+Ablehnungen anhängen. Dazu diese Zeilen an die
+:file:`config/system/additional.php` anfügen:
+
+.. code-block:: php
+    :caption: config/system/additional.php: Aufrufstapel für Ablehnungen
+
+    <?php
+
+    declare(strict_types=1);
+
+    // Nur für die Dauer einer Analyse: den Aufrufstapel an jede Ablehnung anhängen.
+    // Er enthält Dateien, Zeilen, Klassen und Funktionen, aber keine Argumente.
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['processorConfiguration'] = [
+        \Psr\Log\LogLevel::WARNING => [
+            \TYPO3\CMS\Core\Log\Processor\IntrospectionProcessor::class => ['appendFullBackTrace' => true],
+        ],
+    ];
+
+Der folgende Befehl listet dann die Ablehnungen der aktuellen Policy auf: die
+Zahl der Ereignisse, die Entscheidung, den Ursachencode, den Host, den Port
+und die erste Datei außerhalb von HTTP Guard, Guzzle und den HTTP-Klassen von
+TYPO3:
+
+.. code-block:: bash
+    :caption: Welcher Code hat die abgelehnten Anfragen gesendet?
+
+    REV=$(vendor/bin/typo3 http-guard:config-check | jq -r .policyRevision)
+    sed -n 's/^.*Outbound HTTP policy decision - //p' var/log/typo3_*.log \
+        | jq -r --arg rev "$REV" '
+            select(.policyRevision == $rev and .decision != "allow")
+            | [.decision, .reasonCode, (.host // "-"), (.port // "-"),
+               ([.backtrace[]? | select(.file) | select(.file
+                   | test("/(netresearch/nr-http-guard|nr_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
+                 | "\(.file):\(.line)"] | first // "-")] | @tsv' \
+        | sort | uniq -c | sort -rn
+
+Er liest das Standardlog von TYPO3 und die eigene Datei aus
+:ref:`admin-auditing-routing`. Ein Beispielergebnis zeigt
+:ref:`admin-setup-evaluate`. Ein Lauf von :literal:`http-guard:policy-check`
+erscheint mit einer Datei der Symfony Console.
+
+Mit dem Aufrufstapel belegt ein Ereignis mehrere Kilobyte. Die Zeilen nach
+der Analyse wieder entfernen.
 
 .. _admin-auditing-revision:
 
@@ -319,7 +369,9 @@ Was die Daten nicht belegen
 *   :literal:`allow` **bedeutet nicht Erfolg.** Es besagt, dass die
     Policy den Versuch erlaubt hat, nicht dass das Ziel geantwortet hat.
 *   **Kein Aufrufer.** Ein Ereignis nennt weder die Extension noch die
-    Klasse noch den Benutzer, von dem die Anfrage stammt.
+    Klasse noch den Benutzer, von dem die Anfrage stammt. Für eine Analyse
+    kann TYPO3 den aufrufenden Code ergänzen; siehe
+    :ref:`admin-auditing-caller`.
 *   **Keine Statistik im Produkt.** Die Zähler im Speicher eines
     PHP-Prozesses werden weder gespeichert noch bereitgestellt; siehe
     :ref:`operations-events-counters`.

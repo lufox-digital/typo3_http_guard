@@ -136,13 +136,14 @@ Ereignis. :php:`forEndpoint()` wirft :literal:`grant_invalid`, ohne eines
 zu schreiben, für ein unbekanntes Profil in jedem Modus und für ein
 abgelaufenes Profil im Modus :literal:`enforce`. Mit der
 Service-Konfiguration aus :ref:`developer-first-integration` geschieht
-das beim Erzeugen des Service, unter PHP-FPM in jeder Anfrage, die den
-Service erzeugt. Nur Clients, die vor dem Ablauf erzeugt wurden,
-typischerweise in langlebigen Workern, protokollieren den Code. Das
-TYPO3-Log zusätzlich auf die Meldung
-:literal:`Outbound HTTP policy: grant_invalid` überwachen und
-:literal:`expiresAt` prüfen, bevor der Zeitpunkt erreicht ist; siehe
-:ref:`admin-setup-after`.
+das bei der ersten Anfrage des Service, der den Ursachencode selbst
+protokolliert. Ohne die Zeile :literal:`lazy` dieses Beispiels geschieht es,
+wenn TYPO3 den Service erzeugt: Jede Seite, die den Service benötigt,
+schlägt dann fehl, auch wenn sie keine Anfrage sendet. Nur Clients, die vor
+dem Ablauf erzeugt wurden, typischerweise in langlebigen Workern, schreiben
+ein Ereignis mit diesem Code. Das TYPO3-Log zusätzlich auf
+:literal:`grant_invalid` überwachen und :literal:`expiresAt` prüfen, bevor
+der Zeitpunkt erreicht ist; siehe :ref:`admin-setup-after`.
 
 .. _admin-incident-attack:
 
@@ -171,21 +172,22 @@ verwenden.
     vergleichen: Welche URLs wurden in denselben Sekunden aufgerufen und
     von welchem Client? Typische Kandidaten sind Funktionen, die eine URL
     aus Benutzereingaben abrufen, zum Beispiel Importe, Feeds,
-    Linkprüfungen, Vorschauen oder Webhooks.
+    Linkprüfungen, Vorschauen oder Webhooks. Solange die Anfragen
+    andauern, TYPO3 den aufrufenden Code an die Ereignisse anhängen lassen;
+    siehe :ref:`admin-auditing-caller`.
 4.  Diese Funktion abschalten oder einschränken, bis sie korrigiert ist.
 5.  Prüfen, was der Client sonst getan hat: Entscheidungen mit
     :literal:`allow` im selben Zeitraum, sofern sie in der Stichprobe
     liegen, und Anfragen an andere Funktionen.
 6.  Die ungeschützten Pfade der betroffenen Funktion prüfen; siehe
     :ref:`admin-pitfalls-coverage`.
-7.  Den Vorfall nach den Regeln der Organisation melden. Deutet das
-    Verhalten auf eine Schwachstelle in HTTP Guard selbst hin, gehört die
-    Meldung in die
+7.  Den Vorfall nach den Regeln der Organisation melden. Deutet das Verhalten
+    auf eine Schwachstelle in HTTP Guard selbst hin, gehört die Meldung in die
     `vertrauliche Schwachstellenmeldung von GitHub
     <https://github.com/lufox-digital/typo3_http_guard/security/advisories/new>`_
-    und nicht in ein öffentliches Issue. Das Verfahren beschreibt
-    die Datei :file:`SECURITY.de.md` des Repositorys; was eine Meldung
-    enthalten soll, steht unter :ref:`developer-troubleshooting-report`.
+    und nicht in ein öffentliches Issue. Das Verfahren beschreibt die Datei
+    :file:`SECURITY.de.md` des Repositorys; was eine Meldung enthalten soll,
+    steht unter :ref:`developer-troubleshooting-report`.
 
 .. _admin-incident-regression:
 

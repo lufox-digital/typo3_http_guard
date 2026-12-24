@@ -77,13 +77,12 @@ The signs are indications, not proof. A new deployment can also contain
 a new vulnerability, and a broken integration can produce
 :literal:`address_forbidden`.
 
-Each run of :literal:`http-guard:policy-check` that reaches the
-evaluation reports the same event as a real request. The metadata check
-of a release pipeline (see
-:ref:`developer-testing-pipeline`) therefore logs
+Each run of :literal:`http-guard:policy-check` that reaches the evaluation
+reports the same event as a real request. The metadata check of a release
+pipeline (see :ref:`developer-testing-pipeline`) therefore logs
 :literal:`metadata_hard_deny` with :literal:`resolverSource`
-:literal:`literal` at every deployment. Compare such events with the
-times of the deployments before treating them as an attack.
+:literal:`literal` at every deployment. Compare such events with the times of
+the deployments before treating them as an attack.
 
 .. list-table:: First measure by reason code
     :header-rows: 1
@@ -132,12 +131,14 @@ An expired or unknown profile does not always produce an event.
 :php:`forEndpoint()` throws :literal:`grant_invalid` without writing one
 for an unknown profile in every mode and for an expired profile in
 :literal:`enforce` mode. With the service configuration from
-:ref:`developer-first-integration` this happens when the service is
-created, with PHP-FPM in every request that creates the service. Only
-clients created before the expiry, typically in long-running workers,
-log the code. Watch the TYPO3 log for the exception message
-:literal:`Outbound HTTP policy: grant_invalid` as well, and check
-:literal:`expiresAt` before it is reached; see :ref:`admin-setup-after`.
+:ref:`developer-first-integration` this happens at the first request of the
+service, which logs the reason code itself. Without the line
+:literal:`lazy` of that example it happens when TYPO3 creates the service:
+every page that needs the service then fails, even if it sends no request.
+Only clients created before the expiry, typically in long-running workers,
+write an event with this code. Watch the TYPO3 log for
+:literal:`grant_invalid` as well, and check :literal:`expiresAt` before it
+is reached; see :ref:`admin-setup-after`.
 
 .. _admin-incident-attack:
 
@@ -163,20 +164,21 @@ function may reach permitted targets or use an unguarded path.
     request. Compare the times of the events with the web server log:
     which URLs were requested in the same seconds, and by which client?
     Typical candidates are functions that fetch a URL from user input,
-    for example imports, feeds, link checks, previews or webhooks.
+    for example imports, feeds, link checks, previews or webhooks. While
+    the requests continue, let TYPO3 add the calling code to the events;
+    see :ref:`admin-auditing-caller`.
 4.  Disable or restrict that function until it is corrected.
 5.  Check what else the client did: allowed decisions in the same
     period, if they were sampled, and requests to other functions.
 6.  Check the unguarded paths of the affected function; see
     :ref:`admin-pitfalls-coverage`.
-7.  Report the incident according to the organization's rules. If the
-    behavior points to a vulnerability in HTTP Guard itself, report it
-    privately through
-    `GitHub private vulnerability reporting
+7.  Report the incident according to the organization's rules. If the behavior
+    points to a vulnerability in HTTP Guard itself, report it privately
+    through `GitHub private vulnerability reporting
     <https://github.com/lufox-digital/typo3_http_guard/security/advisories/new>`_,
-    not in a public issue. The repository's :file:`SECURITY.md`
-    describes the procedure; :ref:`developer-troubleshooting-report`
-    lists what a report should contain.
+    not in a public issue. The repository's :file:`SECURITY.md` describes the
+    procedure; :ref:`developer-troubleshooting-report` lists what a report
+    should contain.
 
 .. _admin-incident-regression:
 

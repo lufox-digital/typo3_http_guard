@@ -404,10 +404,14 @@ geschrieben, wenn ein Schlüssel konfiguriert ist, und nur mit
 Wie finde ich heraus, welche Extension eine Anfrage gesendet hat?
 -----------------------------------------------------------------
 
-Das Entscheidungsereignis nennt den Aufrufer nicht. Bei einer abgelehnten
-Anfrage zeigt der Stacktrace der Exception im Fehlerlog der Anwendung den
-aufrufenden Code. Für einen Überblick den Code nach HTTP-Clients
-durchsuchen; siehe :ref:`admin-setup-inventory`.
+Das Entscheidungsereignis nennt den Aufrufer nicht. Auch das Log von TYPO3
+nennt ihn in der Produktion nicht: Sein Eintrag zu einer nicht abgefangenen
+Ablehnung enthält die URL der Seite und eine Datei von HTTP Guard. Für die
+Dauer der Suche TYPO3 den Aufrufstapel an die Ablehnungen anhängen lassen;
+:ref:`admin-auditing-caller` zeigt die Einstellung und einen Befehl, der die
+Aufrufer auflistet. Bei einem Befehl gibt die Option :literal:`-v` den
+Aufrufstapel einer nicht abgefangenen Ablehnung aus. Für einen Überblick über
+alle HTTP-Clients den Code durchsuchen; siehe :ref:`admin-setup-inventory`.
 
 .. _faq-performance:
 

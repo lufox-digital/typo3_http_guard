@@ -30,8 +30,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
             'redirects' => 'none',
             'purpose' => 'ERP order reconciliation',
             'owner' => 'Integration platform team',
+            // Set your own review date.
             'reviewAfter' => '2027-01-15',
-            'expiresAt' => '2027-04-01T00:00:00Z',
         ],
     ],
 ];

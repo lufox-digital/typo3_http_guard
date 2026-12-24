@@ -168,7 +168,7 @@ Environment
     every PHP process that sends requests. Under PHP-FPM the pool must
     pass it on, for example with an :literal:`env[…]` line. Values that
     the web server passes with each request are not read; see
-    :ref:`admin-setup-observe`. Verify the result: events of web
+    :ref:`admin-setup-hmac`. Verify the result: events of web
     requests must contain a :literal:`host` field. Never write the key
     into the policy or the repository.
 *   **Clock.** :literal:`expiresAt` and :literal:`reviewAfter` use the

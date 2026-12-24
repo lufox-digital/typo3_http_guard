@@ -26,7 +26,8 @@ first or deploy an observe policy together with the extension; see
 non-canonical network makes the frontend, the backend and the command
 line fail with :literal:`configuration_invalid`. Apart from
 :literal:`typo3 list`, only the four :literal:`http-guard` commands still
-start, so that the cause can be found. Run
+start. They report the reason code, not the faulty entry;
+:ref:`configuration-recovery` describes the way back. Run
 :literal:`http-guard:config-check` in the deployment pipeline before the
 release receives traffic.
 
@@ -147,7 +148,7 @@ describe the process in which they run. Proxy variables, the HMAC key,
 :file:`/etc/resolv.conf` and the installed cURL can differ between the
 command line and PHP-FPM, especially in containers. PHP-FPM, for
 example, removes the variables of its service from the processes of a
-pool unless the pool passes them on; see :ref:`admin-setup-observe`.
+pool unless the pool passes them on; see :ref:`admin-setup-hmac`.
 Verify the web context with a real request through the application.
 
 .. _admin-pitfalls-profiles:

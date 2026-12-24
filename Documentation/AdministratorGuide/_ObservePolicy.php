@@ -10,8 +10,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
     'logging' => [
         // Log every allowed decision while you take stock; lower this again afterwards.
         'allowedSampleRate' => 1,
-        // Pseudonymize hosts with a key from the process environment.
-        'hostMode' => 'hash',
-        'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY',
+        // Staging only: you can compare a hash with a known host name, but not read it.
+        // The production policy uses 'hash' with a key.
+        'hostMode' => 'plain',
     ],
 ];

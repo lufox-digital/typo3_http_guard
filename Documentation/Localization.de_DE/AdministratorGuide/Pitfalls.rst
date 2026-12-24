@@ -4,11 +4,11 @@
 Stolperfallen und Checklisten
 =============================
 
-Dieses Kapitel sammelt die Punkte, die im Betrieb von HTTP Guard am
-häufigsten überraschen, nach Themen geordnet, und endet mit Checklisten
-für die Inbetriebnahme, für Policyänderungen und für Updates. Jede
-Aussage beschreibt das Verhalten im Modus :literal:`enforce`, dem
-Standard, sofern sie keinen anderen Modus nennt. Die Tabelle in :ref:`configuration-mode` zeigt, was
+Dieses Kapitel sammelt die Punkte, die im Betrieb von HTTP Guard am häufigsten
+überraschen, nach Themen geordnet, und endet mit Checklisten für die
+Inbetriebnahme, für Policyänderungen und für Updates. Jede Aussage beschreibt
+das Verhalten im Modus :literal:`enforce`, dem Standard, sofern sie keinen
+anderen Modus nennt. Die Tabelle in :ref:`configuration-mode` zeigt, was
 :literal:`observe` und :literal:`disabled` anders machen.
 
 .. _admin-pitfalls-deployment:
@@ -16,19 +16,20 @@ Standard, sofern sie keinen anderen Modus nennt. Die Tabelle in :ref:`configurat
 Aktivierung und Deployment
 ==========================
 
-**Die Extension setzt die Policy sofort durch.** Ohne Konfiguration gilt der Modus
-:literal:`enforce`. Anfragen an interne Systeme, die bisher funktioniert
-haben, schlagen ab der ersten Anfrage nach der Aktivierung fehl. Zuerst
-auf einem Staging-System testen oder zusammen mit der Extension eine
+**Die Extension setzt die Policy sofort durch.** Ohne Konfiguration gilt der
+Modus :literal:`enforce`. Anfragen an interne Systeme, die bisher funktioniert
+haben, schlagen ab der ersten Anfrage nach der Aktivierung fehl. Zuerst auf
+einem Staging-System testen oder zusammen mit der Extension eine
 Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 
 **Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
 falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
 Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
 :literal:`typo3 list` starten nur noch die vier
-:literal:`http-guard`-Befehle, damit sich die Ursache finden lässt.
-:literal:`http-guard:config-check` in der Deployment-Pipeline ausführen,
-bevor das Release live geht.
+:literal:`http-guard`-Befehle. Sie melden den Ursachencode, nicht den
+fehlerhaften Eintrag; den Weg zurück beschreibt
+:ref:`configuration-recovery`. :literal:`http-guard:config-check` in der
+Deployment-Pipeline ausführen, bevor das Release live geht.
 
 **Andere Ersetzungen der RequestFactory kollidieren.** Ein XCLASS oder
 eine zweite Service-Dekoration der :php:`RequestFactory` von TYPO3 sowie
@@ -73,12 +74,11 @@ nginx. Siehe :ref:`security-proxy`.
 Nameserver-Einträge, die auf Port 53 über UDP und TCP antworten. Er liest
 :file:`/etc/hosts` nicht, verwendet den Name Service Switch des
 Betriebssystems nicht und wendet keine Suchdomänen an. Ein Kurzname wie
-:literal:`printer` führt deshalb zu :literal:`resolution_unverified`.
-Dasselbe gilt für :literal:`localhost`, es sei denn, der DNS-Server
-beantwortet den Namen mit einer Loopback-Adresse; dann ist das Ergebnis
-:literal:`address_forbidden`.
-Vollqualifizierte Namen verwenden oder
-den Namen in :literal:`resolver.staticHosts` definieren.
+:literal:`printer` führt deshalb zu :literal:`resolution_unverified`. Dasselbe
+gilt für :literal:`localhost`, es sei denn, der DNS-Server beantwortet den
+Namen mit einer Loopback-Adresse; dann ist das Ergebnis
+:literal:`address_forbidden`. Vollqualifizierte Namen verwenden oder den Namen
+in :literal:`resolver.staticHosts` definieren.
 
 **Jede Adresse einer DNS-Antwort zählt.** Löst ein Name gleichzeitig auf
 eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
@@ -152,7 +152,7 @@ HMAC-Schlüssel, :file:`/etc/resolv.conf` und das installierte cURL können
 sich zwischen Kommandozeile und PHP-FPM unterscheiden, besonders in
 Containern. PHP-FPM entfernt zum Beispiel die Variablen seines Dienstes
 aus den Prozessen eines Pools, wenn der Pool sie nicht weitergibt; siehe
-:ref:`admin-setup-observe`. Den Webkontext mit einer echten Anfrage über
+:ref:`admin-setup-hmac`. Den Webkontext mit einer echten Anfrage über
 die Anwendung überprüfen.
 
 .. _admin-pitfalls-profiles:

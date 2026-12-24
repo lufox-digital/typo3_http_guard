@@ -373,7 +373,7 @@ Logging
     Prozesse eines Pools nur mit einer Zeile :literal:`env[…]` oder mit
     :literal:`clear_env = no` in der Poolkonfiguration weiter; Werte, die
     der Webserver mit jeder Anfrage übergibt, werden nicht gelesen. Siehe
-    :ref:`admin-setup-observe`.
+    :ref:`admin-setup-hmac`.
 
     Beispiel: :php:`'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY'`.
 

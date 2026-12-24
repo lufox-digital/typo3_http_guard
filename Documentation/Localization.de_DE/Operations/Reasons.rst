@@ -23,9 +23,10 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Nächste Prüfung
     * - :literal:`invalid_target`
       - Ungültige URI, verbotene Syntax in der Roh-URL, Userinfo oder
-        Fragment; ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen;
-        eine nicht kanonische IPv4-Schreibweise; ein ungültiger Port oder
-        ein ungültiges Methoden-Token; die Methode :literal:`CONNECT`.
+        Fragment; eine relative URL, auch zusammen mit :literal:`base_uri`;
+        ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
+        kanonische IPv4-Schreibweise; ein ungültiger Port oder ein ungültiges
+        Methoden-Token; die Methode :literal:`CONNECT`.
       - Den ursprünglichen String prüfen, aus dem das PSR-7-Objekt entsteht.
         Internationalisierte Namen in ihrer :literal:`xn--`-Form
         schreiben.
@@ -42,8 +43,12 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Verbotene Adressklasse, eine Sperre des Betreibers in
         :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne
         gebundenen Client. Loopback ohne :literal:`allowLoopback`.
-      - Die vollständige IP-Liste prüfen. Interne Ziele benötigen ein
-        Endpunktprofil und dessen gebundenen Client.
+      - Das Ereignis nennt die Adressklasse und den Port, den Host nur mit
+        :literal:`logging.hostMode` :literal:`plain` oder mit einem
+        Schlüssel; siehe :ref:`admin-auditing-hosts`. Den aufrufenden Code
+        finden (:ref:`admin-auditing-caller`) und dessen URL mit
+        :literal:`http-guard:policy-check` bewerten. Interne Ziele benötigen
+        ein Endpunktprofil und dessen gebundenen Client.
     * - :literal:`resolution_unverified`
       - DNS unvollständig, ungültig, leer, nicht erreichbar oder nicht
         überprüfbar; kein statischer Eintrag bei der Offline-Diagnose.
@@ -84,8 +89,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         verlangt; eine nicht lesbare Zertifikats-, Schlüssel- oder
         CA-Datei; Public Fetch mit einer anderen Methode als GET oder
         HEAD.
-      - Die Standardwerte der RequestFactory und die Anfrageoptionen
-        prüfen.
+      - Die Ablehnung nennt die Option nicht. Die Optionen des Aufrufs und
+        die :literal:`HTTP`-Einstellungen von TYPO3 mit
+        :ref:`api-sdk-options` vergleichen.
     * - :literal:`redirect_forbidden`
       - Verbotener Redirect-Origin, Downgrade oder ungültige
         Redirectoption; ein Redirect-Limit über :literal:`redirects.max`.
@@ -158,7 +164,8 @@ Womit beginnen
         :ref:`operations-cli-doctor`.
     * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
         :literal:`grant_invalid`
-      - :literal:`http-guard:policy-check` mit und ohne
+      - Den aufrufenden Code finden; siehe :ref:`admin-auditing-caller`.
+        :literal:`http-guard:policy-check` für dessen URL mit und ohne
         :literal:`--endpoint` ausführen und mit dem Profil vergleichen.
     * - :literal:`resolution_unverified`, :literal:`resolution_limit`
       - DNS vom PHP-Host aus prüfen; siehe :ref:`security-dns`.

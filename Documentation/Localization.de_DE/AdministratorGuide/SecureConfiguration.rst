@@ -45,8 +45,8 @@ Einstellungen, die die Standardwerte dem Betreiber überlassen.
                 'redirects' => 'none',
                 'purpose' => 'Auftragsabgleich mit dem ERP',
                 'owner' => 'Team Integrationsplattform',
+                // Eigenes Reviewdatum setzen.
                 'reviewAfter' => '2027-01-15',
-                'expiresAt' => '2027-04-01T00:00:00Z',
             ],
         ],
     ];
@@ -223,7 +223,7 @@ Umgebung
     bereitstellen, der Anfragen sendet. Unter PHP-FPM muss der Pool ihn
     weitergeben, zum Beispiel mit einer Zeile :literal:`env[…]`. Werte,
     die der Webserver mit jeder Anfrage übergibt, werden nicht gelesen;
-    siehe :ref:`admin-setup-observe`. Das Ergebnis prüfen: Ereignisse
+    siehe :ref:`admin-setup-hmac`. Das Ergebnis prüfen: Ereignisse
     aus Webanfragen müssen ein Feld :literal:`host` enthalten. Den
     Schlüssel nie in die Policy oder in das Repository schreiben.
 *   **Uhrzeit.** :literal:`expiresAt` und :literal:`reviewAfter`

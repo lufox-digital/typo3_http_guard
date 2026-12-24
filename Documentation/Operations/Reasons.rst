@@ -22,7 +22,8 @@ investigation; it does not permit an automatic replacement transport.
       - Trigger
       - Next check
     * - :literal:`invalid_target`
-      - Invalid URI, forbidden raw syntax, userinfo or fragment; a host
+      - Invalid URI, forbidden raw syntax, userinfo or fragment; a
+        relative URL, also together with :literal:`base_uri`; a host
         name with an underscore or non-ASCII characters; a non-canonical
         IPv4 notation; an invalid port or method token; the method
         :literal:`CONNECT`.
@@ -39,8 +40,12 @@ investigation; it does not permit an automatic replacement transport.
       - Forbidden address class, operator restriction in
         :literal:`deniedCidrs`, or a non-public address without a bound
         client. Loopback without :literal:`allowLoopback`.
-      - Check the complete IP list. Internal targets need an endpoint
-        profile and its bound client.
+      - The event names the address class and the port, and the host only
+        with :literal:`logging.hostMode` :literal:`plain` or with a key;
+        see :ref:`admin-auditing-hosts`. Find the calling code
+        (:ref:`admin-auditing-caller`) and evaluate its URL with
+        :literal:`http-guard:policy-check`. Internal targets need an
+        endpoint profile and its bound client.
     * - :literal:`resolution_unverified`
       - DNS incomplete, invalid, empty, unreachable or unverifiable;
         no static entry during offline diagnostics.
@@ -74,7 +79,9 @@ investigation; it does not permit an automatic replacement transport.
         :literal:`verify=false` while the policy requires verification;
         an unreadable certificate, key or CA file; Public Fetch with a
         method other than GET or HEAD.
-      - Check RequestFactory defaults and request options.
+      - The denial does not name the option. Compare the options of the
+        call and TYPO3's :literal:`HTTP` settings with
+        :ref:`api-sdk-options`.
     * - :literal:`redirect_forbidden`
       - Forbidden redirect origin, downgrade or invalid redirect option;
         a redirect limit above :literal:`redirects.max`.
@@ -143,7 +150,8 @@ Where to start
         runs it, not the web server; see :ref:`operations-cli-doctor`.
     * - :literal:`address_forbidden`, :literal:`endpoint_mismatch`,
         :literal:`grant_invalid`
-      - Run :literal:`http-guard:policy-check` with and without
+      - Find the calling code; see :ref:`admin-auditing-caller`. Run
+        :literal:`http-guard:policy-check` for its URL with and without
         :literal:`--endpoint` and compare with the profile.
     * - :literal:`resolution_unverified`, :literal:`resolution_limit`
       - Check DNS from the PHP host; see :ref:`security-dns`.

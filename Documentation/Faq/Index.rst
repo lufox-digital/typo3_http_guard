@@ -386,10 +386,13 @@ text only with :literal:`hostMode` :literal:`plain`. See
 How can I find out which extension sent a request?
 --------------------------------------------------
 
-The decision event does not name the caller. For a denied request, the
-stack trace of the exception in the application's error log shows the
-calling code. For an overview, search the code for HTTP clients; see
-:ref:`admin-setup-inventory`.
+The decision event does not name the caller. Neither does TYPO3's log in
+production: its entry for an uncaught denial names the URL of the page and a
+file of HTTP Guard. Let TYPO3 add the call stack to the denials while you
+search; :ref:`admin-auditing-caller` shows the setting and a command that
+lists the callers. For a command, the option :literal:`-v` prints the call
+stack of an uncaught denial. For an overview of all HTTP clients, search the
+code; see :ref:`admin-setup-inventory`.
 
 .. _faq-performance:
 
