@@ -334,8 +334,11 @@ final class FileTransferWireTest extends TestCase
 
     /** @param array<string,mixed> $options */
     #[DataProvider('openTlsEnds')]
-    public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options): void
+    public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options, bool $sizeShowsIt = false): void
     {
+        if (!$sizeShowsIt && !self::reportsAMissingClosureAlert()) {
+            self::markTestSkipped('libcurl 7.87.0 to 8.14.0 with OpenSSL does not report a missing TLS closure alert');
+        }
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
         $this->certificates[] = $certificate['directory'];
         $server               = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'cutAbrupt' => true, 'files' => ['/export/ten.bin' => '0123456789']]);
@@ -347,8 +350,20 @@ final class FileTransferWireTest extends TestCase
     {
         foreach (['ftpes' => 'explicit', 'ftps' => 'implicit'] as $scheme => $tls) {
             yield $scheme . ', cut short, size unknown' => [$scheme, $tls, ['size' => false, 'cutAfter' => 3]];
+            yield $scheme . ', cut short, size stated' => [$scheme, $tls, ['cutAfter' => 3], true];
             yield $scheme . ', complete' => [$scheme, $tls, []];
         }
+    }
+
+    /** libcurl 7.87.0 to 8.14.0 does not tell OpenSSL that the connection has ended, so OpenSSL reports no missing alert. */
+    private static function reportsAMissingClosureAlert(): bool
+    {
+        $version = curl_version();
+        self::assertIsArray($version);
+
+        return !str_starts_with((string) $version['ssl_version'], 'OpenSSL/')
+            || version_compare((string) $version['version'], '7.87.0', '<')
+            || version_compare((string) $version['version'], '8.14.1', '>=');
     }
 
     public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void

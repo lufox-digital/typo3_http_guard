@@ -170,9 +170,15 @@ Der Client fragt den Server nach der Größe der Datei und vergleicht sie mit de
 eingetroffenen Bytes. Eine Datei, die sich während der Übertragung ändert, kann
 aus diesem Grund scheitern. Nennt ein Server keine Größe oder 0, lässt sich eine
 abgebrochene, aber als beendet bestätigte Übertragung nicht von einer
-vollständigen unterscheiden. Über :literal:`ftps` und :literal:`ftpes` scheitert
-ein Download auch, wenn der Server die Datenverbindung ohne die TLS-Meldung zum
-Verbindungsende schließt, selbst wenn alle Bytes angekommen sind.
+vollständigen unterscheiden. Das gilt auch für eine Verzeichnisliste, für die
+nie eine Größe genannt wird.
+
+Über :literal:`ftps` und :literal:`ftpes` scheitert ein Download auch, wenn der
+Server die Datenverbindung ohne die TLS-Meldung zum Verbindungsende schließt,
+selbst wenn alle Bytes angekommen sind. Mit OpenSSL bemerkt libcurl 7.87.0 bis
+8.14.0 das Fehlen dieser Meldung nicht, zum Beispiel unter Ubuntu 24.04 und
+Debian 12. Mit einer solchen Version zeigt nur die Größe, dass ein Download
+abgebrochen wurde, wie über :literal:`ftp`.
 
 Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung mit
 neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
