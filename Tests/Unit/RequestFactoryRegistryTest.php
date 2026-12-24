@@ -1,0 +1,161 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Tests\Unit;
+
+use Closure;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Response;
+use Netresearch\HttpGuard\DecisionEvent;
+use Netresearch\HttpGuard\DecisionReporterInterface;
+use Netresearch\HttpGuard\PolicyException;
+use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The handlers of the guard live in a global array that any extension can replace. The request
+ * factory must not send without them. A handler that answers by itself stands for the network.
+ */
+final class RequestFactoryRegistryTest extends TestCase
+{
+    private const FORBIDDEN = 'http://127.0.0.1:7001/';
+
+    private ?AdapterRuntimeFixture $fixture = null;
+
+    private int $sent = 0;
+
+    /** @var list<array{string, string|null}> */
+    private array $events = [];
+
+    protected function tearDown(): void
+    {
+        $this->fixture?->restore();
+    }
+
+    #[DataProvider('brokenRegistries')]
+    public function testARequestIsRefusedWhenTheHandlersOfTheGuardAreNotInPlace(string $change): void
+    {
+        $fixture                                       = $this->fixture = new AdapterRuntimeFixture(reporter: $this->reporter());
+        $handlers                                      = $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
+        [$boundary, $terminal]                         = [MiddlewareRegistry::BOUNDARY, MiddlewareRegistry::TERMINAL];
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = match ($change) {
+            'array replaced'             => ['mine' => $this->network()],
+            'no handlers'                => [],
+            'not an array'               => null,
+            'only the boundary'          => [$boundary => $handlers[$boundary], 'mine' => $this->network()],
+            'only the terminal'          => ['mine' => $this->network(), $terminal => $handlers[$terminal]],
+            'before the boundary'        => ['mine' => $this->network()] + $handlers,
+            'after the terminal'         => $handlers + ['mine' => $this->network()],
+            'keys without guard'         => [$boundary => $this->network(), $terminal => $this->network()],
+            'boundary key without guard' => [$boundary => $this->network()] + $handlers,
+            'terminal key without guard' => [$boundary => $handlers[$boundary], $terminal => $this->network()],
+            'layers exchanged'           => [$boundary => $handlers[$terminal], 'mine' => $this->network(), $terminal => $handlers[$boundary]],
+            'terminal twice'             => [$boundary => $handlers[$boundary], 'more' => $handlers[$terminal], 'mine' => $this->network(), $terminal => $handlers[$terminal]],
+            'not callable'               => [$boundary => $handlers[$boundary], 'more' => 'no-such-function', $terminal => $handlers[$terminal]],
+        };
+        self::assertSame('configuration_invalid', $this->refusal($fixture));
+        self::assertSame(0, $this->sent);
+        self::assertSame([['deny', 'configuration_invalid']], $this->events);
+        // The factory notices it by itself, without the help of a remaining handler.
+        $this->expectException(PolicyException::class);
+        MiddlewareRegistry::guardLayers();
+    }
+
+    public static function brokenRegistries(): iterable
+    {
+        foreach (['array replaced', 'no handlers', 'not an array', 'only the boundary', 'only the terminal', 'before the boundary', 'after the terminal', 'keys without guard', 'boundary key without guard', 'terminal key without guard', 'layers exchanged', 'terminal twice', 'not callable'] as $change) {
+            yield $change => [$change];
+        }
+    }
+
+    public function testARequestBeforeTheRegistrationIsRefused(): void
+    {
+        $fixture = $this->fixture = new AdapterRuntimeFixture(http: ['handler' => ['mine' => $this->network()]], register: false);
+        self::assertSame('configuration_invalid', $this->refusal($fixture));
+        self::assertSame(0, $this->sent);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = [];
+        $fixture->middleware->register();
+        self::assertSame('address_forbidden', $this->refusal($fixture));
+    }
+
+    #[DataProvider('unprotectedModes')]
+    public function testAModeWithoutProtectionStaysTransparent(string $mode): void
+    {
+        $fixture                                       = $this->fixture = new AdapterRuntimeFixture(['mode' => $mode], reporter: $this->reporter());
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];
+        self::assertSame(204, $fixture->guarded->request(self::FORBIDDEN)->getStatusCode());
+        self::assertSame(1, $this->sent);
+        self::assertSame([], $this->events);
+    }
+
+    public static function unprotectedModes(): iterable
+    {
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
+    }
+
+    public function testARequestThroughAnIntactRegistryReachesTheHandlersOfExtensions(): void
+    {
+        $fixture = $this->fixture = new AdapterRuntimeFixture(http: ['handler' => ['mine' => $this->network()]]);
+        self::assertSame(204, $fixture->guarded->request('https://api.example/')->getStatusCode());
+        self::assertSame(1, $this->sent);
+    }
+
+    public function testTheHandlersOfTheContainerThatBootedStillGuardARequestFromAnotherOne(): void
+    {
+        // Core activates an extension with a second container. Its factory finds the handlers of
+        // the first one, which stay responsible.
+        $fixture = $this->fixture = new AdapterRuntimeFixture(register: false);
+        $booted  = new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration);
+        $booted->register();
+        self::assertSame('address_forbidden', $this->refusal($fixture));
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];
+        self::assertSame('configuration_invalid', $this->refusal($fixture));
+        self::assertSame(0, $this->sent);
+    }
+
+    private function reporter(): DecisionReporterInterface
+    {
+        return new class (function (DecisionEvent $event): void {
+            $this->events[] = [$event->decision, $event->reasonCode];
+        }) implements DecisionReporterInterface {
+            /** @param Closure(DecisionEvent): void $record */
+            public function __construct(private readonly Closure $record) {}
+
+            public function report(DecisionEvent $event): void
+            {
+                ($this->record)($event);
+            }
+        };
+    }
+
+    private function network(): callable
+    {
+        return fn (callable $next): callable => function (): PromiseInterface {
+            ++$this->sent;
+
+            return Create::promiseFor(new Response(204));
+        };
+    }
+
+    private function refusal(AdapterRuntimeFixture $fixture): ?string
+    {
+        try {
+            $fixture->guarded->request(self::FORBIDDEN);
+        } catch (PolicyException $error) {
+            return $error->reasonCode();
+        }
+
+        return null;
+    }
+}
