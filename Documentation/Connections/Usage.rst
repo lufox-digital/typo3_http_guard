@@ -7,7 +7,9 @@ Using file transfers and sockets
 The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
 are provided through TYPO3 services, like the HTTP clients in :ref:`api`.
 Inject :php:`ConnectionClientFactoryInterface`; do not construct the clients
-yourself.
+yourself. The examples of this chapter were last executed on 2026-12-24 with
+the code of commit :literal:`e8ffb14`, on TYPO3 13.4.42 and 14.3.14, against
+local test servers for FTPS, SFTP and TLS.
 
 .. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
 
@@ -263,8 +265,9 @@ Two kinds of exception leave these clients:
     libcurl error number of a failed transfer, or 0.
 
 An exception that the key exchange callback of :php:`openSshSocket()` throws
-reaches your code unchanged, after the guard has closed the connection. The guard
-does not control its message. Handle the exceptions of your SSH library as well, see :ref:`connections-ssh`.
+reaches your code unchanged, after the guard has closed the connection. The
+guard does not control its message. Handle the exceptions of your SSH library
+as well, see :ref:`connections-ssh`.
 
 No message of the guard contains a host, a path, a server reply or a credential.
 

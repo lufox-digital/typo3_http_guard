@@ -62,7 +62,7 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
     * - Feld
       - Bedeutung
     * - :literal:`id`, :literal:`target`
-      - Profil-ID sowie Scheme, Host und wirksamer Port.
+      - Profil-ID sowie Schema, Host und wirksamer Port.
     * - :literal:`client`
       - :literal:`fileTransfer`, :literal:`socket` oder
         :literal:`sshSocket`: die Factory-Methode, die dieses Profil
@@ -76,7 +76,7 @@ Ohne ID listet der Befehl alle Profile und endet mit 0:
         und :literal:`tcp`.
     * - :literal:`dataPorts`
       - Erster und letzter Port, den der FTP-Server für die Datenverbindung
-        nennen darf; :literal:`null` bei jedem anderen Scheme.
+        nennen darf; :literal:`null` bei jedem anderen Schema.
     * - :literal:`hostKeyFingerprints`
       - SHA-256-Fingerabdrücke der gepinnten SSH-Host-Schlüssel.
     * - :literal:`reviewOverdue`, :literal:`expired`
@@ -94,7 +94,7 @@ Punkt, an dem eine Verbindung geöffnet würde:
         "decision": "allow",
         "reasonCode": null,
         "profileId": "erp-files",
-        "policyRevision": "b1a7332b5133…",
+        "policyRevision": "e52689d5f84f…",
         "target": "ftpes://files.erp.internal.example:21",
         "client": "fileTransfer",
         "transportSecurity": "tls",
@@ -139,32 +139,31 @@ Resolverergebnisse einer anderen Shell sagen nichts über diesen Prozess.
 Entscheidungsereignisse
 =======================
 
-In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede
-Operation eines Clients für Dateiübertragungen und jeder Aufruf von
-:php:`openSocket()` oder :php:`openSshSocket()` eine Policyentscheidung.
-Der Diagnosebefehl meldet seine Bewertung ebenfalls, in jedem Modus.
-Ein Serverschlüssel, der in einem SSH-Profil nicht gepinnt ist, erzeugt ein
-zweites Ereignis mit der Entscheidung :literal:`deny` und dem Grund
-:literal:`endpoint_mismatch`. Eine abgelehnte passive Antwort eines
-FTP-Servers tut dasselbe; im Modus :literal:`observe` lautet die Entscheidung
-:literal:`would_deny`, und die Übertragung läuft weiter. Der Modus
-:literal:`disabled` meldet kein Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus
-ein Ereignis: Die Factory lehnt sie mit :literal:`grant_invalid` ab, bevor
-ein Client existiert, daher zeigt sie nur die Exception im aufrufenden
-Code.
+In den Modi :literal:`enforce` und :literal:`observe` erzeugt jede Operation
+eines Clients für Dateiübertragungen und jeder Aufruf von :php:`openSocket()`
+oder :php:`openSshSocket()` eine Policyentscheidung. Der Diagnosebefehl meldet
+seine Bewertung ebenfalls, in jedem Modus. Ein Serverschlüssel, der in einem
+SSH-Profil nicht gepinnt ist, erzeugt ein zweites Ereignis mit der
+Entscheidung :literal:`deny` und dem Grund :literal:`endpoint_mismatch`. Eine
+abgelehnte passive Antwort eines FTP-Servers tut dasselbe; im Modus
+:literal:`observe` lautet die Entscheidung :literal:`would_deny`, und die
+Übertragung läuft weiter. Die Clients melden im Modus :literal:`disabled` kein
+Ereignis. Eine unbekannte oder entfernte Profil-ID erzeugt in keinem Modus ein
+Ereignis: Die Factory lehnt sie mit :literal:`grant_invalid` ab, bevor ein
+Client existiert, daher zeigt sie nur die Exception im aufrufenden Code.
 
 Ereignisse werden über denselben Reporter gemeldet, mit demselben
 Logkanal, derselben Meldung und denselben Feldern wie HTTP-Entscheidungen;
 siehe :ref:`operations-logging`. Bei einer Verbindung ist
 :literal:`profileId` die ID des Verbindungsprofils, :literal:`scheme` das
-Scheme des Profils und :literal:`port` sein Port. Die Protokollierung des
+Schema des Profils und :literal:`port` sein Port. Die Protokollierung des
 Hosts folgt :literal:`logging.hostMode`. Pfade, Dateinamen, Benutzernamen,
 Passwörter und Serverantworten sind nie Teil eines Ereignisses.
 
 Wie bei HTTP werden erlaubte Entscheidungen nicht protokolliert, solange
 :literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen durch den
 Client selbst, etwa wegen eines ungültigen Pfads, werden als
-:literal:`deny`-Ereignisse mit ihrem Reason-Code gemeldet und unterliegen
+:literal:`deny`-Ereignisse mit ihrem Ursachencode gemeldet und unterliegen
 wie alle Ablehnungen :literal:`logging.denyRateLimitPerMinute`.
 
 Eine Verbindung, die erlaubt war, aber gescheitert ist, ist **kein**
@@ -175,13 +174,13 @@ tun.
 
 .. _connections-operations-reasons:
 
-Reason-Codes für Verbindungen
-=============================
+Ursachencodes für Verbindungen
+==============================
 
 Die Codes sind die festen Werte aus :ref:`operations-reasons`. Die folgende
 Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
 
-.. list-table:: Reason-Codes einer abgelehnten Verbindung
+.. list-table:: Ursachencodes einer abgelehnten Verbindung
     :header-rows: 1
     :widths: 26 40 34
 
@@ -190,7 +189,7 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - Nächster Schritt
     * - :literal:`grant_invalid`
       - Unbekannte oder entfernte Profil-ID, die ID eines
-        HTTP-Endpoint-Profils oder ein abgelaufenes Profil. Eine unbekannte
+        Endpunktprofils oder ein abgelaufenes Profil. Eine unbekannte
         oder entfernte ID wird ohne Ereignis abgelehnt.
       - ID und :literal:`expiresAt` prüfen.
     * - :literal:`endpoint_mismatch`
@@ -220,8 +219,8 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
       - Aufrufenden Code korrigieren; den Pfad nicht aufweichen.
     * - :literal:`option_forbidden`
       - Ein Timeout oder eine Größengrenze außerhalb des Bereichs,
-        Zugangsdaten mit Steuerzeichen oder Überlänge oder eine Senke
-        beziehungsweise Quelle, die kein Stream ist.
+        Zugangsdaten mit Steuerzeichen oder Überlänge oder ein Ziel oder
+        eine Quelle, die kein Stream ist.
       - Aufrufenden Code korrigieren.
     * - :literal:`transport_unsupported`
       - Eine Laufzeitvoraussetzung fehlt, die Übertragung ließ sich nicht
@@ -284,20 +283,20 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der Server hat die Datei oder die Namensliste nicht ausgeliefert:
         Sie existiert nicht, oder der Server hat die Auslieferung verweigert.
     * - :literal:`remote_denied`
-      - Der Server hat einen Upload, ein Löschen oder einen
-        Verzeichniswechsel verweigert, etwa wegen fehlender Rechte, oder er
-        hat während eines Uploads mit dem Code 552 einen vollen Datenträger
-        gemeldet. Ein Verzeichnis, das nicht
-        existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
-        gescheiterte Löschen, auch das einer Datei, die nicht existiert.
+      - Der Server hat einen Upload, ein Löschen oder einen Verzeichniswechsel
+        verweigert, etwa wegen fehlender Rechte, oder er hat während eines
+        Uploads mit dem Code 552 einen vollen Datenträger gemeldet. Ein
+        Verzeichnis, das nicht existiert, wird bei jeder Operation hier
+        gemeldet, ebenso jedes gescheiterte Löschen, auch das einer Datei, die
+        nicht existiert.
     * - :literal:`size_limit_exceeded`
       - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt, oder
         der Server nennt eine größere Datei.
     * - :literal:`transfer_failed`
       - Alles andere: eine unterbrochene Übertragung, eine unerwartete
         Serverantwort, ein Datenträger des Servers, der während eines
-        Uploads voll wurde und mit einem anderen Code gemeldet wird, oder eine lokale Senke oder Quelle, die versagt
-        hat.
+        Uploads voll wurde und mit einem anderen Code gemeldet wird, oder ein
+        eigener Stream, der sich nicht lesen oder beschreiben ließ.
 
 Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
 abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,
@@ -342,9 +341,9 @@ Die Clients folgen dem globalen :literal:`mode` aus
 
 In jedem Modus gilt: Nur konfigurierte Profile sind nutzbar, die Clientart
 muss passen, Pfade und Zugangsdaten werden geprüft, FTP läuft im passiven
-Modus und verbindet sich nie mit einer Adresse aus der Serverantwort, TLS wird geprüft und
-ist Pflicht, wo das Scheme es sagt, der Serverschlüssel muss in einem
-SSH-Profil gepinnt sein, und kein Proxy wird verwendet. Diese Clients
+Modus und verbindet sich nie mit einer Adresse aus der Serverantwort, TLS wird
+geprüft und ist Pflicht, wo das Schema es sagt, der Serverschlüssel muss in
+einem SSH-Profil gepinnt sein, und kein Proxy wird verwendet. Diese Clients
 verhalten sich daher nie wie ein ungeschützter Client, aber nur
 :literal:`enforce` bindet die Verbindung an die geprüften Adressen.
 
@@ -411,10 +410,10 @@ Einzuplanende Grenzen
     Zertifikat einer Stelle des Systemspeichers für den Hostnamen des
     Profils angenommen.
 *   Im passiven Modus nennt der FTP-Server den Port der Datenverbindung.
-    Der Client verbindet sich nur mit der Adresse der Kontrollverbindung und
+    Der Client verbindet sich nur mit der Adresse der Steuerverbindung und
     im Modus :literal:`enforce` nur mit einem Port innerhalb von
-    :literal:`dataPorts`. In diesem Bereich entscheidet der
-    Server, bei :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
+    :literal:`dataPorts`. In diesem Bereich entscheidet der Server, bei
+    :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
     :literal:`ftp` erreichen die Bytes eines Uploads den Dienst, der auf dem
     Port lauscht. Bei :literal:`ftps` und :literal:`ftpes` erhält dieser
     Dienst einen TLS-Handshake und keine Dateidaten, sofern er kein
@@ -433,18 +432,18 @@ Einzuplanende Grenzen
     angenommen: Die Übertragung scheitert mit der Exception des Handlers,
     vorher kann aber eine Verbindung zu einem Port außerhalb von
     :literal:`dataPorts` entstehen, weiterhin auf der Adresse der
-    Kontrollverbindung. Sie trägt keine Inhalte eines Uploads, und kein
+    Steuerverbindung. Sie trägt keine Inhalte eines Uploads, und kein
     Ereignis meldet sie. Ein solcher Handler sollte ein Kennzeichen setzen,
     statt eine Exception zu werfen.
 *   Die Proxy-Prüfung liest die Umgebung des PHP-Prozesses. Unter reinem
-    CGI legt der Webserver Request-Header in diese Umgebung, sodass ein
-    Request-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die
+    CGI legt der Webserver Anfrage-Header in diese Umgebung, sodass ein
+    Anfrage-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die
     Prüfung lehnt dann im Modus :literal:`enforce` ab. Der Webserver muss
     diesen Header entfernen.
-*   libcurl 8.10.0 bis 8.22.0 kann endlos schleifen, wenn ein FTP-Server
-    eine Antwort nie abschließt; der Timeout der Operation beendet diese
-    Schleife nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2
-    und 8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
+*   libcurl 8.10.0 bis 8.22.0 kann in eine Endlosschleife geraten, wenn ein
+    FTP-Server eine Antwort nie abschließt; der Timeout der Operation beendet
+    sie nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2 und
+    8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
     korrigiertes Distributionspaket nicht von einem betroffenen
     unterscheiden lässt. libcurl ist aktuell zu halten, und
     Kommandozeilenjobs, die Dateien übertragen, brauchen eine äußere
