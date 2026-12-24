@@ -13,17 +13,15 @@ namespace Netresearch\NrHttpGuard\Analysis;
 final readonly class RiskFactor
 {
     /**
-     * @param string       $id      a violated rule as in Reason::of(), or one of the RiskAssessor::HINT_* values
-     * @param string       $level   RiskAssessor::LEVEL_* value
-     * @param int          $blocked decisions that stopped the request
-     * @param int          $sent    decisions after which the request was sent
-     * @param list<string> $details address classes or profile identifiers behind the factor
+     * @param string $id      a violated rule as in Reason::of(), or one of the RiskAssessor::HINT_* values
+     * @param string $level   RiskAssessor::LEVEL_* value
+     * @param int    $blocked decisions that stopped the request
+     * @param int    $sent    decisions after which the request was sent
      */
     public function __construct(
         public string $id,
         public string $level,
         public int $blocked,
         public int $sent,
-        public array $details = [],
     ) {}
 }

@@ -398,12 +398,12 @@ final class PresenterTest extends TestCase
     /** @param non-empty-list<string> $statuses */
     private static function profile(array $statuses): ProfileReport
     {
-        return new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET'], 'none', '2026-10-01', 100, $statuses, UsageFacts::fromEntries([Entries::violation('redirect_forbidden')]));
+        return new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET'], 'none', '2026-10-01', 100, $statuses, new UsageFacts([Entries::violation('redirect_forbidden')]));
     }
 
     private static function subject(string $caller = 'news', string $kind = SubjectReport::KIND_EXTENSION): SubjectReport
     {
-        $facts = UsageFacts::fromEntries([Entries::entry(['scheme' => 'http', 'port' => 80, 'profileId' => 'erp']), Entries::violation('resolution_unverified', false), Entries::violation('endpoint_mismatch')]);
+        $facts = new UsageFacts([Entries::entry(['scheme' => 'http', 'port' => 80, 'profileId' => 'erp']), Entries::violation('resolution_unverified', false), Entries::violation('endpoint_mismatch')]);
 
         return new SubjectReport($caller, $kind, 'Title', $facts, (new RiskAssessor())->assess($facts), new Destination(StatisticsEntry::HOST_HMAC, str_repeat('ab', 32), 'https', 443), ['erp']);
     }

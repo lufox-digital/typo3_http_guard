@@ -29,7 +29,7 @@ final class RiskAssessorTest extends TestCase
     #[DataProvider('subjects')]
     public function testLevelAndFactorsFollowTheDocumentedTable(array $entries, array $overdue, string $level, array $factors): void
     {
-        $assessment = (new RiskAssessor())->assess(UsageFacts::fromEntries($entries), $overdue);
+        $assessment = (new RiskAssessor())->assess(new UsageFacts($entries), $overdue);
         $actual     = [];
         foreach ($assessment->factors as $factor) {
             $actual[$factor->id] = [$factor->level, $factor->blocked, $factor->sent];
@@ -135,33 +135,12 @@ final class RiskAssessorTest extends TestCase
             $entries[] = Entries::entry(['host' => 'host-' . $index . '.example']);
         }
         $assessor = new RiskAssessor();
-        self::assertEquals(new RiskAssessment('none', []), $assessor->assess(UsageFacts::fromEntries($entries)));
+        self::assertEquals(new RiskAssessment('none', []), $assessor->assess(new UsageFacts($entries)));
         $entries[] = Entries::entry(['host' => 'one-more.example']);
         self::assertEquals(
             new RiskAssessment('low', [new RiskFactor('many_destinations', 'low', 0, RiskAssessor::MANY_DESTINATIONS)]),
-            $assessor->assess(UsageFacts::fromEntries($entries)),
+            $assessor->assess(new UsageFacts($entries)),
         );
-    }
-
-    public function testFactorsNameTheAddressClassesAndProfilesBehindThem(): void
-    {
-        $assessment = (new RiskAssessor())->assess(
-            UsageFacts::fromEntries(
-                [
-                    Entries::violation('address_forbidden', true, 'shared_cgnat'),
-                    Entries::violation('address_forbidden', true, 'private_ipv4'),
-                    Entries::violation('scheme_forbidden', true, 'loopback'),
-                    Entries::entry(['profileId' => 'erp']),
-                    Entries::entry(['profileId' => 'crm']),
-                ],
-            ),
-            ['erp', 'crm'],
-        );
-        $details = [];
-        foreach ($assessment->factors as $factor) {
-            $details[$factor->id] = $factor->details;
-        }
-        self::assertSame(['address_forbidden.internal' => ['private_ipv4', 'shared_cgnat'], 'scheme_forbidden' => [], 'review_overdue' => ['crm', 'erp']], $details);
     }
 
     public function testEveryReasonHasALevelThatRisesOnceARequestWasSent(): void

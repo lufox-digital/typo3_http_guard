@@ -67,22 +67,19 @@ final readonly class ControlCenterController
         if (!$this->administrator()) {
             return $this->refuse(403);
         }
-        $query = new ViewQuery($this->query($request)->period);
+        $query      = new ViewQuery($this->query($request)->period);
+        $totals     = $this->center->totals();
+        $trend      = $this->center->trend($query->period);
+        $violations = $this->center->violations($query, self::TOP_ROWS);
+        $profiles   = $this->center->profiles($query, self::ALL_ROWS);
+        // Last, because it also tells whether one of the queries above failed.
+        $storage = $this->center->storage();
 
         return $this->view->render(
             $request,
             'ControlCenter/Overview',
             $this->presenter->header(LinksInterface::VIEW_OVERVIEW, $query),
-            $this->presenter->overview(
-                $query,
-                health: $this->health->report(),
-                totals: $this->center->totals(),
-                trend: $this->center->trend($query->period),
-                violations: $this->center->violations($query, self::TOP_ROWS),
-                profiles: $this->center->profiles($query, self::ALL_ROWS),
-                // Last, because it also tells whether one of the queries above failed.
-                storage: $this->center->storage(),
-            ),
+            $this->presenter->overview($query, $storage, $this->health->report(), $totals, $trend, $violations, $profiles),
         );
     }
 

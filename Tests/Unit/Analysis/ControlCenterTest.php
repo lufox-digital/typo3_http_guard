@@ -279,14 +279,14 @@ final class ControlCenterTest extends TestCase
         $page = $center->destinations(new ViewQuery(sort: 'label', descending: false));
         self::assertSame(
             [
-                ['none  0 ', SubjectReport::KIND_NONE, '', []],
-                ['folded https 0 ', SubjectReport::KIND_FOLDED, '', []],
-                ['plain http 80 169.254.169.254', SubjectReport::KIND_HOST, 'http://169.254.169.254', []],
+                ['none  0 ', StatisticsEntry::HOST_NONE, '', []],
+                ['folded https 0 ', StatisticsEntry::HOST_FOLDED, '', []],
+                ['plain http 80 169.254.169.254', StatisticsEntry::HOST_PLAIN, 'http://169.254.169.254', []],
                 // The profile "pay" names the origin with TLS, not this one.
-                ['plain http 80 pay.example', SubjectReport::KIND_HOST, 'http://pay.example', []],
-                ['plain https 443 erp.test', SubjectReport::KIND_HOST, 'https://erp.test', ['erp', 'erp-write']],
-                ['plain https 443 get.typo3.org', SubjectReport::KIND_HOST, 'https://get.typo3.org', []],
-                ['plain https 443 intranet.test', SubjectReport::KIND_HOST, 'https://intranet.test', []],
+                ['plain http 80 pay.example', StatisticsEntry::HOST_PLAIN, 'http://pay.example', []],
+                ['plain https 443 erp.test', StatisticsEntry::HOST_PLAIN, 'https://erp.test', ['erp', 'erp-write']],
+                ['plain https 443 get.typo3.org', StatisticsEntry::HOST_PLAIN, 'https://get.typo3.org', []],
+                ['plain https 443 intranet.test', StatisticsEntry::HOST_PLAIN, 'https://intranet.test', []],
             ],
             array_map(static fn (SubjectReport $row): array => [$row->key, $row->kind, $row->destination?->address(), $row->profiles], $page->rows),
         );
@@ -334,8 +334,8 @@ final class ControlCenterTest extends TestCase
         );
         self::assertSame(
             [
-                [SubjectReport::KIND_HMAC, $erp, 'https://' . substr($erp, 0, 12), ['billing']],
-                [SubjectReport::KIND_HMAC, $other, 'https://' . substr($other, 0, 12), []],
+                [StatisticsEntry::HOST_HMAC, $erp, 'https://' . substr($erp, 0, 12), ['billing']],
+                [StatisticsEntry::HOST_HMAC, $other, 'https://' . substr($other, 0, 12), []],
             ],
             array_map(static fn (SubjectReport $row): array => [$row->kind, $row->destination?->host, $row->destination?->address(), $row->profiles], $center->destinations(new ViewQuery(sort: 'total'))->rows),
         );
@@ -577,7 +577,7 @@ final class ControlCenterTest extends TestCase
         foreach ([$center->extensions(new ViewQuery())->rows[0], $center->destinations(new ViewQuery())->rows[0]] as $row) {
             self::assertSame('low', $row->assessment->level);
             $factor = $row->assessment->main();
-            self::assertSame(['review_overdue', ['legacy'], 6], [$factor?->id, $factor?->details, $factor?->sent]);
+            self::assertSame(['review_overdue', 6], [$factor?->id, $factor?->sent]);
         }
     }
 

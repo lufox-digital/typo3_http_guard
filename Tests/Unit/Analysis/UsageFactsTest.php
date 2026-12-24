@@ -21,7 +21,7 @@ final class UsageFactsTest extends TestCase
 
     public function testDecisionsAreCountedByWhatBecameOfTheRequest(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['hits' => 10, 'firstSeen' => 500, 'lastSeen' => 900]),
                 Entries::violation('address_forbidden', true, 'private_ipv4', 3),
@@ -39,8 +39,8 @@ final class UsageFactsTest extends TestCase
         self::assertSame([100, 3000, 2000], [$facts->firstSeen, $facts->lastSeen, $facts->lastViolation]);
         self::assertSame(
             [
-                Reason::ADDRESS_INTERNAL => ['blocked' => 3, 'sent' => 6, 'classes' => ['private_ipv4' => 5, 'shared_cgnat' => 4]],
-                'resolution_unverified'  => ['blocked' => 0, 'sent' => 1, 'classes' => []],
+                Reason::ADDRESS_INTERNAL => ['blocked' => 3, 'sent' => 6],
+                'resolution_unverified'  => ['blocked' => 0, 'sent' => 1],
             ],
             $facts->reasons,
         );
@@ -48,14 +48,14 @@ final class UsageFactsTest extends TestCase
 
     public function testNothingRecordedLeavesEveryFigureAtZero(): void
     {
-        $facts = UsageFacts::fromEntries([]);
+        $facts = new UsageFacts([]);
         self::assertSame([0, 0, 0, 0, 0, 0], [$facts->total, $facts->violations(), $facts->sentAnyway(), $facts->firstSeen, $facts->lastSeen, $facts->lastViolation]);
         self::assertSame([[], [], [], []], [$facts->reasons, $facts->callers, $facts->destinations, $facts->profiles]);
     }
 
     public function testOnlyViolationsThatNameAReasonAreListedByReason(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 // Allowed decisions are not listed, whatever they carry as a reason code.
                 Entries::entry(['reasonCode' => 'endpoint_mismatch', 'hits' => 2]),
@@ -66,8 +66,8 @@ final class UsageFactsTest extends TestCase
         );
         self::assertSame(
             [
-                'scheme_forbidden'    => ['blocked' => 4, 'sent' => 0, 'classes' => []],
-                Reason::ADDRESS_OTHER => ['blocked' => 1, 'sent' => 0, 'classes' => ['unknown' => 1]],
+                'scheme_forbidden'    => ['blocked' => 4, 'sent' => 0],
+                Reason::ADDRESS_OTHER => ['blocked' => 1, 'sent' => 0],
             ],
             $facts->reasons,
         );
@@ -76,7 +76,7 @@ final class UsageFactsTest extends TestCase
 
     public function testMissingTlsAndOtherPortsCountOnlyRequestsThatWereSent(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['scheme' => 'http', 'port' => 8080, 'hits' => 2]),
                 Entries::entry(['scheme' => 'http', 'port' => 80, 'hits' => 3]),
@@ -91,7 +91,7 @@ final class UsageFactsTest extends TestCase
 
     public function testDecisionsWithoutAnEndpointProfileCountOnlyWithAKnownTarget(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['hits' => 2]),
                 Entries::violation('address_forbidden', true, 'loopback', 3),
@@ -109,7 +109,7 @@ final class UsageFactsTest extends TestCase
     public function testCallersAndDestinationsAreCountedWithoutDecisionsThatNameNone(): void
     {
         $pseudonym = str_repeat('ab', 32);
-        $facts     = UsageFacts::fromEntries(
+        $facts     = new UsageFacts(
             [
                 Entries::entry(['host' => 'a.example', 'hits' => 2]),
                 Entries::entry(['host' => 'a.example', 'hits' => 3]),

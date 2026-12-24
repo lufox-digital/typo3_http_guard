@@ -73,14 +73,14 @@ final class RiskAssessor
     {
         $factors = [];
         foreach ($facts->reasons as $reason => $counts) {
-            $factors[] = $this->factor((string) $reason, $counts['blocked'], $counts['sent'], array_map(strval(...), array_keys($counts['classes'])));
+            $factors[] = $this->factor((string) $reason, $counts['blocked'], $counts['sent']);
         }
         if ($facts->cleartextSent > 0) {
             $factors[] = $this->factor(self::HINT_CLEARTEXT, 0, $facts->cleartextSent);
         }
-        $profiles = array_values(array_filter($overdueProfiles, static fn (string $profile): bool => ($facts->profiles[$profile] ?? 0) > 0));
-        if ($profiles !== []) {
-            $factors[] = $this->factor(self::HINT_REVIEW, 0, array_sum(array_map(static fn (string $profile): int => $facts->profiles[$profile], $profiles)), $profiles);
+        $overdue = array_sum(array_intersect_key($facts->profiles, array_flip($overdueProfiles)));
+        if ($overdue > 0) {
+            $factors[] = $this->factor(self::HINT_REVIEW, 0, $overdue);
         }
         if (count($facts->destinations) >= self::MANY_DESTINATIONS) {
             $factors[] = $this->factor(self::HINT_DESTINATIONS, 0, count($facts->destinations));
@@ -115,11 +115,8 @@ final class RiskAssessor
         };
     }
 
-    /** @param list<string> $details */
-    private function factor(string $id, int $blocked, int $sent, array $details = []): RiskFactor
+    private function factor(string $id, int $blocked, int $sent): RiskFactor
     {
-        sort($details, SORT_STRING);
-
-        return new RiskFactor($id, self::level($id, $sent > 0), $blocked, $sent, $details);
+        return new RiskFactor($id, self::level($id, $sent > 0), $blocked, $sent);
     }
 }

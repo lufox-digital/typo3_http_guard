@@ -35,7 +35,7 @@ final class ListPresenterTest extends TestCase
 {
     public function testExtensionsShowLevelFiguresAndTheLastViolation(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['scheme' => 'http', 'port' => 80, 'hits' => 5, 'firstSeen' => 100, 'lastSeen' => 900]),
                 Entries::entry(['hits' => 40, 'profileId' => 'erp', 'host' => 'erp.test', 'firstSeen' => 300, 'lastSeen' => 800]),
@@ -44,7 +44,7 @@ final class ListPresenterTest extends TestCase
             ],
         );
         $row   = new SubjectReport('news', SubjectReport::KIND_EXTENSION, 'News', $facts, (new RiskAssessor())->assess($facts));
-        $calm  = UsageFacts::fromEntries([Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'profileId' => 'erp'])]);
+        $calm  = new UsageFacts([Entries::entry(['host' => '', 'hostMode' => StatisticsEntry::HOST_NONE, 'profileId' => 'erp'])]);
         $quiet = new SubjectReport('.unknown', SubjectReport::KIND_UNKNOWN, '', $calm, (new RiskAssessor())->assess($calm));
         $table = self::presenter()->extensions(new ViewQuery(Period::Week, search: 'n', sort: 'total'), self::page([$row, $quiet]));
 
@@ -92,14 +92,14 @@ final class ListPresenterTest extends TestCase
 
     public function testASingleFactorNeedsNoNoteAboutTheOrder(): void
     {
-        $facts = UsageFacts::fromEntries([Entries::violation('endpoint_mismatch')]);
+        $facts = new UsageFacts([Entries::violation('endpoint_mismatch')]);
         $row   = new SubjectReport('news', SubjectReport::KIND_EXTENSION, 'News', $facts, (new RiskAssessor())->assess($facts));
         self::assertSame([], self::presenter()->extensions(new ViewQuery(), self::page([$row]))['rows'][0]['details']['blocks'][0]['texts'] ?? null);
     }
 
     public function testDestinationsShowWhoContactedThemAndTheirProfiles(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['host' => 'erp.test', 'hits' => 9]),
                 Entries::entry(['host' => 'erp.test', 'caller' => '.unknown', 'hits' => 2]),
@@ -107,7 +107,7 @@ final class ListPresenterTest extends TestCase
             ],
         );
         $erp    = new Destination(StatisticsEntry::HOST_PLAIN, 'erp.test', 'https', 443);
-        $folded = UsageFacts::fromEntries([Entries::entry(['decision' => 'deny', 'reasonCode' => 'endpoint_mismatch'])]);
+        $folded = new UsageFacts([Entries::entry(['decision' => 'deny', 'reasonCode' => 'endpoint_mismatch'])]);
         // A report without a destination cannot stand in this list.
         $caller = new SubjectReport('news', SubjectReport::KIND_EXTENSION, 'News', $facts, (new RiskAssessor())->assess($facts));
         $table  = self::presenter()->destinations(
@@ -260,7 +260,7 @@ final class ListPresenterTest extends TestCase
 
     public function testADestinationWithoutViolationsHasNoLinkToThem(): void
     {
-        $facts = UsageFacts::fromEntries([Entries::entry(['host' => 'erp.test', 'firstSeen' => 0])]);
+        $facts = new UsageFacts([Entries::entry(['host' => 'erp.test', 'firstSeen' => 0])]);
         $erp   = new Destination(StatisticsEntry::HOST_PLAIN, 'erp.test', 'https', 443);
         $table = self::presenter()->destinations(new ViewQuery(), self::page([new SubjectReport($erp->key(), $erp->mode, '', $facts, (new RiskAssessor())->assess($facts), $erp)]));
         self::assertSame([], $table['rows'][0]['details']['links'] ?? null);
@@ -290,7 +290,7 @@ final class ListPresenterTest extends TestCase
 
     public function testProfilesShowTheirStateOwnerAndObservedUse(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['profileId' => 'erp', 'hits' => 9]),
                 Entries::entry(['profileId' => 'erp', 'decision' => 'deny', 'reasonCode' => 'redirect_forbidden', 'hits' => 2]),
@@ -302,7 +302,7 @@ final class ListPresenterTest extends TestCase
                 [
                     new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET', 'POST'], 'none', '2026-11-01', 5000, [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts),
                     new ProfileReport('gone', true, 'https://old.test', 'Team', 'Old', ['GET'], 'same_origin', '', 100, [ProfileReport::STATUS_EXPIRED], new UsageFacts()),
-                    new ProfileReport('removed', false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries([Entries::entry(['profileId' => 'removed'])])),
+                    new ProfileReport('removed', false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], new UsageFacts([Entries::entry(['profileId' => 'removed'])])),
                 ],
             ),
         );

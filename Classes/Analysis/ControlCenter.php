@@ -210,7 +210,7 @@ final readonly class ControlCenter
             if ($needle !== '' && !self::contains([$caller, $title], $needle)) {
                 continue;
             }
-            $facts  = UsageFacts::fromEntries($entries);
+            $facts  = new UsageFacts($entries);
             $rows[] = new SubjectReport($caller, $kind, $title, $facts, $this->assessor->assess($facts, $overdue));
         }
 
@@ -232,7 +232,7 @@ final readonly class ControlCenter
             if ($needle !== '' && !self::contains($bound, $needle) && !$this->names($destination, $needle, $identifier)) {
                 continue;
             }
-            $facts  = UsageFacts::fromEntries($entries);
+            $facts  = new UsageFacts($entries);
             $rows[] = new SubjectReport($destination->key(), $destination->mode, '', $facts, $this->assessor->assess($facts, $overdue), $destination, $bound);
         }
 
@@ -263,12 +263,12 @@ final readonly class ControlCenter
                 $expires,
                 // Whether a profile was used in the period does not depend on the extension filter.
                 $this->statuses($endpoint['reviewAfter'], $expires, $counters->profiles === null ? null : isset($counters->profiles[$id])),
-                UsageFacts::fromEntries($usage[$id] ?? []),
+                new UsageFacts($usage[$id] ?? []),
             );
             unset($usage[$id]);
         }
         foreach ($usage as $id => $entries) {
-            $rows[] = new ProfileReport((string) $id, false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], UsageFacts::fromEntries($entries));
+            $rows[] = new ProfileReport((string) $id, false, '', '', '', [], '', '', 0, [ProfileReport::STATUS_NOT_CONFIGURED], new UsageFacts($entries));
         }
         $needle = self::lower($query->search);
         $rows   = array_filter(
@@ -314,7 +314,7 @@ final readonly class ControlCenter
     private function violation(array $entries): ViolationReport
     {
         $first          = $entries[0];
-        $facts          = UsageFacts::fromEntries($entries);
+        $facts          = new UsageFacts($entries);
         $sent           = array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->sent());
         $blocked        = array_filter($entries, static fn (StatisticsEntry $entry): bool => !$entry->sent());
         $reason         = Reason::of($first);

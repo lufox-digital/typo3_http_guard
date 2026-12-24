@@ -17,100 +17,87 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
  * "Blocked" decisions stopped the request. "Sent anyway" are the requests that violated the
  * policy, or could not be checked, and went out nevertheless: that happens in observe mode only.
  */
-final class UsageFacts
+final readonly class UsageFacts
 {
-    public int $total        = 0;
-    public int $allowed      = 0;
-    public int $blocked      = 0;
-    public int $wouldDeny    = 0;
-    public int $unverifiable = 0;
+    public int $total;
+    public int $allowed;
+    public int $blocked;
+    public int $wouldDeny;
+    public int $unverifiable;
 
     /** Requests sent without TLS, and to a port other than 80 and 443. */
-    public int $cleartextSent   = 0;
-    public int $unusualPortSent = 0;
+    public int $cleartextSent;
+    public int $unusualPortSent;
 
     /** Decisions about a known target that no endpoint profile covered. */
-    public int $withoutProfile = 0;
+    public int $withoutProfile;
 
-    public int $firstSeen     = 0;
-    public int $lastSeen      = 0;
-    public int $lastViolation = 0;
+    public int $firstSeen;
+    public int $lastSeen;
+    public int $lastViolation;
 
-    /** @var array<string,array{blocked:int,sent:int,classes:array<string,int>}> reason as in Reason::of() => decisions, and the address classes of a forbidden address */
-    public array $reasons = [];
+    /** @var array<string,array{blocked:int,sent:int}> reason as in Reason::of() => decisions */
+    public array $reasons;
 
     /** @var array<string,int> caller label => decisions */
-    public array $callers = [];
+    public array $callers;
 
     /** @var array<string,int> Destination::key() => decisions, only destinations with a recorded host */
-    public array $destinations = [];
+    public array $destinations;
 
     /** @var array<string,int> profile id => decisions */
-    public array $profiles = [];
+    public array $profiles;
 
     /** @param iterable<StatisticsEntry> $entries */
-    public static function fromEntries(iterable $entries): self
+    public function __construct(iterable $entries = [])
     {
-        $facts = new self();
+        $decisions = ['allow' => 0, 'deny' => 0, 'would_deny' => 0, 'unverifiable' => 0];
+        $cleartext = $unusualPort = $withoutProfile = $firstSeen = $lastSeen = $lastViolation = 0;
+        $reasons   = $callers = $destinations = $profiles = [];
         foreach ($entries as $entry) {
-            $facts->add($entry);
-        }
-
-        return $facts;
-    }
-
-    private function add(StatisticsEntry $entry): void
-    {
-        $hits = $entry->hits;
-        $this->total += $hits;
-        match ($entry->decision) {
-            'allow'      => $this->allowed += $hits,
-            'deny'       => $this->blocked += $hits,
-            'would_deny' => $this->wouldDeny += $hits,
-            default      => $this->unverifiable += $hits,
-        };
-        if ($entry->sent()) {
-            if ($entry->scheme === 'http') {
-                $this->cleartextSent += $hits;
+            $hits = $entry->hits;
+            $decisions[array_key_exists($entry->decision, $decisions) ? $entry->decision : 'unverifiable'] += $hits;
+            if ($entry->sent()) {
+                $cleartext += $entry->scheme === 'http' ? $hits : 0;
+                $unusualPort += in_array($entry->port, [0, 80, 443], true) ? 0 : $hits;
             }
-            if (!in_array($entry->port, [0, 80, 443], true)) {
-                $this->unusualPortSent += $hits;
+            $withoutProfile += $entry->scheme !== '' && $entry->profileId === '' ? $hits : 0;
+            if ($entry->violation()) {
+                $lastViolation = max($lastViolation, $entry->lastSeen);
+                $reason        = Reason::of($entry);
+                if ($reason !== '') {
+                    $reasons[$reason] ??= ['blocked' => 0, 'sent' => 0];
+                    $reasons[$reason][$entry->sent() ? 'sent' : 'blocked'] += $hits;
+                }
             }
+            if ($entry->caller !== '') {
+                $callers[$entry->caller] = ($callers[$entry->caller] ?? 0) + $hits;
+            }
+            $destination = Destination::of($entry);
+            if ($destination->named()) {
+                $destinations[$destination->key()] = ($destinations[$destination->key()] ?? 0) + $hits;
+            }
+            if ($entry->profileId !== '') {
+                $profiles[$entry->profileId] = ($profiles[$entry->profileId] ?? 0) + $hits;
+            }
+            $firstSeen = $firstSeen === 0 ? $entry->firstSeen : min($firstSeen, $entry->firstSeen);
+            $lastSeen  = max($lastSeen, $entry->lastSeen);
         }
-        if ($entry->scheme !== '' && $entry->profileId === '') {
-            $this->withoutProfile += $hits;
-        }
-        if ($entry->violation()) {
-            $this->lastViolation = max($this->lastViolation, $entry->lastSeen);
-            $this->reason($entry);
-        }
-        if ($entry->caller !== '') {
-            $this->callers[$entry->caller] = ($this->callers[$entry->caller] ?? 0) + $hits;
-        }
-        $destination = Destination::of($entry);
-        if ($destination->named()) {
-            $key                      = $destination->key();
-            $this->destinations[$key] = ($this->destinations[$key] ?? 0) + $hits;
-        }
-        if ($entry->profileId !== '') {
-            $this->profiles[$entry->profileId] = ($this->profiles[$entry->profileId] ?? 0) + $hits;
-        }
-        $this->firstSeen = $this->firstSeen === 0 ? $entry->firstSeen : min($this->firstSeen, $entry->firstSeen);
-        $this->lastSeen  = max($this->lastSeen, $entry->lastSeen);
-    }
-
-    private function reason(StatisticsEntry $entry): void
-    {
-        $reason = Reason::of($entry);
-        if ($reason === '') {
-            return;
-        }
-        $this->reasons[$reason] ??= ['blocked' => 0, 'sent' => 0, 'classes' => []];
-        $this->reasons[$reason][$entry->sent() ? 'sent' : 'blocked'] += $entry->hits;
-        if (Reason::code($reason) !== $reason) {
-            $class                                     = $entry->addressClass === '' ? 'unknown' : $entry->addressClass;
-            $this->reasons[$reason]['classes'][$class] = ($this->reasons[$reason]['classes'][$class] ?? 0) + $entry->hits;
-        }
+        $this->total           = array_sum($decisions);
+        $this->allowed         = $decisions['allow'];
+        $this->blocked         = $decisions['deny'];
+        $this->wouldDeny       = $decisions['would_deny'];
+        $this->unverifiable    = $decisions['unverifiable'];
+        $this->cleartextSent   = $cleartext;
+        $this->unusualPortSent = $unusualPort;
+        $this->withoutProfile  = $withoutProfile;
+        $this->firstSeen       = $firstSeen;
+        $this->lastSeen        = $lastSeen;
+        $this->lastViolation   = $lastViolation;
+        $this->reasons         = $reasons;
+        $this->callers         = $callers;
+        $this->destinations    = $destinations;
+        $this->profiles        = $profiles;
     }
 
     /** Decisions after which a request was sent although it violated the policy or could not be checked. */

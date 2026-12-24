@@ -8,30 +8,10 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/HttpGuard/'
-      - '../Classes/Diagnostics/DiagnosticResult.php'
       - '../Classes/Http/GuardedRequestFactory13.php'
       - '../Classes/Http/GuardedRequestFactory14.php'
-      # Value objects, and classes that need optional Core packages (see Services.php).
-      - '../Classes/Statistics/CallerResolverInterface.php'
-      - '../Classes/Statistics/StatisticsEntry.php'
-      - '../Classes/Statistics/StatisticsSettings.php'
-      - '../Classes/Statistics/StoredValue.php'
-      - '../Classes/Analysis/Counters.php'
-      - '../Classes/Analysis/Destination.php'
-      - '../Classes/Analysis/HealthInterface.php'
-      - '../Classes/Analysis/Period.php'
-      - '../Classes/Analysis/PeriodFacts.php'
-      - '../Classes/Analysis/ProfileReport.php'
-      - '../Classes/Analysis/Reason.php'
-      - '../Classes/Analysis/ResultPage.php'
-      - '../Classes/Analysis/RiskAssessment.php'
-      - '../Classes/Analysis/RiskFactor.php'
-      - '../Classes/Analysis/SubjectReport.php'
-      - '../Classes/Analysis/TrendChart.php'
-      - '../Classes/Analysis/TrendPoint.php'
-      - '../Classes/Analysis/UsageFacts.php'
-      - '../Classes/Analysis/ViewQuery.php'
-      - '../Classes/Analysis/ViolationReport.php'
+      # Needs optional Core packages, see Services.php. Everything else in the directory may stay:
+      # the container drops private services that nothing uses.
       - '../Classes/Backend/'
 
   Netresearch\HttpGuard\GuardConfig:
@@ -53,15 +33,6 @@ services:
 
   Netresearch\HttpGuard\DecisionReporterInterface:
     alias: Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter
-
-  Netresearch\NrHttpGuard\Statistics\DecisionRecorder:
-    arguments:
-      $scheduler: ~
-      $now: ~
-
-  Netresearch\NrHttpGuard\Statistics\CallerResolver:
-    arguments:
-      $ownRoot: ~
 
   # TYPO3 creates no connection pool while ext_localconf.php files and TCA are loaded.
   Netresearch\NrHttpGuard\Statistics\StatisticsRepository:
@@ -87,18 +58,11 @@ services:
   nr_http_guard.global_factory:
     class: Netresearch\HttpGuard\Client\GuardedClientFactory
     factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'globalFactory']
-    arguments:
-      $engine: '@Netresearch\HttpGuard\PolicyEngine'
-      $config: '@Netresearch\HttpGuard\GuardConfig'
-      $registry: '@Netresearch\HttpGuard\PolicyRegistry'
 
   nr_http_guard.context_factory:
     class: Netresearch\HttpGuard\Client\GuardedClientFactory
     factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'contextFactory']
     arguments:
-      $engine: '@Netresearch\HttpGuard\PolicyEngine'
-      $config: '@Netresearch\HttpGuard\GuardConfig'
-      $registry: '@Netresearch\HttpGuard\PolicyRegistry'
       $provider: '@Netresearch\NrHttpGuard\Http\CoreStackProvider'
 
   Netresearch\HttpGuard\Client\GuardedClientFactory:

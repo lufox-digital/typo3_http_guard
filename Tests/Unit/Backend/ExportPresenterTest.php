@@ -40,7 +40,7 @@ final class ExportPresenterTest extends TestCase
 
     public function testEveryRowSaysWhereItComesFrom(): void
     {
-        $row   = self::subject('news', UsageFacts::fromEntries([Entries::entry()]));
+        $row   = self::subject('news', new UsageFacts([Entries::entry()]));
         $query = new ViewQuery(Period::Week, caller: 'news', decision: 'sent_anyway', search: 'erp', sort: 'total', page: 4);
         $file  = self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, $query, self::page([$row], true), self::CONTEXT);
         self::assertSame(self::LAST_COLUMNS, array_slice($file['header'], -8));
@@ -129,7 +129,7 @@ final class ExportPresenterTest extends TestCase
 
     public function testExtensionsAndDestinationsAreExportedWithTheirFigures(): void
     {
-        $facts = UsageFacts::fromEntries(
+        $facts = new UsageFacts(
             [
                 Entries::entry(['scheme' => 'http', 'port' => 80, 'hits' => 5, 'firstSeen' => 1000, 'lastSeen' => 5000]),
                 Entries::violation('endpoint_mismatch', true, 'unknown', 3),
@@ -163,13 +163,13 @@ final class ExportPresenterTest extends TestCase
         $hidden = new Destination(StatisticsEntry::HOST_HMAC, self::PSEUDONYM, 'https', 443);
         self::assertSame('https://' . self::PSEUDONYM, self::row(LinksInterface::VIEW_DESTINATIONS, new SubjectReport($hidden->key(), 'hmac', '', $facts, (new RiskAssessor())->assess($facts), $hidden))['destination']);
         // A point in time that does not exist is an empty field.
-        $calm = self::row(LinksInterface::VIEW_EXTENSIONS, self::subject('news', UsageFacts::fromEntries([Entries::entry()])));
+        $calm = self::row(LinksInterface::VIEW_EXTENSIONS, self::subject('news', new UsageFacts([Entries::entry()])));
         self::assertSame(['none', '', ''], [$calm['level'], $calm['level_reasons'], $calm['last_violation_utc']]);
     }
 
     public function testProfilesAreExportedWithEmptyFiguresAfterTheirExpiry(): void
     {
-        $facts = UsageFacts::fromEntries([Entries::entry(['profileId' => 'erp', 'hits' => 9])]);
+        $facts = new UsageFacts([Entries::entry(['profileId' => 'erp', 'hits' => 9])]);
         $used  = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('erp', true, 'https://erp.test', 'Team', 'Orders', ['GET', 'POST'], 'none', '2026-11-01', 5000, [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts));
         self::assertSame(
             [
