@@ -30,6 +30,9 @@ use Throwable;
 
 final class BoundaryMiddleware
 {
+    /** The name of this handler in a stack. Middleware of a project may stand between it and the terminal. */
+    public const NAME = 'nr/http-guard-boundary';
+
     /** @var Closure(): void|null */
     private ?Closure $registryAssertion = null;
 

@@ -100,13 +100,13 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         $pair     = $this->middlewarePair($endpointId, $publicFetch);
         $provider = ($this->stackProvider ?? new DefaultStackProvider())->create($pair->boundary, $pair->terminal);
         $entries  = self::stackEntries($provider->stack);
-        self::assertPosition($entries, $pair->boundary, $pair->terminal);
+        self::assertPosition($entries, $pair, $provider->outerMiddleware);
         $assertion = static function () use ($provider, $pair, $entries): void {
             ($provider->registryAssertion ?? static function (): void {})();
             if (self::stackEntries($provider->stack) !== $entries) {
                 throw new PolicyException('configuration_invalid');
             }
-            self::assertPosition($entries, $pair->boundary, $pair->terminal);
+            self::assertPosition($entries, $pair, $provider->outerMiddleware);
         };
         $pair->boundary->setRegistryAssertion($assertion);
         $pair->terminal->setRegistryAssertion($assertion);
@@ -158,7 +158,7 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
      */
     private static function stackEntries(HandlerStack $stack): array
     {
-        // This private inventory is version-bound by RuntimeSupport and the G0 probes.
+        // Guzzle has no public way to read the entries. RuntimeSupport checks that this one works.
         $entries = (new ReflectionProperty(HandlerStack::class, 'stack'))->getValue($stack);
         if (!is_array($entries) || !array_is_list($entries)) {
             throw new PolicyException('configuration_invalid');
@@ -174,12 +174,12 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         return $inventory;
     }
 
-    /** @param list<array{callable(mixed...):mixed,string|null}> $entries */
-    private static function assertPosition(
-        array $entries,
-        BoundaryMiddleware $boundary,
-        TerminalGuardMiddleware $terminal,
-    ): void {
+    /**
+     * @param list<array{callable(mixed...):mixed,string|null}> $entries
+     * @param array<string,class-string>                        $outerMiddleware
+     */
+    private static function assertPosition(array $entries, MiddlewarePair $pair, array $outerMiddleware): void
+    {
         $boundaries    = 0;
         $terminals     = 0;
         $boundaryIndex = null;
@@ -187,13 +187,13 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         foreach ($entries as $index => $entry) {
             if ($entry[0] instanceof BoundaryMiddleware) {
                 ++$boundaries;
-                if ($entry[0] === $boundary) {
+                if ($entry[0] === $pair->boundary) {
                     $boundaryIndex = $index;
                 }
             }
             if ($entry[0] instanceof TerminalGuardMiddleware) {
                 ++$terminals;
-                if ($entry[0] === $terminal) {
+                if ($entry[0] === $pair->terminal) {
                     $terminalIndex = $index;
                 }
             }
@@ -209,13 +209,12 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
             ),
         );
         $prefix = array_slice($entries, 0, $boundaryIndex);
-        // The supported Core wrapper remains cumulative before our boundary.
+        // One middleware that the provider named stays before our boundary. Its own rules apply as well.
         if (count($prefix) === count($defaults) + 1) {
-            $last = $prefix[array_key_last($prefix)];
-            if ($last[1] !== 'typo3_allowed_hosts' || !is_object($last[0]) || strcmp($last[0]::class, 'TYPO3\CMS\Core\Http\Client\AllowedHostsMiddleware') !== 0) {
+            [$middleware, $name] = array_pop($prefix);
+            if (!is_object($middleware) || ($outerMiddleware[$name ?? ''] ?? null) !== $middleware::class) {
                 throw new PolicyException('configuration_invalid');
             }
-            array_pop($prefix);
         }
         if (count($prefix) !== count($defaults)) {
             throw new PolicyException('configuration_invalid');

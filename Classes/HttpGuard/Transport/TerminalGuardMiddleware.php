@@ -23,6 +23,9 @@ use Psr\Http\Message\RequestInterface;
 
 final class TerminalGuardMiddleware
 {
+    /** The name of this handler in a stack. It is always the last one, directly above the transport. */
+    public const NAME = 'nr/http-guard-terminal';
+
     /** @var Closure(): void|null */
     private ?Closure $registryAssertion = null;
 

@@ -20,8 +20,8 @@ use WeakReference;
 
 final class MiddlewareRegistry
 {
-    public const BOUNDARY         = 'nr/http-guard-boundary';
-    public const TERMINAL         = 'nr/http-guard-terminal';
+    public const BOUNDARY         = BoundaryMiddleware::NAME;
+    public const TERMINAL         = TerminalGuardMiddleware::NAME;
     private ?MiddlewarePair $pair = null;
     /** @var WeakMap<BoundaryMiddleware, WeakReference<self>>|null what this PHP process registered, and through which object */
     private static ?WeakMap $registrations = null;

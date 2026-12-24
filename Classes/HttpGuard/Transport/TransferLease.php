@@ -16,6 +16,7 @@ use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\TransferStats;
 use LogicException;
+use Netresearch\HttpGuard\Cidr;
 use Netresearch\HttpGuard\ConnectionPlan;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyEngine;
@@ -366,15 +367,10 @@ final class TransferLease
         if ($binary === false) {
             return false;
         }
-        if (strlen($binary) === 16 && substr($binary, 0, 12) === str_repeat("\x00", 10) . "\xff\xff") {
-            $binary = substr($binary, 12);
-        }
+        $connected = Cidr::unmapped($binary);
         foreach ($addresses as $allowed) {
             $candidate = NativeOperation::attempt(static fn () => inet_pton($allowed));
-            if ($candidate !== false && strlen($candidate) === 16 && substr($candidate, 0, 12) === str_repeat("\x00", 10) . "\xff\xff") {
-                $candidate = substr($candidate, 12);
-            }
-            if ($candidate === $binary) {
+            if ($candidate !== false && Cidr::unmapped($candidate) === $connected) {
                 return true;
             }
         }

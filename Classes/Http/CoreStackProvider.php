@@ -15,6 +15,7 @@ use Netresearch\HttpGuard\Client\ClientStackProviderInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use TYPO3\CMS\Core\Http\Client\AllowedHostsMiddleware;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final readonly class CoreStackProvider implements ClientStackProviderInterface
@@ -43,12 +44,13 @@ final readonly class CoreStackProvider implements ClientStackProviderInterface
         $stack->before(MiddlewareRegistry::TERMINAL, $terminal, MiddlewareRegistry::TERMINAL);
         $stack->remove($registered->terminal);
         $defaults['handler'] = $stack;
-        $assertion           = function (): void {
-            $this->registry->assertValid();
-        };
-        $boundary->setRegistryAssertion($assertion);
-        $terminal->setRegistryAssertion($assertion);
 
-        return new ClientStackConfiguration($stack, $defaults, $assertion);
+        return new ClientStackConfiguration(
+            $stack,
+            $defaults,
+            $this->registry->assertValid(...),
+            // The Core adds it for a context that the setting HTTP.allowed_hosts names.
+            ['typo3_allowed_hosts' => AllowedHostsMiddleware::class],
+        );
     }
 }

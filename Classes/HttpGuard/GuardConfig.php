@@ -276,7 +276,7 @@ final readonly class GuardConfig
                 self::invalid();
             }
             $raw = NativeOperation::attempt(static fn () => inet_pton($literal));
-            if ($raw !== false && strlen($raw) === 16 && substr($raw, 0, 12) === str_repeat(chr(0), 10) . chr(255) . chr(255)) {
+            if ($raw !== false && Cidr::isMapped($raw)) {
                 self::invalid();
             }
             try {

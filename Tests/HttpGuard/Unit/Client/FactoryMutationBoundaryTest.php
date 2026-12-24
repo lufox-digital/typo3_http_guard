@@ -16,12 +16,13 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, ResolverInterface, SystemClock, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
+use Netresearch\HttpGuard\Tests\Unit\Client\Fixtures\OuterMiddleware;
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use stdClass;
-use TYPO3\CMS\Core\Http\Client\AllowedHostsMiddleware;
+use Stringable;
 
 final class FactoryMutationBoundaryTest extends TestCase
 {
@@ -86,21 +87,20 @@ final class FactoryMutationBoundaryTest extends TestCase
         yield 'terminal boundary' => ['terminal'];
     }
 
-    #[DataProvider('corePrefixes')]
-    public function testOnlyTheExactCoreAllowedHostsPrefixIsAccepted(string $name, bool $supported): void
+    /**
+     * @param list<string>               $names     names under which the middleware stands before the boundary
+     * @param array<string,class-string> $permitted what the provider names
+     */
+    #[DataProvider('outerMiddleware')]
+    public function testOnlyTheMiddlewareThatTheProviderNamedMayStandBeforeTheBoundary(array $names, array $permitted, bool $supported): void
     {
-        if (!class_exists(AllowedHostsMiddleware::class)) {
-            self::markTestSkipped('This installed Core graph has no AllowedHostsMiddleware prefix.');
-        }
-        // Each data row supplies a name without changing the real Core middleware class.
         $factory = $this->factory(
-            static function ($stack) use ($name): void {
-                $stack->before(
-                    'guard-boundary',
-                    new AllowedHostsMiddleware('mutation-contract', ['public.example']),
-                    $name,
-                );
+            static function ($stack) use ($names): void {
+                foreach ($names as $name) {
+                    $stack->before('guard-boundary', new OuterMiddleware(), $name);
+                }
             },
+            permitted: $permitted,
         );
         if (!$supported) {
             $this->expectException(PolicyException::class);
@@ -113,10 +113,23 @@ final class FactoryMutationBoundaryTest extends TestCase
         }
     }
 
-    public static function corePrefixes(): iterable
+    public static function outerMiddleware(): iterable
     {
-        yield 'supported Core prefix' => ['typo3_allowed_hosts', true];
-        yield 'foreign name on same Core class' => ['foreign_allowed_hosts', false];
+        yield 'named with its class' => [['framework'], ['framework' => OuterMiddleware::class], true];
+
+        yield 'one of several that were named' => [['second'], ['first' => stdClass::class, 'second' => OuterMiddleware::class], true];
+
+        yield 'nothing named' => [['framework'], [], false];
+
+        yield 'another name' => [['foreign'], ['framework' => OuterMiddleware::class], false];
+
+        yield 'without a name' => [[''], ['framework' => OuterMiddleware::class], false];
+
+        yield 'another class' => [['framework'], ['framework' => stdClass::class], false];
+
+        yield 'an interface of the class' => [['framework'], ['framework' => Stringable::class], false];
+
+        yield 'two of them' => [['first', 'second'], ['first' => OuterMiddleware::class, 'second' => OuterMiddleware::class], false];
     }
 
     #[DataProvider('inventories')]
@@ -169,6 +182,7 @@ final class FactoryMutationBoundaryTest extends TestCase
         ?Closure $change = null,
         array $defaults = [],
         ?Closure $assertion = null,
+        array $permitted = [],
     ): GuardedClientFactory {
         $config   = GuardConfig::fromArray([]);
         $clock    = new SystemClock();
@@ -183,8 +197,8 @@ final class FactoryMutationBoundaryTest extends TestCase
             $clock,
             new NullDecisionReporter(),
         );
-        $provider = new class ($change, $defaults, $assertion) implements ClientStackProviderInterface {
-            public function __construct(private ?Closure $change, private array $defaults, private ?Closure $assertion) {}
+        $provider = new class ($change, $defaults, $assertion, $permitted) implements ClientStackProviderInterface {
+            public function __construct(private ?Closure $change, private array $defaults, private ?Closure $assertion, private array $permitted) {}
 
             public function create(
                 BoundaryMiddleware $boundary,
@@ -197,19 +211,20 @@ final class FactoryMutationBoundaryTest extends TestCase
                     ($this->change)($stack, $boundary, $terminal);
                 }
 
-                return new ClientStackConfiguration($stack, $this->defaults, $this->assertion);
+                return new ClientStackConfiguration($stack, $this->defaults, $this->assertion, $this->permitted);
             }
         };
 
         return new GuardedClientFactory($engine, $config, $registry, $provider);
     }
 
-    public function testTheReservedCorePrefixNameDoesNotPermitAForeignMiddleware(): void
+    public function testAClosureUnderThePermittedNameIsRefused(): void
     {
         $factory = $this->factory(
             static function ($stack): void {
-                $stack->before('guard-boundary', static fn (callable $next): callable => $next, 'typo3_allowed_hosts');
+                $stack->before('guard-boundary', static fn (callable $next): callable => $next, 'framework');
             },
+            permitted: ['framework' => OuterMiddleware::class],
         );
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
