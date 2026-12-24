@@ -39,7 +39,9 @@ Schema and validation
 =====================
 
 Unknown fields, incorrect types, invalid origins and invalid CIDRs
-produce :literal:`configuration_invalid`. Strings such as
+produce :literal:`configuration_invalid`. The message
+names the option and what is expected, see
+:ref:`operations-invalid-configuration`. Strings such as
 :literal:`"5"` or :literal:`"true"` do not substitute for integers or
 booleans. :literal:`CONNECT` is forbidden as an endpoint method.
 Profile IDs contain at most 64 ASCII characters: letters, digits,

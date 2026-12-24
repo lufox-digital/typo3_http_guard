@@ -57,7 +57,7 @@ trait RawRequestGuardTrait
         if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof Closure || !$policyRegistry instanceof Closure || !$originalFactory instanceof RequestFactory) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::factory($service, self::class));
             }
             $configuration   = $service->configuration;
             $registration    = $service->registration;
@@ -67,7 +67,7 @@ trait RawRequestGuardTrait
             $foreign         = !in_array($guzzleFactory::class, [GuzzleClientFactory::class, $service->clientFactoryClass], true);
         }
         if ($originalFactory::class !== RequestFactory::class) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::original($originalFactory));
         }
         $this->configuration        = $configuration;
         $this->registration         = $registration;
@@ -93,7 +93,7 @@ trait RawRequestGuardTrait
             try {
                 if ($this->foreignClientFactory) {
                     // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
-                    throw new PolicyException('configuration_invalid');
+                    throw new PolicyException('configuration_invalid', RegistrationMessage::clientFactory($this->clientFactoryClass));
                 }
                 (new TargetNormalizer())->assertRawUri($target);
             } catch (PolicyException $error) {

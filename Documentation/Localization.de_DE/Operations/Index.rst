@@ -29,7 +29,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Befehl
       - Ergebnis
     * - :literal:`config-check`
-      - Schema, Modus, Policyrevision, Profilanzahl und Review-/TLS-Warnungen.
+      - Schema, Modus, Policyrevision, Profilanzahl und Review-/TLS-Warnungen;
+        bei einer ungültigen Policy jeder Fehler.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
@@ -62,6 +63,52 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
 Die genaue JSON-Nutzlast bleibt maßgeblich: :literal:`httpSent=false`
 bedeutet, dass der Diagnosebefehl kein Ziel-HTTP gesendet hat, nicht dass
 eine Anwendung später automatisch geschützt ist.
+
+.. _operations-invalid-configuration:
+
+Die Ursache von configuration_invalid finden
+--------------------------------------------
+
+Eine ungültige Policy oder Registrierung stoppt TYPO3 mit einer Exception. Ihre
+Meldung nennt die Ursache und was erwartet wird. Sie steht im TYPO3-Log, und
+:literal:`config-check`, :literal:`doctor`, :literal:`policy-check` und
+:literal:`legacy-report` geben sie als :literal:`message` aus:
+
+.. code-block:: text
+    :caption: Meldung bei falschem Modus, in der Ausgabe ohne Zeilenumbrüche
+
+    The policy of HTTP Guard is invalid: mode must be enforce, observe or
+    disabled. The policy is in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    config/system/additional.php.
+
+Auf Deutsch: Die Policy von HTTP Guard ist ungültig: mode muss enforce, observe
+oder disabled sein. Die Policy steht in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, meist in
+:file:`config/system/additional.php`.
+
+Die Meldung nennt bis zu drei Fehler einer Policy. Die ersten drei dieser
+Befehle geben zusätzlich :literal:`problems` aus, eine Liste aller Fehler:
+
+.. code-block:: json
+    :caption: problems bei falschem Modus und zwei falschen Profilfeldern
+
+    [
+        "mode must be enforce, observe or disabled",
+        "endpoints.erp-orders.allowedCidrs#2 must be /24 or narrower for IPv4 and /64 or narrower for IPv6",
+        "endpoints.erp-orders.owner is missing and must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters"
+    ]
+
+Ist die Liste leer, ist die Policy gültig. Dann nennt :literal:`message`, was
+sonst falsch ist, zum Beispiel einen Handler in :literal:`HTTP.handler`, der
+nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension,
+die an die Stelle der Request-Factory von TYPO3 treten.
+
+:literal:`allowedCidrs#2` ist der zweite Eintrag der Liste. Auch statische
+Hosts, Profile mit ungültiger ID und unbekannte Schlüssel, die nicht wie der
+Name einer Option aussehen, werden mit ihrer Position genannt, weil sie einen
+Wert enthalten könnten. Außer den Namen von Optionen, Profilen, Handlern,
+Klassen und Services wiederholen die Texte nichts aus der Konfiguration.
 
 .. _operations-rollout:
 

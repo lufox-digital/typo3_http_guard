@@ -9,8 +9,13 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
+use Netresearch\HttpGuard\AddressClassifier;
+use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationLoaderTest extends TestCase
@@ -49,6 +54,80 @@ final class ConfigurationLoaderTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         (new ConfigurationLoader())->load();
+    }
+
+    public function testProblemsAreReadFromTheDeployedPolicy(): void
+    {
+        $loader                     = new ConfigurationLoader();
+        $GLOBALS['TYPO3_CONF_VARS'] = [];
+        self::assertSame([], $loader->problems());
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['mode' => 'private-mode'];
+        self::assertSame(['mode must be enforce, observe or disabled'], $loader->problems());
+        foreach ([['EXTCONF' => ['nr_http_guard' => 'disabled']], ['EXTCONF' => ['nr_http_guard' => false]], ['EXTCONF' => 'disabled'], 'disabled'] as $configuration) {
+            $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+            self::assertSame(['policy must be an array'], $loader->problems());
+        }
+    }
+
+    /** The rules for addresses come with HTTP Guard: if they are damaged, the text must not send anybody to the policy. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAnErrorOutsideOfThePolicyKeepsItsOwnExplanation(): void
+    {
+        self::assertFalse(class_exists(GuardConfig::class, false));
+        $directory = sys_get_temp_dir() . '/nr-http-guard-' . bin2hex(random_bytes(8));
+        $copy      = $directory . '/Classes/HttpGuard/GuardConfig.php';
+        self::assertTrue(mkdir(dirname($copy), 0o700, true));
+        try {
+            // The class finds the rules by its own place, and there are none beside the copy.
+            self::assertTrue(copy(dirname(__DIR__, 2) . '/Classes/HttpGuard/GuardConfig.php', $copy));
+            require $copy;
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['mode' => 'observe']]];
+            $loader                     = new ConfigurationLoader();
+            $loader->load();
+            self::fail('HTTP Guard must not start without its rules.');
+        } catch (PolicyException $exception) {
+            self::assertSame(AddressClassifier::RULES_DAMAGED, $exception->explanation);
+            self::assertSame([], $loader->problems());
+        } finally {
+            unlink($copy);
+            rmdir($directory . '/Classes/HttpGuard');
+            rmdir($directory . '/Classes');
+            rmdir($directory);
+        }
+    }
+
+    #[DataProvider('refusedPolicies')]
+    public function testARefusedPolicyIsExplainedWithItsPlaceAndWithoutAValue(mixed $policy, string $problems): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
+        try {
+            (new ConfigurationLoader())->load();
+            self::fail('The policy has to be refused.');
+        } catch (PolicyException $exception) {
+            self::assertSame('configuration_invalid', $exception->reasonCode());
+            self::assertSame(
+                'The policy of HTTP Guard is invalid: ' . $problems
+                    . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.",
+                $exception->explanation,
+            );
+        }
+    }
+
+    /** @return iterable<string,array{mixed,string}> */
+    public static function refusedPolicies(): iterable
+    {
+        $mode      = 'mode must be enforce, observe or disabled';
+        $schema    = 'schemaVersion must be the integer 1';
+        $redirects = 'redirects.max must be an integer from 0 to 10';
+        $policy    = ['mode' => 'private-mode', 'schemaVersion' => 'private-schema', 'redirects' => ['max' => 'private-max']];
+        yield 'no array' => ['private-policy', 'policy must be an array'];
+        yield 'one problem' => [['mode' => 'private-mode'], $mode];
+        yield 'three problems' => [$policy, $schema . '; ' . $mode . '; ' . $redirects];
+        yield 'four problems' => [
+            $policy + ['tls' => ['requireVerification' => 'private-verification']],
+            $schema . '; ' . $mode . '; ' . $redirects . '; further problems: 1, all of them are listed by the command http-guard:config-check',
+        ];
     }
 
     public function testUnknownFieldsAreConfigurationErrors(): void

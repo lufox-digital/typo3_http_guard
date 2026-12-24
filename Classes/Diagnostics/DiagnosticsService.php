@@ -16,6 +16,7 @@ use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Throwable;
 
 final readonly class DiagnosticsService
@@ -92,7 +93,7 @@ final readonly class DiagnosticsService
             );
         } catch (PolicyException $exception) {
             return new DiagnosticResult(
-                $base + ['registryValid' => false, 'protected' => false, 'reasonCode' => $exception->reasonCode()],
+                $base + ['registryValid' => false, 'protected' => false, 'reasonCode' => $exception->reasonCode()] + $this->explanation($exception),
                 3,
             );
         }
@@ -124,8 +125,10 @@ final readonly class DiagnosticsService
         try {
             $report = $this->legacy->inspect($this->httpConfiguration());
 
+            $explanation = $this->boot->failureExplanation === '' ? [] : ['message' => $this->boot->failureExplanation];
+
             return new DiagnosticResult(
-                $report + ['httpSent' => false, 'reasonCode' => $this->boot->failureReason],
+                $report + ['httpSent' => false, 'reasonCode' => $this->boot->failureReason] + $explanation,
                 $this->boot->failureReason === null ? 0 : 3,
             );
         } catch (PolicyException $exception) {
@@ -177,7 +180,7 @@ final readonly class DiagnosticsService
     private function configuration(): GuardConfig
     {
         if ($this->boot->failureReason !== null) {
-            throw new PolicyException($this->boot->failureReason);
+            throw new PolicyException($this->boot->failureReason, $this->boot->failureExplanation);
         }
 
         return $this->loader->load();
@@ -197,9 +200,21 @@ final readonly class DiagnosticsService
                 'reasonCode'     => $exception->reasonCode(),
                 'httpSent'       => false,
                 'diagnosticOnly' => true,
-            ],
+            ] + $this->explanation($exception),
             $code,
         );
+    }
+
+    /**
+     * The message names the cause. The problems are everything that is wrong with the policy: an empty list
+     * says that the policy is valid and something else is not, such as a handler of another extension.
+     *
+     * @return array{message?: string, problems?: list<string>}
+     */
+    private function explanation(PolicyException $exception): array
+    {
+        return ($exception->explanation === '' ? [] : ['message' => $exception->explanation])
+            + ($exception->reasonCode() === 'configuration_invalid' ? ['problems' => $this->loader->problems()] : []);
     }
 
     /** @return array{overdueEndpointReviews: list<string>, tlsVerificationPolicyNotRequired: bool} */
@@ -224,16 +239,16 @@ final readonly class DiagnosticsService
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
         if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $http = $configuration['HTTP'] ?? [];
         if (!is_array($http)) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
         }
         $validated = [];
         foreach ($http as $key => $value) {
             if (!is_string($key)) {
-                throw new PolicyException('configuration_invalid');
+                throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
             }
             $validated[$key] = $value;
         }

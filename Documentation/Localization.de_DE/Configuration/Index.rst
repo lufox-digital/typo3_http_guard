@@ -39,7 +39,9 @@ Schema und Validierung
 ======================
 
 Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
-zu :literal:`configuration_invalid`. Zeichenketten wie :literal:`"5"` oder
+zu :literal:`configuration_invalid`. Die Meldung nennt die
+Option und was erwartet wird, siehe
+:ref:`operations-invalid-configuration`. Zeichenketten wie :literal:`"5"` oder
 :literal:`"true"` ersetzen keine Integer oder Boolean. :literal:`CONNECT`
 ist als Endpoint-Methode verboten. Profil-IDs bestehen aus höchstens 64
 ASCII-Zeichen; erlaubt sind Buchstaben, Ziffern, Punkt, Unterstrich und

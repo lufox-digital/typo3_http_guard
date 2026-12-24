@@ -61,8 +61,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Schemafehler, widersprüchliche Registry oder Middlewareposition, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat.
-      - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
-        prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
+      - Die Meldung lesen, sie nennt die Ursache, siehe
+        :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen, zum
         Beispiel weil sie das ganze Array :literal:`HTTP.handler` zuweist,

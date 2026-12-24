@@ -31,12 +31,12 @@ final readonly class CoreStackProvider implements ClientStackProviderInterface
         $registered = $this->registry->binding();
         $client     = $this->coreFactory->getClient($this->context);
         if (!$client instanceof \GuzzleHttp\Client) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::client($client));
         }
         $defaults      = $client->getConfig();
         $originalStack = $defaults['handler'] ?? null;
         if (!$originalStack instanceof HandlerStack) {
-            throw new PolicyException('configuration_invalid');
+            throw new PolicyException('configuration_invalid', RegistrationMessage::client($client));
         }
         $stack = clone $originalStack;
         $stack->before(MiddlewareRegistry::BOUNDARY, $boundary, MiddlewareRegistry::BOUNDARY);

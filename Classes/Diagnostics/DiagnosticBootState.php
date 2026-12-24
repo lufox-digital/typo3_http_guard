@@ -18,6 +18,9 @@ final class DiagnosticBootState
 {
     public ?string $failureReason = null;
 
+    /** What is wrong and what is expected, without a configured value; empty if the reason code has to do. */
+    public string $failureExplanation = '';
+
     /** @param array<array-key, mixed> $argv */
     public function isDiagnosticInvocation(array $argv): bool
     {
@@ -38,10 +41,11 @@ final class DiagnosticBootState
         );
     }
 
-    public function recordAndBlock(string $reason): void
+    public function recordAndBlock(string $reason, string $explanation = ''): void
     {
-        $this->failureReason = $reason;
-        $configuration       = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
+        $this->failureReason      = $reason;
+        $this->failureExplanation = $explanation;
+        $configuration            = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
         if (!is_array($configuration)) {
             $configuration = [];
         }
@@ -52,8 +56,8 @@ final class DiagnosticBootState
         $http['handler'] = [
             'nr/http-guard-diagnostic-denial' => static fn (
                 callable $next,
-            ): callable => static function (RequestInterface $request, array $options) use ($reason): PromiseInterface {
-                throw new PolicyException($reason);
+            ): callable => static function (RequestInterface $request, array $options) use ($reason, $explanation): PromiseInterface {
+                throw new PolicyException($reason, $explanation);
             },
         ];
         $configuration['HTTP']      = $http;

@@ -136,7 +136,9 @@ Handling policy errors
 
 :php:`PolicyException` implements
 :php:`OutboundPolicyExceptionInterface`. Its :php:`reasonCode()` method
-returns a stable code from :ref:`operations-reasons`. Exception messages
+returns a stable code from :ref:`operations-reasons`. After the code, the
+message can explain the cause, for example which option of the policy is
+wrong. The wording can change; evaluate the code. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.

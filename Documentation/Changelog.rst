@@ -270,6 +270,20 @@ instead of exit code 3 and JSON. These three services are now also built with an
 invalid policy, and they refuse every request with
 :literal:`configuration_invalid`.
 
+When HTTP Guard stops TYPO3 with :literal:`configuration_invalid`, the message
+of the exception says what is wrong. It names the option of the policy and
+what is expected there, and where the policy is. For an invalid registration
+it names the handler in :literal:`HTTP.handler` by its key, the class that
+replaces the request factory in :literal:`SYS.Objects`, or the service that
+another extension defines or decorates. :literal:`http-guard:config-check`,
+:literal:`http-guard:doctor` and :literal:`http-guard:policy-check` output the
+same text as :literal:`message` and every mistake of the policy as
+:literal:`problems`; :literal:`http-guard:legacy-report` outputs
+:literal:`message`. Until now every one of these causes had the same message.
+Apart from names of options, profiles, handlers, classes and services, no text
+repeats anything from the configuration. See
+:ref:`operations-invalid-configuration`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

@@ -290,6 +290,20 @@ Exitcode 3 und JSON. Diese drei Services entstehen jetzt auch bei einer
 ungültigen Policy und lehnen jede Anfrage mit
 :literal:`configuration_invalid` ab.
 
+Wenn HTTP Guard TYPO3 mit :literal:`configuration_invalid` stoppt, sagt die
+Meldung der Exception, was falsch ist. Sie nennt die Option der Policy und was
+dort erwartet wird, und sie sagt, wo die Policy steht. Bei einer ungültigen
+Registrierung nennt sie den Handler in :literal:`HTTP.handler` mit seinem
+Schlüssel, die Klasse, die in :literal:`SYS.Objects` die Request-Factory
+ersetzt, oder den Service, den eine andere Extension definiert oder dekoriert.
+:literal:`http-guard:config-check`, :literal:`http-guard:doctor` und
+:literal:`http-guard:policy-check` geben denselben Text als :literal:`message`
+aus und jeden Fehler der Policy als :literal:`problems`;
+:literal:`http-guard:legacy-report` gibt :literal:`message` aus. Bisher hatten
+alle diese Ursachen dieselbe Meldung. Außer den Namen von Optionen, Profilen,
+Handlern, Klassen und Services wiederholt kein Text etwas aus der
+Konfiguration. Siehe :ref:`operations-invalid-configuration`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

@@ -58,8 +58,8 @@ investigation; it does not permit an automatic replacement transport.
     * - :literal:`configuration_invalid`
       - Schema error, inconsistent registry or middleware position, or a request
         factory that code created with a client factory class of its own.
-      - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration. If only
+      - Read the message, which names the cause, see
+        :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, check whether an
         :file:`ext_localconf.php` does not tolerate running twice, for
         example because it assigns the whole array :literal:`HTTP.handler`

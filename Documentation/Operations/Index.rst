@@ -29,7 +29,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - Command
       - Result
     * - :literal:`config-check`
-      - Schema, mode, policy revision, profile count, review and TLS warnings.
+      - Schema, mode, policy revision, profile count, review and TLS warnings;
+        for an invalid policy every mistake.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
@@ -62,6 +63,47 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
 The actual JSON payload is authoritative. :literal:`httpSent=false`
 means the diagnostic command sent no target HTTP; it does not mean
 that an application will subsequently be protected automatically.
+
+.. _operations-invalid-configuration:
+
+Find the cause of configuration_invalid
+---------------------------------------
+
+An invalid policy or registration stops TYPO3 with an exception. Its message
+names the cause and what is expected. The TYPO3 log contains it, and
+:literal:`config-check`, :literal:`doctor`, :literal:`policy-check` and
+:literal:`legacy-report` output it as :literal:`message`:
+
+.. code-block:: text
+    :caption: Message for a wrong mode, without line breaks in the output
+
+    The policy of HTTP Guard is invalid: mode must be enforce, observe or
+    disabled. The policy is in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    config/system/additional.php.
+
+The message names up to three mistakes of a policy. The first three of these
+commands also output :literal:`problems`, a list of all of them:
+
+.. code-block:: json
+    :caption: problems for a wrong mode and two wrong profile fields
+
+    [
+        "mode must be enforce, observe or disabled",
+        "endpoints.erp-orders.allowedCidrs#2 must be /24 or narrower for IPv4 and /64 or narrower for IPv6",
+        "endpoints.erp-orders.owner is missing and must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters"
+    ]
+
+If the list is empty, the policy is valid. Then :literal:`message` names what
+else is wrong, for example a handler in :literal:`HTTP.handler` that is not
+callable, or the class or service of another extension that takes the place of
+TYPO3's request factory.
+
+:literal:`allowedCidrs#2` is the second entry of the list. Static hosts,
+profiles with an invalid ID and unknown keys that do not look like the name of
+an option are also named by their position, because they could contain a value.
+Apart from names of options, profiles, handlers, classes and services, the texts
+repeat nothing from the configuration.
 
 .. _operations-rollout:
 

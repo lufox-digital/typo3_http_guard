@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\NullDecisionReporter;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Resolution;
 use Netresearch\HttpGuard\ResolverInterface;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
@@ -129,6 +130,52 @@ final class DiagnosticsContractTest extends TestCase
         self::assertFalse($result->payload['registryValid']);
         self::assertFalse($result->payload['protected']);
         self::assertSame('configuration_invalid', $result->payload['reasonCode']);
+        self::assertSame([], $result->payload['problems'], 'The policy itself is valid.');
+        self::assertStringStartsWith("\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] does not contain the handlers of HTTP Guard.", $result->payload['message']);
+    }
+
+    public function testAllProblemsOfAnInvalidPolicyAreListedWithoutTheirValues(): void
+    {
+        $this->fixture                                          = new AdapterRuntimeFixture();
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+            'mode'      => 'private-mode',
+            'tls'       => ['requireVerification' => 'private-verification'],
+            'logging'   => ['hostMode' => 'private-host-mode'],
+            'endpoints' => ['erp' => ['origin' => 'https://private-host.invalid/path'] + AdapterRuntimeFixture::endpoint()],
+        ];
+        $diagnostics = new DiagnosticsService(
+            new ConfigurationLoader(),
+            $this->fixture->boot,
+            new LegacyConfigurationInventory(),
+            fn () => $this->fixture->middleware,
+            fn () => $this->fixture->engine,
+            fn () => $this->fixture->policy,
+            $this->fixture->clock,
+        );
+        foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
+            self::assertSame(3, $result->exitCode);
+            self::assertSame('configuration_invalid', $result->payload['reasonCode']);
+            self::assertStringContainsString('further problems: 1, all of them are listed by the command http-guard:config-check', $result->payload['message']);
+            self::assertSame(
+                ['mode', 'endpoints.erp.origin', 'tls.requireVerification', 'logging.hostMode'],
+                array_map(static fn (string $problem): string => explode(' ', $problem)[0], $result->payload['problems']),
+            );
+            self::assertStringNotContainsString('private-', json_encode($result->payload, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function testOnlyAnInvalidConfigurationHasProblems(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture();
+        foreach (['no failure', 'transport_unsupported'] as $reason) {
+            if ($reason !== 'no failure') {
+                $this->fixture->boot->recordAndBlock($reason);
+            }
+            foreach ([$this->fixture->diagnostics->configCheck(), $this->fixture->diagnostics->doctor(), $this->fixture->diagnostics->legacyReport()] as $result) {
+                self::assertArrayNotHasKey('problems', $result->payload);
+                self::assertArrayNotHasKey('message', $result->payload);
+            }
+        }
     }
 
     public function testConfigCheckKeepsTodayReviewBoundaryAndTlsWarning(): void
@@ -207,7 +254,8 @@ final class DiagnosticsContractTest extends TestCase
         $result = $this->fixture->diagnostics->configCheck();
         self::assertSame($exit, $result->exitCode);
         self::assertSame(
-            ['decision' => 'deny', 'reasonCode' => $reason, 'httpSent' => false, 'diagnosticOnly' => true],
+            ['decision' => 'deny', 'reasonCode' => $reason, 'httpSent' => false, 'diagnosticOnly' => true]
+                + ($reason === 'configuration_invalid' ? ['problems' => []] : []),
             $result->payload,
         );
         $legacy = $this->fixture->diagnostics->legacyReport();
