@@ -95,15 +95,18 @@ nachgewiesen. Datenbank, TCA, Frontend und Authentifizierung kommen in diesem
 Projekt nicht vor; die zugehörigen Prüfungen bleiben als nicht anwendbar
 eingestuft.
 
-TD-49 wurde falsch bewertet: Den Pfad :file:`Documentation/Decisions/` akzeptiert das Prüfwerkzeug nicht.
-Die frühere Begründung im eingefrorenen Inventar und Abgleich wird zurückgenommen. Der kanonische
-:ref:`ADR-Index <adr-index>` enthält vierzehn historische Vorschläge und vier angenommene aktuelle
-Entscheidungen. Eine eigene TD-49-Prüfung an einem festgehaltenen Quellstand ist erfolgreich; neue
-AH-40-/ER-45-Quellreviews erfassen die aktuellen Factory-, DNS- und Transportentscheidungen.
-:file:`reconciliation.json` führt
-die Korrektur unter :literal:`post_snapshot_adr_correction`. Die 755 Rohbefunde und früheren
-850-/916-Dateien-Qualitätsläufe sowie die 263-Eingaben-Native-Messung bleiben unverändert.
-Das abschließende Rendering und die Prüfung des Pakets haben eigene Nachweise.
+TD-49 wurde falsch bewertet: Den Pfad :file:`Documentation/Decisions/`
+akzeptiert das Prüfwerkzeug nicht. Die frühere Begründung im eingefrorenen
+Inventar und Abgleich wird zurückgenommen. Der kanonische
+:ref:`ADR-Index <adr-index>` enthält vierzehn historische Vorschläge und vier
+angenommene aktuelle Entscheidungen. Eine eigene TD-49-Prüfung an einem
+festgehaltenen Quellstand ist erfolgreich; neue AH-40-/ER-45-Quellreviews
+erfassen die aktuellen Factory-, DNS- und Transportentscheidungen.
+:file:`reconciliation.json` führt die Korrektur unter
+:literal:`post_snapshot_adr_correction`. Die 755 Rohbefunde und früheren
+850-/916-Dateien-Qualitätsläufe sowie die 263-Eingaben-Native-Messung bleiben
+unverändert. Das abschließende Rendering und die Prüfung des Pakets haben
+eigene Nachweise.
 
 .. _reconciliation-documentation:
 
@@ -149,20 +152,22 @@ Die öffentliche Codecov-API meldet am 9. Oktober 2026 für Main
 :literal:`27a958a8e7549a9154deb11a1c85bef29c568fa2` den Zustand
 :literal:`complete`: **63 Dateien, 2.609 gemessene Zeilen, 2.141 Treffer und
 468 nicht ausgeführte Zeilen, also 82,06 % Zeilenabdeckung**. Dieser Bericht
-ersetzt den früheren Verarbeitungsfehler. :literal:`branches=0` belegt
-weder eine gemessene Zweigabdeckung noch das Fehlen von Zweigen im Code.
-Die lokale historische Baseline von 80,80 % ist eine andere Messung. Den
-aktuellen Stand zeigt das
-`öffentliche Codecov-Projekt <https://app.codecov.io/gh/netresearch/typo3_http_guard>`_.
+ersetzt den früheren Verarbeitungsfehler. :literal:`branches=0` belegt weder
+eine gemessene Zweigabdeckung noch das Fehlen von Zweigen im Code. Die lokale
+historische Baseline von 80,80 % ist eine andere Messung. Den aktuellen Stand
+zeigt das `öffentliche Codecov-Projekt
+<https://app.codecov.io/gh/lufox-digital/typo3_http_guard>`_.
 
-Scorecard-Werte gelten nur für ihre Quelle und ihr Datum. Ein erfolgreicher
-Workflow ergibt keine bestimmte Punktzahl oder Best-Practices-/Baseline-Stufe.
-Die unterstützten Suchen nach der genauen Repository-URL und dem Projektnamen
-liefern jeweils eine leere Liste. Metadaten und belegte Antworten auf die
-Kriterien sind vorbereitet; der angemeldete Registrierungszugang ist nicht
-verfügbar. Eine Projekt-ID oder ein gespeicherter Live-Status ist noch nicht
-nachgewiesen. Dass dieser externe Zugang fehlt, ändert nichts an der Freigabe
-der Alpha-Arbeit.
+Das Ergebnis der `Scorecard-API
+<https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard>`_
+gilt nur für die dort genannte Quelle und das dort genannte Datum. Ein
+erfolgreicher Workflow ergibt keine bestimmte Punktzahl oder
+Best-Practices-/Baseline-Stufe. Die unterstützten Suchen nach der genauen
+Repository-URL und dem Projektnamen liefern jeweils eine leere Liste.
+Metadaten und belegte Antworten auf die Kriterien sind vorbereitet; der
+angemeldete Registrierungszugang ist nicht verfügbar. Eine Projekt-ID oder ein
+gespeicherter Live-Status ist noch nicht nachgewiesen. Dass dieser externe
+Zugang fehlt, ändert nichts an der Freigabe der Alpha-Arbeit.
 
 .. _reconciliation-current-validation:
 
@@ -211,14 +216,17 @@ bei 295. Der Lauf mit 261 Eingaben erreicht 90,46 %/91,57 %, enthält aber
 keine vor dem Start erfassten Hashes beider PHP-Einstiegspunkte. Die Prüfung
 auf vollständige Eingaben besteht er deshalb nicht.
 
-Die abschließende Messung mit **263 unveränderten Eingaben** liefert **3.794 Mutanten, 90,43 % MSI und
-91,54 % Covered MSI**, Exitcode 0 und keine übersprungenen oder ignorierten Mutanten. Alle Quell- und
-21.601 Vendor-Dateien stimmen mit ihren Hashes vor dem Start überein. 262 Eingaben stimmen mit dem
-Wurzelverzeichnis überein; die erzeugte :file:`composer.lock` gehört nur zum gemessenen Stand. Beide
-PHP-Einstiegspunkte der Extension sind enthalten. 3.424 Mutanten werden durch Tests erkannt (90,2478 %);
-293 bleiben unerkannt, 46 ohne Abdeckung. Drei Fehler, vier Syntaxfehler und 24 Timeouts werden separat
-ausgewiesen. Das Tool zählt Fehler-/Syntaxfälle zum MSI; bei :literal:`--with-timeouts` zählen Timeouts
-nicht dazu. Beide 90-%-Ziele sind erreicht; die Rohbelege nennen Laufzeitumgebung und Quellumfang genau.
+Die abschließende Messung mit **263 unveränderten Eingaben** liefert **3.794
+Mutanten, 90,43 % MSI und 91,54 % Covered MSI**, Exitcode 0 und keine
+übersprungenen oder ignorierten Mutanten. Alle Quell- und 21.601
+Vendor-Dateien stimmen mit ihren Hashes vor dem Start überein. 262 Eingaben
+stimmen mit dem Wurzelverzeichnis überein; die erzeugte :file:`composer.lock`
+gehört nur zum gemessenen Stand. Beide PHP-Einstiegspunkte der Extension sind
+enthalten. 3.424 Mutanten werden durch Tests erkannt (90,2478 %); 293 bleiben
+unerkannt, 46 ohne Abdeckung. Drei Fehler, vier Syntaxfehler und 24 Timeouts
+werden separat ausgewiesen. Das Tool zählt Fehler-/Syntaxfälle zum MSI; bei
+:literal:`--with-timeouts` zählen Timeouts nicht dazu. Beide 90-%-Ziele sind
+erreicht; die Rohbelege nennen Laufzeitumgebung und Quellumfang genau.
 
 Die erste native Suite läuft mit **389 Tests und 3.255 Assertions** unter
 PHP 8.5.10/Xdebug 3.5.3/Core 14.3.8/Guzzle 8.2.0 erfolgreich durch. Drei
@@ -268,11 +276,11 @@ Am 9. Oktober 2026 standen die dokumentierten TYPO3-Intercept-Deployments
 Main-Handbuchadresse lieferte 404. Ein lokaler Build allein belegte keine
 Veröffentlichung.
 
-Am 18. Oktober 2026 sind das
-`englische Main-Handbuch <https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/>`_
-und das
-`deutsche Main-Handbuch <https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/>`_
-öffentlich erreichbar. Beide nennen Version 0.1.3 und den 16. Oktober 2026
-als Renderingdatum. Damit ist die Veröffentlichung der Main-Handbücher
-belegt, jedoch nicht der Zustand des gesonderten :literal:`0.1`-Deployments.
-Diese Dokumentationsänderungen erzeugen kein neues Extension-Release.
+Am 18. Oktober 2026 sind das `englische Main-Handbuch
+<https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/>`_ und das
+`deutsche Main-Handbuch
+<https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/>`_ öffentlich
+erreichbar. Beide nennen Version 0.1.3 und den 16. Oktober 2026 als
+Renderingdatum. Damit ist die Veröffentlichung der Main-Handbücher belegt,
+jedoch nicht der Zustand des gesonderten :literal:`0.1`-Deployments. Diese
+Dokumentationsänderungen erzeugen kein neues Extension-Release.
