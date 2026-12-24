@@ -176,8 +176,12 @@ final class MiddlewareRegistry
         return $this->globalFactory->middlewarePair();
     }
 
-    /** @return array<string, mixed> */
-    private static function httpConfiguration(): array
+    /**
+     * The section HTTP of TYPO3_CONF_VARS.
+     *
+     * @return array<string, mixed>
+     */
+    public static function httpConfiguration(): array
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {

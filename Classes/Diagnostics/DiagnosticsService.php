@@ -24,15 +24,15 @@ use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\HostKey;
-use Netresearch\NrHttpGuard\Http\RegistrationMessage;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Throwable;
 
 final readonly class DiagnosticsService
 {
     /**
-     * @param Closure(): \Netresearch\NrHttpGuard\Http\MiddlewareRegistry $registry
-     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine              $engine
-     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry            $policyRegistry
+     * @param Closure(): MiddlewareRegistry                    $registry
+     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
+     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -123,7 +123,7 @@ final readonly class DiagnosticsService
                 'refusedHttpSettings' => null,
             ];
         }
-        $refusal  = (new HttpSettingsReview($config))->refusal($this->httpConfiguration());
+        $refusal  = (new HttpSettingsReview($config))->refusal(MiddlewareRegistry::httpConfiguration());
         $settings = $refusal['settings'] ?? [];
         $enforced = $config->mode === 'enforce';
         if ($refusal === null || !$enforced && !$refusal['proxy']) {
@@ -165,7 +165,7 @@ final readonly class DiagnosticsService
     public function legacyReport(): DiagnosticResult
     {
         try {
-            $report = $this->legacy->inspect($this->httpConfiguration());
+            $report = $this->legacy->inspect(MiddlewareRegistry::httpConfiguration());
 
             $explanation = $this->boot->failureExplanation === '' ? [] : ['message' => $this->boot->failureExplanation];
 
@@ -239,7 +239,7 @@ final readonly class DiagnosticsService
         }
 
         // TYPO3 applies this setting to every request, and it decides which of the approved addresses are left.
-        return ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily($this->httpConfiguration()));
+        return ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily(MiddlewareRegistry::httpConfiguration()));
     }
 
     /**
@@ -411,27 +411,5 @@ final readonly class DiagnosticsService
     {
         return (new PolicyReview($config, new AddressClassifier(), $this->clock->now()))->warnings()
             + ['misplacedPolicies' => $this->loader->misplacedPolicies()];
-    }
-
-    /** @return array<string, mixed> */
-    private function httpConfiguration(): array
-    {
-        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
-        if (!is_array($configuration)) {
-            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
-        }
-        $http = $configuration['HTTP'] ?? [];
-        if (!is_array($http)) {
-            throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
-        }
-        $validated = [];
-        foreach ($http as $key => $value) {
-            if (!is_string($key)) {
-                throw new PolicyException('configuration_invalid', RegistrationMessage::HTTP);
-            }
-            $validated[$key] = $value;
-        }
-
-        return $validated;
     }
 }

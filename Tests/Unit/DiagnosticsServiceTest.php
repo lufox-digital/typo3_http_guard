@@ -27,7 +27,7 @@ final class DiagnosticsServiceTest extends TestCase
     protected function setUp(): void
     {
         $this->original             = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = [];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => []];
         foreach (getenv(null, true) ?: [] as $key => $value) {
             if (in_array(strtolower((string) $key), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true)) {
                 $this->proxyEnvironment[$key] = $value;
