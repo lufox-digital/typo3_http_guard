@@ -27,6 +27,7 @@ use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Throwable;
 
+/** @internal */
 final readonly class DiagnosticsService
 {
     /**

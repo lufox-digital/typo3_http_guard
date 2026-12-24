@@ -99,7 +99,7 @@ Public Fetch
 
 .. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Akzeptiert ausschließlich GET oder HEAD und baut eine eigene
@@ -123,12 +123,73 @@ dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
     (new TargetNormalizer())->assertRawUri($url);
     $response = $publicFetchClient->fetch(new Uri($url));
 
-Einen vollständigen Service mit Fehlerbehandlung und Größenprüfung zeigt
+Einen vollständigen Service mit Fehlerbehandlung und eigenen Grenzen zeigt
 :ref:`developer-howto-untrusted`.
 
 Ein von Benutzern ausgelöster Abruf nimmt keine Profil-ID an. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein internes Endpunktprofil
 für denselben Hostnamen hat.
+
+.. _api-public-fetch-limits:
+
+Grenzen für Größe und Zeit
+--------------------------
+
+Der Server hinter der URL bestimmt, wie viel er sendet und wie lange das dauert.
+Aus einer kleinen komprimierten Antwort kann eine sehr große werden, und eine
+Antwort kann ohne Ende weiterlaufen. Jeder Abruf hat deshalb Grenzen, in jedem
+Modus des Guards:
+
+.. list-table:: Argumente von :php:`PublicFetchLimits`
+    :header-rows: 1
+
+    * - Argument
+      - Standardwert
+      - Was es begrenzt
+    * - :php:`maxBytes`
+      - 10485760 (10 MiB)
+      - Den Body, gezählt nach dem Entpacken
+    * - :php:`seconds`
+      - 30
+      - Den ganzen Abruf mit seinen Redirects; eine Namensauflösung kann
+        hinzukommen
+    * - :php:`connectSeconds`
+      - 10
+      - Den Aufbau einer Verbindung
+
+Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
+HTTP-Einstellungen von TYPO3 gilt weiterhin. Der Transfer endet an der Grenze,
+und nichts darüber wird gespeichert. Andere Grenzen werden beim Aufruf übergeben:
+
+.. code-block:: php
+    :caption: Engere Grenzen für eine Linkvorschau
+
+    use Netresearch\HttpGuard\PublicFetchLimits;
+
+    $response = $publicFetchClient->fetch(
+        new Uri($url),
+        limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 5),
+    );
+
+.. _api-public-fetch-errors:
+
+Exceptions eines Abrufs
+-----------------------
+
+Eine Antwort mit einem Fehlerstatus wie 404 wird zurückgegeben. Jeder andere
+Fehler ist eine Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
+
+*   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
+    Adressen, einen Redirect oder die Methode ab.
+*   :php:`PublicFetchLimitException`: Die Antwort ist größer oder dauert länger,
+    als die Grenzen erlauben.
+*   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
+    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder leitet
+    zu oft weiter. Ihre Meldung kann die URL enthalten und ist deshalb nicht für
+    Besucher bestimmt.
+
+Die erste vor :php:`ClientExceptionInterface` abfangen, denn sie implementiert
+auch dieses Interface.
 
 .. _api-raw-uri:
 
@@ -138,9 +199,10 @@ Roh-URLs und PSR-7
 Die Methode :php:`assertRawUri(string $rawUri)` von
 :php:`TargetNormalizer` prüft verbotene Syntax, solange die unveränderte
 Zeichenkette vorhanden ist. Sie ist eine Instanzmethode und wird auf
-einem :php:`TargetNormalizer`-Objekt aufgerufen. Backslashes, Steuerzeichen
-und ungültige Schreibweisen der Roh-URL ablehnen, bevor daraus ein URI-Objekt
-entsteht.
+einem :php:`TargetNormalizer`-Objekt aufgerufen. Backslashes, Steuerzeichen,
+Bytes, die kein gültiges UTF-8 sind, und ungültige Schreibweisen der Roh-URL
+ablehnen, bevor daraus ein URI-Objekt entsteht. Aus jeder URL, die diese Prüfung
+besteht, lässt sich ein URI-Objekt erzeugen.
 
 Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
 anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard
@@ -165,8 +227,9 @@ Policyfehler behandeln
 
 :php:`PolicyException` implementiert :php:`OutboundPolicyExceptionInterface`.
 Die Methode :php:`reasonCode()` liefert einen stabilen Code aus
-:ref:`operations-reasons`. Nach dem Code kann die Meldung die Ursache erklären,
-zum Beispiel, welche Option der Policy falsch ist. Der Wortlaut kann sich ändern;
+:ref:`operations-reasons`. Die Klasse hat für jeden Code eine Konstante, zum
+Beispiel :php:`PolicyException::ADDRESS_FORBIDDEN`. Nach dem Code kann die
+Meldung die Ursache erklären, zum Beispiel, welche Option der Policy falsch ist. Der Wortlaut kann sich ändern;
 auszuwerten ist der Code. Exception-Meldungen enthalten weder URLs noch
 Zugangsdaten noch den Body der Anfrage. Anwendungen können den Code für eine
 verständliche Fehlermeldung verwenden; Secrets oder vollständige Anfragen
@@ -311,6 +374,35 @@ Die Option :literal:`delay` hält eine Anfrage um eine Anzahl Millisekunden
 zurück. Die Retry-Middleware von Guzzle setzt sie für jeden weiteren Versuch.
 Der Guard löst den Namen erst nach dieser Zeit auf und beurteilt die Anfrage
 dann. Ist eine Freigabe inzwischen abgelaufen, lehnt er die Anfrage ab.
+
+.. _api-stability:
+
+Was stabil bleibt
+=================
+
+Die öffentliche API besteht aus diesen Typen. Der Code kennzeichnet sie mit
+:php:`@api`:
+
+*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+    :php:`Netresearch\HttpGuard\PublicFetchLimits` und
+    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   Für :ref:`Verbindungen, die kein HTTP sprechen <connections-usage>`:
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
+    :php:`Netresearch\HttpGuard\TransferCredentials`,
+    :php:`Netresearch\HttpGuard\GuardedSocket` und
+    :php:`Netresearch\HttpGuard\OutboundConnectionException`
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` und
+    :php:`Netresearch\HttpGuard\PolicyException`
+*   :php:`Netresearch\HttpGuard\TargetNormalizer`, aber nur dessen Methoden
+    :php:`assertRawUri()` und :php:`withoutFragment()`
+
+Eine Änderung dieser Typen, an der eine Extension scheitern kann, ist im
+Changelog als nicht abwärtskompatibel gekennzeichnet. Alles andere trägt die
+Kennzeichnung :php:`@internal`, auch die übrigen Klassen im selben Namespace. Es
+kann sich mit jeder Version ändern oder verschwinden und sollte in anderen
+Extensions weder erzeugt noch erweitert noch injiziert werden.
 
 .. _api-vault:
 

@@ -15,6 +15,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/** @internal */
 #[AsCommand('http-guard:connection-check', 'Lists the connection profiles or evaluates one of them without opening a connection.')]
 final class ConnectionCheckCommand extends AbstractGuardCommand
 {

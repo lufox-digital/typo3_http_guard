@@ -264,6 +264,10 @@ Two kinds of exception leave these clients:
     :ref:`connections-operations-failures`; :php:`nativeCode()` returns the
     libcurl error number of a failed transfer, or 0.
 
+Both classes have a constant for each of their values, for example
+:php:`PolicyException::GRANT_INVALID` and
+:php:`OutboundConnectionException::TIMEOUT`.
+
 An exception that the key exchange callback of :php:`openSshSocket()` throws
 reaches your code unchanged, after the guard has closed the connection. The
 guard does not control its message. Handle the exceptions of your SSH library

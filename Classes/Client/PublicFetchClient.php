@@ -12,9 +12,11 @@ namespace Netresearch\NrHttpGuard\Client;
 use Closure;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
+use Netresearch\HttpGuard\PublicFetchLimits;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 
+/** @internal */
 final class PublicFetchClient implements PublicFetchClientInterface
 {
     private ?PublicFetchClientInterface $client = null;
@@ -22,10 +24,13 @@ final class PublicFetchClient implements PublicFetchClientInterface
     /** @param Closure(): GuardedClientFactory $factory An invalid policy refuses the requests, not the construction of a service that needs this object. */
     public function __construct(private readonly Closure $factory) {}
 
-    public function fetch(UriInterface $uri, string $method = 'GET'): ResponseInterface
-    {
+    public function fetch(
+        UriInterface $uri,
+        string $method = 'GET',
+        PublicFetchLimits $limits = new PublicFetchLimits(),
+    ): ResponseInterface {
         $this->client ??= ($this->factory)()->publicFetch();
 
-        return $this->client->fetch($uri, $method);
+        return $this->client->fetch($uri, $method, $limits);
     }
 }

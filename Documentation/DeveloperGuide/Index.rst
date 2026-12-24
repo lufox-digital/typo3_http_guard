@@ -117,6 +117,15 @@ from a request.
     :language: yaml
     :caption: Configuration/Services.yaml of the site package
 
+.. warning::
+    Do not leave out the last entry below :literal:`arguments`. The general
+    client of TYPO3 has the same type, so TYPO3 injects that one without a
+    message. The guard then checks the requests against the public default
+    policy: internal systems stay blocked, but the methods, the origin and the
+    expiry date of the profile do not apply. In a test, send a request to
+    another public origin. A bound client refuses it with
+    :literal:`endpoint_mismatch`.
+
 **Step 3: use the client.** The service receives an ordinary PSR-18
 client. It handles the two failure types separately: a denial by the
 policy and a network error.
@@ -203,12 +212,12 @@ Four further points are easy to overlook:
     DNS failure is different in :literal:`enforce` mode: the guard
     resolves the name itself, so the failure arrives as a
     :php:`PolicyException` with :literal:`resolution_unverified`.
-*   HTTP Guard limits neither the size of an HTTP response nor the total
-    duration of a request. Set the options :literal:`timeout` and
-    :literal:`connect_timeout` in a RequestFactory call. Bound clients and
-    Public Fetch accept no options; they use the global settings
-    :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. Check sizes
-    in the application.
+*   Only :ref:`Public Fetch <api-public-fetch-limits>` limits the size of an
+    HTTP response and the total duration of a request. Set the options
+    :literal:`timeout` and :literal:`connect_timeout` in a RequestFactory call.
+    Bound clients accept no options; they use the global settings
+    :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. Check the sizes
+    of their responses in the application.
 *   :php:`GeneralUtility::getUrl()` returns :php:`false` for a denial, as for a
     connection error or an error status. The reason is only in the log; to get
     it in the code, send the request with :php:`RequestFactory` and catch the

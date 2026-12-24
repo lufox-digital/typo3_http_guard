@@ -8,14 +8,14 @@ use GuzzleHttp\Psr7\Uri;
 use InvalidArgumentException;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
+use Netresearch\HttpGuard\PublicFetchLimitException;
+use Netresearch\HttpGuard\PublicFetchLimits;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Psr\Http\Client\ClientExceptionInterface;
 use RuntimeException;
 
 final readonly class RemoteDocumentFetcher
 {
-    private const MAX_BYTES = 2_097_152;
-
     public function __construct(private PublicFetchClientInterface $publicFetch) {}
 
     /** Fetches a public document from a URL that an editor or an import supplied. */
@@ -26,10 +26,13 @@ final readonly class RemoteDocumentFetcher
             // already have re-encoded the input. No client sends the fragment.
             $url = TargetNormalizer::withoutFragment($untrustedUrl);
             (new TargetNormalizer())->assertRawUri($url);
-            $response = $this->publicFetch->fetch(new Uri($url));
+            // The transfer stops at 2 MiB after decompression or after 10 seconds.
+            $response = $this->publicFetch->fetch(new Uri($url), limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 10));
         } catch (OutboundPolicyExceptionInterface $exception) {
             // For example invalid_target, address_forbidden or redirect_forbidden.
             throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
+        } catch (PublicFetchLimitException $exception) {
+            throw new RuntimeException('The document is too large or takes too long.', 1765000013, $exception);
         } catch (ClientExceptionInterface $exception) {
             // Connection, TLS or timeout error after the policy allowed the attempt.
             throw new RuntimeException('The document could not be retrieved.', 1765000014, $exception);
@@ -37,12 +40,6 @@ final readonly class RemoteDocumentFetcher
 
         if ($response->getStatusCode() !== 200) {
             throw new RuntimeException('Unexpected status ' . $response->getStatusCode(), 1765000012);
-        }
-        // HTTP Guard does not limit the response size. The transfer is complete
-        // at this point, so combine this check with a finite HTTP timeout.
-        $size = $response->getBody()->getSize();
-        if ($size === null || $size > self::MAX_BYTES) {
-            throw new RuntimeException('The document is too large.', 1765000013);
         }
 
         return (string) $response->getBody();

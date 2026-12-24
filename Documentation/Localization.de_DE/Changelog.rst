@@ -412,6 +412,31 @@ anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
+Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der Server
+einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel er
+sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und eine
+Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
+Entpacken 10 MiB groß sein, der Abruf mit seinen Redirects darf 30 Sekunden
+dauern und der Aufbau einer Verbindung 10 Sekunden. Ein Abruf, der eine Grenze
+überschreitet, endet mit :php:`PublicFetchLimitException`. **Diese Änderung ist
+nicht abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet,
+muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse,
+die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
+den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
+
+Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
+anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine
+Extension verwenden darf. :php:`PolicyException` hat für jeden Ursachencode eine
+Konstante, :php:`OutboundConnectionException` für jede Fehlerkategorie. Der
+Service-Container injiziert die interne Klasse :php:`GuardedClientFactory` nicht
+mehr in andere Extensions; stattdessen :php:`EndpointClientFactoryInterface` oder
+:php:`PublicFetchClientInterface` verwenden. Siehe :ref:`api-stability`.
+
+:php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
+gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
+URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
+enthält. Siehe :ref:`api-raw-uri`.
+
 Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
 neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
 Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer

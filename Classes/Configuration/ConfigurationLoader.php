@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Configuration;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
 
+/** @internal */
 final class ConfigurationLoader
 {
     /** An exception names this many problems. The command http-guard:config-check lists all of them. */

@@ -144,6 +144,15 @@ Sie wird nie aus einer Anfrage übernommen.
         arguments:
           $erpClient: '@vendor.site_package.erp_client'
 
+.. warning::
+    Der letzte Eintrag unter :literal:`arguments` darf nicht fehlen. Der
+    allgemeine Client von TYPO3 hat denselben Typ, deshalb injiziert TYPO3 sonst
+    ihn, und zwar ohne Meldung. Der Guard prüft die Anfragen dann gegen die
+    öffentliche Standardpolicy: Interne Systeme bleiben gesperrt, aber die
+    Methoden, der Origin und das Ablaufdatum des Profils gelten nicht. In einem
+    Test eine Anfrage an einen anderen öffentlichen Origin senden: Ein
+    gebundener Client lehnt sie mit :literal:`endpoint_mismatch` ab.
+
 **Schritt 3: Den Client verwenden.** Der Service erhält einen
 gewöhnlichen PSR-18-Client. Er behandelt die beiden Fehlerarten getrennt:
 eine Ablehnung durch die Policy und einen Netzwerkfehler.
@@ -288,12 +297,13 @@ Vier weitere Punkte werden leicht übersehen:
     Modus :literal:`enforce` anders gemeldet: Der Guard löst den Namen
     selbst auf, der Fehler kommt deshalb als :php:`PolicyException` mit
     :literal:`resolution_unverified` an.
-*   HTTP Guard begrenzt weder die Größe einer HTTP-Antwort noch die
-    Gesamtdauer einer Anfrage. Bei einem RequestFactory-Aufruf die Optionen
-    :literal:`timeout` und :literal:`connect_timeout` setzen. Gebundene
-    Clients und Public Fetch nehmen keine Optionen an; sie verwenden die
-    globalen Einstellungen :literal:`HTTP.timeout` und
-    :literal:`HTTP.connect_timeout`. Die Größe in der Anwendung prüfen.
+*   Nur :ref:`Public Fetch <api-public-fetch-limits>` begrenzt die Größe einer
+    HTTP-Antwort und die Gesamtdauer einer Anfrage. Bei einem
+    RequestFactory-Aufruf die Optionen :literal:`timeout` und
+    :literal:`connect_timeout` setzen. Gebundene Clients nehmen keine Optionen
+    an; sie verwenden die globalen Einstellungen :literal:`HTTP.timeout` und
+    :literal:`HTTP.connect_timeout`. Die Größe ihrer Antworten in der Anwendung
+    prüfen.
 *   :php:`GeneralUtility::getUrl()` gibt bei einer Ablehnung :php:`false`
     zurück, wie bei einem Verbindungsfehler oder einem Fehlerstatus. Die
     Ursache steht dann nur im Log. Braucht der Code sie, die Anfrage mit der

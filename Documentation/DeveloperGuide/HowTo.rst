@@ -104,7 +104,9 @@ How do I fetch a URL that a user supplied?
 Use Public Fetch. It accepts no endpoint ID, sends no credentials and
 denies every non-public address, even when a profile for the same host
 exists. Check the unchanged string with the :php:`assertRawUri()` method
-of a :php:`TargetNormalizer` object before a URI object is created.
+of a :php:`TargetNormalizer` object before a URI object is created. Every fetch
+limits the size and the time of the answer; the example sets tighter limits than
+the default, see :ref:`api-public-fetch-limits`.
 
 .. literalinclude:: _RemoteDocumentFetcher.php
     :language: php
@@ -115,7 +117,7 @@ of a :php:`TargetNormalizer` object before a URI object is created.
     :widths: 60 40
 
     * - Input
-      - Reason code
+      - Result
     * - :literal:`http://169.254.169.254/latest/meta-data/`
       - :literal:`address_forbidden`
     * - :literal:`http://127.0.0.1/` or :literal:`http://10.0.0.5/`
@@ -123,7 +125,7 @@ of a :php:`TargetNormalizer` object before a URI object is created.
     * - :literal:`https://user:secret@www.example.org/`
       - :literal:`invalid_target`
     * - :literal:`https://www.example.org/page#section`
-      - :literal:`invalid_target`
+      - The page, requested without :literal:`#section`
     * - :literal:`file:///etc/passwd` or :literal:`ftp://example.org/`
       - :literal:`scheme_forbidden`
 
@@ -210,9 +212,10 @@ inject or rotate credentials.
 Bound clients inherit the global TYPO3 settings from
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, for example :literal:`timeout`,
 :literal:`connect_timeout`, :literal:`verify` and the default headers
-including :literal:`User-Agent`. Public Fetch inherits :literal:`timeout`,
-:literal:`connect_timeout` and :literal:`verify`, but sends its own fixed
-:literal:`User-Agent` and no configured headers. :php:`forEndpoint()` accepts
+including :literal:`User-Agent`. Public Fetch inherits :literal:`verify` and,
+where they are shorter than its own limits, :literal:`timeout` and
+:literal:`connect_timeout`. It sends its own fixed :literal:`User-Agent` and no
+configured headers. :php:`forEndpoint()` accepts
 no request options. Options for a single endpoint, such as its own client
 certificate, cannot be set through the public API of this version.
 
@@ -415,7 +418,8 @@ The option :literal:`stream => true` is rejected with
 :literal:`option_forbidden`, because the PHP stream handler is not a
 controlled transport. Use the :literal:`sink` option of
 :php:`RequestFactory` to write the response body to a file; see
-:ref:`api-sdk-options`. HTTP Guard does not limit the size of an HTTP response.
+:ref:`api-sdk-options`. HTTP Guard does not limit the size of such a response.
+Public Fetch does; see :ref:`api-public-fetch-limits`.
 
 .. _developer-howto-connections:
 

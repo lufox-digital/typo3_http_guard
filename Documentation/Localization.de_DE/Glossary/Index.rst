@@ -138,7 +138,8 @@ Policy-Snapshot (policy snapshot)
 Public Fetch
     Der Client :php:`PublicFetchClientInterface` für URLs aus nicht
     vertrauenswürdiger Eingabe. Er sendet GET- und HEAD-Anfragen ohne
-    Zugangsdaten an öffentliche Ziele. Siehe :ref:`api-public-fetch`.
+    Zugangsdaten an öffentliche Ziele und begrenzt Größe und Dauer der
+    Antwort. Siehe :ref:`api-public-fetch`.
 
 Registry (registry)
     Das Objekt, das in einem PHP-Prozess die geprüfte Policy enthält und nur

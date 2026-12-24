@@ -20,6 +20,8 @@ use WeakMap;
  *
  * The values are no properties of the object. A dump, an export, an array cast or an encoder of
  * the object, or of an object that holds it, therefore finds nothing.
+ *
+ * @api
  */
 final class TransferCredentials
 {

@@ -20,6 +20,8 @@ use TYPO3\CMS\Core\Http\RequestFactory;
  *
  * The texts reach logs, pages and commands. They name classes and the keys of handlers, and no other
  * configured value.
+ *
+ * @internal
  */
 final class RegistrationMessage
 {

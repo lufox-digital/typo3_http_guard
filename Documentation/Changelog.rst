@@ -378,6 +378,31 @@ message only had the reason code.
 printed :literal:`allow` for a host without an approved address of that family,
 although its requests are refused with :literal:`resolution_unverified`.
 
+Every Public Fetch has limits for size and time, in all three modes. The server
+of a URL that somebody else supplied decided alone how much it sent: 300 KB of
+compressed data became 300 MB on disk, and an answer could go on without end. By
+default, the body may have 10 MiB after it was decompressed, the fetch with its
+redirects may take 30 seconds, and establishing a connection may take 10
+seconds. A fetch that exceeds a limit ends with
+:php:`PublicFetchLimitException`. **This is a breaking change:** code that
+retrieves larger documents or waits longer has to pass
+:php:`PublicFetchLimits` to :php:`fetch()`, and a class of your own that
+implements :php:`PublicFetchClientInterface`, such as a test double, needs the
+new third parameter. See :ref:`api-public-fetch-limits`.
+
+The code marks the types of the public API with :php:`@api` and all other
+classes with :php:`@internal`. Nothing said which classes an extension may use.
+:php:`PolicyException` has a constant for each reason code, and
+:php:`OutboundConnectionException` one for each category. The service
+container no longer injects the internal class :php:`GuardedClientFactory` into
+other extensions; ask for :php:`EndpointClientFactoryInterface` or
+:php:`PublicFetchClientInterface` instead. See :ref:`api-stability`.
+
+:php:`TargetNormalizer::assertRawUri()` refuses a URL with bytes that are not
+valid UTF-8. It accepted such a URL, and creating the URI object from it then
+failed with an exception of Guzzle whose message contains the URL. See
+:ref:`api-raw-uri`.
+
 The manual and the repository documents were restructured and extended in
 English and German. New chapters are a developer guide with recipes, testing
 and troubleshooting, an administrator guide with rollout, secure

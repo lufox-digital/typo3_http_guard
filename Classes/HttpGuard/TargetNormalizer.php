@@ -9,6 +9,14 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/**
+ * Checks and normalizes the target of a request.
+ *
+ * An application calls withoutFragment() and assertRawUri() for a URL that somebody else supplied, before it creates a
+ * URI object from it. That object can already have changed what the check has to see.
+ *
+ * @api
+ */
 final class TargetNormalizer
 {
     /**
@@ -21,6 +29,7 @@ final class TargetNormalizer
         return explode('#', $url, 2)[0];
     }
 
+    /** @internal */
     public function normalize(\Psr\Http\Message\RequestInterface $request): Target
     {
         $uri = $request->getUri();
@@ -77,6 +86,7 @@ final class TargetNormalizer
         return new Target($canonicalRequest, $scheme, $host, $port, $scheme . '://' . $authority, $literal);
     }
 
+    /** @internal */
     public static function host(string $host): string
     {
         if ($host === '' || strlen($host) > 255 || preg_match('/[^\x21-\x7e]/', $host) === 1 || str_contains($host, '%') || str_contains($host, '\\')) {
@@ -115,10 +125,16 @@ final class TargetNormalizer
         return $host;
     }
 
-    /** Refuses every "#" as well: remove a fragment with withoutFragment() and use the result. */
+    /**
+     * Checks the form of a URL, not where it leads. A URL that passes can be made a URI object.
+     *
+     * It refuses every "#" as well: remove a fragment with withoutFragment() and use the result.
+     *
+     * @throws OutboundPolicyExceptionInterface when the URL is no plain HTTP or HTTPS URL (invalid_target, scheme_forbidden)
+     */
     public function assertRawUri(string $rawUri): void
     {
-        if (strlen($rawUri) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $rawUri) === 1 || str_contains($rawUri, '#')) {
+        if (strlen($rawUri) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $rawUri) === 1 || preg_match('//u', $rawUri) !== 1 || str_contains($rawUri, '#')) {
             throw new PolicyException('invalid_target');
         }
         if (preg_match('~^([A-Za-z][A-Za-z0-9+.-]*):~D', $rawUri, $scheme) !== 1) {

@@ -85,8 +85,9 @@ eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
 :literal:`address_forbidden` abgelehnt. Das betrifft Umgebungen mit
 Split-DNS, in denen derselbe Name interne und externe Einträge hat.
 
-**Timeouts legt TYPO3 fest.** HTTP Guard begrenzt weder die Dauer noch
-die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
+**Timeouts legt TYPO3 fest.** Außer bei
+:ref:`Public Fetch <api-public-fetch-limits>` begrenzt HTTP Guard weder die Dauer
+noch die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
 :literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung.
 Einen endlichen Wert setzen.
 

@@ -123,8 +123,9 @@ These settings are part of a secure configuration:
       - Reason
     * - :literal:`HTTP.timeout`
       - A finite value, for example :literal:`30`
-      - TYPO3's default is :literal:`0`, which means no limit. HTTP
-        Guard limits neither the duration nor the size of an HTTP response.
+      - TYPO3's default is :literal:`0`, which means no limit. HTTP Guard
+        limits the duration and the size of an HTTP response only for
+        :ref:`Public Fetch <api-public-fetch-limits>`.
     * - :literal:`HTTP.connect_timeout`
       - A few seconds
       - Bounds the time for connection attempts to all permitted

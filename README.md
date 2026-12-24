@@ -90,7 +90,7 @@ Guard stops and describes how it checks a request.
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
 | Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
-| Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\ConnectionClientFactoryInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; for raw URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
+| Public PHP API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` and `OutboundPolicyExceptionInterface` in the namespace `Netresearch\HttpGuard`; for raw URLs `TargetNormalizer::assertRawUri()`. The code marks every public type with `@api`; [the manual lists them](Documentation/Api/Index.rst) |
 | Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
 | Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
 | Not supported | HTTP proxies, the PHP stream handler and HTTP/3 |
@@ -259,8 +259,9 @@ calls: the same URL without the bound client is denied with
 For a URL that a user, an editor or an import supplied, inject
 `Netresearch\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
 Fetch sends GET and HEAD requests only, without credentials, cookies or custom
-headers, and may follow redirects to other public origins. Validate the
-unchanged URL string before creating a PSR-7 URI object;
+headers, and may follow redirects to other public origins. By default, a fetch
+ends at 10 MiB or after 30 seconds. Validate the unchanged URL string before
+creating a PSR-7 URI object;
 [`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php)
 shows the complete class.
 
@@ -326,9 +327,10 @@ and the extension ZIP.
   connections that code opens itself are not checked, and there is no client for
   SMTP, LDAP, databases or Redis.
 - **No proxy support.** Requests through an HTTP proxy are denied.
-- **No size or duration limits for HTTP.** HTTP Guard limits neither the
-  response size nor the total duration of a request. Set `timeout` and
-  `connect_timeout`; TYPO3's default `HTTP.timeout` of `0` means no limit.
+- **Size and duration limits only for Public Fetch.** For all other HTTP
+  requests, HTTP Guard limits neither the response size nor the total duration.
+  Set `timeout` and `connect_timeout`; TYPO3's default `HTTP.timeout` of `0`
+  means no limit.
 - **Restricted redirects.** Ordinary requests follow redirects only within the
   same scheme, host and port. Bound clients never follow redirects. With
   Guzzle 7, versions up to 0.1.5 apply this only to the status codes 301, 302,

@@ -15,6 +15,7 @@ use LogicException;
 use Throwable;
 use WeakMap;
 
+/** @internal */
 final class TransferDriver implements TransferDriverInterface
 {
     private const POLL_SELECT_SECONDS    = 0.001;

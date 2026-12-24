@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+/** @internal */
 interface TransferDriverInterface
 {
     public function tick(): void;

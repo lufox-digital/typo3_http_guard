@@ -125,10 +125,10 @@ Anfragen auf diesen Pfaden hinterlassen kein Entscheidungsereignis. Wie sich
 diese Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung
-aufbauen darf. Er begrenzt weder die Größe einer HTTP-Antwort noch die
-Gesamtdauer einer Anfrage. Deshalb :literal:`timeout` und
-:literal:`connect_timeout` setzen; siehe :ref:`admin-pitfalls-network`. Der
-Guard führt keine Statistik: Zähler existieren nur im Speicher eines
+aufbauen darf. Die Größe einer HTTP-Antwort und die Gesamtdauer einer Anfrage
+begrenzt nur :ref:`Public Fetch <api-public-fetch-limits>`. Bei allen anderen
+Anfragen deshalb :literal:`timeout` und :literal:`connect_timeout` setzen; siehe
+:ref:`admin-pitfalls-network`. Der Guard führt keine Statistik: Zähler existieren nur im Speicher eines
 PHP-Prozesses; siehe :ref:`operations-events-counters`.
 
 Ein PSR-7-URI-Objekt kann von der ursprünglichen URL abweichen, zum Beispiel
@@ -274,6 +274,10 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 *   **Eigene Request-Factory.** Code, der
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     aufruft, endet in jedem Modus mit einem :php:`ArgumentCountError`.
+*   **Public Fetch.** Diese Versionen begrenzen weder die Größe noch die Dauer
+    der Antwort, und :php:`fetch()` hat keinen Parameter für Grenzen. Einen
+    endlichen Wert für :literal:`HTTP.timeout` setzen und die Größe nach dem
+    Transfer prüfen.
 *   **Parallele und wiederholte Anfragen.** Wer auf eine Anfrage wartet, sendet
     auch die wartenden Anfragen anderer Clients, zum Beispiel eine, deren
     Promise verworfen wurde. Eine langsame Namensauflösung verbraucht die Zeit
@@ -469,17 +473,18 @@ beurteilt. Bei :literal:`redirects.max` von 1 bis 4 senkt der Modus
 
 Der Redirect einer Anfrage wird nicht beurteilt, wenn der Modus
 :literal:`observe` bereits gemeldet hat, dass der Modus :literal:`enforce` die
-Anfrage nicht gesendet hätte, oder wenn sich ihr Ziel nicht prüfen lässt. Eine Meldung :literal:`unverifiable` zu einer Option,
-etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
-:literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
-kann zusätzlich gemeldet werden.
+Anfrage nicht gesendet hätte, oder wenn sich ihr Ziel nicht prüfen lässt. Eine
+Meldung :literal:`unverifiable` zu einer Option, etwa zu Redirects, die der
+Aufrufer bei :literal:`redirects.max` :literal:`0` setzt, hat diese Wirkung
+nicht: Der Redirect wird beurteilt und kann zusätzlich gemeldet werden.
 
 Versionen bis 0.1.5 beurteilen weniger Redirects und im Modus
 :literal:`observe` keinen; siehe :ref:`security-versions`.
 
 Public Fetch erzeugt eigene Anfragen ohne Secrets der Integration und kann
 Redirects zu einem anderen öffentlichen Origin folgen; für ihn gilt dieselbe
-Adresspolicy. PSR-18-Clients folgen keinem Redirect.
+Adresspolicy. Größe und Dauer der Antwort sind begrenzt; siehe
+:ref:`api-public-fetch-limits`. PSR-18-Clients folgen keinem Redirect.
 
 TLS-Prüfung, CA-Bundles und mTLS bleiben Transportoptionen, für die
 zusätzlich die TLS-Policy gilt. HTTP Guard ersetzt keine korrekt

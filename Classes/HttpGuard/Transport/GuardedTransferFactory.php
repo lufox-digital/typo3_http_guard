@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\RequestPolicyContext;
 use Psr\Http\Message\RequestInterface;
 
+/** @internal */
 final readonly class GuardedTransferFactory
 {
     public function __construct(

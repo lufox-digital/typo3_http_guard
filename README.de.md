@@ -98,7 +98,7 @@ Prüfung.
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
-| Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\ConnectionClientFactoryInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; für Roh-URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
+| Öffentliche PHP-API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` und `OutboundPolicyExceptionInterface` im Namespace `Netresearch\HttpGuard`; für Roh-URLs `TargetNormalizer::assertRawUri()`. Der Code kennzeichnet jeden öffentlichen Typ mit `@api`; [das Handbuch listet sie auf](Documentation/Localization.de_DE/Api/Index.rst) |
 | Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
 | Entscheidungsprotokoll | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
 | Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler und HTTP/3 |
@@ -270,7 +270,8 @@ Für eine URL aus einer Benutzereingabe, aus der Redaktion oder aus einem Import
 `Netresearch\HttpGuard\PublicFetchClientInterface` injizieren und `fetch()`
 aufrufen. Public Fetch sendet nur GET- und HEAD-Anfragen, ohne Zugangsdaten,
 Cookies oder eigene Header, und darf Redirects auf andere öffentliche Origins
-folgen. Den unveränderten URL-String prüfen, bevor ein PSR-7-URI-Objekt erzeugt
+folgen. Standardmäßig endet ein Abruf bei 10 MiB oder nach 30 Sekunden. Den
+unveränderten URL-String prüfen, bevor ein PSR-7-URI-Objekt erzeugt
 wird; die [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
 zeigen die vollständige Klasse.
 
@@ -340,10 +341,10 @@ enthalten.
   Socket-Verbindungen, die Code selbst öffnet, werden nicht geprüft, und für
   SMTP, LDAP, Datenbanken oder Redis gibt es keinen Client.
 - **Keine Proxyunterstützung.** Anfragen über einen HTTP-Proxy werden abgelehnt.
-- **Keine Größen- oder Zeitgrenzen für HTTP.** HTTP Guard begrenzt weder die
-  Größe der Antwort noch die Gesamtdauer einer Anfrage. `timeout` und
-  `connect_timeout` setzen; der Standardwert `0` von TYPO3 für `HTTP.timeout`
-  bedeutet: keine Begrenzung.
+- **Größen- und Zeitgrenzen nur bei Public Fetch.** Bei allen anderen
+  HTTP-Anfragen begrenzt HTTP Guard weder die Größe der Antwort noch die
+  Gesamtdauer. `timeout` und `connect_timeout` setzen; der Standardwert `0` von
+  TYPO3 für `HTTP.timeout` bedeutet: keine Begrenzung.
 - **Eingeschränkte Redirects.** Gewöhnliche Anfragen folgen Redirects nur
   innerhalb desselben Schemas, Hosts und Ports. Gebundene Clients folgen nie
   Redirects. Mit Guzzle 7 gilt das in Versionen bis 0.1.5 nur für die

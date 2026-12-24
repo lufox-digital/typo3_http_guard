@@ -17,10 +17,16 @@ use SensitiveParameter;
  *
  * A caller names a configured connection profile and nothing else. There is no method that takes
  * a host, a port or a URL, and no default that reaches an unconfigured destination.
+ *
+ * @api
  */
 interface ConnectionClientFactoryInterface
 {
-    /** For profiles with the scheme ftp, ftpes or ftps. */
+    /**
+     * For profiles with the scheme ftp, ftpes or ftps. Every operation of the client opens a connection of its own.
+     *
+     * @throws OutboundPolicyExceptionInterface when the policy has no such profile, or when it has another scheme
+     */
     public function fileTransfer(
         string $configuredConnectionId,
         TransferCredentials $credentials,
@@ -28,7 +34,12 @@ interface ConnectionClientFactoryInterface
         int $timeoutMs = 300000,
     ): FileTransferClientInterface;
 
-    /** For profiles with the scheme tcp or tls. Returns a connected byte stream. */
+    /**
+     * For profiles with the scheme tcp or tls. Returns a connected byte stream.
+     *
+     * @throws OutboundPolicyExceptionInterface when the policy refuses the connection
+     * @throws OutboundConnectionException      when it permits the connection, and the connection fails
+     */
     public function openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000): GuardedSocket;
 
     /**
@@ -41,6 +52,9 @@ interface ConnectionClientFactoryInterface
      * the category host_key_rejected is thrown. Authenticate only after this method has returned.
      *
      * @param Closure(resource):mixed $keyExchange
+     *
+     * @throws OutboundPolicyExceptionInterface when the policy refuses the connection
+     * @throws OutboundConnectionException      when it permits the connection, and the connection or the check of the key fails
      */
     public function openSshSocket(string $configuredConnectionId, #[SensitiveParameter] Closure $keyExchange, int $connectTimeoutMs = 10000): GuardedSocket;
 }

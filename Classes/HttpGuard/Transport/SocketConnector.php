@@ -34,6 +34,8 @@ use Throwable;
  * For an ssh or sftp profile the caller's SSH library runs its key exchange on the stream before
  * the socket is handed out, and the server key it reports must be pinned in the profile, in every
  * mode. There is no path that returns the stream of such a profile without that comparison.
+ *
+ * @internal
  */
 final readonly class SocketConnector
 {

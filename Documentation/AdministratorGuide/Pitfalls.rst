@@ -84,8 +84,9 @@ and an internal address at the same time, the request is denied with
 :literal:`address_forbidden`. This affects split DNS setups in which the
 same name has internal and external records.
 
-**Timeouts are TYPO3's.** HTTP Guard limits neither the duration nor the
-size of an HTTP response. TYPO3's default for :literal:`HTTP.timeout` is
+**Timeouts are TYPO3's.** Except for
+:ref:`Public Fetch <api-public-fetch-limits>`, HTTP Guard limits neither the
+duration nor the size of an HTTP response. TYPO3's default for :literal:`HTTP.timeout` is
 :literal:`0`, which means no limit. Set a finite value.
 
 .. _admin-pitfalls-coverage:

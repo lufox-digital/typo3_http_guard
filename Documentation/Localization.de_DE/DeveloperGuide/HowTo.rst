@@ -151,7 +151,9 @@ Mit Public Fetch. Dieser Client nimmt keine Profil-ID an, sendet keine
 Zugangsdaten und lehnt jede nicht öffentliche Adresse ab, auch wenn für
 denselben Host ein Profil existiert. Den unveränderten String mit der
 Methode :php:`assertRawUri()` eines :php:`TargetNormalizer`-Objekts
-prüfen, bevor ein URI-Objekt erzeugt wird.
+prüfen, bevor ein URI-Objekt erzeugt wird. Jeder Abruf begrenzt Größe und Dauer
+der Antwort; das Beispiel setzt engere Grenzen als die Standardwerte, siehe
+:ref:`api-public-fetch-limits`.
 
 .. code-block:: php
     :caption: Classes/Service/RemoteDocumentFetcher.php
@@ -166,14 +168,14 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
     use InvalidArgumentException;
     use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
     use Netresearch\HttpGuard\PublicFetchClientInterface;
+    use Netresearch\HttpGuard\PublicFetchLimitException;
+    use Netresearch\HttpGuard\PublicFetchLimits;
     use Netresearch\HttpGuard\TargetNormalizer;
     use Psr\Http\Client\ClientExceptionInterface;
     use RuntimeException;
 
     final readonly class RemoteDocumentFetcher
     {
-        private const MAX_BYTES = 2_097_152;
-
         public function __construct(private PublicFetchClientInterface $publicFetch) {}
 
         /** Ruft ein öffentliches Dokument ab, dessen URL aus der Redaktion oder aus einem Import stammt. */
@@ -184,10 +186,13 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
                 // Eingabe bereits neu kodiert haben. Das Fragment sendet kein Client.
                 $url = TargetNormalizer::withoutFragment($untrustedUrl);
                 (new TargetNormalizer())->assertRawUri($url);
-                $response = $this->publicFetch->fetch(new Uri($url));
+                // Der Transfer endet bei 2 MiB nach dem Entpacken oder nach 10 Sekunden.
+                $response = $this->publicFetch->fetch(new Uri($url), limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 10));
             } catch (OutboundPolicyExceptionInterface $exception) {
                 // Zum Beispiel invalid_target, address_forbidden oder redirect_forbidden.
                 throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
+            } catch (PublicFetchLimitException $exception) {
+                throw new RuntimeException('The document is too large or takes too long.', 1765000013, $exception);
             } catch (ClientExceptionInterface $exception) {
                 // Verbindungsfehler, TLS-Fehler oder Timeout, nachdem die Policy den Versuch erlaubt hat.
                 throw new RuntimeException('The document could not be retrieved.', 1765000014, $exception);
@@ -195,12 +200,6 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
 
             if ($response->getStatusCode() !== 200) {
                 throw new RuntimeException('Unexpected status ' . $response->getStatusCode(), 1765000012);
-            }
-            // HTTP Guard begrenzt die Größe der Antwort nicht. Der Transfer ist hier
-            // abgeschlossen; diese Prüfung deshalb mit einem endlichen HTTP-Timeout kombinieren.
-            $size = $response->getBody()->getSize();
-            if ($size === null || $size > self::MAX_BYTES) {
-                throw new RuntimeException('The document is too large.', 1765000013);
             }
 
             return (string) $response->getBody();
@@ -212,7 +211,7 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
     :widths: 60 40
 
     * - Eingabe
-      - Ursachencode
+      - Ergebnis
     * - :literal:`http://169.254.169.254/latest/meta-data/`
       - :literal:`address_forbidden`
     * - :literal:`http://127.0.0.1/` oder :literal:`http://10.0.0.5/`
@@ -220,7 +219,7 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
     * - :literal:`https://user:secret@www.example.org/`
       - :literal:`invalid_target`
     * - :literal:`https://www.example.org/page#section`
-      - :literal:`invalid_target`
+      - Die Seite, ohne :literal:`#section` angefragt
     * - :literal:`file:///etc/passwd` oder :literal:`ftp://example.org/`
       - :literal:`scheme_forbidden`
 
@@ -312,10 +311,10 @@ rotiert keine Zugangsdaten.
 Gebundene Clients übernehmen die globalen TYPO3-Einstellungen aus
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, zum Beispiel :literal:`timeout`,
 :literal:`connect_timeout`, :literal:`verify` und die Standard-Header
-einschließlich :literal:`User-Agent`. Public Fetch übernimmt
-:literal:`timeout`, :literal:`connect_timeout` und :literal:`verify`, sendet
-aber einen eigenen festen :literal:`User-Agent` und keine konfigurierten
-Header. :php:`forEndpoint()` nimmt keine Anfrageoptionen an. Optionen für
+einschließlich :literal:`User-Agent`. Public Fetch übernimmt :literal:`verify`
+und, wenn sie kürzer als seine eigenen Grenzen sind, :literal:`timeout` und
+:literal:`connect_timeout`. Der Client sendet einen eigenen festen
+:literal:`User-Agent` und keine konfigurierten Header. :php:`forEndpoint()` nimmt keine Anfrageoptionen an. Optionen für
 einen einzelnen Endpunkt, etwa ein eigenes Client-Zertifikat, lassen sich über
 die öffentliche API dieser Version nicht setzen.
 
@@ -553,7 +552,8 @@ Die Option :literal:`stream => true` wird mit :literal:`option_forbidden`
 abgelehnt, weil der PHP-Stream-Handler kein kontrollierter Transport ist.
 Mit der Option :literal:`sink` der :php:`RequestFactory` lässt sich der
 Body der Antwort in eine Datei schreiben; siehe :ref:`api-sdk-options`.
-HTTP Guard begrenzt die Größe einer HTTP-Antwort nicht.
+HTTP Guard begrenzt die Größe einer solchen Antwort nicht. Nur Public Fetch hat
+eine Grenze; siehe :ref:`api-public-fetch-limits`.
 
 .. _developer-howto-connections:
 

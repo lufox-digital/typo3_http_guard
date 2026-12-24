@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RequestPolicyContext;
 use WeakMap;
 
+/** @internal */
 final class InvocationRegistry
 {
     /** @var WeakMap<RequestEnvelope,array{token:InvocationToken,context:RequestPolicyContext}> */

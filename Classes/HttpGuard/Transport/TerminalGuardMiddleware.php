@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\Target;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\RequestInterface;
 
+/** @internal */
 final class TerminalGuardMiddleware
 {
     /** The name of this handler in a stack. It is always the last one, directly above the transport. */
@@ -57,6 +58,10 @@ final class TerminalGuardMiddleware
         return function (RequestInterface $request, array $options) use ($next, $transfers): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
+                if (($options['sink'] ?? null) instanceof LimitedBody) {
+                    // The caller of Public Fetch sets these limits, not the policy. So they apply in every mode.
+                    $options = $options['sink']->next($options);
+                }
                 if ($this->config->mode === 'disabled') {
                     return $next($request, $options);
                 }

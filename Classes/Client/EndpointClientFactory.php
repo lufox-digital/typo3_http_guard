@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\EndpointClientFactoryInterface;
 use Psr\Http\Client\ClientInterface;
 
+/** @internal */
 final readonly class EndpointClientFactory implements EndpointClientFactoryInterface
 {
     /** @param Closure(): GuardedClientFactory $factory An invalid policy refuses the clients, not the construction of a service that needs this object. */

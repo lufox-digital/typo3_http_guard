@@ -139,7 +139,8 @@ Policy snapshot (Policy-Snapshot)
 Public Fetch
     The client :php:`PublicFetchClientInterface` for URLs from untrusted
     input. It sends GET and HEAD requests without credentials to public
-    targets. See :ref:`api-public-fetch`.
+    targets and limits the size and the time of the answer. See
+    :ref:`api-public-fetch`.
 
 Reason code (Ursachencode)
     One of thirteen fixed values that name the cause of a denial, for

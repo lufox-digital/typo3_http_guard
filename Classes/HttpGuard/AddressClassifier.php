@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard;
 
 use JsonException;
 
+/** @internal */
 final class AddressClassifier
 {
     /** The rules come with the guard: the text keeps anybody from looking for the cause in the policy. */

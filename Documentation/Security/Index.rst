@@ -116,10 +116,11 @@ integration of their own or a network control:
 Requests on these paths leave no decision event.
 :ref:`admin-pitfalls-coverage` describes how to close these gaps.
 
-The guard decides where a request may connect. It limits neither the
-size of an HTTP response nor the total duration of a request; set
-:literal:`timeout` and :literal:`connect_timeout`, see
-:ref:`admin-pitfalls-network`. It keeps no statistics: counters exist
+The guard decides where a request may connect. Only
+:ref:`Public Fetch <api-public-fetch-limits>` limits the size of an HTTP
+response and the total duration of a request. For all other requests, set
+:literal:`timeout` and :literal:`connect_timeout`; see
+:ref:`admin-pitfalls-network`. The guard keeps no statistics: counters exist
 only in the memory of a PHP process; see
 :ref:`operations-events-counters`.
 
@@ -256,6 +257,9 @@ below. The :ref:`changelog` describes each change.
 *   **A request factory of your own.** Code that calls
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     ends with an :php:`ArgumentCountError`, in every mode.
+*   **Public Fetch.** These versions limit neither the size nor the time of the
+    answer, and :php:`fetch()` has no parameter for limits. Set a finite
+    :literal:`HTTP.timeout` and check the size after the transfer.
 *   **Parallel and repeated requests.** A wait for one request also sends the
     waiting requests of other clients, for example one whose promise was
     dropped. A slow lookup uses up the time limit of requests that are already
@@ -448,7 +452,8 @@ Versions up to 0.1.5 judge fewer redirects, and none in :literal:`observe`
 mode; see :ref:`security-versions`.
 
 Public Fetch creates its own requests without integration secrets
-and can permit public origin changes under the same address policy.
+and can permit public origin changes under the same address policy. It limits
+the size and the time of the answer; see :ref:`api-public-fetch-limits`.
 PSR-18 does not follow redirects.
 
 TLS verification, CA bundles and mTLS remain transport options subject

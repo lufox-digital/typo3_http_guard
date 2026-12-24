@@ -97,7 +97,7 @@ Public Fetch
 
 .. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Accepts only GET or HEAD and creates its own public request
@@ -122,11 +122,69 @@ the secrets of an original integration request.
     $response = $publicFetchClient->fetch(new Uri($url));
 
 :ref:`developer-howto-untrusted` shows a complete service with error handling
-and a size check.
+and limits of its own.
 
 No endpoint ID is accepted for a user-driven fetch. Private targets
 remain blocked even when the project has an internal endpoint profile
 with the same host name.
+
+.. _api-public-fetch-limits:
+
+Limits for size and time
+------------------------
+
+The server behind the URL decides how much it sends and how long that takes. A
+small compressed answer can become very large, and an answer can go on without
+end. Every fetch therefore has limits, in every mode of the guard:
+
+.. list-table:: Arguments of :php:`PublicFetchLimits`
+    :header-rows: 1
+
+    * - Argument
+      - Default
+      - What it limits
+    * - :php:`maxBytes`
+      - 10485760 (10 MiB)
+      - The body, counted after it was decompressed
+    * - :php:`seconds`
+      - 30
+      - The whole fetch with its redirects; a name lookup can add to it
+    * - :php:`connectSeconds`
+      - 10
+      - Establishing one connection
+
+A shorter :literal:`timeout` or :literal:`connect_timeout` in the HTTP settings
+of TYPO3 stays in force. The transfer stops at the limit, and nothing above it
+is stored. Pass other limits with the call:
+
+.. code-block:: php
+    :caption: Tighter limits for a link preview
+
+    use Netresearch\HttpGuard\PublicFetchLimits;
+
+    $response = $publicFetchClient->fetch(
+        new Uri($url),
+        limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 5),
+    );
+
+.. _api-public-fetch-errors:
+
+Exceptions of a fetch
+---------------------
+
+An error status such as 404 is a response. Every other failure is an exception
+that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
+
+*   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
+    its addresses, a redirect or the method.
+*   :php:`PublicFetchLimitException`: the answer is larger or takes longer than
+    the limits allow.
+*   An exception of Guzzle, for example :php:`ConnectException` or
+    :php:`TooManyRedirectsException`: the server cannot be reached or redirects
+    too often. Its message can contain the URL, so do not show it to visitors.
+
+Catch the first one before :php:`ClientExceptionInterface`, because it
+implements that interface as well.
 
 .. _api-raw-uri:
 
@@ -136,8 +194,9 @@ Raw URLs and PSR-7
 The method :php:`assertRawUri(string $rawUri)` of
 :php:`TargetNormalizer` checks forbidden syntax while the original
 string is still available. It is an instance method; call it on a
-:php:`TargetNormalizer` object. Reject backslashes, control characters and
-invalid raw forms before constructing a URI object.
+:php:`TargetNormalizer` object. Reject backslashes, control characters, bytes
+that are not valid UTF-8 and invalid raw forms before constructing a URI
+object. A URI object can be created from every URL that passes this check.
 
 A fragment such as :literal:`#prices` is for the browser that shows the page.
 No client sends it, so it is not part of the target. The guard removes it from
@@ -163,9 +222,10 @@ Handling policy errors
 
 :php:`PolicyException` implements
 :php:`OutboundPolicyExceptionInterface`. Its :php:`reasonCode()` method
-returns a stable code from :ref:`operations-reasons`. After the code, the
-message can explain the cause, for example which option of the policy is
-wrong. The wording can change; evaluate the code. Exception messages
+returns a stable code from :ref:`operations-reasons`. The class has a constant
+for each code, for example :php:`PolicyException::ADDRESS_FORBIDDEN`. After the
+code, the message can explain the cause, for example which option of the policy
+is wrong. The wording can change; evaluate the code. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
@@ -302,6 +362,34 @@ The option :literal:`delay` holds a request back for a number of milliseconds.
 Guzzle's retry middleware sets it for every further attempt. The guard resolves
 and judges the request after the delay, so a permission that has expired
 meanwhile refuses it.
+
+.. _api-stability:
+
+What stays stable
+=================
+
+The public API consists of these types. The code marks them with
+:php:`@api`:
+
+*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+    :php:`Netresearch\HttpGuard\PublicFetchLimits` and
+    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   For :ref:`connections that are not HTTP <connections-usage>`:
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
+    :php:`Netresearch\HttpGuard\TransferCredentials`,
+    :php:`Netresearch\HttpGuard\GuardedSocket` and
+    :php:`Netresearch\HttpGuard\OutboundConnectionException`
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` and
+    :php:`Netresearch\HttpGuard\PolicyException`
+*   :php:`Netresearch\HttpGuard\TargetNormalizer`, but only its methods
+    :php:`assertRawUri()` and :php:`withoutFragment()`
+
+A change of these types that can break an extension is marked in the changelog
+as breaking. Everything else is marked with :php:`@internal`, also the other
+classes in the same namespace. It can change or disappear with every version: do
+not create, extend or inject it.
 
 .. _api-vault:
 

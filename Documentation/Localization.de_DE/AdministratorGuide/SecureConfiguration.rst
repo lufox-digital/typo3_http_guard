@@ -175,8 +175,8 @@ Diese Einstellungen gehören zu einer sicheren Konfiguration:
     * - :literal:`HTTP.timeout`
       - Ein endlicher Wert, zum Beispiel :literal:`30`
       - Der Standardwert von TYPO3 ist :literal:`0` und bedeutet: keine
-        Begrenzung. HTTP Guard begrenzt weder die Dauer noch die Größe
-        einer HTTP-Antwort.
+        Begrenzung. HTTP Guard begrenzt die Dauer und die Größe einer
+        HTTP-Antwort nur bei :ref:`Public Fetch <api-public-fetch-limits>`.
     * - :literal:`HTTP.connect_timeout`
       - Wenige Sekunden
       - Begrenzt die Zeit für Verbindungsversuche zu allen erlaubten

@@ -13,6 +13,8 @@ use DateTimeImmutable;
 
 /**
  * One reviewed non-HTTP destination. There is no connection without such a profile.
+ *
+ * @internal
  */
 final readonly class ConnectionProfile
 {

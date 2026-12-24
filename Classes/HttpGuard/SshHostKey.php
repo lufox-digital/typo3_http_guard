@@ -14,6 +14,8 @@ namespace Netresearch\HttpGuard;
  *
  * The key type is always read from the binary blob. A textual algorithm label next to the blob is
  * presentation only, because SSH libraries print the signature algorithm there for RSA keys.
+ *
+ * @internal
  */
 final readonly class SshHostKey
 {
