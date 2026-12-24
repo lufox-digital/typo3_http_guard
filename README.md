@@ -33,6 +33,9 @@ addresses before they are opened. Existing calls are protected without changes
 to the code or a configuration. With Guzzle 7, a request that passes its own
 `handler` option is not checked; see [Limitations](#limitations).
 
+For FTP, FTPS, SFTP, SSH and sockets, HTTP Guard offers clients that are bound
+to a configured [connection profile](#ftp-ssh-and-sockets-connection-profile).
+
 **Interactive policy explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
 [English](https://lufox-digital.github.io/typo3_http_guard/?lang=en).
@@ -80,17 +83,17 @@ Guard stops and describes how it checks a request.
 
 | Topic | Fact |
 | --- | --- |
-| Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation |
+| Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
 | Extension key and package | `nr_http_guard`, Composer package `netresearch/nr-http-guard` |
 | Release status | Version 0.1.5, an alpha for evaluation |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
-| Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients and Public Fetch |
+| Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
 | Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
-| Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; for raw URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
-| Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |
+| Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\ConnectionClientFactoryInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; for raw URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
+| Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
 | Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
-| Not supported | HTTP proxies, the PHP stream handler, HTTP/3 and protocols other than HTTP and HTTPS |
+| Not supported | HTTP proxies, the PHP stream handler and HTTP/3 |
 | License | GPL-2.0-or-later; the embedded security core is MIT licensed |
 
 ## Quick start
@@ -260,6 +263,27 @@ unchanged URL string before creating a PSR-7 URI object;
 [`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php)
 shows the complete class.
 
+### FTP, SSH and sockets: connection profile
+
+A connection that is not HTTP is guarded only when code obtains it for a
+configured connection profile, which names the scheme, host, port and allowed
+networks. Without such a profile nothing changes. Inject
+`Netresearch\HttpGuard\ConnectionClientFactoryInterface`:
+
+- `fileTransfer()` returns a client for files over `ftp`, `ftpes` (explicit TLS)
+  and `ftps` (implicit TLS). It checks paths, uses passive mode only and opens
+  the data connection to the address of the control connection.
+- `openSocket()` returns a connected stream for `tcp` or `tls`.
+- `openSshSocket()` returns one for `ssh` or `sftp`, once the host key that the
+  SSH library reports is one of the keys pinned in the profile. A library such
+  as phpseclib 3 runs SFTP and remote commands on that stream; HTTP Guard
+  contains no SSH implementation.
+
+`http-guard:connection-check` lists the profiles and evaluates one without
+opening a connection. The chapter
+[Other outbound connections](Documentation/Connections/Index.rst) contains the
+configuration, complete classes and the limits.
+
 ## Documentation
 
 Read the [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
@@ -277,6 +301,7 @@ and the extension ZIP.
 | Look up an option or an endpoint profile field | [Policy configuration](Documentation/Configuration/Index.rst), [options](Documentation/Configuration/Options.rst), [endpoint profiles](Documentation/Configuration/Endpoints.rst) |
 | Look up a command, an event field or a reason code | [Commands](Documentation/Operations/Cli.rst), [decision events](Documentation/Operations/DecisionEvents.rst), [reason codes](Documentation/Operations/Reasons.rst) |
 | Look up an interface or a request option | [Client API](Documentation/Api/Index.rst) |
+| Connect over FTP, FTPS, SFTP, SSH, TCP or TLS | [Other outbound connections](Documentation/Connections/Index.rst), [connection profiles](Documentation/Connections/Configuration.rst), [usage](Documentation/Connections/Usage.rst), [SFTP and SSH](Documentation/Connections/Ssh.rst), [operation](Documentation/Connections/Operations.rst) |
 | Know what is protected and what is not | [Security](Documentation/Security/Index.rst) |
 | Find a short answer or a term | [FAQ](Documentation/Faq/Index.rst), [glossary](Documentation/Glossary/Index.rst) |
 | Work on the extension itself | [Development and tests](Documentation/Development/Index.rst), [architecture decision records](Documentation/Adr/Index.rst) |
@@ -291,14 +316,18 @@ and the extension ZIP.
   guard; a [recipe](Documentation/DeveloperGuide/HowTo.rst#developer-howto-migrate)
   describes how to bring an existing Guzzle client under the guard. With
   Guzzle 7, a request that passes its own `handler` request option replaces the
-  handler stack and is not covered. The same applies to requests sent after code
-  has replaced the whole `HTTP.handler` array once TYPO3 has booted.
-- **HTTP and HTTPS only.** Other protocols such as FTP, SFTP, SSH, SMTP or
-  database connections are not checked.
+  handler stack and is not covered.
+- **A replaced handler list.** Once code has replaced the whole `HTTP.handler`
+  array after the start of TYPO3, `RequestFactory` refuses its requests in
+  `enforce` mode. A client that is created without `RequestFactory` then sends
+  without the guard. Versions up to 0.1.5 send in both cases.
+- **Other protocols only through connection profiles.** FTP, SSH and socket
+  connections that code opens itself are not checked, and there is no client for
+  SMTP, LDAP, databases or Redis.
 - **No proxy support.** Requests through an HTTP proxy are denied.
-- **No size or duration limits.** HTTP Guard limits neither the response size
-  nor the total duration. Set `timeout` and `connect_timeout`; TYPO3's default
-  `HTTP.timeout` of `0` means no limit.
+- **No size or duration limits for HTTP.** HTTP Guard limits neither the
+  response size nor the total duration of a request. Set `timeout` and
+  `connect_timeout`; TYPO3's default `HTTP.timeout` of `0` means no limit.
 - **Restricted redirects.** Ordinary requests follow redirects only within the
   same scheme, host and port. Bound clients never follow redirects. With
   Guzzle 7, versions up to 0.1.5 apply this only to the status codes 301, 302,
@@ -324,7 +353,8 @@ The [security chapter](Documentation/Security/Index.rst) has the complete list.
 | TYPO3 | 13.4 from 13.4.12 or 14 from 14.3.0; without Composer from 13.4.34 or 14.3.6 |
 | PHP | 8.2 or newer; the TYPO3 version in use may require more |
 | Guzzle | 7 from 7.15.2 or 8 from 8.2 |
-| PHP extension `curl` | with `curl_multi_exec` and libcurl 7.59.0 or newer |
+| PHP extension `curl` | with `curl_multi_exec` and libcurl 7.59.0 or newer; for file transfers 7.60.0 with FTP support, for `ftpes` 7.79.0 |
+| PHP extension `openssl` | only for `tls` sockets |
 | DNS | servers that the PHP processes can reach, or static host entries in the policy |
 | HTTP proxy | not supported; no proxy variables in the environment of PHP |
 

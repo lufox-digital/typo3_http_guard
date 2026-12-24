@@ -85,6 +85,8 @@ Welche Seite brauche ich?
       - :ref:`operations-reasons`, :ref:`developer-troubleshooting`
     * - ein internes System anbinden
       - :ref:`developer-first-integration`
+    * - über FTP, FTPS, SFTP, SSH oder einen Socket verbinden
+      - :ref:`connections`
     * - wissen, was geschützt ist und was nicht
       - :ref:`security`
     * - eine Option, einen Befehl oder ein Ereignisfeld nachschlagen
@@ -107,11 +109,12 @@ Auf einen Blick
       - Angabe
     * - Zweck
       - Kontrolle ausgehender Verbindungen und SSRF-Schutz für
-        ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation.
+        ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation;
+        gebundene Clients für FTP, SSH, TCP und TLS.
     * - Geschützte Pfade
       - TYPO3-:php:`RequestFactory` nach der Registrierung, gebundene
-        PSR-18-Clients und Public Fetch. Siehe auch
-        :ref:`security-coverage`.
+        PSR-18-Clients, Public Fetch und die Clients der
+        Verbindungsprofile. Siehe auch :ref:`security-coverage`.
     * - Unterstützte Versionen
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
         :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; ohne Composer TYPO3
@@ -121,22 +124,23 @@ Auf einen Blick
         :literal:`disabled`; siehe :ref:`configuration-mode`.
     * - Konfiguration
       - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
-        für öffentliche Anfragen optional, für interne Endpunkte
-        erforderlich.
+        für öffentliche Anfragen optional, für interne Endpunkte und für
+        Verbindungen ohne HTTP erforderlich.
     * - Öffentliche PHP-API
       - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
-        :php:`Netresearch\HttpGuard\PublicFetchClientInterface` und
+        :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+        :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` und
         :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
         für Roh-URLs
         :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`,
         siehe :ref:`api-raw-uri`.
     * - Kommandozeile
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
-        :literal:`http-guard:policy-check` und
+        :literal:`http-guard:policy-check`,
+        :literal:`http-guard:connection-check` und
         :literal:`http-guard:legacy-report`; siehe :ref:`operations-cli`.
     * - Nicht unterstützt
-      - HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle
-        als HTTP und HTTPS.
+      - HTTP-Proxys, der PHP-Stream-Handler und HTTP/3.
     * - Lizenz
       - GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter
         der MIT-Lizenz. Siehe :ref:`licenses`.
@@ -164,6 +168,7 @@ Auf einen Blick
     AdministratorGuide/Index
     DeveloperGuide/Index
     Configuration/Index
+    Connections/Index
     Operations/Index
     Security/Index
     Faq/Index

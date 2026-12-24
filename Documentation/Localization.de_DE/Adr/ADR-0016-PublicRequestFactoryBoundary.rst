@@ -46,11 +46,17 @@ Aufrufsignatur bleibt erhalten.
 :literal:`RawRequestGuardTrait` prüft die rohe URI im Modus :literal:`enforce`
 vor der PSR-7-Verarbeitung. Der Modus :literal:`observe` meldet eine
 Ablehnung, delegiert aber weiterhin; im Modus :literal:`disabled` entfällt die
-Policyprüfung der rohen URI. Anschließend delegiert die Ersatzklasse an die
-ursprüngliche Core-Factory und gibt Methode, Optionen und Kontext unverändert
-weiter. Die Reihenfolge der Middlewares, die Core-Kontextregeln und der
-kontrollierte terminale Transport aus :ref:`adr-0003` bleiben zusätzliche
-Grenzen.
+Policyprüfung der rohen URI. Im Modus :literal:`enforce` müssen außerdem die
+beiden Handler des Guards an ihrem Platz sein, als erster und letzter in
+:literal:`HTTP.handler`. Dieses Array ist global, und eine Extension kann es
+nach dem Start von TYPO3 ersetzen. Jeder Handler fragt bei jeder Anfrage die
+Registry, die ihn registriert hat. Die Factory vergleicht deshalb keine
+Instanzen: Ein zweiter Container desselben Prozesses, wie ihn der Core zum
+Aktivieren einer Extension verwendet, sendet über die Handler des ersten.
+Anschließend delegiert die Ersatzklasse an die ursprüngliche Core-Factory und
+gibt Methode, Optionen und Kontext unverändert weiter. Die Reihenfolge der
+Middlewares, die Core-Kontextregeln und der kontrollierte terminale Transport
+aus :ref:`adr-0003` bleiben zusätzliche Grenzen.
 
 .. _adr-0016-alternatives:
 

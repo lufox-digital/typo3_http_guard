@@ -9,7 +9,9 @@ Ursachencodes. Der Code erscheint in der Meldung der Exception
 (:literal:`Outbound HTTP policy: <code>`), in
 :php:`OutboundPolicyExceptionInterface::reasonCode()`, in
 Entscheidungsereignissen und in der Ausgabe der Diagnosebefehle. Diese
-Referenz nennt zu jedem Code die Ursache und die Abhilfe.
+Referenz nennt zu jedem Code die Ursache und die Abhilfe. Die Tabelle gilt für
+HTTP-Anfragen; was die Codes bei einer Verbindung über FTP, SSH oder einen Socket
+auslöst, nennt :ref:`connections-operations-reasons`.
 
 Ursachencodes sind feste technische Werte. Die Zuordnung dient der
 Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
@@ -101,8 +103,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         :literal:`true` zählt als fünf.
     * - :literal:`configuration_invalid`
       - Eine ungültige Policy, eine fehlende oder falsch platzierte
-        Guard-Middleware oder eine andere Extension, die die
-        :php:`RequestFactory` ersetzt.
+        Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet
+        ist, oder eine andere Extension, die die :php:`RequestFactory`
+        ersetzt.
       - :literal:`config-check`, :literal:`doctor` und die
         Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur
@@ -112,7 +115,12 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         verträgt, zweimal zu laufen, zum Beispiel weil sie das ganze Array
         :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu
         ergänzen, oder die Policy beim zweiten Lauf mit
-        :php:`array_merge_recursive()` verändert.
+        :php:`array_merge_recursive()` verändert. Erscheint der Code direkt
+        nach dem Aktivieren einer Extension, hat entweder die neue Extension
+        einen Handler hinter dem Guard ergänzt, was ab der nächsten
+        Webanfrage oder dem nächsten Befehl funktioniert, oder eine aktive
+        Extension ersetzt das ganze Array :literal:`HTTP.handler`. Diese
+        muss stattdessen einen eigenen Schlüssel ergänzen.
 
 Guzzle prüft einen Teil der Eingaben selbst, bevor der Guard läuft. Guzzle 8
 lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,

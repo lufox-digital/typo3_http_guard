@@ -6,7 +6,8 @@ Referenz der Entscheidungsereignisse
 ====================================
 
 Ein Entscheidungsereignis ist der Datensatz, den HTTP Guard schreibt,
-wenn es eine ausgehende Anfrage bewertet. Die Ereignisse gehen an das
+wenn es eine ausgehende Anfrage oder eine Verbindung eines
+:ref:`Verbindungsprofils <connections>` bewertet. Die Ereignisse gehen an das
 Logging-Framework von TYPO3 mit der Komponente
 :literal:`Netresearch.HttpGuard` und der Meldung
 :literal:`Outbound HTTP policy decision`. Die folgenden Felder bilden die
@@ -65,8 +66,9 @@ Felder
         :ref:`operations-reasons`.
     * - :literal:`profileId`
       - string oder null
-      - ID des Endpunktprofils eines gebundenen Clients, :literal:`null`
-        bei gewöhnlichen Anfragen und Public Fetch.
+      - ID des Endpunktprofils eines gebundenen Clients oder des
+        Verbindungsprofils, :literal:`null` bei gewöhnlichen Anfragen und
+        Public Fetch.
     * - :literal:`policyRevision`
       - string
       - Revision der Policy, die die Entscheidung getroffen hat.
@@ -78,7 +80,9 @@ Felder
         Prüfung endet bei der ersten abgelehnten Adresse.
     * - :literal:`scheme`
       - string oder null
-      - :literal:`http` oder :literal:`https`.
+      - :literal:`http` oder :literal:`https`; bei einer Verbindung das
+        Schema ihres Profils, zum Beispiel :literal:`ftpes` oder
+        :literal:`ssh`.
     * - :literal:`port`
       - integer oder null
       - Zielport, auch bei Standardports.
@@ -172,6 +176,10 @@ Anfrage wartet, zwei Ereignisse für eine Ablehnung verursachen. Ereignisse
 außer :literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
 je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
 
+Die Tabelle oben beschreibt HTTP-Anfragen. Welche Vorgänge eines Clients für
+Dateiübertragungen oder eines Sockets ein Ereignis auslösen und mit welcher
+Entscheidung, beschreibt :ref:`connections-operations-events`.
+
 .. _operations-events-address-classes:
 
 Adressklassen
@@ -245,16 +253,20 @@ Wann Felder oder Ereignisse fehlen
     für :literal:`invalid_target` und :literal:`scheme_forbidden` aus
     der Prüfung der Roh-URL und aus den Middlewares. Diese Ereignisse
     lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Ein
-    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes Profil
-    hat in :literal:`profileId` den Wert :literal:`null`, weil seine
-    Bindung nicht mehr gültig ist.
+    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
+    Endpunktprofil hat in :literal:`profileId` den Wert :literal:`null`,
+    weil seine Bindung nicht mehr gültig ist. Ein abgelaufenes
+    Verbindungsprofil nennt das Ereignis.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
-    Profil mit :literal:`grant_invalid` ablehnt oder wenn Public Fetch eine
-    andere Methode als :literal:`GET` oder :literal:`HEAD` ablehnt. Die
-    Exception entsteht, bevor eine Anfrage existiert.
+    Profil mit :literal:`grant_invalid` ablehnt, wenn die
+    Verbindungs-Factory ein unbekanntes Profil ablehnt oder wenn Public
+    Fetch eine andere Methode als :literal:`GET` oder :literal:`HEAD`
+    ablehnt. Die Exception entsteht, bevor eine Anfrage oder eine
+    Verbindung existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
-    für :literal:`http-guard:policy-check` und für eine Anfrage, die mit
+    für :literal:`http-guard:policy-check` und
+    :literal:`http-guard:connection-check` und für eine Anfrage, die mit
     :literal:`configuration_invalid` abgelehnt wird, weil der Handler-Stack
     nach dem Start von TYPO3 geändert wurde.
 *   Eine Anfrage, die Guzzle selbst ablehnt, zum Beispiel weil eine Option

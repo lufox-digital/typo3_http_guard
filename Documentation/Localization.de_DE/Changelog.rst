@@ -139,6 +139,20 @@ Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
 :literal:`transport_unsupported` abgelehnt. libcurl ab 7.61.0 war nicht
 betroffen. Siehe :ref:`security-attempt`.
 
+Im Modus :literal:`enforce` lehnt die :php:`RequestFactory` von TYPO3 eine
+Anfrage mit :literal:`configuration_invalid` ab, wenn die beiden Handler des
+Guards nicht an ihrem Platz sind. Eine Extension, die nach dem Start von TYPO3
+das ganze Array :literal:`HTTP.handler` ersetzt, entfernt damit auch die Handler
+des Guards, zum Beispiel wenn irgendeine Extension aktiviert wird und jede
+:file:`ext_localconf.php` noch einmal läuft. In jedem Release von 0.1.0 bis
+0.1.5 wurden Anfragen der Factory dann bis zum Ende dieser Webanfrage oder
+dieses Befehls ohne Policy und ohne Fehlermeldung gesendet. Eine Anfrage der
+Factory, bevor der Guard beim Start von TYPO3 registriert ist, wird ebenfalls
+abgelehnt; sie konnte ungeschützt gesendet werden. Eine solche Anfrage erst nach
+dem Start senden. Die Modi :literal:`observe` und :literal:`disabled` sind
+unverändert. Clients, die ohne die :php:`RequestFactory` entstehen, erfasst
+diese Prüfung nicht. Siehe :ref:`security-coverage`.
+
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen der aktuellen
 Webanfrage, sodass eine leere Variable der Webanfrage eine gleichnamige
@@ -194,6 +208,43 @@ TYPO3-Pakete, die ohne Composer funktionieren. Die Beschreibungen für
 Packagist und das TYPO3 Extension Repository nennen den SSRF-Schutz, und der
 Dokumentationslink des Composer-Pakets führt zu docs.typo3.org. Die Arbeit an
 der Dokumentation ändert das HTTP-Schutzverhalten nicht.
+
+.. _changelog-unreleased-connections:
+
+Gebundene Nicht-HTTP-Verbindungen
+---------------------------------
+
+Verbindungsprofile unter dem neuen Konfigurationsschlüssel
+:literal:`connections` binden ausgehende Verbindungen, die kein HTTP verwenden,
+an die Adresspolicy. :php:`ConnectionClientFactoryInterface` erzeugt einen
+Client für Dateiübertragungen über :literal:`ftp`, :literal:`ftpes` und
+:literal:`ftps` sowie geschützte Sockets für :literal:`tcp`, :literal:`tls`,
+:literal:`ssh` und :literal:`sftp`. Den Socket eines Profils mit
+:literal:`ssh` oder :literal:`sftp` erhält der Aufrufer erst, nachdem der
+Serverschlüssel, den seine SSH-Bibliothek gemeldet hat, einem im Profil
+gepinnten Schlüssel entsprach. Die Clients verwenden die vorhandene
+Normalisierung der Hosts, die kontrollierte DNS-Auflösung, die Einteilung in
+Adressklassen, die Sperren des Betreibers, die Bindung an die geprüften
+Adressen, die drei Modi und die Entscheidungsereignisse.
+:literal:`http-guard:connection-check` listet die Profile auf und bewertet
+eines, ohne eine Verbindung zu öffnen.
+
+Die Datenverbindung einer FTP-Übertragung geht nur an die Adresse der
+Steuerverbindung und im Modus :literal:`enforce` nur an einen Port innerhalb von
+:literal:`dataPorts` des Profils. Bei einem Profil mit :literal:`tls` muss der
+Hostname als DNS-Eintrag im Zertifikat stehen; der Common Name zählt nicht.
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
+Verbindungsprofile mit überfälligem Review auf, und :literal:`config-check`
+zählt die Profile.
+
+Installationen ohne Verbindungsprofile behalten ihr Verhalten und ihre
+Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
+geschützten Socket; HTTP Guard enthält keine SSH-Implementierung. Kein
+automatisierter Test verbindet sich mit einem echten FTP- oder SSH-Server; die
+Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
+OpenSSH 10.0p2. Vor der Rückkehr zu einem Release ohne Verbindungsprofile muss
+der Schlüssel :literal:`connections` entfernt werden: Ein solches Release lehnt
+die Konfiguration ab. Siehe :ref:`connections` und :ref:`adr-0019`.
 
 .. _changelog-015:
 

@@ -188,14 +188,15 @@ Quellen und Graphen. Einzelheiten stehen unter
 Umfang der Mutationstests in der CI
 ===================================
 
-Bei Pull Requests werden seit dem validierten Basiscommit hinzugefügte,
-geänderte oder umbenannte produktive PHP-Dateien ausgewählt. Die durch
-NUL-Zeichen getrennte Dateiliste von Git wird geprüft und in Form von
-Pfadargumenten an Infection übergeben. Infection mutiert die vollständigen
-Dateien einschließlich unveränderter Funktionen, direkt unter
-:file:`Classes/` und in Unterverzeichnissen. Für MSI und Covered MSI gilt
-weiterhin die Schwelle von jeweils 90 %; Standardmutatoren, nicht abgedeckte
-Mutanten und gemessene Fehler bleiben im Prüfumfang.
+Bei Pull Requests und ihren Einträgen in der Merge-Queue werden die
+produktiven PHP-Dateien ausgewählt, die seit dem validierten Basiscommit
+hinzugefügt, geändert oder umbenannt wurden. Die durch NUL-Zeichen getrennte
+Dateiliste von Git wird geprüft und in Form von Pfadargumenten an Infection
+übergeben. Infection mutiert die vollständigen Dateien einschließlich
+unveränderter Funktionen, direkt unter :file:`Classes/` und in
+Unterverzeichnissen. Für MSI und Covered MSI gilt weiterhin die Schwelle von
+jeweils 90 %; Standardmutatoren, nicht abgedeckte Mutanten und gemessene
+Fehler bleiben im Prüfumfang.
 
 Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien wird die
 Mutationsmessung ausdrücklich als übersprungen dokumentiert. Unit-Tests und

@@ -34,6 +34,10 @@ aufgebaut werden. Bestehende Aufrufe sind geschützt, ohne dass Code oder
 Konfiguration zu ändern sind. Mit Guzzle 7 wird eine Anfrage mit eigener Option
 `handler` nicht geprüft; siehe [Grenzen](#grenzen).
 
+Für FTP, FTPS, SFTP, SSH und Sockets bietet HTTP Guard Clients, die an ein
+konfiguriertes [Verbindungsprofil](#ftp-ssh-und-sockets-verbindungsprofil)
+gebunden sind.
+
 **Interaktiver Policy-Explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
 [English](https://lufox-digital.github.io/typo3_http_guard/?lang=en).
@@ -87,17 +91,17 @@ Prüfung.
 
 | Thema | Angabe |
 | --- | --- |
-| Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation |
+| Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation; gebundene Clients für FTP, SSH, TCP und TLS |
 | Extension-Schlüssel und Paket | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard` |
 | Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung |
 | Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
-| Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
+| Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
-| Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; für Roh-URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
-| Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |
+| Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\ConnectionClientFactoryInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; für Roh-URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
+| Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
 | Entscheidungsprotokoll | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
-| Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle als HTTP und HTTPS |
+| Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler und HTTP/3 |
 | Lizenz | GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter der MIT-Lizenz |
 
 ## Schnellstart
@@ -270,6 +274,28 @@ folgen. Den unveränderten URL-String prüfen, bevor ein PSR-7-URI-Objekt erzeug
 wird; die [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
 zeigen die vollständige Klasse.
 
+### FTP, SSH und Sockets: Verbindungsprofil
+
+Eine Verbindung, die kein HTTP spricht, ist nur geschützt, wenn Code sie für ein
+konfiguriertes Verbindungsprofil bezieht. Es nennt Schema, Host, Port und die
+erlaubten Netze. Ohne ein solches Profil ändert sich nichts.
+`Netresearch\HttpGuard\ConnectionClientFactoryInterface` injizieren:
+
+- `fileTransfer()` liefert einen Client für Dateien über `ftp`, `ftpes`
+  (explizites TLS) und `ftps` (implizites TLS). Er prüft Pfade, verwendet nur den
+  passiven Modus und öffnet die Datenverbindung zur Adresse der
+  Kontrollverbindung.
+- `openSocket()` liefert einen verbundenen Stream für `tcp` oder `tls`.
+- `openSshSocket()` liefert einen für `ssh` oder `sftp`, sobald der Host-Key, den
+  die SSH-Bibliothek meldet, zu den im Profil hinterlegten Schlüsseln gehört.
+  Eine Bibliothek wie phpseclib 3 führt auf diesem Stream SFTP und entfernte
+  Befehle aus; HTTP Guard enthält keine SSH-Implementierung.
+
+`http-guard:connection-check` listet die Profile auf und bewertet eines, ohne
+eine Verbindung zu öffnen. Das Kapitel
+[Weitere ausgehende Verbindungen](Documentation/Localization.de_DE/Connections/Index.rst)
+enthält die Konfiguration, vollständige Klassen und die Grenzen.
+
 ## Dokumentation
 
 Das [englische Handbuch](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
@@ -288,6 +314,7 @@ enthalten.
 | Eine Option oder ein Feld eines Endpunktprofils nachschlagen | [Policy-Konfiguration](Documentation/Localization.de_DE/Configuration/Index.rst), [Optionen](Documentation/Localization.de_DE/Configuration/Options.rst), [Endpunktprofile](Documentation/Localization.de_DE/Configuration/Endpoints.rst) |
 | Einen Befehl, ein Ereignisfeld oder einen Ursachencode nachschlagen | [Befehle](Documentation/Localization.de_DE/Operations/Cli.rst), [Entscheidungsereignisse](Documentation/Localization.de_DE/Operations/DecisionEvents.rst), [Ursachencodes](Documentation/Localization.de_DE/Operations/Reasons.rst) |
 | Ein Interface oder eine Anfrageoption nachschlagen | [Client-API](Documentation/Localization.de_DE/Api/Index.rst) |
+| Über FTP, FTPS, SFTP, SSH, TCP oder TLS verbinden | [Weitere ausgehende Verbindungen](Documentation/Localization.de_DE/Connections/Index.rst), [Verbindungsprofile](Documentation/Localization.de_DE/Connections/Configuration.rst), [Verwendung](Documentation/Localization.de_DE/Connections/Usage.rst), [SFTP und SSH](Documentation/Localization.de_DE/Connections/Ssh.rst), [Betrieb](Documentation/Localization.de_DE/Connections/Operations.rst) |
 | Wissen, was geschützt ist und was nicht | [Sicherheit](Documentation/Localization.de_DE/Security/Index.rst) |
 | Eine kurze Antwort oder einen Begriff finden | [FAQ](Documentation/Localization.de_DE/Faq/Index.rst), [Glossar](Documentation/Localization.de_DE/Glossary/Index.rst) |
 | An der Extension selbst arbeiten | [Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst), [Architekturentscheidungen](Documentation/Localization.de_DE/Adr/Index.rst) |
@@ -303,15 +330,19 @@ enthalten.
   [Rezept](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst#developer-howto-migrate)
   beschreibt die Umstellung eines eigenen Guzzle-Clients. Übergibt eine Anfrage
   mit Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
-  Handler-Stack und ist ebenfalls nicht geschützt. Dasselbe gilt für Anfragen,
-  nachdem Code das ganze Array `HTTP.handler` nach dem Start von TYPO3 ersetzt
-  hat.
-- **Nur HTTP und HTTPS.** Andere Protokolle wie FTP, SFTP, SSH, SMTP oder
-  Datenbankverbindungen werden nicht geprüft.
+  Handler-Stack und ist ebenfalls nicht geschützt.
+- **Eine ersetzte Handler-Liste.** Hat Code nach dem Start von TYPO3 das ganze
+  Array `HTTP.handler` ersetzt, lehnt die `RequestFactory` ihre Anfragen im Modus
+  `enforce` ab. Ein Client, der ohne die `RequestFactory` entsteht, sendet dann
+  ohne den Guard. Versionen bis 0.1.5 senden in beiden Fällen.
+- **Andere Protokolle nur über Verbindungsprofile.** FTP-, SSH- und
+  Socket-Verbindungen, die Code selbst öffnet, werden nicht geprüft, und für
+  SMTP, LDAP, Datenbanken oder Redis gibt es keinen Client.
 - **Keine Proxyunterstützung.** Anfragen über einen HTTP-Proxy werden abgelehnt.
-- **Keine Größen- oder Zeitgrenzen.** HTTP Guard begrenzt weder die Größe der
-  Antwort noch die Gesamtdauer. `timeout` und `connect_timeout` setzen; der
-  Standardwert `0` von TYPO3 für `HTTP.timeout` bedeutet: keine Begrenzung.
+- **Keine Größen- oder Zeitgrenzen für HTTP.** HTTP Guard begrenzt weder die
+  Größe der Antwort noch die Gesamtdauer einer Anfrage. `timeout` und
+  `connect_timeout` setzen; der Standardwert `0` von TYPO3 für `HTTP.timeout`
+  bedeutet: keine Begrenzung.
 - **Eingeschränkte Redirects.** Gewöhnliche Anfragen folgen Redirects nur
   innerhalb desselben Schemas, Hosts und Ports. Gebundene Clients folgen nie
   Redirects. Mit Guzzle 7 gilt das in Versionen bis 0.1.5 nur für die
@@ -341,7 +372,8 @@ Die vollständige Liste steht im
 | TYPO3 | 13.4 ab 13.4.12 oder 14 ab 14.3.0; ohne Composer ab 13.4.34 oder 14.3.6 |
 | PHP | 8.2 oder neuer; die eingesetzte TYPO3-Version kann mehr verlangen |
 | Guzzle | 7 ab 7.15.2 oder 8 ab 8.2 |
-| PHP-Erweiterung `curl` | mit `curl_multi_exec` und libcurl 7.59.0 oder neuer |
+| PHP-Erweiterung `curl` | mit `curl_multi_exec` und libcurl 7.59.0 oder neuer; für Dateiübertragungen 7.60.0 mit FTP-Unterstützung, für `ftpes` 7.79.0 |
+| PHP-Erweiterung `openssl` | nur für `tls`-Sockets |
 | DNS | Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge in der Policy |
 | HTTP-Proxy | nicht unterstützt; keine Proxyvariablen in der Umgebung von PHP |
 

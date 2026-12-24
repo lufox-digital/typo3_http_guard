@@ -6,7 +6,8 @@ Decision event reference
 ========================
 
 A decision event is the record that HTTP Guard writes when it evaluates
-an outbound request. Events are sent to TYPO3's logging framework with
+an outbound request or a connection of a :ref:`connection profile
+<connections>`. Events are sent to TYPO3's logging framework with
 the component :literal:`Netresearch.HttpGuard` and the message
 :literal:`Outbound HTTP policy decision`. The fields below form the data
 of the log record. This page describes event version 1. How to route,
@@ -63,8 +64,8 @@ Fields
         :ref:`operations-reasons`.
     * - :literal:`profileId`
       - string or null
-      - ID of the endpoint profile of a bound client, :literal:`null`
-        for ordinary requests and Public Fetch.
+      - ID of the endpoint profile of a bound client or of the connection
+        profile, :literal:`null` for ordinary requests and Public Fetch.
     * - :literal:`policyRevision`
       - string
       - Revision of the policy that made the decision.
@@ -76,7 +77,8 @@ Fields
         stops at the first denied address.
     * - :literal:`scheme`
       - string or null
-      - :literal:`http` or :literal:`https`.
+      - :literal:`http` or :literal:`https`; for a connection the scheme of
+        its profile, for example :literal:`ftpes` or :literal:`ssh`.
     * - :literal:`port`
       - integer or null
       - Target port, including default ports.
@@ -166,6 +168,10 @@ request can cause two events for one refusal. Events other than
 :literal:`allow` are limited by :literal:`logging.denyRateLimitPerMinute` per
 PHP process; see :ref:`configuration-logging`.
 
+The table above describes HTTP requests. Which operations of a file transfer
+client or a socket produce an event, and with which decision, is described in
+:ref:`connections-operations-events`.
+
 .. _operations-events-address-classes:
 
 Address classes
@@ -237,15 +243,18 @@ When fields or events are missing
     :literal:`invalid_target` and :literal:`scheme_forbidden` from the
     raw URL check and the middlewares. Correlate these events by time
     and :literal:`profileId`. A :literal:`grant_invalid` event for an
-    expired profile has :literal:`profileId` set to :literal:`null`,
-    because its binding is no longer valid.
+    expired endpoint profile has :literal:`profileId` set to :literal:`null`,
+    because its binding is no longer valid. An expired connection profile is
+    named.
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
-    :literal:`grant_invalid`, or when Public Fetch rejects a method other than
-    :literal:`GET` or :literal:`HEAD`. The exception is raised before a
-    request exists.
+    :literal:`grant_invalid`, when the connection factory rejects an unknown
+    profile, or when Public Fetch rejects a method other than :literal:`GET`
+    or :literal:`HEAD`. The exception is raised before a request or a
+    connection exists.
 *   No event is written in mode :literal:`disabled`, except for
-    :literal:`http-guard:policy-check` and for a request that is denied
+    :literal:`http-guard:policy-check` and
+    :literal:`http-guard:connection-check` and for a request that is denied
     with :literal:`configuration_invalid` because the handler list was
     changed after TYPO3 had booted.
 *   A request that Guzzle itself rejects, for example because an option has

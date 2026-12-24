@@ -5,18 +5,20 @@
 Command reference
 =================
 
-HTTP Guard provides four diagnostic commands for the TYPO3 command line:
+HTTP Guard provides five diagnostic commands for the TYPO3 command line:
 :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
-:literal:`http-guard:policy-check` and :literal:`http-guard:legacy-report`.
-Every command prints one line of JSON and reports its result through the exit
-code. A call with invalid arguments or options is answered by the console
-instead, with an error text and exit code 1. None of the commands sends an
-HTTP request to a target or changes the policy, and only
-:literal:`policy-check` sends DNS queries. The field
-:literal:`"httpSent":false` says this about the command, not about later
-requests of an application. The sample outputs on this page are real outputs,
-last compared on 2026-12-24 with the code of commit :literal:`b6454cd`;
-version numbers and revisions differ per installation.
+:literal:`http-guard:policy-check`, :literal:`http-guard:connection-check` and
+:literal:`http-guard:legacy-report`. Every command prints one line of JSON and
+reports its result through the exit code. A call with invalid arguments or
+options is answered by the console instead, with an error text and exit
+code 1. None of the commands sends an HTTP request to a target, opens a
+connection to one or changes the policy. Only :literal:`policy-check` and
+:literal:`connection-check` send DNS queries. The fields
+:literal:`"httpSent":false` and :literal:`"connectionOpened":false` say this
+about the command, not about later requests of an application. The sample
+outputs on this page are real outputs, last compared on 2026-12-24 with the
+code of commit :literal:`e8ffb14`; version numbers and revisions differ per
+installation.
 
 In a Composer project the commands are started with
 :file:`vendor/bin/typo3`, in a classic installation usually with
@@ -41,23 +43,24 @@ Exit codes
     * - Code
       - Meaning
     * - 0
-      - The check succeeded, or :literal:`policy-check` returned
-        :literal:`allow`.
+      - The check succeeded, or :literal:`policy-check` or
+        :literal:`connection-check` returned :literal:`allow`.
     * - 1
       - Usage error: a missing :literal:`<url>`, an option without its
         value, an unknown option or a surplus argument. The console
         prints an error text instead of JSON.
     * - 2
-      - :literal:`policy-check`: the request is denied or would be
-        denied. :literal:`doctor`: the mode is :literal:`observe` or
-        :literal:`disabled`.
+      - :literal:`policy-check`, :literal:`connection-check`: the request
+        or connection is denied or would be denied. :literal:`doctor`: the
+        mode is :literal:`observe` or :literal:`disabled`.
     * - 3
       - Invalid configuration or registration, a configured proxy or an
         unsupported runtime (:literal:`configuration_invalid`,
         :literal:`proxy_unsupported`, :literal:`transport_unsupported`).
     * - 4
-      - :literal:`policy-check`: the host name could not be resolved
-        verifiably (:literal:`resolution_unverified`).
+      - :literal:`policy-check`, :literal:`connection-check`: the host
+        name could not be resolved verifiably
+        (:literal:`resolution_unverified`).
 
 .. _operations-cli-doctor:
 
@@ -76,7 +79,7 @@ DNS query.
 .. code-block:: json
     :caption: Output on a protected system, exit code 0
 
-    {"eventVersion":1,"versions":{"php":"8.3.6","curl":"8.5.0","guzzlehttp/guzzle":"8.6.2","guzzlehttp/promises":"3.2.0","guzzlehttp/psr7":"3.6.0","typo3/cms-core":"14.3.12"},"proxy":{"processVariablesPresent":[],"serverHttpProxyPresent":false,"valuesRedacted":true},"coverage":{"coreRequestFactoryAfterRegistration":true,"incomingPsr15":false,"vaultAutomaticallyCovered":false,"rawGuzzleAutomaticallyCovered":false,"requestHandlerOverrideCovered":false,"proxySupported":false,"streamHandlerSupported":false,"earlyBootstrapCallsCovered":false},"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","registryValid":true,"warnings":{"overdueEndpointReviews":[],"tlsVerificationPolicyNotRequired":true},"protected":true,"reasonCode":null}
+    {"eventVersion":1,"versions":{"php":"8.3.6","curl":"8.5.0","guzzlehttp/guzzle":"8.8.1","guzzlehttp/promises":"3.2.0","guzzlehttp/psr7":"3.7.0","typo3/cms-core":"14.3.14"},"proxy":{"processVariablesPresent":[],"serverHttpProxyPresent":false,"valuesRedacted":true},"coverage":{"coreRequestFactoryAfterRegistration":true,"incomingPsr15":false,"vaultAutomaticallyCovered":false,"rawGuzzleAutomaticallyCovered":false,"requestHandlerOverrideCovered":false,"proxySupported":false,"streamHandlerSupported":false,"earlyBootstrapCallsCovered":false},"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","registryValid":true,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true},"protected":true,"reasonCode":null}
 
 .. list-table:: Fields of the doctor output
     :header-rows: 1
@@ -100,8 +103,10 @@ DNS query.
     * - :literal:`registryValid`
       - Whether both guard middlewares and the RequestFactory decoration
         are registered consistently.
-    * - :literal:`warnings.overdueEndpointReviews`
-      - IDs of profiles whose :literal:`reviewAfter` date has passed.
+    * - :literal:`warnings.overdueEndpointReviews`,
+        :literal:`warnings.overdueConnectionReviews`
+      - IDs of the endpoint and connection profiles whose
+        :literal:`reviewAfter` date has passed.
     * - :literal:`warnings.tlsVerificationPolicyNotRequired`
       - :literal:`true` while :literal:`tls.requireVerification` is
         :literal:`false`.
@@ -144,8 +149,8 @@ environment variables of PHP-FPM or another web server process.
 http-guard:config-check
 =======================
 
-Validates the policy and prints its mode, revision, number of profiles
-and warnings. It takes no arguments.
+Validates the policy and prints its mode, its revision, the number of
+endpoint and connection profiles and warnings. It takes no arguments.
 
 .. code-block:: bash
     :caption: Synopsis
@@ -155,7 +160,7 @@ and warnings. It takes no arguments.
 .. code-block:: json
     :caption: Output for the default policy, exit code 0
 
-    {"schemaVersion":1,"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","endpointCount":0,"warnings":{"overdueEndpointReviews":[],"tlsVerificationPolicyNotRequired":true},"httpSent":false}
+    {"schemaVersion":1,"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","endpointCount":0,"connectionCount":0,"warnings":{"overdueEndpointReviews":[],"overdueConnectionReviews":[],"tlsVerificationPolicyNotRequired":true},"httpSent":false}
 
 .. code-block:: json
     :caption: Output for an invalid policy, exit code 3
@@ -163,9 +168,10 @@ and warnings. It takes no arguments.
     {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true}
 
 This output does not name the faulty entry; :ref:`configuration-recovery`
-shows how to find it. An overdue profile review appears as
-:literal:`"overdueEndpointReviews":["erp-orders"]`. The exit code stays 0,
-so a pipeline that should stop on overdue reviews must evaluate the JSON.
+shows how to find it. An overdue review of an endpoint profile appears as
+:literal:`"overdueEndpointReviews":["erp-orders"]`, that of a connection
+profile under :literal:`overdueConnectionReviews`. The exit code stays 0, so a
+pipeline that should stop on overdue reviews must evaluate the JSON.
 Exit code 0 confirms a valid policy. It says nothing about the mode or
 the transport; use :literal:`doctor` for that.
 
@@ -262,6 +268,35 @@ Points to keep in mind:
     :literal:`--endpoint` or :literal:`--no-dns` without a static entry.
 *   The result is diagnostic. It does not reserve or grant anything for
     a later request.
+
+.. _operations-cli-connection-check:
+
+http-guard:connection-check
+===========================
+
+Lists the :ref:`connection profiles <connections>` of the policy or, with the
+ID of a profile, evaluates that profile like the client that is bound to it,
+without opening a connection. An evaluation resolves the host. It also checks
+that the installed PHP and libcurl can enforce the profile and that no proxy
+variable is set in the process.
+
+.. code-block:: bash
+    :caption: Synopsis
+
+    vendor/bin/typo3 http-guard:connection-check [<profile-id>] [--no-dns]
+
+.. code-block:: json
+    :caption: Output for a policy without connection profiles, exit code 0
+
+    {"mode":"enforce","policyRevision":"9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988","connectionCount":0,"connections":[],"connectionOpened":false,"diagnosticOnly":true}
+
+.. code-block:: json
+    :caption: An allowed connection profile, exit code 0
+
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-files","policyRevision":"b2cd53cdada0f1d20d7955e1b5b5b54a3947df589c2b1c393c641942655b663b","target":"ftpes://files.erp.internal.example:21","client":"fileTransfer","transportSecurity":"tls","dataPorts":[1024,65535],"hostKeyFingerprints":[],"reviewOverdue":false,"expired":false,"connectionOpened":false,"diagnosticOnly":true}
+
+:ref:`connections-operations-diagnostics` explains the fields and the exit
+codes.
 
 .. _operations-cli-legacy-report:
 

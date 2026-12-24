@@ -45,11 +45,16 @@ signature remains intact.
 
 :literal:`RawRequestGuardTrait` validates the raw URI before PSR-7
 processing in Enforce mode. Observe reports a denial and continues to
-delegate; Disabled skips raw policy validation. The replacement then
-delegates to the exact original Core factory, preserving method, options
-and context. Middleware ordering, Core context restrictions and the
-controlled terminal transport from :ref:`adr-0003` remain additional
-boundaries.
+delegate; Disabled skips raw policy validation. In Enforce mode the two
+handlers of the guard also have to be in place, first and last in
+:literal:`HTTP.handler`. That array is global, and an extension can replace
+it after booting. Each handler asks the registry that registered it on every
+request, so the factory does not compare instances: a second container of
+the same process, as Core uses to activate an extension, sends through the
+handlers of the first one. The replacement then delegates to the exact
+original Core factory, preserving method, options and context. Middleware
+ordering, Core context restrictions and the controlled terminal transport
+from :ref:`adr-0003` remain additional boundaries.
 
 .. _adr-0016-alternatives:
 

@@ -56,7 +56,9 @@ so:
 
 Ein Endpunktprofil öffnet einen internen Origin für den Client, der daran
 gebunden ist; für jede andere Anfrage bleibt dieser Origin gesperrt. Versionen
-bis 0.1.5 beurteilen weniger Redirects; siehe :ref:`security-versions`.
+bis 0.1.5 beurteilen weniger Redirects; siehe :ref:`security-versions`. Für
+Verbindungen über FTP, FTPS, SSH, SFTP, TCP und TLS stellt HTTP Guard eigene
+Clients bereit; jeder ist an ein :ref:`Verbindungsprofil <connections>` gebunden.
 
 .. _http-guard-scope:
 .. _security-coverage:
@@ -66,22 +68,30 @@ Was HTTP Guard nicht abdeckt
 
 Nach der Aktivierung prüft HTTP Guard die Anfragen der :php:`RequestFactory`
 und jedes anderen Clients, den die HTTP-Client-Factory von TYPO3 erzeugt,
-außerdem die Anfragen der gebundenen Clients und von Public Fetch.
-Einschränkungen durch TYPO3 selbst gelten zusätzlich. Ein Eintrag in
-:literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für nr-vault, gibt
-keinen Zugriff auf interne Adressen.
+außerdem die Anfragen der gebundenen Clients und von Public Fetch. Er prüft auch
+die Verbindungen, die Code über die Verbindungs-Factory für ein
+Verbindungsprofil öffnet. Einschränkungen durch TYPO3 selbst gelten zusätzlich.
+Ein Eintrag in :literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für
+nr-vault, gibt keinen Zugriff auf interne Adressen.
 
 Fehlt eine der beiden Guard-Middlewares, steht sie nicht an ihrer Position
 oder wird die installierte Version von Guzzle oder cURL nicht unterstützt,
-werden die Anfragen auf diesen Pfaden abgelehnt. Fehlen beide Middlewares,
-wird der Guard nicht aufgerufen; siehe die folgende Liste.
+werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Fehlen beide Middlewares,
+lehnt die :php:`RequestFactory` ihre Anfragen im Modus :literal:`enforce` mit
+:literal:`configuration_invalid` ab; welche Clients dann ungeschützt senden,
+nennt die folgende Liste.
 
 HTTP Guard ersetzt keine Netzwerk-Firewall: Die Extension kann nicht
 verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
 nicht abgedeckt. Sie benötigen eine eigene Integration oder eine
 Netzwerkmaßnahme:
 
-* Frühe Bootstrap-Aufrufe vor der Registrierung.
+* Anfragen, bevor der Guard am Ende des Starts von TYPO3 registriert ist. Nur
+  die :php:`RequestFactory` im Modus :literal:`enforce` lehnt sie ab, mit
+  :literal:`configuration_invalid`.
+* Anfragen, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das Install
+  Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, deshalb
+  sendet seine eigene :php:`RequestFactory`.
 * Unabhängige Guzzle-Clients, zum Beispiel ein mit
   :php:`new \GuzzleHttp\Client()` erzeugter Client, Bibliotheken von
   Drittanbietern mit eigenem HTTP-Stack und direkte cURL- oder Socketaufrufe.
@@ -91,15 +101,17 @@ Netzwerkmaßnahme:
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option
   selbst ab.
-* Anfragen, nachdem Projektcode nach dem Start von TYPO3 beide
-  Guard-Einträge aus
-  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` entfernt hat, zum
-  Beispiel durch Zuweisen eines neuen Arrays in :file:`ext_tables.php` oder
-  in einem Event-Listener. :php:`RequestFactory` sendet dann ohne den Guard
-  und ohne Entscheidungsereignis.
-* Verbindungen mit anderen Protokollen als HTTP und HTTPS, zum Beispiel
-  für E-Mail, Datenbanken, FTP, SFTP, SSH, LDAP oder Redis; auf dem
-  geschützten Pfad wird eine URL mit anderem Schema mit
+* Clients, die ohne die :php:`RequestFactory` entstehen, etwa der PSR-18-Client
+  des Service-Containers, sobald Projektcode nach dem Start von TYPO3
+  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` ein neues Array
+  zugewiesen hat, zum Beispiel in :file:`ext_tables.php` oder in einem
+  Event-Listener. Sie übernehmen die Handler, die in diesem Moment registriert
+  sind. In den Modi :literal:`observe` und :literal:`disabled` gilt das auch für
+  die :php:`RequestFactory`.
+* Verbindungen für E-Mail, Datenbanken, LDAP oder Redis sowie FTP-, SSH- und
+  Socketcode, der keinen Client eines
+  :ref:`Verbindungsprofils <connections>` verwendet. In einem HTTP-Client wird
+  eine URL mit einem anderen Schema als HTTP oder HTTPS mit
   :literal:`scheme_forbidden` abgelehnt.
 * Eingehende PSR-15-Middleware und andere Verarbeitung, die keine
   ausgehenden HTTP-Anfragen betrifft.
@@ -110,7 +122,7 @@ Anfragen auf diesen Pfaden hinterlassen kein Entscheidungsereignis. Wie sich
 diese Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung
-aufbauen darf. Er begrenzt weder die Größe einer Antwort noch die
+aufbauen darf. Er begrenzt weder die Größe einer HTTP-Antwort noch die
 Gesamtdauer einer Anfrage. Deshalb :literal:`timeout` und
 :literal:`connect_timeout` setzen; siehe :ref:`admin-pitfalls-network`. Der
 Guard führt keine Statistik: Zähler existieren nur im Speicher eines
@@ -147,11 +159,13 @@ Eine Installation in fünf Schritten prüfen
     :literal:`"protected":true`; siehe :ref:`operations-cli-doctor`.
 2.  **Policy.** :literal:`http-guard:config-check` auf jedem Server
     ausführen. Die :literal:`policyRevision` ist überall gleich,
-    :literal:`endpointCount` entspricht der Zahl der genehmigten Profile, und
-    :literal:`overdueEndpointReviews` ist leer.
-3.  **Freigaben.** Die Profile unter :literal:`endpoints` in der Policy lesen.
-    Jedes nennt seinen Zweck, die verantwortliche Stelle und das engste Netz;
-    siehe :ref:`admin-configuration-profiles`.
+    :literal:`endpointCount` und :literal:`connectionCount` entsprechen der Zahl
+    der genehmigten Profile, und :literal:`overdueEndpointReviews` und
+    :literal:`overdueConnectionReviews` sind leer.
+3.  **Freigaben.** Die Profile unter :literal:`endpoints` und
+    :literal:`connections` in der Policy lesen. Jedes nennt seinen Zweck, die
+    verantwortliche Stelle und das engste Netz; siehe
+    :ref:`admin-configuration-profiles`.
 4.  **Lücken.** Den Code nach Clients durchsuchen, die HTTP Guard nicht sieht;
     die Befehle stehen unter :ref:`admin-setup-inventory`.
 5.  **Wirkung.** Über die Website eine verbotene Anfrage auslösen und ihr
@@ -228,6 +242,15 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
     werden. Dasselbe geschieht bei synchronem Warten während der Vorbereitung.
     Synchrones Warten in einem Callback eines laufenden Transfers kann endlos
     dauern. Alle drei Fälle mit diesen Versionen vermeiden.
+*   **Ersetzte Handler-Liste.** Ersetzt Projektcode nach dem Start von TYPO3 das
+    Array :literal:`HTTP.handler`, sendet die :php:`RequestFactory` dieser
+    Versionen ohne jede Policy, ohne Fehler und ohne Ereignis, auch im Modus
+    :literal:`enforce`. Dasselbe gilt für eine Anfrage, bevor der Guard
+    registriert ist. Eine Extension muss dem Array einen eigenen Schlüssel
+    hinzufügen.
+*   **Andere Protokolle.** Diese Versionen haben keine Verbindungsprofile und
+    kein :literal:`http-guard:connection-check`. Sie lehnen eine Policy mit dem
+    Schlüssel :literal:`connections` mit :literal:`configuration_invalid` ab.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
     installiert ist; siehe :ref:`installation-composer`.
 

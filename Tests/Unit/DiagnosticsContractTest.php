@@ -64,7 +64,7 @@ final class DiagnosticsContractTest extends TestCase
                 'mode'           => $mode,
                 'policyRevision' => $this->fixture->config->revision,
                 'registryValid'  => true,
-                'warnings'       => ['overdueEndpointReviews' => [], 'tlsVerificationPolicyNotRequired' => false],
+                'warnings'       => ['overdueEndpointReviews' => [], 'overdueConnectionReviews' => [], 'tlsVerificationPolicyNotRequired' => false],
                 'protected'      => $protected,
                 'reasonCode'     => null,
             ],
@@ -142,18 +142,23 @@ final class DiagnosticsContractTest extends TestCase
                     'future'      => AdapterRuntimeFixture::endpoint('2026-10-10'),
                     'unscheduled' => AdapterRuntimeFixture::endpoint(),
                 ],
+                'connections' => array_map(
+                    static fn (?string $review): array => ['target' => 'tls://erp.test:636', 'allowedCidrs' => ['10.23.5.12/32'], 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers', 'reviewAfter' => $review],
+                    ['past-connection' => '2026-10-08', 'today-connection' => '2026-10-09', 'future-connection' => '2026-10-10', 'unscheduled-connection' => null],
+                ),
             ],
         );
         $result = $this->fixture->diagnostics->configCheck();
         self::assertSame(0, $result->exitCode);
         self::assertSame(
             [
-                'schemaVersion'  => 1,
-                'mode'           => 'enforce',
-                'policyRevision' => $this->fixture->config->revision,
-                'endpointCount'  => 4,
-                'warnings'       => ['overdueEndpointReviews' => ['past'], 'tlsVerificationPolicyNotRequired' => true],
-                'httpSent'       => false,
+                'schemaVersion'   => 1,
+                'mode'            => 'enforce',
+                'policyRevision'  => $this->fixture->config->revision,
+                'endpointCount'   => 4,
+                'connectionCount' => 4,
+                'warnings'        => ['overdueEndpointReviews' => ['past'], 'overdueConnectionReviews' => ['past-connection'], 'tlsVerificationPolicyNotRequired' => true],
+                'httpSent'        => false,
             ],
             $result->payload,
         );

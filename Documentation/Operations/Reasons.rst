@@ -9,7 +9,9 @@ The code appears in the exception message
 (:literal:`Outbound HTTP policy: <code>`), in
 :php:`OutboundPolicyExceptionInterface::reasonCode()`, in decision events
 and in the output of the diagnostic commands. This reference lists the
-cause and the remedy for each code.
+cause and the remedy for each code. The table is written for HTTP requests;
+:ref:`connections-operations-reasons` lists what triggers the codes for a
+connection over FTP, SSH or a socket.
 
 Reason codes are fixed technical values. This mapping guides
 investigation; it does not permit an automatic replacement transport.
@@ -90,8 +92,9 @@ investigation; it does not permit an automatic replacement transport.
         omit :literal:`allow_redirects` or set :literal:`max` to at most
         :literal:`redirects.max`; :literal:`true` counts as five.
     * - :literal:`configuration_invalid`
-      - An invalid policy, a missing or wrongly placed guard middleware, or
-        another extension that replaces the :php:`RequestFactory`.
+      - An invalid policy, a missing or wrongly placed guard middleware, a
+        request that is sent before TYPO3 has finished booting, or another
+        extension that replaces the :php:`RequestFactory`.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is
@@ -100,6 +103,11 @@ investigation; it does not permit an automatic replacement transport.
         tolerate running twice, for example because it assigns the whole
         array :literal:`HTTP.handler` instead of adding a key, or changes
         the policy on the second run with :php:`array_merge_recursive()`.
+        If the code appears right after an extension was activated, either
+        the new extension added a handler behind the guard, which works from
+        the next web request or command on, or an active extension replaces
+        the whole array :literal:`HTTP.handler`. That extension has to add
+        its own key instead.
 
 Guzzle checks some input itself before the guard runs. Guzzle 8 rejects
 options of a wrong type, for example :php:`'max' => '3'`,

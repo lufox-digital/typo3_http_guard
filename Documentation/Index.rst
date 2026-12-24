@@ -80,6 +80,8 @@ Which page do I need?
       - :ref:`operations-reasons`, :ref:`developer-troubleshooting`
     * - connect an internal system
       - :ref:`developer-first-integration`
+    * - connect over FTP, FTPS, SFTP, SSH or a socket
+      - :ref:`connections`
     * - know what is protected and what is not
       - :ref:`security`
     * - look up an option, a command or an event field
@@ -102,10 +104,12 @@ At a glance
       - Fact
     * - Purpose
       - Egress control and SSRF protection for outbound HTTP and HTTPS
-        requests of a TYPO3 installation.
+        requests of a TYPO3 installation; bound clients for FTP, SSH, TCP
+        and TLS.
     * - Protected paths
       - TYPO3 :php:`RequestFactory` after registration, bound PSR-18
-        clients and Public Fetch. See also :ref:`security-coverage`.
+        clients, Public Fetch and the clients of connection profiles. See
+        also :ref:`security-coverage`.
     * - Supported versions
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
         :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; without Composer,
@@ -115,21 +119,23 @@ At a glance
         :literal:`disabled`; see :ref:`configuration-mode`.
     * - Configuration
       - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
-        optional for public requests, required for internal endpoints.
+        optional for public requests, required for internal endpoints and
+        for connections that are not HTTP.
     * - Public PHP API
       - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
-        :php:`Netresearch\HttpGuard\PublicFetchClientInterface` and
+        :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+        :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` and
         :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
         for raw URLs
         :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`, see
         :ref:`api-raw-uri`.
     * - Command line
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
-        :literal:`http-guard:policy-check` and
+        :literal:`http-guard:policy-check`,
+        :literal:`http-guard:connection-check` and
         :literal:`http-guard:legacy-report`; see :ref:`operations-cli`.
     * - Not supported
-      - HTTP proxies, the PHP stream handler, HTTP/3 and protocols other
-        than HTTP and HTTPS.
+      - HTTP proxies, the PHP stream handler and HTTP/3.
     * - License
       - GPL-2.0-or-later; the embedded security core is MIT licensed.
         See :ref:`licenses`.
@@ -157,6 +163,7 @@ At a glance
     AdministratorGuide/Index
     DeveloperGuide/Index
     Configuration/Index
+    Connections/Index
     Operations/Index
     Security/Index
     Faq/Index

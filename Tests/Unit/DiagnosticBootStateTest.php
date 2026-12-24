@@ -37,12 +37,14 @@ final class DiagnosticBootStateTest extends TestCase
         }
     }
 
-    public function testOnlyTheFourPrimaryDiagnosticCommandsAreEligible(): void
+    public function testOnlyTheDiagnosticCommandsAreEligible(): void
     {
         $state = new DiagnosticBootState();
-        foreach (['doctor', 'config-check', 'policy-check', 'legacy-report'] as $command) {
+        foreach (['doctor', 'config-check', 'policy-check', 'legacy-report', 'connection-check'] as $command) {
             self::assertTrue($state->isDiagnosticInvocation(['typo3', '--quiet', 'http-guard:' . $command]));
         }
+        // The connection check takes a profile ID and an option after the command name.
+        self::assertTrue($state->isDiagnosticInvocation(['typo3', 'http-guard:connection-check', 'erp-files', '--no-dns']));
         self::assertFalse($state->isDiagnosticInvocation(['typo3', 'cache:flush', 'http-guard:doctor']));
         self::assertFalse($state->isDiagnosticInvocation(['typo3', 'http-guard:unknown']));
     }
