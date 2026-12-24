@@ -141,7 +141,8 @@
     rotate: calc(-90deg * var(--typo3-position-modifier, 1));
 }
 
-.hg-table .hg-details {
+/* The Core pads the first and the last cell of a row: with that the open row would widen the table. */
+.hg-table .hg-details:first-child {
     padding: 0;
     white-space: normal;
 }
