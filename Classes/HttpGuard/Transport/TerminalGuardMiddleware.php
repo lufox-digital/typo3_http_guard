@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\Target;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\RequestInterface;
 
+/** @internal */
 final class TerminalGuardMiddleware
 {
     /** The name of this handler in a stack. It is always the last one, directly above the transport. */

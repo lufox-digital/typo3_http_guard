@@ -13,6 +13,7 @@ use Closure;
 use Netresearch\HttpGuard\PolicyException;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
+/** @internal */
 final readonly class RawRequestFactoryRegistration
 {
     /**

@@ -13,6 +13,7 @@ use Closure;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
+/** @internal */
 final readonly class RegisterGuardListener
 {
     /** @param Closure(): MiddlewareRegistry $registry */

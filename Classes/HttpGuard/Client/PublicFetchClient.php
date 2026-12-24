@@ -20,6 +20,7 @@ use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 
+/** @internal */
 final readonly class PublicFetchClient implements PublicFetchClientInterface
 {
     public function __construct(private GuardedClientBinding $binding, private int $maxRedirects) {}

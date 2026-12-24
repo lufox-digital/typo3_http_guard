@@ -26,6 +26,7 @@ use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use TYPO3\CMS\Core\Log\LogManager;
 
+/** @internal */
 final readonly class LibraryServiceFactory
 {
     public function __construct(private LogManager $logManager) {}

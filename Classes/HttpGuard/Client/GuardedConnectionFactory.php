@@ -27,6 +27,8 @@ use SensitiveParameter;
  *
  * Every client is bound to exactly one configured connection profile. An identifier that is not a
  * connection profile, including the identifier of an HTTP endpoint profile, yields grant_invalid.
+ *
+ * @internal
  */
 final readonly class GuardedConnectionFactory implements ConnectionClientFactoryInterface
 {

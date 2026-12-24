@@ -18,6 +18,7 @@ use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use TYPO3\CMS\Core\Http\Client\AllowedHostsMiddleware;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
+/** @internal */
 final readonly class CoreStackProvider implements ClientStackProviderInterface
 {
     public function __construct(

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Diagnostics;
 
+/** @internal */
 final class LegacyConfigurationInventory
 {
     /** @param array<string, mixed> $http

@@ -16,6 +16,7 @@ use Netresearch\HttpGuard\PublicFetchLimits;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 
+/** @internal */
 final class PublicFetchClient implements PublicFetchClientInterface
 {
     private ?PublicFetchClientInterface $client = null;

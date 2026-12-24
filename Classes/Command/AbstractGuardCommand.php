@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/** @internal */
 abstract class AbstractGuardCommand extends Command
 {
     public function __construct(protected readonly DiagnosticsService $diagnostics)

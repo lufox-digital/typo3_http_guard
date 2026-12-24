@@ -12,6 +12,7 @@ namespace Netresearch\NrHttpGuard\Configuration;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\Transport\ObservedRequest;
 
+/** @internal */
 final class GlobalHttpDefaults
 {
     /** @param array<string, mixed> $http

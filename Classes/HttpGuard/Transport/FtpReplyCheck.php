@@ -20,6 +20,8 @@ use SensitiveParameter;
  * Releases of libcurl differ in when they know the address of the control connection: some at the
  * greeting, some only after the login. A reply before that moment is accepted without the address;
  * a passive reply never is.
+ *
+ * @internal
  */
 final class FtpReplyCheck
 {

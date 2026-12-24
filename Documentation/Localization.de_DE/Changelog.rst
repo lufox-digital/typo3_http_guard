@@ -408,6 +408,15 @@ muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klas
 die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
 den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
 
+Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
+anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine
+Extension verwenden darf. :php:`PolicyException` hat für jeden Ursachencode eine
+Konstante, :php:`OutboundConnectionException` für jede Fehlerkategorie. Der
+Service-Container injiziert die interne Klasse :php:`GuardedClientFactory` nicht
+mehr in andere Extensions; verwenden Sie stattdessen
+:php:`EndpointClientFactoryInterface` oder :php:`PublicFetchClientInterface`.
+Siehe :ref:`api-stability`.
+
 :php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
 gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
 URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL

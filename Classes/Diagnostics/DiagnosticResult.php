@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Diagnostics;
 
+/** @internal */
 final readonly class DiagnosticResult
 {
     /** @param array<string, mixed> $payload */

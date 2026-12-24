@@ -18,6 +18,7 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use WeakMap;
 use WeakReference;
 
+/** @internal */
 final class MiddlewareRegistry
 {
     public const BOUNDARY         = BoundaryMiddleware::NAME;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/** @internal */
 final readonly class DecisionEvent
 {
     /** The version of the event format, in the event as in its log record. */

@@ -15,6 +15,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/** @internal */
 #[AsCommand('http-guard:policy-check', 'Evaluates a URL without sending HTTP; DNS can be disabled.')]
 final class PolicyCheckCommand extends AbstractGuardCommand
 {

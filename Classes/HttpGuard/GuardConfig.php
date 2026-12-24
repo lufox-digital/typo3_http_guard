@@ -14,6 +14,8 @@ use DateTimeZone;
 use Throwable;
 
 /**
+ * @internal
+ *
  * @phpstan-type EndpointConfiguration array{origin:string, allowedCidrs:list<string>, methods:list<string>, redirects:'none'|'same-origin', allowLoopback:bool, purpose:string, owner:string, reviewAfter:?string, expiresAt:?string}
  * @phpstan-type ResolverConfiguration array{staticHosts:array<string,list<string>>, cacheTtlSeconds:int, cacheMaxHosts:int, maxAddresses:int, maxCnameHops:int}
  * @phpstan-type LoggingConfiguration array{allowedSampleRate:int|float, hostMode:'hash'|'plain', hostHmacKeyEnv:?string, denyRateLimitPerMinute:int}

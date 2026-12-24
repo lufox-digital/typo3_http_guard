@@ -19,6 +19,8 @@ use SensitiveParameter;
  * rejected: a dot segment, an empty segment, a segment that starts with "~" (home-directory
  * expansion) or that starts or ends with a space, a backslash, and every control character, which
  * would end a protocol command or start a second one.
+ *
+ * @internal
  */
 final readonly class RemotePath
 {

@@ -13,6 +13,7 @@ use DateTimeInterface;
 use Throwable;
 use WeakMap;
 
+/** @internal */
 final class PolicyEngine
 {
     /**

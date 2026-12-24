@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use WeakMap;
 
+/** @internal */
 final class PolicyRegistry
 {
     /**

@@ -27,6 +27,7 @@ use Psr\Http\Client\ClientInterface;
 use ReflectionFunction;
 use ReflectionProperty;
 
+/** @internal */
 final readonly class GuardedClientFactory implements EndpointClientFactoryInterface
 {
     public function __construct(

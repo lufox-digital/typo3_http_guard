@@ -9,7 +9,15 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
-interface OutboundPolicyExceptionInterface extends \Psr\Http\Client\ClientExceptionInterface
+use Psr\Http\Client\ClientExceptionInterface;
+
+/**
+ * HTTP Guard has refused a request. Nothing was sent, or the answer was a redirect that the policy does not permit.
+ *
+ * @api
+ */
+interface OutboundPolicyExceptionInterface extends ClientExceptionInterface
 {
+    /** @return string one of the values in PolicyException::REASONS */
     public function reasonCode(): string;
 }

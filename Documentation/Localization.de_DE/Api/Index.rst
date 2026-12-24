@@ -86,6 +86,15 @@ nur die Anfrage, und der Code, der sie sendet, kann die Exception abfangen. Ihre
 Meldung nennt das Profil. Ein Service, der :php:`forEndpoint()` selbst aufruft,
 sollte das erst kurz vor dem Senden tun, nicht im Konstruktor.
 
+.. warning::
+    Der Eintrag unter :literal:`arguments` darf nicht fehlen. Der allgemeine Client
+    von TYPO3 hat denselben Typ, deshalb injiziert TYPO3 sonst ihn, und zwar ohne
+    Meldung. Der Guard prüft die Anfragen dann gegen die öffentliche
+    Standardpolicy: Interne Systeme bleiben gesperrt, aber die Methoden, die
+    Origin und das Ablaufdatum des Profils gelten nicht. Senden Sie in einem Test
+    eine Anfrage an eine andere öffentliche Origin. Ein gebundener Client lehnt
+    sie mit :literal:`endpoint_mismatch` ab.
+
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
 HTTP-Fehlerantworten wie 404 oder 500 als Response zurück. Netzwerkfehler
@@ -214,13 +223,14 @@ Policyfehler behandeln
 
 :php:`PolicyException` implementiert
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
-liefert einen stabilen Code aus :ref:`operations-reasons`. Nach dem Code kann
-die Meldung die Ursache erklären, zum Beispiel, welche Option der Policy
-falsch ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code.
-Exceptiontexte enthalten keine URL, Zugangsdaten oder Request-Bodies.
-Anwendungen können den Code für eine verständliche Fehlermeldung verwenden;
-Geheimnisse oder vollständige Requests gehören nicht in einen ergänzenden
-Fehlerlog.
+liefert einen stabilen Code aus :ref:`operations-reasons`. Die Klasse hat für
+jeden Code eine Konstante, zum Beispiel
+:php:`PolicyException::ADDRESS_FORBIDDEN`. Nach dem Code kann die Meldung die
+Ursache erklären, zum Beispiel, welche Option der Policy falsch ist. Der
+Wortlaut kann sich ändern; auszuwerten ist der Code. Exceptiontexte enthalten
+keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können den Code für
+eine verständliche Fehlermeldung verwenden; Geheimnisse oder vollständige
+Requests gehören nicht in einen ergänzenden Fehlerlog.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
@@ -398,6 +408,35 @@ Abbruch und inkrementelles Streaming benötigen einen Adapter, der den
 zugehörigen internen Fortschrittstreiber verwendet. Der aufgezeichnete
 nr-vault-Referenzadapter tut dies für seine bestehenden APIs; ein beliebiger zurückgegebener
 Guzzle-Client allein garantiert diese Lebensdauerbindung nicht.
+
+.. _api-stability:
+
+Was stabil bleibt
+=================
+
+Die öffentliche API besteht aus diesen Typen. Der Code kennzeichnet sie mit
+:php:`@api`:
+
+*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+    :php:`Netresearch\HttpGuard\PublicFetchLimits` und
+    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   Für :ref:`Verbindungen, die kein HTTP sprechen <connections-usage>`:
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
+    :php:`Netresearch\HttpGuard\TransferCredentials`,
+    :php:`Netresearch\HttpGuard\GuardedSocket` und
+    :php:`Netresearch\HttpGuard\OutboundConnectionException`
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` und
+    :php:`Netresearch\HttpGuard\PolicyException`
+*   :php:`Netresearch\HttpGuard\TargetNormalizer`, aber nur dessen Methoden
+    :php:`assertRawUri()` und :php:`withoutFragment()`
+
+Eine Änderung dieser Typen, an der eine Extension scheitern kann, ist im
+Changelog als nicht abwärtskompatibel gekennzeichnet. Alles andere trägt die
+Kennzeichnung :php:`@internal`, auch die übrigen Klassen im selben Namespace. Es
+kann sich mit jeder Version ändern oder verschwinden: Erzeugen, erweitern und
+injizieren Sie es nicht.
 
 .. _api-vault:
 

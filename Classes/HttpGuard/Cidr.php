@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
-/** Binary canonical network helper. IPv4-mapped candidates use IPv4 membership. */
+/** @internal Binary canonical network helper. IPv4-mapped candidates use IPv4 membership. */
 final readonly class Cidr
 {
     private function __construct(public string $cidr, public string $network, public int $prefix, public int $family) {}

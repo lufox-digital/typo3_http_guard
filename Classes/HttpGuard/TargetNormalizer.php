@@ -9,6 +9,14 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/**
+ * Checks and normalizes the target of a request.
+ *
+ * An application calls withoutFragment() and assertRawUri() for a URL that somebody else supplied, before it creates a
+ * URI object from it. That object can already have changed what the check has to see.
+ *
+ * @api
+ */
 final class TargetNormalizer
 {
     /**
@@ -21,6 +29,7 @@ final class TargetNormalizer
         return explode('#', $url, 2)[0];
     }
 
+    /** @internal */
     public function normalize(\Psr\Http\Message\RequestInterface $request): Target
     {
         $uri = $request->getUri();
@@ -77,6 +86,7 @@ final class TargetNormalizer
         return new Target($canonicalRequest, $scheme, $host, $port, $scheme . '://' . $authority, $literal);
     }
 
+    /** @internal */
     public static function host(string $host): string
     {
         if ($host === '' || strlen($host) > 255 || preg_match('/[^\x21-\x7e]/', $host) === 1 || str_contains($host, '%') || str_contains($host, '\\')) {

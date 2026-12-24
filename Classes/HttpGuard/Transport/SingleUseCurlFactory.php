@@ -15,7 +15,7 @@ use GuzzleHttp\Handler\EasyHandle;
 use Netresearch\HttpGuard\PolicyException;
 use Psr\Http\Message\RequestInterface;
 
-/** A lease can allocate one native handle, including during SDK retry or preparation callbacks. */
+/** @internal A lease can allocate one native handle, including during SDK retry or preparation callbacks. */
 final class SingleUseCurlFactory implements CurlFactoryInterface
 {
     private bool $created             = false;

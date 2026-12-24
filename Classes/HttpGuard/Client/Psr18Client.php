@@ -13,6 +13,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
+/** @internal */
 final readonly class Psr18Client implements ClientInterface
 {
     public function __construct(private GuardedClientBinding $binding) {}

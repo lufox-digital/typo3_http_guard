@@ -20,23 +20,40 @@ use Psr\Http\Message\RequestInterface;
  * It is a TransferException of Guzzle, because the TYPO3 Core and extensions catch that one when a
  * server cannot be reached: a refused request then ends in the way they are prepared for. It is no
  * ConnectException, because retry middleware commonly repeats that one.
+ *
+ * @api
  */
 final class PolicyException extends TransferException implements OutboundPolicyExceptionInterface
 {
+    public const INVALID_TARGET        = 'invalid_target';
+    public const SCHEME_FORBIDDEN      = 'scheme_forbidden';
+    public const AUTHORITY_MISMATCH    = 'authority_mismatch';
+    public const ADDRESS_FORBIDDEN     = 'address_forbidden';
+    public const RESOLUTION_UNVERIFIED = 'resolution_unverified';
+    public const RESOLUTION_LIMIT      = 'resolution_limit';
+    public const ENDPOINT_MISMATCH     = 'endpoint_mismatch';
+    public const GRANT_INVALID         = 'grant_invalid';
+    public const TRANSPORT_UNSUPPORTED = 'transport_unsupported';
+    public const PROXY_UNSUPPORTED     = 'proxy_unsupported';
+    public const OPTION_FORBIDDEN      = 'option_forbidden';
+    public const REDIRECT_FORBIDDEN    = 'redirect_forbidden';
+    public const CONFIGURATION_INVALID = 'configuration_invalid';
+
+    /** Every code. A new version can add one, but gives none of them another meaning. */
     public const REASONS = [
-        'invalid_target',
-        'scheme_forbidden',
-        'authority_mismatch',
-        'address_forbidden',
-        'resolution_unverified',
-        'resolution_limit',
-        'endpoint_mismatch',
-        'grant_invalid',
-        'transport_unsupported',
-        'proxy_unsupported',
-        'option_forbidden',
-        'redirect_forbidden',
-        'configuration_invalid',
+        self::INVALID_TARGET,
+        self::SCHEME_FORBIDDEN,
+        self::AUTHORITY_MISMATCH,
+        self::ADDRESS_FORBIDDEN,
+        self::RESOLUTION_UNVERIFIED,
+        self::RESOLUTION_LIMIT,
+        self::ENDPOINT_MISMATCH,
+        self::GRANT_INVALID,
+        self::TRANSPORT_UNSUPPORTED,
+        self::PROXY_UNSUPPORTED,
+        self::OPTION_FORBIDDEN,
+        self::REDIRECT_FORBIDDEN,
+        self::CONFIGURATION_INVALID,
     ];
 
     /**

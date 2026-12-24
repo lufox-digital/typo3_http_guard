@@ -17,6 +17,8 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Print a fingerprint of the key for hosts in `http-guard:config-check` (`hostKeyFingerprint`), never the key itself. Servers with different keys log different pseudonyms for the same host, and no command showed it. The manual now says that all servers of a website need the same key.
 - List the handlers of a client in the message of the exception when HTTP Guard refuses with `configuration_invalid` to create the client of an endpoint profile or of Public Fetch because of their order, for example because another extension decorates the service `GuzzleClientFactory` of TYPO3 and adds a handler at the end. The message only had the reason code.
 - Limit the size and the time of every Public Fetch, in all three modes. The server of a URL that somebody else supplied decided alone how much it sent: 300 KB of compressed data became 300 MB on disk, and an answer could go on without end. A third argument of `fetch()`, `PublicFetchLimits`, sets the largest decompressed body (default 10 MiB), the time for the whole fetch with its redirects (30 seconds) and the time to establish a connection (10 seconds). A fetch that exceeds a limit ends with `PublicFetchLimitException`.
+- Mark the types of the public API with `@api` and all other classes with `@internal`, and list the public ones in the manual. Nothing said which classes an extension may use. The public interfaces now also name their exceptions.
+- Offer every reason code as a constant of `PolicyException`, for example `PolicyException::ADDRESS_FORBIDDEN`, and every category of a failed connection as one of `OutboundConnectionException`, for example `OutboundConnectionException::TIMEOUT`.
 
 Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. No automated test contacts a real FTP or SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles, remove the `connections` key first: such a release rejects the configuration.
 
@@ -78,6 +80,7 @@ Installations without connection profiles keep their behavior and policy revisio
 
 ### Removed
 
+- The alias for `Netresearch\HttpGuard\Client\GuardedClientFactory` in the service container. With it, TYPO3 injected this internal class into other extensions. Ask for `EndpointClientFactoryInterface` or `PublicFetchClientInterface` instead.
 - `PolicyEngine::hostAllowed()`, `OutboundPolicyEvaluatorInterface` and `GuardedClientFactory::publicClient()`. Nothing used them, and no page of the manual named them. `PolicyEngine::evaluate()` answers the question of the first for a complete request, and `new Psr18Client($factory->createTransport())` is what the last returned.
 
 ## [0.1.5] - 2026-12-09

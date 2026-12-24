@@ -29,6 +29,8 @@ use Throwable;
 /**
  * A lazy, single-attempt owner. No multi handle is shared with another lease.
  *
+ * @internal
+ *
  * @phpstan-type NativeOptions array{curl:array<array-key,mixed>, on_headers:(callable(mixed...):mixed)|null, on_stats:(callable(TransferStats):mixed)|null, ...}
  */
 final class TransferLease

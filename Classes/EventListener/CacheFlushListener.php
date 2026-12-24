@@ -16,6 +16,8 @@ use TYPO3\CMS\Core\Information\Typo3Version;
 /**
  * "cache:flush" starts although HTTP Guard could not register. It flushes the caches, but must not end as if
  * all was well: a deployment would go on with a site that answers every request with an error.
+ *
+ * @internal
  */
 final readonly class CacheFlushListener
 {

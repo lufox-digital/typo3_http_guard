@@ -19,7 +19,7 @@ use Netresearch\HttpGuard\TransferCredentials;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use SensitiveParameter;
 
-/** Public service for outbound connections that are not HTTP; every one is bound to a connection profile. */
+/** @internal The service behind ConnectionClientFactoryInterface. */
 final readonly class ConnectionClientFactory implements ConnectionClientFactoryInterface
 {
     /** @param Closure(): GuardedConnectionFactory $factory An invalid policy refuses the connections, not the construction of a service that needs this object. */

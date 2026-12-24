@@ -85,6 +85,14 @@ catch the exception. Its message names the profile. A service that calls
 :php:`forEndpoint()` itself should do so just before it sends, not in its
 constructor.
 
+.. warning::
+    Do not leave out the entry below :literal:`arguments`. The general client of
+    TYPO3 has the same type, so TYPO3 injects that one without a message. The
+    guard then checks the requests against the public default policy: internal
+    systems stay blocked, but the methods, the origin and the expiry date of the
+    profile do not apply. In a test, send a request to another public origin. A
+    bound client refuses it with :literal:`endpoint_mismatch`.
+
 The client checks the origin, method and all resolved addresses on
 every send. PSR-18 :php:`sendRequest()` does not follow redirects and
 returns HTTP error responses such as 404 or 500 as response objects.
@@ -209,9 +217,10 @@ Handling policy errors
 
 :php:`PolicyException` implements
 :php:`OutboundPolicyExceptionInterface`. Its :php:`reasonCode()` method
-returns a stable code from :ref:`operations-reasons`. After the code, the
-message can explain the cause, for example which option of the policy is
-wrong. The wording can change; evaluate the code. Exception messages
+returns a stable code from :ref:`operations-reasons`. The class has a constant
+for each code, for example :php:`PolicyException::ADDRESS_FORBIDDEN`. After the
+code, the message can explain the cause, for example which option of the policy
+is wrong. The wording can change; evaluate the code. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
@@ -382,6 +391,34 @@ Cancellation and incremental streaming require an adapter that uses
 the associated internal progress driver. The recorded nr-vault reference
 adapter does this for its existing APIs. Returning an arbitrary Guzzle client
 alone does not guarantee that lifecycle binding.
+
+.. _api-stability:
+
+What stays stable
+=================
+
+The public API consists of these types. The code marks them with
+:php:`@api`:
+
+*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+    :php:`Netresearch\HttpGuard\PublicFetchLimits` and
+    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   For :ref:`connections that are not HTTP <connections-usage>`:
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
+    :php:`Netresearch\HttpGuard\TransferCredentials`,
+    :php:`Netresearch\HttpGuard\GuardedSocket` and
+    :php:`Netresearch\HttpGuard\OutboundConnectionException`
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` and
+    :php:`Netresearch\HttpGuard\PolicyException`
+*   :php:`Netresearch\HttpGuard\TargetNormalizer`, but only its methods
+    :php:`assertRawUri()` and :php:`withoutFragment()`
+
+A change of these types that can break an extension is marked in the changelog
+as breaking. Everything else is marked with :php:`@internal`, also the other
+classes in the same namespace. It can change or disappear with every version: do
+not create, extend or inject it.
 
 .. _api-vault:
 
