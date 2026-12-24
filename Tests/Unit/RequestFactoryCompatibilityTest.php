@@ -40,17 +40,15 @@ final class RequestFactoryCompatibilityTest extends TestCase
         yield 'ambiguous' => ['14.3', false];
     }
 
-    public function testComposerAndTheClassicMetadataNameTheVersionsThatTheGuardSupports(): void
+    /** Tests/Build/test_supported_versions.py compares composer.json: CI changes that file before it starts this suite. */
+    public function testTheClassicMetadataNamesTheVersionsThatTheGuardSupports(): void
     {
-        $root     = dirname(__DIR__, 2);
-        $composer = json_decode((string) file_get_contents($root . '/composer.json'), true, 32, JSON_THROW_ON_ERROR);
-        $_EXTKEY  = 'nr_http_guard';
-        $EM_CONF  = [];
-        require $root . '/ext_emconf.php';
+        $_EXTKEY = 'nr_http_guard';
+        $EM_CONF = [];
+        require dirname(__DIR__, 2) . '/ext_emconf.php';
 
-        self::assertSame(1, preg_match('/^\^(\d+\.\d+)\.(\d+) \|\| \^(\d+\.\d+)$/', $composer['require']['typo3/cms-core'], $parts));
+        self::assertSame(1, preg_match('/^(\d+\.\d+)\.(\d+)-(\d+\.\d+)\.99$/', $EM_CONF[$_EXTKEY]['constraints']['depends']['typo3'], $parts));
         [, $first, $patch, $last] = $parts;
-        self::assertSame($first . '.' . $patch . '-' . $last . '.99', $EM_CONF[$_EXTKEY]['constraints']['depends']['typo3']);
         self::assertTrue(RequestFactoryCompatibility::supportsVersion($first . '.' . $patch));
         self::assertFalse(RequestFactoryCompatibility::supportsVersion($first . '.' . ($patch - 1)));
         self::assertTrue(RequestFactoryCompatibility::supportsVersion($last . '.0'));
