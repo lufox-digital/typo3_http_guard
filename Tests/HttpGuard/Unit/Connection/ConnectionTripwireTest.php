@@ -106,6 +106,20 @@ final class ConnectionTripwireTest extends TestCase
         self::assertSame('contents', $observing->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000)->download('/export/report.csv', 1024));
     }
 
+    /** A deletion opens no data connection, so only the check after the operation needs the peer. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testADeletionWithoutAKnownPeerIsRefusedAfterwards(): void
+    {
+        require_once __DIR__ . '/Fixtures/NativeProbe.php';
+        $this->server              = new FakeFtpProcess(['files' => ['/export/old.csv' => 'old']]);
+        $harness                   = $this->harness('ftp://service.fixture.test:' . $this->server->port);
+        $client                    = $harness->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 3000, 15000);
+        NativeProbe::$transferPeer = '';
+        self::assertSame(['policy', 'transport_unsupported'], self::outcome(static fn () => $client->delete('/export/old.csv')));
+        self::assertSame([['allow', null], ['deny', 'transport_unsupported']], $harness->outcomes());
+    }
+
     public static function foreignTransferPeers(): iterable
     {
         yield 'another address' => ['10.99.0.1', true];

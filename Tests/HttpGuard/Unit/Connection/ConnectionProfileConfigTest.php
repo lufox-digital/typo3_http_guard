@@ -36,6 +36,8 @@ final class ConnectionProfileConfigTest extends TestCase
         $plain = GuardConfig::fromArray([]);
         $empty = GuardConfig::fromArray(['connections' => []]);
         self::assertSame([], $plain->connections);
+        // The revision of the default policy without connection profiles, as a release without them computes it.
+        self::assertSame('9462136eeb9d6458b2fe960c900ff528c8173346a23568e1855ef079ce7da988', $plain->revision);
         self::assertSame($plain->revision, $empty->revision);
         self::assertSame($plain->data, $empty->data);
         self::assertArrayNotHasKey('connections', $plain->data);

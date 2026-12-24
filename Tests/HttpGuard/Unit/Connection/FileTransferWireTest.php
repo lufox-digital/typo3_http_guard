@@ -571,7 +571,7 @@ final class FileTransferWireTest extends TestCase
         $server = $this->server();
         $extra  = [
             'mode'        => 'disabled',
-            'connections' => ['fixture' => ['target' => 'ftp://127.0.0.1:' . $server->port, 'allowedCidrs' => ['127.0.0.2/32'], 'expiresAt' => '2026-10-09T12:00:10Z']],
+            'connections' => ['fixture' => ['target' => 'ftp://127.0.0.1:' . $server->port, 'allowedCidrs' => ['127.0.0.2/32'], 'dataPorts' => [1, 1023], 'expiresAt' => '2026-10-09T12:00:10Z']],
         ];
         $client       = $this->client($server, 'ftp', [], $extra);
         $harness      = $this->harness();

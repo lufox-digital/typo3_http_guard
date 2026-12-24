@@ -84,7 +84,7 @@ final class ConnectionAdapterContractTest extends TestCase
                     'erp-files' => self::profile('ftps://erp.test', ['10.23.5.0/24']),
                     'erp-other' => self::profile('ftp://erp.test:2121', ['10.23.6.0/24'], ['dataPorts' => [50000, 50010], 'reviewAfter' => '2026-10-08']),
                     'erp-shell' => self::profile('sftp://erp.test', ['10.23.5.12/32'], ['hostPublicKeys' => [HostKeys::ed25519('a')]]),
-                    'erp-queue' => self::profile('tls://queue.erp.test:5671', ['10.23.5.0/24']),
+                    'erp-queue' => self::profile('tls://queue.erp.test:5671', ['10.23.5.0/24'], ['reviewAfter' => '2026-10-09']),
                 ],
             ],
             $extension,
@@ -336,6 +336,7 @@ final class ConnectionAdapterContractTest extends TestCase
                 'erp-v6'       => self::profile('ftps://erp6.test', ['fd12:3456:789a:1::/64']),
                 'erp-dual'     => self::profile('ftp://erp46.test', ['10.23.5.0/24', 'fd12:3456:789a:1::/64']),
                 'erp-v6-shell' => self::profile('tcp://erp6.test:4000', ['fd12:3456:789a:1::/64']),
+                'erp-v6-ip'    => self::profile('ftp://[fd12:3456:789a:1::10]', ['fd12:3456:789a:1::/64']),
             ],
         ]);
         RuntimeCapabilityProbe::$overrides = $overrides;
@@ -355,6 +356,8 @@ final class ConnectionAdapterContractTest extends TestCase
         $noIpv6 = ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL]];
         $ipv6   = ['curl_version' => ['version_number' => 0x080500, 'protocols' => ['ftp', 'ftps'], 'features' => CURL_VERSION_SSL | CURL_VERSION_IPV6]];
         yield 'IPv6 pin on a libcurl without IPv6' => ['erp-v6', $noIpv6, 3, 'unverifiable', 'transport_unsupported'];
+        yield 'IPv6 literal on a libcurl without IPv6' => ['erp-v6-ip', $noIpv6, 3, 'unverifiable', 'transport_unsupported'];
+        yield 'IPv6 literal on a libcurl with IPv6' => ['erp-v6-ip', $ipv6, 0, 'allow', null];
         yield 'dual-stack pin on a libcurl without IPv6' => ['erp-dual', $noIpv6, 3, 'unverifiable', 'transport_unsupported'];
         yield 'IPv6 pin on a libcurl with IPv6' => ['erp-v6', $ipv6, 0, 'allow', null];
         yield 'IPv4 pin on a libcurl without IPv6' => ['erp-files', $noIpv6, 0, 'allow', null];
