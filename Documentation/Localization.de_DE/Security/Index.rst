@@ -208,7 +208,17 @@ Core-Client keine privaten Rechte.
 Die Extension kann keine beliebige PHP-Codeausführung einschließen.
 Folgende Pfade benötigen eine eigene Integration:
 
-* Frühe Bootstrap-Aufrufe vor der Registrierung.
+* Frühe Bootstrap-Aufrufe vor der Registrierung. Im Modus enforce lehnt die
+  geschützte RequestFactory sie mit :literal:`configuration_invalid` ab; andere
+  Clients sind nicht erfasst.
+* Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
+  Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
+  sendet sie die RequestFactory von TYPO3 selbst.
+* Clients, die ohne die RequestFactory entstehen, etwa der PSR-18-Client des
+  Containers, sobald eine Extension das ganze Array :literal:`HTTP.handler`
+  ersetzt hat. Sie übernehmen die Handler, die dann registriert sind, während
+  die RequestFactory den Request im Modus enforce ablehnt. Eine Extension muss
+  stattdessen einen eigenen Schlüssel im Array ergänzen.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

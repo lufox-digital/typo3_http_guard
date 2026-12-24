@@ -144,6 +144,25 @@ kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
 Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
 dar.
 
+.. _operations-language-packs:
+
+Sprachpakete und der Scheduler
+==============================
+
+Unter TYPO3 13.4 scheitert ein Scheduler-Task, der den Befehl
+:literal:`language:update` ausführt, mit :literal:`configuration_invalid`.
+Der Befehl baut dann im laufenden Prozess einen zweiten Service-Container
+auf, und der Guard akzeptiert nur die Registrierung des ersten. Der Befehl
+ist stattdessen direkt auszuführen, zum Beispiel über die Cron-Tabelle des
+Systems:
+
+.. code-block:: bash
+    :caption: Befehl anstelle des Scheduler-Tasks
+
+    vendor/bin/typo3 language:update
+
+Unter TYPO3 14.3 funktioniert der Task.
+
 .. _operations-rollback:
 
 Rollback

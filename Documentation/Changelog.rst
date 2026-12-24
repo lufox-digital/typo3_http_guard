@@ -114,6 +114,19 @@ refused it only after it was sent. A handle on which the option cannot be set
 is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
 
+In enforce mode the TYPO3 request factory refuses a request with
+:literal:`configuration_invalid` when the two handlers of the guard are not
+in place. An extension that replaces the whole array :literal:`HTTP.handler`
+after TYPO3 has booted also removes the handlers of the guard, for example
+when any extension is activated and every :file:`ext_localconf.php` runs
+again. Until that request or command ended, requests of the factory were
+then sent without any policy and without an error, in every release from
+0.1.0 to 0.1.5. A request of the factory before the guard is registered
+while TYPO3 boots is refused as well; it could be sent unguarded. Send such
+a request after booting. Observe and disabled mode are unchanged. Clients
+that are created without the request factory are not covered by this check.
+See :ref:`security-coverage`.
+
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
 request, so an empty request variable hid a proxy variable of the process with

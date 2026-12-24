@@ -124,6 +124,20 @@ Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
 :literal:`transport_unsupported` abgelehnt. libcurl ab 7.61.0 war nicht
 betroffen. Siehe :ref:`security-attempt`.
 
+Im Modus enforce lehnt die Request-Factory von TYPO3 einen Request mit
+:literal:`configuration_invalid` ab, wenn die beiden Handler des Guards
+nicht an ihrem Platz sind. Eine Extension, die nach dem Boot das ganze Array
+:literal:`HTTP.handler` ersetzt, entfernt damit auch die Handler des Guards,
+zum Beispiel wenn irgendeine Extension aktiviert wird und jede
+:file:`ext_localconf.php` noch einmal läuft. Bis zum Ende dieses Requests
+oder Befehls gingen Requests der Factory dann ohne Policy und ohne
+Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request der
+Factory vor der Registrierung des Guards während des Boots wird ebenfalls
+abgelehnt; er konnte ungeschützt hinausgehen. Ein solcher Request ist nach
+dem Boot zu senden. Die Modi observe und disabled sind unverändert. Clients,
+die ohne die Request-Factory entstehen, erfasst diese Prüfung nicht. Siehe
+:ref:`security-coverage`.
+
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
 Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
