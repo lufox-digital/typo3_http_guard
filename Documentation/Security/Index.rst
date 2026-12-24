@@ -41,8 +41,8 @@ other curl code of the same process had cached for the host and port
 took the place of the pin. A handle on which the option cannot be set is
 refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
 such an entry with the pin, from 7.62.0 the option no longer enables a
-shared cache, and PHP 8.4 ignores it. Versions up to 0.1.5 do not switch
-this cache off.
+shared cache, and PHP 8.4 ignores it. Versions up to 0.1.5 leave the cache
+on; see :ref:`security-versions`.
 
 Cancellation, callback errors and transport errors clean up resources
 owned by the affected attempt. A policy error cancels that call even
@@ -127,11 +127,6 @@ including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
 301, 302, 303, 307 and 308; it returns any other 3xx response to the
 caller without a further request.
 
-Versions up to 0.1.5 judge only 301, 302, 303, 307 and 308. With Guzzle 7
-they follow any other 3xx response with a Location header, for example 300
-or 304, also to another origin or from HTTPS to HTTP. The address policy
-still applies to the next request.
-
 No response is judged when Guzzle follows no redirect at all: when
 :literal:`allow_redirects` is off or its maximum is 0 or null. Public Fetch
 passes :literal:`redirects.max` as its maximum. In :literal:`enforce` mode,
@@ -139,35 +134,30 @@ clients built by the kernel that set no redirects of their own pass that
 maximum as well, and follow no redirect for an endpoint whose profile
 forbids redirects; with :literal:`redirects.max` set to 0 the TYPO3 Core
 defaults switch redirects off. A redirect response then reaches the caller
-unchanged. Versions up to 0.1.5 still refuse some of these responses with
-:literal:`redirect_forbidden`; Public Fetch, for example, refuses one that
-leads from HTTPS to HTTP.
+unchanged.
 
-In :literal:`observe` mode the boundary judges the same responses but
-refuses none: it reports each one that :literal:`enforce` mode would refuse
-as :literal:`would_deny` with :literal:`redirect_forbidden`. Whether it is
+In :literal:`observe` mode the boundary judges the same responses but refuses
+none: it reports each one that :literal:`enforce` mode would refuse as
+:literal:`would_deny` with :literal:`redirect_forbidden`. Whether it is
 followed is left to Guzzle, which can still stop the request, for example at
 the maximum number of redirects or in a callback of the application. A request
-that follows is evaluated on its own. Observe mode
-keeps the redirect defaults of Guzzle and of the TYPO3 Core, which follow up
-to five redirects. Where :literal:`enforce` mode installs a default that
-follows none, for an endpoint profile without redirects or with
-:literal:`redirects.max` set to 0, observe mode follows as before but
-reports neither these redirects nor that default; a request that sets its
-own redirects is judged. With :literal:`redirects.max` from 1 to 4, the
-terminal reports the default maximum of five of a client that keeps it as
-:literal:`unverifiable` with :literal:`redirect_forbidden`. The redirect of
-a request is not judged when the policy evaluation of its target refuses the
-request or cannot verify it: :literal:`enforce` mode would not have sent that
-request, and its refusal has been reported. An :literal:`unverifiable` report
-about an option, such as redirects that the caller sets with
-:literal:`redirects.max` 0, does not have that effect: the redirect is judged
-and can be reported in addition.
+that follows is evaluated on its own. Observe mode keeps the redirect defaults
+of Guzzle and of the TYPO3 Core, which follow up to five redirects. Where
+:literal:`enforce` mode installs a default that follows none, for an endpoint
+profile without redirects or with :literal:`redirects.max` set to 0, observe
+mode follows as before but reports neither these redirects nor that default; a
+request that sets its own redirects is judged. With :literal:`redirects.max`
+from 1 to 4, the terminal reports the default maximum of five of a client that
+keeps it as :literal:`unverifiable` with :literal:`redirect_forbidden`. The
+redirect of a request is not judged when the policy evaluation of its target
+refuses the request or cannot verify it: :literal:`enforce` mode would not
+have sent that request, and its refusal has been reported. An
+:literal:`unverifiable` report about an option, such as redirects that the
+caller sets with :literal:`redirects.max` 0, does not have that effect: the
+redirect is judged and can be reported in addition.
 
-Versions up to 0.1.5 do not report redirects in :literal:`observe` mode.
-With :literal:`redirects.max` set to 0 they report every RequestFactory
-request that does not switch redirects off itself as
-:literal:`unverifiable` with :literal:`redirect_forbidden`.
+Versions up to 0.1.5 judge fewer redirects, and none in :literal:`observe`
+mode; see :ref:`security-versions`.
 
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
@@ -211,23 +201,20 @@ PHP process. There the web server has to drop the :literal:`Proxy` header; the
 guard cannot tell the two apart and refuses the request.
 
 Versions up to 0.1.5 also count the variables of the current request that
-PHP-FPM lists: a :literal:`Proxy` header or a FastCGI parameter
-:literal:`HTTPS_PROXY` or :literal:`NO_PROXY` can then make every guarded
-request fail with :literal:`proxy_unsupported`; see
-:ref:`admin-pitfalls-network`.
+PHP-FPM lists; see :ref:`security-versions`.
 
 .. _security-coverage:
 
 Coverage and trust boundary
 ===========================
 
-Protection covers the registered Core RequestFactory path after
-activation and the bound clients produced by guard factories.
-If one of the two guard middlewares is missing or not at its position,
-or if an ABI or version conflict exists, the protected path is rejected.
-If both are missing, the guard is not called; see the list below.
-Existing Core context restrictions remain cumulative. A flat legacy
-Vault host list does not grant private access to the public Core client.
+Protection covers the registered Core RequestFactory path after activation and
+the bound clients produced by guard factories. If one of the two guard
+middlewares is missing or not at its position, or if an ABI or version
+conflict exists, the protected path is rejected. If both are missing, the
+guard is not called; see the list below. Existing Core context restrictions
+remain cumulative. A flat legacy Vault host list does not grant private access
+to the public Core client.
 
 The extension cannot contain arbitrary PHP code execution. The
 following paths are not covered. They require their own integration or
@@ -269,6 +256,51 @@ Raw URI information may be lost before PSR-18; see
 Policy snapshots do not update automatically in existing workers;
 see :ref:`operations-changes`. Observe mode, offline diagnostics and
 agent review do not substitute for enforcement at the actual transport.
+
+.. _security-versions:
+
+Differences in versions up to 0.1.5
+===================================
+
+The published versions up to 0.1.5 differ from this manual in the points
+below. The :ref:`changelog` describes each change.
+
+*   **Redirect status codes.** These versions judge only 301, 302, 303, 307
+    and 308. With Guzzle 7 they follow any other 3xx response with a Location
+    header, for example 300 or 304, also to another origin or from HTTPS to
+    HTTP. The address policy still applies to the next request, and bound
+    PSR-18 clients never follow redirects.
+*   **Redirects switched off.** With :literal:`redirects.max` 0 these
+    versions still refuse some redirect responses with
+    :literal:`redirect_forbidden` instead of returning them. Public Fetch,
+    for example, refuses one that leads from HTTPS to HTTP.
+*   **Observe mode.** These versions report no redirect in
+    :literal:`observe` mode. With :literal:`redirects.max` 0 they report
+    every RequestFactory request that does not switch redirects off itself as
+    :literal:`unverifiable` with :literal:`redirect_forbidden`.
+*   **Proxy variables.** Under PHP-FPM these versions also count the
+    variables of the current request. An incoming :literal:`Proxy` header or
+    a FastCGI parameter :literal:`HTTPS_PROXY` or :literal:`NO_PROXY` can make
+    every guarded request of this web request fail with
+    :literal:`proxy_unsupported`. An empty parameter can hide a proxy
+    variable of the PHP process from the check. See
+    :ref:`admin-pitfalls-network`.
+*   **DNS cache of libcurl.** These versions leave the process-wide DNS cache
+    on. With PHP 8.2 or 8.3 without thread safety and libcurl 7.59.x or
+    7.60.x, an address from this cache can take the place of the pin. The
+    request is then refused only after it was sent. Use libcurl 7.61.0 or
+    later.
+*   **Refusal after the connection.** When the connected address is not one
+    of the checked addresses, the request fails with
+    :literal:`transport_unsupported`, but the log shows only its
+    :literal:`allow` event.
+*   **Nested requests and waits.** When a resolver, a decision reporter or a
+    log writer sends its own guarded request, the waiting transfer is prepared
+    a second time and can be sent twice. The same happens with a synchronous
+    wait during preparation. A synchronous wait from a callback of a running
+    transfer can run without end. Avoid all three with these versions.
+*   **New projects.** :literal:`typo3 setup` fails while the extension is
+    installed; see :ref:`installation-composer`.
 
 .. _security-alpha:
 

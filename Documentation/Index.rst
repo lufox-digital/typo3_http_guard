@@ -28,7 +28,9 @@ and connection.
 Version 0.1.5 is an alpha release for evaluation. It includes the security
 core, the TYPO3 adapter, the address rules and this manual in **one**
 extension. A classic installation requires neither a Composer command nor
-an additional HTTP Guard package.
+an additional HTTP Guard package. This manual describes the current state of
+the repository; :ref:`security-versions` lists where the published versions
+differ.
 
 .. _http-guard-facts:
 
@@ -113,11 +115,11 @@ For a Composer project, install the published 0.1 series and rebuild caches:
     vendor/bin/typo3 cache:flush
 
 Composer registers the extension automatically. For a classic installation,
-install :literal:`nr_http_guard` from
-`TER <https://extensions.typo3.org/extension/nr_http_guard>`_, then activate
-it in the Extension Manager and rebuild caches.
-Default protection is active without endpoint configuration.
-See :ref:`installation` for requirements and diagnostics.
+install :literal:`nr_http_guard` from `TER
+<https://extensions.typo3.org/extension/nr_http_guard>`_, then activate it in
+the Extension Manager and rebuild caches. Default protection is active without
+endpoint configuration. See :ref:`installation` for requirements and
+diagnostics.
 
 .. important::
     The default mode after activation is :literal:`enforce`. Requests that

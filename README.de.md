@@ -184,9 +184,10 @@ installieren:
 composer require netresearch/nr-http-guard:^0.1
 ```
 
-Composer registriert die Extension automatisch. Version 0.1.5 ist eine
-Alpha-Version zur Evaluierung; die Voraussetzungen für Core und Transport nennt
-die
+Composer registriert die Extension automatisch. In einem neuen Projekt zuerst
+`typo3 setup` ausführen: Versionen bis 0.1.5 brechen diesen Befehl ab, solange
+die Extension installiert ist. Version 0.1.5 ist eine Alpha-Version zur
+Evaluierung; die Voraussetzungen für Core und Transport nennt die
 [Installationsanleitung](Documentation/Localization.de_DE/Installation/Index.rst).
 
 ### Klassisches TYPO3
@@ -454,7 +455,9 @@ Weitere Fragen beantwortet die
 - **Eingeschränkte Redirects.** Gewöhnliche Anfragen folgen Redirects nur
   innerhalb desselben Schemas, Hosts und Ports. Gebundene Clients folgen nie
   Redirects. Mit Guzzle 7 gilt das in Versionen bis 0.1.5 nur für die
-  Statuscodes 301, 302, 303, 307 und 308.
+  Statuscodes 301, 302, 303, 307 und 308. Alle Unterschiede der
+  veröffentlichten Versionen nennt das
+  [Kapitel zur Sicherheit](Documentation/Localization.de_DE/Security/Index.rst).
 - **Eigene DNS-Auflösung.** Hostnamen, die nur in `/etc/hosts` stehen oder eine
   Suchdomäne benötigen, werden nicht aufgelöst. Sie gehören in
   `resolver.staticHosts`.

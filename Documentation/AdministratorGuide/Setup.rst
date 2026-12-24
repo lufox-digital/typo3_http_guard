@@ -132,11 +132,10 @@ starts the commands with :literal:`php typo3/sysext/core/bin/typo3`
 instead of :literal:`vendor/bin/typo3`; see :ref:`installation-classic`.
 Use these paths in the commands of the following steps.
 
-Provide the HMAC key for host names as an environment variable of the
-PHP processes, for example
-:literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a random value of at least 32
-bytes from the secret store of the platform. HTTP Guard reads the key
-only from the environment of the PHP process itself:
+Provide the HMAC key for host names as an environment variable of the PHP
+processes, for example :literal:`HTTP_GUARD_LOG_HMAC_KEY`, with a random value
+of at least 32 bytes from the secret store of the platform. HTTP Guard reads
+the key only from the environment of the PHP process itself:
 
 *   **PHP-FPM.** PHP-FPM removes the variables of its service from the
     processes of a pool unless the pool passes them on;
@@ -250,38 +249,35 @@ switch to enforce:
         calling code or its configuration to the final address. Versions up
         to 0.1.5 do not report this event.
     * - :literal:`unverifiable redirect_forbidden`
-      - The request asks for more redirects than
-        :literal:`redirects.max` permits. With a value from 1 to 4,
-        TYPO3's default of five redirects makes every RequestFactory
-        request that keeps it produce this event in observe mode. It
-        disappears in
-        enforce mode, where the guard lowers TYPO3's default. A
-        project-specific :literal:`HTTP.allow_redirects` value or a
-        request option above the limit fails there; the option
-        :literal:`true` and an array without :literal:`max` count as
-        five. Such calls produce the same event here and none at all
-        with the default :literal:`redirects.max`; see step 5. With 0,
-        only requests that set their own redirects produce it; versions up
-        to 0.1.5 produce it for every RequestFactory request that does not
-        switch redirects off itself.
+      - The request asks for more redirects than :literal:`redirects.max`
+        permits. With a value from 1 to 4, TYPO3's default of five redirects
+        makes every RequestFactory request that keeps it produce this event in
+        observe mode. It disappears in enforce mode, where the guard lowers
+        TYPO3's default. A project-specific :literal:`HTTP.allow_redirects`
+        value or a request option above the limit fails there; the option
+        :literal:`true` and an array without :literal:`max` count as five.
+        Such calls produce the same event here and none at all with the
+        default :literal:`redirects.max`; see step 5. With 0, only requests
+        that set their own redirects produce it; versions up to 0.1.5 produce
+        it for every RequestFactory request that does not switch redirects off
+        itself.
 
 .. warning::
-    Observe mode shows only the redirects that targets answered with
-    during the observation; versions up to 0.1.5 show none. With
-    :literal:`redirects.max` set to 0 it also
+    Observe mode shows only the redirects that targets answered with during
+    the observation. Versions up to 0.1.5 show none: check the redirects of
+    the targets by hand before the switch, for example with
+    :literal:`curl -sI <url>`. With :literal:`redirects.max` set to 0 it also
     omits the redirects of requests that set no redirects of their own:
-    enforce mode returns such a redirect response to the calling code,
-    which must be able to handle it. Test integrations that follow
-    redirects in enforce mode on a staging system before the switch. See
+    enforce mode returns such a redirect response to the calling code, which
+    must be able to handle it. Test integrations that follow redirects in
+    enforce mode on a staging system before the switch. See
     :ref:`security-redirects`.
 
 For decisions about a target, the log shows which host is affected; see
 :ref:`admin-auditing-hosts` for hashed host names. Events about request
 options, a proxy or redirects carry no host; correlate them by time and
-:literal:`profileId`. The log does not show which extension sent a
-request.
-Use the inventory from step 1 and the time of the event to find the
-caller.
+:literal:`profileId`. The log does not show which extension sent a request.
+Use the inventory from step 1 and the time of the event to find the caller.
 
 .. _admin-setup-profiles:
 

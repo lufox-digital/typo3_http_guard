@@ -152,12 +152,11 @@ own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
 One of these that sends a request for every call has to skip the calls that
-its own request causes; otherwise the requests nest without end. In versions
-up to 0.1.5 a nested request from a resolver, decision reporter or log writer
-prepares the waiting transfer a second time and can send it twice. A promise
+its own request causes; otherwise the requests nest without end. A promise
 callback may also wait for another pending transfer of the same client, unless
 that transfer is being prepared or inside one of its callbacks at that moment,
-as the next paragraph describes.
+as the next paragraph describes. Versions up to 0.1.5 can send the waiting
+transfer twice; see :ref:`security-versions`.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
@@ -170,9 +169,8 @@ writer of the awaited transfer sends a nested request; whether it does
 depends on timing. The guard fails the wait with a :php:`LogicException`,
 rejects the transfer and stops it like a cancellation instead of blocking
 the PHP process. A transfer that fails this way while it is being prepared
-is never sent. Versions up to 0.1.5 have no such check: a wait from one of
-these callbacks can run without end, and a wait during preparation prepares
-the transfer a second time and can send it twice.
+is never sent. Versions up to 0.1.5 have no such check; see
+:ref:`security-versions`.
 
 Three cases are outside this check:
 
@@ -222,12 +220,12 @@ alone does not guarantee that lifecycle binding.
 Optional nr-vault migration
 ===========================
 
-The extension does not read Vault secrets or automatically integrate
-Vault. The historical reference patch targets its recorded nr-vault
-source revision and requires deliberate integration in that project. Resource and
-OAuth token origins require their own bound clients and, where
-needed, their own profiles. A private token origin does not inherit
-a public resource permission, or vice versa.
+The extension does not read Vault secrets or automatically integrate Vault.
+The historical reference patch targets its recorded nr-vault source revision
+and requires deliberate integration in that project. Resource and OAuth token
+origins require their own bound clients and, where needed, their own profiles.
+A private token origin does not inherit a public resource permission, or vice
+versa.
 
 Secret retrieval, auditing, masking, size limits and Vault's existing
 cancellation and streaming semantics remain the adapter's responsibility.

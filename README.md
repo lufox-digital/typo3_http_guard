@@ -173,9 +173,11 @@ Install the published 0.1 series from
 composer require netresearch/nr-http-guard:^0.1
 ```
 
-Composer registers the extension automatically. Version 0.1.5 is an alpha for
-evaluation; see [the installation guide](Documentation/Installation/Index.rst)
-for the supported Core and transport requirements.
+Composer registers the extension automatically. In a new project, run
+`typo3 setup` first: versions up to 0.1.5 stop this command while the extension
+is installed. Version 0.1.5 is an alpha for evaluation; see
+[the installation guide](Documentation/Installation/Index.rst) for the supported
+Core and transport requirements.
 
 ### Classic TYPO3
 
@@ -433,7 +435,8 @@ More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).
 - **Restricted redirects.** Ordinary requests follow redirects only within the
   same scheme, host and port. Bound clients never follow redirects. With
   Guzzle 7, versions up to 0.1.5 apply this only to the status codes 301, 302,
-  303, 307 and 308.
+  303, 307 and 308. The [security chapter](Documentation/Security/Index.rst)
+  lists all differences of the published versions.
 - **Own DNS resolution.** Host names that exist only in `/etc/hosts` or need a
   search domain are not resolved. Add them to `resolver.staticHosts`.
 - **New connection per request.** The controlled transport does not reuse

@@ -86,13 +86,12 @@ investigation; it does not permit an automatic replacement transport.
         competing RequestFactory replacement.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
-        :literal:`typo3 setup` fails, check whether an
-        :file:`ext_localconf.php` does not tolerate running twice, for
-        example because it assigns the whole array :literal:`HTTP.handler`
-        instead of adding a key, or changes the policy on the second run
-        with :php:`array_merge_recursive()`. With versions up to 0.1.5
-        :literal:`typo3 setup` always fails while the extension is
-        installed; see :ref:`installation-composer`.
+        :literal:`typo3 setup` fails, the cause up to version 0.1.5 is
+        HTTP Guard itself; see :ref:`installation-composer`. In later
+        versions, check whether an :file:`ext_localconf.php` does not
+        tolerate running twice, for example because it assigns the whole
+        array :literal:`HTTP.handler` instead of adding a key, or changes
+        the policy on the second run with :php:`array_merge_recursive()`.
 
 Guzzle checks some input itself before the guard runs. Guzzle 8 rejects
 options of a wrong type, for example :php:`'max' => '3'`,

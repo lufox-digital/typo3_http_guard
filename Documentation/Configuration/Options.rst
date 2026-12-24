@@ -44,10 +44,9 @@ Mode and addresses
     :literal:`would_deny` with :literal:`redirect_forbidden` and followed.
     Clients keep the redirect defaults of Guzzle and of the TYPO3 Core; see
     :ref:`security-redirects`. Versions up to 0.1.5 do not report redirects in
-    this mode.
-    :literal:`disabled` disables the additional protection. The mode never
-    changes automatically on error. Existing Core or Vault checks remain
-    effective in their respective adapter.
+    this mode. :literal:`disabled` disables the additional protection. The
+    mode never changes automatically on error. Existing Core or Vault checks
+    remain effective in their respective adapter.
 
     Two calls fail in every mode without sending a request:
     :php:`forEndpoint()` with a profile ID that the active policy does
@@ -151,8 +150,8 @@ Resolver
     that name. In :literal:`observe` mode the connection itself still
     uses the operating system's resolver.
 
-    Example:
-    :php:`'staticHosts' => ['erp.internal.example' => ['10.23.4.12']]`.
+    Example: :php:`'staticHosts' => ['erp.internal.example' =>
+    ['10.23.4.12']]`.
 
 .. confval:: resolver.cacheTtlSeconds
     :name: resolver-cacheTtlSeconds
@@ -217,7 +216,7 @@ Redirects and TLS
     With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
     the kernel and TYPO3 Core clients that set no redirects of their own
     follow no redirect, and a redirect response reaches the caller
-    unchanged; versions up to 0.1.5 differ, see :ref:`security-redirects`.
+    unchanged; versions up to 0.1.5 differ, see :ref:`security-versions`.
 
     The value limits the :literal:`allow_redirects` request option: a
     larger :literal:`max` is rejected with :literal:`redirect_forbidden`

@@ -311,21 +311,22 @@ Umstellung auf enforce eine Maßnahme:
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
-    während der Beobachtung geantwortet haben; Versionen bis 0.1.5 zeigen
-    keine. Mit :literal:`redirects.max` 0 fehlen auch die Redirects von
+    während der Beobachtung geantwortet haben. Versionen bis 0.1.5 zeigen
+    keine: Die Redirects der Ziele dann vor der Umstellung von Hand prüfen,
+    zum Beispiel mit :literal:`curl -sI <url>`. Mit
+    :literal:`redirects.max` 0 fehlen auch die Redirects von
     Anfragen, die :literal:`allow_redirects` nicht selbst setzen: Der
     Durchsetzungsmodus gibt eine solche Redirect-Antwort an den aufrufenden
     Code zurück, der damit umgehen können muss. Integrationen, die Redirects
     folgen, vor der Umstellung im Durchsetzungsmodus auf einem
     Staging-System testen. Siehe :ref:`security-redirects`.
 
-Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen
-ist; zu gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse
-zu Anfrageoptionen, einem Proxy oder Redirects enthalten keinen Host; sie
-lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Das Log
-zeigt nicht, welche Extension eine Anfrage
-gesendet hat. Die Bestandsaufnahme aus Schritt 1 und der Zeitpunkt des
-Ereignisses helfen, den Aufrufer zu finden.
+Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen ist; zu
+gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse zu
+Anfrageoptionen, einem Proxy oder Redirects enthalten keinen Host; sie lassen
+sich über Zeitpunkt und :literal:`profileId` zuordnen. Das Log zeigt nicht,
+welche Extension eine Anfrage gesendet hat. Die Bestandsaufnahme aus Schritt 1
+und der Zeitpunkt des Ereignisses helfen, den Aufrufer zu finden.
 
 .. _admin-setup-profiles:
 

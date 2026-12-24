@@ -17,11 +17,12 @@ des Commits :literal:`b6454cd` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
 Das Grundprinzip
 ================
 
-HTTP Guard beantwortet für jede ausgehende HTTP-Anfrage einer
-TYPO3-Installation eine Frage: *Darf dieser Code eine Verbindung zu
-dieser Adresse aufbauen?* Die Antwort hängt nicht allein vom Text der URL
-ab. Sie hängt von den IP-Adressen ab, auf die der Hostname tatsächlich
-auflöst, denn ein harmlos aussehender Hostname kann auf
+HTTP Guard beantwortet für die Anfragen, die der HTTP-Client von TYPO3
+sendet, eine Frage: *Darf dieser Code eine Verbindung zu dieser Adresse
+aufbauen?* Andere Anfragen sieht die Extension nicht;
+:ref:`security-coverage` nennt sie. Die Antwort hängt nicht allein vom Text
+der URL ab. Sie hängt von den IP-Adressen ab, auf die der Hostname
+tatsächlich auflöst, denn ein harmlos aussehender Hostname kann auf
 :literal:`127.0.0.1`, auf einen internen Dienst oder auf eine
 Cloud-Metadatenadresse zeigen. Dieser Angriff heißt Server-Side Request
 Forgery (SSRF).
@@ -68,7 +69,7 @@ Welche API für welche Aufgabe
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, wie bisher.
       - Folgt Redirects nur innerhalb desselben Origins. Mit Guzzle 7
         beurteilen Versionen bis 0.1.5 nur einige Statuscodes; siehe
-        :ref:`security-redirects`.
+        :ref:`security-versions`.
     * - Ein internes System aufrufen, zum Beispiel ein ERP, einen
         Suchserver oder einen internen Microservice.
       - Einen PSR-18-Client aus

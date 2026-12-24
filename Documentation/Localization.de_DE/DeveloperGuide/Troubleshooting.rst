@@ -108,6 +108,9 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
     von TYPO3, zum Beispiel in :file:`ext_tables.php`, vor den ersten oder
     hinter den letzten Guard-Eintrag setzt, lässt jede geschützte Anfrage
     mit diesem Code scheitern.
+*   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
+    bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
+    :ref:`installation-composer`.
 
 .. _developer-troubleshooting-address-forbidden:
 
@@ -174,7 +177,7 @@ Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
 gewöhnliche Anfragen und Public Fetch abgelehnt. Ein gebundener Client folgt
 keinem Redirect und gibt die 3xx-Antwort zurück. Siehe
 :ref:`developer-howto-redirects`. Mit Guzzle 7 beurteilen Versionen bis
-0.1.5 nur einige Statuscodes; siehe :ref:`security-redirects`.
+0.1.5 nur einige Statuscodes; siehe :ref:`security-versions`.
 
 Derselbe Code wird schon vor dem Senden gemeldet, wenn die Option
 :literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects

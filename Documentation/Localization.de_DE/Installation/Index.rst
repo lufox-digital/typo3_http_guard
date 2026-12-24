@@ -30,9 +30,8 @@ sichere Konfiguration und Auditing.
 Mit Composer
 ============
 
-Die veröffentlichte 0.1-Reihe aus
-`Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_
-installieren:
+Die veröffentlichte 0.1-Reihe aus `Packagist
+<https://packagist.org/packages/netresearch/nr-http-guard>`_ installieren:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
@@ -49,29 +48,40 @@ Deployment die aufgelösten Dependencies mit
 :ref:`installation-requirements` abgleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
 
-Mit Versionen bis 0.1.5 scheitert :literal:`typo3 setup` immer mit
-:literal:`configuration_invalid`, solange die Extension installiert ist. In
-einem neuen Projekt :literal:`vendor/bin/typo3 setup` vor
-:literal:`composer require` ausführen.
+.. note::
+    In einem neuen Projekt zuerst :literal:`typo3 setup` ausführen und HTTP
+    Guard danach installieren. Mit Versionen bis 0.1.5 bricht der Befehl mit
+    :literal:`Outbound HTTP policy: configuration_invalid` ab, solange die
+    Extension installiert ist. Der abgebrochene Lauf hat dann schon
+    :file:`config/system/settings.php` geschrieben und Datenbanktabellen
+    angelegt. Die Einrichtung ohne die Extension wiederholen. Sie braucht
+    eine leere Datenbank, und :literal:`--force` überschreibt die
+    Einstellungsdatei:
+
+    .. code-block:: bash
+        :caption: Eine abgebrochene Einrichtung wiederholen
+
+        composer remove netresearch/nr-http-guard
+        vendor/bin/typo3 setup --force
+        composer require netresearch/nr-http-guard:^0.1
+        vendor/bin/typo3 cache:flush
 
 .. _installation-classic:
 
 Klassisch ohne Composer
 =======================
 
-:literal:`nr_http_guard` aus dem
-`TYPO3 Extension Repository
+:literal:`nr_http_guard` aus dem `TYPO3 Extension Repository
 <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren.
-Anschließend die Extension im Extension Manager aktivieren
-und die Caches neu aufbauen. Damit gilt der Standardschutz ohne eigene
-Policy.
+Anschließend die Extension im Extension Manager aktivieren und die Caches neu
+aufbauen. Damit gilt der Standardschutz ohne eigene Policy.
 
 Das TER-Paket enthält die Extension-Dateien direkt auf der obersten Ebene des
-Archivs. Die Quellarchive aus den
-`GitHub-Releases <https://github.com/lufox-digital/typo3_http_guard/releases>`_
-enthalten einen Ordner :file:`nr-http-guard/`. Keines der Archive enthält ein
-zusätzliches Vendor-Verzeichnis. Die offizielle TYPO3-Installation stellt
-Guzzle, PSR-Komponenten und Symfony bereit.
+Archivs. Die Quellarchive aus den `GitHub-Releases
+<https://github.com/lufox-digital/typo3_http_guard/releases>`_ enthalten einen
+Ordner :file:`nr-http-guard/`. Keines der Archive enthält ein zusätzliches
+Vendor-Verzeichnis. Die offizielle TYPO3-Installation stellt Guzzle,
+PSR-Komponenten und Symfony bereit.
 
 1. Eine unterstützte klassische TYPO3-Version installieren oder bereitstellen.
    Die geprüften offiziellen Archive 13.4.36 und 14.3.8 enthalten Guzzle
@@ -88,11 +98,10 @@ Guzzle, PSR-Komponenten und Symfony bereit.
    auch ohne eine Composer-Projektinstallation und registriert beide
    enthaltenen PHP-Namespaces selbst.
 4. Die Diagnose ausführen. Für öffentliche Anfragen ist keine eigene Policy
-   erforderlich; interne Integrationen benötigen Clients, die ausdrücklich
-   an ein Endpunktprofil gebunden sind.
-   In klassischen Projekten ist der CLI-Einstieg meist
-   :file:`typo3/sysext/core/bin/typo3`. Der Pfad hängt von der Core-Verknüpfung
-   des Projekts ab.
+   erforderlich; interne Integrationen benötigen Clients, die ausdrücklich an
+   ein Endpunktprofil gebunden sind. In klassischen Projekten ist der
+   CLI-Einstieg meist :file:`typo3/sysext/core/bin/typo3`. Der Pfad hängt von
+   der Core-Verknüpfung des Projekts ab.
 
 .. code-block:: bash
     :caption: Diagnose einer klassischen Installation
@@ -101,10 +110,9 @@ Guzzle, PSR-Komponenten und Symfony bereit.
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
-Die offiziellen Anleitungen erläutern die
-:ref:`klassische TYPO3-Installation mit Archiven
-<t3coreapi:manual-archive-installation>` und die auch im klassischen Modus
-benötigte :ref:`composer.json einer Extension
+Die offiziellen Anleitungen erläutern die :ref:`klassische TYPO3-Installation
+mit Archiven <t3coreapi:manual-archive-installation>` und die auch im
+klassischen Modus benötigte :ref:`composer.json einer Extension
 <t3coreapi:ext-composer-json-classic-compatible>`.
 
 .. _installation-requirements:
@@ -113,15 +121,15 @@ Voraussetzungen
 ===============
 
 Die Composer-Anforderungen der Extension erlauben TYPO3
-:literal:`^13.4.12 || ^14.3` und PHP
-:literal:`^8.2`. Core 13.4.12 ist das erste 13.4-Release, dessen
-:literal:`RequestFactory::request()` das von der geschützten Factory benötigte
-Argument :literal:`$context` annimmt. Versionen bis 0.1.4 benötigen TYPO3
-:literal:`^13.4.36 || ^14.3.8`, und ihre Laufzeitprüfung lehnt ältere
-Core-Patch-Releases ab; siehe :ref:`compatibility-releases`. PHP muss zusätzlich die Anforderungen des
-eingesetzten Core erfüllen. Kompatible Updates innerhalb dieser Bereiche benötigen
-keine neue HTTP-Guard-Version. Die Laufzeitprüfung kontrolliert die echte
-Core-Elternklasse und die SDK-Fähigkeiten; inkompatible APIs werden vor
+:literal:`^13.4.12 || ^14.3` und PHP :literal:`^8.2`. Core 13.4.12 ist das
+erste 13.4-Release, dessen :literal:`RequestFactory::request()` das von der
+geschützten Factory benötigte Argument :literal:`$context` annimmt. Versionen
+bis 0.1.4 benötigen TYPO3 :literal:`^13.4.36 || ^14.3.8`, und ihre
+Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe
+:ref:`compatibility-releases`. PHP muss zusätzlich die Anforderungen des
+eingesetzten Core erfüllen. Kompatible Updates innerhalb dieser Bereiche
+benötigen keine neue HTTP-Guard-Version. Die Laufzeitprüfung kontrolliert die
+echte Core-Elternklasse und die SDK-Fähigkeiten; inkompatible APIs werden vor
 einem nativen Sendeversuch abgelehnt.
 
 .. list-table:: Unterstützte Versionsbereiche des Transports
@@ -144,17 +152,16 @@ ein natives Handle erzeugen. Verdeckte SDK-Wiederholungen können die
 Policyprüfung pro Versuch dadurch nicht umgehen.
 
 Die festen Core-/SDK-Fixtures dokumentieren reproduzierbare Prüfungen mit
-konkreten Versionen. Sie begrenzen nicht die installierbaren Dependencies.
-Die aktuellen Kompatibilitätsprüfungen stehen unter
-:ref:`verification-semantic-support`.
-Die historische Kernmatrix deckt PHP 8.2–8.5 ab; künftige kompatible
-PHP-Versionen sind erlaubt, aber noch nicht geprüft.
-Die klassischen Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99 und PHP
-8.2.0–8.99.99. Die klassische TYPO3-Obergrenze ist enger als die
-Composer-Bereiche und bezieht sich derzeit auf die LTS-Zweige 13.4/14.3.
-Die zusammenhängende TER-Spanne kann die getrennte Core-14-Untergrenze
-nicht ausdrücken: Die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die Core-Anforderungen an PHP und dieselben
-Laufzeitprüfungen gelten auch dort.
+konkreten Versionen. Sie begrenzen nicht die installierbaren Dependencies. Die
+aktuellen Kompatibilitätsprüfungen stehen unter
+:ref:`verification-semantic-support`. Die historische Kernmatrix deckt PHP
+8.2–8.5 ab; künftige kompatible PHP-Versionen sind erlaubt, aber noch nicht
+geprüft. Die klassischen Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99
+und PHP 8.2.0–8.99.99. Die klassische TYPO3-Obergrenze ist enger als die
+Composer-Bereiche und bezieht sich derzeit auf die LTS-Zweige 13.4/14.3. Die
+zusammenhängende TER-Spanne kann die getrennte Core-14-Untergrenze nicht
+ausdrücken: Die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die
+Core-Anforderungen an PHP und dieselben Laufzeitprüfungen gelten auch dort.
 
 Der kontrollierte Transport benötigt :literal:`ext-curl`, die Funktion
 :literal:`curl_multi_exec` und mindestens libcurl 7.59.0. Diese Untergrenze
@@ -168,9 +175,10 @@ Hosteinträge.
     Hat eine der Prozessvariablen :literal:`HTTP_PROXY`,
     :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` oder :literal:`NO_PROXY`
     einen Wert, lehnt der Guard im Modus :literal:`enforce` jede geschützte
-    Anfrage ab, unabhängig von der Groß- und Kleinschreibung des Namens. Das gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy
-    benötigt einen eigenen, dafür geprüften Adapter; diese Version
-    unterstützt keinen Proxybetrieb.
+    Anfrage ab, unabhängig von der Groß- und Kleinschreibung des Namens. Das
+    gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy benötigt einen
+    eigenen, dafür geprüften Adapter; diese Version unterstützt keinen
+    Proxybetrieb.
 
 .. _installation-check:
 
@@ -180,12 +188,11 @@ Installation prüfen
 :literal:`config-check` prüft das Schema und meldet die Policyrevision.
 :literal:`doctor` prüft den Modus, die Registry, die Versionen von Core und
 SDK, die cURL-Fähigkeiten und die Proxyeinstellungen. Beide Befehle senden
-keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor` bestätigt den
-unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet einen
-ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige
-Konfiguration, einen konfigurierten Proxy oder eine nicht unterstützte
-Fähigkeit. Alle Befehle, Argumente und Exitcodes beschreibt
-:ref:`operations-cli`.
+keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor` bestätigt
+den unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet einen
+ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige Konfiguration,
+einen konfigurierten Proxy oder eine nicht unterstützte Fähigkeit. Alle
+Befehle, Argumente und Exitcodes beschreibt :ref:`operations-cli`.
 
 Eine fehlerfreie Standardinstallation meldet :literal:`"protected":true` und
 keinen Ursachencode. Die folgende Ausgabe ist gekürzt; die Versionsnummern

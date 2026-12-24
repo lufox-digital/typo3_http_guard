@@ -166,7 +166,7 @@ How do I follow redirects?
         option above :literal:`redirects.max` fails the same way before
         the request is sent; :literal:`true` and an array without
         :literal:`max` count as five. With Guzzle 7, versions up to 0.1.5
-        judge only some status codes; see :ref:`security-redirects`.
+        judge only some status codes; see :ref:`security-versions`.
     * - Bound PSR-18 client
       - Never followed. The 3xx response is returned; the application
         decides. A target on another origin needs its own profile and
@@ -202,13 +202,12 @@ rejected with :literal:`invalid_target`. HTTP Guard does not store,
 inject or rotate credentials.
 
 Bound clients inherit the global TYPO3 settings from
-:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, for example
-:literal:`timeout`, :literal:`connect_timeout`, :literal:`verify` and the
-default headers including :literal:`User-Agent`. Public Fetch inherits
-:literal:`timeout`, :literal:`connect_timeout` and :literal:`verify`, but
-sends its own fixed :literal:`User-Agent` and no configured headers.
-:php:`forEndpoint()` accepts no request
-options. Options for a single endpoint, such as its own client
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, for example :literal:`timeout`,
+:literal:`connect_timeout`, :literal:`verify` and the default headers
+including :literal:`User-Agent`. Public Fetch inherits :literal:`timeout`,
+:literal:`connect_timeout` and :literal:`verify`, but sends its own fixed
+:literal:`User-Agent` and no configured headers. :php:`forEndpoint()` accepts
+no request options. Options for a single endpoint, such as its own client
 certificate, cannot be set through the public API of this version.
 
 .. _developer-howto-local:

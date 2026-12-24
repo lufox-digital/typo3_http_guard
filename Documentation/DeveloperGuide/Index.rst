@@ -17,13 +17,13 @@ with equal results.
 The mental model
 ================
 
-HTTP Guard answers one question for every outbound HTTP request of a
-TYPO3 installation: *may this code open a connection to this address?*
-The answer does not depend on the URL text alone. It depends on the IP
-addresses the host name really resolves to, because a harmless looking
-host name can point to :literal:`127.0.0.1`, to an internal service or to
-a cloud metadata address. This attack is called server-side request
-forgery (SSRF).
+HTTP Guard answers one question for the requests that TYPO3's HTTP client
+sends: *may this code open a connection to this address?* It does not see
+other requests; :ref:`security-coverage` lists them. The answer does not
+depend on the URL text alone. It depends on the IP addresses the host name
+really resolves to, because a harmless looking host name can point to
+:literal:`127.0.0.1`, to an internal service or to a cloud metadata address.
+This attack is called server-side request forgery (SSRF).
 
 Three ideas are sufficient to work with the extension:
 
@@ -64,7 +64,7 @@ Which API for which task
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, as before.
       - Redirects are followed within the same origin only. With Guzzle 7,
         versions up to 0.1.5 judge only some status codes; see
-        :ref:`security-redirects`.
+        :ref:`security-versions`.
     * - Call an internal system such as an ERP, a search server or an
         internal microservice.
       - A PSR-18 client from

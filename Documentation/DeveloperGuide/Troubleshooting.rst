@@ -104,6 +104,9 @@ diagnostic commands still run and report the state.
     An entry that code adds after TYPO3 has booted, for example in
     :file:`ext_tables.php`, before the first or after the last guard entry
     makes every guarded request fail with this code.
+*   The command was :literal:`typo3 setup` in a new project. Versions up to
+    0.1.5 stop it while the extension is installed; see
+    :ref:`installation-composer`.
 
 .. _developer-troubleshooting-address-forbidden:
 
@@ -168,7 +171,7 @@ port. Request the final URL directly, or use Public Fetch for public
 documents. A redirect from HTTPS to HTTP is denied for ordinary requests
 and Public Fetch. A bound client follows no redirect and returns the 3xx
 response. See :ref:`developer-howto-redirects`. With Guzzle 7, versions up
-to 0.1.5 judge only some status codes; see :ref:`security-redirects`.
+to 0.1.5 judge only some status codes; see :ref:`security-versions`.
 
 The same code is raised before the request is sent when its
 :literal:`allow_redirects` option is invalid or permits more redirects

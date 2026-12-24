@@ -99,13 +99,13 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - :literal:`config-check`, :literal:`doctor` und die
         Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur
-        :literal:`typo3 setup`, prüfen, ob eine
-        :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen,
-        zum Beispiel weil sie das ganze Array :literal:`HTTP.handler`
-        zuweist, statt einen Schlüssel zu ergänzen, oder die Policy beim
-        zweiten Lauf mit :php:`array_merge_recursive()` verändert. Mit
-        Versionen bis 0.1.5 scheitert :literal:`typo3 setup` immer, solange
-        die Extension installiert ist; siehe :ref:`installation-composer`.
+        :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst
+        die Ursache; siehe :ref:`installation-composer`. In späteren
+        Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht
+        verträgt, zweimal zu laufen, zum Beispiel weil sie das ganze Array
+        :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu
+        ergänzen, oder die Policy beim zweiten Lauf mit
+        :php:`array_merge_recursive()` verändert.
 
 Guzzle prüft einen Teil der Eingaben selbst, bevor der Guard läuft. Guzzle 8
 lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,

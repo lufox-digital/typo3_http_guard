@@ -263,7 +263,7 @@ Wie folge ich Redirects?
         bevor sie gesendet wird; :literal:`true` und ein Array ohne
         :literal:`max` zählen als fünf Redirects. Mit Guzzle 7 beurteilen
         Versionen bis 0.1.5 nur einige Statuscodes; siehe
-        :ref:`security-redirects`.
+        :ref:`security-versions`.
     * - Gebundener PSR-18-Client
       - Folgt Redirects nie. Die 3xx-Antwort wird zurückgegeben; die
         Anwendung entscheidet. Ein Ziel auf einem anderen Origin braucht
@@ -299,15 +299,14 @@ Zugangsdaten in der URL (:literal:`https://user:secret@host/`) werden mit
 :literal:`invalid_target` abgelehnt. HTTP Guard speichert, injiziert und
 rotiert keine Zugangsdaten.
 
-Gebundene Clients übernehmen die globalen
-TYPO3-Einstellungen aus :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, zum
-Beispiel :literal:`timeout`, :literal:`connect_timeout`,
-:literal:`verify` und die Standard-Header einschließlich
-:literal:`User-Agent`. Public Fetch übernimmt :literal:`timeout`,
-:literal:`connect_timeout` und :literal:`verify`, sendet aber einen
-eigenen festen :literal:`User-Agent` und keine konfigurierten Header.
-:php:`forEndpoint()` nimmt keine Anfrageoptionen an. Optionen für einen
-einzelnen Endpunkt, etwa ein eigenes Client-Zertifikat, lassen sich über
+Gebundene Clients übernehmen die globalen TYPO3-Einstellungen aus
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']`, zum Beispiel :literal:`timeout`,
+:literal:`connect_timeout`, :literal:`verify` und die Standard-Header
+einschließlich :literal:`User-Agent`. Public Fetch übernimmt
+:literal:`timeout`, :literal:`connect_timeout` und :literal:`verify`, sendet
+aber einen eigenen festen :literal:`User-Agent` und keine konfigurierten
+Header. :php:`forEndpoint()` nimmt keine Anfrageoptionen an. Optionen für
+einen einzelnen Endpunkt, etwa ein eigenes Client-Zertifikat, lassen sich über
 die öffentliche API dieser Version nicht setzen.
 
 .. _developer-howto-local:

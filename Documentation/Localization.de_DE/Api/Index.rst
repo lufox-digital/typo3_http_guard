@@ -206,12 +206,11 @@ weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
 Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
 einer davon bei jedem Aufruf eine Anfrage, muss er die Aufrufe überspringen,
 die seine eigene Anfrage auslöst; sonst verschachteln sich die Anfragen ohne
-Ende. In Versionen bis 0.1.5 bereitet eine verschachtelte Anfrage aus einem
-Resolver, Decision-Reporter oder Log-Writer den wartenden Transfer ein zweites
-Mal vor und kann ihn zweimal senden. Ein Promise-Callback darf auch auf einen
-anderen ausstehenden Transfer desselben Clients warten, außer dieser wird in
-diesem Moment vorbereitet oder steckt in einem seiner Callbacks, wie der
-nächste Absatz beschreibt.
+Ende. Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer
+desselben Clients warten, außer dieser wird in diesem Moment vorbereitet oder
+steckt in einem seiner Callbacks, wie der nächste Absatz beschreibt. Versionen
+bis 0.1.5 können den wartenden Transfer zweimal senden; siehe
+:ref:`security-versions`.
 
 Solange ein Transfer vorbereitet wird, kommt er nicht voran; zur
 Vorbereitung gehören auch sein Resolver, sein Decision-Reporter und sein
@@ -226,9 +225,7 @@ das geschieht, hängt vom zeitlichen Ablauf ab. Statt den PHP-Prozess zu
 blockieren, beendet der Guard das Warten mit einer :php:`LogicException`,
 lässt den Transfer fehlschlagen und stoppt ihn wie bei einem Abbruch. Ein
 Transfer, der so während seiner Vorbereitung scheitert, wird nie gesendet.
-Versionen bis 0.1.5 haben diese Prüfung nicht: Ein Warten aus einem dieser
-Callbacks kann endlos dauern, und ein Warten während der Vorbereitung bereitet
-den Transfer ein zweites Mal vor und kann ihn zweimal senden.
+Versionen bis 0.1.5 haben diese Prüfung nicht; siehe :ref:`security-versions`.
 
 Drei Fälle erfasst diese Prüfung nicht:
 

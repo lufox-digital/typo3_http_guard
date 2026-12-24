@@ -46,7 +46,7 @@ zwischengespeichert hatte. Ein Handle, auf dem sich die Option nicht setzen
 lässt, wird mit :literal:`transport_unsupported` abgelehnt. libcurl 7.61.0
 ersetzt einen solchen Eintrag durch den Pin, ab 7.62.0 schaltet die Option
 keinen gemeinsamen Cache mehr ein, und PHP 8.4 ignoriert sie. Versionen bis
-0.1.5 schalten diesen Cache nicht ab.
+0.1.5 lassen den Cache eingeschaltet; siehe :ref:`security-versions`.
 
 Nach einem Abbruch, einem Fehler in einem Callback oder einem
 Transportfehler werden die Ressourcen des betroffenen Versuchs freigegeben.
@@ -134,11 +134,6 @@ Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
 Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
 erhält der Aufrufer ohne weitere Anfrage zurück.
 
-Versionen bis 0.1.5 beurteilen nur 301, 302, 303, 307 und 308. Mit Guzzle 7
-folgen sie jeder anderen 3xx-Antwort mit Location-Header, zum Beispiel 300
-oder 304, auch zu einem anderen Origin oder von HTTPS zu HTTP. Die
-Adresspolicy gilt für die nächste Anfrage weiterhin.
-
 Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort. Das
 ist der Fall, wenn :literal:`allow_redirects` ausgeschaltet ist oder
 :literal:`max` darin den Wert :literal:`0` oder :literal:`null` hat. Public
@@ -148,9 +143,7 @@ die keine eigenen Redirects festlegen, dieses Maximum ebenfalls; verbietet
 das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
 :literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben
 von TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
-unverändert. Versionen bis 0.1.5 lehnen einige dieser Antworten trotzdem mit
-:literal:`redirect_forbidden` ab, Public Fetch zum Beispiel eine, die von
-HTTPS zu HTTP führt.
+unverändert.
 
 Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
 aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
@@ -177,10 +170,8 @@ etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
 :literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
 kann zusätzlich gemeldet werden.
 
-Versionen bis 0.1.5 melden im Modus :literal:`observe` keine Redirects. Mit
-:literal:`redirects.max` 0 melden sie jede RequestFactory-Anfrage, die
-Redirects nicht selbst ausschaltet, als :literal:`unverifiable` mit
-:literal:`redirect_forbidden`.
+Versionen bis 0.1.5 beurteilen weniger Redirects und im Modus
+:literal:`observe` keinen; siehe :ref:`security-versions`.
 
 Public Fetch erzeugt eigene Requests ohne Secrets der Integration und kann
 Redirects zu einem anderen öffentlichen Origin folgen; für ihn gilt dieselbe
@@ -230,25 +221,21 @@ Dort muss der Webserver den :literal:`Proxy`-Header entfernen; der Guard
 kann beides nicht unterscheiden und lehnt die Anfrage ab.
 
 Versionen bis 0.1.5 zählen auch die Variablen der aktuellen Webanfrage, die
-PHP-FPM auflistet: Ein :literal:`Proxy`-Header oder ein FastCGI-Parameter
-:literal:`HTTPS_PROXY` oder :literal:`NO_PROXY` kann dann jede geschützte
-Anfrage mit :literal:`proxy_unsupported` scheitern lassen; siehe
-:ref:`admin-pitfalls-network`.
+PHP-FPM auflistet; siehe :ref:`security-versions`.
 
 .. _security-coverage:
 
 Abdeckung und Vertrauensgrenze
 ==============================
 
-Geschützt sind nach der Aktivierung der registrierte Pfad der
-RequestFactory des Cores und die gebundenen Clients, die die Factories des
-Guards erzeugen. Fehlt eine der beiden Guard-Middlewares, steht sie nicht an
-ihrer Position oder besteht ein ABI- oder Versionskonflikt, werden die
-Anfragen auf diesem Pfad abgelehnt. Fehlen beide, wird der Guard nicht
-aufgerufen; siehe die folgende Liste. Bestehende Einschränkungen durch
-Core-Kontexte gelten zusätzlich weiter.
-Eine flache Legacy-Hostliste für Vault gibt dem öffentlichen Core-Client
-keinen Zugriff auf private Adressen.
+Geschützt sind nach der Aktivierung der registrierte Pfad der RequestFactory
+des Cores und die gebundenen Clients, die die Factories des Guards erzeugen.
+Fehlt eine der beiden Guard-Middlewares, steht sie nicht an ihrer Position
+oder besteht ein ABI- oder Versionskonflikt, werden die Anfragen auf diesem
+Pfad abgelehnt. Fehlen beide, wird der Guard nicht aufgerufen; siehe die
+folgende Liste. Bestehende Einschränkungen durch Core-Kontexte gelten
+zusätzlich weiter. Eine flache Legacy-Hostliste für Vault gibt dem
+öffentlichen Core-Client keinen Zugriff auf private Adressen.
 
 Die Extension kann nicht verhindern, dass beliebiger PHP-Code eigene
 Verbindungen aufbaut. Folgende Pfade sind nicht abgedeckt. Sie benötigen
@@ -294,6 +281,52 @@ gehen; was der Aufrufer deshalb selbst prüfen muss, beschreibt
 automatisch aktualisiert; siehe :ref:`operations-changes`. Weder der
 Beobachtungsmodus noch die Offline-Diagnose noch ein Agentenreview ersetzt
 die Durchsetzung am tatsächlichen Transport.
+
+.. _security-versions:
+
+Unterschiede in Versionen bis 0.1.5
+===================================
+
+Die veröffentlichten Versionen bis 0.1.5 weichen in den folgenden Punkten von
+diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
+
+*   **Statuscodes von Redirects.** Diese Versionen beurteilen nur 301, 302,
+    303, 307 und 308. Mit Guzzle 7 folgen sie jeder anderen 3xx-Antwort mit
+    Location-Header, zum Beispiel 300 oder 304, auch zu einem anderen Origin
+    oder von HTTPS zu HTTP. Die Adresspolicy gilt für die nächste Anfrage
+    weiterhin, und gebundene PSR-18-Clients folgen nie Redirects.
+*   **Ausgeschaltete Redirects.** Mit :literal:`redirects.max` 0 lehnen diese
+    Versionen einige Redirect-Antworten trotzdem mit
+    :literal:`redirect_forbidden` ab, statt sie zurückzugeben. Public Fetch
+    lehnt zum Beispiel eine ab, die von HTTPS zu HTTP führt.
+*   **Beobachtungsmodus.** Diese Versionen melden im Modus
+    :literal:`observe` keinen Redirect. Mit :literal:`redirects.max` 0 melden
+    sie jede RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet,
+    als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
+*   **Proxyvariablen.** Unter PHP-FPM zählen diese Versionen auch die
+    Variablen der aktuellen Webanfrage. Ein eingehender
+    :literal:`Proxy`-Header oder ein FastCGI-Parameter :literal:`HTTPS_PROXY`
+    oder :literal:`NO_PROXY` kann jede geschützte Anfrage dieser Webanfrage
+    mit :literal:`proxy_unsupported` scheitern lassen. Ein leerer Parameter
+    kann eine Proxyvariable des PHP-Prozesses vor der Prüfung verbergen.
+    Siehe :ref:`admin-pitfalls-network`.
+*   **DNS-Cache von libcurl.** Diese Versionen lassen den prozessweiten
+    DNS-Cache eingeschaltet. Mit PHP 8.2 oder 8.3 ohne Thread-Sicherheit und
+    libcurl 7.59.x oder 7.60.x kann eine Adresse aus diesem Cache an die
+    Stelle des Pins treten. Die Anfrage wird dann erst abgelehnt, nachdem sie
+    gesendet wurde. libcurl 7.61.0 oder neuer verwenden.
+*   **Ablehnung nach dem Verbindungsaufbau.** Gehört die verbundene Adresse
+    nicht zu den geprüften Adressen, schlägt die Anfrage mit
+    :literal:`transport_unsupported` fehl, aber das Log zeigt nur ihr Ereignis
+    :literal:`allow`.
+*   **Verschachtelte Anfragen und Warten.** Sendet ein Resolver, ein
+    Decision-Reporter oder ein Log-Writer selbst eine geschützte Anfrage, wird
+    der wartende Transfer ein zweites Mal vorbereitet und kann zweimal gesendet
+    werden. Dasselbe geschieht bei synchronem Warten während der Vorbereitung.
+    Synchrones Warten in einem Callback eines laufenden Transfers kann endlos
+    dauern. Alle drei Fälle mit diesen Versionen vermeiden.
+*   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
+    installiert ist; siehe :ref:`installation-composer`.
 
 .. _security-alpha:
 

@@ -22,17 +22,18 @@ ohne eigene Policy.
 Wenn eine Anwendung URLs aus Benutzereingaben, Importen oder externen
 Daten abruft, sperrt der Standardmodus :literal:`enforce` private
 Adressen, Loopback-Adressen, Cloud-Metadatenziele und Adressbereiche für
-besondere Zwecke, bevor eine
-Verbindung aufgebaut wird. Auch DNS-Ergebnisse und Redirects werden
-geprüft. Erlaubte Verbindungen werden an die geprüften IP-Adressen
-gebunden. Das schließt die Lücke für DNS-Rebinding zwischen Prüfung und
-Verbindungsaufbau.
+besondere Zwecke, bevor eine Verbindung aufgebaut wird. Auch DNS-Ergebnisse
+und Redirects werden geprüft. Erlaubte Verbindungen werden an die geprüften
+IP-Adressen gebunden. Das schließt die Lücke für DNS-Rebinding zwischen
+Prüfung und Verbindungsaufbau.
 
 Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Sie enthält
 den Sicherheitskern, den TYPO3-Adapter, die Adressregeln und dieses
 Handbuch in **einer** Extension. Für eine klassische Installation ist
 weder ein Composer-Aufruf noch ein zusätzliches HTTP-Guard-Paket
-erforderlich.
+erforderlich. Dieses Handbuch beschreibt den aktuellen Stand des
+Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
+Versionen abweichen.
 
 .. _http-guard-facts:
 
@@ -123,11 +124,11 @@ Caches neu aufbauen:
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
-Installation :literal:`nr_http_guard` aus dem
-`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
-anschließend im Extension Manager aktivieren und die Caches neu aufbauen.
-Der Schutz ist ohne Endpunktkonfiguration aktiv. Voraussetzungen und
-Diagnose stehen unter :ref:`installation`.
+Installation :literal:`nr_http_guard` aus dem `TER
+<https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
+anschließend im Extension Manager aktivieren und die Caches neu aufbauen. Der
+Schutz ist ohne Endpunktkonfiguration aktiv. Voraussetzungen und Diagnose
+stehen unter :ref:`installation`.
 
 .. important::
     Der Standardmodus nach der Aktivierung ist :literal:`enforce`.
@@ -199,7 +200,8 @@ Weitere Schritte
 
     .. card:: Sicherheit
 
-        DNS-, Transport- und Redirectprüfungen sowie die Grenzen der Abdeckung verstehen.
+        DNS-, Transport- und Redirectprüfungen sowie die Grenzen der Abdeckung
+        verstehen.
 
         .. card-footer:: :ref:`Schutzmodell und Grenzen nachlesen <security>`
             :button-style: btn btn-secondary stretched-link

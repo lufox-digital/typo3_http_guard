@@ -187,8 +187,8 @@ Resolver
     :literal:`observe` verwendet die Verbindung selbst weiterhin den
     Resolver des Betriebssystems.
 
-    Beispiel:
-    :php:`'staticHosts' => ['erp.internal.example' => ['10.23.4.12']]`.
+    Beispiel: :php:`'staticHosts' => ['erp.internal.example' =>
+    ['10.23.4.12']]`.
 
 .. confval:: resolver.cacheTtlSeconds
     :name: resolver-cacheTtlSeconds
@@ -257,7 +257,7 @@ Redirects und TLS
     erzeugt, und für Clients des TYPO3 Core, die keine eigenen Redirects
     festlegen. Die Redirect-Antwort erreicht den Aufrufer dann
     unverändert; Versionen bis 0.1.5 weichen davon ab, siehe
-    :ref:`security-redirects`.
+    :ref:`security-versions`.
 
     Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
     größeres :literal:`max` wird mit :literal:`redirect_forbidden`

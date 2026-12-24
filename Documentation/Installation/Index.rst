@@ -28,8 +28,8 @@ and auditing.
 With Composer
 =============
 
-Install the published 0.1 series from
-`Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_:
+Install the published 0.1 series from `Packagist
+<https://packagist.org/packages/netresearch/nr-http-guard>`_:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
@@ -45,28 +45,39 @@ is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
 
-With versions up to 0.1.5 :literal:`typo3 setup` always fails with
-:literal:`configuration_invalid` while the extension is installed. In a new
-project, run :literal:`vendor/bin/typo3 setup` before
-:literal:`composer require`.
+.. note::
+    In a new project, run :literal:`typo3 setup` before you install HTTP
+    Guard. With versions up to 0.1.5 the command stops with
+    :literal:`Outbound HTTP policy: configuration_invalid` while the
+    extension is installed. The stopped run has then already written
+    :file:`config/system/settings.php` and created database tables. Repeat
+    the setup without the extension. It needs an empty database, and
+    :literal:`--force` overwrites the settings file:
+
+    .. code-block:: bash
+        :caption: Repeat a stopped setup
+
+        composer remove netresearch/nr-http-guard
+        vendor/bin/typo3 setup --force
+        composer require netresearch/nr-http-guard:^0.1
+        vendor/bin/typo3 cache:flush
 
 .. _installation-classic:
 
 Classic installation without Composer
 =====================================
 
-Install :literal:`nr_http_guard` from the
-`TYPO3 Extension Repository
-<https://extensions.typo3.org/extension/nr_http_guard>`_.
-Activate it in the Extension Manager and rebuild caches. This enables
-default protection without a custom policy.
+Install :literal:`nr_http_guard` from the `TYPO3 Extension Repository
+<https://extensions.typo3.org/extension/nr_http_guard>`_. Activate it in the
+Extension Manager and rebuild caches. This enables default protection without
+a custom policy.
 
-The TER package contains extension files directly at its root.
-The source archives from
-`GitHub releases <https://github.com/lufox-digital/typo3_http_guard/releases>`_
-contain one :file:`nr-http-guard/` directory. Neither archive includes an
-additional vendor directory. The official TYPO3 installation supplies
-Guzzle, PSR components and Symfony.
+The TER package contains extension files directly at its root. The source
+archives from `GitHub releases
+<https://github.com/lufox-digital/typo3_http_guard/releases>`_ contain one
+:file:`nr-http-guard/` directory. Neither archive includes an additional
+vendor directory. The official TYPO3 installation supplies Guzzle, PSR
+components and Symfony.
 
 1. Prepare a supported classic TYPO3 installation. The official Core
    archives tested at 13.4.36 and 14.3.8 contain Guzzle 8.2.0, Promises
@@ -94,8 +105,7 @@ Guzzle, PSR components and Symfony.
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
-The official guides explain
-:ref:`classic TYPO3 installation using archives
+The official guides explain :ref:`classic TYPO3 installation using archives
 <t3coreapi:manual-archive-installation>` and an extension's
 :ref:`composer.json for classic compatibility
 <t3coreapi:ext-composer-json-classic-compatible>`.
@@ -105,16 +115,15 @@ The official guides explain
 Requirements
 ============
 
-Composer supports TYPO3 :literal:`^13.4.12 || ^14.3` and PHP
-:literal:`^8.2`. Core 13.4.12 is the first 13.4 release whose
-:literal:`RequestFactory::request()` accepts the :literal:`$context` argument that
-the guarded factory requires. Versions up to 0.1.4 need TYPO3
-:literal:`^13.4.36 || ^14.3.8`, and their runtime check rejects older
-Core patch releases; see :ref:`compatibility-releases`. PHP must also meet
-the selected Core's requirements.
-Compatible updates within these ranges do not require a new HTTP Guard
-release. The runtime checks the actual Core parent API and SDK capabilities
-and rejects incompatible APIs before a native send.
+Composer supports TYPO3 :literal:`^13.4.12 || ^14.3` and PHP :literal:`^8.2`.
+Core 13.4.12 is the first 13.4 release whose
+:literal:`RequestFactory::request()` accepts the :literal:`$context` argument
+that the guarded factory requires. Versions up to 0.1.4 need TYPO3
+:literal:`^13.4.36 || ^14.3.8`, and their runtime check rejects older Core
+patch releases; see :ref:`compatibility-releases`. PHP must also meet the
+selected Core's requirements. Compatible updates within these ranges do not
+require a new HTTP Guard release. The runtime checks the actual Core parent
+API and SDK capabilities and rejects incompatible APIs before a native send.
 
 .. list-table:: Supported transport dependency ranges
     :header-rows: 1
@@ -135,14 +144,15 @@ lease allocates at most one native handle; hidden SDK retries cannot
 bypass the per-attempt policy boundary.
 
 The fixed Core/SDK fixtures record reproducible tests at specific versions,
-not the full set of installable dependencies. Current compatibility checks
-are described in :ref:`verification-semantic-support`. Historical kernel
-coverage spans PHP 8.2–8.5; future compatible PHP versions are permitted
-but are not claimed as already tested. Classic extension metadata permits
-TYPO3 13.4.12–14.3.99 and PHP 8.2.0–8.99.99. The classic TYPO3 upper bound
-is narrower than the Composer ranges and currently targets the 13.4/14.3
-LTS branches. The contiguous TER notation cannot express the separate
-Core 14 minimum: the runtime rejects Core 14.0–14.2. Core's own PHP requirements and the same runtime checks apply.
+not the full set of installable dependencies. Current compatibility checks are
+described in :ref:`verification-semantic-support`. Historical kernel coverage
+spans PHP 8.2–8.5; future compatible PHP versions are permitted but are not
+claimed as already tested. Classic extension metadata permits TYPO3
+13.4.12–14.3.99 and PHP 8.2.0–8.99.99. The classic TYPO3 upper bound is
+narrower than the Composer ranges and currently targets the 13.4/14.3 LTS
+branches. The contiguous TER notation cannot express the separate Core 14
+minimum: the runtime rejects Core 14.0–14.2. Core's own PHP requirements and
+the same runtime checks apply.
 
 The controlled transport requires :literal:`ext-curl`, the
 :literal:`curl_multi_exec` function and, for its functionality, at least
