@@ -50,11 +50,13 @@ Entwickelt von der [Lufox Digital GmbH](https://www.lufox.de/).
 
 **HTTP Guard** (Extension-Schlüssel `nr_http_guard`, Composer-Paket
 `netresearch/nr-http-guard`) ist eine TYPO3-Extension, die ausgehende
-HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt. Sie prüft jede
-Anfrage, die über die `RequestFactory` von TYPO3 gesendet wird, einschließlich
-der DNS-Ergebnisse und Redirects, und lehnt Verbindungen zu privaten Adressen,
-Loopback-Adressen, Cloud-Metadatenadressen und anderen nicht öffentlichen
-Adressen ab, bevor sie aufgebaut werden.
+HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt. Sie prüft die
+Anfragen, die die `RequestFactory` von TYPO3 über den Handler-Stack von TYPO3
+sendet, einschließlich der DNS-Ergebnisse und Redirects, und lehnt Verbindungen
+zu privaten Adressen, Loopback-Adressen, Cloud-Metadatenadressen und anderen
+nicht öffentlichen Adressen ab, bevor sie aufgebaut werden. Mit Guzzle 7 wird
+eine Anfrage mit eigener Option `handler` nicht geprüft; siehe
+[Grenzen](#grenzen).
 
 **Interaktiver Policy-Explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
@@ -130,7 +132,9 @@ dieser einen Extension enthalten.
    dekoriert `RequestFactory`.
 2. **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP und HTTPS
    werden akzeptiert; Zugangsdaten in der URL, Fragmente, Backslashes,
-   Steuerzeichen und nicht kanonische IP-Schreibweisen werden abgelehnt.
+   Steuerzeichen und nicht kanonische IPv4-Schreibweisen wie `127.1` oder
+   `0x7f.0.0.1` werden abgelehnt. Andere Schreibweisen einer IPv6-Adresse und
+   ein abschließender Punkt werden vor der Prüfung normalisiert.
 3. **Auflösen und klassifizieren.** Der Hostname wird vom eigenen DNS-Resolver
    des Guards oder aus statischen Policy-Einträgen aufgelöst. Jede ermittelte
    Adresse wird anhand versionierter Adressregeln klassifiziert. Eine einzige
@@ -152,7 +156,7 @@ dieser einen Extension enthalten.
   TCP bei abgeschnittenen Antworten.
 - Bindung des cURL-Ziels an die geprüften Adressen und Policyprüfungen für
   Redirects, Wiederholungen und den Start der Übertragung; nicht unterstützte
-  Handler, Proxys und Transportoptionen werden abgelehnt (fail closed).
+  Proxys und Transportoptionen werden abgelehnt (fail closed).
 - Gebundene PSR-18-Clients für Endpunkte und eine Public-Fetch-API ohne
   Zugangsdaten.
 - Die Modi `enforce`, `observe` und `disabled`, Konfigurationsprüfung,
@@ -247,7 +251,8 @@ folgen und sowohl ein öffentliches Ziel als auch ein abgelehntes internes Ziel
 Die Beispiele stammen aus dem
 [Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
 und seinen [Rezepten](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst).
-Die vollständigen Klassen wurden mit HTTP Guard 0.1.4 ausgeführt.
+Sie wurden zuletzt am 24. Dezember 2026 mit dem Code des Commits `b6454cd`
+ausgeführt, unter TYPO3 13.4 mit Guzzle 7 und unter TYPO3 14.3 mit Guzzle 8.
 
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter
 
@@ -406,9 +411,9 @@ sendet die Anfrage trotzdem. Er protokolliert `would_deny` für eine Anfrage, di
 unterstützte Anfrageoption oder Laufzeitumgebung und einen Hostnamen, der sich
 nicht auflösen lässt; in beiden Fällen schlägt die Anfrage im Modus `enforce`
 fehl. Einen Redirect, den `enforce` ablehnen würde, protokolliert er als
-`would_deny` mit `redirect_forbidden` und folgt ihm. Dieser Modus bietet weder
-Schutz noch
-eine Bindung an geprüfte Adressen. Schritt 3 der
+`would_deny` mit `redirect_forbidden` und folgt ihm; Versionen bis 0.1.5 melden
+in diesem Modus keine Redirects. Der Modus bietet weder Schutz noch eine Bindung
+an geprüfte Adressen. Schritt 3 der
 [Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 erklärt, wie die Ereignisse auszuwerten sind.
 
@@ -437,7 +442,9 @@ Weitere Fragen beantwortet die
   cURL- oder Socket-Aufrufe, SDKs von Drittanbietern mit eigenem HTTP-Stack und
   Anfragen im frühen Bootstrap erfasst er nicht. Übergibt eine Anfrage unter
   Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
-  Handler-Stack und ist ebenfalls nicht geschützt.
+  Handler-Stack und ist ebenfalls nicht geschützt. Dasselbe gilt für Anfragen,
+  nachdem Code das ganze Array `HTTP.handler` nach dem Start von TYPO3 ersetzt
+  hat.
 - **Nur HTTP und HTTPS.** Andere Protokolle wie FTP, SFTP, SSH, SMTP oder
   Datenbankverbindungen werden nicht geprüft.
 - **Keine Proxyunterstützung.** Anfragen über einen HTTP-Proxy werden abgelehnt.
@@ -446,7 +453,8 @@ Weitere Fragen beantwortet die
   Standardwert `0` von TYPO3 für `HTTP.timeout` bedeutet: keine Begrenzung.
 - **Eingeschränkte Redirects.** Gewöhnliche Anfragen folgen Redirects nur
   innerhalb desselben Schemas, Hosts und Ports. Gebundene Clients folgen nie
-  Redirects.
+  Redirects. Mit Guzzle 7 gilt das in Versionen bis 0.1.5 nur für die
+  Statuscodes 301, 302, 303, 307 und 308.
 - **Eigene DNS-Auflösung.** Hostnamen, die nur in `/etc/hosts` stehen oder eine
   Suchdomäne benötigen, werden nicht aufgelöst. Sie gehören in
   `resolver.staticHosts`.
@@ -489,6 +497,8 @@ Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Jede Lease kan
 nur ein natives Handle erzeugen, unabhängig von den privaten
 Wiederholungszählern von Guzzle. Composer muss innerhalb der unterstützten
 Hauptversionen einen vollständigen, kompatiblen Satz von Dependencies finden.
+TYPO3 selbst erlaubt Guzzle 8 erst ab 13.4.35 und 14.3.7; mit älteren Releases
+installiert Composer Guzzle 7.
 
 Der [Prüfbericht](Documentation/Localization.de_DE/Development/Verification.rst)
 trennt feste Testläufe mit Angabe des Quellstands von den aktuellen
@@ -571,27 +581,30 @@ Schwachstellen über den vertraulichen Meldeweg melden, den
 ## Entwicklung
 
 Die Entwicklungswerkzeuge mit `composer install` installieren; sie liegen unter
-`.Build/vendor/`. CaptainHook installiert Prüfungen für Commit-Nachrichten sowie
-für Secrets und Qualität der vorgemerkten Änderungen. `composer check:harness`,
+`.Build/vendor/`. CaptainHook installiert einen Hook für Commit-Nachrichten,
+einen Pre-Commit-Hook für Secrets und Qualität der vorgemerkten Änderungen und
+einen Pre-Push-Hook, der die Unit-Tests ausführt. `composer check:harness`,
 `composer check:secrets` und `composer check:local` führen die entsprechenden
 Repository-Prüfungen aus. Maßgeblich für Merges bleibt die CI.
 
-Die integrierte Offline-Unit-Suite läuft unter PHP 8.5.11 mit **1.535 Tests und
-7.199 Assertions** fehlerfrei durch, sowohl mit Core 13/Guzzle 7 als auch mit
+Die folgenden Zahlen sind die Aufzeichnung vom 10. Oktober 2026 (Commit
+`45273b9`); spätere Änderungen haben Tests ergänzt. Die integrierte
+Offline-Unit-Suite lief unter PHP 8.5.11 mit **1.535 Tests und 7.199
+Assertions** fehlerfrei durch, sowohl mit Core 13/Guzzle 7 als auch mit
 Core 14/Guzzle 8. Die Analyse auf Level 10 für den Kern, Core 13 und Core 14,
-die Architekturprüfung und Rector melden keine Befunde. Der aufgezeichnete
-Dry-Run der Stilprüfung schlägt in **196 Dateien** aus den getrennten Bereichen
+die Architekturprüfung und Rector meldeten keine Befunde. Der aufgezeichnete
+Dry-Run der Stilprüfung schlug in **196 Dateien** aus den getrennten Bereichen
 Extension/Tests/Werkzeuge und eingebetteter Kern keine Änderungen vor. Diese
 lokalen Ergebnisse gelten nur für ihren Quellstand und sind von den
 abschließenden Remote-Prüfungen getrennt.
-Der vollständige lokale Qualitätslauf und die 118 Tool-Kontrollen laufen mit 850
+Der vollständige lokale Qualitätslauf und die 118 Tool-Kontrollen liefen mit 850
 unveränderten Arbeitsdateien und 21.601 unveränderten installierten
 Dependency-Dateien erfolgreich durch. Dieser eingefrorene Stand liegt vor den
 generierten Berichten und Handbüchern sowie vor den Korrekturen der
 Prüfsummenkontrolle und der Baseline; für diese späteren Korrekturen gibt es
 eigene aktuelle Prüfbelege.
 
-Der abgeschlossene native Lauf über den gesamten Quellcode erreicht die
+Der abgeschlossene native Lauf über den gesamten Quellcode erreichte die
 unveränderten Ziele von 90 %/90 %: **90,43 % MSI und 91,54 % Covered MSI** über
 3.794 Mutanten, ohne übersprungene oder ignorierte Mutanten. Alle 263 gemessenen
 Eingaben und 21.601 installierten Dependency-Dateien bleiben unverändert;
@@ -634,5 +647,9 @@ Die Extension steht unter [GPL-2.0-or-later](LICENSE.txt). Der eingebettete
 Sicherheitskern behält seine [MIT-Lizenz](LICENSE-HttpGuard.txt) und seine
 Copyright-Hinweise. Die Lizenzzuordnung des Pakets steht in
 [LICENSES.md](LICENSES.md) (englisch).
+
+Das Lufox-Icon unter Resources/Public/Icons/Extension.svg wird unter der Lizenz
+der Extension, GPL-2.0-or-later, verbreitet. Lufox und sein Logo sind Marken der
+Lufox Digital GmbH; die Lizenz gewährt keine Markenrechte.
 
 Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/).

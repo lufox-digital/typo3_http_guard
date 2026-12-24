@@ -70,10 +70,11 @@ Modus und Adressen
     :literal:`enforce` ablehnen würde, wird als :literal:`would_deny` mit
     :literal:`redirect_forbidden` gemeldet; der Client folgt dem Redirect
     trotzdem. Clients behalten dabei die Redirect-Vorgaben von Guzzle und
-    des TYPO3 Core; siehe :ref:`security-redirects`. :literal:`disabled`
-    schaltet den zusätzlichen Schutz ab. Der Modus wechselt bei einem
-    Fehler nie automatisch. Bestehende Prüfungen von Core oder Vault
-    bleiben in ihrem jeweiligen Adapter wirksam.
+    des TYPO3 Core; siehe :ref:`security-redirects`. Versionen bis 0.1.5
+    melden in diesem Modus keine Redirects. :literal:`disabled` schaltet
+    den zusätzlichen Schutz ab. Der Modus wechselt bei einem Fehler nie
+    automatisch. Bestehende Prüfungen von Core oder Vault bleiben in ihrem
+    jeweiligen Adapter wirksam.
 
     Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
     gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
@@ -91,8 +92,10 @@ Modus und Adressen
           - disabled
         * - Abgelehnte Anfrage
           - Schlägt mit :php:`PolicyException` fehl.
-          - Wird trotzdem gesendet.
-          - Wird trotzdem gesendet.
+          - Wird trotzdem gesendet, außer bei
+            :literal:`configuration_invalid`.
+          - Wird trotzdem gesendet, außer bei
+            :literal:`configuration_invalid`.
         * - Unbekannte Profil-ID in :php:`forEndpoint()`; Public Fetch
             mit einer anderen Methode als :literal:`GET` oder
             :literal:`HEAD`
@@ -110,14 +113,18 @@ Modus und Adressen
         * - Redirect, den die Regeln verbieten
           - Schlägt mit :php:`PolicyException` fehl.
           - Wird als :literal:`would_deny` gemeldet; der Client folgt ihm.
+            Versionen bis 0.1.5 melden ihn nicht.
           - Der Client folgt ihm.
         * - Entscheidungsereignisse
           - :literal:`allow`, :literal:`deny`. Nur
             :literal:`http-guard:policy-check` protokolliert auch
             :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
-            :literal:`unverifiable`
-          - Keine für Anfragen
+            :literal:`unverifiable`. :literal:`deny` nur mit
+            :literal:`configuration_invalid`.
+          - Keine für Anfragen, außer :literal:`deny` mit
+            :literal:`configuration_invalid`; siehe
+            :ref:`operations-events-missing`.
         * - Exitcode von :literal:`http-guard:doctor`
           - 0, wenn unterstützt
           - 2
@@ -239,7 +246,8 @@ Redirects und TLS
     :literal:`enforce` gilt das auch für Clients, die der Sicherheitskern
     erzeugt, und für Clients des TYPO3 Core, die keine eigenen Redirects
     festlegen. Die Redirect-Antwort erreicht den Aufrufer dann
-    unverändert.
+    unverändert; Versionen bis 0.1.5 weichen davon ab, siehe
+    :ref:`security-redirects`.
 
     Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
     größeres :literal:`max` wird mit :literal:`redirect_forbidden`
@@ -262,13 +270,14 @@ Redirects und TLS
     Ereignis erzeugen, hängt vom Wert dieser Option ab:
 
     *   Ab 5 erzeugt beides kein Ereignis.
-    *   Von 1 bis 4 erzeugt jede RequestFactory-Anfrage zusätzlich ein
-        Ereignis :literal:`unverifiable` mit
-        :literal:`redirect_forbidden`. Die Beobachtungsphase zeigt deshalb
-        nicht, welche Aufrufe selbst :literal:`true` oder ein Array ohne
-        :literal:`max` übergeben.
+    *   Von 1 bis 4 erzeugt jede RequestFactory-Anfrage, die den
+        TYPO3-Standard behält oder :literal:`true` oder ein Array ohne
+        :literal:`max` übergibt, zusätzlich ein Ereignis
+        :literal:`unverifiable` mit :literal:`redirect_forbidden`. Die
+        Beobachtungsphase deckt solche Aufrufe deshalb nicht auf.
     *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die eigene Redirects
-        festlegen.
+        festlegen. Versionen bis 0.1.5 erzeugen es auch hier für jede
+        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
 
     Bevor der Wert unter 5 gesenkt wird, den installierten Code
     einschließlich :file:`vendor/` nach :literal:`allow_redirects`

@@ -41,7 +41,8 @@ other curl code of the same process had cached for the host and port
 took the place of the pin. A handle on which the option cannot be set is
 refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
 such an entry with the pin, from 7.62.0 the option no longer enables a
-shared cache, and PHP 8.4 ignores it.
+shared cache, and PHP 8.4 ignores it. Versions up to 0.1.5 do not switch
+this cache off.
 
 Cancellation, callback errors and transport errors clean up resources
 owned by the affected attempt. A policy error cancels that call even
@@ -126,6 +127,11 @@ including 300, 304, 305 and unassigned 3xx codes. Guzzle 8 follows only
 301, 302, 303, 307 and 308; it returns any other 3xx response to the
 caller without a further request.
 
+Versions up to 0.1.5 judge only 301, 302, 303, 307 and 308. With Guzzle 7
+they follow any other 3xx response with a Location header, for example 300
+or 304, also to another origin or from HTTPS to HTTP. The address policy
+still applies to the next request.
+
 No response is judged when Guzzle follows no redirect at all: when
 :literal:`allow_redirects` is off or its maximum is 0 or null. Public Fetch
 passes :literal:`redirects.max` as its maximum. In :literal:`enforce` mode,
@@ -133,7 +139,9 @@ clients built by the kernel that set no redirects of their own pass that
 maximum as well, and follow no redirect for an endpoint whose profile
 forbids redirects; with :literal:`redirects.max` set to 0 the TYPO3 Core
 defaults switch redirects off. A redirect response then reaches the caller
-unchanged.
+unchanged. Versions up to 0.1.5 still refuse some of these responses with
+:literal:`redirect_forbidden`; Public Fetch, for example, refuses one that
+leads from HTTPS to HTTP.
 
 In :literal:`observe` mode the boundary judges the same responses but
 refuses none: it reports each one that :literal:`enforce` mode would refuse
@@ -155,6 +163,11 @@ request, and its refusal has been reported. An :literal:`unverifiable` report
 about an option, such as redirects that the caller sets with
 :literal:`redirects.max` 0, does not have that effect: the redirect is judged
 and can be reported in addition.
+
+Versions up to 0.1.5 do not report redirects in :literal:`observe` mode.
+With :literal:`redirects.max` set to 0 they report every RequestFactory
+request that does not switch redirects off itself as
+:literal:`unverifiable` with :literal:`redirect_forbidden`.
 
 Public Fetch creates its own requests without integration secrets
 and can permit public origin changes under the same address policy.
@@ -192,10 +205,16 @@ client it creates, and the clients of this extension take that configuration
 over. With that default Guzzle derives no option, the two parameters have no
 effect and requests are sent without a proxy. A client built by the kernel
 without a :literal:`proxy` option, or an installation that removed the
-setting, gets the option and the refusal. Under plain CGI every request header
-is a variable of the PHP process. There the web server has to drop the
-:literal:`Proxy` header; the guard cannot tell the two apart and refuses the
-request.
+setting, gets the option and the refusal. Public Fetch is not affected and is
+sent without a proxy. Under plain CGI every request header is a variable of the
+PHP process. There the web server has to drop the :literal:`Proxy` header; the
+guard cannot tell the two apart and refuses the request.
+
+Versions up to 0.1.5 also count the variables of the current request that
+PHP-FPM lists: a :literal:`Proxy` header or a FastCGI parameter
+:literal:`HTTPS_PROXY` or :literal:`NO_PROXY` can then make every guarded
+request fail with :literal:`proxy_unsupported`; see
+:ref:`admin-pitfalls-network`.
 
 .. _security-coverage:
 
@@ -204,10 +223,11 @@ Coverage and trust boundary
 
 Protection covers the registered Core RequestFactory path after
 activation and the bound clients produced by guard factories.
-Inconsistent middleware positions or ABI and version conflicts
-explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does
-not grant private access to the public Core client.
+If one of the two guard middlewares is missing or not at its position,
+or if an ABI or version conflict exists, the protected path is rejected.
+If both are missing, the guard is not called; see the list below.
+Existing Core context restrictions remain cumulative. A flat legacy
+Vault host list does not grant private access to the public Core client.
 
 The extension cannot contain arbitrary PHP code execution. The
 following paths are not covered. They require their own integration or
@@ -220,17 +240,22 @@ a network control:
 * PHP stream functions that are given a URL, such as
   :php:`file_get_contents()`, :php:`fopen()` or :php:`copy()`.
 * SOAP clients and other libraries with their own transport.
-* A request-specific Guzzle handler replacing the stack before the first
-  middleware entry.
+* With Guzzle 7, a request that passes its own :literal:`handler` option:
+  the option replaces the whole handler stack. Guzzle 8 rejects this option
+  itself.
+* Requests after project code has removed both guard entries from
+  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` once TYPO3 has
+  booted, for example by assigning a new array in
+  :file:`ext_tables.php` or in an event listener. :php:`RequestFactory`
+  then sends without the guard and without a decision event.
 * Connections with protocols other than HTTP and HTTPS, for example for
   e-mail, databases, FTP, SFTP, SSH, LDAP or Redis; on the guarded path
   a URL with another scheme is denied with :literal:`scheme_forbidden`.
 * Incoming PSR-15 middleware and other processing unrelated to outbound HTTP.
 * Vault without deliberate integration of the optional adapter patch.
 
-Independent clients, cURL, sockets and PHP stream functions leave no
-decision event. :ref:`admin-pitfalls-coverage` describes how to close
-these gaps.
+Requests on these paths leave no decision event.
+:ref:`admin-pitfalls-coverage` describes how to close these gaps.
 
 The guard decides where a request may connect. It limits neither the
 size of a response nor the total duration of a request; set

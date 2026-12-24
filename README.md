@@ -50,10 +50,12 @@ Developed by [Lufox Digital GmbH](https://www.lufox.de/).
 
 **HTTP Guard** (extension key `nr_http_guard`, Composer package
 `netresearch/nr-http-guard`) is a TYPO3 extension that protects outbound HTTP
-requests against server-side request forgery (SSRF). It checks every request
-sent through TYPO3's `RequestFactory`, including DNS results and redirects, and
-denies connections to private, loopback, cloud metadata and other non-public
-addresses before they are opened.
+requests against server-side request forgery (SSRF). It checks the requests that
+TYPO3's `RequestFactory` sends through TYPO3's handler stack, including DNS
+results and redirects, and denies connections to private, loopback, cloud
+metadata and other non-public addresses before they are opened. With Guzzle 7, a
+request that passes its own `handler` option is not checked; see
+[Limitations](#limitations).
 
 **Interactive policy explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
@@ -127,7 +129,9 @@ in this one extension.
    decorates `RequestFactory`.
 2. **Normalize.** Every request target is parsed strictly. Only HTTP and HTTPS
    are accepted; credentials in the URL, fragments, backslashes, control
-   characters and non-canonical IP notations are rejected.
+   characters and non-canonical IPv4 notations such as `127.1` or `0x7f.0.0.1`
+   are rejected. Other spellings of an IPv6 address and one trailing dot are
+   normalized before the check.
 3. **Resolve and classify.** The hostname is resolved by the guard's own DNS
    resolver or from static policy entries. Every resulting address is
    classified with versioned address rules. One forbidden address rejects the
@@ -144,7 +148,7 @@ in this one extension.
 - Controlled DNS resolution with complete CNAME evaluation, address-set checks,
   bounded queries and TCP retry for truncated responses.
 - cURL destination pinning and policy checks for redirects, retries and transfer
-  startup; unsupported handlers, proxies and transport options fail closed.
+  startup; unsupported proxies and transport options fail closed.
 - Bound PSR-18 endpoint clients and a credential-free Public Fetch API.
 - `enforce`, `observe` and `disabled` modes, configuration validation, offline
   diagnostics and redacted decision events.
@@ -230,8 +234,9 @@ actual client path.
 
 The examples are taken from the
 [developer guide](Documentation/DeveloperGuide/Index.rst) and its
-[how-to recipes](Documentation/DeveloperGuide/HowTo.rst). The complete classes
-were executed against HTTP Guard 0.1.4 and are stored as separate files:
+[how-to recipes](Documentation/DeveloperGuide/HowTo.rst). They were last run on
+2026-12-24 with the code of commit `b6454cd`, on TYPO3 13.4 with Guzzle 7 and on
+TYPO3 14.3 with Guzzle 8. The complete classes are stored as separate files:
 [`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),
 [`_ErpOrderService.php`](Documentation/DeveloperGuide/_ErpOrderService.php) and
 [`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php).
@@ -389,8 +394,9 @@ request and sends the request anyway. It logs `would_deny` for a request that
 `enforce` would deny, and `unverifiable` for a proxy, an unsupported request
 option or runtime and a host name that cannot be resolved; both fail in
 `enforce` mode. A redirect that `enforce` would refuse is logged as
-`would_deny` with `redirect_forbidden` and followed. This mode provides no
-protection and no address pinning. Step 3 of the
+`would_deny` with `redirect_forbidden` and followed; versions up to 0.1.5 do not
+report redirects in this mode. The mode provides no protection and no address
+pinning. Step 3 of the
 [rollout guide](Documentation/AdministratorGuide/Setup.rst) explains how to
 evaluate the events.
 
@@ -415,7 +421,9 @@ More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).
   with `new \GuzzleHttp\Client()`, direct cURL or socket calls, third-party SDKs
   with their own HTTP stack and requests during early bootstrap are outside the
   guard. With Guzzle 7, a request that passes its own `handler` request option
-  replaces the handler stack and is not covered.
+  replaces the handler stack and is not covered. The same applies to requests
+  sent after code has replaced the whole `HTTP.handler` array once TYPO3 has
+  booted.
 - **HTTP and HTTPS only.** Other protocols such as FTP, SFTP, SSH, SMTP or
   database connections are not checked.
 - **No proxy support.** Requests through an HTTP proxy are denied.
@@ -423,7 +431,9 @@ More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).
   nor the total duration. Set `timeout` and `connect_timeout`; TYPO3's default
   `HTTP.timeout` of `0` means no limit.
 - **Restricted redirects.** Ordinary requests follow redirects only within the
-  same scheme, host and port. Bound clients never follow redirects.
+  same scheme, host and port. Bound clients never follow redirects. With
+  Guzzle 7, versions up to 0.1.5 apply this only to the status codes 301, 302,
+  303, 307 and 308.
 - **Own DNS resolution.** Host names that exist only in `/etc/hosts` or need a
   search domain are not resolved. Add them to `resolver.staticHosts`.
 - **New connection per request.** The controlled transport does not reuse
@@ -460,7 +470,9 @@ The protected transport supports these dependency ranges:
 
 These minima provide the required transport APIs. Each lease can create only one
 native handle, independently of Guzzle's private retry counters. Composer must
-resolve a compatible complete graph within the supported majors.
+resolve a compatible complete graph within the supported majors. TYPO3 itself
+permits Guzzle 8 only from 13.4.35 and 14.3.7; with older releases Composer
+installs Guzzle 7.
 
 The [verification report](Documentation/Development/Verification.rst) separates
 fixed source-bound test runs from the current compatibility checks. Historical
@@ -529,22 +541,24 @@ through [SECURITY.md](SECURITY.md), using the private reporting channel.
 ## Development
 
 Install development tools with `composer install`; they live under `.Build/vendor/`.
-CaptainHook installs commit-message and staged-secret/quality checks. Use
+CaptainHook installs a commit-message hook, a pre-commit hook for staged secrets
+and quality checks, and a pre-push hook that runs the Unit tests. Use
 `composer check:harness`, `composer check:secrets` and `composer check:local` for
 the corresponding repository checks. CI remains the authoritative merge gate.
 
-The integrated offline Unit suite passes **1,535 tests and 7,199 assertions**
-on each genuine Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11.
-Kernel and actual Core 13/14 level 10 analysis, architecture and Rector pass.
-The recorded style dry run proposes no changes in **196 files** across the
-separate extension/test/tool and embedded-kernel scopes. These local results
-retain their source bindings and are separate from final remote checks.
-The complete local quality run and 118 Build-tool controls pass against
+The following figures are the record of 2026-10-10 (commit `45273b9`); later
+changes added tests. The integrated offline Unit suite passed **1,535 tests and
+7,199 assertions** on each genuine Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on
+PHP 8.5.11. Kernel and actual Core 13/14 level 10 analysis, architecture and
+Rector passed. The recorded style dry run proposed no changes in **196 files**
+across the separate extension/test/tool and embedded-kernel scopes. These local
+results retain their source bindings and are separate from final remote checks.
+The complete local quality run and 118 Build-tool controls passed against
 850 unchanged working files and 21,601 unchanged installed dependency files.
 This freeze precedes generated reports/manuals and checksum guard and baseline
 corrections; those later corrections retain separate current validation.
 
-The completed native all-source run passes the unchanged 90%/90% targets:
+The completed native all-source run passed the unchanged 90%/90% targets:
 **90.43% MSI and 91.54% Covered MSI** across 3,794 mutants, with no skipped
 or ignored mutants. All 263 measured inputs and 21,601 installed dependency
 files remain unchanged; 3,424 mutants are killed by tests. Earlier scores
@@ -579,5 +593,9 @@ for participation and review.
 The extension is licensed under [GPL-2.0-or-later](LICENSE.txt). The embedded
 security core retains its [MIT license](LICENSE-HttpGuard.txt) and copyright
 notices. See [LICENSES.md](LICENSES.md) for the package's license mapping.
+
+The Lufox icon at Resources/Public/Icons/Extension.svg is distributed under the
+license of the extension, GPL-2.0-or-later. Lufox and its logo are trademarks of
+Lufox Digital GmbH; the license grants no trademark rights.
 
 Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/).

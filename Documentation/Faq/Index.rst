@@ -20,9 +20,11 @@ What is HTTP Guard for TYPO3?
 HTTP Guard is a TYPO3 extension (extension key :literal:`nr_http_guard`,
 Composer package :literal:`netresearch/nr-http-guard`) that protects
 TYPO3's HTTP client against server-side request forgery (SSRF). It
-checks every request that is sent through :php:`RequestFactory` before a
-connection is opened and denies targets in private, loopback, link-local,
-cloud metadata and other special-purpose networks. See
+checks the requests that :php:`RequestFactory` sends through TYPO3's
+handler stack before a connection is opened and denies targets in private,
+loopback, link-local, cloud metadata and other special-purpose networks.
+With Guzzle 7, a request with its own :literal:`handler` option is not
+checked; see :ref:`security-coverage`. The steps are described in
 :ref:`http-guard-how`.
 
 .. _faq-ssrf:
@@ -45,8 +47,10 @@ Which TYPO3 and PHP versions are supported?
 TYPO3 13.4.12 or a later 13.4 release, and TYPO3 14.3.0 or a later 14
 release. Versions up to 0.1.4 need TYPO3 13.4.36 or 14.3.8. All versions
 need PHP 8.2 or later, the PHP cURL extension and Guzzle 7 (from 7.15.2)
-or Guzzle 8 (from 8.2). The exact constraints and the combinations that
-the continuous integration runs are listed in :ref:`compatibility`.
+or Guzzle 8 (from 8.2). TYPO3 itself permits Guzzle 8 only from 13.4.35 and
+14.3.7; with older releases Composer installs Guzzle 7. The exact
+constraints and the combinations that the continuous integration runs are
+listed in :ref:`compatibility`.
 
 .. _faq-production:
 
@@ -252,7 +256,8 @@ Can I test without blocking anything?
 Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates
 the target and the options of every request, logs what it would deny and
 sends the request anyway. A redirect that enforce mode would refuse is
-logged as well; see :ref:`admin-setup-evaluate`. Two calls fail in every
+logged as well, but not by versions up to 0.1.5; see
+:ref:`admin-setup-evaluate`. Two calls fail in every
 mode; see :ref:`admin-setup-observe`. This mode does not protect and must
 be deployed together with the extension, because the default is
 :literal:`enforce`; see :ref:`admin-setup`.
@@ -266,6 +271,13 @@ Set :literal:`'mode' => 'disabled'` or deactivate the extension. In
 :literal:`disabled` mode requests are neither evaluated nor logged, and
 :literal:`http-guard:doctor` returns exit code 2. Prefer correcting the
 cause of a denial; see :ref:`admin-incident`.
+
+:literal:`disabled` does not help against :literal:`configuration_invalid`:
+an invalid policy or a conflicting registration stops TYPO3 in every mode,
+including the backend and :literal:`extension:deactivate`. Correct the
+cause, or remove the extension with
+:literal:`composer remove netresearch/nr-http-guard`, in a classic
+installation by deleting the folder :file:`typo3conf/ext/nr_http_guard/`.
 
 .. _faq-personal-data:
 

@@ -68,7 +68,8 @@ Deklarierte Versionsbedingungen
     * - :literal:`guzzlehttp/guzzle`
       - :literal:`^7.15.2 || ^8.2`
       - Die passenden Hauptversionen von Promises und PSR-7 sind
-        erforderlich.
+        erforderlich. TYPO3 selbst erlaubt Guzzle 8 erst ab 13.4.35 und
+        14.3.7; mit älteren Releases installiert Composer Guzzle 7.
     * - :literal:`guzzlehttp/promises`
       - :literal:`^2.5.1 || ^3.0.2`
       - Hauptversion 2 gehört zu Guzzle 7, Hauptversion 3 zu Guzzle 8.
@@ -183,9 +184,10 @@ Kombinationen in der Continuous Integration
 ===========================================
 
 Der Workflow :file:`.github/workflows/ci.yml` konfiguriert die Jobs für
-Unit-Tests, statische Analyse und Codestil für die PHP-Versionen 8.2,
-8.3, 8.4, 8.5 und 8.6 mit diesen festen Dependency-Versionen. PHP 8.2 ist
-für TYPO3 14.3.14 ausgenommen; damit bleiben 18 Kombinationen.
+Unit-Tests und statische Analyse für die PHP-Versionen 8.2, 8.3, 8.4, 8.5
+und 8.6 mit diesen festen Dependency-Versionen. PHP 8.2 ist für TYPO3
+14.3.14 ausgenommen; damit bleiben 18 Kombinationen. Die Codestil-Prüfung
+läuft einmal, im Job :literal:`quality` mit PHP 8.5.
 
 .. list-table:: Feste Dependency-Versionen in ci.yml
     :header-rows: 1

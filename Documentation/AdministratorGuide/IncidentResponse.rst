@@ -201,6 +201,8 @@ Step 3b: repair a broken integration
     while the cause is unknown. Prefer rolling back the change. If an
     unprotected mode is unavoidable, use :literal:`observe` so that
     events are still written, limit the period and record the decision.
+    Neither mode helps against :literal:`configuration_invalid`: an invalid
+    policy or a conflicting registration stops TYPO3 in every mode.
 
 .. _admin-incident-avoid:
 

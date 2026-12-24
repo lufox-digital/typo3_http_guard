@@ -20,11 +20,13 @@ Was ist HTTP Guard für TYPO3?
 HTTP Guard ist eine TYPO3-Extension (Extension-Schlüssel
 :literal:`nr_http_guard`, Composer-Paket
 :literal:`netresearch/nr-http-guard`), die den HTTP-Client von TYPO3 vor
-Server-Side Request Forgery (SSRF) schützt. Sie prüft jede Anfrage, die
-über :php:`RequestFactory` gesendet wird, bevor eine Verbindung aufgebaut
-wird, und lehnt private Adressen, Loopback- und Link-Local-Adressen, die
-Adressen von Cloud-Metadatendiensten und andere Adressbereiche für
-besondere Zwecke ab. Siehe :ref:`http-guard-how`.
+Server-Side Request Forgery (SSRF) schützt. Sie prüft die Anfragen, die
+:php:`RequestFactory` über den Handler-Stack von TYPO3 sendet, bevor eine
+Verbindung aufgebaut wird, und lehnt private Adressen, Loopback- und
+Link-Local-Adressen, die Adressen von Cloud-Metadatendiensten und andere
+Adressbereiche für besondere Zwecke ab. Mit Guzzle 7 wird eine Anfrage mit
+eigener Option :literal:`handler` nicht geprüft; siehe
+:ref:`security-coverage`. Die Schritte beschreibt :ref:`http-guard-how`.
 
 .. _faq-ssrf:
 
@@ -47,9 +49,11 @@ Welche TYPO3- und PHP-Versionen werden unterstützt?
 TYPO3 13.4.12 oder ein späteres 13.4-Release sowie TYPO3 14.3.0 oder ein
 späteres 14er-Release. Versionen bis 0.1.4 benötigen TYPO3 13.4.36 oder
 14.3.8. Alle Versionen benötigen PHP 8.2 oder neuer, die cURL-Erweiterung
-von PHP und Guzzle 7 (ab 7.15.2) oder Guzzle 8 (ab 8.2). Die genauen
-Bedingungen und die Kombinationen, die die Continuous Integration
-ausführt, stehen unter :ref:`compatibility`.
+von PHP und Guzzle 7 (ab 7.15.2) oder Guzzle 8 (ab 8.2). TYPO3 selbst
+erlaubt Guzzle 8 erst ab 13.4.35 und 14.3.7; mit älteren Releases
+installiert Composer Guzzle 7. Die genauen Bedingungen und die
+Kombinationen, die die Continuous Integration ausführt, stehen unter
+:ref:`compatibility`.
 
 .. _faq-production:
 
@@ -263,11 +267,11 @@ Kann ich testen, ohne etwas zu blockieren?
 Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
 und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
 sendet die Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus
-ablehnen würde, protokolliert sie ebenfalls; siehe
-:ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem Modus fehl;
-siehe :ref:`admin-setup-observe`. Dieser Modus schützt nicht und muss zusammen mit der Extension
-ausgerollt werden, weil der Standard :literal:`enforce` ist; siehe
-:ref:`admin-setup`.
+ablehnen würde, protokolliert sie ebenfalls, Versionen bis 0.1.5 jedoch
+nicht; siehe :ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem
+Modus fehl; siehe :ref:`admin-setup-observe`. Dieser Modus schützt nicht und
+muss zusammen mit der Extension ausgerollt werden, weil der Standard
+:literal:`enforce` ist; siehe :ref:`admin-setup`.
 
 .. _faq-switch-off:
 
@@ -279,6 +283,14 @@ Im Modus :literal:`disabled` werden Anfragen weder bewertet noch
 protokolliert, und :literal:`http-guard:doctor` liefert den Exitcode 2.
 Besser ist es, die Ursache einer Ablehnung zu beheben; siehe
 :ref:`admin-incident`.
+
+:literal:`disabled` hilft nicht gegen :literal:`configuration_invalid`: Eine
+ungültige Policy oder eine kollidierende Registrierung stoppt TYPO3 in jedem
+Modus, auch das Backend und :literal:`extension:deactivate`. Die Ursache
+beheben oder die Extension mit
+:literal:`composer remove netresearch/nr-http-guard` entfernen, in einer
+klassischen Installation durch Löschen des Ordners
+:file:`typo3conf/ext/nr_http_guard/`.
 
 .. _faq-personal-data:
 

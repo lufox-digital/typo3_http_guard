@@ -10,10 +10,10 @@ bereit: :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
 Jeder Befehl gibt eine Zeile JSON aus und meldet sein Ergebnis über den
 Exitcode. Bei ungültigen Argumenten oder Optionen antwortet stattdessen
 die Konsole mit einem Fehlertext und dem Exitcode 1. Keiner der Befehle
-sendet eine HTTP-Anfrage an ein Ziel oder
-ändert die Policy. Die Beispielausgaben auf dieser Seite sind echte
-Ausgaben von HTTP Guard 0.1.4; Versionsnummern und Revisionen
-unterscheiden sich je Installation.
+sendet eine HTTP-Anfrage an ein Ziel oder ändert die Policy. Die
+Beispielausgaben auf dieser Seite sind echte Ausgaben, zuletzt am
+24. Dezember 2026 mit dem Code des Commits :literal:`b6454cd` verglichen;
+Versionsnummern und Revisionen unterscheiden sich je Installation.
 
 In einem Composer-Projekt werden die Befehle mit :file:`vendor/bin/typo3`
 gestartet, in einer klassischen Installation in der Regel mit

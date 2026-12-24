@@ -24,16 +24,18 @@ first or deploy an observe policy together with the extension; see
 
 **An invalid policy stops TYPO3.** An unknown key, a wrong type or a
 non-canonical network makes the frontend, the backend and the command
-line fail with :literal:`configuration_invalid`. Only the four
-:literal:`http-guard` commands still start, so that the cause can be
-found. Run :literal:`http-guard:config-check` in the deployment pipeline
-before the release receives traffic.
+line fail with :literal:`configuration_invalid`. Apart from
+:literal:`typo3 list`, only the four :literal:`http-guard` commands still
+start, so that the cause can be found. Run
+:literal:`http-guard:config-check` in the deployment pipeline before the
+release receives traffic.
 
 **Other RequestFactory replacements conflict.** An XCLASS or a second
 service decoration of TYPO3's :php:`RequestFactory`, and a non-callable
 entry in :literal:`HTTP.handler`, also end in
 :literal:`configuration_invalid`. Check this when another extension
-changes TYPO3's HTTP client.
+changes TYPO3's HTTP client. Both errors stop TYPO3 in every mode, also in
+:literal:`observe` and :literal:`disabled`.
 
 **Exit code 2 is not a success.** :literal:`http-guard:doctor` returns
 exit code 2 in the modes :literal:`observe` and :literal:`disabled`. A
@@ -103,9 +105,16 @@ SSH, LDAP or Redis are outside the scope of this version.
 
 **A request option can replace the handler stack.** With Guzzle 7, code
 that passes its own :literal:`handler` request option sends the request
-without the guard. Guzzle 8.6.2, which was used for the tests of this
-manual, rejects this option. Search project code for this option when
-the installation uses Guzzle 7.
+without the guard. Guzzle 8 rejects this option. Search project code for
+this option when the installation uses Guzzle 7.
+
+**A new handler list removes the guard.** Register project middlewares
+under their own key in :file:`ext_localconf.php` or in
+:file:`config/system/additional.php`. Never assign a new array to
+:literal:`HTTP.handler` later, for example in :file:`ext_tables.php`: that
+removes the guard, and requests are sent unchecked and without an event.
+:literal:`http-guard:doctor` reports this case with
+:literal:`configuration_invalid` and exit code 3.
 
 Close these gaps with network measures: egress filtering on the host or
 the network, and no route from the web server to systems it does not

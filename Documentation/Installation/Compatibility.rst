@@ -66,7 +66,9 @@ Declared version constraints
         argument.
     * - :literal:`guzzlehttp/guzzle`
       - :literal:`^7.15.2 || ^8.2`
-      - The matching Promises and PSR-7 majors are required.
+      - The matching Promises and PSR-7 majors are required. TYPO3 itself
+        permits Guzzle 8 only from 13.4.35 and 14.3.7; with older releases
+        Composer installs Guzzle 7.
     * - :literal:`guzzlehttp/promises`
       - :literal:`^2.5.1 || ^3.0.2`
       - Major 2 belongs to Guzzle 7, major 3 to Guzzle 8.
@@ -176,10 +178,11 @@ to the respective vendor's guidance.
 Combinations in continuous integration
 ======================================
 
-The workflow :file:`.github/workflows/ci.yml` configures the Unit test,
-static analysis and code style jobs for the PHP versions 8.2, 8.3, 8.4,
-8.5 and 8.6 with these fixed dependency sets. PHP 8.2 is excluded for
-TYPO3 14.3.14, which leaves 18 combinations.
+The workflow :file:`.github/workflows/ci.yml` configures the Unit test and
+static analysis jobs for the PHP versions 8.2, 8.3, 8.4, 8.5 and 8.6 with
+these fixed dependency sets. PHP 8.2 is excluded for TYPO3 14.3.14, which
+leaves 18 combinations. The code style check runs once, in the job
+:literal:`quality` on PHP 8.5.
 
 .. list-table:: Fixed dependency sets in ci.yml
     :header-rows: 1

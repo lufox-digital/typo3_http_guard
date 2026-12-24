@@ -247,23 +247,28 @@ switch to enforce:
         must stay on the same scheme, host and port: a redirect from
         :literal:`http://` to :literal:`https://` or to a
         :literal:`www.` host is refused as well. Correct the URL in the
-        calling code or its configuration to the final address.
+        calling code or its configuration to the final address. Versions up
+        to 0.1.5 do not report this event.
     * - :literal:`unverifiable redirect_forbidden`
       - The request asks for more redirects than
         :literal:`redirects.max` permits. With a value from 1 to 4,
         TYPO3's default of five redirects makes every RequestFactory
-        request produce this event in observe mode. It disappears in
+        request that keeps it produce this event in observe mode. It
+        disappears in
         enforce mode, where the guard lowers TYPO3's default. A
         project-specific :literal:`HTTP.allow_redirects` value or a
         request option above the limit fails there; the option
         :literal:`true` and an array without :literal:`max` count as
         five. Such calls produce the same event here and none at all
         with the default :literal:`redirects.max`; see step 5. With 0,
-        only requests that set their own redirects produce it.
+        only requests that set their own redirects produce it; versions up
+        to 0.1.5 produce it for every RequestFactory request that does not
+        switch redirects off itself.
 
 .. warning::
     Observe mode shows only the redirects that targets answered with
-    during the observation. With :literal:`redirects.max` set to 0 it also
+    during the observation; versions up to 0.1.5 show none. With
+    :literal:`redirects.max` set to 0 it also
     omits the redirects of requests that set no redirects of their own:
     enforce mode returns such a redirect response to the calling code,
     which must be able to handle it. Test integrations that follow

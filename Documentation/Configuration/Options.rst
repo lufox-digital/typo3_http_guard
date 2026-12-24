@@ -41,7 +41,8 @@ Mode and addresses
     response that :literal:`enforce` would refuse is reported as
     :literal:`would_deny` with :literal:`redirect_forbidden` and followed.
     Clients keep the redirect defaults of Guzzle and of the TYPO3 Core; see
-    :ref:`security-redirects`.
+    :ref:`security-redirects`. Versions up to 0.1.5 do not report redirects in
+    this mode.
     :literal:`disabled` disables the additional protection. The mode never
     changes automatically on error. Existing Core or Vault checks remain
     effective in their respective adapter.
@@ -62,8 +63,8 @@ Mode and addresses
           - disabled
         * - Denied request
           - Fails with :php:`PolicyException`.
-          - Is sent anyway.
-          - Is sent anyway.
+          - Is sent anyway, except with :literal:`configuration_invalid`.
+          - Is sent anyway, except with :literal:`configuration_invalid`.
         * - Unknown profile ID in :php:`forEndpoint()`; Public Fetch
             with a method other than :literal:`GET` or :literal:`HEAD`
           - Fails with :php:`PolicyException`.
@@ -79,15 +80,19 @@ Mode and addresses
           - No.
         * - Redirect that the rules forbid
           - Fails with :php:`PolicyException`.
-          - Is reported as :literal:`would_deny` and followed.
+          - Is reported as :literal:`would_deny` and followed; versions
+            up to 0.1.5 do not report it.
           - Is followed.
         * - Decision events
           - :literal:`allow`, :literal:`deny`. Only
             :literal:`http-guard:policy-check` also logs
             :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
-            :literal:`unverifiable`.
-          - None for requests.
+            :literal:`unverifiable`. :literal:`deny` only with
+            :literal:`configuration_invalid`.
+          - None for requests, except :literal:`deny` with
+            :literal:`configuration_invalid`; see
+            :ref:`operations-events-missing`.
         * - Exit code of :literal:`http-guard:doctor`
           - 0 when supported
           - 2
@@ -202,7 +207,7 @@ Redirects and TLS
     With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
     the kernel and TYPO3 Core clients that set no redirects of their own
     follow no redirect, and a redirect response reaches the caller
-    unchanged.
+    unchanged; versions up to 0.1.5 differ, see :ref:`security-redirects`.
 
     The value limits the :literal:`allow_redirects` request option: a
     larger :literal:`max` is rejected with :literal:`redirect_forbidden`
@@ -223,11 +228,14 @@ Redirects and TLS
     depends on this value:
 
     *   From 5 up, neither produces an event.
-    *   From 1 to 4, every RequestFactory request additionally produces an
-        :literal:`unverifiable` event with :literal:`redirect_forbidden`,
-        so the observation phase does not reveal such calls.
+    *   From 1 to 4, every RequestFactory request that keeps TYPO3's
+        default, or passes :literal:`true` or an array without
+        :literal:`max`, additionally produces an :literal:`unverifiable`
+        event with :literal:`redirect_forbidden`, so the observation phase
+        does not reveal such calls.
     *   With 0, only requests that set their own redirects produce that
-        event.
+        event. Versions up to 0.1.5 produce it here too for every
+        RequestFactory request that does not switch redirects off itself.
 
     Before lowering the value below 5, search the installed code,
     including :file:`vendor/`, for :literal:`allow_redirects` and test

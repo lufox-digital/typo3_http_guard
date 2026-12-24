@@ -20,7 +20,8 @@ Beispiele
 
 Die Beispiele sind echte Ereignisse, geschrieben vom :php:`FileWriter`
 von TYPO3. Der Writer stellt den JSON-Daten den Zeitstempel, die
-Logstufe, die Request-ID von TYPO3 und die Komponente voran.
+Logstufe, die Request-ID von TYPO3 und die Komponente voran. Die Request-ID
+im ersten Beispiel ist ein Platzhalter.
 
 .. code-block:: text
     :caption: Eine abgelehnte Anfrage an eine Metadatenadresse (eine Zeile)
@@ -70,9 +71,10 @@ Felder
       - Revision der Policy, die die Entscheidung getroffen hat.
     * - :literal:`addressClass`
       - string
-      - Klasse der aufgelösten Adressen, :literal:`mixed` bei mehreren
-        Klassen, :literal:`unknown`, wenn keine Adresse klassifiziert
-        wurde.
+      - Klasse der bis zur Entscheidung geprüften Adressen:
+        :literal:`mixed`, wenn sie zu mehreren Klassen gehören,
+        :literal:`unknown`, wenn keine Adresse klassifiziert wurde. Die
+        Prüfung endet bei der ersten abgelehnten Adresse.
     * - :literal:`scheme`
       - string oder null
       - :literal:`http` oder :literal:`https`.
@@ -129,14 +131,16 @@ Entscheidungen und Logstufen
         :literal:`redirects.max` überschreitet. Das Ereignis zeigt nicht,
         welcher Fall vorliegt. :literal:`transport_unsupported` kann auf
         eine Antwort folgen, wenn die verbundene Adresse nicht zu den
-        geprüften Adressen passt.
+        geprüften Adressen passt; Versionen bis 0.1.5 protokollieren für
+        eine solche Anfrage höchstens das Ereignis :literal:`allow`.
     * - :literal:`would_deny`
       - warning
       - Modus :literal:`observe`: Die Anfrage würde im Modus
         :literal:`enforce` abgelehnt. Sie wurde gesendet. Bei
         :literal:`redirect_forbidden` wurde eine Redirect-Antwort
         empfangen, die der Modus :literal:`enforce` ablehnen würde; ob die
-        Anfrage dem Redirect folgt, entscheidet Guzzle.
+        Anfrage dem Redirect folgt, entscheidet Guzzle. Versionen bis 0.1.5
+        melden keine Redirects.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
@@ -208,7 +212,8 @@ Adressklassen
       - IPv6-Adressen außerhalb der zugewiesenen globalen
         Unicast-Präfixe.
     * - :literal:`mixed`
-      - Der Host löste auf Adressen aus mehr als einer Klasse auf.
+      - Die bis zur Entscheidung geprüften Adressen gehören zu mehr als
+        einer Klasse.
     * - :literal:`unknown`
       - Vor der Entscheidung wurde keine Adresse klassifiziert.
 
@@ -249,7 +254,12 @@ Wann Felder oder Ereignisse fehlen
     oder :literal:`HEAD` ablehnt. Die Exception entsteht, bevor eine
     Anfrage existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
-    für :literal:`http-guard:policy-check`.
+    für :literal:`http-guard:policy-check` und für eine Anfrage, die mit
+    :literal:`configuration_invalid` abgelehnt wird, weil der Handler-Stack
+    nach dem Start von TYPO3 geändert wurde.
+*   Eine Anfrage, die Guzzle selbst ablehnt, zum Beispiel weil eine Option
+    den falschen Typ hat, erreicht den Guard nicht und hinterlässt kein
+    Ereignis; siehe :ref:`operations-reasons`.
 *   Ereignisse mit einer anderen Entscheidung als :literal:`allow` werden
     verworfen, sobald ihre Zahl je Minute und PHP-Prozess
     :literal:`logging.denyRateLimitPerMinute` überschreitet. Die Zähler

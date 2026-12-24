@@ -59,8 +59,9 @@ classic extension package.
     composer check:secrets
     composer check:local
 
-CaptainHook installs commit-message and pre-commit checks. Staged secrets
-are checked before quality; missing tools and failed checks must fail.
+CaptainHook installs commit-message and pre-commit checks and a pre-push hook
+that runs the Unit tests. Staged secrets are checked before quality; missing
+tools and failed checks must fail.
 Installation alone proves no passing run. CI remains the merge authority;
 see :file:`CONTRIBUTING.md` for hook scope and isolated checkouts.
 
@@ -94,12 +95,14 @@ stubs retain actual SDK methods/storage and document Guzzle 7's missing
 template plus both majors' open constructor/:literal:`getConfig` contracts.
 Native controls preserve caller defaults; neither stub runs in production.
 
-The integrated offline suite passes **1,535 Unit tests and 7,199 assertions**
-on each genuine Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11.
-Kernel/Core 13/14 level 10, architecture and Rector are clean. Recorded style
-has zero changes in 196 files across the GPL extension/test/tool and MIT
-kernel scopes. The final 263-input full-source run passes 90.43%/91.54%
-with no skipped/ignored mutants; focused results retain separate bindings.
+In the record of 2026-10-10 (commit :literal:`45273b9`) the integrated
+offline suite passed **1,535 Unit tests and 7,199 assertions** on each genuine
+Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11; later changes
+added tests. Kernel/Core 13/14 level 10, architecture and Rector were clean.
+Recorded style had zero changes in 196 files across the GPL
+extension/test/tool and MIT kernel scopes. The final 263-input full-source run
+passed 90.43%/91.54% with no skipped/ignored mutants; focused results retain
+separate bindings.
 See :ref:`verification-integrated-local` for complete 850 quality evidence
 and the unchanged 90%/90% targets.
 

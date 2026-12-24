@@ -24,7 +24,7 @@ investigation; it does not permit an automatic replacement transport.
     * - :literal:`invalid_target`
       - Invalid URI, forbidden raw syntax, userinfo or fragment; a host
         name with an underscore or non-ASCII characters; a non-canonical
-        IP notation; an invalid port or method token; the method
+        IPv4 notation; an invalid port or method token; the method
         :literal:`CONNECT`.
       - Inspect the original string before PSR-7 construction. Write
         internationalized names in their :literal:`xn--` form.
@@ -90,7 +90,17 @@ investigation; it does not permit an automatic replacement transport.
         :file:`ext_localconf.php` does not tolerate running twice, for
         example because it assigns the whole array :literal:`HTTP.handler`
         instead of adding a key, or changes the policy on the second run
-        with :php:`array_merge_recursive()`.
+        with :php:`array_merge_recursive()`. With versions up to 0.1.5
+        :literal:`typo3 setup` always fails while the extension is
+        installed; see :ref:`installation-composer`.
+
+Guzzle checks some input itself before the guard runs. Guzzle 8 rejects
+options of a wrong type, for example :php:`'max' => '3'`,
+:php:`'timeout' => '5'` or :php:`'proxy' => false`, unknown values of
+:literal:`force_ip_resolve` and invalid method tokens with an
+:php:`InvalidArgumentException`. Guzzle 7 does so for a string in
+:literal:`allow_redirects` and for an empty method. These requests are not
+sent and have neither a reason code nor an event.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

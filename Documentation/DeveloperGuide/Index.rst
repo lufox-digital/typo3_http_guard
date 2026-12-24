@@ -7,8 +7,10 @@ Getting started for developers
 This guide explains HTTP Guard to developers who write or maintain TYPO3
 extensions and site packages that send outbound HTTP requests. It
 describes the mental model in plain language, shows which API fits which
-task and leads through a first integration. The examples were executed
-against HTTP Guard 0.1.4.
+task and leads through a first integration. All examples of the guide were
+last executed on 2026-12-24 with the code of commit :literal:`b6454cd`, on
+TYPO3 13.4.42 with Guzzle 7.19.1 and on TYPO3 14.3.14 with Guzzle 8.8.1,
+with equal results.
 
 .. _developer-mental-model:
 
@@ -60,7 +62,9 @@ Which API for which task
       - Remember
     * - Call a public API or download from a fixed public URL.
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, as before.
-      - Redirects are followed within the same origin only.
+      - Redirects are followed within the same origin only. With Guzzle 7,
+        versions up to 0.1.5 judge only some status codes; see
+        :ref:`security-redirects`.
     * - Call an internal system such as an ERP, a search server or an
         internal microservice.
       - A PSR-18 client from
@@ -192,9 +196,8 @@ which therefore remains the recommended entry point.
 A client created with :php:`new \GuzzleHttp\Client()` and third-party
 SDKs with their own HTTP stack are outside the guard. The same applies to
 a request that passes its own :literal:`handler` request option with
-Guzzle 7: the option replaces the whole handler list. Guzzle 8, tested
-with version 8.6.2, rejects this request option itself. See
-:ref:`security-coverage` for the complete list.
+Guzzle 7: the option replaces the whole handler list. Guzzle 8 rejects this
+request option itself. See :ref:`security-coverage` for the complete list.
 
 .. _developer-next:
 

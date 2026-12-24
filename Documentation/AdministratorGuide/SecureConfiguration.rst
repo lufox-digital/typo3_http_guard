@@ -139,7 +139,10 @@ These settings are part of a secure configuration:
       - Callable middlewares only
       - A non-callable entry stops TYPO3 with
         :literal:`configuration_invalid`. Project middlewares run
-        between the two guard middlewares.
+        between the two guard middlewares. Register them under their own
+        key in :file:`ext_localconf.php` or in
+        :file:`config/system/additional.php`, and never assign a new array
+        later; see :ref:`admin-pitfalls-coverage`.
 
 .. _admin-configuration-environment:
 
@@ -189,6 +192,8 @@ Settings to avoid
     * - :literal:`'mode' => 'disabled'` as a quick fix
       - All protection is off and requests are no longer logged. Fix the
         cause or roll back the change instead; see :ref:`admin-incident`.
+        The mode does not help against :literal:`configuration_invalid`,
+        which stops TYPO3 in every mode.
     * - :literal:`'mode' => 'observe'` in production without an end date
       - The system looks monitored but is unprotected.
     * - :literal:`'hostMode' => 'plain'`

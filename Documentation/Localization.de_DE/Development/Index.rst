@@ -66,10 +66,11 @@ Extension-Paket.
     composer check:secrets
     composer check:local
 
-CaptainHook installiert Prüfungen für Commit-Meldungen und
-Pre-Commit-Prüfungen. Dateien im Staging-Bereich werden zuerst auf Secrets
-und danach auf Qualität geprüft; fehlende Werkzeuge und fehlgeschlagene
-Prüfungen gelten als Fehler. Die Installation allein belegt keinen
+CaptainHook installiert Prüfungen für Commit-Meldungen,
+Pre-Commit-Prüfungen und einen Pre-Push-Hook, der die Unit-Tests ausführt.
+Dateien im Staging-Bereich werden zuerst auf Secrets und danach auf Qualität
+geprüft; fehlende Werkzeuge und fehlgeschlagene Prüfungen gelten als Fehler.
+Die Installation allein belegt keinen
 erfolgreichen Lauf. Über den Merge entscheidet weiterhin die CI; den Umfang
 der Hooks und isolierte Checkouts beschreibt :file:`CONTRIBUTING.de.md`.
 
@@ -106,16 +107,18 @@ Konstruktor und :literal:`getConfig` in beiden Hauptversionen. Native
 Kontrolltests behalten die Vorgaben des Aufrufers bei; kein Stub läuft in
 der Produktion.
 
-Die integrierte Offline-Suite läuft auf echten Graphen aus Core 13/Guzzle 7
-und Core 14/Guzzle 8 unter PHP 8.5.11 jeweils mit **1.535 Unit-Tests und
-7.199 Assertions** fehlerfrei durch. Die statische Analyse auf Level 10 für
-Kern, Core 13 und Core 14, die Architekturprüfung und Rector melden keine
-Befunde. Die aufgezeichnete Stilprüfung meldet keine Änderungen in 196
-Dateien der GPL-Extension-/Test-/Tool- und MIT-Kernbereiche. Die
-Gesamtmessung mit 263 Eingaben erreicht 90,43 %/91,54 % ohne übersprungene
-oder ignorierte Mutanten; gezielte Ergebnisse gelten jeweils nur für ihren
-eigenen Quellstand. Vollständige Qualitätsbelege
-und die unveränderten Ziele stehen unter :ref:`verification-integrated-local`.
+In der Aufzeichnung vom 10. Oktober 2026 (Commit :literal:`45273b9`) lief die
+integrierte Offline-Suite auf echten Graphen aus Core 13/Guzzle 7 und
+Core 14/Guzzle 8 unter PHP 8.5.11 jeweils mit **1.535 Unit-Tests und 7.199
+Assertions** fehlerfrei durch; spätere Änderungen haben Tests ergänzt. Die
+statische Analyse auf Level 10 für Kern, Core 13 und Core 14, die
+Architekturprüfung und Rector meldeten keine Befunde. Die aufgezeichnete
+Stilprüfung meldete keine Änderungen in 196 Dateien der
+GPL-Extension-/Test-/Tool- und MIT-Kernbereiche. Die Gesamtmessung mit 263
+Eingaben erreichte 90,43 %/91,54 % ohne übersprungene oder ignorierte
+Mutanten; gezielte Ergebnisse gelten jeweils nur für ihren eigenen
+Quellstand. Die vollständigen Belege zu 850 Dateien und die unveränderten
+Ziele von 90 %/90 % stehen unter :ref:`verification-integrated-local`.
 
 Wire-Tests benötigen eigene Ziele und TCP-/HTTP-Zähler. Läufe mit denselben
 Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests

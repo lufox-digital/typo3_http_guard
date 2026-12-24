@@ -27,14 +27,14 @@ Der optionale Patch für nr-vault gehört zum bestehenden GPL-Projekt nr-vault.
 
 .. _licenses-branding:
 
-Netresearch-Logo
-===============
+Lufox-Icon
+==========
 
-Das Urheberrecht am unveränderten Logo unter
-:file:`Resources/Public/Icons/Extension.svg` liegt bei der Lufox Digital GmbH.
-Es ist unter
-`CC-BY-SA-4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_ lizenziert.
-Die ursprünglichen Lizenz- und Urheberhinweise bleiben im SVG erhalten.
+Das Lufox-Icon unter :file:`Resources/Public/Icons/Extension.svg` wird unter
+der Lizenz der Extension, GPL-2.0-or-later, verbreitet. Lufox und sein Logo
+sind Marken der Lufox Digital GmbH; die Lizenz gewährt keine Markenrechte.
+Versionen bis 0.1.4 enthalten ein anderes Icon unter CC-BY-SA-4.0; dessen
+Datei nennt die Lizenz.
 
 .. _licenses-sources:
 

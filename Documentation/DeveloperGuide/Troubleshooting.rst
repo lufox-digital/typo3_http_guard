@@ -58,7 +58,8 @@ request, usually before a connection was opened.
         sent.
     * - :literal:`invalid_target`
       - The URL contains credentials, a fragment, whitespace, an
-        underscore in the host name or a non-canonical IP address.
+        underscore in the host name or a non-canonical IPv4 notation such
+        as :literal:`127.1`.
     * - :literal:`option_forbidden`
       - The request uses an unsupported option such as
         :literal:`stream`, :literal:`curl` or :literal:`debug`.
@@ -100,6 +101,9 @@ diagnostic commands still run and report the state.
 *   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` contains an
     entry that is not callable, or an entry under one of the keys
     :literal:`nr/http-guard-boundary` and :literal:`nr/http-guard-terminal`.
+    An entry that code adds after TYPO3 has booted, for example in
+    :file:`ext_tables.php`, before the first or after the last guard entry
+    makes every guarded request fail with this code.
 
 .. _developer-troubleshooting-address-forbidden:
 
@@ -161,8 +165,10 @@ A redirect ends with redirect_forbidden
 
 Ordinary requests follow redirects only within the same scheme, host and
 port. Request the final URL directly, or use Public Fetch for public
-documents. A redirect from HTTPS to HTTP is denied for every client. See
-:ref:`developer-howto-redirects`.
+documents. A redirect from HTTPS to HTTP is denied for ordinary requests
+and Public Fetch. A bound client follows no redirect and returns the 3xx
+response. See :ref:`developer-howto-redirects`. With Guzzle 7, versions up
+to 0.1.5 judge only some status codes; see :ref:`security-redirects`.
 
 The same code is raised before the request is sent when its
 :literal:`allow_redirects` option is invalid or permits more redirects
@@ -170,7 +176,9 @@ than :literal:`redirects.max`. :literal:`true` and an array without
 :literal:`max`, such as :php:`['strict' => true]`, count as five
 redirects. Omit the option or set :literal:`max` to at most the
 configured :literal:`redirects.max`; see
-:ref:`configuration-redirect-tls`.
+:ref:`configuration-redirect-tls`. A value of the wrong type, such as
+:php:`['max' => '3']`, ends with Guzzle 8 in Guzzle's own exception, without
+a reason code; see :ref:`operations-reasons`.
 
 .. _developer-troubleshooting-resolution-unverified:
 

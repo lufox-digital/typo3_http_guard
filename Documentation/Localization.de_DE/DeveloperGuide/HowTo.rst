@@ -9,8 +9,8 @@ TYPO3-Extension oder einem Site Package verwenden. Jedes Rezept verwendet
 nur die drei öffentlichen Interfaces und, um Roh-URLs zu prüfen, die
 unter :ref:`api-raw-uri` beschriebene Methode
 :php:`TargetNormalizer::assertRawUri()`. Die PHP- und YAML-Beispiele
-wurden mit HTTP Guard 0.1.4 ausgeführt; die Ausgaben stammen aus diesen
-Läufen.
+wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
+:ref:`developer-guide` nennt die Versionen.
 
 .. _developer-howto-public:
 
@@ -261,7 +261,9 @@ Wie folge ich Redirects?
         Option :literal:`allow_redirects` den Wert
         :literal:`redirects.max`, schlägt die Anfrage ebenso fehl, noch
         bevor sie gesendet wird; :literal:`true` und ein Array ohne
-        :literal:`max` zählen als fünf Redirects.
+        :literal:`max` zählen als fünf Redirects. Mit Guzzle 7 beurteilen
+        Versionen bis 0.1.5 nur einige Statuscodes; siehe
+        :ref:`security-redirects`.
     * - Gebundener PSR-18-Client
       - Folgt Redirects nie. Die 3xx-Antwort wird zurückgegeben; die
         Anwendung entscheidet. Ein Ziel auf einem anderen Origin braucht

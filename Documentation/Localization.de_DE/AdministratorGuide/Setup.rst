@@ -291,12 +291,13 @@ Umstellung auf enforce eine Maßnahme:
         Host und Port bleiben: Auch ein Redirect von :literal:`http://` auf
         :literal:`https://` oder auf einen :literal:`www.`-Host wird
         abgelehnt. Die URL im aufrufenden Code oder in dessen
-        Konfiguration auf die endgültige Adresse korrigieren.
+        Konfiguration auf die endgültige Adresse korrigieren. Versionen
+        bis 0.1.5 melden dieses Ereignis nicht.
     * - :literal:`unverifiable redirect_forbidden`
       - Die Anfrage lässt mehr Redirects zu, als
         :literal:`redirects.max` erlaubt. Mit einem Wert von 1 bis 4
-        erzeugt wegen des TYPO3-Standards von fünf Redirects jede
-        RequestFactory-Anfrage im Beobachtungsmodus dieses Ereignis. Im
+        erzeugt jede RequestFactory-Anfrage, die den TYPO3-Standard von
+        fünf Redirects behält, im Beobachtungsmodus dieses Ereignis. Im
         Durchsetzungsmodus verschwindet es, weil der Guard dort den
         TYPO3-Standard senkt. Ein projekteigener Wert in
         :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb
@@ -305,17 +306,18 @@ Umstellung auf enforce eine Maßnahme:
         hier dasselbe Ereignis und mit dem Standardwert von
         :literal:`redirects.max` gar keines; siehe Schritt 5. Mit 0
         erzeugen es nur Anfragen, die :literal:`allow_redirects` selbst
-        setzen.
+        setzen; Versionen bis 0.1.5 erzeugen es für jede
+        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
-    während der Beobachtung geantwortet haben. Mit
-    :literal:`redirects.max` 0 fehlen auch die Redirects von Anfragen, die
-    :literal:`allow_redirects` nicht selbst setzen: Der Durchsetzungsmodus gibt eine
-    solche Redirect-Antwort an den aufrufenden Code zurück, der damit
-    umgehen können muss. Integrationen, die Redirects folgen, vor der
-    Umstellung im Durchsetzungsmodus auf einem Staging-System testen.
-    Siehe :ref:`security-redirects`.
+    während der Beobachtung geantwortet haben; Versionen bis 0.1.5 zeigen
+    keine. Mit :literal:`redirects.max` 0 fehlen auch die Redirects von
+    Anfragen, die :literal:`allow_redirects` nicht selbst setzen: Der
+    Durchsetzungsmodus gibt eine solche Redirect-Antwort an den aufrufenden
+    Code zurück, der damit umgehen können muss. Integrationen, die Redirects
+    folgen, vor der Umstellung im Durchsetzungsmodus auf einem
+    Staging-System testen. Siehe :ref:`security-redirects`.
 
 Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen
 ist; zu gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse

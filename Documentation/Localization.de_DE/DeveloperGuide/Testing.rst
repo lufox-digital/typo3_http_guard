@@ -9,7 +9,8 @@ Unit-Tests des Service mit einem Ersatz für den PSR-18-Client,
 funktionale Tests mit einem gestarteten TYPO3, die die Policyentscheidung
 belegen, und Policy-Prüfungen in der Deployment-Pipeline. Keiner dieser
 Tests benötigt eine Verbindung zum echten Zielsystem. Die Testklassen auf
-dieser Seite wurden mit PHPUnit 11.5 und HTTP Guard 0.1.4 ausgeführt.
+dieser Seite wurden mit PHPUnit 11.5 ausgeführt; :ref:`developer-guide`
+nennt die übrigen Versionen.
 
 .. _developer-testing-unit:
 

@@ -23,9 +23,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Nächste Prüfung
     * - :literal:`invalid_target`
       - Ungültige URI, verbotene Syntax in der Roh-URL, Userinfo oder
-        Fragment; ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
-        kanonische IP-Schreibweise; ein ungültiger Port oder ein
-        ungültiges Methoden-Token; die Methode :literal:`CONNECT`.
+        Fragment; ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen;
+        eine nicht kanonische IPv4-Schreibweise; ein ungültiger Port oder
+        ein ungültiges Methoden-Token; die Methode :literal:`CONNECT`.
       - Den ursprünglichen String prüfen, aus dem das PSR-7-Objekt entsteht.
         Internationalisierte Namen in ihrer :literal:`xn--`-Form
         schreiben.
@@ -103,7 +103,17 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen,
         zum Beispiel weil sie das ganze Array :literal:`HTTP.handler`
         zuweist, statt einen Schlüssel zu ergänzen, oder die Policy beim
-        zweiten Lauf mit :php:`array_merge_recursive()` verändert.
+        zweiten Lauf mit :php:`array_merge_recursive()` verändert. Mit
+        Versionen bis 0.1.5 scheitert :literal:`typo3 setup` immer, solange
+        die Extension installiert ist; siehe :ref:`installation-composer`.
+
+Guzzle prüft einen Teil der Eingaben selbst, bevor der Guard läuft. Guzzle 8
+lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,
+:php:`'timeout' => '5'` oder :php:`'proxy' => false`, unbekannte Werte von
+:literal:`force_ip_resolve` und ungültige Methoden-Token mit einer
+:php:`InvalidArgumentException` ab. Guzzle 7 tut das bei einem String in
+:literal:`allow_redirects` und bei einer leeren Methode. Diese Anfragen
+werden nicht gesendet und haben weder einen Ursachencode noch ein Ereignis.
 
 Der Resolver kann interne DNS-Fehler zu
 :literal:`resolution_unverified` zusammenfassen. Ein Ursachencode ist kein

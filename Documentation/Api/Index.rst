@@ -152,10 +152,12 @@ own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
 One of these that sends a request for every call has to skip the calls that
-its own request causes; otherwise the requests nest without end.
-A promise callback may also wait for another pending transfer of the same
-client, unless that transfer is being prepared or inside one of its
-callbacks at that moment, as the next paragraph describes.
+its own request causes; otherwise the requests nest without end. In versions
+up to 0.1.5 a nested request from a resolver, decision reporter or log writer
+prepares the waiting transfer a second time and can send it twice. A promise
+callback may also wait for another pending transfer of the same client, unless
+that transfer is being prepared or inside one of its callbacks at that moment,
+as the next paragraph describes.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
@@ -168,21 +170,29 @@ writer of the awaited transfer sends a nested request; whether it does
 depends on timing. The guard fails the wait with a :php:`LogicException`,
 rejects the transfer and stops it like a cancellation instead of blocking
 the PHP process. A transfer that fails this way while it is being prepared
-is never sent. Three cases are outside this check. A second :php:`wait()` on
-a promise that is already being awaited makes the promise library reject
-that promise with a :php:`RejectionException`, which every wait for it then
-throws, the first one included. This does not stop the transfer: if the code
-that waited catches the exception and carries on, the request is still sent
-and its response is discarded. The guard itself always catches the
-exceptions of a decision reporter. A caller that repeats the request after
-this failure may therefore send it twice. A wait from a method of a caller-supplied
-body or sink stream that the native handler calls while it runs, to stream
-the request body or to write the response, is not detected and does not
-return; a request body that is read while the transfer is prepared, as
-Guzzle does with a body of known size below 1,000,000 bytes, is covered by
-the check. On Guzzle 8 the same applies to a wait from a caller-supplied
-PSR-17 :literal:`response_factory` and from the response it creates, because
-the native handler calls them while it runs.
+is never sent. Versions up to 0.1.5 have no such check: a wait from one of
+these callbacks can run without end, and a wait during preparation prepares
+the transfer a second time and can send it twice.
+
+Three cases are outside this check:
+
+*   A second :php:`wait()` on a promise that is already being awaited: the
+    promise library rejects that promise with a :php:`RejectionException`,
+    which every wait for it then throws, the first one included. This does
+    not stop the transfer: if the code that waited catches the exception and
+    carries on, the request is still sent and its response is discarded. A
+    caller that repeats the request after this failure may therefore send it
+    twice. The guard itself always catches the exceptions of a decision
+    reporter.
+*   A wait from a method of a caller-supplied body or sink stream that the
+    native handler calls while it runs, to stream the request body or to
+    write the response: it is not detected and does not return. A request
+    body that is read while the transfer is prepared, as Guzzle does with a
+    body of known size below 1,000,000 bytes, is covered by the check.
+*   With Guzzle 8, a wait from a caller-supplied PSR-17
+    :literal:`response_factory` or from the response it creates: the native
+    handler calls them as well while it runs; the wait is not detected and
+    does not return.
 
 Versions of :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which
 Composer still allows, let the failure of a promise callback that cancels
@@ -193,9 +203,11 @@ whose callback failed. The guard rejects that transfer and stops it, and a
 synchronous wait for it throws the library's :php:`LogicException`.
 
 Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
-Unix sockets, proxy routes, custom handlers, transport sharing,
-delayed transport sends, debug dumps, unknown options and
-:literal:`stream=true` are rejected in the protected path. A response
+Unix sockets, proxy routes, transport sharing, delayed transport sends,
+debug dumps, unknown options and :literal:`stream=true` are rejected in
+the protected path. Guzzle 8 rejects a :literal:`handler` request option
+itself. With Guzzle 7 this option replaces the stack, and the request is
+sent without the guard; see :ref:`security-coverage`. A response
 sink file does not provide an alternative stream HTTP handler.
 Guzzle-internal Digest and NTLM control options, inspected at source
 level for Guzzle 7, are distinguished from arbitrary raw cURL options.

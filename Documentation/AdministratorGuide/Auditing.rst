@@ -9,7 +9,7 @@ This chapter shows how to collect these events, how to correlate hashed
 host names, how to answer typical audit questions with standard tools
 and what the data cannot prove. The field reference is
 :ref:`operations-events`. All commands were executed against log files
-written by HTTP Guard 0.1.4.
+that HTTP Guard wrote; :ref:`admin-guide` names the versions.
 
 .. _admin-auditing-routing:
 
@@ -171,10 +171,12 @@ The query does not find every attempt:
     :literal:`endpoint_mismatch` before the target is resolved. The
     event carries the host and the address class :literal:`unknown`.
 
-The following query lists these events. For
-:literal:`redirect_forbidden` the log does not show whether a metadata
-address was involved; for :literal:`endpoint_mismatch` compare the host
-with the metadata addresses, hashed as described in
+The following query lists these events, except a host name that was logged
+with the class of an earlier address: its event does not show the metadata
+address. For :literal:`redirect_forbidden` the log does not show whether a
+metadata address was involved. For :literal:`endpoint_mismatch` compare the
+host with the metadata addresses, also in the form
+:literal:`::ffff:169.254.169.254`, hashed as described in
 :ref:`admin-auditing-hosts`. Review the events separately.
 
 .. code-block:: bash

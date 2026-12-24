@@ -192,7 +192,10 @@ Diese Einstellungen gehören zu einer sicheren Konfiguration:
       - Nur aufrufbare Middlewares
       - Ein nicht aufrufbarer Eintrag stoppt TYPO3 mit
         :literal:`configuration_invalid`. Projekteigene Middlewares
-        laufen zwischen den beiden Guard-Middlewares.
+        laufen zwischen den beiden Guard-Middlewares. Sie unter einem
+        eigenen Schlüssel in :file:`ext_localconf.php` oder in
+        :file:`config/system/additional.php` registrieren und später nie
+        ein neues Array zuweisen; siehe :ref:`admin-pitfalls-coverage`.
 
 .. _admin-configuration-environment:
 
@@ -244,7 +247,9 @@ Einstellungen, die zu vermeiden sind
     * - :literal:`'mode' => 'disabled'` als schnelle Abhilfe
       - Der gesamte Schutz ist aus, und Anfragen werden nicht mehr
         protokolliert. Stattdessen die Ursache beheben oder die Änderung
-        zurückrollen; siehe :ref:`admin-incident`.
+        zurückrollen; siehe :ref:`admin-incident`. Gegen
+        :literal:`configuration_invalid`, das TYPO3 in jedem Modus stoppt,
+        hilft der Modus nicht.
     * - :literal:`'mode' => 'observe'` in der Produktion ohne Enddatum
       - Das System wirkt überwacht, ist aber ungeschützt.
     * - :literal:`'hostMode' => 'plain'`

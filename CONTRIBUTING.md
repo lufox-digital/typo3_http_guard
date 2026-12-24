@@ -58,7 +58,8 @@ temporary environment before running the same build controls.
 
 Normal development installs activate CaptainHook. The commit-message hook
 checks Conventional Commits and DCO; the pre-commit hook checks staged blobs for
-secrets before deterministic local quality checks. Missing required tools or a
+secrets before deterministic local quality checks; the pre-push hook runs the
+Unit tests (`composer ci:test:php:unit`). Missing required tools or a
 failed check produces a failure. Each isolated checkout needs its own dependency
 installation and hook setup. CI fixture installs may explicitly disable scripts
 or plugins for their disposable purpose; that is not a passing local-hook test.
@@ -85,7 +86,7 @@ is rejected. CI also runs the broader history scanner.
 | `composer ci:test:php:unit` | Offline adapter and kernel Unit tests |
 | `composer ci:test:php:functional` | Controlled native transport tests |
 | `composer ci:test:php:architecture` | Declared architecture boundaries |
-| `composer ci:test:php:mutation` | Scoped Infection mutation analysis |
+| `composer ci:test:php:mutation` | Infection mutation analysis of all of `Classes/` |
 | `composer ci:test:php:fuzz` | Deterministic input/property checks |
 | `composer ci:test:php:performance` | Recorded normalization/classification/policy benchmark |
 

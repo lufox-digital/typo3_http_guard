@@ -204,12 +204,14 @@ verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
 Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
-die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
-Ende. Ein Promise-Callback
-darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
-außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
-Callbacks, wie der nächste Absatz beschreibt.
+einer davon bei jedem Aufruf eine Anfrage, muss er die Aufrufe überspringen,
+die seine eigene Anfrage auslöst; sonst verschachteln sich die Anfragen ohne
+Ende. In Versionen bis 0.1.5 bereitet eine verschachtelte Anfrage aus einem
+Resolver, Decision-Reporter oder Log-Writer den wartenden Transfer ein zweites
+Mal vor und kann ihn zweimal senden. Ein Promise-Callback darf auch auf einen
+anderen ausstehenden Transfer desselben Clients warten, außer dieser wird in
+diesem Moment vorbereitet oder steckt in einem seiner Callbacks, wie der
+nächste Absatz beschreibt.
 
 Solange ein Transfer vorbereitet wird, kommt er nicht voran; zur
 Vorbereitung gehören auch sein Resolver, sein Decision-Reporter und sein
@@ -224,6 +226,9 @@ das geschieht, hängt vom zeitlichen Ablauf ab. Statt den PHP-Prozess zu
 blockieren, beendet der Guard das Warten mit einer :php:`LogicException`,
 lässt den Transfer fehlschlagen und stoppt ihn wie bei einem Abbruch. Ein
 Transfer, der so während seiner Vorbereitung scheitert, wird nie gesendet.
+Versionen bis 0.1.5 haben diese Prüfung nicht: Ein Warten aus einem dieser
+Callbacks kann endlos dauern, und ein Warten während der Vorbereitung bereitet
+den Transfer ein zweites Mal vor und kann ihn zweimal senden.
 
 Drei Fälle erfasst diese Prüfung nicht:
 
@@ -258,9 +263,11 @@ stoppt ihn; ein synchrones Warten auf ihn wirft die :php:`LogicException` der
 Bibliothek.
 
 Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
-Unix-Sockets, Proxy-Routen, eigene Handler, Transport-Sharing,
-verzögertes Senden, Debug-Dumps, unbekannte Optionen und
-:literal:`stream=true` werden im geschützten Pfad abgelehnt. Eine
+Unix-Sockets, Proxy-Routen, Transport-Sharing, verzögertes Senden,
+Debug-Dumps, unbekannte Optionen und :literal:`stream=true` werden im
+geschützten Pfad abgelehnt. Guzzle 8 lehnt die Anfrageoption
+:literal:`handler` selbst ab. Mit Guzzle 7 ersetzt sie den Stack, und die
+Anfrage wird ohne den Guard gesendet; siehe :ref:`security-coverage`. Eine
 Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler. Die Optionen,
 mit denen Guzzle 7 intern Digest- und NTLM-Authentifizierung steuert, sind
 am Quellcode geprüft; der Guard unterscheidet sie von beliebigen rohen

@@ -45,7 +45,8 @@ anderer cURL-Code desselben Prozesses für Host und Port
 zwischengespeichert hatte. Ein Handle, auf dem sich die Option nicht setzen
 lässt, wird mit :literal:`transport_unsupported` abgelehnt. libcurl 7.61.0
 ersetzt einen solchen Eintrag durch den Pin, ab 7.62.0 schaltet die Option
-keinen gemeinsamen Cache mehr ein, und PHP 8.4 ignoriert sie.
+keinen gemeinsamen Cache mehr ein, und PHP 8.4 ignoriert sie. Versionen bis
+0.1.5 schalten diesen Cache nicht ab.
 
 Nach einem Abbruch, einem Fehler in einem Callback oder einem
 Transportfehler werden die Ressourcen des betroffenen Versuchs freigegeben.
@@ -131,7 +132,12 @@ Die Guard-Grenze beurteilt jede Antwort, der die installierte
 Guzzle-Hauptversion folgen würde. Guzzle 7 folgt jeder 3xx-Antwort mit
 Location-Header, auch 300, 304, 305 und nicht zugewiesenen 3xx-Codes.
 Guzzle 8 folgt nur 301, 302, 303, 307 und 308; jede andere 3xx-Antwort
-erhält der Aufrufer ohne weiteren Request zurück.
+erhält der Aufrufer ohne weitere Anfrage zurück.
+
+Versionen bis 0.1.5 beurteilen nur 301, 302, 303, 307 und 308. Mit Guzzle 7
+folgen sie jeder anderen 3xx-Antwort mit Location-Header, zum Beispiel 300
+oder 304, auch zu einem anderen Origin oder von HTTPS zu HTTP. Die
+Adresspolicy gilt für die nächste Anfrage weiterhin.
 
 Folgt Guzzle gar keinem Redirect, beurteilt die Grenze keine Antwort. Das
 ist der Fall, wenn :literal:`allow_redirects` ausgeschaltet ist oder
@@ -142,7 +148,9 @@ die keine eigenen Redirects festlegen, dieses Maximum ebenfalls; verbietet
 das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
 :literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben
 von TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
-unverändert.
+unverändert. Versionen bis 0.1.5 lehnen einige dieser Antworten trotzdem mit
+:literal:`redirect_forbidden` ab, Public Fetch zum Beispiel eine, die von
+HTTPS zu HTTP führt.
 
 Im Modus :literal:`observe` beurteilt die Grenze dieselben Antworten, lehnt
 aber keine ab: Jede, die der Modus :literal:`enforce` ablehnen würde, meldet
@@ -168,6 +176,11 @@ ist bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option,
 etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
 :literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
 kann zusätzlich gemeldet werden.
+
+Versionen bis 0.1.5 melden im Modus :literal:`observe` keine Redirects. Mit
+:literal:`redirects.max` 0 melden sie jede RequestFactory-Anfrage, die
+Redirects nicht selbst ausschaltet, als :literal:`unverifiable` mit
+:literal:`redirect_forbidden`.
 
 Public Fetch erzeugt eigene Requests ohne Secrets der Integration und kann
 Redirects zu einem anderen öffentlichen Origin folgen; für ihn gilt dieselbe
@@ -210,10 +223,17 @@ Extension übernehmen diese Konfiguration. Mit diesem Standard leitet Guzzle
 keine Option ab, die beiden Parameter bleiben wirkungslos, und Requests
 werden ohne Proxy gesendet. Erzeugt der Sicherheitskern einen Client ohne
 die Option :literal:`proxy` oder hat eine Installation die Einstellung
-entfernt, setzt Guzzle die Option, und der Guard lehnt den Request ab. Unter
-klassischem CGI ist jeder Request-Header eine Variable des PHP-Prozesses.
+entfernt, setzt Guzzle die Option, und der Guard lehnt die Anfrage ab. Public
+Fetch ist davon nicht betroffen und wird ohne Proxy gesendet. Unter
+klassischem CGI ist jeder Anfrage-Header eine Variable des PHP-Prozesses.
 Dort muss der Webserver den :literal:`Proxy`-Header entfernen; der Guard
-kann beides nicht unterscheiden und lehnt den Request ab.
+kann beides nicht unterscheiden und lehnt die Anfrage ab.
+
+Versionen bis 0.1.5 zählen auch die Variablen der aktuellen Webanfrage, die
+PHP-FPM auflistet: Ein :literal:`Proxy`-Header oder ein FastCGI-Parameter
+:literal:`HTTPS_PROXY` oder :literal:`NO_PROXY` kann dann jede geschützte
+Anfrage mit :literal:`proxy_unsupported` scheitern lassen; siehe
+:ref:`admin-pitfalls-network`.
 
 .. _security-coverage:
 
@@ -222,9 +242,11 @@ Abdeckung und Vertrauensgrenze
 
 Geschützt sind nach der Aktivierung der registrierte Pfad der
 RequestFactory des Cores und die gebundenen Clients, die die Factories des
-Guards erzeugen. Bei falschen Middleware-Positionen, ABI-Konflikten oder
-Versionskonflikten lehnt der Guard die Anfragen auf diesem Pfad ausdrücklich
-ab. Bestehende Einschränkungen durch Core-Kontexte gelten zusätzlich weiter.
+Guards erzeugen. Fehlt eine der beiden Guard-Middlewares, steht sie nicht an
+ihrer Position oder besteht ein ABI- oder Versionskonflikt, werden die
+Anfragen auf diesem Pfad abgelehnt. Fehlen beide, wird der Guard nicht
+aufgerufen; siehe die folgende Liste. Bestehende Einschränkungen durch
+Core-Kontexte gelten zusätzlich weiter.
 Eine flache Legacy-Hostliste für Vault gibt dem öffentlichen Core-Client
 keinen Zugriff auf private Adressen.
 
@@ -239,8 +261,15 @@ eine eigene Integration oder eine Netzwerkmaßnahme:
 * PHP-Stream-Funktionen, die eine URL erhalten, etwa
   :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
-* Ein Guzzle-Handler, der für eine einzelne Anfrage gesetzt ist und den
-  Stack ersetzt, bevor die erste Middleware läuft.
+* Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
+  Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option
+  selbst ab.
+* Anfragen, nachdem Projektcode nach dem Start von TYPO3 beide
+  Guard-Einträge aus
+  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` entfernt hat, zum
+  Beispiel durch Zuweisen eines neuen Arrays in :file:`ext_tables.php` oder
+  in einem Event-Listener. :php:`RequestFactory` sendet dann ohne den Guard
+  und ohne Entscheidungsereignis.
 * Verbindungen mit anderen Protokollen als HTTP und HTTPS, zum Beispiel
   für E-Mail, Datenbanken, FTP, SFTP, SSH, LDAP oder Redis; auf dem
   geschützten Pfad wird eine URL mit anderem Schema mit
@@ -249,9 +278,8 @@ eine eigene Integration oder eine Netzwerkmaßnahme:
   ausgehenden HTTP-Anfragen betrifft.
 * Vault, solange der optionale Adapter-Patch nicht eingespielt ist.
 
-Unabhängige Clients, cURL, Sockets und PHP-Stream-Funktionen
-hinterlassen kein Entscheidungsereignis. Wie sich diese Lücken schließen
-lassen, beschreibt :ref:`admin-pitfalls-coverage`.
+Anfragen auf diesen Pfaden hinterlassen kein Entscheidungsereignis. Wie sich
+diese Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung
 aufbauen darf. Er begrenzt weder die Größe einer Antwort noch die

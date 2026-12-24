@@ -91,8 +91,10 @@ Funktionsweise in fünf Schritten
     Projekts und dekoriert :php:`RequestFactory`.
 2.  **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP
     und HTTPS werden akzeptiert; Zugangsdaten in der URL, Fragmente,
-    Backslashes, Steuerzeichen und nicht kanonische IP-Schreibweisen
-    werden abgelehnt.
+    Backslashes, Steuerzeichen und nicht kanonische IPv4-Schreibweisen
+    wie :literal:`127.1` werden abgelehnt. Andere Schreibweisen einer
+    IPv6-Adresse und ein abschließender Punkt werden vor der Prüfung
+    normalisiert.
 3.  **Auflösen und klassifizieren.** Der Hostname wird vom eigenen
     DNS-Resolver des Guards oder aus statischen Policy-Einträgen
     aufgelöst. Jede ermittelte Adresse wird anhand versionierter

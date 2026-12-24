@@ -26,13 +26,14 @@ belongs to the existing GPL-licensed nr-vault project.
 
 .. _licenses-branding:
 
-Netresearch logo
-===============
+Lufox icon
+==========
 
-The unchanged logo under :file:`Resources/Public/Icons/Extension.svg` is
-copyright Lufox Digital GmbH and licensed under
-`CC-BY-SA-4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_.
-The SVG retains its original license and attribution notices.
+The Lufox icon at :file:`Resources/Public/Icons/Extension.svg` is
+distributed under the license of the extension, GPL-2.0-or-later. Lufox and
+its logo are trademarks of Lufox Digital GmbH; the license grants no
+trademark rights. Versions up to 0.1.4 contain another icon under
+CC-BY-SA-4.0; its file names the license.
 
 .. _licenses-sources:
 

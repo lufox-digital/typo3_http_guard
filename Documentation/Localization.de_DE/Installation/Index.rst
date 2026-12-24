@@ -49,6 +49,11 @@ Deployment die aufgelösten Dependencies mit
 :ref:`installation-requirements` abgleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
 
+Mit Versionen bis 0.1.5 scheitert :literal:`typo3 setup` immer mit
+:literal:`configuration_invalid`, solange die Extension installiert ist. In
+einem neuen Projekt :literal:`vendor/bin/typo3 setup` vor
+:literal:`composer require` ausführen.
+
 .. _installation-classic:
 
 Klassisch ohne Composer

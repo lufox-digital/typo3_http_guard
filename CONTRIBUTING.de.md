@@ -68,7 +68,8 @@ temporäre Umgebung, bevor sie dieselben Prüfungen ausführt.
 Gewöhnliche Entwicklungsinstallationen aktivieren CaptainHook. Der
 Commit-Message-Hook prüft Conventional Commits und DCO; der Pre-Commit-Hook
 prüft vorgemerkte Blobs auf Secrets, bevor die deterministischen lokalen
-Qualitätsprüfungen laufen. Fehlende erforderliche Werkzeuge oder eine
+Qualitätsprüfungen laufen; der Pre-Push-Hook führt die Unit-Tests aus
+(`composer ci:test:php:unit`). Fehlende erforderliche Werkzeuge oder eine
 fehlgeschlagene Prüfung führen zu einem Fehler. Jeder isolierte Checkout
 benötigt seine eigene Installation der Dependencies und der Hooks.
 Kurzlebige Fixture-Installationen in der CI dürfen Skripte oder Plugins
@@ -98,7 +99,7 @@ Historie zusätzlich mit dem umfassenderen Scanner.
 | `composer ci:test:php:unit` | Offline-Unit-Tests für Adapter und Kern |
 | `composer ci:test:php:functional` | Kontrollierte Tests des nativen Transports |
 | `composer ci:test:php:architecture` | Deklarierte Architekturgrenzen |
-| `composer ci:test:php:mutation` | Abgegrenzte Mutationsanalyse mit Infection |
+| `composer ci:test:php:mutation` | Mutationsanalyse von ganz `Classes/` mit Infection |
 | `composer ci:test:php:fuzz` | Deterministische Eingabe- und Eigenschaftsprüfungen |
 | `composer ci:test:php:performance` | Aufgezeichneter Benchmark für Normalisierung, Klassifizierung und Policy |
 

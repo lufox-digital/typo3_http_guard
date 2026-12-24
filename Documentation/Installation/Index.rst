@@ -45,6 +45,11 @@ is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
 
+With versions up to 0.1.5 :literal:`typo3 setup` always fails with
+:literal:`configuration_invalid` while the extension is installed. In a new
+project, run :literal:`vendor/bin/typo3 setup` before
+:literal:`composer require`.
+
 .. _installation-classic:
 
 Classic installation without Composer

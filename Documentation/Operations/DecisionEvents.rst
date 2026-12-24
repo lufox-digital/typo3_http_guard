@@ -18,7 +18,8 @@ Examples
 
 The examples are real events, written by TYPO3's :php:`FileWriter`. The
 writer adds the timestamp, the log level, TYPO3's request ID and the
-component in front of the JSON data.
+component in front of the JSON data. The request ID in the first example is
+a placeholder.
 
 .. code-block:: text
     :caption: A denied request to a metadata address (one line)
@@ -68,8 +69,10 @@ Fields
       - Revision of the policy that made the decision.
     * - :literal:`addressClass`
       - string
-      - Class of the resolved addresses, :literal:`mixed` for several
-        classes, :literal:`unknown` when no address was classified.
+      - Class of the addresses evaluated up to the decision:
+        :literal:`mixed` when they belong to several classes,
+        :literal:`unknown` when no address was classified. The evaluation
+        stops at the first denied address.
     * - :literal:`scheme`
       - string or null
       - :literal:`http` or :literal:`https`.
@@ -125,14 +128,16 @@ Decisions and log levels
         its :literal:`allow_redirects` option is invalid or exceeds
         :literal:`redirects.max`. The event does not show which.
         :literal:`transport_unsupported` can follow a response when the
-        connected address does not match the checked addresses.
+        connected address does not match the checked addresses; versions
+        up to 0.1.5 log at most the :literal:`allow` event of such a
+        request.
     * - :literal:`would_deny`
       - warning
       - Mode :literal:`observe`: the request would be denied in
         :literal:`enforce` mode. It was sent. With
         :literal:`redirect_forbidden`, a redirect response was received
         that :literal:`enforce` mode would refuse; whether it is followed
-        is left to Guzzle.
+        is left to Guzzle. Versions up to 0.1.5 do not report redirects.
     * - :literal:`unverifiable`
       - warning
       - The decision could not be completed. Mode :literal:`observe`:
@@ -200,7 +205,8 @@ Address classes
     * - :literal:`unallocated_or_non_global_ipv6`
       - IPv6 addresses outside the allocated global unicast prefixes.
     * - :literal:`mixed`
-      - The host resolved to addresses of more than one class.
+      - The addresses evaluated up to the decision belong to more than
+        one class.
     * - :literal:`unknown`
       - No address was classified before the decision.
 
@@ -238,7 +244,12 @@ When fields or events are missing
     rejects a method other than :literal:`GET` or :literal:`HEAD`. The
     exception is raised before a request exists.
 *   No event is written in mode :literal:`disabled`, except for
-    :literal:`http-guard:policy-check`.
+    :literal:`http-guard:policy-check` and for a request that is denied
+    with :literal:`configuration_invalid` because the handler list was
+    changed after TYPO3 had booted.
+*   A request that Guzzle itself rejects, for example because an option has
+    the wrong type, never reaches the guard and leaves no event; see
+    :ref:`operations-reasons`.
 *   Events other than :literal:`allow` beyond
     :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
     are dropped. The counters still include them; see

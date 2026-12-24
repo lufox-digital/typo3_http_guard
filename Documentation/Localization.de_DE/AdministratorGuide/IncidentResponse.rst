@@ -212,7 +212,9 @@ Schritt 3b: Eine unterbrochene Integration reparieren
     Änderung zurückzurollen. Lässt sich ein ungeschützter Modus nicht
     vermeiden, sollte es :literal:`observe` sein, damit weiterhin Ereignisse
     geschrieben werden. In diesem Fall den Zeitraum begrenzen und die
-    Entscheidung festhalten.
+    Entscheidung festhalten. Gegen :literal:`configuration_invalid` hilft
+    keiner der beiden Modi: Eine ungültige Policy oder eine kollidierende
+    Registrierung stoppt TYPO3 in jedem Modus.
 
 .. _admin-incident-avoid:
 

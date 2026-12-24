@@ -163,7 +163,8 @@ den Request weiterhin beenden, etwa bei der Höchstzahl der Redirects. Ein
 folgender Request wird für sich bewertet. Der Modus :literal:`observe`
 behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core;
 :ref:`security-redirects` beschreibt, was er meldet, wo der Modus
-:literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable` bedeutet,
+:literal:`enforce` andere Vorgaben setzt. Versionen bis 0.1.5 melden in
+diesem Modus keine Redirects. :literal:`unverifiable` bedeutet,
 dass sich die Bindung der Verbindung an geprüfte Adressen oder die
 Auflösung nicht überprüfen lässt. Diese Ereignisse belegen keine
 erzwungene sichere Verbindung.

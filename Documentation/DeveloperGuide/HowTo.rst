@@ -8,8 +8,9 @@ Task-oriented recipes for developers who use HTTP Guard in a TYPO3
 extension or site package. Every recipe uses only the three public
 interfaces and, to check raw URLs, the method
 :php:`TargetNormalizer::assertRawUri()` described in
-:ref:`api-raw-uri`. The PHP and YAML examples were executed against
-HTTP Guard 0.1.4; outputs are quoted from those runs.
+:ref:`api-raw-uri`. The PHP and YAML examples were executed and the
+outputs are quoted from those runs; :ref:`developer-guide` names the
+versions.
 
 .. _developer-howto-public:
 
@@ -164,7 +165,8 @@ How do I follow redirects?
         :literal:`redirect_forbidden`. An :literal:`allow_redirects`
         option above :literal:`redirects.max` fails the same way before
         the request is sent; :literal:`true` and an array without
-        :literal:`max` count as five.
+        :literal:`max` count as five. With Guzzle 7, versions up to 0.1.5
+        judge only some status codes; see :ref:`security-redirects`.
     * - Bound PSR-18 client
       - Never followed. The 3xx response is returned; the application
         decides. A target on another origin needs its own profile and

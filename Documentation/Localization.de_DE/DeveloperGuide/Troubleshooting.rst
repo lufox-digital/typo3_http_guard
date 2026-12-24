@@ -60,7 +60,8 @@ Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde.
         :literal:`redirects.max`; dann wurde nichts gesendet.
     * - :literal:`invalid_target`
       - Die URL enthält Zugangsdaten, ein Fragment, Leerraum, einen
-        Unterstrich im Hostnamen oder eine nicht kanonische IP-Adresse.
+        Unterstrich im Hostnamen oder eine nicht kanonische
+        IPv4-Schreibweise wie :literal:`127.1`.
     * - :literal:`option_forbidden`
       - Die Anfrage verwendet eine nicht unterstützte Option wie
         :literal:`stream`, :literal:`curl` oder :literal:`debug`.
@@ -103,7 +104,10 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
 *   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` enthält einen
     Eintrag, der nicht aufrufbar ist, oder einen Eintrag unter einem der
     Schlüssel :literal:`nr/http-guard-boundary` und
-    :literal:`nr/http-guard-terminal`.
+    :literal:`nr/http-guard-terminal`. Ein Eintrag, den Code nach dem Start
+    von TYPO3, zum Beispiel in :file:`ext_tables.php`, vor den ersten oder
+    hinter den letzten Guard-Eintrag setzt, lässt jede geschützte Anfrage
+    mit diesem Code scheitern.
 
 .. _developer-troubleshooting-address-forbidden:
 
@@ -167,7 +171,10 @@ Ein Redirect endet mit redirect_forbidden
 Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas,
 Hosts und Ports. Die endgültige URL direkt aufrufen oder für öffentliche
 Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
-jeden Client abgelehnt. Siehe :ref:`developer-howto-redirects`.
+gewöhnliche Anfragen und Public Fetch abgelehnt. Ein gebundener Client folgt
+keinem Redirect und gibt die 3xx-Antwort zurück. Siehe
+:ref:`developer-howto-redirects`. Mit Guzzle 7 beurteilen Versionen bis
+0.1.5 nur einige Statuscodes; siehe :ref:`security-redirects`.
 
 Derselbe Code wird schon vor dem Senden gemeldet, wenn die Option
 :literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects
@@ -175,7 +182,9 @@ erlaubt als :literal:`redirects.max`. :literal:`true` und ein Array ohne
 :literal:`max`, etwa :php:`['strict' => true]`, zählen als fünf
 Redirects. Die Option weglassen oder :literal:`max` höchstens auf den
 konfigurierten Wert von :literal:`redirects.max` setzen; siehe
-:ref:`configuration-redirect-tls`.
+:ref:`configuration-redirect-tls`. Ein Wert mit falschem Typ, etwa
+:php:`['max' => '3']`, endet mit Guzzle 8 in einer Exception von Guzzle
+selbst, ohne Ursachencode; siehe :ref:`operations-reasons`.
 
 .. _developer-troubleshooting-resolution-unverified:
 

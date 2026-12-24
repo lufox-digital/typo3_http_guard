@@ -9,7 +9,9 @@ officers who operate HTTP Guard in a TYPO3 installation. It leads from
 the first installation to the enforce mode, explains how to configure
 every security-relevant option, shows how to audit outbound connections
 with the decision data and lists the pitfalls that matter in operation.
-The commands and outputs were produced with HTTP Guard 0.1.4.
+All commands of the guide were last executed on 2026-12-24 with the code of
+commit :literal:`b6454cd`, on TYPO3 13.4.42 with Guzzle 7.19.1 and on
+TYPO3 14.3.14 with Guzzle 8.8.1, with equal results.
 
 .. list-table:: Chapters of the administrator guide
     :header-rows: 1

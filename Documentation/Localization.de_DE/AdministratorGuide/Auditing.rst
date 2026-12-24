@@ -10,7 +10,7 @@ gesammelt werden, wie sich gehashte Hostnamen zuordnen lassen, wie
 typische Auditfragen mit Standardwerkzeugen beantwortet werden und was
 die Daten nicht belegen können. Die Feldreferenz ist
 :ref:`operations-events`. Alle Befehle wurden mit Logdateien ausgeführt,
-die HTTP Guard 0.1.4 geschrieben hat.
+die HTTP Guard geschrieben hat; :ref:`admin-guide` nennt die Versionen.
 
 .. _admin-auditing-routing:
 
@@ -196,12 +196,14 @@ Die Abfrage findet nicht jeden Versuch:
     wird. Das Ereignis enthält den Host und hat die Adressklasse
     :literal:`unknown`.
 
-Die folgende Abfrage listet diese Ereignisse auf. Bei
-:literal:`redirect_forbidden` zeigt das Log nicht, ob eine
-Metadatenadresse beteiligt war; bei :literal:`endpoint_mismatch` den Host
-mit den Metadatenadressen vergleichen, gehasht wie unter
-:ref:`admin-auditing-hosts` beschrieben. Diese Ereignisse gesondert
-prüfen.
+Die folgende Abfrage listet diese Ereignisse auf, ausgenommen einen
+Hostnamen, der mit der Klasse einer früheren Adresse protokolliert wurde:
+Sein Ereignis zeigt die Metadatenadresse nicht. Bei
+:literal:`redirect_forbidden` zeigt das Log nicht, ob eine Metadatenadresse
+beteiligt war. Bei :literal:`endpoint_mismatch` den Host mit den
+Metadatenadressen vergleichen, auch in der Form
+:literal:`::ffff:169.254.169.254`, gehasht wie unter
+:ref:`admin-auditing-hosts` beschrieben. Diese Ereignisse gesondert prüfen.
 
 .. code-block:: bash
     :caption: Ablehnungen mit gemischten Adressklassen, abgelehnte Redirects und Profilabweichungen

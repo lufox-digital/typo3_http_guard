@@ -9,7 +9,7 @@ of the service with a substitute PSR-18 client, functional tests with a
 booted TYPO3 that prove the policy decision, and policy assertions in
 the deployment pipeline. None of these tests needs a connection to the
 real target system. The test classes on this page were executed with
-PHPUnit 11.5 against HTTP Guard 0.1.4.
+PHPUnit 11.5; :ref:`developer-guide` names the other versions.
 
 .. _developer-testing-unit:
 

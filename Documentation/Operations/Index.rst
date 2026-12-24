@@ -150,6 +150,7 @@ can still stop the request, for example at the maximum number of redirects.
 A request that follows is evaluated on its own. Observe mode keeps the redirect
 defaults of Guzzle and of the TYPO3 Core; :ref:`security-redirects` lists
 what it reports where :literal:`enforce` mode installs other defaults.
+Versions up to 0.1.5 do not report redirects in this mode.
 :literal:`unverifiable` indicates missing verifiable transport binding or
 resolution. These events do not prove an enforced safe connection.
 

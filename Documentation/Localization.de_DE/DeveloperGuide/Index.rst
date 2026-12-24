@@ -7,8 +7,10 @@ Einstieg für Entwicklerinnen und Entwickler
 Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions oder
 Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er
 beschreibt das Grundprinzip in einfachen Worten, zeigt, welche API zu
-welcher Aufgabe passt, und führt durch eine erste Integration. Die
-Beispiele wurden mit HTTP Guard 0.1.4 ausgeführt.
+welcher Aufgabe passt, und führt durch eine erste Integration. Alle
+Beispiele des Leitfadens wurden zuletzt am 24. Dezember 2026 mit dem Code
+des Commits :literal:`b6454cd` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
+7.19.1 und unter TYPO3 14.3.14 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 
 .. _developer-mental-model:
 
@@ -64,7 +66,9 @@ Welche API für welche Aufgabe
     * - Eine öffentliche API aufrufen oder von einer festen öffentlichen
         URL herunterladen.
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, wie bisher.
-      - Folgt Redirects nur innerhalb desselben Origins.
+      - Folgt Redirects nur innerhalb desselben Origins. Mit Guzzle 7
+        beurteilen Versionen bis 0.1.5 nur einige Statuscodes; siehe
+        :ref:`security-redirects`.
     * - Ein internes System aufrufen, zum Beispiel ein ERP, einen
         Suchserver oder einen internen Microservice.
       - Einen PSR-18-Client aus
@@ -276,9 +280,8 @@ Einen mit :php:`new \GuzzleHttp\Client()` erzeugten Client und SDKs von
 Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe
 gilt für eine Anfrage, die mit Guzzle 7 eine eigene Anfrageoption
 :literal:`handler` übergibt: Die Option ersetzt den gesamten
-Handler-Stack. Guzzle 8, getestet mit der Version 8.6.2, lehnt diese
-Anfrageoption selbst ab. Die vollständige Liste steht unter
-:ref:`security-coverage`.
+Handler-Stack. Guzzle 8 lehnt diese Anfrageoption selbst ab. Die
+vollständige Liste steht unter :ref:`security-coverage`.
 
 .. _developer-next:
 

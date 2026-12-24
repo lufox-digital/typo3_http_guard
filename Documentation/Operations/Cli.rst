@@ -11,8 +11,9 @@ Every command prints one line of JSON and reports its result through the
 exit code. A call with invalid arguments or options is answered by the
 console instead, with an error text and exit code 1. None of the
 commands sends an HTTP request to a target or changes the policy. The
-sample outputs on this page are real outputs of HTTP Guard 0.1.4;
-version numbers and revisions differ per installation.
+sample outputs on this page are real outputs, last compared on 2026-12-24
+with the code of commit :literal:`b6454cd`; version numbers and revisions
+differ per installation.
 
 In a Composer project the commands are started with
 :file:`vendor/bin/typo3`, in a classic installation usually with

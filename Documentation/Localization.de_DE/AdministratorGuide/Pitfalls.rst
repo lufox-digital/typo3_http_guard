@@ -24,16 +24,18 @@ Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 
 **Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
 falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
-Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Nur die
-vier :literal:`http-guard`-Befehle starten noch, damit sich die Ursache
-finden lässt. :literal:`http-guard:config-check` in der
-Deployment-Pipeline ausführen, bevor das Release live geht.
+Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
+:literal:`typo3 list` starten nur noch die vier
+:literal:`http-guard`-Befehle, damit sich die Ursache finden lässt.
+:literal:`http-guard:config-check` in der Deployment-Pipeline ausführen,
+bevor das Release live geht.
 
 **Andere Ersetzungen der RequestFactory kollidieren.** Ein XCLASS oder
 eine zweite Service-Dekoration der :php:`RequestFactory` von TYPO3 sowie
 ein nicht aufrufbarer Eintrag in :literal:`HTTP.handler` führen ebenfalls
 zu :literal:`configuration_invalid`. Das ist zu prüfen, wenn eine andere
-Extension den HTTP-Client von TYPO3 verändert.
+Extension den HTTP-Client von TYPO3 verändert. Beide Fehler stoppen TYPO3 in
+jedem Modus, auch in :literal:`observe` und :literal:`disabled`.
 
 **Exitcode 2 ist kein Erfolg.** :literal:`http-guard:doctor` liefert in
 den Modi :literal:`observe` und :literal:`disabled` den Exitcode 2. Eine
@@ -106,9 +108,16 @@ SSH, LDAP oder Redis deckt diese Version nicht ab.
 
 **Eine Anfrageoption kann den Handler-Stack ersetzen.** Mit Guzzle 7
 sendet Code, der eine eigene Anfrageoption :literal:`handler` übergibt,
-die Anfrage ohne den Guard. Guzzle 8.6.2, mit dem die Tests für dieses
-Handbuch liefen, lehnt diese Option ab. In
+die Anfrage ohne den Guard. Guzzle 8 lehnt diese Option ab. In
 Installationen mit Guzzle 7 den Projektcode nach dieser Option durchsuchen.
+
+**Eine neue Handler-Liste entfernt den Guard.** Projekteigene Middlewares
+unter einem eigenen Schlüssel in :file:`ext_localconf.php` oder in
+:file:`config/system/additional.php` registrieren. :literal:`HTTP.handler`
+später, zum Beispiel in :file:`ext_tables.php`, nie ein neues Array
+zuweisen: Das entfernt den Guard, und Anfragen werden ungeprüft und ohne
+Ereignis gesendet. :literal:`http-guard:doctor` meldet diesen Fall mit
+:literal:`configuration_invalid` und Exitcode 3.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
 oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,

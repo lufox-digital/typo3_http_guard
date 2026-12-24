@@ -86,7 +86,9 @@ How it works in five steps
     decorates :php:`RequestFactory`.
 2.  **Normalize.** Every request target is parsed strictly. Only HTTP and
     HTTPS are accepted; credentials in the URL, fragments, backslashes,
-    control characters and non-canonical IP notations are rejected.
+    control characters and non-canonical IPv4 notations such as
+    :literal:`127.1` are rejected. Other spellings of an IPv6 address and
+    one trailing dot are normalized before the check.
 3.  **Resolve and classify.** The hostname is resolved by the guard's own
     DNS resolver or from static policy entries. Every resulting address is
     classified with versioned address rules. One forbidden address rejects
