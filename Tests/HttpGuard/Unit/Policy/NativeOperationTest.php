@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Policy;
 
 use ErrorException;
 use Netresearch\HttpGuard\NativeOperation;
+use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\NativeWarning;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ValueError;
@@ -167,7 +168,7 @@ final class NativeOperationTest extends TestCase
     public function testOnlyAnInterruptionByASignalIsReported(string $warning, bool $expected): void
     {
         $interrupted = !$expected;
-        self::assertFalse(NativeOperation::attempt(static fn () => file_get_contents('/__http_guard_missing__/' . $warning), $interrupted));
+        self::assertFalse(NativeOperation::attempt(static fn () => NativeWarning::raise($warning), $interrupted));
         self::assertSame($expected, $interrupted);
     }
 
@@ -189,7 +190,7 @@ final class NativeOperationTest extends TestCase
 
         $recovered = static function (): string {
             try {
-                file_get_contents('/__http_guard_missing__/Unable to select [4]: Interrupted system call');
+                NativeWarning::raise('Unable to select [4]: Interrupted system call');
             } catch (ErrorException) {
                 return 'recovered';
             }

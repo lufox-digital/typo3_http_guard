@@ -36,7 +36,7 @@ final class WireIoBoundaryState
 
     public static function warning(string $text = 'http-guard-wire-boundary-control'): false
     {
-        return \file_get_contents('/definitely-nonexistent/' . $text);
+        return NativeWarning::raise($text);
     }
     public static array $blocking     = [];
     public static array $readiness    = [];
