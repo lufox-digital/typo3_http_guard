@@ -134,7 +134,7 @@ Voraussetzungen
 *   PHP 8.2 oder neuer. Die eingesetzte TYPO3-Version kann mehr verlangen.
 *   Guzzle 7 ab 7.15.2 oder Guzzle 8 ab 8.2. Composer wählt eine passende
     Version.
-*   Die PHP-Erweiterung :literal:`curl` mit der Funktion
+*   Die PHP-Extension :literal:`curl` mit der Funktion
     :literal:`curl_multi_exec` und libcurl 7.59.0 oder neuer.
 *   DNS-Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge;
     siehe :ref:`configuration-resolver`.

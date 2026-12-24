@@ -147,7 +147,7 @@ TYPO3 13.4.12 oder ein späteres 13.4-Release sowie TYPO3 14.3.0 oder ein
 späteres 14er-Release. Ohne Composer ist mindestens TYPO3 13.4.34 oder 14.3.6
 nötig, weil ältere Pakete eine nicht unterstützte Guzzle-Version enthalten.
 Versionen bis 0.1.4 benötigen TYPO3 13.4.36 oder 14.3.8. Alle Versionen
-benötigen PHP 8.2 oder neuer, die cURL-Erweiterung von PHP und Guzzle 7 (ab
+benötigen PHP 8.2 oder neuer, die cURL-Extension von PHP und Guzzle 7 (ab
 7.15.2) oder Guzzle 8 (ab 8.2). TYPO3 selbst erlaubt Guzzle 8 erst ab 13.4.35
 und 14.3.7; mit älteren Releases installiert Composer Guzzle 7. Die genauen
 Bedingungen und die Kombinationen, die die Continuous Integration ausführt,
