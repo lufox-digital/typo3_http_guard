@@ -90,6 +90,8 @@ final class ConfigurationLoaderTest extends TestCase
             self::assertSame(AddressClassifier::RULES_DAMAGED, $exception->explanation);
             self::assertSame([], $loader->problems());
         } finally {
+            // Delete exactly the copy that this test made below its own temporary directory; no part of the path is input.
+            // nosemgrep: php.lang.security.unlink-use.unlink-use
             unlink($copy);
             rmdir($directory . '/Classes/HttpGuard');
             rmdir($directory . '/Classes');
