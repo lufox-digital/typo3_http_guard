@@ -43,12 +43,21 @@ final class EndOfProcessTest extends TestCase
     /** @return array{int,list<list<array{mixed,mixed,int}>>} exit code, and what each process found in its table */
     private function process(string ...$arguments): array
     {
-        $command = array_map(escapeshellarg(...), [PHP_BINARY, dirname(__DIR__, 2) . '/Fixtures/record-and-end.php', ...$arguments]);
-        exec(implode(' ', $command) . ' 2>&1', $output, $status);
+        // Controlled argv uses PHP_BINARY, a repository fixture and fixed arguments of the tests above.
+        // nosemgrep: php.lang.security.exec-use.exec-use
+        $process = proc_open(
+            [PHP_BINARY, dirname(__DIR__, 2) . '/Fixtures/record-and-end.php', ...$arguments],
+            [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+            $pipes,
+        );
+        self::assertIsResource($process);
+        $output = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        $status = proc_close($process);
         $tables = [];
-        foreach ($output as $line) {
+        foreach (explode("\n", trim($output)) as $line) {
             $rows = json_decode($line, true);
-            self::assertIsArray($rows, implode("\n", $output));
+            self::assertIsArray($rows, $output);
             $tables[] = array_map(
                 static function (mixed $row): array {
                     self::assertIsArray($row);
