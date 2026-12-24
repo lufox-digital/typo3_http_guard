@@ -75,5 +75,26 @@ class ReleaseRequirementsTest(unittest.TestCase):
                       workflow_files.step('verification.yml', 'Upload measured Unit and transport coverage'))
 
 
+class ActionPinsTest(unittest.TestCase):
+    def test_every_pinned_action_names_its_version(self):
+        # Renovate reads the version from the comment. It ignores a commit
+        # without one, so such an action would never be updated.
+        comments = {}
+        for path in sorted(workflow_files.WORKFLOWS.glob('*.y*ml')):
+            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                used = re.match(r'\s*(?:- )?uses:\s*(\S+)(.*)$', line)
+                # Own workflows have no version. The shared ones of the
+                # organisation follow main, as .github/zizmor.yml states.
+                if used is None or re.match(r'\./|lufox-digital/[^@]+@main$', used.group(1)):
+                    continue
+                with self.subTest(line=f'{path.name}:{number}'):
+                    self.assertRegex(used.group(1), r'^[\w.-]+/[\w./-]+@[0-9a-f]{40}$')
+                    self.assertRegex(used.group(2), r'^ # v?\d+(\.\d+)*$')
+                comments.setdefault(used.group(1), set()).add(used.group(2))
+        self.assertGreater(len(comments), 10)
+        self.assertEqual({}, {action: found for action, found in comments.items() if len(found) > 1},
+                         'One commit cannot be two versions')
+
+
 if __name__ == '__main__':
     unittest.main()
