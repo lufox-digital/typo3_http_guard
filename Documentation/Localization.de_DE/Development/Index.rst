@@ -77,7 +77,8 @@ CI bleibt Mergeinstanz; :file:`CONTRIBUTING.md` beschreibt isolierte Checkouts.
     * - :literal:`ci:test:php:backend`
       - Guard und Backend-Modul in einem gestarteten TYPO3 mit SQLite.
     * - :literal:`ci:test:php:architecture`
-      - Dokumentierte Architekturgrenzen.
+      - Schichtregeln: wovon Kernel, Anfrageweg, Statistik und Backend-Modul
+        abhängen dürfen.
     * - :literal:`ci:test:php:mutation`
       - Infection über alle Quellen, einschließlich nicht abgedeckter Mutanten.
     * - :literal:`ci:test:php:fuzz`

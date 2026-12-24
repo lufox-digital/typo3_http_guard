@@ -9,6 +9,7 @@ parameters:
         - phpstan-bootstrap13.php
     paths:
         - ../Classes
+        - ../Configuration
     excludePaths:
         analyseAndScan:
             - ../Classes/HttpGuard

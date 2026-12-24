@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Analysis\Reason;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -49,6 +50,17 @@ final class ReasonTest extends TestCase
         yield 'documentation range' => ['documentation', 'address_forbidden.other'];
 
         yield 'a class that this version does not know' => ['new_class', 'address_forbidden.other'];
+    }
+
+    /** A class that the rules no longer name would lose its level without any other sign. */
+    public function testTheAddressClassesAreThoseOfTheGuard(): void
+    {
+        $told = array_column(array_filter(iterator_to_array(self::addresses()), static fn (array $row): bool => $row[1] !== Reason::ADDRESS_OTHER), 0);
+        self::assertCount(9, $told);
+        self::assertSame([], array_diff($told, AddressClasses::all()));
+        foreach (AddressClasses::all() as $class) {
+            self::assertSame(in_array($class, $told, true), Reason::of(Entries::violation(Reason::CODE_ADDRESS, true, $class)) !== Reason::ADDRESS_OTHER, $class);
+        }
     }
 
     public function testEveryOtherReasonIsTheReasonCodeItself(): void

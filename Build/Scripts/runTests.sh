@@ -132,8 +132,10 @@ case "$suite" in
     mode)
         exec php "$package_dir/Tests/Functional/mode-bootstrap.php" "$fixture_path" "$@" ;;
     architecture)
+        core=$(php -r 'require $argv[1]; echo (new TYPO3\CMS\Core\Information\Typo3Version())->getMajorVersion();' \
+            "${HTTP_GUARD_TEST_AUTOLOAD:-$package_dir/.Build/vendor/autoload.php}")
         exec php "$package_dir/.Build/vendor/bin/phpstan" analyse \
-            --configuration "$package_dir/Build/phpstan-architecture.neon" \
+            --configuration "$package_dir/Build/phpstan-architecture-core$core.neon" \
             --autoload-file="$package_dir/Tests/Architecture/bootstrap.php" --no-progress "$@" ;;
     mutation)
         export XDEBUG_MODE=coverage

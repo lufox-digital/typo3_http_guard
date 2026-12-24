@@ -11,9 +11,11 @@ namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 
 use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StoreTally;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
@@ -51,6 +53,29 @@ final class StatisticsRepositoryTest extends TestCase
             self::assertSame(1, (int) $column['notnull'], (string) $column['name']);
         }
         self::assertSame(1, substr_count((string) file_get_contents(dirname(__DIR__, 3) . '/ext_tables.sql'), 'CREATE TABLE'));
+    }
+
+    /**
+     * The fixture database ignores the width of a column. Others refuse a longer value, and a
+     * process then loses its counters.
+     */
+    public function testEveryCodeTheGuardReportsFitsItsColumn(): void
+    {
+        self::assertSame(10, preg_match_all('/^\s(\w+) varchar\(([0-9]+)\)/m', (string) file_get_contents(dirname(__DIR__, 3) . '/ext_tables.sql'), $columns));
+        $widths = array_combine($columns[1], array_map(intval(...), $columns[2]));
+        foreach ([
+            'host_mode'     => [StatisticsEntry::HOST_PLAIN, StatisticsEntry::HOST_HMAC, StatisticsEntry::HOST_NONE, StatisticsEntry::HOST_FOLDED],
+            'scheme'        => ['http', 'https'],
+            'guard_mode'    => ['disabled', 'observe', 'enforce'],
+            'decision'      => ['allow', 'deny', 'would_deny', 'unverifiable'],
+            'reason_code'   => PolicyException::REASONS,
+            'address_class' => AddressClasses::all(),
+            'key_hash'      => [$this->entry()->key()],
+        ] as $column => $codes) {
+            foreach ($codes as $code) {
+                self::assertLessThanOrEqual($widths[$column], strlen($code), $column . ': ' . $code);
+            }
+        }
     }
 
     public function testAddCreatesACounterAndLaterAddsToIt(): void
