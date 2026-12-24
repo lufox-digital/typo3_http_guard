@@ -283,6 +283,12 @@ jobs:
           name: native-coverage-8.8.1
           path: coverage
       - name: Upload measured Unit and transport coverage
+        # The result of this service says nothing about the code. The release
+        # gate reads the result of the whole run, so a failed upload must not
+        # fail it. Keep fail_ci_if_error: without it, the action also starts its
+        # downloaded program after a failed signature check.
+        continue-on-error: true
+        timeout-minutes: 3
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
