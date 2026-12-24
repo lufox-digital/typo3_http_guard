@@ -48,6 +48,9 @@ final class WireIoBoundaryState
     public static int $tcpBodyReads   = 0;
     public static bool $tcpReadReady  = false;
 
+    /** @var list<int> flags of the opened sockets */
+    public static array $flags = [];
+
     /** Seconds of virtual time since the start of a test; null stands for the real clock. */
     public static ?float $elapsed = null;
 
@@ -70,10 +73,11 @@ final class WireIoBoundaryState
         self::$elapsed = max(self::$elapsed, $due);
 
         return match ($event) {
-            'datagram' => 1,
-            'two'      => 2,
-            'false'    => false,
-            'warning'  => self::warning('Unable to select [9]: Bad file descriptor'),
+            'datagram'    => 1,
+            'two'         => 2,
+            'false'       => false,
+            'warning'     => self::warning('Unable to select [9]: Bad file descriptor'),
+            'interrupted' => self::warning('Unable to select [4]: Interrupted system call'),
         };
     }
 }
@@ -93,6 +97,7 @@ function stream_socket_client(
     State::$timeouts[]   = $timeout;
     ++State::$opened;
     State::$authorities[] = $address;
+    State::$flags[]       = $flags;
     if (State::$fault === 'socket-warning') {
         return State::warning();
     }
@@ -126,6 +131,9 @@ function stream_select(
     State::$events[]    = $read !== [] ? 'ready-read' : 'ready-write';
     if (State::$elapsed !== null && !State::$tcp && $read !== []) {
         return State::wait($seconds + $microseconds / 1000000);
+    }
+    if (State::$fault === 'tcp-interrupted' && count(State::$readiness) % 2 === 1) {
+        return State::warning('Unable to select [4]: Interrupted system call');
     }
 
     return match (State::$fault) {

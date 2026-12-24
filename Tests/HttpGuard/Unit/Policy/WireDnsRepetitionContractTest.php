@@ -15,7 +15,8 @@ use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInS
 use PHPUnit\Framework\TestCase;
 
 /**
- * RFC 1035, section 4.2.1: datagrams can be lost, so a question has to be sent again. The tests run in virtual time.
+ * RFC 1035, section 4.2.1: datagrams can be lost, so a question has to be sent again. The tests run in virtual time, and with
+ * them the waits that a signal interrupts.
  */
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -128,6 +129,70 @@ final class WireDnsRepetitionContractTest extends TestCase
         yield 'another transaction ID' => ['foreign-id'];
         yield 'error of the name server' => ['server-failure'];
         yield 'empty' => ['read-empty'];
+    }
+
+    /**
+     * A signal that the process handles ends the call of stream_select(), but not the wait.
+     *
+     * @param list<array{float, string}> $script
+     * @param list<float>                $sent
+     */
+    #[DataProvider('interruptedWaits')]
+    public function testAnInterruptedWaitGoesOnUntilTheSameTime(array $script, array $sent): void
+    {
+        State::$script = $script;
+        $answer        = (new WireDnsQuery(['127.0.0.1'], 5353))->query('wire.example.', 1);
+        self::assertSame('203.0.115.7', $answer->records[0]['ip']);
+        self::assertSame($sent, array_column(State::$datagrams, 0));
+        self::assertSame([], State::$script);
+        self::assertSame([1, 1, 1], [State::$opened, State::$reads, State::$closed]);
+    }
+
+    /** @return iterable<string, array{list<array{float, string}>, list<float>}> */
+    public static function interruptedWaits(): iterable
+    {
+        yield 'once' => [[[0.125, 'interrupted'], [0.1875, 'datagram']], [0.0]];
+        yield 'at once' => [[[0.0, 'interrupted'], [0.0, 'interrupted'], [0.0, 'datagram']], [0.0]];
+        yield 'at the end of a wait' => [[[0.25, 'interrupted'], [0.5, 'datagram']], [0.0, 0.25]];
+        yield 'in every wait' => [
+            [[0.125, 'interrupted'], [0.5, 'interrupted'], [0.625, 'interrupted'], [0.875, 'interrupted'], [1.0, 'datagram']],
+            [0.0, 0.25, 0.75],
+        ];
+    }
+
+    public function testInterruptionsDoNotExtendTheTimeOfAQuestion(): void
+    {
+        State::$script = array_map(static fn (int $n): array => [$n / 64, 'interrupted'], range(1, 128));
+        $this->assertRefused(new WireDnsQuery(['127.0.0.1'], 5353));
+        self::assertSame([0.0, 0.25, 0.75], array_column(State::$datagrams, 0));
+        self::assertSame(1.0, State::$elapsed);
+        self::assertSame([1, 0, 1], [State::$opened, State::$reads, State::$closed]);
+    }
+
+    public function testAnErrorAfterAnInterruptionEndsTheQuestion(): void
+    {
+        State::$script = [[0.125, 'interrupted'], [0.1875, 'warning'], [0.1875, 'datagram']];
+        $this->assertRefused(new WireDnsQuery(['127.0.0.1'], 5353));
+        self::assertSame(0.1875, State::$elapsed);
+        self::assertSame([1, 1, 0, 1], [State::$opened, State::$writes, State::$reads, State::$closed]);
+    }
+
+    /** Opening the TCP connection must not wait by itself: that wait could not go on after a signal. */
+    public function testEveryWaitOfAQuestionOverTcpGoesOnAfterAnInterruption(): void
+    {
+        State::$elapsed = null;
+        State::$fault   = 'tcp-interrupted';
+        $answer         = (new WireDnsQuery(['127.0.0.1'], 5353))->query('wire.example.', 1);
+        self::assertSame('203.0.115.7', $answer->records[0]['ip']);
+        self::assertSame(
+            [
+                'ready-write', 'ready-write', 'write', 'ready-read', 'ready-read', 'read',
+                'ready-write', 'ready-write', 'write', 'ready-read', 'ready-read', 'read', 'ready-read', 'ready-read', 'read',
+            ],
+            State::$events,
+        );
+        self::assertSame([STREAM_CLIENT_CONNECT, STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT], State::$flags);
+        self::assertSame(2, State::$closed);
     }
 
     private function assertRefused(WireDnsQuery $query): void

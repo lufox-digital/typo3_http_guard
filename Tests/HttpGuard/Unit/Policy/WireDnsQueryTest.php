@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Policy;
 
 use Netresearch\HttpGuard\{PolicyException, WireDnsQuery};
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class WireDnsQueryTest extends TestCase
 {
@@ -60,12 +62,12 @@ final class WireDnsQueryTest extends TestCase
 
     public function testALostDatagramIsRepeatedOnTheSameSocket(): void
     {
-        $this->assertOnlyTheNameServerIsBelieved('silence');
+        $this->assertResolved('silence', 'answer');
     }
 
     public function testAForgedAnswerFromAnotherPortIsNotAccepted(): void
     {
-        $this->assertOnlyTheNameServerIsBelieved('other-port');
+        $this->assertResolved('other-port', 'answer');
     }
 
     public function testAForgedAnswerFromAnotherAddressIsNotAccepted(): void
@@ -73,16 +75,52 @@ final class WireDnsQueryTest extends TestCase
         if (PHP_OS_FAMILY !== 'Linux') {
             self::markTestSkipped('Needs a second loopback address');
         }
-        $this->assertOnlyTheNameServerIsBelieved('other-address');
+        $this->assertResolved('other-address', 'answer');
     }
 
-    /** The first datagram meets the given behaviour, only the second one is answered. */
-    private function assertOnlyTheNameServerIsBelieved(string $first): void
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function testAHandledSignalDoesNotEndTheWaitForTheAnswer(): void
+    {
+        $signals = 0;
+        $async   = pcntl_async_signals(true);
+        pcntl_signal(SIGUSR1, static function () use (&$signals): void {
+            ++$signals;
+        });
+        try {
+            $this->assertResolved('signal');
+        } finally {
+            pcntl_signal(SIGUSR1, SIG_DFL);
+            pcntl_async_signals($async);
+        }
+        self::assertSame(1, $signals);
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function testAnExceptionOfTheSignalHandlerEndsTheWait(): void
+    {
+        $failure = new RuntimeException('time limit of the job');
+        $async   = pcntl_async_signals(true);
+        pcntl_signal(SIGUSR1, static fn () => throw $failure);
+        try {
+            $this->assertResolved('signal');
+            self::fail('The exception of the signal handler was lost');
+        } catch (RuntimeException $caught) {
+            self::assertSame($failure, $caught);
+        } finally {
+            pcntl_signal(SIGUSR1, SIG_DFL);
+            pcntl_async_signals($async);
+        }
+    }
+
+    /** Asks a name server that treats the datagrams in the given way (see the fixture), the last one with the answer. */
+    private function assertResolved(string ...$replies): void
     {
         // Trusted PHP binary and committed DNS responder argv; no request-controlled executable.
         // nosemgrep: php.lang.security.exec-use.exec-use
         $process = proc_open(
-            [PHP_BINARY, __DIR__ . '/Fixtures/DnsDatagramResponder.php', $first, 'answer'],
+            [PHP_BINARY, __DIR__ . '/Fixtures/DnsDatagramResponder.php', ...$replies],
             [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
             $pipes,
         );

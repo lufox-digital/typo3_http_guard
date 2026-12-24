@@ -75,12 +75,13 @@ final class WireDnsQuery implements DnsQueryInterface
                 $errno = 0;
                 $error = '';
 
+                // The TCP connection is not awaited here, where a signal would end the wait, but in wait().
                 return stream_socket_client(
                     ($tcp ? 'tcp' : 'udp') . '://' . $authority . ':' . $this->port,
                     $errno,
                     $error,
                     $remaining,
-                    STREAM_CLIENT_CONNECT,
+                    $tcp ? STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT : STREAM_CLIENT_CONNECT,
                 );
             },
         );
@@ -170,22 +171,29 @@ final class WireDnsQuery implements DnsQueryInterface
     }
 
     /**
-     * Returns whether the socket became ready before the given time. A wait that fails refuses.
+     * Returns whether the socket became ready before the given time. A signal that the process handles ends stream_select(), but
+     * not the wait. Any other failure refuses.
      *
      * @param resource $socket
      */
     private function wait($socket, float $until, bool $reading): bool
     {
-        $remaining = $until - hrtime(true) / 1000000000.0;
-        if ($remaining <= 0) {
-            return false;
-        }
-        $seconds = (int) $remaining;
-        $micros  = (int) (($remaining - $seconds) * 1000000);
-        $read    = $reading ? [$socket] : [];
-        $write   = $reading ? [] : [$socket];
-        $except  = [];
-        $ready   = NativeOperation::attempt(static fn () => stream_select($read, $write, $except, $seconds, $micros));
+        do {
+            $remaining = $until - hrtime(true) / 1000000000.0;
+            if ($remaining <= 0) {
+                return false;
+            }
+            $seconds     = (int) $remaining;
+            $micros      = (int) (($remaining - $seconds) * 1000000);
+            $read        = $reading ? [$socket] : [];
+            $write       = $reading ? [] : [$socket];
+            $except      = [];
+            $interrupted = false;
+            $ready       = NativeOperation::attempt(
+                static fn () => stream_select($read, $write, $except, $seconds, $micros),
+                $interrupted,
+            );
+        } while ($interrupted);
         if ($ready !== 0 && $ready !== 1) {
             $this->fail();
         }

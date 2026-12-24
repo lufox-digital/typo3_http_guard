@@ -11,6 +11,7 @@ declare(strict_types=1);
 // "answer"        the answer 203.0.115.7
 // "other-port"    the forged answer 10.0.0.1 with the right transaction ID, sent from another port
 // "other-address" the same, sent from the right port of another address
+// "signal"        the answer, and shortly before it the signal SIGUSR1 to the parent process
 $udp = stream_socket_server('udp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND);
 if (!is_resource($udp)) {
     exit(10);
@@ -33,6 +34,12 @@ foreach (array_slice($argv, 1) as $reply) {
     $datagrams[$query] = $peers[$peer] = true;
     if ($reply === 'silence') {
         continue;
+    }
+    if ($reply === 'signal') {
+        usleep(50000);
+        posix_kill(posix_getppid(), SIGUSR1);
+        usleep(50000);
+        $reply = 'answer';
     }
     $socket = $reply === 'answer' ? $udp : stream_socket_server(
         $reply === 'other-port' ? 'udp://127.0.0.1:0' : 'udp://127.0.0.2:' . $port,
