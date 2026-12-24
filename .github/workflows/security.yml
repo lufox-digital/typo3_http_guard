@@ -117,8 +117,8 @@ jobs:
       fail-fast: false
       matrix:
         core:
-          - 13.4.40
-          - 14.3.12
+          - 13.4.42
+          - 14.3.14
   fixture-integrity:
     name: Fixture and research integrity
     runs-on: ubuntu-latest

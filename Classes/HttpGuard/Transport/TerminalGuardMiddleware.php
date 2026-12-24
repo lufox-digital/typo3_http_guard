@@ -56,12 +56,23 @@ final class TerminalGuardMiddleware
                     $this->config->data['tls']['requireVerification'],
                 );
                 if ($this->config->mode === 'observe') {
-                    $this->engine->evaluate($request, $this->context);
+                    $observation = $options[ObservedRequest::OPTION] ?? null;
+                    unset($options[ObservedRequest::OPTION]);
+                    if ($this->engine->evaluate($request, $this->context)->decision !== 'allow' && $observation instanceof ObservedRequest) {
+                        $observation->refused = true;
+                    }
+                    // Where observe mode installs this setting, enforce mode installs one that follows no redirect
+                    // and counts none.
+                    $checked = $options;
+                    if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'] ?? null)) {
+                        $checked['allow_redirects'] = false;
+                        unset($checked['__redirect_count']);
+                    }
                     try {
                         RuntimeSupport::assertSupported();
                         $sanitizer->sanitize(
                             $request,
-                            $options,
+                            $checked,
                             ($options['handler'] ?? null) instanceof \GuzzleHttp\HandlerStack ? $options['handler'] : null,
                         );
                     } catch (PolicyException $error) {

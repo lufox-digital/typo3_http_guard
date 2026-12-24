@@ -42,7 +42,8 @@ investigation; it does not permit an automatic replacement transport.
       - Check profile validity and recreate the client correctly.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
-        incompatible Core/SDK API, or a second native attempt in one lease.
+        incompatible Core/SDK API, a second native attempt in one lease, or a
+        connection to an address other than the checked ones.
       - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
     * - :literal:`proxy_unsupported`
       - Explicit proxy option or actual proxy process variable.

@@ -10,13 +10,17 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
+use CurlHandle;
 use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlFactoryInterface;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\EasyHandle;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Transport\CurlOptionProbe;
 use Netresearch\HttpGuard\Transport\SingleUseCurlFactory;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use RuntimeException;
@@ -39,6 +43,7 @@ final class CountingCurlFactory implements CurlFactoryInterface
         }
         $easy          = new EasyHandle();
         $easy->request = $request;
+        $easy->handle  = \curl_init();
 
         return $easy;
     }
@@ -52,6 +57,71 @@ final class CountingCurlFactory implements CurlFactoryInterface
 
 final class SingleUseCurlFactoryTest extends TestCase
 {
+    /**
+     * PHP 8.2 and 8.3 without thread safety switch on the process-wide DNS cache of libcurl for each handle.
+     * libcurl 7.59.x and 7.60.x then keep an address cached there instead of the pin, so the guard switches
+     * the cache off on the handle that Guzzle has configured, before Guzzle adds it to its multi handle.
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testEveryNativeHandleLeavesTheProcessWideDnsCacheOfLibcurl(): void
+    {
+        require_once __DIR__ . '/Fixtures/CurlOptionProbe.php';
+        $delegate = new CountingCurlFactory(new CurlFactory(0));
+        $easy     = (new SingleUseCurlFactory($delegate))->create(new Request('GET', 'http://127.0.0.1:1/global-dns-cache'), ['proxy' => '']);
+        self::assertInstanceOf(CurlHandle::class, $easy->handle);
+        self::assertSame([[$easy->handle, CURLOPT_DNS_USE_GLOBAL_CACHE, false]], CurlOptionProbe::$calls);
+        self::assertSame(0, $delegate->releases);
+        $delegate->release($easy);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAHandleThatKeepsTheProcessWideDnsCacheIsReleasedAndRefused(): void
+    {
+        require_once __DIR__ . '/Fixtures/CurlOptionProbe.php';
+        CurlOptionProbe::$refused = [CURLOPT_DNS_USE_GLOBAL_CACHE];
+        $delegate                 = new CountingCurlFactory(new CurlFactory(0));
+        $factory                  = new SingleUseCurlFactory($delegate);
+        try {
+            $factory->create(new Request('GET', 'http://127.0.0.1:1/global-dns-cache'), ['proxy' => '']);
+            self::fail('A handle that keeps the process-wide DNS cache was returned');
+        } catch (PolicyException $error) {
+            self::assertSame('transport_unsupported', $error->reasonCode());
+        }
+        self::assertSame([1, 1], [$delegate->creates, $delegate->releases]);
+        self::assertCount(1, CurlOptionProbe::$calls);
+    }
+
+    public function testAHandleThatIsNotANativeCurlHandleIsReleasedAndRefused(): void
+    {
+        $delegate               = new CountingCurlFactory();
+        $delegate->duringCreate = null;
+        $factory                = new SingleUseCurlFactory(new class ($delegate) implements CurlFactoryInterface {
+            public function __construct(private readonly CountingCurlFactory $counting) {}
+
+            public function create(RequestInterface $request, array $options): EasyHandle
+            {
+                $easy         = $this->counting->create($request, $options);
+                $easy->handle = null;
+
+                return $easy;
+            }
+
+            public function release(EasyHandle $easy): void
+            {
+                $this->counting->release($easy);
+            }
+        });
+        try {
+            $factory->create(new Request('GET', 'http://127.0.0.1:1/global-dns-cache'), []);
+            self::fail('A handle without a native cURL handle was returned');
+        } catch (PolicyException $error) {
+            self::assertSame('transport_unsupported', $error->reasonCode());
+        }
+        self::assertSame([1, 1], [$delegate->creates, $delegate->releases]);
+    }
+
     public function testNormalCreateAndReleasePreserveThePublicFactoryContract(): void
     {
         $delegate = new CountingCurlFactory();
