@@ -151,10 +151,9 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 throw new PolicyException('option_forbidden');
             }
         });
-        $received  = 0;
-        $exceeded  = false;
-        $announced = 0;
-        $opening   = 0;
+        $received = 0;
+        $exceeded = false;
+        $stated   = 0;
         try {
             $this->perform(
                 $operation,
@@ -174,14 +173,13 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                     return strlen($chunk);
                 },
                 null,
-                $operation !== 'download' ? null : static function (#[SensitiveParameter] string $reply) use (&$announced, &$opening, &$exceeded, $maxBytes): bool {
+                $operation !== 'download' ? null : static function (#[SensitiveParameter] string $reply) use (&$stated, &$exceeded, $maxBytes): bool {
                     // SIZE is the only command of a transfer that is answered with 213. A server without
-                    // it can still state the size in the reply that opens the transfer.
-                    if (preg_match('/^213 (?:.*\D)?(\d{1,18})\s*$/D', $reply, $size) === 1) {
-                        $announced = (int) $size[1];
-                        $exceeded  = $announced > $maxBytes;
-                    } elseif (preg_match('/^1(?:25|50) .*\((\d{1,18}) bytes\)/', $reply, $size) === 1) {
-                        $opening = (int) $size[1];
+                    // it, or with 0 for an unknown size, can state the size in the later opening reply.
+                    if (preg_match('/^213 (?:.*\D)?(\d+)\s*$/D', $reply, $size) === 1 || $stated === 0 && preg_match('/^1(?:25|50) .*\((\d+) bytes\)/', $reply, $size) === 1) {
+                        // The cast skips leading zeros and stops at PHP_INT_MAX.
+                        $stated   = (int) $size[1];
+                        $exceeded = $stated > $maxBytes;
                     }
 
                     return !$exceeded;
@@ -189,12 +187,11 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             );
         } catch (OutboundConnectionException $failure) {
             // A stated size above the limit keeps the number libcurl has for it.
-            $native = $announced > $maxBytes ? CURLE_FILESIZE_EXCEEDED : $failure->nativeCode();
+            $native = $stated > $maxBytes ? CURLE_FILESIZE_EXCEEDED : $failure->nativeCode();
 
             throw $exceeded ? new OutboundConnectionException('size_limit_exceeded', $native) : $failure;
         }
         // Servers also answer 0 for a size they do not know.
-        $stated = $announced > 0 ? $announced : $opening;
         if ($stated > 0 && $stated !== $received) {
             throw new OutboundConnectionException('transfer_failed', CURLE_PARTIAL_FILE);
         }

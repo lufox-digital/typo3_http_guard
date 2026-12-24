@@ -315,13 +315,14 @@ final class FileTransferWireTest extends TestCase
         yield 'no size' => [['size' => false], '0123456789', null];
         yield 'a size of zero, as for an unknown one' => [['sizeReply' => 0], '0123456789', null];
         yield 'a size with text before it' => [['sizeReply' => 'about 10'], '0123456789', null];
-        yield 'a size beyond every integer' => [['sizeReply' => '99999999999999999999'], '0123456789', null];
+        yield 'a size with many leading zeros' => [['sizeReply' => '000000000000000000000010'], '0123456789', null];
         yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null];
         yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null];
         yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE];
         yield 'an early end that only the opening reply shows' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (10 bytes).', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'an early end that only the opening reply shows beside a size of zero' => [['sizeReply' => 0, 'openingReply' => '125 Data connection open (10 bytes)', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'a smaller size' => [['sizeReply' => 3], null, CURLE_PARTIAL_FILE];
+        yield 'a smaller size with many leading zeros' => [['sizeReply' => '0000000000000000003'], null, CURLE_PARTIAL_FILE];
         yield 'a smaller size with text before it' => [['sizeReply' => 'about 3'], null, CURLE_PARTIAL_FILE];
         yield 'a larger size' => [['sizeReply' => 11], null, CURLE_PARTIAL_FILE];
         yield 'a transfer that ends early and is confirmed' => [['cutAfter' => 3], null, CURLE_PARTIAL_FILE];
@@ -355,11 +356,37 @@ final class FileTransferWireTest extends TestCase
         self::assertSame(['2026', 'old.csv', 'report.csv'], $this->client($server)->listDirectory('/export'));
     }
 
-    public function testAStatedSizeBeyondTheLimitStopsBeforeTheTransfer(): void
+    public static function sizesBeyondTheLimit(): iterable
     {
-        $server = $this->server(['sizeReply' => 5000]);
+        yield 'above the limit' => [5000];
+        yield 'one byte above the limit' => [1025];
+        yield 'nineteen digits' => ['9999999999999999999'];
+        yield 'twenty digits' => ['99999999999999999999'];
+    }
+
+    public function testASizeInTheOpeningReplyBeyondTheLimitIsRefused(): void
+    {
+        foreach ([['size' => false], ['sizeReply' => 0]] as $options) {
+            foreach (['5000', '99999999999999999999'] as $stated) {
+                // The file itself is within the limit: only the stated size can cause the refusal.
+                $server   = $this->server($options + ['openingReply' => '150 Opening BINARY mode data connection for report.csv (' . $stated . ' bytes).']);
+                $client   = $this->client($server);
+                $received = 0;
+                self::assertSame(['size_limit_exceeded', 63], self::outcome(static function () use ($client, &$received): void {
+                    $received = strlen($client->download('/export/report.csv', 1024));
+                }), $stated);
+                self::assertSame(0, $received);
+                $server->stop();
+            }
+        }
+    }
+
+    #[DataProvider('sizesBeyondTheLimit')]
+    public function testAStatedSizeBeyondTheLimitStopsBeforeTheTransfer(int|string $stated): void
+    {
+        $server = $this->server(['sizeReply' => $stated]);
         $client = $this->client($server);
-        self::assertSame('size_limit_exceeded', self::outcome(static fn () => $client->download('/export/report.csv', 1024))[0]);
+        self::assertSame(['size_limit_exceeded', 63], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame([], array_values(array_filter($server->commands(), static fn (string $line): bool => str_starts_with($line, 'RETR'))));
     }
 

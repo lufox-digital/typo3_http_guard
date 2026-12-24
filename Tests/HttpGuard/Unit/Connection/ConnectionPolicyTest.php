@@ -49,6 +49,9 @@ final class ConnectionPolicyTest extends TestCase
         $this->harnesses = [];
         $left            = getenv();
         putenv($this->noProxy === false ? 'no_proxy' : 'no_proxy=' . $this->noProxy);
+        // A restored variable moves to the end of the environment.
+        ksort($this->environment);
+        ksort($left);
         self::assertSame($this->environment, $left);
     }
 
