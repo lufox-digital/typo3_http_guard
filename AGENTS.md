@@ -25,6 +25,7 @@ Install Python build requirements in an isolated environment as described in [CO
 | Curated static analysis | `composer ci:test:php:phpstan` |
 | Offline extension and kernel Unit tests | `composer ci:test:php:unit` |
 | Native controlled transport tests | `composer ci:test:php:functional` |
+| Booted TYPO3 with the guard and the backend module | `composer ci:test:php:backend` |
 | Deterministic extension archive | `python3 Build/Scripts/build-extension.py` |
 
 ```bash
@@ -50,6 +51,8 @@ See [ADR-0015: one installable extension](Documentation/Adr/ADR-0015-SingleExten
 | --- | --- |
 | TYPO3 integration | [Classes/Http/RawRequestFactoryRegistration.php](Classes/Http/RawRequestFactoryRegistration.php) |
 | Kernel policy and transport | [Classes/HttpGuard/](Classes/HttpGuard/) |
+| Decision statistics: recording and storage | [Classes/Statistics/](Classes/Statistics/), [ADR-0021](Documentation/Adr/ADR-0021-DecisionStatistics.rst) |
+| Control center: figures and risk levels, backend module | [Classes/Analysis/](Classes/Analysis/), [Classes/Backend/](Classes/Backend/) |
 | Services and registry | [Configuration/Services.yaml](Configuration/Services.yaml) |
 | English manual and German localization | [Documentation/](Documentation/) |
 | Source-bound qualification | [Documentation/Development/Verification.rst](Documentation/Development/Verification.rst) |

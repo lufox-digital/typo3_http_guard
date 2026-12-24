@@ -74,6 +74,8 @@ see :file:`CONTRIBUTING.md` for hook scope and isolated checkouts.
       - Offline adapter and kernel Unit tests.
     * - :literal:`ci:test:php:functional`
       - Controlled native transport tests.
+    * - :literal:`ci:test:php:backend`
+      - Guard and backend module in a booted TYPO3 on SQLite.
     * - :literal:`ci:test:php:architecture`
       - Documented architecture boundaries.
     * - :literal:`ci:test:php:mutation`

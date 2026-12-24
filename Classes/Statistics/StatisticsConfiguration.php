@@ -9,7 +9,13 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Statistics;
 
-/** Reads the statistics settings from the extension configuration on first use. */
+/**
+ * Reads the statistics settings from the extension configuration on first use.
+ *
+ * It reads the array instead of calling ExtensionConfiguration::get(): when an extension has no
+ * stored settings, for example right after its installation, that method writes the settings of all
+ * extensions to config/system/settings.php. An outbound request must not do that.
+ */
 final class StatisticsConfiguration
 {
     public const EXTENSION_KEY = 'nr_http_guard';

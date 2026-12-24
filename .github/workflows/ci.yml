@@ -41,7 +41,8 @@ jobs:
         composer config --no-plugins allow-plugins.typo3/class-alias-loader true
       phpstan-cmd: |-
         composer ci:test:php:phpstan
-      phpunit-cmd: composer ci:test:php:unit
+      # The second suite boots TYPO3 with the extension: service wiring, guard and backend module.
+      phpunit-cmd: composer ci:test:php:unit && composer ci:test:php:backend
       run-composer-audit: false
       # Full transport coverage is captured separately with dedicated wire fixtures.
       upload-coverage-codecov: false

@@ -74,6 +74,8 @@ CI bleibt Mergeinstanz; :file:`CONTRIBUTING.md` beschreibt isolierte Checkouts.
       - Offline-Unit-Tests für Adapter und Kern.
     * - :literal:`ci:test:php:functional`
       - Native Tests gegen kontrollierte Ziele.
+    * - :literal:`ci:test:php:backend`
+      - Guard und Backend-Modul in einem gestarteten TYPO3 mit SQLite.
     * - :literal:`ci:test:php:architecture`
       - Dokumentierte Architekturgrenzen.
     * - :literal:`ci:test:php:mutation`

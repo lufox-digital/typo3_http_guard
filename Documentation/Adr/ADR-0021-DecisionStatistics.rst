@@ -178,12 +178,8 @@ Core query builder on an in-memory SQLite database created from
 instance and exercises the service wiring, module registration, access
 control, route token, rendering, export and a request that an extension sends
 while its :file:`ext_localconf.php` is loaded. This suite has its own
-configuration, :file:`Build/phpunit-backend.xml`, and is not part of the CI
-workflows: the PHPUnit job there is a shared workflow that runs one
-command, the unit suite. CI therefore covers access control and rendering
-only through unit tests with a substitute view and a static check of the
-templates. The suite was run in the development container on TYPO3 14.3
-and 13.4 with SQLite.
+configuration, :file:`Build/phpunit-backend.xml`. CI runs it on SQLite after
+the unit suite, with every PHP and TYPO3 version of its matrix.
 
 The unit tests of the statistics, the analysis and the backend module
 were also run against a local PostgreSQL 16.15. All passed except two

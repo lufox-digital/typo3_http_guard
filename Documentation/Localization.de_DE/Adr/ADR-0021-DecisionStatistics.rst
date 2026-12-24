@@ -202,13 +202,9 @@ die aus :file:`ext_tables.sql` erzeugt wird.
 :file:`Tests/Functional/Backend/` startet eine TYPO3-Instanz und prüft
 Service-Verdrahtung, Modulregistrierung, Zugriffskontrolle, Routen-Token,
 Rendering, Export und eine Anfrage, die eine Extension sendet, während ihre
-:file:`ext_localconf.php` geladen wird. Diese Suite hat eine eigene Konfiguration,
-:file:`Build/phpunit-backend.xml`, und ist nicht Teil der CI-Workflows:
-Der PHPUnit-Job dort ist ein geteilter Workflow, der einen Befehl
-ausführt, die Unit-Suite. Die CI deckt Zugriffskontrolle und Rendering
-deshalb nur über Unit-Tests mit einer Ersatz-View und eine statische
-Prüfung der Templates ab. Die Suite lief im Entwicklungscontainer auf
-TYPO3 14.3 und 13.4 mit SQLite.
+:file:`ext_localconf.php` geladen wird. Diese Suite hat eine eigene
+Konfiguration, :file:`Build/phpunit-backend.xml`. Die CI führt sie nach der
+Unit-Suite mit SQLite aus, mit jeder PHP- und TYPO3-Version ihrer Matrix.
 
 Die Unit-Tests der Statistik, der Auswertung und des Backend-Moduls liefen
 außerdem gegen ein lokales PostgreSQL 16.15. Alle bestanden, bis auf zwei
