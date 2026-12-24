@@ -72,7 +72,7 @@ final class StaticThenDnsResolver implements ResolverInterface
             implode('+', array_keys($sources)),
             (int) floor(max(0, $expiry - $this->clock->monotonic())),
             bin2hex(random_bytes(12)),
-            array_keys($chain),
+            array_values($chain),
         );
         $cacheTtl = min($settings['cacheTtlSeconds'], $resolution->ttlSeconds ?? 0);
         if ($cacheTtl > 0) {
@@ -92,7 +92,7 @@ final class StaticThenDnsResolver implements ResolverInterface
      * addresses, this last alias is asked for. Every further question needs a new alias, so the limit of the chain
      * also limits the questions. Addresses of names outside the chain are not returned and therefore never contacted.
      *
-     * @return array{addresses:array<string,int>,chain:array<string,true>,sources:array<string,true>,expiry:float}
+     * @return array{addresses:array<string,int>,chain:array<string,string>,sources:array<string,true>,expiry:float}
      */
     private function follow(string $host, int $qtype): array
     {
@@ -117,7 +117,7 @@ final class StaticThenDnsResolver implements ResolverInterface
                 if ($name === $host || isset($chain[$name]) || count($chain) >= $this->config->data['resolver']['maxCnameHops']) {
                     throw new PolicyException('resolution_limit');
                 }
-                $chain[$name] = true;
+                $chain[$name] = $name;
             }
         } while ($name !== $asked && !isset($addresses[$name]));
         $found = $addresses[$name] ?? [];
@@ -144,23 +144,12 @@ final class StaticThenDnsResolver implements ResolverInterface
             if (!is_array($record) || !isset($record['host'], $record['type'], $record['ttl']) || !is_string($record['host']) || !is_string($record['type']) || !is_int($record['ttl']) || $record['ttl'] < 0 || !in_array($record['type'], ['A', 'AAAA', 'CNAME'], true)) {
                 throw new PolicyException('resolution_unverified');
             }
-            try {
-                $owner = TargetNormalizer::host($record['host']);
-            } catch (PolicyException) {
-                throw new PolicyException('resolution_unverified');
-            }
+            $owner = DnsName::canonical($record['host']);
             if ($record['type'] === 'CNAME') {
                 if (!isset($record['target']) || !is_string($record['target'])) {
                     throw new PolicyException('resolution_unverified');
                 }
-                try {
-                    $target = TargetNormalizer::host($record['target']);
-                } catch (PolicyException) {
-                    throw new PolicyException('resolution_unverified');
-                }
-                if (str_contains($target, ':') || preg_match('/^[0-9.]+$/D', $target) === 1) {
-                    throw new PolicyException('resolution_unverified');
-                }
+                $target = DnsName::canonical($record['target']);
                 if (isset($aliases[$owner]) && $aliases[$owner]['target'] !== $target) {
                     throw new PolicyException('resolution_unverified');
                 }

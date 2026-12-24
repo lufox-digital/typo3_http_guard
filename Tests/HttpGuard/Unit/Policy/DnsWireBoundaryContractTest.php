@@ -28,7 +28,7 @@ final class DnsWireBoundaryContractTest extends TestCase
 
     public static function invalidQueries(): iterable
     {
-        foreach (['api.example', 'API.example.', 'api.example..', '.', '[::1].', 'api_.example.'] as $name) {
+        foreach (['api.example', 'API.example.', 'api.example..', '.', '[::1].', 'api*.example.', '127.0.0.1.'] as $name) {
             yield $name => [$name, 1, 7];
         }
         foreach ([0, 2, 39, 65535] as $type) {

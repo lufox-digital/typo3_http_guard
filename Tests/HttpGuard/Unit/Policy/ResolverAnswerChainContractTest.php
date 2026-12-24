@@ -130,6 +130,39 @@ final class ResolverAnswerChainContractTest extends TestCase
         self::assertSame([['shop.example.', self::A], ['shop.example.', self::AAAA], ['edge.example.', self::AAAA]], $query->calls);
     }
 
+    /** RFC 2181, section 11: the target of an alias may contain an underscore. Only the host of a URL must not. */
+    public function testAnAliasMayLeadToANameWithAnUnderscore(): void
+    {
+        [$resolver, $query] = $this->resolver([
+            'shop.example.' => [
+                self::A    => [self::alias('shop.example', '_edge.provider.example'), self::v4('_edge.provider.example', '203.0.115.7')],
+                self::AAAA => [self::alias('shop.example', '_Edge.Provider.example.')],
+            ],
+            '_edge.provider.example.' => [self::AAAA => [self::v6('_EDGE.provider.example', '2001:4860::8888')]],
+        ]);
+        $resolution = $resolver->resolve('shop.example');
+        self::assertSame(['203.0.115.7', '2001:4860::8888'], $resolution->addresses);
+        self::assertSame(['_edge.provider.example'], $resolution->cnameChain);
+        self::assertSame([['shop.example.', self::A], ['shop.example.', self::AAAA], ['_edge.provider.example.', self::AAAA]], $query->calls);
+        self::assertSame('resolution_unverified', $this->refusal($resolver, '_edge.provider.example'), 'The host of a URL keeps its rule');
+        self::assertCount(3, $query->calls);
+    }
+
+    /** PHP makes an integer of an array key such as "-5". The chain still names every alias as text. */
+    public function testTheChainHoldsANameThatLooksLikeANumberAsText(): void
+    {
+        [$resolver, $query] = $this->resolver([
+            'shop.example.' => [
+                self::A    => [self::alias('shop.example', '-5'), self::v4('-5', '203.0.115.7')],
+                self::AAAA => [self::alias('shop.example', '-5')],
+            ],
+        ]);
+        $resolution = $resolver->resolve('shop.example');
+        self::assertSame(['-5'], $resolution->cnameChain);
+        self::assertSame(['203.0.115.7'], $resolution->addresses);
+        self::assertSame([['shop.example.', self::A], ['shop.example.', self::AAAA], ['-5.', self::AAAA]], $query->calls);
+    }
+
     public function testANameWithoutAddressesInBothFamiliesIsRefused(): void
     {
         foreach ([[], [self::A => [self::alias('empty.example', 'edge.example')], self::AAAA => [self::alias('empty.example', 'edge.example')]]] as $answers) {
