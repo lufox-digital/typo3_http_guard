@@ -171,11 +171,14 @@ Transaktion halten noch ein fehlschlagendes Statement sie abbrechen kann.
 
 Ein Statement, das mehrere Zeilen ändert, kann mit einem anderen in einen
 Deadlock geraten, wenn die Datenbank die Zeilen in anderer Reihenfolge
-sperrt; die frühere Form, ein Statement je Zähler, konnte das nicht. Die
-Datenbank beendet dann eines der beiden Statements, und der Recorder
-behandelt das wie jeden Speicherfehler: eine Warnung, und die
-Aufzeichnung pausiert für diesen Prozess. Der unten beschriebene Versuch
-ergab keinen Deadlock. Eine Sperre auf der Tabelle verzögert weiterhin
+sperrt. Die Datenbank beendet dann eines der beiden Statements und rollt es
+zurück, und der Recorder führt es noch einmal aus. Einen zweiten Deadlock
+behandelt er wie jeden Speicherfehler: eine Warnung, und die Aufzeichnung
+pausiert. In Versuchen mit 16 Prozessen und je 6.400 Schreibvorgängen endeten
+so acht Statements in vier Versuchen auf MySQL 8.4.13, sechs in zwei
+Versuchen auf MariaDB 12.3.4 und keines in zwei Versuchen auf PostgreSQL
+17.11. Nach der Wiederholung waren alle 156.567 Entscheidungen jedes Versuchs
+gespeichert. Eine Sperre auf der Tabelle verzögert weiterhin
 das Schreiben und damit das Ende des Webaufrufs oder, in einem lange
 laufenden Prozess, die ausgehende Anfrage, die das Schreiben ausgelöst
 hat. Ausgabe, die PHP noch puffert, erreicht den Client erst nach dem
@@ -224,8 +227,8 @@ verzeichnete keinen Deadlock. Im ersten Lauf wies die Datenbank 310
 gerade angelegt hatte; zu diesen Zählern wurde stattdessen addiert. Unter der
 Grenze endeten die beiden Arten bei 300 und 303 Zeilen mit Ziel, in einem
 früheren Lauf bei 302 und 316, weil parallele Prozesse die Grenze ohne Sperre
-prüfen. Kein Test lief gegen MySQL oder MariaDB, keiner gegen einen
-Datenbank-Cluster und keiner unter Produktionslast. Die Läufe auf PostgreSQL
+prüfen. Abgesehen von den Deadlock-Versuchen lief kein Test gegen MySQL oder
+MariaDB, keiner gegen einen Datenbank-Cluster und keiner unter Produktionslast. Die Läufe auf PostgreSQL
 und der Versuch fanden auf einem früheren Stand dieser Änderung statt, bei dem
 die Grenze je Stunde auch Zeilen ohne Ziel zählte, und wurden danach nicht
 wiederholt.

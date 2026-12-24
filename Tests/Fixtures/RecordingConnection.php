@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
 use Doctrine\DBAL\Cache\QueryCacheProfile;
+use Doctrine\DBAL\Driver\PDO\Exception as PDOException;
+use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Result;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\Connection;
@@ -26,6 +28,9 @@ final class RecordingConnection extends Connection
     /** A query whose SQL matches this pattern fails, as a statement the database rejects. */
     public ?string $failingQuery = null;
 
+    /** So many of the next writing statements end in a deadlock, which rolls them back. */
+    public int $deadlocks = 0;
+
     public function executeQuery(string $sql, array $params = [], array $types = [], ?QueryCacheProfile $qcp = null): Result
     {
         $this->statements[] = $sql;
@@ -39,6 +44,11 @@ final class RecordingConnection extends Connection
     public function executeStatement(string $sql, array $params = [], array $types = []): int|string
     {
         $this->statements[] = $sql;
+        if ($this->deadlocks > 0) {
+            --$this->deadlocks;
+
+            throw new DeadlockException(new PDOException('Deadlock found when trying to get lock'), null);
+        }
 
         return parent::executeStatement($sql, $params, $types);
     }

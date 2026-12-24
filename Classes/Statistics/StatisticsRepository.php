@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Statistics;
 
 use Closure;
+use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
@@ -333,7 +334,7 @@ final readonly class StatisticsRepository
             $tally->stored += $this->hits($chunk);
         }
         // Every process creates its counters in the same order. Two processes that create the same
-        // counters then wait for each other in one direction only and cannot block each other.
+        // counters then mostly wait for each other in one direction only.
         ksort($inserts, SORT_STRING);
         foreach (array_chunk($inserts, self::WRITE_CHUNK) as $chunk) {
             $this->create($chunk);
@@ -447,7 +448,7 @@ final readonly class StatisticsRepository
             $lasts .= $this->when($text($hash), $this->either($last . ' < ' . $number($entry->lastSeen), $number($entry->lastSeen), $last));
         }
 
-        return $query
+        $query
             ->update(self::TABLE)
             ->set('hits', $query->quoteIdentifier('hits') . ' + ' . $this->perCounter($key, $hits, '0'), false)
             ->set('first_seen', $this->perCounter($key, $firsts, $first), false)
@@ -455,8 +456,9 @@ final readonly class StatisticsRepository
             ->where(
                 $query->expr()->eq('bucket', $number($bucket)),
                 $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
-            )
-            ->executeStatement();
+            );
+
+        return $this->afterDeadlock(static fn (): int => $query->executeStatement());
     }
 
     /**
@@ -514,16 +516,32 @@ final readonly class StatisticsRepository
             array_push($types, ...$rowTypes);
         }
         $row = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
-        $connection->executeStatement(
-            sprintf(
-                'INSERT INTO %s (%s) VALUES %s',
-                $connection->quoteIdentifier(self::TABLE),
-                implode(', ', array_map($connection->quoteIdentifier(...), self::COLUMNS)),
-                implode(', ', array_fill(0, count($counters), $row)),
-            ),
-            $values,
-            $types,
+        $sql = sprintf(
+            'INSERT INTO %s (%s) VALUES %s',
+            $connection->quoteIdentifier(self::TABLE),
+            implode(', ', array_map($connection->quoteIdentifier(...), self::COLUMNS)),
+            implode(', ', array_fill(0, count($counters), $row)),
         );
+        $this->afterDeadlock(static fn (): int|string => $connection->executeStatement($sql, $values, $types));
+    }
+
+    /**
+     * Runs a statement again when the database ended it to resolve a deadlock. It was then rolled
+     * back completely, so that nothing is counted twice. A second deadlock is a storage failure.
+     *
+     * @template T
+     *
+     * @param Closure(): T $statement
+     *
+     * @return T
+     */
+    private function afterDeadlock(Closure $statement): mixed
+    {
+        try {
+            return $statement();
+        } catch (DeadlockException) {
+            return $statement();
+        }
     }
 
     /**

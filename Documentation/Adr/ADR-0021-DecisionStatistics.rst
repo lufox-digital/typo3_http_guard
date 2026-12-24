@@ -146,12 +146,14 @@ connection: the counters wait in memory, so that they neither hold locks until
 that transaction ends nor can a failing statement abort it.
 
 A statement that changes several rows can deadlock with another one if
-the database locks the rows in a different order; the earlier form, one
-statement per counter, could not. The database then ends one of the two
-statements, and the recorder treats that like any storage failure: one
-warning, and recording pauses for that process. The trial described
-below did not produce a deadlock. A lock on the table still delays the
-write and with it the end of the request or, in a long-running process,
+the database locks the rows in a different order. The database then ends
+one of the two statements and rolls it back, and the recorder runs it once
+more. A second deadlock is treated like any storage failure: one warning,
+and recording pauses. In trials with 16 processes and 6,400 writes each,
+eight statements ended that way in four trials on MySQL 8.4.13, six in two
+trials on MariaDB 12.3.4 and none in two trials on PostgreSQL 17.11. After
+the repetition all 156,567 decisions of each trial were stored. A lock on
+the table still delays the write and with it the end of the request or, in a long-running process,
 the outbound request that triggered the write. Output that PHP still
 buffers reaches the client only after the write, so a client or proxy
 with a shorter timeout gives up on the request. The write sets no lock
@@ -196,8 +198,9 @@ the server recorded no deadlock. In the first run the database rejected
 created one of their counters; those counters were added to instead.
 Under the limit the two kinds ended with 300 and 303 rows with a
 destination, in an earlier run with 302 and 316, because concurrent
-processes check the limit without a lock. No test ran against MySQL or
-MariaDB, none against a database cluster and none under production load.
+processes check the limit without a lock. Apart from the deadlock trials, no
+test ran against MySQL or MariaDB; none ran against a database cluster or under
+production load.
 The PostgreSQL runs and the trial were made on an earlier state of this
 change, in which the limit per hour also counted rows without a
 destination, and were not repeated after it.

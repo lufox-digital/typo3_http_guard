@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 
+use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StoreTally;
+use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
+use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -345,6 +348,22 @@ final class StatisticsRepositoryTest extends TestCase
         $rows = $this->database->rows();
         self::assertCount(1, $rows);
         self::assertSame([42, 3601, 3620], [(int) $rows[0]['hits'], (int) $rows[0]['first_seen'], (int) $rows[0]['last_seen']]);
+    }
+
+    public function testAStatementThatADeadlockEndedRunsOnceMore(): void
+    {
+        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertInstanceOf(RecordingConnection::class, $connection);
+        $entries = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
+        // The first call creates the counters, the second one adds to them.
+        foreach ([5, 10] as $expected) {
+            $connection->deadlocks = 1;
+            self::assertSame(0, $this->repository->add($entries, 1000));
+            self::assertSame($expected, (int) $connection->executeQuery('SELECT SUM(hits) FROM ' . StatisticsRepository::TABLE)->fetchOne());
+        }
+        $connection->deadlocks = 2;
+        $this->expectException(DeadlockException::class);
+        $this->repository->add($entries, 1000);
     }
 
     public function testAnOpenTransactionOfTheCallingCodeIsReported(): void
