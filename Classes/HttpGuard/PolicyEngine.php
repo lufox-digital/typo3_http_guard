@@ -198,50 +198,56 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         if (count($addresses) > $this->registry->configuration()->data['resolver']['maxAddresses']) {
             throw new PolicyException('resolution_limit');
         }
-        [$result, $classes] = [[], []];
+        // All addresses are classified before the first one is judged, and a forbidden address outweighs one that the
+        // profile does not name. The reported class and reason then do not depend on the order of the answer.
+        [$classified, $classes] = [[], []];
         foreach ($addresses as $address) {
             if (!is_string($address)) {
                 throw new PolicyException('resolution_unverified');
             }
             try {
-                [$classification, $classes] = $this->classifyForMetadata($address, $classes, $metadata);
+                [$classified[], $classes] = $this->classifyForMetadata($address, $classes, $metadata);
             } catch (PolicyException) {
                 throw new PolicyException('resolution_unverified');
             }
-            foreach ($this->registry->configuration()->data['deniedCidrs'] as $deny) {
-                if ($this->classifier->contains($deny, $classification->canonicalIp)) {
-                    throw new PolicyException('address_forbidden');
-                }
-            }
-            if ($classification->hardDenied) {
+        }
+        foreach ($classified as $classification) {
+            if ($this->isForbidden($classification, $profile)) {
                 throw new PolicyException('address_forbidden');
             }
-            if (!$profile instanceof EndpointProfile) {
-                if (!$classification->public) {
-                    throw new PolicyException('address_forbidden');
-                }
-            } else {
-                if (!$classification->public && !$classification->endpointExceptable) {
-                    throw new PolicyException('address_forbidden');
-                }
-                if ($classification->addressClass === 'loopback' && !$profile->allowLoopback) {
-                    throw new PolicyException('address_forbidden');
-                }
-                $matches = false;
-                foreach ($profile->allowedCidrs as $cidr) {
-                    if ($this->classifier->contains($cidr, $classification->canonicalIp)) {
-                        $matches = true;
-                        break;
-                    }
-                }
-                if (!$matches) {
-                    throw new PolicyException('endpoint_mismatch');
-                }
+        }
+        foreach ($classified as $classification) {
+            if ($profile instanceof EndpointProfile && !$this->isWithin($profile->allowedCidrs, $classification)) {
+                throw new PolicyException('endpoint_mismatch');
             }
-            $result[] = $classification->canonicalIp;
         }
 
-        return array_values(array_unique($result));
+        return array_values(array_unique(array_map(static fn (AddressClassification $classification): string => $classification->canonicalIp, $classified)));
+    }
+
+    private function isForbidden(AddressClassification $classification, ?EndpointProfile $profile): bool
+    {
+        if ($classification->hardDenied || $this->isWithin($this->registry->configuration()->data['deniedCidrs'], $classification)) {
+            return true;
+        }
+        if (!$profile instanceof EndpointProfile) {
+            return !$classification->public;
+        }
+
+        return !$classification->public && !$classification->endpointExceptable
+            || $classification->addressClass === 'loopback' && !$profile->allowLoopback;
+    }
+
+    /** @param list<string> $cidrs */
+    private function isWithin(array $cidrs, AddressClassification $classification): bool
+    {
+        foreach ($cidrs as $cidr) {
+            if ($this->classifier->contains($cidr, $classification->canonicalIp)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function profileId(RequestPolicyContext $context): ?string
