@@ -308,7 +308,7 @@ final class ControlCenterTest extends TestCase
 
     public function testSchemeAndPortTellDestinationsApart(): void
     {
-        $center = $this->controlCenter(['endpoints' => ['write' => self::profile(['origin' => 'https://erp.test:8443'])]]);
+        $center = $this->controlCenter(['endpoints' => ['write' => self::profile(['origin' => 'https://erp.test:8443']), 'read' => self::profile(['origin' => 'https://erp.test'])]]);
         $this->record(
             $this->decided(0, ['host' => 'erp.test', 'hits' => 3]),
             $this->decided(0, ['host' => 'erp.test', 'port' => 8443, 'hits' => 2]),
@@ -316,7 +316,7 @@ final class ControlCenterTest extends TestCase
             $this->decided(0, ['host' => '[2001:db8::1]', 'hits' => 9]),
         );
         self::assertSame(
-            [['https://[2001:db8::1]', []], ['https://erp.test', []], ['https://erp.test:8443', ['write']], ['http://erp.test', []]],
+            [['https://[2001:db8::1]', []], ['https://erp.test', ['read']], ['https://erp.test:8443', ['write']], ['http://erp.test', []]],
             array_map(static fn (SubjectReport $row): array => [$row->destination?->address(), $row->profiles], $center->destinations(new ViewQuery(sort: 'total'))->rows),
         );
         self::assertCount(4, $center->extensions(new ViewQuery())->rows[0]->facts->destinations);
@@ -353,6 +353,10 @@ final class ControlCenterTest extends TestCase
         self::assertSame([], $hosts('partner'));
         self::assertSame([], $hosts(substr($other, 0, 5)));
         self::assertSame([], $hosts(substr($other, 1, 12)));
+
+        $this->record($this->decided(0, ['host' => $other, 'hostMode' => StatisticsEntry::HOST_HMAC, 'decision' => 'deny', 'reasonCode' => 'redirect_forbidden']));
+        $violations = static fn (string $search): array => array_map(static fn (ViolationReport $row): string => $row->destination->host, $center->violations(new ViewQuery(Period::Week, search: $search))->rows);
+        self::assertSame([[$other], []], [$violations('partner.example'), $violations('partner')]);
     }
 
     public function testViolationsAreReportedPerExtensionDestinationAndRule(): void
@@ -408,6 +412,9 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['169.254.169.254', 'erp.test'], $hosts(new ViewQuery(decision: ViewQuery::DECISION_SENT_ANYWAY)));
         self::assertSame(['169.254.169.254', 'erp.test'], $hosts(new ViewQuery(decision: 'would_deny')));
         self::assertSame(['erp.test'], $hosts(new ViewQuery(decision: 'unverifiable')));
+        $this->record($this->decided(0, ['caller' => 'import', 'host' => 'mostly.unverifiable', 'guardMode' => 'observe', 'decision' => 'would_deny', 'reasonCode' => 'option_forbidden']));
+        $this->record($this->decided(0, ['caller' => 'import', 'host' => 'mostly.unverifiable', 'guardMode' => 'observe', 'decision' => 'unverifiable', 'reasonCode' => 'option_forbidden', 'hits' => 2]));
+        self::assertSame(['mostly.unverifiable'], $hosts(new ViewQuery(caller: 'import', decision: ViewQuery::DECISION_SENT_ANYWAY, period: Period::Week)));
         self::assertSame([], $hosts(new ViewQuery(decision: 'allow')));
         self::assertSame(['pay.example'], $hosts(new ViewQuery(binding: ViewQuery::BINDING_WITH)));
         self::assertSame(['169.254.169.254', 'erp.test', 'intranet.test', 'old.example'], $hosts(new ViewQuery(binding: ViewQuery::BINDING_WITHOUT)));
@@ -449,6 +456,34 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['intranet', 'pay', 'erp', 'old', '169'], $hosts('label'));
         self::assertSame(['169', 'erp', 'intranet', 'old', 'pay'], $hosts('destination', false));
         self::assertSame(['pay', 'old', 'intranet', 'erp', '169'], $hosts('destination'));
+    }
+
+    /** Loading a page again shows equal rows in the same order, whatever order the database returns. */
+    public function testViolationsWithEqualFiguresHaveAFixedOrder(): void
+    {
+        $expected = [
+            ['news', Reason::ADDRESS_INTERNAL, 'link_local', 'b'],
+            ['news', Reason::ADDRESS_INTERNAL, 'private_ipv4', 'a'],
+            ['news', Reason::ADDRESS_INTERNAL, 'private_ipv4', 'b'],
+            ['news', 'redirect_forbidden', '', 'a'],
+            // The same violation of another extension is a row of its own.
+            ['shop', 'redirect_forbidden', '', 'a'],
+        ];
+        foreach ([$expected, array_reverse($expected)] as $recorded) {
+            $center = $this->controlCenter();
+            $this->record(...array_map(fn (array $row): StatisticsEntry => $this->decided(0, [
+                'caller'       => $row[0],
+                'decision'     => 'deny',
+                'reasonCode'   => $row[1] === Reason::ADDRESS_INTERNAL ? Reason::CODE_ADDRESS : $row[1],
+                'addressClass' => $row[2],
+                'profileId'    => $row[3],
+                'hits'         => 1,
+            ]), $recorded));
+            self::assertSame(
+                $expected,
+                array_map(static fn (ViolationReport $row): array => [$row->caller, $row->reason, $row->addressClass, $row->profile], $center->violations(new ViewQuery(sort: 'total'))->rows),
+            );
+        }
     }
 
     public function testOnlyAForbiddenAddressSplitsAViolationByAddressClass(): void

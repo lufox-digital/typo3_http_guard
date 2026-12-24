@@ -25,8 +25,13 @@ final class RecordingConnection extends Connection
     /** @var list<string> */
     public array $statements = [];
 
+    /** @var list<array{array<mixed>,array<mixed>}> the values of each writing statement and their types */
+    public array $bound = [];
+
     /** A query whose SQL matches this pattern fails, as a statement the database rejects. */
     public ?string $failingQuery = null;
+
+    private int $rejected = 0;
 
     /** So many of the next writing statements end in a deadlock, which rolls them back. */
     public int $deadlocks = 0;
@@ -35,7 +40,7 @@ final class RecordingConnection extends Connection
     {
         $this->statements[] = $sql;
         if ($this->failingQuery !== null && preg_match($this->failingQuery, $sql) === 1) {
-            throw new RuntimeException('The query was rejected.');
+            throw new RuntimeException(sprintf('Query %d was rejected.', ++$this->rejected));
         }
 
         return parent::executeQuery($sql, $params, $types, $qcp);
@@ -44,6 +49,7 @@ final class RecordingConnection extends Connection
     public function executeStatement(string $sql, array $params = [], array $types = []): int|string
     {
         $this->statements[] = $sql;
+        $this->bound[]      = [$params, $types];
         if ($this->deadlocks > 0) {
             --$this->deadlocks;
 

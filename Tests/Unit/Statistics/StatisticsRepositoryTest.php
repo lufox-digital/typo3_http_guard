@@ -14,6 +14,7 @@ use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Doctrine\DBAL\ParameterType;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
@@ -23,6 +24,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 final class StatisticsRepositoryTest extends TestCase
@@ -376,6 +378,21 @@ final class StatisticsRepositoryTest extends TestCase
         $rows = $this->database->rows();
         self::assertCount(1, $rows);
         self::assertSame([42, 3601, 3620], [(int) $rows[0]['hits'], (int) $rows[0]['first_seen'], (int) $rows[0]['last_seen']]);
+    }
+
+    public function testEveryValueOfSeveralNewCountersIsBoundWithItsType(): void
+    {
+        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertInstanceOf(RecordingConnection::class, $connection);
+        $connection->bound = [];
+        $this->repository->add([Entries::entry(['host' => 'a.example']), Entries::entry(['host' => 'b.example'])], 1000);
+        self::assertCount(1, $connection->bound);
+        [$values, $types] = $connection->bound[0];
+        self::assertCount(30, $values);
+        self::assertSame(
+            array_map(static fn (mixed $value): ParameterType => is_int($value) ? Connection::PARAM_INT : Connection::PARAM_STR, $values),
+            $types,
+        );
     }
 
     public function testAStatementThatADeadlockEndedRunsOnceMore(): void

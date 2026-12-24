@@ -66,5 +66,9 @@ final class ManualTest extends TestCase
         yield 'package without a version' => ['1.0.0+no-version-set', 'main'];
 
         yield 'unknown' => ['', 'main'];
+
+        yield 'text before the number' => ['release-0.2.0', 'main'];
+
+        yield 'line break after the number' => ["0.2.0\n", 'main'];
     }
 }

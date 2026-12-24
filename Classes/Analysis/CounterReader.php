@@ -57,7 +57,7 @@ final class CounterReader
      *
      * @return Storage
      */
-    public function storage(bool $size = true): array
+    public function storage(bool $size): array
     {
         $settings = $this->configuration->settings();
         $summary  = ['rows' => 0, 'oldest' => null, 'newest' => null];

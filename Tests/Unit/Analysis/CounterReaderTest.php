@@ -251,7 +251,27 @@ final class CounterReaderTest extends TestCase
         [$level, $message, $context] = $this->centerLog->records[0] ?? [null, '', []];
         self::assertSame(['error', 'The decision statistics could not be read.'], [$level, $message]);
         self::assertInstanceOf(RuntimeException::class, $context['exception'] ?? null);
-        self::assertSame('The query was rejected.', $context['exception']->getMessage());
+        self::assertSame('Query 1 was rejected.', $context['exception']->getMessage());
+    }
+
+    public function testTheLogNamesTheFirstOfSeveralFailures(): void
+    {
+        $views = [
+            static fn (ControlCenter $center): mixed => $center->violations(new ViewQuery()),
+            static fn (ControlCenter $center): mixed => $center->totals(),
+        ];
+        foreach ([$views, array_reverse($views)] as $order) {
+            $center = $this->controlCenter();
+            $this->failing('/SELECT/');
+            foreach ($order as $view) {
+                $view($center);
+            }
+            self::assertFalse($center->storage(false)['available']);
+            self::assertCount(1, $this->centerLog->records ?? []);
+            $failure = $this->centerLog->records[0][2]['exception'] ?? null;
+            self::assertInstanceOf(RuntimeException::class, $failure);
+            self::assertSame('Query 1 was rejected.', $failure->getMessage());
+        }
     }
 
     /** @return iterable<string,array{string,Closure(ControlCenter): mixed}> */
@@ -315,12 +335,12 @@ final class CounterReaderTest extends TestCase
      */
     public function testAMissingCounterMeansSomethingOnlyWhenRecordingCoversThePeriod(): void
     {
-        $state = function (?int $hoursAgo, bool $enabled, int ...$more): array {
+        $state = function (?int $hoursAgo, bool $enabled, ?int $older = null, Period $period = Period::Day): array {
             $center = $this->controlCenter(['endpoints' => ['idle' => self::profile()]], new StatisticsSettings(enabled: $enabled));
-            foreach ($hoursAgo === null ? $more : [$hoursAgo, ...$more] as $hour) {
+            foreach (array_filter([$hoursAgo, $older], is_int(...)) as $hour) {
                 $this->record($this->decided($hour));
             }
-            $page = $center->profiles(new ViewQuery());
+            $page = $center->profiles(new ViewQuery($period));
 
             return [$page->facts->covered, $page->facts->firstHour, $this->statuses($page)['idle']];
         };
@@ -328,6 +348,9 @@ final class CounterReaderTest extends TestCase
         // The day began 23 hours and 20 minutes ago; a tenth of that is 2 hours and 20 minutes.
         self::assertSame([true, $hour(21), ['unused']], $state(21, true));
         self::assertSame([false, $hour(20), ['ok']], $state(20, true));
+        // The week began 167 hours and 20 minutes ago; a tenth of that is 16 hours and 44 minutes.
+        self::assertSame([true, $hour(151), ['unused']], $state(151, true, period: Period::Week));
+        self::assertSame([false, $hour(150), ['ok']], $state(150, true, period: Period::Week));
         self::assertSame([false, $hour(0), ['ok']], $state(0, true), 'one hour after switching on');
         self::assertSame([false, 0, ['ok']], $state(null, true), 'nothing recorded yet');
         self::assertSame([false, $hour(0), ['ok']], $state(0, true, 200), 'recording may have been off since an older counter');

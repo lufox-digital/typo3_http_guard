@@ -122,6 +122,37 @@ final class LabelsTest extends TestCase
         self::assertSame($manual, $labels->manualLanguage());
     }
 
+    /** A name that ICU does not know would format figures by the rules of the server. */
+    #[DataProvider('malformedLocales')]
+    public function testAMalformedLocaleFallsBackToEnglish(string $locale): void
+    {
+        $service = $this->createStub(LanguageService::class);
+        $service->method('getLocale')->willReturn(new class ($locale) extends Locale {
+            public function __construct(private readonly string $text)
+            {
+                parent::__construct();
+            }
+
+            public function __toString(): string
+            {
+                return $this->text;
+            }
+        });
+        $labels = new Labels($this->factory($service));
+
+        self::assertSame(['en', '1,234,567'], [$labels->manualLanguage(), $labels->number(1234567)]);
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function malformedLocales(): iterable
+    {
+        yield 'characters before it' => ['@de'];
+
+        yield 'characters after it' => ['de@'];
+
+        yield 'line break after it' => ["de\n"];
+    }
+
     public function testAnUnusableLocaleFallsBackToEnglish(): void
     {
         $service = $this->createStub(LanguageService::class);

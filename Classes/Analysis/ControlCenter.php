@@ -190,7 +190,9 @@ final readonly class ControlCenter
                 self::compare($right->total(), $left->total()),
                 strcmp($left->caller, $right->caller),
                 strcmp($left->destination->key(), $right->destination->key()),
-                strcmp($left->reason . $left->addressClass . ' ' . $left->profile, $right->reason . $right->addressClass . ' ' . $right->profile),
+                strcmp($left->reason, $right->reason),
+                strcmp($left->addressClass, $right->addressClass),
+                strcmp($left->profile, $right->profile),
             ),
         );
 
