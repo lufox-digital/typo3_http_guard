@@ -18,11 +18,7 @@ final class DnsPacketCodec
             throw new PolicyException('resolution_unverified');
         }
         $host = substr($absoluteFqdn, 0, -1);
-        try {
-            if (TargetNormalizer::host($host) !== $host || str_contains($host, ':')) {
-                throw new PolicyException('resolution_unverified');
-            }
-        } catch (PolicyException) {
+        if (DnsName::canonical($host) !== $host) {
             throw new PolicyException('resolution_unverified');
         }
         $name = '';
@@ -61,7 +57,8 @@ final class DnsPacketCodec
         if ($header['an'] + $header['ns'] + $header['ar'] > 4096) {
             throw new PolicyException('resolution_limit');
         }
-        $records = [];
+        $records    = [];
+        $redirected = false;
         foreach (['an', 'ns', 'ar'] as $section) {
             for ($i = 0; $i < $header[$section]; ++$i) {
                 $owner = $this->name($packet, $offset);
@@ -95,7 +92,7 @@ final class DnsPacketCodec
                     }
                 }
                 if ($section === 'an' && $rr['type'] === 39) {
-                    $this->fail();
+                    $redirected = true;
                 }
                 if ($section === 'an' && $record !== null) {
                     $records[] = $record;
@@ -104,6 +101,11 @@ final class DnsPacketCodec
             }
         }
         if ($offset !== $length) {
+            $this->fail();
+        }
+        // The alias that follows from a DNAME record stands beside it (RFC 6672, section 3.1), and only this alias is
+        // used. An answer without an alias of the asked name is incomplete: it must not pass for "no address".
+        if ($redirected && !isset(array_column($records, 'target', 'host')[$name])) {
             $this->fail();
         }
 

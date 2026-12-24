@@ -4,9 +4,39 @@
 ADR-0017: Kontrollierte DNS-Abfragen für den Defaultresolver
 =========================================================
 
-:Status: Angenommen
+:Status: Angenommen, ergänzt am 2026-12-24
 :Datum: 2026-10-10
 :Ablösung: ADR-0005 nur hinsichtlich der Defaultresolverwahl.
+
+.. note::
+
+    Ergänzung vom 2026-12-24: Der Resolver stellt keine CNAME-Fragen mehr und
+    vergleicht die Antworten auf verschiedene Fragen nicht mehr. Traffic-Manager
+    und Content-Netzwerke können in jeder Antwort einen anderen Server nennen.
+    Ihre Namen wurden deshalb oft abgelehnt, obwohl jede Antwort richtig war.
+
+    A und AAAA werden für den angefragten Namen je einmal abgefragt. Jede
+    Antwort wird für sich beurteilt: Ihre Kette wird vom angefragten Namen bis
+    zu den Adressen verfolgt, und nur ein Alias, zu dem die Antwort keine
+    Adresse enthält, wird als Nächstes abgefragt, mit demselben Typ. Alle
+    Adressen beider Typen werden gemeinsam geprüft und an die Verbindung
+    gebunden, wie :ref:`adr-0005` es verlangt. Eine verbotene Adresse oder eine
+    Frage ohne gültige Antwort führt zur Ablehnung der Anfrage. Der Vergleich
+    hatte keinen Schutz hinzugefügt: Wer eine Antwort fälschen kann, konnte
+    schon die Adressen des letzten Namens fälschen, und keine Adresse wird
+    ungeprüft verwendet.
+
+    Eine Frage, deren Antwort nicht eintrifft, wird nach einem Viertel und nach
+    drei Vierteln ihrer Sekunde erneut gesendet, über denselben Socket und mit
+    derselben Transaktions-ID. Ein Signal, das der Prozess behandelt, beendet
+    das Warten nicht. Namen in Records dürfen einen Unterstrich enthalten, und
+    ein DNAME-Record wird neben dem Alias akzeptiert, der aus ihm folgt. Mit
+    zwei statt drei Typen sinkt das unten genannte Maximum von 81 auf
+    54 Sekunden.
+
+    :file:`ResolverAnswerChainContractTest.php` und
+    :file:`WireDnsRepetitionContractTest.php` unter
+    :file:`Tests/HttpGuard/Unit/Policy/` prüfen diese Regeln.
 
 .. _adr-0017-context:
 

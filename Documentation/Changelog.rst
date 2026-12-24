@@ -163,6 +163,31 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
+Names behind traffic managers and content networks now resolve, such as
+:literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` and
+:literal:`www.paypal.com`. The resolver asked for A, AAAA and CNAME records of
+every name in an alias chain and required the answers to agree. These services
+can name another server in every answer, so their names were refused with
+:literal:`resolution_unverified`, often or every time. The resolver now asks
+for A and AAAA once each, judges every answer on its own and asks again only
+for an alias that the answer leaves without an address. As before, every
+address is checked, one forbidden address or one question without a valid
+answer refuses the request, and only checked addresses are used for the
+connection. The longest possible resolution falls from 81 to 54 seconds. An
+implementation of :php:`DnsQueryInterface` of your own must name the aliases
+in its answers for A and AAAA, as a name server does.
+
+A DNS question is sent again when its datagram or the answer is lost: after a
+quarter and after three quarters of the second that each name server has, on
+the same socket. A single loss cost this second and, with one name server, the
+request. A signal that the process handles, such as SIGTERM in a queue worker
+with :php:`pcntl_async_signals(true)`, no longer ends the wait for a DNS
+answer. Names inside DNS records may contain an underscore, such as an alias
+to :literal:`_edge.provider.example`, and a DNAME record is accepted beside
+the alias that follows from it. The signal and such answers had the request
+refused with :literal:`resolution_unverified`. The host of a URL must still
+not contain an underscore. See :ref:`security-dns`.
+
 .. _changelog-unreleased-connections:
 
 Bound non-HTTP connections

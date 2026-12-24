@@ -48,7 +48,7 @@ wollte. Reguläre Netzwerk-Retries benötigen einen neuen Policyplan.
 DNS und statische Auflösung
 ==========================
 
-Der Defaultresolver fragt A, AAAA und CNAME für den exakten absoluten
+Der Defaultresolver fragt A und AAAA für den exakten absoluten
 FQDN ab. Er nutzt weder NSS noch Suchdomain-Erweiterungen oder
 :file:`/etc/hosts` als stillen Ersatz. Statische Hosts sind ausschließlich
 die expliziten Einträge der Policy.
@@ -61,23 +61,38 @@ gelesen. Bis zu drei Nameserver sind erlaubt. Bekannte Zeilen wie
 übernommen; unbekannte Serverkonfiguration wird abgelehnt.
 
 UDP-Antworten werden auf Transaktions-ID, Frage, RCODE, Typen, Längen und
-Kompressionsgrenzen geprüft. Bei gesetztem TC-Bit wird derselbe Query über
-TCP mit Längenpräfix innerhalb derselben Queryfrist wiederholt. Eine erneut
-abgeschnittene, widersprüchliche, leere oder unvollständige Antwort wird
-nicht akzeptiert. Die CNAME-Kette wird vollständig bis zur terminalen
-Adresse verfolgt und begrenzt.
+Kompressionsgrenzen geprüft. Ein Query ohne Antwort wird nach einem Viertel
+und nach drei Vierteln seiner Frist über denselben Socket erneut gesendet;
+die erste Antwort, die eintrifft, entscheidet. Bei gesetztem TC-Bit wird
+derselbe Query über TCP mit Längenpräfix innerhalb derselben Queryfrist
+wiederholt. Eine erneut abgeschnittene, widersprüchliche, leere oder
+unvollständige Antwort wird nicht akzeptiert.
+
+Jede Antwort wird für sich ausgewertet. Ihre CNAME-Kette wird vom
+abgefragten Namen bis zu den Adressen verfolgt. Enthält die Antwort zum
+letzten Alias keine Adresse, wird als Nächstes dieser Alias abgefragt, mit
+demselben Recordtyp. Traffic-Manager und Content-Netzwerke können in jeder
+Antwort einen anderen Server nennen, deshalb dürfen die A- und die
+AAAA-Antwort verschiedene Ketten enthalten. Alle Adressen beider Antworten
+werden geprüft, und nur geprüfte Adressen werden für die Verbindung
+verwendet. Der Guard lehnt die Anfrage ab, wenn eine Adresse verboten ist
+oder ein Query keine gültige Antwort erhält. Records außerhalb der Kette
+werden nicht verwendet. Die Länge einer Kette und die Zahl der Adressen
+sind begrenzt. Namen in DNS-Records dürfen einen Unterstrich enthalten, der
+Host einer URL nicht.
 
 Die Defaultfrist beträgt eine Sekunde je Nameserver und Query. Bei drei
-Nameservern, neun Namen in der maximalen CNAME-Kette und drei Querytypen
-kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden benötigen,
+Nameservern, neun Namen in der maximalen CNAME-Kette und zwei Recordtypen
+kann die sequenzielle Auflösung theoretisch bis zu 54 Sekunden benötigen,
 zuzüglich lokalem Verwaltungsaufwand. Dies ist keine zugesicherte
 Gesamtfrist für Anwendung und HTTP. SDK-Timeouts beginnen nicht als
-allgemeiner Resolver-Abbruchvertrag. Ein eigener Resolver ist eine
+allgemeiner Resolver-Abbruchvertrag, und ein Signal, das der Prozess
+behandelt, beendet das Warten nicht. Ein eigener Resolver ist eine
 vertrauenswürdige interne Erweiterung und muss dieselbe vollständige,
 begrenzt überprüfbare Antwortsemantik erfüllen.
 
 Positive DNS-Memo-Einträge gelten höchstens fünf Sekunden und nie länger
-als die kleinste verbleibende TTL der benutzten Kette. Auch ein Memo-Treffer
+als die kleinste verbleibende TTL der benutzten Ketten. Auch ein Memo-Treffer
 passiert die Adress-, Betreiber-, Profil- und Ablaufprüfung des verwendeten
 Policy-Snapshots.
 

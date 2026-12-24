@@ -19,17 +19,18 @@ use PHPUnit\Framework\TestCase;
 final class WireDnsMutationBoundaryTest extends TestCase
 {
     #[DataProvider('idBoundaries')]
-    public function testExtremeGeneratedTransactionIdsStillResolve(string $boundary): void
+    public function testExtremeGeneratedTransactionIdsStillResolve(string $boundary, string $id): void
     {
         require_once __DIR__ . '/Fixtures/WireIoBoundaryShim.php';
         State::$idBoundary = $boundary;
         self::assertTrue((new WireDnsQuery(['127.0.0.1'], 5353))->query('wire.example.', 1)->complete);
+        self::assertSame($id, bin2hex(substr(State::$datagrams[0][1], 0, 2)), 'RFC 5452, section 9.2: the full range is in use');
     }
 
     public static function idBoundaries(): iterable
     {
-        yield 'lowest generated id' => ['min'];
-        yield 'highest generated id' => ['max'];
+        yield 'lowest generated id' => ['min', '0000'];
+        yield 'highest generated id' => ['max', 'ffff'];
     }
 
     #[DataProvider('tcpWriteFailures')]

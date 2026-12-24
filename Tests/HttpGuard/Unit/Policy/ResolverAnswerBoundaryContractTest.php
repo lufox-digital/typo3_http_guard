@@ -91,20 +91,19 @@ final class ResolverAnswerBoundaryContractTest extends TestCase
                     'v6',
                     true,
                 ),
-                5 => new DnsAnswer([], 'alias', true),
             ],
         ];
         $resolver = new StaticThenDnsResolver(GuardConfig::fromArray(['resolver' => ['maxAddresses' => 2]]), $query, $clock);
         $first    = $resolver->resolve('api.example');
-        self::assertSame([['api.example.', 1], ['api.example.', 28], ['api.example.', 5]], $query->calls);
+        self::assertSame([['api.example.', 1], ['api.example.', 28]], $query->calls);
         self::assertSame(['203.0.115.7', '2001:4860::8888'], $first->addresses);
-        self::assertSame('v4+v6+alias', $first->source);
+        self::assertSame('v4+v6', $first->source);
         self::assertSame(2, $first->ttlSeconds);
         $clock->elapsed = 1.999;
         self::assertSame($first, $resolver->resolve('api.example'));
         $clock->elapsed = 2;
         self::assertNotSame($first, $resolver->resolve('api.example'));
-        self::assertCount(6, $query->calls);
+        self::assertCount(4, $query->calls);
     }
 
     public function testCnameMinimumIncludesEarlierLinksAndElapsedQueryTime(): void
@@ -113,22 +112,12 @@ final class ResolverAnswerBoundaryContractTest extends TestCase
         $query            = new ResolverBoundaryQuery();
         $query->clock     = $clock;
         $query->cost      = 0.25;
+        $first            = new DnsAnswer([['host' => '1api.example', 'type' => 'CNAME', 'ttl' => 4, 'target' => 'alias.example1']], 'dns', true);
+        $second           = new DnsAnswer([['host' => 'alias.example1', 'type' => 'CNAME', 'ttl' => 8, 'target' => 'final.example']], 'dns', true);
         $query->responses = [
-            '1api.example.' => [
-                1 => new DnsAnswer(
-                    [['host' => '1api.example', 'type' => 'CNAME', 'ttl' => 4, 'target' => 'alias.example1']],
-                    'dns',
-                    true,
-                ),
-            ],
-            'alias.example1.' => [
-                1 => new DnsAnswer(
-                    [['host' => 'alias.example1', 'type' => 'CNAME', 'ttl' => 8, 'target' => 'final.example']],
-                    'dns',
-                    true,
-                ),
-            ],
-            'final.example.' => [
+            '1api.example.'   => [1 => $first, 28 => $first],
+            'alias.example1.' => [1 => $second, 28 => $second],
+            'final.example.'  => [
                 1 => new DnsAnswer(
                     [['host' => 'final.example', 'type' => 'A', 'ttl' => 60, 'ip' => '203.0.115.7']],
                     'dns',
@@ -139,11 +128,11 @@ final class ResolverAnswerBoundaryContractTest extends TestCase
         $resolver = new StaticThenDnsResolver(GuardConfig::fromArray([]), $query, $clock);
         $answer   = $resolver->resolve('1api.example');
         self::assertSame(['alias.example1', 'final.example'], $answer->cnameChain);
-        self::assertSame(1, $answer->ttlSeconds, 'Fractional remaining lifetime must be rounded down');
-        self::assertCount(9, $query->calls);
-        $clock->elapsed = 3.25;
+        self::assertSame(2, $answer->ttlSeconds, 'Fractional remaining lifetime must be rounded down');
+        self::assertCount(6, $query->calls);
+        $clock->elapsed = 3.5;
         self::assertNotSame($answer, $resolver->resolve('1api.example'));
-        self::assertCount(18, $query->calls);
+        self::assertCount(12, $query->calls);
     }
 
     #[DataProvider('malformedAnswers')]
@@ -175,14 +164,14 @@ final class ResolverAnswerBoundaryContractTest extends TestCase
             ['host' => 'api.example', 'type' => false, 'ttl' => 1],
             ['host' => 'api.example', 'type' => 'TXT', 'ttl' => 1],
             ['host' => 'api.example', 'type' => 'A', 'ttl' => -1, 'ip' => '203.0.115.7'],
-            ['host' => 'bad_host', 'type' => 'A', 'ttl' => 1, 'ip' => '203.0.115.7'],
+            ['host' => 'bad host', 'type' => 'A', 'ttl' => 1, 'ip' => '203.0.115.7'],
             ['host' => 'api.example', 'type' => 'A', 'ttl' => 1],
             ['host' => 'api.example', 'type' => 'A', 'ttl' => 1, 'ip' => false],
             ['host' => 'api.example', 'type' => 'A', 'ttl' => 1, 'ip' => 'bad'],
             ['host' => 'api.example', 'type' => 'AAAA', 'ttl' => 1, 'ipv6' => '203.0.115.7'],
             ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1],
             ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => false],
-            ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'bad_host'],
+            ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'bad host'],
             ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => '127.0.0.1'],
             ['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => '::1'],
         ] as $n => $row) {
