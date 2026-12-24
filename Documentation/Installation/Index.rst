@@ -52,8 +52,8 @@ additional vendor directory. The official TYPO3 installation supplies
 Guzzle, PSR components and Symfony.
 
 1. Prepare a supported classic TYPO3 installation. The official Core
-   archives tested at 13.4.36 and 14.3.8 contain Guzzle 8.2.0, Promises
-   3.0.2 and PSR-7 3.1.0, within the supported ranges.
+   archives tested at 13.4.42 and 14.3.14 contain Guzzle 8.6.0, Promises
+   3.2.0 and PSR-7 3.6.0, within the supported ranges.
 2. Install from TER or import its extension ZIP using the Extension
    Manager's upload function. For a manual installation from a GitHub
    release, extract the source archive and copy the **contents** of its

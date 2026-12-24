@@ -119,6 +119,9 @@ pull request for all three files. Composer refuses such a version as soon as an
 advisory names it. Every pull request then fails until the versions have moved, so
 approve that update first.
 
+Raise the manifests in `Build/Fixtures` by hand, as [its README](Build/Fixtures/README.md)
+describes. The weekly Security run fails when Composer refuses one of them.
+
 ## Publication and production use
 
 Tag only the commit that a push to `main` ended with, and only after CI,

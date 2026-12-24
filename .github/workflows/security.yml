@@ -118,6 +118,14 @@ jobs:
             ${{ runner.temp }}/runtime-sbom/composer-audit.json
           if-no-files-found: error
           retention-days: 14
+      # Renovate leaves these pins alone, and Composer refuses one as soon as an
+      # advisory names it. Weekly only: that must not stop an unrelated change.
+      - name: Resolve the pinned fixture manifests
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Build/Fixtures/prepare.py --dry-run --runtime "$RUNNER_TEMP/fixtures"
     strategy:
       fail-fast: false
       matrix:

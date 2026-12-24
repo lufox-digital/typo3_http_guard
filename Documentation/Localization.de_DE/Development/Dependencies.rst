@@ -34,6 +34,13 @@ nur wegen dieses Hinweises Exitcode 1; Core 14 besteht den Standardaudit mit
 Exitcode 0. Wartungsstatus und bekannte Sicherheitslücken sind getrennte
 Aussagen.
 
+Die aktiven Fixture-Manifeste liegen unter :file:`Build/Fixtures/`. Seit
+Dezember 2026 legen sie Core 13.4.42 und 14.3.14 mit Guzzle 7.19.1 und 8.8.1
+fest: Sicherheitsmeldungen betreffen die beiden früheren Core-Versionen und
+die damals verwendeten Guzzle-Versionen 7.15.5 und 8.2.0, und Composer
+installiert sie nicht mehr. Die Ergebnisse auf dieser Seite gehören zu den
+früheren Versionen.
+
 Der dokumentierte Main-Security-Lauf
 `37964357280 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
 besteht beide Produktionsgraphen am Commit :literal:`e2e125f`. Spätere

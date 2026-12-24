@@ -65,9 +65,14 @@ GuzzleClientFactory sources are byte-identical to the previous Core patches;
 actual patched-Core runtime results are recorded in
 :ref:`verification-current-core`.
 
-Active fixture manifests live under :file:`Build/Fixtures/`. The original
-twelve manifests and twelve lock files remain byte-for-byte in the
-`historical archive records
+Active fixture manifests live under :file:`Build/Fixtures/`. Since December
+2026 they pin Core 13.4.42 and 14.3.14 with Guzzle 7.19.1 and 8.8.1:
+security advisories name both Core versions and both Guzzle versions above,
+and Composer no longer installs them. The results on this page belong to the
+earlier versions.
+
+The original twelve manifests and twelve lock files remain byte-for-byte in
+the `historical archive records
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/evidence/packaging/composer-locks/README.md>`_
 and verified external source archive, with original-path and SHA256 mappings.
 They describe historical runs and are never active installation inputs.

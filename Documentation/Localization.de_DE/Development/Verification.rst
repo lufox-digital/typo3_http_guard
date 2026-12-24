@@ -84,7 +84,7 @@ Mengen, Fehler-/Timeout-Bedeutung und Quellgrenzen stehen unter
 Gepatchte Core-Prüfstände
 =======================
 
-Die festen Framework-Fixtures verwenden Core 13.4.36 und 14.3.8.
+Die festen Framework-Fixtures verwendeten damals Core 13.4.36 und 14.3.8.
 Die folgenden Zahlen gehören zum früheren Prüfstand :literal:`e69ddad`
 vor der Umstellung auf semantische Bereiche. Alle vier Composer-Zellen
 haben ihren echten Bootstrap-,
