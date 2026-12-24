@@ -83,9 +83,11 @@ Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
 nur noch gezählt. Siehe :ref:`api-sdk-options`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
-dieselbe Korrelations-ID. Bisher hatte jedes Ereignis eine eigene, sodass
-niemand erkennen konnte, dass ein :literal:`allow` und die spätere Ablehnung des
-Redirects zu einer Anfrage gehören. Siehe :ref:`operations-logging`.
+dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
+Dateiübertragung oder eines Socket-Aufrufs. Bisher hatte jedes Ereignis eine
+eigene, sodass niemand erkennen konnte, dass ein :literal:`allow` und die
+spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
+:ref:`operations-logging`.
 
 :php:`PolicyEngine::hostAllowed()`,
 :php:`OutboundPolicyEvaluatorInterface` und

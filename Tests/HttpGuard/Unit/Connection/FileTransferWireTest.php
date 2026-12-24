@@ -186,6 +186,7 @@ final class FileTransferWireTest extends TestCase
             self::essential($server),
         );
         self::assertSame([['allow', null], ['allow', null]], $this->harness()->outcomes());
+        self::assertSame([0, 1], $this->harness()->operations());
     }
 
     public function testAPassiveReplyWithTheAddressOfTheServerOpensTheDataConnection(): void
@@ -204,6 +205,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server);
         self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+        self::assertSame([0, 0], $this->harness()->operations());
         $events = $server->events();
         $decoys = array_values(array_filter($events, static fn (array $event): bool => $event['event'] === 'decoy-listener'));
         if ($decoys === [] || $decoys[0]['bound'] !== true) {
@@ -645,6 +647,7 @@ final class FileTransferWireTest extends TestCase
         self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         self::assertSame(0, $server->connectionsSoFar());
         self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
+        self::assertSame([0, 0], $harness->operations());
     }
 
     public function testAServerThatNeverGreetsEndsInATimeoutWithinTheConnectBudget(): void
@@ -678,12 +681,14 @@ final class FileTransferWireTest extends TestCase
         putenv('ftp_proxy');
         putenv('all_proxy');
         self::assertSame([['would_deny', 'endpoint_mismatch'], ['unverifiable', 'proxy_unsupported']], $harness->outcomes());
+        self::assertSame([0, 0], $harness->operations());
 
         // The protections of the client itself hold in every mode.
         $harness->rows = [];
         self::assertSame(['policy', 'invalid_target'], self::outcome(static fn () => $client->download("/export/report.csv\r\nDELE /export/report.csv", 10)));
         self::assertSame(['size_limit_exceeded', 63], self::outcome(static fn () => $client->download('/export/report.csv', 3)));
         self::assertSame([['deny', 'invalid_target'], ['would_deny', 'endpoint_mismatch']], $harness->outcomes());
+        self::assertSame([0, 1], $harness->operations());
         self::assertNotContains('deleted', $server->names());
     }
 
@@ -1030,6 +1035,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server, 'ftp', ['target' => 'ftp://127.0.0.1:' . $server->port, 'dataPorts' => [1, 1023]], ['mode' => 'observe']);
         self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
         self::assertSame([['allow', null], ['would_deny', 'endpoint_mismatch']], $this->harness()->outcomes());
+        self::assertSame([0, 0], $this->harness()->operations());
     }
 
     /**

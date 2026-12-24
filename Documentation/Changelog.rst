@@ -79,7 +79,8 @@ was called again for each refusal, until the limit of log entries per minute
 was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
 
 All events that one request causes carry the same correlation ID in the
-decision log. Every event had an ID of its own, so nobody could tell that an
+decision log. So do the events of one file transfer operation or one socket
+call. Every event had an ID of its own, so nobody could tell that an
 :literal:`allow` and a later refusal of the redirect belong to one request. See
 :ref:`operations-logging`.
 

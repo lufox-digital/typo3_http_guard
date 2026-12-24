@@ -121,34 +121,37 @@ final class PolicyEngine
     /**
      * Resolves the bound destination, classifies every address and returns the addresses a
      * transport may connect to. The caller supplies no target: the profile is the target.
+     *
+     * @param string|null $correlationId the identifier that the events of this operation share, null for a new one
      */
-    public function planConnection(ConnectionPolicyContext $context): PinnedConnectionPlan
+    public function planConnection(ConnectionPolicyContext $context, ?string $correlationId = null): PinnedConnectionPlan
     {
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildConnectionPlan($context, $metadata);
-            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class'], $correlationId);
 
             return $plan;
         } catch (PolicyException $e) {
-            $this->reportConnectionDiagnostic($context, 'deny', $e->reasonCode(), $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'deny', $e->reasonCode(), $metadata['source'], $metadata['class'], $correlationId);
             throw $e;
         }
     }
 
     /**
-     * @param list<string> $approved Receives the addresses a plan would pin when the decision is allow
+     * @param list<string> $approved      Receives the addresses a plan would pin when the decision is allow
+     * @param string|null  $correlationId the identifier that the events of this operation share, null for a new one
      *
      * @param-out list<string> $approved
      */
-    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = []): PolicyDecision
+    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = [], ?string $correlationId = null): PolicyDecision
     {
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         $profile  = $this->registry->issuedConnectionProfile($context)?->id;
         $approved = [];
         try {
             $approved = $this->buildConnectionPlan($context, $metadata)->addresses;
-            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, 'allow', null, $profile, $context->policyRevision);
         } catch (PolicyException $e) {
@@ -156,7 +159,7 @@ final class PolicyEngine
             if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
                 $decision = 'unverifiable';
             }
-            $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class']);
+            $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class'], $correlationId);
 
             return new PolicyDecision($context->mode, $decision, $e->reasonCode(), $profile, $context->policyRevision);
         }
@@ -171,16 +174,18 @@ final class PolicyEngine
         $this->registry->validateConnectionContext($context);
     }
 
+    /** @param string|null $correlationId the identifier that the events of one operation share, null for a new one */
     public function reportConnectionDiagnostic(
         ConnectionPolicyContext $context,
         string $decision,
         ?string $reasonCode = null,
         string $resolverSource = 'none',
         string $addressClass = 'unknown',
+        ?string $correlationId = null,
     ): void {
         $profile = $this->registry->issuedConnectionProfile($context);
         $event   = new DecisionEvent(
-            1,
+            DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
             $decision,
@@ -191,7 +196,7 @@ final class PolicyEngine
             $profile?->scheme,
             $profile?->port,
             $resolverSource,
-            bin2hex(random_bytes(12)),
+            $correlationId ?? DecisionEvent::newCorrelationId(),
             $profile?->host,
         );
         try {

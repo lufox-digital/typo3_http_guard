@@ -111,7 +111,7 @@ keinen Registry-/Client-Austausch.
 .. _operations-logging:
 
 Entscheidungsprotokolle
-======================
+=======================
 
 Die TYPO3-Integration schreibt über den Loggerkanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1
