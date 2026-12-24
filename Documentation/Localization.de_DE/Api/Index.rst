@@ -195,8 +195,10 @@ Fetch nehmen keine Anfrageoptionen an.
       - Erlaubt: :literal:`1.0`, :literal:`1.1`, :literal:`2` und
         :literal:`2.0`; kein HTTP/3.
     * - :literal:`force_ip_resolve`
-      - Erlaubt: :literal:`v4` oder :literal:`v6`. Die Option gibt keine
-        weiteren Adressen frei.
+      - Erlaubt: :literal:`v4` oder :literal:`v6`. Die Option wählt unter den
+        genehmigten Adressen aus: Jede Adresse der Antwort wird weiterhin
+        geprüft, und ohne genehmigte Adresse der gewählten Familie wird die
+        Anfrage mit :literal:`resolution_unverified` abgelehnt.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` mit
         :php:`true`; :literal:`delay` über 0; :literal:`curl`, auch als
         leeres Array; :literal:`read_timeout`; :literal:`stream_context`;

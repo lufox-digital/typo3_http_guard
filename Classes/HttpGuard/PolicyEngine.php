@@ -37,12 +37,16 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->connectionPlans = new WeakMap();
     }
 
-    public function plan(\Psr\Http\Message\RequestInterface $request, RequestPolicyContext $context): ConnectionPlan
-    {
+    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    public function plan(
+        \Psr\Http\Message\RequestInterface $request,
+        RequestPolicyContext $context,
+        ?string $addressFamily = null,
+    ): ConnectionPlan {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
-            $plan = $this->buildPlan($request, $context, $target, $metadata);
+            $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
             $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
 
             return $plan;
@@ -59,12 +63,16 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
-    public function evaluate(\Psr\Http\Message\RequestInterface $request, RequestPolicyContext $context): PolicyDecision
-    {
+    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    public function evaluate(
+        \Psr\Http\Message\RequestInterface $request,
+        RequestPolicyContext $context,
+        ?string $addressFamily = null,
+    ): PolicyDecision {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
-            $plan = $this->buildPlan($request, $context, $target, $metadata);
+            $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
             $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
 
             return new PolicyDecision($context->mode, 'allow', null, $plan->profileId, $context->policyRevision);
@@ -236,13 +244,16 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
     }
 
     /** @param array{source:string,class:string} $metadata
+     * @param 'v4'|'v6'|null $addressFamily
+     *
      * @param-out Target $target
      */
     private function buildPlan(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
-        ?Target &$target = null,
-        array &$metadata = ['source' => 'none', 'class' => 'unknown'],
+        ?Target &$target,
+        array &$metadata,
+        ?string $addressFamily,
     ): ConnectionPlan {
         $profile = $this->registry->validateContext($context);
         $target  = $this->normalizer->normalize($request);
@@ -255,7 +266,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
         $resolution = $target->literalIp !== null ? new Resolution([$target->literalIp], 'literal', null, 'literal') : $this->resolver->resolve($target->host);
         $metadata   = ['source' => $resolution->source, 'class' => 'unknown'];
-        $addresses  = $this->validateAddresses($resolution->addresses, $profile, $metadata);
+        $addresses  = $this->ofFamily($this->validateAddresses($resolution->addresses, $profile, $metadata), $addressFamily);
         $this->registry->validateContext($context);
         $plan = new ConnectionPlan(
             $target,
@@ -269,6 +280,32 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->plans[$plan] = $context;
 
         return $plan;
+    }
+
+    /**
+     * The approved addresses of the chosen family. The plan holds no other address, so the transport pins and
+     * accepts only these. Without one the request is refused: a pin that lacks the family makes libcurl ask the
+     * system resolver, whose answer nobody has checked.
+     *
+     * @param list<string>   $approved
+     * @param 'v4'|'v6'|null $family
+     *
+     * @return list<string>
+     */
+    private function ofFamily(array $approved, ?string $family): array
+    {
+        if ($family === null) {
+            return $approved;
+        }
+        $addresses = array_values(array_filter(
+            $approved,
+            static fn (string $address): bool => str_contains($address, ':') === ($family === 'v6'),
+        ));
+        if ($addresses === []) {
+            throw new PolicyException('resolution_unverified');
+        }
+
+        return $addresses;
     }
 
     /** @param array{source:string,class:string} $metadata */

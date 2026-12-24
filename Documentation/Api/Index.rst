@@ -192,8 +192,10 @@ request options.
       - Accepted: :literal:`1.0`, :literal:`1.1`, :literal:`2` and
         :literal:`2.0`; not HTTP/3.
     * - :literal:`force_ip_resolve`
-      - Accepted: :literal:`v4` or :literal:`v6`. The option does not permit
-        additional addresses.
+      - Accepted: :literal:`v4` or :literal:`v6`. The option selects among the
+        approved addresses: every address of the answer is still checked, and
+        without an approved address of the chosen family the request is
+        refused with :literal:`resolution_unverified`.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` with
         :php:`true`; :literal:`delay` above 0; :literal:`curl`, also an empty
         array; :literal:`read_timeout`; :literal:`stream_context`;

@@ -50,8 +50,9 @@ investigation; it does not permit an automatic replacement transport.
         endpoint profile and its bound client.
     * - :literal:`resolution_unverified`
       - DNS incomplete, invalid, empty, unreachable or unverifiable;
+        no address of the family that :literal:`force_ip_resolve` chooses;
         no static entry during offline diagnostics.
-      - Check DNS server configuration and static host data.
+      - Check DNS server configuration, static host data and that option.
     * - :literal:`resolution_limit`
       - Address or CNAME limit exceeded, or a cycle.
       - Fix the DNS chain; do not truncate candidates.

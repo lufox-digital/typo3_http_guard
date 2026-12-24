@@ -53,9 +53,11 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         ein Endpunktprofil und dessen gebundenen Client.
     * - :literal:`resolution_unverified`
       - DNS unvollständig, ungültig, leer, nicht erreichbar oder nicht
-        überprüfbar; kein statischer Eintrag bei der Offline-Diagnose.
-      - Die Konfiguration der DNS-Server und die statischen Hostdaten
-        prüfen.
+        überprüfbar; keine Adresse der Familie, die
+        :literal:`force_ip_resolve` wählt; kein statischer Eintrag bei der
+        Offline-Diagnose.
+      - Die Konfiguration der DNS-Server, die statischen Hostdaten und diese
+        Option prüfen.
     * - :literal:`resolution_limit`
       - Adress- oder CNAME-Grenze überschritten oder ein Zyklus.
       - Die DNS-Kette korrigieren; die Adressliste nicht einfach kürzen.

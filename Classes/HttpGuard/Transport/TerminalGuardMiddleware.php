@@ -58,7 +58,8 @@ final class TerminalGuardMiddleware
                 if ($this->config->mode === 'observe') {
                     $observation = $options[ObservedRequest::OPTION] ?? null;
                     unset($options[ObservedRequest::OPTION]);
-                    if ($this->engine->evaluate($request, $this->context)->decision !== 'allow' && $observation instanceof ObservedRequest) {
+                    $decision = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options))->decision;
+                    if ($decision !== 'allow' && $observation instanceof ObservedRequest) {
                         $observation->refused = true;
                     }
                     // Where observe mode installs this setting, enforce mode installs one that follows no redirect

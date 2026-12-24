@@ -207,6 +207,13 @@ Unterschiede in Versionen bis 0.1.5
 Die veröffentlichten Versionen bis 0.1.5 weichen in den folgenden Punkten von
 diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 
+*   **Adressfamilie.** Ist :literal:`force_ip_resolve` für eine Anfrage oder
+    in den HTTP-Einstellungen von TYPO3 gesetzt, können diese Versionen mit
+    libcurl 7.86.0 bis 8.19.0 an eine Adresse senden, die die Policy nie
+    genehmigt hat: Enthält die DNS-Antwort nur Adressen der anderen Familie,
+    verwirft libcurl den Pin und fragt den System-Resolver. Die Prüfung der
+    verbundenen Adresse lehnt die Anfrage erst ab, nachdem sie gesendet wurde.
+    Die Option mit diesen Versionen nicht setzen.
 *   **Statuscodes von Redirects.** Diese Versionen beurteilen nur 301, 302,
     303, 307 und 308. Mit Guzzle 7 folgen sie jeder anderen 3xx-Antwort mit
     Location-Header, zum Beispiel 300 oder 304, auch zu einem anderen Origin
@@ -281,6 +288,13 @@ gebunden. Authority und Hostname der URL bleiben für den Host-Header, für
 TLS-SNI und für die Zertifikatsprüfung erhalten. Schlägt das Pinning oder
 der Verbindungsaufbau fehl, weicht der Guard nie auf eine ungebundene
 DNS-Auflösung, einen Stream-Handler oder den Standard-Handler aus.
+
+Die Anfrageoption :literal:`force_ip_resolve` wählt unter diesen Adressen aus.
+Der Guard wendet sie an, bevor er die Adressen bindet, und gibt sie nicht an
+libcurl weiter. libcurl verwirft von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
+der gewählten Familie und fragt stattdessen den System-Resolver. Ohne
+genehmigte Adresse dieser Familie wird die Anfrage mit
+:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
 
 Jeder native Versuch hat einen eigenen cURL-Multi-Handler und eine eigene
 cURL-Factory, die keine Easy-Handles für spätere Versuche aufbewahrt. Jede
