@@ -143,7 +143,7 @@ export function evaluate(input) {
       return t.host;
     });
   }catch(e){return blocked('CONFIG_INVALID','Invalid policy configuration',e.message);}
-  trace.push({label:'Validate configuration',status:'pass',detail:denies.length+' operator deny rule(s) · '+(endpoint?'bound endpoint':'public client')});
+  trace.push({label:'Validate configuration',status:'pass',detail:denies.length+(denies.length===1?' operator deny rule · ':' operator deny rules · ')+(endpoint?'bound endpoint':'public client')});
   if(core.length&&!core.includes(target.host))return blocked('CORE_HOST_DENIED','Core host allowlist rejected','The exact target host is absent from the additional Core allowlist.');
   if(endpoint&&(endpoint.origin!==target.origin||!endpoint.methods.includes(method)))return blocked('ENDPOINT_SCOPE','Endpoint scope mismatch','The bound client permits only '+endpoint.methods.join(', ')+' to '+endpoint.origin+'.');
   let ips;
@@ -156,7 +156,7 @@ export function evaluate(input) {
     if(ips.some(v=>!v))return blocked('DNS_INVALID','Invalid DNS candidate','Each simulated answer must be a canonical IPv4 or valid IPv6 literal, without brackets.');
   }
   ips=[...new Map(ips.map(ip=>[ip.family+':'+ip.canonical,ip])).values()];
-  trace.push({label:target.ip?'Use address literal':'Read simulated DNS answers',status:'pass',detail:ips.length+' candidate(s) · '+(target.ip?'DNS not needed':'manual fixture; no lookup performed')});
+  trace.push({label:target.ip?'Use address literal':'Read simulated DNS answers',status:'pass',detail:ips.length+(ips.length===1?' candidate · ':' candidates · ')+(target.ip?'DNS not needed':'entered answers; no lookup performed')});
   for(const ip of ips) {
     const cls=classify(ip),deny=denies.find(c=>contains(c,ip));
     let allowed=false,code,reason;

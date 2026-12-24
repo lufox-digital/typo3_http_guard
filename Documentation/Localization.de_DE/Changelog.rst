@@ -177,6 +177,10 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+Jede Ansicht des Policy-Explorers, der Browser-Simulation auf GitHub Pages, hat
+eine eigene Adresse und einen eigenen Seitentitel, und der Explorer verlinkt
+auf dieses Handbuch.
+
 .. _changelog-unreleased-connections:
 
 Gebundene Nicht-HTTP-Verbindungen

@@ -23,9 +23,35 @@ test('Rendered target values do not get translated',()=>{
 });
 test('Every static English text node has a German translation or an explicit identifier exemption',()=>{
  const html=readFileSync(new URL('../../.Build/pages/index.html',import.meta.url),'utf8');
- const literal=/^(?:\d+|[→↗◐]|DE|EN|GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|HTTP \/ HTTPS|IPv4|IPv6|IPv4 \+ IPv6|A \+ AAAA|10\.23\.4\.12\/32|2000::\/3|::ffff:192\.168\.1\.1|netresearch\/nr-http-guard|nr-http-guard|Lufox Digital GmbH|GitHub ↗)$/;
+ const literal=/^(?:\d+|→|DE|EN|GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|HTTP \/ HTTPS|IPv4|IPv6|IPv4 \+ IPv6|A \+ AAAA|10\.23\.4\.12\/32|2000::\/3|::ffff:192\.168\.1\.1|netresearch\/nr-http-guard|nr-http-guard|Lufox Digital GmbH|GitHub ↗)$/;
  const texts=[...html.matchAll(/>([^<>]+)</g)].map(m=>m[1].trim()).filter(Boolean);
- for(const text of texts)assert.ok(text in DE||literal.test(text),'Missing static German text: '+text);
+ for(const text of texts)assert.ok(text in DE||translate(text,'de')!==text||literal.test(text),'Missing static German text: '+text);
+});
+test('Every view has a page title in both languages and a link that opens it',()=>{
+ const html=readFileSync(new URL('../../.Build/pages/index.html',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../../.Build/pages/app.mjs',import.meta.url),'utf8');
+ const views=[...app.match(/const VIEWS=\{(.+)\};/)[1].matchAll(/(\w+):'([^']+)'/g)];
+ assert.deepEqual(views.map(v=>v[1]),['explorer','atlas','validation','model']);
+ for(const [,view,title] of views){
+  assert.ok(html.includes(`<a href="#${view}" data-view="${view}"`),view);
+  assert.ok(html.includes(`id="${view}-view"`),view);
+  assert.equal(translate(title+' · HTTP Guard for TYPO3','de'),DE[title]+' · HTTP Guard für TYPO3');
+ }
+ assert.ok(html.includes(`<title>${views[0][2]} · HTTP Guard for TYPO3</title>`));
+});
+test('Counted texts use the singular for one',()=>{
+ assert.equal(translate('1 operator deny rule · public client','de'),'1 betreiberweite Sperrregel · öffentlicher Client');
+ assert.equal(translate('0 operator deny rules · bound endpoint','de'),'0 betreiberweite Sperrregeln · gebundener Endpunkt');
+ assert.equal(translate('1 candidate · DNS not needed','de'),'1 Adresse · kein DNS nötig');
+ assert.equal(translate('2 candidates · entered answers; no lookup performed','de'),'2 Adressen · eingegebene Antworten; keine Auflösung');
+ const details=evaluate({...CASES[0].input,deniedCidrs:'8.8.8.0/24'}).trace.map(t=>t.detail);
+ assert.ok(details.some(d=>d.startsWith('1 operator deny rule · ')),details.join(' | '));
+});
+test('No module assembles markup from strings',()=>{
+ for(const name of ['app','cases','dom','engine','i18n','scenario']){
+  const source=readFileSync(new URL('../../.Build/pages/'+name+'.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment/,name);
+ }
 });
 test('Public artifact contains only local application assets and prohibits target connections',()=>{
  const html=readFileSync(new URL('../../.Build/pages/index.html',import.meta.url),'utf8');
