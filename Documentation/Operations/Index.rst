@@ -29,7 +29,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - Command
       - Result
     * - :literal:`config-check`
-      - Schema, mode, place and revision of the policy, profile count and
+      - Schema, mode, place and revision of the policy, fingerprint of the
+        :ref:`key for hosts <configuration-logging>`, profile count and
         :ref:`warnings <operations-warnings>`; for an invalid policy every
         mistake.
     * - :literal:`doctor`

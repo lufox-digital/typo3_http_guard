@@ -203,12 +203,13 @@ final class DiagnosticsContractTest extends TestCase
         self::assertSame(0, $result->exitCode);
         self::assertSame(
             [
-                'schemaVersion'  => 1,
-                'mode'           => 'enforce',
-                'policySource'   => 'EXTCONF.nr_http_guard',
-                'policyRevision' => $this->fixture->config->revision,
-                'endpointCount'  => 4,
-                'warnings'       => [
+                'schemaVersion'      => 1,
+                'mode'               => 'enforce',
+                'policySource'       => 'EXTCONF.nr_http_guard',
+                'policyRevision'     => $this->fixture->config->revision,
+                'hostKeyFingerprint' => null,
+                'endpointCount'      => 4,
+                'warnings'           => [
                     'overdueEndpointReviews'           => ['past'],
                     'tlsVerificationPolicyNotRequired' => true,
                     'expiredEndpoints'                 => [],

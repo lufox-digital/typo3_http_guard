@@ -324,6 +324,11 @@ policy in a place that HTTP Guard does not read, for example
 :literal:`EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy
 had no effect, and nothing said so.
 
+:literal:`http-guard:config-check` prints a fingerprint of the key for hosts as
+:literal:`hostKeyFingerprint`, never the key itself. Servers with different keys
+log different pseudonyms for the same host, and no command showed it. All
+servers of a website need the same key, see :ref:`configuration-logging`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

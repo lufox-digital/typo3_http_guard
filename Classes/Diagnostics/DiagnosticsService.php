@@ -18,6 +18,7 @@ use Netresearch\HttpGuard\PolicyDecision;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Throwable;
 
@@ -108,13 +109,14 @@ final readonly class DiagnosticsService
 
             return new DiagnosticResult(
                 [
-                    'schemaVersion'  => 1,
-                    'mode'           => $config->mode,
-                    'policySource'   => $this->loader->source(),
-                    'policyRevision' => $config->revision,
-                    'endpointCount'  => count($config->data['endpoints']),
-                    'warnings'       => $this->warnings($config),
-                    'httpSent'       => false,
+                    'schemaVersion'      => 1,
+                    'mode'               => $config->mode,
+                    'policySource'       => $this->loader->source(),
+                    'policyRevision'     => $config->revision,
+                    'hostKeyFingerprint' => HostKey::fingerprint($config),
+                    'endpointCount'      => count($config->data['endpoints']),
+                    'warnings'           => $this->warnings($config),
+                    'httpSent'           => false,
                 ],
                 0,
             );

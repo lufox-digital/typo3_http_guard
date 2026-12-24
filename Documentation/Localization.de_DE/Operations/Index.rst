@@ -29,7 +29,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Befehl
       - Ergebnis
     * - :literal:`config-check`
-      - Schema, Modus, Stelle und Revision der Policy, Profilanzahl und
+      - Schema, Modus, Stelle und Revision der Policy, Fingerabdruck des
+        :ref:`Keys für Hosts <configuration-logging>`, Profilanzahl und
         :ref:`Warnungen <operations-warnings>`; bei einer ungültigen Policy
         jeder Fehler.
     * - :literal:`doctor`
