@@ -81,10 +81,12 @@ final class InvalidInstallationTest extends TestCase
                 'expiredEndpoints'                 => [],
                 'expiringEndpoints'                => [],
                 'ineffectiveEndpoints'             => [],
+                'misplacedPolicies'                => [],
             ],
             $warnings,
         );
         self::assertSame($expected, $result->payload['warnings']);
+        self::assertSame(isset($settings['EXTCONF']['nr_http_guard']) ? 'EXTCONF.nr_http_guard' : 'default', $result->payload['policySource']);
         self::assertSame($expected, $this->container->diagnostics()->doctor()->payload['warnings']);
     }
 
@@ -168,8 +170,14 @@ final class InvalidInstallationTest extends TestCase
         yield 'http-curl' => [self::policy() + ['HTTP' => ['curl' => [CURLOPT_INTERFACE => 'eth0']]]];
         yield 'http-unknown-option' => [self::policy() + ['HTTP' => ['userAgent' => 'x']]];
         yield 'http-redirects-20' => [self::policy() + ['HTTP' => ['allow_redirects' => ['max' => 20]]]];
-        yield 'policy-in-EXTENSIONS' => [['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]]];
-        yield 'policy-key-typo' => [['EXTCONF' => ['nr-http-guard' => ['schemaVersion' => 1, 'mode' => 'observe']]]];
+        yield 'policy-in-EXTENSIONS' => [
+            ['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]],
+            ['misplacedPolicies' => ['EXTENSIONS.nr_http_guard']],
+        ];
+        yield 'policy-key-typo' => [
+            ['EXTCONF' => ['nr-http-guard' => ['schemaVersion' => 1, 'mode' => 'observe']]],
+            ['misplacedPolicies' => ['EXTCONF.nr-http-guard']],
+        ];
     }
 
     /**

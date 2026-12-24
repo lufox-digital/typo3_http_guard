@@ -338,6 +338,12 @@ ebenso der Logeintrag eines abgelaufenen Profils, der keine Profil-ID hatte.
 Anfrage erzeugt wird, damit ein fehlendes oder abgelaufenes Profil nur die
 Anfrage stoppt und nicht jede Seite, für die TYPO3 den Service erzeugt.
 
+:literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
+die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
+einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
+solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

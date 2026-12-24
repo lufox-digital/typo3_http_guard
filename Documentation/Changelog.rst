@@ -318,6 +318,12 @@ does the log entry of an expired one, which had no profile ID.
 request, so that a missing or expired profile stops only the request and not
 every page that TYPO3 creates the service for.
 
+:literal:`http-guard:config-check` prints in :literal:`policySource` where the
+policy comes from. This command and :literal:`http-guard:doctor` warn about a
+policy in a place that HTTP Guard does not read, for example
+:literal:`EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy
+had no effect, and nothing said so.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

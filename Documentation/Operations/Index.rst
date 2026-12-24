@@ -29,7 +29,7 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - Command
       - Result
     * - :literal:`config-check`
-      - Schema, mode, policy revision, profile count and
+      - Schema, mode, place and revision of the policy, profile count and
         :ref:`warnings <operations-warnings>`; for an invalid policy every
         mistake.
     * - :literal:`doctor`
@@ -98,6 +98,10 @@ For a valid policy, :literal:`config-check` and :literal:`doctor` output
         profile can send nothing, because its networks are refused or do not
         contain the address of its origin, or it expires before the warning
         about its review. A name that only DNS resolves is not checked.
+    * - :literal:`misplacedPolicies`
+      - Places below :php:`$GLOBALS['TYPO3_CONF_VARS']` that HTTP Guard does not
+        read, although they hold options of a policy under the name of the
+        extension or a similar one.
     * - :literal:`tlsVerificationPolicyNotRequired`
       - :literal:`tls.requireVerification` is :literal:`false`, which is the
         default.

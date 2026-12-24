@@ -15,6 +15,14 @@ Die Beispiele gehören in die Projektkonfiguration, etwa
 Projektlayout in :file:`typo3conf/AdditionalConfiguration.php`.
 HTTP Guard bietet keinen Backend-Editor für Sicherheitsfreigaben.
 
+:literal:`http-guard:config-check` nennt in :literal:`policySource`, woher die
+Policy stammt: :literal:`EXTCONF.nr_http_guard` oder :literal:`default`, wenn es
+dieses Array nicht gibt. Eine Policy an einer anderen Stelle, zum Beispiel
+:literal:`EXTENSIONS.nr_http_guard`, oder unter einem Schlüssel mit Tippfehler
+wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
+Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
+Stelle in der Warnung :literal:`misplacedPolicies`.
+
 .. _configuration-example:
 
 Internes Endpoint-Beispiel

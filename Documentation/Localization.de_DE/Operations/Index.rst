@@ -29,7 +29,7 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Befehl
       - Ergebnis
     * - :literal:`config-check`
-      - Schema, Modus, Policyrevision, Profilanzahl und
+      - Schema, Modus, Stelle und Revision der Policy, Profilanzahl und
         :ref:`Warnungen <operations-warnings>`; bei einer ungültigen Policy
         jeder Fehler.
     * - :literal:`doctor`
@@ -98,6 +98,10 @@ Bei einer gültigen Policy geben :literal:`config-check` und :literal:`doctor`
         Profil kann nichts senden, weil seine Netze abgelehnt werden oder die
         Adresse seiner Origin nicht enthalten, oder es läuft vor der Warnung zu
         seiner Prüfung ab. Ein Name, den nur DNS auflöst, wird nicht geprüft.
+    * - :literal:`misplacedPolicies`
+      - Stellen unter :php:`$GLOBALS['TYPO3_CONF_VARS']`, die HTTP Guard nicht
+        liest, obwohl dort Optionen einer Policy unter dem Namen der Extension
+        oder einem ähnlichen stehen.
     * - :literal:`tlsVerificationPolicyNotRequired`
       - :literal:`tls.requireVerification` ist :literal:`false`, das ist die
         Voreinstellung.

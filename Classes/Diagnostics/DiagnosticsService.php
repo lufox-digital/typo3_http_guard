@@ -110,6 +110,7 @@ final readonly class DiagnosticsService
                 [
                     'schemaVersion'  => 1,
                     'mode'           => $config->mode,
+                    'policySource'   => $this->loader->source(),
                     'policyRevision' => $config->revision,
                     'endpointCount'  => count($config->data['endpoints']),
                     'warnings'       => $this->warnings($config),
@@ -244,7 +245,8 @@ final readonly class DiagnosticsService
     /** @return array<string, bool|list<string>> */
     private function warnings(GuardConfig $config): array
     {
-        return (new PolicyReview($config, new AddressClassifier(), $this->clock->now()))->warnings();
+        return (new PolicyReview($config, new AddressClassifier(), $this->clock->now()))->warnings()
+            + ['misplacedPolicies' => $this->loader->misplacedPolicies()];
     }
 
     /** @return array<string, mixed> */

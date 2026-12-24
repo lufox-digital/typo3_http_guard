@@ -130,6 +130,70 @@ final class ConfigurationLoaderTest extends TestCase
         ];
     }
 
+    public function testTheSourceOfThePolicyIsNamed(): void
+    {
+        $loader = new ConfigurationLoader();
+        foreach ([[], ['EXTCONF' => []], ['EXTCONF' => ['nr_http_guard' => null]], ['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe']]]] as $configuration) {
+            $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+            self::assertSame('default', $loader->source());
+        }
+        foreach ([[], ['mode' => 'observe'], 'invalid'] as $policy) {
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => $policy]];
+            self::assertSame('EXTCONF.nr_http_guard', $loader->source());
+        }
+    }
+
+    /**
+     * @param array<array-key,mixed> $configuration
+     * @param list<string>           $places
+     */
+    #[DataProvider('misplacedPolicies')]
+    public function testAPolicyThatIsNotReadIsNamedByItsPlace(array $configuration, array $places): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+        $loader                     = new ConfigurationLoader();
+        self::assertSame($places, $loader->misplacedPolicies());
+        self::assertSame($configuration, $GLOBALS['TYPO3_CONF_VARS']);
+    }
+
+    /** @return iterable<string,array{array<array-key,mixed>,list<string>}> */
+    public static function misplacedPolicies(): iterable
+    {
+        $policy = ['mode' => 'observe'];
+        yield 'settings of the extension' => [['EXTENSIONS' => ['nr_http_guard' => $policy]], ['EXTENSIONS.nr_http_guard']];
+        yield 'first level' => [['nr_http_guard' => $policy], ['nr_http_guard']];
+        foreach (['nr-http-guard', 'nr_httpguard', 'NrHttpGuard', 'nr_htpt_guard', 'nr_http_gard', 'nr_https_guard', 'http_guard', 'tx_nr_http_guard', 'typo3_http_guard'] as $key) {
+            yield 'key ' . $key => [['EXTCONF' => [$key => $policy]], ['EXTCONF.' . $key]];
+        }
+        foreach (['schemaVersion' => 1, 'mode' => null, 'deniedCidrs' => [], 'endpoints' => [], 'resolver' => [], 'redirects' => [], 'tls' => [], 'logging' => 'x'] as $option => $value) {
+            yield 'option ' . $option => [['EXTENSIONS' => ['nr_http_guard' => ['other' => 1, $option => $value]]], ['EXTENSIONS.nr_http_guard']];
+        }
+        yield 'several, next to the policy' => [
+            ['nr_http_guard' => $policy, 'EXTCONF' => ['nr_http_guard' => $policy, 'nr_http_gaurd' => $policy], 'SYS' => ['nr_http_guard' => $policy]],
+            ['nr_http_guard', 'EXTCONF.nr_http_gaurd', 'SYS.nr_http_guard'],
+        ];
+        yield 'names that could hold more than a name' => [
+            ['EXTCONF' => ['other' => [], "nr_http_guard\n" => $policy, 'nr http guard' => $policy], 'private section' => ['nr_http_guard' => $policy], 7 => ['nr_http_guard' => $policy]],
+            ['EXTCONF#2', 'EXTCONF#3', '#2.nr_http_guard', '#3.nr_http_guard'],
+        ];
+        yield 'after settings that are no array' => [['private' => 'mode', 'EXTENSIONS' => ['nr_http_guard' => $policy]], ['EXTENSIONS.nr_http_guard']];
+        yield 'the policy itself' => [['EXTCONF' => ['nr_http_guard' => $policy]], []];
+        yield 'other settings of the extension' => [['EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']]], []];
+        yield 'no policy at all' => [['EXTENSIONS' => ['nr_http_guard' => []], 'EXTCONF' => ['nr-http-guard' => 'mode', 'nr_httpguard' => ['mode']]], []];
+        yield 'other extensions' => [
+            ['EXTCONF' => ['nr_guard' => $policy, 'http' => $policy, 'nr_vault' => $policy, 'nr_llm' => ['endpoints' => []], '' => $policy], 'HTTP' => ['mode' => 'x'], 'SYS' => $policy],
+            [],
+        ];
+    }
+
+    public function testNothingIsMisplacedInABrokenConfiguration(): void
+    {
+        foreach (['invalid', null, false] as $configuration) {
+            $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+            self::assertSame([], (new ConfigurationLoader())->misplacedPolicies());
+        }
+    }
+
     public function testUnknownFieldsAreConfigurationErrors(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['allowPrivate' => true];

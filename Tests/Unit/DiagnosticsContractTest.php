@@ -72,6 +72,7 @@ final class DiagnosticsContractTest extends TestCase
                     'expiredEndpoints'                 => [],
                     'expiringEndpoints'                => [],
                     'ineffectiveEndpoints'             => [],
+                    'misplacedPolicies'                => [],
                 ],
                 'protected'  => $protected,
                 'reasonCode' => null,
@@ -204,6 +205,7 @@ final class DiagnosticsContractTest extends TestCase
             [
                 'schemaVersion'  => 1,
                 'mode'           => 'enforce',
+                'policySource'   => 'EXTCONF.nr_http_guard',
                 'policyRevision' => $this->fixture->config->revision,
                 'endpointCount'  => 4,
                 'warnings'       => [
@@ -212,6 +214,7 @@ final class DiagnosticsContractTest extends TestCase
                     'expiredEndpoints'                 => [],
                     'expiringEndpoints'                => [],
                     'ineffectiveEndpoints'             => [],
+                    'misplacedPolicies'                => [],
                 ],
                 'httpSent' => false,
             ],
