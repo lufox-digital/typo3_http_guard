@@ -26,6 +26,12 @@ erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
 :php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
 powermail enthalten solche Aufrufe. Siehe :ref:`api-core`.
 
+Ein anderes Paket darf den Service
+:php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
+übernehmen. Bisher scheiterte dann jede geschützte Anfrage mit
+:literal:`configuration_invalid`, in allen drei Modi, obwohl eine solche Factory
+nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+
 Das Kommando :literal:`language:update` läuft als Scheduler-Aufgabe. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach es mit :literal:`configuration_invalid`
 ab, weil der Core dafür einen zweiten Container im selben Prozess bootet und der

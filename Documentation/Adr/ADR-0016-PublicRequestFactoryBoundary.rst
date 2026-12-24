@@ -34,8 +34,11 @@ Decision
 :literal:`GuardedRequestFactory14` according to the actual supported Core
 shape, when no existing mapping is present. Registration is validated on
 every request, including Disabled mode. Conflicts are neither overwritten
-nor silently accepted. The Core factory and the PSR factory alias must
-resolve to the same expected instance.
+nor silently accepted. The Core factory must resolve to the expected
+instance. So must the PSR-17 alias
+:php:`Psr\Http\Message\RequestFactoryInterface` while it belongs to a factory
+of the Core. Another package may take that alias over with a factory of its own:
+such a factory only creates request objects and sends nothing.
 
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
