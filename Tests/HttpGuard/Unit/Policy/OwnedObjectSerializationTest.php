@@ -37,6 +37,8 @@ final class OwnedObjectSerializationTest extends TestCase
     {
         $this->expectException($refusal);
         $this->expectExceptionMessage($message);
+        // The text names only a class of this test and holds no value.
+        // nosemgrep: php.lang.security.unserialize-use.unserialize-use
         unserialize(sprintf('O:%d:"%s":0:{}', strlen($owned::class), $owned::class));
     }
 
