@@ -357,7 +357,7 @@ final class ControlCenterControllerTest extends TestCase
     public function testAnUnreadableStoreStillRendersEveryView(): void
     {
         $this->signIn(true);
-        $center = $this->controlCenter([], new StatisticsSettings(enabled: false), false);
+        $center = $this->controlCenter([], new StatisticsSettings(enabled: true), false);
         foreach (['overviewAction', ...self::LISTS] as $index => $action) {
             self::assertSame(200, $this->call($this->controller($center), $action, self::request([]))->getStatusCode());
             self::assertSame(['[notice.storageUnavailable.title]'], array_column(self::rows($this->view->rendered[$index]['variables']['notices']), 'title'));

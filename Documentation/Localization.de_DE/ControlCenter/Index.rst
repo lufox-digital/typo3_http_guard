@@ -68,17 +68,22 @@ arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
     Ohne Kommandozeile legt :guilabel:`Analyze Database Structure` im
     Wartungsmodul die Tabelle an (:guilabel:`System > Maintenance` in TYPO3
     14.3, :guilabel:`Admin Tools > Maintenance` in TYPO3 13.4).
-2.  Entscheiden, ob das Modul zeigen darf, wohin Anfragen gehen.
+2.  In den Extension-Einstellungen
+    :confval:`statisticsEnabled <control-center-statistics-enabled>`
+    einschalten (:ref:`control-center-settings`). Bis dahin wird nichts
+    aufgezeichnet.
+3.  Entscheiden, ob das Modul zeigen darf, wohin Anfragen gehen.
     Standardmäßig zeigt es das nicht: :ref:`control-center-destinations`.
-3.  :literal:`http-guard:statistics-prune` täglich ausführen
+4.  :literal:`http-guard:statistics-prune` täglich ausführen
     (:ref:`control-center-retention`).
-4.  :guilabel:`System > HTTP Guard` öffnen. Die ersten Zahlen erscheinen,
+5.  :guilabel:`System > HTTP Guard` öffnen. Die ersten Zahlen erscheinen,
     sobald TYPO3 oder eine Extension eine Anfrage über den Guard sendet.
 
-Die Aufzeichnung ist standardmäßig eingeschaltet. Solange die Tabelle fehlt,
-schreibt jeder Prozess, der eine Anfrage sendet, eine Warnung in das
-TYPO3-Log und zählt nichts. Anfragen und Policy-Entscheidungen sind davon
-nicht betroffen. :literal:`http-guard:doctor` meldet beides unter
+Die Aufzeichnung ist standardmäßig aus: Eine Installation oder ein Update
+speichert nichts, bis ein Administrator sie einschaltet. Fehlt die Tabelle bei
+eingeschalteter Aufzeichnung, schreibt jeder Prozess, der eine Anfrage sendet,
+eine Warnung in das TYPO3-Log und zählt nichts. Anfragen und
+Policy-Entscheidungen sind davon nicht betroffen. :literal:`http-guard:doctor` meldet beides unter
 :literal:`statistics`: :literal:`enabled` und :literal:`tableAvailable`.
 
 .. _control-center-scope:
@@ -142,8 +147,8 @@ Fehlersuche
     *   - „Statistiktabelle nicht verfügbar“
         - Die Tabelle wurde nicht angelegt. Siehe :ref:`control-center-setup`.
     *   - Keine Entscheidungen, obwohl Anfragen gesendet wurden.
-        - Die Zähler eines laufenden Prozesses sind noch nicht geschrieben, die
-          Aufzeichnung ist ausgeschaltet, der Modus ist :literal:`disabled`,
+        - Die Aufzeichnung ist aus, was die Vorgabe ist, die Zähler eines laufenden
+          Prozesses sind noch nicht geschrieben, der Modus ist :literal:`disabled`,
           oder die Anfragen laufen am Guard vorbei.
     *   - Als Ziel steht „Nicht aufgezeichnet“.
         - Das ist der Standard. Siehe :ref:`control-center-destinations`.

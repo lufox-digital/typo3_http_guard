@@ -134,7 +134,8 @@ final readonly class StatePresenter
      */
     public function notices(string $view, Period $period, array $storage, PeriodFacts $facts): array
     {
-        if (!$storage['available']) {
+        // Without recording the table is not needed, so its absence is no fault.
+        if (!$storage['available'] && $storage['enabled']) {
             return [$this->notice(self::ERROR, 'storageUnavailable')];
         }
         $notices = [];

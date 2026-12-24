@@ -3,7 +3,7 @@
 # customsubcategory=limits=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:category.limits
 
 # cat=statistics/recording/10; type=boolean; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsEnabled
-statisticsEnabled = 1
+statisticsEnabled = 0
 
 # cat=statistics/recording/20; type=boolean; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRecordDestinations
 statisticsRecordDestinations = 1

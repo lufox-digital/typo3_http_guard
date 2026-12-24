@@ -204,7 +204,9 @@ final class StatePresenterTest extends TestCase
 
         yield 'nothing to say' => [LinksInterface::VIEW_EXTENSIONS, Period::Month, [], $facts, []];
 
-        yield 'an unreadable table hides every other notice' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false], $facts, [$notice(2, 'storageUnavailable')]];
+        yield 'an unreadable table hides every other notice' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'guardMode' => 'disabled'], $facts, [$notice(2, 'storageUnavailable')]];
+
+        yield 'without recording a missing table is no fault' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['available' => false, 'enabled' => false], $facts, [$notice(1, 'recordingDisabled')]];
 
         yield 'a disabled guard on a list' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, ['guardMode' => 'disabled'], $facts, [$notice(2, 'guardDisabled')]];
 

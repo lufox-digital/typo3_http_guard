@@ -94,10 +94,12 @@ Einstellung hat ihren Standardwert.
 .. confval:: statisticsEnabled
     :name: control-center-statistics-enabled
     :type: boolean
-    :default: true
+    :default: false
 
-    Policy-Entscheidungen aufzeichnen. Ausgeschaltet zeigt das Modul weiterhin,
-    was zuvor aufgezeichnet wurde.
+    Policy-Entscheidungen aufzeichnen. Bis zum Einschalten wird nichts
+    aufgezeichnet. Wieder ausgeschaltet zeigt das Modul weiterhin, was zuvor
+    aufgezeichnet wurde, und ein laufender Worker zeichnet bis zu seinem
+    Neustart weiter auf.
 
 .. confval:: statisticsRecordDestinations
     :name: control-center-statistics-record-destinations

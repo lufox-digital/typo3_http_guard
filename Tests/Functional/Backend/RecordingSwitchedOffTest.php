@@ -19,8 +19,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
  * The extension settings are read where TYPO3 keeps them, not through its API (see
- * StatisticsConfiguration). If TYPO3 ever keeps them elsewhere, recording would start again on
- * a site that switched it off, because it is on by default. This test would notice it.
+ * StatisticsConfiguration). If TYPO3 ever keeps them elsewhere, the settings of the site would
+ * have no effect. This test would notice it.
  */
 final class RecordingSwitchedOffTest extends FunctionalTestCase
 {

@@ -118,7 +118,7 @@
                 <source>Recording is switched off</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
-                <source>The extension setting statisticsEnabled is off: new decisions are not recorded. The views show what was recorded before.</source>
+                <source>Recording is off, which is the default: new decisions are not recorded. The views show what was recorded before. To switch it on, enable statisticsEnabled in the extension configuration of nr_http_guard (for system maintainers; System &gt; Settings on TYPO3 14.3, Admin Tools &gt; Settings on TYPO3 13.4). A running worker keeps its setting until it is restarted.</source>
             </trans-unit>
             <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
                 <source>Analysis shortened</source>

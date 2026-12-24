@@ -16,8 +16,8 @@
                 <target>Grenzen</target>
             </trans-unit>
             <trans-unit id="statisticsEnabled" resname="statisticsEnabled">
-                <source>Record decision statistics: Counts every decision of the guard per hour for the backend module "HTTP Guard". Switching it off never affects a decision.</source>
-                <target>Entscheidungsstatistik aufzeichnen: Zählt jede Entscheidung des Guards je Stunde für das Backend-Modul „HTTP Guard“. Ausschalten beeinflusst keine Entscheidung.</target>
+                <source>Record decision statistics: Counts every decision of the guard per hour for the backend module "HTTP Guard". Off by default. It never affects a decision.</source>
+                <target>Entscheidungsstatistik aufzeichnen: Zählt jede Entscheidung des Guards je Stunde für das Backend-Modul „HTTP Guard“. Die Vorgabe ist aus. Entscheidungen beeinflusst sie nie.</target>
             </trans-unit>
             <trans-unit id="statisticsRecordDestinations" resname="statisticsRecordDestinations">
                 <source>Record destinations: Keeps the destination host with each counter, in the form that logging.hostMode in the policy prescribes. Without a key for pseudonyms no destination is kept. Counters recorded before keep theirs; the command "http-guard:statistics-prune --all" deletes all counters.</source>

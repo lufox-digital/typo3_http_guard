@@ -51,6 +51,10 @@ geändert.
     der Entscheidungen, die er nicht zählen konnte, protokolliert er: den
     ersten Verlust mit dem nächsten Schreiben, spätere am Ende des
     Prozesses.
+*   Die Aufzeichnung ist aus, bis ein Administrator die Extension-Einstellung
+    :literal:`statisticsEnabled` einschaltet. Die Zähler können sich auf
+    Personen beziehen; eine Installation oder ein Update darf deshalb nicht von
+    selbst damit beginnen, sie zu speichern.
 *   Der Speicher ist eine Tabelle stündlicher Zähler. Ein Zähler ist durch
     Aufrufer, Zielkennung, Schema, Port, Modus des Guards, Entscheidung,
     Ursachencode, Endpunktprofil und Adressklasse bestimmt. URLs, Pfade,
@@ -142,10 +146,10 @@ Extension nennen. Das Handbuch nennt diese Grenzen unter
 
 Installationen benötigen für die neue Tabelle eine Aktualisierung des
 Datenbankschemas, zum Beispiel mit
-:literal:`vendor/bin/typo3 extension:setup`. Bis dahin pausiert die
-Aufzeichnung je Prozess nach einer protokollierten Warnung; jeder Webaufruf,
-der eine Policy-Entscheidung auslöst, fügt dem TYPO3-Log also eine Warnung
-hinzu.
+:literal:`vendor/bin/typo3 extension:setup`. Fehlt sie bei
+eingeschalteter Aufzeichnung, pausiert diese je Prozess nach einer
+protokollierten Warnung; jeder Webaufruf, der eine Policy-Entscheidung auslöst,
+fügt dem TYPO3-Log also eine Warnung hinzu.
 
 Jeder Prozess, der Policy-Entscheidungen ausgelöst hat, endet mit wenigen
 Statements. Ein Zähler, der schon existiert, braucht ein :literal:`UPDATE`;

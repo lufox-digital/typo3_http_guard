@@ -16,6 +16,9 @@ namespace Netresearch\NrHttpGuard\Statistics;
  */
 final readonly class StatisticsSettings
 {
+    /** Recording is a decision of the operator: an installation or an update stores nothing by itself. */
+    public const DEFAULT_ENABLED = false;
+
     /** The longest period the module shows; older hours only add rows. */
     public const DEFAULT_RETENTION_DAYS    = 30;
     public const MIN_RETENTION_DAYS        = 1;
@@ -25,7 +28,7 @@ final readonly class StatisticsSettings
     public const MAX_MAX_ROWS_PER_HOUR     = 20000;
 
     public function __construct(
-        public bool $enabled = true,
+        public bool $enabled = self::DEFAULT_ENABLED,
         public int $retentionDays = self::DEFAULT_RETENTION_DAYS,
         public int $maxRowsPerHour = self::DEFAULT_MAX_ROWS_PER_HOUR,
         public bool $recordDestinations = true,
@@ -37,7 +40,7 @@ final readonly class StatisticsSettings
         $raw = is_array($raw) ? $raw : [];
 
         return new self(
-            self::switched($raw['statisticsEnabled'] ?? null, true),
+            self::switched($raw['statisticsEnabled'] ?? null, self::DEFAULT_ENABLED),
             self::integer(
                 $raw['statisticsRetentionDays'] ?? null,
                 self::DEFAULT_RETENTION_DAYS,

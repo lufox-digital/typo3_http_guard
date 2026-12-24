@@ -457,7 +457,7 @@ final class DecisionRecorderBoundsTest extends TestCase
 
     public function testTheEndOfTheProcessReportsTheLossesTheLogDoesNotHaveYet(): void
     {
-        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        $harness = $this->harness('news', new StatisticsSettings(enabled: true, maxRowsPerHour: 1));
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event(host: 'b.example'));
         // Folded with its scheme into a third counter, which an hour with a limit of one does not take.
@@ -501,7 +501,7 @@ final class DecisionRecorderBoundsTest extends TestCase
 
     public function testDecisionsThatCouldNotBeStoredAddUpOverTheWholeProcess(): void
     {
-        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        $harness = $this->harness('news', new StatisticsSettings(enabled: true, maxRowsPerHour: 1));
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
         $harness->recorder->record(RecorderHarness::event('would_deny', 'c.example', 'address_forbidden', 'observe'));
@@ -531,7 +531,7 @@ final class DecisionRecorderBoundsTest extends TestCase
 
     public function testAFailedWriteAlsoLosesTheDecisionsTakenDuringItAndTheLogStillAddsUp(): void
     {
-        $harness = $this->harness('news', new StatisticsSettings(maxRowsPerHour: 1));
+        $harness = $this->harness('news', new StatisticsSettings(enabled: true, maxRowsPerHour: 1));
         // The first write loses one decision to the hard stop of the hour and logs it at once.
         $harness->recorder->record(RecorderHarness::event(host: 'a.example'));
         $harness->recorder->record(RecorderHarness::event('deny', 'b.example', 'address_forbidden'));
@@ -588,7 +588,7 @@ final class DecisionRecorderBoundsTest extends TestCase
     #[DataProvider('retentionClocks')]
     public function testPruningKeepsExactlyTheRetentionPeriod(int $now, int $oldestKept): void
     {
-        $harness      = $this->harness('news', new StatisticsSettings(retentionDays: 2));
+        $harness      = $this->harness('news', new StatisticsSettings(enabled: true, retentionDays: 2));
         $harness->now = $now;
         $stored       = [];
         foreach ([50, 49, 48, 47] as $hoursAgo) {

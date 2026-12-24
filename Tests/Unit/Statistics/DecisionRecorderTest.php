@@ -112,7 +112,7 @@ final class DecisionRecorderTest extends TestCase
 
     public function testHashModeStoresOnlyAKeyedIdentifier(): void
     {
-        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true), encryptionKey: 'installation secret');
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(enabled: true, deriveDestinationKey: true), encryptionKey: 'installation secret');
         $harness->recorder->record(RecorderHarness::event(host: 'Secret-Partner.example'));
         $harness->shutdown();
         $row = $harness->rows()[0];
@@ -134,12 +134,12 @@ final class DecisionRecorderTest extends TestCase
 
     public function testHashModeWithoutAnyKeyAndDisabledDestinationsStoreNoDestination(): void
     {
-        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true), encryptionKey: '');
+        $harness = $this->harness(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(enabled: true, deriveDestinationKey: true), encryptionKey: '');
         $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
         $harness->shutdown();
         self::assertSame(['', 'none', 443], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode'], (int) $harness->rows()[0]['port']]);
 
-        $harness = $this->harness(['logging' => ['hostMode' => 'plain']], new StatisticsSettings(recordDestinations: false));
+        $harness = $this->harness(['logging' => ['hostMode' => 'plain']], new StatisticsSettings(enabled: true, recordDestinations: false));
         $harness->recorder->record(RecorderHarness::event(host: 'secret-partner.example'));
         $harness->shutdown();
         self::assertSame(['', 'none'], [$harness->rows()[0]['host'], $harness->rows()[0]['host_mode']]);
@@ -244,7 +244,7 @@ final class DecisionRecorderTest extends TestCase
 
     public function testTheFirstCounterOfAnHourAlsoRemovesSomeExpiredHours(): void
     {
-        $harness = $this->harness([], new StatisticsSettings(retentionDays: 2));
+        $harness = $this->harness([], new StatisticsSettings(enabled: true, retentionDays: 2));
         $hour    = $harness->now - $harness->now % 3600;
         $stored  = [];
         foreach (range(60, 48) as $hoursAgo) {

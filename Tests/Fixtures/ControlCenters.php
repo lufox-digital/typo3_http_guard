@@ -58,7 +58,7 @@ trait ControlCenters
         $this->statistics           = StatisticsDatabase::create($withTable);
         $this->statisticsRepository = new StatisticsRepository(fn (): ConnectionPool => $this->statistics);
         $loader                     = new ConfigurationLoader();
-        $configuration              = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings());
+        $configuration              = StatisticsConfiguration::fixed($settings ?? new StatisticsSettings(enabled: true));
         $this->destinationNames     = new DestinationIdentifier($loader, $configuration);
         $clock                      = new class ($now) implements ClockInterface {
             public function __construct(private readonly int $now) {}
