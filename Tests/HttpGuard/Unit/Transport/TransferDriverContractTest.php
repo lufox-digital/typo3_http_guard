@@ -219,6 +219,17 @@ final class TransferDriverContractTest extends TestCase
         yield 'longer than one sleep' => [1100];
     }
 
+    /** The sleep ends when the next transfer of the client is due, not when the awaited one is. */
+    public function testAWaitForADelayedTransferSendsAnEarlierOneInTime(): void
+    {
+        $driver = new TransferDriver();
+        $late   = $this->lease($driver, 'late', ['delay' => 200]);
+        $early  = $this->lease($driver, 'early', ['delay' => 20]);
+        self::assertSame(200, $late->promise()->wait()->getStatusCode());
+        self::assertSame(['/early', '/late'], $this->sent());
+        self::assertSame(200, $early->promise()->wait()->getStatusCode());
+    }
+
     public function testADelayHoldsUpNoOtherTransfer(): void
     {
         $driver  = new TransferDriver();

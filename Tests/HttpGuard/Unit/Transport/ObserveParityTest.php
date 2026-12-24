@@ -122,10 +122,24 @@ final class ObserveParityTest extends TestCase
         self::assertCount(0, $mock);
     }
 
+    /** Enforce mode never receives the redirect of a request that it refuses. Observe mode reports the request alone. */
+    public function testTheRedirectOfARequestThatAMiddlewareChangesIsNotJudged(): void
+    {
+        $between = Middleware::mapRequest(static fn (RequestInterface $request): RequestInterface => $request->getUri()->getPath() === '/path'
+            ? $request->withUri(new Uri('https://gateway.example/path'))
+            : $request);
+        $responses                  = [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
+        [$observed, $policy, $mock] = $this->send('observe', $between, options: ['allow_redirects' => true], responses: $responses);
+        self::assertSame('200 second hop', $observed[0]);
+        self::assertSame(['would_deny:authority_mismatch', 'allow:-'], $this->decisions($policy));
+        self::assertCount(0, $mock);
+    }
+
     /**
      * @param Closure(callable):callable|null    $between
      * @param array<string,mixed>                $options
      * @param Closure(LifecyclePolicy):void|null $prepare
+     * @param list<Response>|null                $responses null for one response with the body "sent"
      *
      * @return array{array{string,list<string>},LifecyclePolicy,MockHandler}
      */
@@ -137,6 +151,7 @@ final class ObserveParityTest extends TestCase
         array $options = [],
         ?string $profile = null,
         ?Closure $prepare = null,
+        ?array $responses = null,
     ): array {
         $policy = new LifecyclePolicy($profile === 'expiring' ? 'same-origin' : $profile, $profile === 'expiring', $mode);
         $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair($profile !== null ? 'fixture' : null, $publicFetch);
@@ -147,7 +162,7 @@ final class ObserveParityTest extends TestCase
         if ($prepare instanceof Closure) {
             $prepare($policy);
         }
-        $mock  = new MockHandler([new Response(200, [], 'sent')]);
+        $mock  = new MockHandler($responses ?? [new Response(200, [], 'sent')]);
         $stack = HandlerStack::create($mock);
         $stack->push($pair->boundary, 'nr/http-guard-boundary');
         if ($between instanceof Closure) {
