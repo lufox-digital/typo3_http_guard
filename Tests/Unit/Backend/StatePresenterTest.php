@@ -346,6 +346,10 @@ final class StatePresenterTest extends TestCase
 
         yield 'never a decision because the table is missing' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['available' => false, 'table' => false], $none, '[empty.unknown]'];
 
+        yield 'a missing table matters more than the filters' => [LinksInterface::VIEW_DESTINATIONS, new ViewQuery(search: 'solr'), ['available' => false, 'table' => false], $none, '[empty.unknown]'];
+
+        yield 'an outdated table still holds counters' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), ['available' => false, 'table' => false, 'oldest' => 400, 'newest' => 500], $none, '[empty.unreadable]'];
+
         yield 'a query failed' => [LinksInterface::VIEW_VIOLATIONS, new ViewQuery(), ['available' => false], $none, '[empty.unreadable]'];
 
         yield 'a query failed, which matters more than the filters' => [LinksInterface::VIEW_EXTENSIONS, new ViewQuery(search: 'solr'), ['available' => false], $none, '[empty.unreadable]'];

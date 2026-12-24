@@ -11,6 +11,9 @@ namespace Netresearch\NrHttpGuard\Statistics;
 
 use Closure;
 use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
@@ -154,18 +157,30 @@ final readonly class StatisticsRepository
     }
 
     /**
-     * Fails when the table is missing or lacks a column: after an installation or an update,
-     * until "extension:setup" has run. The name of the table stands before each column, because
-     * SQLite takes an unknown column without it for a text.
+     * Whether the table is missing or lacks a column: after an installation or an update, until
+     * "extension:setup" has run. Any other failure is thrown, because that command does not
+     * repair it. The name of the table stands before each column, because SQLite takes an unknown
+     * column without it for a text.
      */
-    public function assertComplete(): void
+    public function isOutdated(): bool
     {
-        $this->select()
-            ->select(...array_map(static fn (string $column): string => self::TABLE . '.' . $column, self::COLUMNS))
-            ->from(self::TABLE)
-            ->setMaxResults(1)
-            ->executeQuery()
-            ->fetchOne();
+        try {
+            $this->select()
+                ->select(...array_map(static fn (string $column): string => self::TABLE . '.' . $column, self::COLUMNS))
+                ->from(self::TABLE)
+                ->setMaxResults(1)
+                ->executeQuery()
+                ->fetchOne();
+        } catch (DriverException $error) {
+            // Doctrine has no name of its own for a column that a query on SQLite does not find.
+            if ($error instanceof TableNotFoundException || $error instanceof InvalidFieldNameException || str_contains($error->getMessage(), 'no such column')) {
+                return true;
+            }
+
+            throw $error;
+        }
+
+        return false;
     }
 
     /** The oldest stored hour that is not before $from, null without one. The primary key answers this. */

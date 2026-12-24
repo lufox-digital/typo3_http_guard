@@ -78,7 +78,7 @@ final class CounterReader
         return [
             'enabled'            => $settings->enabled,
             'available'          => !$this->failure instanceof Throwable,
-            'table'              => !$this->failure instanceof Throwable || $this->tableIsComplete($this->failure),
+            'table'              => !$this->failure instanceof Throwable || !$this->tableIsOutdated($this->failure),
             'rows'               => $summary['rows'],
             'oldest'             => $summary['oldest'],
             'newest'             => $summary['newest'],
@@ -208,15 +208,17 @@ final class CounterReader
     }
 
     /** Tells a table that has to be created or updated from any other failure. Only the log can name the latter. */
-    private function tableIsComplete(Throwable $failure): bool
+    private function tableIsOutdated(Throwable $failure): bool
     {
         try {
-            $this->repository->assertComplete();
+            if ($this->repository->isOutdated()) {
+                return true;
+            }
         } catch (Throwable) {
-            return false;
+            // This query failed as well. The first failure is the one to report.
         }
         $this->logger->error('The decision statistics could not be read.', ['exception' => $failure]);
 
-        return true;
+        return false;
     }
 }

@@ -185,6 +185,14 @@ final class StatisticsDatabase extends ConnectionPool
         $this->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(vsprintf('ALTER TABLE %s RENAME TO %s', $back ? array_reverse($names) : $names));
     }
 
+    /** Every query for a stored value fails from now on, as with a damaged file. The columns are still there. */
+    public function damageTable(): void
+    {
+        $this->renameTable(false);
+        $columns = array_map(static fn (string $column): string => 'abs(-9223372036854775808) AS ' . $column, self::COLUMNS);
+        $this->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(sprintf('CREATE VIEW %1$s AS SELECT %2$s FROM %1$s_moved', StatisticsRepository::TABLE, implode(', ', $columns)));
+    }
+
     public function dropTable(): void
     {
         $this->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement('DROP TABLE ' . StatisticsRepository::TABLE);

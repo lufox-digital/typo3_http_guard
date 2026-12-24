@@ -9,7 +9,10 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
 
+use Doctrine\DBAL\Driver\PDO\Exception as PDOException;
 use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
@@ -974,6 +977,30 @@ final class StatisticsRepositoryTest extends TestCase
         $three = $this->repository->collapsed(0, 3);
         self::assertTrue($three['truncated']);
         self::assertSame(['deny', 'deny', 'deny'], array_map(static fn (StatisticsEntry $entry): string => $entry->decision, $three['entries']));
+    }
+
+    public function testOnlyAMissingTableOrColumnMakesTheTableOutdated(): void
+    {
+        self::assertFalse($this->repository->isOutdated(), 'without a counter');
+        $this->repository->add([$this->entry()], 1000);
+        self::assertFalse($this->repository->isOutdated());
+        $this->database->renameTable(false);
+        self::assertTrue($this->repository->isOutdated(), 'without the table');
+        $this->database->renameTable(true);
+        $this->database->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement('ALTER TABLE ' . StatisticsRepository::TABLE . ' DROP COLUMN address_class');
+        self::assertTrue($this->repository->isOutdated(), 'without a column');
+        // MySQL, MariaDB and PostgreSQL report an unknown column by a code that Doctrine knows.
+        $unknown = new InvalidFieldNameException(new PDOException('Unknown column'), null);
+        self::assertTrue((new StatisticsRepository(static fn (): ConnectionPool => throw $unknown))->isOutdated());
+    }
+
+    public function testADamagedTableIsNoOutdatedOne(): void
+    {
+        $this->repository->add([$this->entry()], 1000);
+        $this->database->damageTable();
+        $this->expectException(DriverException::class);
+        $this->expectExceptionMessage('integer overflow');
+        $this->repository->isOutdated();
     }
 
     public function testDecisionsByHourReadsABoundedNumberOfGroups(): void

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
 
 use Closure;
+use Doctrine\DBAL\Exception\DriverException;
 use Netresearch\NrHttpGuard\Analysis\ControlCenter;
 use Netresearch\NrHttpGuard\Analysis\CounterReader;
 use Netresearch\NrHttpGuard\Analysis\Period;
@@ -274,6 +275,19 @@ final class CounterReaderTest extends TestCase
         self::assertSame([], $center->violations(new ViewQuery())->rows);
         self::assertSame([false, false], [$center->storage()['available'], $center->storage()['table']]);
         self::assertSame([], $this->centerLog?->records);
+    }
+
+    public function testADamagedTableIsNotCalledOutdated(): void
+    {
+        $center = $this->controlCenter();
+        $this->record($this->decided(0));
+        $this->statistics?->damageTable();
+        self::assertSame([], $center->violations(new ViewQuery())->rows);
+        // "extension:setup" would not repair it, so the module must not recommend that.
+        self::assertSame([false, true], [$center->storage()['available'], $center->storage()['table']]);
+        $failure = $this->centerLog?->records[0][2]['exception'] ?? null;
+        self::assertInstanceOf(DriverException::class, $failure);
+        self::assertStringContainsString('integer overflow', $failure->getMessage());
     }
 
     public function testAProfileIsNotCalledUnusedWhenTheCountersCannotBeRead(): void

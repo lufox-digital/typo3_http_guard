@@ -227,15 +227,16 @@ final readonly class StatePresenter
         $recording = $storage['enabled'] && $storage['available'] && $storage['guardMode'] !== 'disabled';
 
         return match (true) {
-            $view !== LinksInterface::VIEW_PROFILES && !$storage['available'] && $storage['table'] => $this->labels->get('empty.unreadable'),
-            $query->search !== ''                                                                  => $this->labels->format('empty.search', [$query->search]),
-            $query->filtered()                                                                     => $this->labels->get('empty.filtered'),
-            $view === LinksInterface::VIEW_PROFILES                                                => $this->labels->get('empty.profiles'),
-            $facts->lastDecision > 0                                                               => $this->labels->get('empty.violations'),
-            $recording && $storage['oldest'] === null                                              => $this->labels->get('empty.never'),
-            $view === LinksInterface::VIEW_VIOLATIONS                                              => $this->labels->get('empty.unknown'),
-            $storage['newest'] !== null && $storage['newest'] > 0                                  => $this->labels->format('empty.period', [$this->labels->time($storage['newest'])]),
-            default                                                                                => $this->labels->get('empty.unknown'),
+            // An outdated table can still hold counters, a missing one cannot.
+            $view !== LinksInterface::VIEW_PROFILES && !$storage['available'] => $this->labels->get($storage['table'] || $storage['oldest'] !== null ? 'empty.unreadable' : 'empty.unknown'),
+            $query->search !== ''                                             => $this->labels->format('empty.search', [$query->search]),
+            $query->filtered()                                                => $this->labels->get('empty.filtered'),
+            $view === LinksInterface::VIEW_PROFILES                           => $this->labels->get('empty.profiles'),
+            $facts->lastDecision > 0                                          => $this->labels->get('empty.violations'),
+            $recording && $storage['oldest'] === null                         => $this->labels->get('empty.never'),
+            $view === LinksInterface::VIEW_VIOLATIONS                         => $this->labels->get('empty.unknown'),
+            $storage['newest'] !== null && $storage['newest'] > 0             => $this->labels->format('empty.period', [$this->labels->time($storage['newest'])]),
+            default                                                           => $this->labels->get('empty.unknown'),
         };
     }
 

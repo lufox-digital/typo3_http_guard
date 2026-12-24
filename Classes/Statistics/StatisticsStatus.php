@@ -24,8 +24,7 @@ final readonly class StatisticsStatus
     public function report(): array
     {
         try {
-            $this->repository->assertComplete();
-            $available = true;
+            $available = !$this->repository->isOutdated();
         } catch (Throwable) {
             $available = false;
         }
