@@ -156,15 +156,7 @@ final class TransferLease
             $step();
         } catch (Throwable $error) {
             $this->inner?->cancel();
-
-            if ($this->outer->getState() === PromiseInterface::PENDING) {
-                $this->outer->reject($error);
-            }
-            $this->release();
-            // The report comes last, as on the native path: the refused attempt is settled whatever it does.
-            if ($error instanceof PolicyException) {
-                $this->reportPolicyFailure($error);
-            }
+            $this->fail($error);
         } finally {
             --$this->frames;
             if ($this->frames === 0 && $this->releasePending) {
@@ -226,8 +218,6 @@ final class TransferLease
             throw new PolicyException('transport_unsupported');
         }
         if ($this->stopCancelled()) {
-            $this->release();
-
             return;
         }
         $plan       = $this->planRequest($request);
@@ -263,12 +253,6 @@ final class TransferLease
                 $leaf[$name] = $this->ownCallback($leaf[$name]);
             }
         }
-        $userHeaders        = $leaf['on_headers'] ?? null;
-        $leaf['on_headers'] = static function (...$arguments) use ($userHeaders): void {
-            if ($userHeaders !== null) {
-                $userHeaders(...$arguments);
-            }
-        };
         $userStats        = $leaf['on_stats'] ?? null;
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
@@ -296,19 +280,22 @@ final class TransferLease
                 }
                 $this->release();
             },
-            function ($reason): void {
-                if ($this->outer->getState() === PromiseInterface::PENDING) {
-                    $this->outer->reject($reason);
-                }
-                $this->release();
-                // The native handler settles the transfer with the failure of its completion, such as the check of
-                // the connected address or a refused second native handle. The report comes last, once the
-                // transfer is settled and released.
-                if ($reason instanceof PolicyException) {
-                    $this->reportPolicyFailure($reason);
-                }
-            },
+            // The native handler settles the transfer with the failure of its completion, such as the check of the
+            // connected address or a refused second native handle.
+            $this->fail(...),
         );
+    }
+
+    /** The one way in which an attempt fails. The report comes last: whatever it does, the attempt is settled and released. */
+    private function fail(mixed $reason): void
+    {
+        if ($this->outer->getState() === PromiseInterface::PENDING) {
+            $this->outer->reject($reason);
+        }
+        $this->release();
+        if ($reason instanceof PolicyException) {
+            $this->reportPolicyFailure($reason);
+        }
     }
 
     private function release(): void
