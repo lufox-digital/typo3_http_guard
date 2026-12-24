@@ -208,8 +208,9 @@ final class PolicyLifecycleTest extends TestCase
     {
         $clock          = new PolicyTestClock();
         $query          = new PolicyTestQuery();
+        $alias          = [['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'alias.example']];
         $query->records = [
-            'api.example.'   => [5 => [['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'alias.example']]],
+            'api.example.'   => [1 => $alias, 28 => $alias],
             'alias.example.' => [1 => [['host' => 'alias.example', 'type' => 'A', 'ttl' => 120, 'ip' => '8.8.8.8']]],
         ];
         $resolver = new StaticThenDnsResolver(GuardConfig::fromArray([]), $query, $clock);
@@ -217,12 +218,12 @@ final class PolicyLifecycleTest extends TestCase
         self::assertSame(['8.8.8.8'], $first->addresses);
         self::assertSame(1, $first->ttlSeconds);
         self::assertSame(['alias.example'], $first->cnameChain);
-        self::assertSame(6, $query->calls);
+        self::assertSame(4, $query->calls);
         self::assertSame($first, $resolver->resolve('api.example'));
-        self::assertSame(6, $query->calls);
+        self::assertSame(4, $query->calls);
         $clock->elapsed = 1;
         $resolver->resolve('api.example');
-        self::assertSame(12, $query->calls);
+        self::assertSame(8, $query->calls);
     }
 
     public function testCnameCyclesAndForeignOwnerAnswersFailClosed(): void
@@ -230,8 +231,8 @@ final class PolicyLifecycleTest extends TestCase
         $clock          = new PolicyTestClock();
         $query          = new PolicyTestQuery();
         $query->records = [
-            'a.example.' => [5 => [['host' => 'a.example', 'type' => 'CNAME', 'ttl' => 2, 'target' => 'b.example']]],
-            'b.example.' => [5 => [['host' => 'b.example', 'type' => 'CNAME', 'ttl' => 2, 'target' => 'a.example']]],
+            'a.example.' => [1 => [['host' => 'a.example', 'type' => 'CNAME', 'ttl' => 2, 'target' => 'b.example']]],
+            'b.example.' => [1 => [['host' => 'b.example', 'type' => 'CNAME', 'ttl' => 2, 'target' => 'a.example']]],
         ];
         $resolver = new StaticThenDnsResolver(GuardConfig::fromArray([]), $query, $clock);
         try {
@@ -269,15 +270,16 @@ final class PolicyLifecycleTest extends TestCase
         $query->after = static function () use ($clock): void {
             $clock->elapsed += 0.5;
         };
+        $alias          = [['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'alias.example']];
         $query->records = [
-            'api.example.'   => [5 => [['host' => 'api.example', 'type' => 'CNAME', 'ttl' => 1, 'target' => 'alias.example']]],
+            'api.example.'   => [1 => $alias, 28 => $alias],
             'alias.example.' => [1 => [['host' => 'alias.example', 'type' => 'A', 'ttl' => 120, 'ip' => '8.8.8.8']]],
         ];
         $resolver   = new StaticThenDnsResolver(GuardConfig::fromArray([]), $query, $clock);
         $resolution = $resolver->resolve('api.example');
         self::assertSame(0, $resolution->ttlSeconds);
         $resolver->resolve('api.example');
-        self::assertSame(12, $query->calls);
+        self::assertSame(8, $query->calls);
     }
 
     public function testMemoHitReauthorizesChangedPolicyAndRejectsOldRevisionContext(): void
@@ -299,7 +301,7 @@ final class PolicyLifecycleTest extends TestCase
         );
         $request = new Request('GET', 'https://memo.example');
         self::assertSame('allow', $beforeEngine->evaluate($request, $oldContext)->decision);
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
         $changed = GuardConfig::fromArray(['deniedCidrs' => ['8.8.8.8/32']]);
         self::assertNotSame($initial->revision, $changed->revision);
         $newRegistry = new PolicyRegistry($changed, $clock);
@@ -312,8 +314,8 @@ final class PolicyLifecycleTest extends TestCase
             new NullDecisionReporter(),
         );
         self::assertSame('address_forbidden', $newEngine->evaluate($request, $newRegistry->newContext())->reasonCode);
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
         self::assertSame('grant_invalid', $newEngine->evaluate($request, $oldContext)->reasonCode);
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
     }
 }

@@ -193,7 +193,7 @@ final class DnsPolicyTransportTest extends TestCase
         $query = new DnsTransportQuery(
             static function (string $name, int $type): DnsAnswer {
                 $rows = [];
-                if ($name === 'guard.test.' && $type === 5) {
+                if ($name === 'guard.test.') {
                     $rows = [['host' => 'guard.test', 'type' => 'CNAME', 'ttl' => 5, 'target' => 'alias.test']];
                 }
                 if ($name === 'alias.test.' && $type === 1) {
@@ -205,7 +205,61 @@ final class DnsPolicyTransportTest extends TestCase
         );
         [$binding] = $this->binding(GuardConfig::fromArray([]), $query);
         $this->denied($binding, 'http://guard.test:8090/echo', 'GET', 'address_forbidden');
-        self::assertSame(6, $query->calls);
+        self::assertSame(4, $query->calls);
+    }
+
+    public function testAServiceWhoseAnswersNameDifferentMembersIsReachedAtItsCheckedAddressOnly(): void
+    {
+        $query = new DnsTransportQuery(
+            static fn (string $name, int $type): DnsAnswer => new DnsAnswer(
+                match ([$name, $type]) {
+                    ['guard.test.', 1] => [
+                        ['host' => 'guard.test', 'type' => 'CNAME', 'ttl' => 5, 'target' => 'member-a.test'],
+                        ['host' => 'other.test', 'type' => 'A', 'ttl' => 5, 'ip' => '10.23.4.12'],
+                        ['host' => 'member-a.test', 'type' => 'A', 'ttl' => 5, 'ip' => '203.0.115.100'],
+                    ],
+                    ['guard.test.', 28] => [['host' => 'guard.test', 'type' => 'CNAME', 'ttl' => 5, 'target' => 'member-b.test']],
+                    default             => [],
+                },
+                'fixture',
+                true,
+            ),
+        );
+        [$binding] = $this->binding(GuardConfig::fromArray([]), $query);
+        $before    = $this->counters();
+        $response  = $binding->client->send(new Request('GET', 'http://guard.test:8090/echo'));
+        $after     = $this->counters();
+        self::assertSame('public-a', json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR)['label']);
+        self::assertSame(3, $query->calls);
+        self::assertSame(1, $binding->driver->counters()['nativeConstructed']);
+        foreach ($before as $label => $counts) {
+            $expected = $label === 'public-a' ? 1 : 0;
+            self::assertSame($counts['tcp'] + $expected, $after[$label]['tcp'], $label . ' TCP');
+            self::assertSame($counts['requests'] + $expected, $after[$label]['requests'], $label . ' HTTP');
+        }
+    }
+
+    public function testAForbiddenAddressOfAnotherMemberPreventsTheContactWithAPermittedOne(): void
+    {
+        $query = new DnsTransportQuery(
+            static fn (string $name, int $type): DnsAnswer => new DnsAnswer(
+                match ([$name, $type]) {
+                    ['guard.test.', 1] => [
+                        ['host' => 'guard.test', 'type' => 'CNAME', 'ttl' => 5, 'target' => 'member-a.test'],
+                        ['host' => 'member-a.test', 'type' => 'A', 'ttl' => 5, 'ip' => '203.0.115.100'],
+                    ],
+                    ['guard.test.', 28] => [
+                        ['host' => 'guard.test', 'type' => 'CNAME', 'ttl' => 5, 'target' => 'member-b.test'],
+                        ['host' => 'member-b.test', 'type' => 'AAAA', 'ttl' => 5, 'ipv6' => 'fd00::1'],
+                    ],
+                },
+                'fixture',
+                true,
+            ),
+        );
+        [$binding] = $this->binding(GuardConfig::fromArray([]), $query);
+        $this->denied($binding, 'http://guard.test:8090/echo', 'GET', 'address_forbidden');
+        self::assertSame(2, $query->calls);
     }
 
     public function testDnsCycleHopAndAddressLimitsHaveZeroNativeAndWireContact(): void
@@ -215,7 +269,7 @@ final class DnsPolicyTransportTest extends TestCase
                 static function (string $name, int $type) use ($case): DnsAnswer {
                     $owner = rtrim($name, '.');
                     $rows  = [];
-                    if ($case === 'cycle' && $type === 5) {
+                    if ($case === 'cycle') {
                         $rows = [
                             [
                                 'host'   => $owner,
@@ -225,7 +279,7 @@ final class DnsPolicyTransportTest extends TestCase
                             ],
                         ];
                     }
-                    if ($case === 'nine-hops' && $type === 5) {
+                    if ($case === 'nine-hops') {
                         $n    = (int) substr($name, 1, strpos($name, '.') - 1);
                         $rows = [['host' => $owner, 'type' => 'CNAME', 'ttl' => 5, 'target' => 'n' . ($n + 1) . '.test']];
                     }
@@ -257,14 +311,14 @@ final class DnsPolicyTransportTest extends TestCase
         $request                                = new Request('GET', 'http://memo.test:8090/echo');
         $oldContext                             = $oldRegistry->newContext();
         self::assertSame('allow', $oldEngine->evaluate($request, $oldContext)->decision);
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
         $changed               = GuardConfig::fromArray(['deniedCidrs' => ['203.0.115.100/32']]);
         [$binding, $newEngine] = $this->binding($changed, $query, null, $resolver);
         self::assertNotSame($initial->revision, $changed->revision);
         $this->denied($binding, 'http://memo.test:8090/echo', 'GET', 'address_forbidden');
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
         self::assertSame('grant_invalid', $newEngine->evaluate($request, $oldContext)->reasonCode);
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
     }
 
     public function testNssOnlyPrivateNameWithoutStaticAssignmentNeverFallsBack(): void
@@ -287,7 +341,7 @@ final class DnsPolicyTransportTest extends TestCase
         );
         [$binding] = $this->binding($config, $query, 'nss');
         $this->denied($binding, 'http://nss-only-guard.test:8090/echo', 'POST', 'resolution_unverified');
-        self::assertSame(3, $query->calls);
+        self::assertSame(2, $query->calls);
     }
 
     public function testCurlOptionSetFailureCannotStartAnUnpinnedTransfer(): void
