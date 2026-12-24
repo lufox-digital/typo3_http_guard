@@ -39,6 +39,21 @@ nicht vertrauenswürdigen URLs bietet :ref:`api-public-fetch` eine stärker
 eingeschränkte API. Ein konfiguriertes Endpunktprofil gibt
 RequestFactory-Anfragen keinen Zugriff auf interne Ziele.
 
+Mancher Code erzeugt die Factory selbst und übergibt das eine Argument der
+Core-Klasse:
+
+.. code-block:: php
+    :caption: Eine Factory, die kein Service des Containers ist
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+Auch er erhält eine geschützte Factory; sie sendet mit der übergebenen
+Client-Factory. Ist diese Client-Factory eine eigene Klasse und nicht die, die
+der Container verwendet, lehnt der Modus :literal:`enforce` jede Anfrage mit
+:literal:`configuration_invalid` ab, denn eine solche Klasse kann die Handler
+des Guards weglassen. Der Modus :literal:`observe` meldet
+:literal:`would_deny` und sendet die Anfrage.
+
 .. _api-endpoint:
 
 Gebundene Integrationsclients
@@ -104,8 +119,9 @@ dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
     use GuzzleHttp\Psr7\Uri;
     use Netresearch\HttpGuard\TargetNormalizer;
 
-    (new TargetNormalizer())->assertRawUri($rawUrl);
-    $response = $publicFetchClient->fetch(new Uri($rawUrl));
+    $url = TargetNormalizer::withoutFragment($rawUrl);
+    (new TargetNormalizer())->assertRawUri($url);
+    $response = $publicFetchClient->fetch(new Uri($url));
 
 Einen vollständigen Service mit Fehlerbehandlung und Größenprüfung zeigt
 :ref:`developer-howto-untrusted`.
@@ -122,13 +138,21 @@ Roh-URLs und PSR-7
 Die Methode :php:`assertRawUri(string $rawUri)` von
 :php:`TargetNormalizer` prüft verbotene Syntax, solange die unveränderte
 Zeichenkette vorhanden ist. Sie ist eine Instanzmethode und wird auf
-einem :php:`TargetNormalizer`-Objekt aufgerufen. Fragmente einschließlich
-eines leeren :literal:`#`, Backslashes, Steuerzeichen und ungültige
-Schreibweisen der Roh-URL ablehnen, bevor daraus ein URI-Objekt entsteht.
+einem :php:`TargetNormalizer`-Objekt aufgerufen. Backslashes, Steuerzeichen
+und ungültige Schreibweisen der Roh-URL ablehnen, bevor daraus ein URI-Objekt
+entsteht.
 
-Ein PSR-7-URI-Objekt kann ein leeres Fragmentkennzeichen bereits verworfen
-oder Eingaben kodiert haben. Ein späterer PSR-18-Client kann diese Information
-nicht rekonstruieren. Deshalb prüft die geschützte :php:`RequestFactory` rohe
+Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
+anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard
+entfernt es aus der URL eines :php:`RequestFactory`-Aufrufs, aus einer
+PSR-7-Anfrage und aus dem :literal:`Location`-Header eines Redirects; den Rest
+prüft er und fragt ihn an. :php:`assertRawUri()` lehnt jedes :literal:`#` ab.
+Kann ein Link einen Anker haben, zuerst die statische Methode
+:php:`TargetNormalizer::withoutFragment(string $url)` aufrufen, das Ergebnis
+prüfen und nur dieses Ergebnis verwenden.
+
+Ein PSR-7-URI-Objekt kann Eingaben bereits kodiert haben. Ein späterer
+PSR-18-Client kann diese Information nicht rekonstruieren. Deshalb prüft die geschützte :php:`RequestFactory` rohe
 Strings, bevor Guzzle sie verarbeitet. Eigene PSR-18-Anwendungen müssen die
 ursprüngliche URL selbst prüfen, wie im Public-Fetch-Beispiel. Dasselbe gilt
 für rohe Vault-Resource-URLs, bevor daraus ein RequestInterface-Objekt
@@ -145,6 +169,23 @@ Die Methode :php:`reasonCode()` liefert einen stabilen Code aus
 Zugangsdaten noch den Body der Anfrage. Anwendungen können den Code für eine
 verständliche Fehlermeldung verwenden; Secrets oder vollständige Anfragen
 gehören nicht in ein zusätzliches Fehlerlog.
+
+Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
+der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
+:php:`GuzzleException` fängt, behandelt eine Ablehnung deshalb genauso:
+:php:`GeneralUtility::getUrl()` gibt :php:`false` zurück, und der
+Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
+404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
+anderen Fehlern unterscheiden will, fängt
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+
+Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
+üblicherweise wiederholt. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss
+:php:`OutboundPolicyExceptionInterface` auslassen: Eine abgelehnte Anfrage zu
+wiederholen ändert nichts. Mit Guzzle 8 gibt :php:`getRequest()` eine leere
+Anfrage zurück, damit ein Log der Exception weder Adresse noch Header oder Body
+enthält.
 
 .. _api-sdk-options:
 
@@ -166,11 +207,13 @@ Fetch nehmen keine Anfrageoptionen an.
       - Erlaubt. Ein :literal:`Host`-Header, der von der URL abweicht, endet
         mit :literal:`authority_mismatch`.
     * - :literal:`auth`
-      - Erlaubt: Basic-, :literal:`digest`- und
-        :literal:`ntlm`-Authentifizierung.
+      - Erlaubt: eine Liste aus Benutzername, Passwort und, wenn gewünscht,
+        :literal:`basic`, :literal:`digest` oder :literal:`ntlm`.
     * - :literal:`timeout`, :literal:`connect_timeout`
       - Erlaubt: Zahlen ab 0. Der Wert 0 bedeutet bei :literal:`timeout`
         keine Begrenzung.
+    * - :literal:`delay`
+      - Erlaubt: eine Anzahl Millisekunden; siehe :ref:`api-concurrency`.
     * - :literal:`cookies`
       - Erlaubt: ein Cookie-Jar-Objekt.
     * - :literal:`http_errors`, :literal:`decode_content`,
@@ -186,8 +229,9 @@ Fetch nehmen keine Anfrageoptionen an.
         :php:`false` nur, solange :literal:`tls.requireVerification`
         ausgeschaltet ist.
     * - :literal:`cert`, :literal:`ssl_key`
-      - Erlaubt: lesbare Dateien für ein Client-Zertifikat (mTLS). Eine nicht
-        lesbare Datei endet mit :literal:`option_forbidden`.
+      - Erlaubt: lesbare Dateien für ein Client-Zertifikat (mTLS), auch als
+        Array mit Passphrase. Eine nicht lesbare Datei oder ein Array ohne
+        Passphrase endet mit :literal:`option_forbidden`.
     * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
         :literal:`progress`
       - Erlaubt. Eine Exception aus einem Callback beendet den Transfer.
@@ -200,19 +244,28 @@ Fetch nehmen keine Anfrageoptionen an.
         geprüft, und ohne genehmigte Adresse der gewählten Familie wird die
         Anfrage mit :literal:`resolution_unverified` abgelehnt.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` mit
-        :php:`true`; :literal:`delay` über 0; :literal:`curl`, auch als
-        leeres Array; :literal:`read_timeout`; :literal:`stream_context`;
-        :literal:`crypto_method`
+        jedem Wert außer :php:`false`
       - :literal:`option_forbidden`
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`, auch als leeres Array;
+        :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - :literal:`option_forbidden`. Für Digest- und NTLM-Anmeldungen setzt
+        Guzzle 7 :literal:`curl` selbst; der Guard erkennt genau diese beiden
+        Einstellungen.
     * - :literal:`proxy` mit einem Wert
-      - :literal:`proxy_unsupported`
+      - :literal:`proxy_unsupported`. Eine leere Zeichenkette, ein leeres
+        Array und :php:`null` sind erlaubt.
     * - Jeder andere Name, zum Beispiel eine Option für eine Middleware des
         Projekts
       - :literal:`option_forbidden`
 
 Die Ablehnung nennt die Option nicht. Die Optionen des Aufrufs mit dieser
-Tabelle vergleichen. Ein Wert mit falschem Typ kann stattdessen mit einer
-Exception von Guzzle selbst enden; siehe :ref:`operations-reasons`.
+Tabelle vergleichen. Der Typ eines Werts zählt: :literal:`timeout` akzeptiert
+:php:`5` und :php:`2.5`, aber nicht :php:`'5'`, und :literal:`http_errors`
+akzeptiert :php:`false`, aber nicht :php:`0`. Ein Wert mit falschem Typ kann
+auch mit einer Exception von Guzzle selbst enden; siehe
+:ref:`operations-reasons`.
 
 :literal:`sink` kann in einen Dateipfad, eine Resource oder einen
 PSR-7-Stream schreiben, ohne dass der Guard eine zusätzliche Kopie der
@@ -221,19 +274,41 @@ Antwort anlegt.
 In den Callbacks eines Transfers nicht synchron auf denselben Transfer warten;
 siehe :ref:`api-nested-requests`.
 
-Unix-Sockets, Transport-Sharing und rohe cURL-multi-Optionen werden ebenfalls
-abgelehnt. Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit
-Guzzle 7 ersetzt sie den Stack, und die Anfrage wird ohne den Guard gesendet;
-siehe :ref:`security-coverage`. Eine Response-Sink-Datei ist kein alternativer
-Stream-HTTP-Handler. Die Optionen, mit denen Guzzle 7 intern Digest- und
-NTLM-Authentifizierung steuert, sind am Quellcode geprüft; der Guard
-unterscheidet sie von beliebigen rohen cURL-Optionen.
+Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit Guzzle 7
+ersetzt sie den Stack, und die Anfrage wird ohne den Guard gesendet; siehe
+:ref:`security-coverage`. Eine Response-Sink-Datei ist kein alternativer
+Stream-HTTP-Handler.
 
 Gebundene Clients und Public Fetch geben eine Antwort zurück, wenn sie
 vollständig ist. Einen Transfer abzubrechen oder eine Antwort zu lesen, während
 sie eintrifft, erfordert einen Adapter, der den internen Transfer steuert, wie
 es der Referenzpatch für nr-vault für dessen eigene APIs tut; einen
 Guzzle-Client weiterzugeben, reicht dafür nicht.
+
+.. _api-concurrency:
+
+Mehrere Anfragen gleichzeitig
+=============================
+
+Die Anfragen eines Clients kommen gemeinsam voran, wie bei Guzzle. Das gilt für
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` und
+:php:`GuzzleHttp\Promise\Utils::settle()`: Wer auf ein Promise wartet, treibt
+auch die übrigen Anfragen desselben Clients an. Jeder Client treibt nur seine
+eigenen Anfragen an, auch wenn TYPO3 mehrere Clients erzeugt. Eine Anfrage, deren
+Promise verworfen wurde, etwa weil eine Exception die Methode vor
+:php:`wait()` verlassen hat, sendet daher kein anderer Code.
+
+Eine Namensauflösung blockiert den PHP-Prozess. Der Guard löst die Namen aller
+wartenden Anfragen auf, bevor er die erste von ihnen sendet. Fügt ein Pool
+später eine Anfrage hinzu, zählt deren Namensauflösung trotzdem zum
+:literal:`timeout` der Anfragen, die dann bereits laufen. Für einen Pool mit
+vielen verschiedenen Hostnamen einen längeren :literal:`timeout` wählen; wie
+lange eine Namensauflösung dauern kann, steht unter :ref:`security-dns`.
+
+Die Option :literal:`delay` hält eine Anfrage um eine Anzahl Millisekunden
+zurück. Die Retry-Middleware von Guzzle setzt sie für jeden weiteren Versuch.
+Der Guard löst den Namen erst nach dieser Zeit auf und beurteilt die Anfrage
+dann. Ist eine Freigabe inzwischen abgelaufen, lehnt er die Anfrage ab.
 
 .. _api-vault:
 

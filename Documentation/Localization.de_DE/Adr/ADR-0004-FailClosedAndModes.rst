@@ -46,7 +46,10 @@ Ziel oder Proxy.
 soweit prüfbar :literal:`would_deny` bzw. :literal:`unverifiable`, delegiert aber an den
 bisherigen Transport und darf nicht als geschützt gelten. Ein Diagnoseproblem
 soll dort nicht als erfolgreiche Sicherheitsprüfung erscheinen. Vorhandene
-Core-/Vaultkontrollen bleiben unangetastet.
+Core-/Vaultkontrollen bleiben unangetastet. Der Modus observe macht die
+Prüfungen des Modus :literal:`enforce` an denselben zwei Stellen, vor und nach
+der Middleware der Anwendung, und meldet denselben Ursachencode; ein Test
+vergleicht beide Modi Fall für Fall.
 
 :literal:`disabled` ist transparent und sichtbar. Es gibt keinen automatischen
 Wechsel von Enforce zu Observe oder Disabled. Rollback und Ausnahmen benötigen

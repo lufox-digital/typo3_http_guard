@@ -21,6 +21,10 @@ ADR-0012: Stabile Ablehnungsgründe ohne neue Secret-Leaks
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
 
+    Die Policy-Exception erweitert inzwischen die :php:`TransferException` von
+    Guzzle. Sie behält ihren eigenen Typ und Ursachencode und enthält keine
+    Kopie der abgelehnten Anfrage. Siehe :ref:`adr-0016-callers`.
+
 .. _adr-0012-context:
 
 Kontext

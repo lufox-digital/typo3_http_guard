@@ -308,19 +308,15 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         bis 0.1.5 melden dieses Ereignis nicht.
     * - :literal:`unverifiable redirect_forbidden`
       - Die Anfrage lässt mehr Redirects zu, als
-        :literal:`redirects.max` erlaubt. Mit einem Wert von 1 bis 4
-        erzeugt jede RequestFactory-Anfrage, die den TYPO3-Standard von
-        fünf Redirects behält, im Beobachtungsmodus dieses Ereignis. Im
-        Durchsetzungsmodus verschwindet es, weil der Guard dort den
-        TYPO3-Standard senkt. Ein projekteigener Wert in
-        :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb
-        des Limits schlägt dort fehl; die Option :literal:`true` und ein
-        Array ohne :literal:`max` zählen als fünf. Solche Aufrufe erzeugen
-        hier dasselbe Ereignis und mit dem Standardwert von
-        :literal:`redirects.max` gar keines; siehe Schritt 5. Mit 0
-        erzeugen es nur Anfragen, die :literal:`allow_redirects` selbst
-        setzen; Versionen bis 0.1.5 erzeugen es für jede
-        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
+        :literal:`redirects.max` erlaubt, oder folgt mehr Redirects. Ein
+        projekteigener Wert in :literal:`HTTP.allow_redirects` oder eine
+        Anfrageoption oberhalb des Limits scheitert im Durchsetzungsmodus,
+        bevor etwas gesendet wird; die Option :literal:`true` und ein Array
+        ohne :literal:`max` zählen als fünf. Mit dem Standardwert 5 von
+        :literal:`redirects.max` erzeugen solche Aufrufe kein Ereignis; siehe
+        Schritt 5. Versionen bis 0.1.5 erzeugen das Ereignis bei jedem Wert
+        unter 5 außerdem für jede RequestFactory-Anfrage, die den
+        TYPO3-Standard behält.
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
@@ -335,8 +331,9 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
     Staging-System testen. Siehe :ref:`security-redirects`.
 
 Ereignisse zu Anfrageoptionen, einem Proxy oder Redirects enthalten keinen
-Host; Datei und Zeile des Aufrufers zeigen, zu welcher Anfrage sie gehören.
-Nach jeder Änderung der Policy das System erneut benutzen: Der Befehl zeigt
+Host; Datei und Zeile des Aufrufers zeigen, zu welcher Anfrage sie gehören. Mit
+der Beobachtungspolicy von oben nennt ein anderes Ereignis mit derselben
+:literal:`correlationId` den Host. Nach jeder Änderung der Policy das System erneut benutzen: Der Befehl zeigt
 dann nur Entscheidungen der neuen Policy.
 
 .. _admin-setup-profiles:
@@ -381,8 +378,8 @@ Schritt 5: Auf enforce umstellen
     gehashte Hostnamen <admin-setup-hmac>` bereitstellen und die Zeilen aus
     :ref:`admin-auditing-caller` entfernen. Ein :literal:`redirects.max`
     unter 5 lässt Aufrufe scheitern, die :literal:`allow_redirects` als
-    :literal:`true` oder ohne :literal:`max` übergeben, und die
-    Beobachtungsphase zeigt sie nicht; siehe
+    :literal:`true` oder ohne :literal:`max` übergeben. Die
+    Beobachtungsphase zeigt sie nur, wenn dort derselbe Wert galt; siehe
     :ref:`configuration-redirect-tls`.
 2.  Ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle
     langlebigen Worker neu starten.

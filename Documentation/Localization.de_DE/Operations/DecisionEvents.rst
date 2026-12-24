@@ -94,8 +94,12 @@ Felder
         DNS-Antwort, :literal:`none`, wenn nichts aufgelöst wurde.
     * - :literal:`correlationId`
       - string
-      - Zufällige Kennung dieses einzelnen Ereignisses. Der Guard
-        erzeugt sie selbst und übernimmt sie nie aus der Anfrage.
+      - Zufällige Kennung, die alle Ereignisse einer Anfrage teilen, zum
+        Beispiel ihr :literal:`allow` und die spätere Ablehnung ihres
+        Redirects, ebenso alle Ereignisse einer Dateiübertragung oder eines
+        Socket-Aufrufs. Ein Redirect, dem Guzzle folgt, ist eine eigene Anfrage
+        mit einer eigenen Kennung. Der Guard erzeugt den Wert selbst und
+        übernimmt ihn nie aus der Anfrage.
     * - :literal:`host`
       - string, optional
       - Zielhost: ein HMAC-SHA256-Wert bei :literal:`logging.hostMode`
@@ -144,14 +148,20 @@ Entscheidungen und Logstufen
         :literal:`enforce` abgelehnt. Sie wurde gesendet. Bei
         :literal:`redirect_forbidden` wurde eine Redirect-Antwort
         empfangen, die der Modus :literal:`enforce` ablehnen würde; ob die
-        Anfrage dem Redirect folgt, entscheidet Guzzle. Versionen bis 0.1.5
-        melden keine Redirects.
+        Anfrage dem Redirect folgt, entscheidet Guzzle. Ebenso eine Anfrage,
+        die eine Middleware zwischen den beiden Guard-Handlern so ändert, dass
+        der Modus :literal:`enforce` sie ablehnt: anderer Origin
+        (:literal:`authority_mismatch`), ersetzte Optionen
+        (:literal:`grant_invalid`) oder eine Methode, ein Body oder ein Header,
+        den Public Fetch nicht erlaubt (:literal:`option_forbidden`). Versionen
+        bis 0.1.5 melden beides nicht.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
         :literal:`observe`: Der Hostname konnte nicht aufgelöst werden,
-        oder die Anfrage verwendet Optionen, die der kontrollierte
-        Transport nicht unterstützt. :literal:`http-guard:policy-check`
+        die Anfrage verwendet Optionen, die der kontrollierte Transport nicht
+        unterstützt, oder sie folgt mehr Redirects, als
+        :literal:`redirects.max` erlaubt. :literal:`http-guard:policy-check`
         protokolliert diese Entscheidung in jedem Modus, wenn die
         Namensauflösung fehlschlägt. Eine Anfrage im Modus
         :literal:`enforce` erhält diese Entscheidung nie: Ein nicht
@@ -164,12 +174,13 @@ mehr als ein Ereignis erzeugen: ein zweites Ereignis :literal:`unverifiable`
 zu seinen Anfrageoptionen, ein Ereignis :literal:`would_deny` zu dem Redirect,
 mit dem er beantwortet wurde, und, bei einem RequestFactory-Aufruf, dessen URL
 an der Prüfung der Roh-URL scheitert, eine zweite Entscheidung. Bei
-Zugangsdaten in der URL, einem Fragment oder einem anderen Schema als HTTP
-oder HTTPS ist es dasselbe Ereignis :literal:`would_deny` noch einmal. Bei
-einer URL, die beim Parsen repariert wird, etwa mit einem Backslash, einem
-Leerzeichen, einem leeren Fragmentzeichen :literal:`#` oder einem Port mit
-führender Null, ist es die Entscheidung für die reparierte URL, zum Beispiel
-:literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus einer
+Zugangsdaten in der URL oder einem anderen Schema als HTTP oder HTTPS ist es
+dasselbe Ereignis :literal:`would_deny` noch einmal. Bei einer URL, die beim
+Parsen repariert wird, etwa mit einem Backslash, einem Leerzeichen oder einem
+Port mit führender Null, ist es die Entscheidung für die reparierte URL, zum
+Beispiel :literal:`would_deny` mit :literal:`address_forbidden`. Die Prüfung der
+Roh-URL läuft, bevor die Anfrage existiert, deshalb hat ihr Ereignis eine andere
+:literal:`correlationId`. Zählungen aus einer
 Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach. Im Modus
 :literal:`enforce` kann eine Middleware des Projekts, die synchron auf die
 Anfrage wartet, zwei Ereignisse für eine Ablehnung verursachen. Ereignisse
@@ -251,8 +262,9 @@ Wann Felder oder Ereignisse fehlen
     :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
     :literal:`option_forbidden` und :literal:`authority_mismatch` sowie
     für :literal:`invalid_target` und :literal:`scheme_forbidden` aus
-    der Prüfung der Roh-URL und aus den Middlewares. Diese Ereignisse
-    lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Ein
+    der Prüfung der Roh-URL und aus den Middlewares. Die
+    :literal:`correlationId` führt zu dem Ereignis derselben Anfrage, das den
+    Host nennt, wenn es eines gibt. Ein
     Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
     Endpunktprofil hat in :literal:`profileId` den Wert :literal:`null`,
     weil seine Bindung nicht mehr gültig ist. Ein abgelaufenes
@@ -279,6 +291,10 @@ Wann Felder oder Ereignisse fehlen
     :literal:`logging.denyRateLimitPerMinute` überschreitet. Die Zähler
     enthalten sie trotzdem; siehe
     :ref:`operations-events-counters`.
+*   Entscheidungen über Anfragen, die ein Log-Writer selbst sendet, zählt der
+    Guard, schreibt sie aber nicht ins Log: Der Writer würde sich sonst ohne
+    Ende selbst aufrufen. Lehnt die Policy den Log-Server ab, sagt das kein
+    Eintrag. Die Adresse mit :literal:`http-guard:policy-check` prüfen.
 *   Ein Log-Writer, der beim Schreiben eines Ereignisses fehlschlägt,
     ändert nie eine Entscheidung. Der Fehler wird im Reporter gezählt
     und sonst nirgends gemeldet.

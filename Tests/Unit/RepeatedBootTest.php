@@ -18,10 +18,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use WeakReference;
 
 /**
  * TYPO3 completes booting more than once in one process: "typo3 setup" does so twice with the same
- * container. Each time ext_localconf.php of every extension runs again.
+ * container, the scheduler task "language:update" with a second one. Each time ext_localconf.php of
+ * every extension runs again.
  */
 final class RepeatedBootTest extends TestCase
 {
@@ -127,12 +129,57 @@ final class RepeatedBootTest extends TestCase
         }
     }
 
-    public function testTheRegistrationOfAnotherContainerIsRefused(): void
+    public function testASecondContainerOfTheProcessUsesTheRegisteredGuard(): void
     {
         $fixture = $this->boot();
         $this->bootCompleted($fixture);
+        $registered = $GLOBALS['TYPO3_CONF_VARS'];
+        $pair       = $fixture->middleware->binding();
+        $second     = $this->registryOfAnotherContainer($fixture);
+        $third      = $this->registryOfAnotherContainer($fixture);
+        // The second container boots, ends and leaves the process to the first one. Then a third one boots.
+        foreach ([$second, $third, $second] as $registry) {
+            $this->listener($fixture, $registry)(new BootCompletedEvent(false));
+            self::assertSame($registered, $GLOBALS['TYPO3_CONF_VARS']);
+            self::assertSame($pair, $registry->binding());
+            self::assertSame($pair, $fixture->middleware->binding());
+            self::assertSame('address_forbidden', $this->refusal($fixture));
+        }
+    }
+
+    public function testASecondContainerPlacesTheHandlersThatExtensionsRegisterAgain(): void
+    {
+        $fixture = $this->boot();
+        $this->bootCompleted($fixture);
+        $pair                                            = $fixture->middleware->binding();
+        $appended                                        = static fn (callable $next): callable => $next;
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'][] = $appended;
+        $this->listener($fixture, $this->registryOfAnotherContainer($fixture))(new BootCompletedEvent(false));
+        self::assertSame(
+            [MiddlewareRegistry::BOUNDARY => $pair->boundary, 0 => $appended, MiddlewareRegistry::TERMINAL => $pair->terminal],
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'],
+        );
+        self::assertSame($pair, $fixture->middleware->binding());
+    }
+
+    #[DataProvider('foreignRegistrations')]
+    public function testASecondContainerRefusesARegistrationThatIsNotOfThisProcessAndPolicy(string $kind): void
+    {
+        $fixture = $this->boot();
+        $this->bootCompleted($fixture);
+        $handlers = &$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
+        $settings = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        $foreign  = $fixture->factory->middlewarePair();
+        match ($kind) {
+            'handlers that nobody registered' => $handlers                               = [MiddlewareRegistry::BOUNDARY => $foreign->boundary, MiddlewareRegistry::TERMINAL => $foreign->terminal],
+            'foreign terminal'                => $handlers[MiddlewareRegistry::TERMINAL] = $foreign->terminal,
+            'only the terminal'               => $handlers                               = [MiddlewareRegistry::TERMINAL => $handlers[MiddlewareRegistry::TERMINAL]],
+            'callable as boundary'            => $handlers[MiddlewareRegistry::BOUNDARY] = static fn (callable $next): callable => $next,
+            'other policy'                    => $settings['mode']                       = 'disabled',
+        };
+        unset($handlers, $settings);
         $before = $GLOBALS['TYPO3_CONF_VARS'];
-        $second = new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration);
+        $second = new MiddlewareRegistry($fixture->factory, $fixture->loader->load(), new GlobalHttpDefaults(), $fixture->registration);
         try {
             $this->listener($fixture, $second)(new BootCompletedEvent(false));
             self::fail('A foreign registration was accepted');
@@ -140,12 +187,43 @@ final class RepeatedBootTest extends TestCase
             self::assertSame('configuration_invalid', $failure->reasonCode());
         }
         self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
+        $this->expectExceptionMessage('configuration_invalid');
+        $second->binding();
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function foreignRegistrations(): iterable
+    {
+        foreach (['handlers that nobody registered', 'foreign terminal', 'only the terminal', 'callable as boundary', 'other policy'] as $kind) {
+            yield $kind => [$kind];
+        }
+    }
+
+    /** A process that builds many containers, such as a run of functional tests, must not keep them all. */
+    public function testARegistrationEndsWithItsHandlers(): void
+    {
+        $fixture = $this->boot();
+        $this->bootCompleted($fixture);
+        $this->listener($fixture, $this->registryOfAnotherContainer($fixture))(new BootCompletedEvent(false));
+        $boundary = WeakReference::create($fixture->middleware->binding()->boundary);
+        $registry = WeakReference::create($fixture->middleware);
+        self::assertNotNull($boundary->get());
+        $fixture->restore();
+        $this->fixture = $fixture = null;
+        gc_collect_cycles();
+        self::assertNull($boundary->get());
+        self::assertNull($registry->get());
     }
 
     /** @param array<string,mixed> $extension */
     private function boot(array $extension = []): AdapterRuntimeFixture
     {
         return $this->fixture = new AdapterRuntimeFixture($extension, register: false);
+    }
+
+    private function registryOfAnotherContainer(AdapterRuntimeFixture $fixture): MiddlewareRegistry
+    {
+        return new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration);
     }
 
     private function bootCompleted(AdapterRuntimeFixture $fixture): void

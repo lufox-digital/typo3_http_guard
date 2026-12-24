@@ -20,9 +20,14 @@ Client eine weitere geschützte Anfrage senden. Diese verschachtelte Anfrage
 läuft als eigener Versuch. Der auslösende Transfer wird dabei weder erneut
 vorbereitet noch ein zweites Mal gesendet und läuft weiter, sobald die
 verschachtelte Anfrage beendet ist. Sie nutzt denselben Resolver,
-Decision-Reporter und Log-Writer. Sendet einer davon bei jedem Aufruf eine
-Anfrage, muss er die Aufrufe überspringen, die seine eigene Anfrage auslöst;
-sonst verschachteln sich die Anfragen ohne Ende.
+Decision-Reporter und Log-Writer. Für Entscheidungen über Anfragen, die der
+Log-Writer selbst sendet, ruft der Guard ihn nicht auf; er zählt sie nur. Lehnt
+die Policy das Log-System ab, steht diese Ablehnung daher in keinem Eintrag
+dieses Writers. Die Adresse des Log-Systems vorher mit
+:literal:`http-guard:policy-check` prüfen. Ein eigener Resolver oder
+Decision-Reporter, der bei jedem Aufruf eine Anfrage sendet, muss die Aufrufe
+überspringen, die seine eigene Anfrage auslöst; sonst verschachteln sich die
+Anfragen ohne Ende.
 
 Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer
 desselben Clients warten, außer dieser wird in diesem Moment vorbereitet oder

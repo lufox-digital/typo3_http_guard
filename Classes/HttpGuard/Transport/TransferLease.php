@@ -16,6 +16,7 @@ use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\TransferStats;
 use LogicException;
+use Netresearch\HttpGuard\Cidr;
 use Netresearch\HttpGuard\ConnectionPlan;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyEngine;
@@ -44,17 +45,27 @@ final class TransferLease
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
 
+    /** The value of hrtime() from which on this attempt may start. */
+    private readonly float $startsAt;
+
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
-    /** @param array<string,mixed> $options */
+    /**
+     * @param array<string,mixed> $options
+     * @param string|null         $correlationId the identifier that the events of this request share
+     */
     public function __construct(
         private readonly TransferDriver $driver,
         private readonly PolicyEngine $engine,
         private readonly RequestPolicyContext $context,
         private ?RequestInterface $request,
         array $options,
+        private readonly ?string $correlationId = null,
     ) {
+        $delay          = $options['delay'] ?? 0;
+        $this->startsAt = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
+        unset($options['delay']);
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
@@ -77,6 +88,12 @@ final class TransferLease
     public function pending(): bool
     {
         return !$this->done && !$this->releasePending;
+    }
+
+    /** Seconds until the delay that the caller asked for is over; 0 afterwards. */
+    public function startsIn(): float
+    {
+        return max(0.0, ($this->startsAt - hrtime(true)) / 1e9);
     }
 
     /**
@@ -108,7 +125,30 @@ final class TransferLease
         $this->release();
     }
 
+    /**
+     * Checks the target and builds the native transfer, once. This happens after the delay, so that the policy judges the
+     * attempt when it is sent and not when it was planned. Nothing is sent before the next tick.
+     */
+    public function prepare(): void
+    {
+        if (!$this->inner instanceof PromiseInterface && $this->startsIn() <= 0) {
+            $this->run($this->build(...));
+        }
+    }
+
     public function tick(): void
+    {
+        if ($this->inner instanceof PromiseInterface) {
+            $this->run($this->advance(...));
+        }
+    }
+
+    /**
+     * Runs one step of this attempt. A failure settles and releases it.
+     *
+     * @param Closure():void $step
+     */
+    private function run(Closure $step): void
     {
         // A callback that sends its own guarded request ticks the shared driver. Such a nested
         // tick must not repeat the preparation and cannot drive the attempt from inside one of
@@ -118,39 +158,10 @@ final class TransferLease
         }
         ++$this->frames;
         try {
-            if (!$this->inner instanceof PromiseInterface) {
-                $this->prepare();
-            }
-            if ($this->stopCancelled() || $this->releasePending) {
-                return;
-            }
-            if (!$this->startedNetwork) {
-                if (!$this->plan instanceof ConnectionPlan) {
-                    throw new PolicyException('transport_unsupported');
-                }
-                $this->engine->assertCurrent($this->plan, $this->context);
-
-                if ($this->stopCancelled()) {
-                    return;
-                }
-
-                if (OptionSanitizer::processProxyNames() !== []) {
-                    throw new PolicyException('proxy_unsupported');
-                }
-                $this->startedNetwork = true;
-            }
-            $this->drive();
+            $step();
         } catch (Throwable $error) {
             $this->inner?->cancel();
-
-            if ($this->outer->getState() === PromiseInterface::PENDING) {
-                $this->outer->reject($error);
-            }
-            $this->release();
-            // The report comes last, as on the native path: the refused attempt is settled whatever it does.
-            if ($error instanceof PolicyException) {
-                $this->reportPolicyFailure($error);
-            }
+            $this->fail($error);
         } finally {
             --$this->frames;
             if ($this->frames === 0 && $this->releasePending) {
@@ -159,8 +170,23 @@ final class TransferLease
         }
     }
 
-    private function drive(): void
+    private function advance(): void
     {
+        if (!$this->startedNetwork) {
+            if (!$this->plan instanceof ConnectionPlan) {
+                throw new PolicyException('transport_unsupported');
+            }
+            $this->engine->assertCurrent($this->plan, $this->context);
+
+            if ($this->stopCancelled()) {
+                return;
+            }
+
+            if (OptionSanitizer::processProxyNames() !== []) {
+                throw new PolicyException('proxy_unsupported');
+            }
+            $this->startedNetwork = true;
+        }
         $outer         = $this->driving;
         $this->driving = true;
         try {
@@ -189,7 +215,7 @@ final class TransferLease
         };
     }
 
-    private function prepare(): void
+    private function build(): void
     {
         RuntimeSupport::assertSupported();
         $request = $this->request;
@@ -197,8 +223,6 @@ final class TransferLease
             throw new PolicyException('transport_unsupported');
         }
         if ($this->stopCancelled()) {
-            $this->release();
-
             return;
         }
         $plan       = $this->planRequest($request);
@@ -237,12 +261,6 @@ final class TransferLease
                 $leaf[$name] = $this->ownCallback($leaf[$name]);
             }
         }
-        $userHeaders        = $leaf['on_headers'] ?? null;
-        $leaf['on_headers'] = static function (...$arguments) use ($userHeaders): void {
-            if ($userHeaders !== null) {
-                $userHeaders(...$arguments);
-            }
-        };
         $userStats        = $leaf['on_stats'] ?? null;
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
@@ -272,19 +290,22 @@ final class TransferLease
                 }
                 $this->release();
             },
-            function ($reason): void {
-                if ($this->outer->getState() === PromiseInterface::PENDING) {
-                    $this->outer->reject($reason);
-                }
-                $this->release();
-                // The native handler settles the transfer with the failure of its completion, such as the check of
-                // the connected address or a refused second native handle. The report comes last, once the
-                // transfer is settled and released.
-                if ($reason instanceof PolicyException) {
-                    $this->reportPolicyFailure($reason);
-                }
-            },
+            // The native handler settles the transfer with the failure of its completion, such as the check of the
+            // connected address or a refused second native handle.
+            $this->fail(...),
         );
+    }
+
+    /** The one way in which an attempt fails. The report comes last: whatever it does, the attempt is settled and released. */
+    private function fail(mixed $reason): void
+    {
+        if ($this->outer->getState() === PromiseInterface::PENDING) {
+            $this->outer->reject($reason);
+        }
+        $this->release();
+        if ($reason instanceof PolicyException) {
+            $this->reportPolicyFailure($reason);
+        }
     }
 
     private function release(): void
@@ -355,15 +376,10 @@ final class TransferLease
         if ($binary === false) {
             return false;
         }
-        if (strlen($binary) === 16 && substr($binary, 0, 12) === str_repeat("\x00", 10) . "\xff\xff") {
-            $binary = substr($binary, 12);
-        }
+        $connected = Cidr::unmapped($binary);
         foreach ($addresses as $allowed) {
             $candidate = NativeOperation::attempt(static fn () => inet_pton($allowed));
-            if ($candidate !== false && strlen($candidate) === 16 && substr($candidate, 0, 12) === str_repeat("\x00", 10) . "\xff\xff") {
-                $candidate = substr($candidate, 12);
-            }
-            if ($candidate === $binary) {
+            if ($candidate !== false && Cidr::unmapped($candidate) === $connected) {
                 return true;
             }
         }
@@ -386,7 +402,7 @@ final class TransferLease
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
         try {
-            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options));
+            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options), $this->correlationId);
         } catch (PolicyException $error) {
             $this->policyFailureReported = true;
             throw $error;
@@ -408,7 +424,7 @@ final class TransferLease
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $this->correlationId);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

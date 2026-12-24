@@ -49,6 +49,12 @@ writer that feeds a central log system. On installations with several
 servers, collect the events centrally: each server only knows its own
 requests.
 
+A log writer that sends its records over HTTP is a client like any other: the
+policy judges its requests. An ordinary client reaches no internal log server in
+:literal:`enforce` mode; such a writer needs a bound client, or a protocol that
+does not use HTTP. When the policy refuses the log server, no log entry can say
+so. Check the address with :literal:`http-guard:policy-check` first.
+
 The web server user and the command line user must both be able to write the
 log file, also when a command or the log rotation creates the file first.
 TYPO3 opens the file when it creates the writer, and HTTP Guard creates its
@@ -157,9 +163,8 @@ The two address classes cover the metadata addresses
 The query does not find every attempt:
 
 *   A host name with several addresses is logged with the address class
-    :literal:`mixed` when a metadata address follows an address of
-    another class, and with the class of an earlier address when that
-    address was already denied.
+    :literal:`mixed` when a metadata address stands beside an address of
+    another class.
 *   In :literal:`enforce` mode a redirect that leads from a
     RequestFactory request to a metadata address is refused with
     :literal:`redirect_forbidden`, like every redirect to another
@@ -171,9 +176,8 @@ The query does not find every attempt:
     :literal:`endpoint_mismatch` before the target is resolved. The
     event carries the host and the address class :literal:`unknown`.
 
-The following query lists these events, except a host name that was logged
-with the class of an earlier address: its event does not show the metadata
-address. For :literal:`redirect_forbidden` the log does not show whether a
+The following query lists these events. For
+:literal:`redirect_forbidden` the log does not show whether a
 metadata address was involved. For :literal:`endpoint_mismatch` compare the
 host with the metadata addresses, also in the form
 :literal:`::ffff:169.254.169.254`, hashed as described in

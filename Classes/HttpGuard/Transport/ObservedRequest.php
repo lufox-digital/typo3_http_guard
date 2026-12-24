@@ -13,59 +13,78 @@ use GuzzleHttp\RedirectMiddleware;
 use ReflectionClass;
 
 /**
- * Observe mode only. The boundary passes it down with a request; the terminal records there that the
- * policy refuses the request, which enforce mode would not have sent. The terminal has reported that
- * refusal, and the boundary does not judge the response of the request.
+ * Observe mode only. The boundary passes down with a request what it was when it passed there; the
+ * terminal compares it, as enforce mode does with its envelope. Whoever of the two finds that enforce
+ * mode would not have sent the request reports that and records it here. The boundary then does not
+ * judge the response of the request.
  */
 final class ObservedRequest
 {
     public const OPTION = 'nr_http_guard_observation';
 
-    public bool $refused = false;
+    public bool $refused;
 
     /**
-     * Key inside a redirect setting, with the values it stands for. Guzzle ignores a key it does not know there
-     * and keeps it when it completes the setting. A request or a client that sets its own redirects replaces
-     * the setting and the key with it.
+     * @param string|null $origin        the origin at the boundary; null when enforce mode refuses the request there
+     * @param mixed       $handler       the handler option at the boundary
+     * @param string|null $correlationId the identifier that the events of this request share
      */
-    private const UNFOLLOWED = 'nr_http_guard_unfollowed';
+    public function __construct(
+        public readonly ?string $origin,
+        public readonly bool $publicFetch = false,
+        public readonly mixed $handler = null,
+        public readonly ?string $correlationId = null,
+    ) {
+        $this->refused = $origin === null;
+    }
 
     /**
-     * Marks a default redirect setting that observe mode follows where enforce mode installs one that follows
-     * no redirect: for an endpoint profile without redirects or with redirects.max 0. The values of the
-     * setting stay as they are, and Guzzle completes it with its defaults as it does without the mark.
-     * Neither the boundary nor the terminal judges it as a setting of the caller.
+     * Key inside a redirect setting, with the maximum of enforce mode and the values the setting stands for.
+     * Guzzle ignores a key it does not know there and keeps it when it completes the setting. A request or a
+     * client that sets its own redirects replaces the setting and the key with it.
+     */
+    private const REPLACED = 'nr_http_guard_replaced';
+
+    /**
+     * Marks a default redirect setting that observe mode keeps where enforce mode installs one that follows
+     * fewer redirects: with redirects.max below the default of five, or none for an endpoint profile without
+     * redirects. The values of the setting stay as they are, and Guzzle completes it with its defaults as it
+     * does without the mark. Neither the boundary nor the terminal judges it as a setting of the caller.
      *
+     * @param int                         $max     how many redirects enforce mode follows
      * @param array<array-key,mixed>|null $setting null when there is no setting: a client then copies the
      *                                             defaults of Guzzle at the moment it is created
      *
      * @return array<array-key,mixed>
      */
-    public static function markUnfollowedInEnforceMode(?array $setting = null): array
+    public static function markDefaultRedirects(int $max, ?array $setting = null): array
     {
         $setting ??= self::guzzleDefaults();
 
-        return [self::UNFOLLOWED => $setting] + $setting;
+        return [self::REPLACED => [$max, $setting]] + $setting;
     }
 
     /**
-     * Whether a redirect setting is a marked one, completed by Guzzle or not: enforce mode would not have
-     * followed it. A setting that a caller derived from a marked one by changing a value is its own.
+     * What enforce mode has in place of a marked redirect setting, completed by Guzzle or not. Null for any
+     * other setting: one that a caller derived from a marked one by changing a value is its own.
+     *
+     * @return array{max:int}|null and the values that both have in common
      */
-    public static function unfollowedInEnforceMode(mixed $setting): bool
+    public static function redirectsInEnforceMode(mixed $setting): ?array
     {
-        if (!is_array($setting) || !is_array($setting[self::UNFOLLOWED] ?? null)) {
-            return false;
+        $mark = is_array($setting) ? $setting[self::REPLACED] ?? null : null;
+        if (!is_array($setting) || !is_array($mark) || !is_int($mark[0] ?? null) || !is_array($mark[1] ?? null)) {
+            return null;
         }
-        $defaults = $setting[self::UNFOLLOWED] + self::guzzleDefaults();
-        unset($setting[self::UNFOLLOWED]);
+        $defaults = $mark[1] + self::guzzleDefaults();
+        unset($setting[self::REPLACED]);
         foreach ($setting as $key => $value) {
             if (!array_key_exists($key, $defaults) || $defaults[$key] !== $value) {
-                return false;
+                return null;
             }
         }
 
-        return true;
+        return ['max' => $mark[0]] + $setting;
     }
 
     /** @return array<array-key,mixed> The defaults of Guzzle 7, which an application can change, or the constant ones of Guzzle 8 */

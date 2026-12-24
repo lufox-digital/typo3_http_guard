@@ -193,9 +193,9 @@ mit TYPO3 14.3 und Guzzle 8.
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter
 
 Ein gewöhnlicher `RequestFactory`-Aufruf wird automatisch geschützt und darf nur
-öffentliche Internetadressen erreichen. Die Ablehnung durch die Policy getrennt
-abfangen: Die Exception implementiert das PSR-18-Interface
-`ClientExceptionInterface`, ist aber keine Guzzle-Exception.
+öffentliche Internetadressen erreichen. Code, der die Exceptions von Guzzle
+abfängt, behandelt eine Ablehnung wie einen Server, der nicht erreichbar ist.
+Soll er sie anders behandeln, zuerst die Ablehnung abfangen.
 
 ```php
 use GuzzleHttp\Exception\GuzzleException;

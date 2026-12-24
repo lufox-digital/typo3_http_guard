@@ -270,7 +270,9 @@ Redirects und TLS
     kleineren Wert aus 5 und diesem Wert entspricht. Der Wert 0 schaltet
     Redirects für gewöhnliche RequestFactory-Aufrufe ab. Ein
     projekteigenes Array in :literal:`HTTP.allow_redirects` bleibt
-    erhalten und muss das Limit einhalten. Public Fetch folgt höchstens
+    erhalten und muss das Limit einhalten. Die TYPO3-Einstellung
+    :php:`false` oder :php:`null` für :literal:`HTTP.allow_redirects`
+    schaltet Redirects aus, wie ohne den Guard. Public Fetch folgt höchstens
     so vielen Redirects, wie dieser Wert angibt.
 
     Im Modus :literal:`observe` folgen Anfragen weiterhin dem
@@ -279,19 +281,21 @@ Redirects und TLS
     Ereignis erzeugen, hängt vom Wert dieser Option ab:
 
     *   Ab 5 erzeugt beides kein Ereignis.
-    *   Von 1 bis 4 erzeugt jede RequestFactory-Anfrage, die den
-        TYPO3-Standard behält oder :literal:`true` oder ein Array ohne
-        :literal:`max` übergibt, zusätzlich ein Ereignis
-        :literal:`unverifiable` mit :literal:`redirect_forbidden`. Die
-        Beobachtungsphase deckt solche Aufrufe deshalb nicht auf.
+    *   Von 1 bis 4 erzeugt ein Aufruf, der :literal:`true` oder ein Array
+        ohne :literal:`max` übergibt, ein Ereignis :literal:`unverifiable`
+        mit :literal:`redirect_forbidden`. Eine Anfrage, die den
+        TYPO3-Standard behält, erzeugt es nur, wenn sie mehr Redirects
+        folgt, als dieser Wert erlaubt.
     *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die eigene Redirects
-        festlegen. Versionen bis 0.1.5 erzeugen es auch hier für jede
-        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
+        festlegen.
 
-    Bevor der Wert unter 5 gesenkt wird, den installierten Code
-    einschließlich :file:`vendor/` nach :literal:`allow_redirects`
-    durchsuchen und die betroffenen Funktionen auf einem Staging-System
-    im Modus :literal:`enforce` testen.
+    Versionen bis 0.1.5 erzeugen dieses Ereignis bei jedem Wert unter 5
+    außerdem für jede RequestFactory-Anfrage, die den TYPO3-Standard behält.
+
+    Um solche Aufrufe vor der Durchsetzung zu finden, den niedrigeren Wert
+    schon in der Beobachtungsphase setzen. Eine Beobachtung zeigt nur Code, der
+    gelaufen ist: Zusätzlich den installierten Code einschließlich
+    :file:`vendor/` nach :literal:`allow_redirects` durchsuchen.
 
     Beispiel: :php:`'redirects' => ['max' => 3]`.
 

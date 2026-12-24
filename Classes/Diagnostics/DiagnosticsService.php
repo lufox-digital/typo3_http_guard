@@ -144,6 +144,7 @@ final readonly class DiagnosticsService
         try {
             $config     = $this->configuration();
             $normalizer = new TargetNormalizer();
+            $url        = TargetNormalizer::withoutFragment($url);
             $normalizer->assertRawUri($url);
             try {
                 $request = new Request('GET', $url);

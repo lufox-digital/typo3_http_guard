@@ -11,6 +11,9 @@ namespace Netresearch\HttpGuard;
 
 final readonly class DecisionEvent
 {
+    /** The version of the event format, in the event as in its log record. */
+    public const VERSION = 1;
+
     public function __construct(
         public int $version,
         public string $time,
@@ -26,4 +29,10 @@ final readonly class DecisionEvent
         public string $correlationId,
         public ?string $host = null,
     ) {}
+
+    /** A random identifier for the events of one request. It tells nothing about the request. */
+    public static function newCorrelationId(): string
+    {
+        return bin2hex(random_bytes(12));
+    }
 }

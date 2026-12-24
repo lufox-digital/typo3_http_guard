@@ -20,7 +20,7 @@ How do I keep calling a public API?
 Nothing has to change. Inject :php:`TYPO3\CMS\Core\Http\RequestFactory`
 as before. The call is guarded automatically and may reach public
 addresses only. Catch the policy exception before the Guzzle exception,
-because a denial is not a :php:`GuzzleException`.
+because a denial is a :php:`GuzzleException` as well.
 
 .. literalinclude:: _PublicApiClient.php
     :language: php
@@ -288,9 +288,8 @@ replaces it depends on the target:
         constructor. This is TYPO3's guarded client.
       - Calls such as :php:`$client->request('GET', $url, $options)` stay as
         they are. Pass options of the former constructor, for example
-        :literal:`base_uri`, with every request. Catch
-        :php:`OutboundPolicyExceptionInterface` in addition to
-        :php:`GuzzleException`.
+        :literal:`base_uri`, with every request. A :php:`catch` for
+        :php:`GuzzleException` also catches a denial.
     * - Public, with the check of the unchanged URL string
       - :php:`RequestFactory::request($url, 'GET', $options)`
       - The URL comes first and must be absolute: a relative URL with

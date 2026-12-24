@@ -21,6 +21,10 @@ ADR-0009: One canonical target parser and a versioned address corpus
 
     The later single-package decision is recorded in :ref:`adr-0015`.
 
+    The guard no longer refuses a request because of a fragment. It removes the
+    fragment before the target is parsed. The parser and its corpus still refuse
+    every number sign. See :ref:`adr-0016-callers`.
+
 .. _adr-0009-context:
 
 Context

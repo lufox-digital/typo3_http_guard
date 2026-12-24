@@ -12,6 +12,108 @@ not released yet are listed under :ref:`changelog-unreleased`.
 Unreleased
 ==========
 
+A refused request now fails like an unreachable server for code that catches
+the exceptions of Guzzle, because :php:`PolicyException` extends
+:php:`GuzzleHttp\Exception\TransferException`. Before, a refusal passed the
+error handling of the TYPO3 Core. With a configured error page that the policy
+refuses, or whose host does not resolve, every missing page answered with
+status 500 instead of 404. The reports module answered with 500 when
+:literal:`get.typo3.org` did not resolve, and
+:php:`GeneralUtility::getUrl()` threw instead of returning :php:`false`. This
+change is breaking for code that catches :php:`GuzzleException` or
+:php:`TransferException` and expects no refusal there. See
+:ref:`api-errors`.
+
+A request factory that code creates itself with the one argument of the Core's
+class is guarded as well. Every such call ended with an
+:php:`ArgumentCountError`, in all three modes; the extensions crawler and
+powermail contain such calls. See :ref:`api-core`.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Every guarded request failed with :literal:`configuration_invalid` then, in
+all three modes, although such a factory only creates request objects. See
+:ref:`adr-0016-callers`.
+
+The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
+and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
+because the Core boots a second container in the same process for it and the
+guard refused the handlers of the first one. The guard recognizes the handlers
+that the same process registered for the same policy.
+
+A URL with an anchor, such as
+:literal:`https://www.example.org/page#prices`, is accepted in a request, a
+redirect and :literal:`http-guard:policy-check`. The guard refused it, so the
+link validator of TYPO3 reported working links as broken. The fragment is not
+part of the target: the guard removes it before the check and requests exactly
+what it checked. See :ref:`api-raw-uri`.
+
+Each client sends only its own requests. TYPO3 creates a client for almost
+every request, and all of them shared one list of waiting requests. When code
+dropped the promise of a :php:`requestAsync()` call, for example because an
+exception left the method before :php:`wait()`, the next guarded request of any
+other code sent the dropped one as well. Requests that several clients send
+with :php:`requestAsync()` no longer progress at the same time; use one client
+for requests that should run in parallel. See :ref:`api-concurrency`.
+
+The names of all waiting requests are resolved before the first of them is
+sent. The lookup for the second of two parallel requests ran while the first
+one was already waiting for its answer, so a slow name server let the first
+request fail with a timeout, although its server had answered.
+
+The guard accepts four options that it refused before. Guzzle's retry middleware
+sets :literal:`delay` for every further attempt, so no retry worked; a delayed
+request is resolved and judged when it is sent. The setting
+:literal:`allowed_hosts` in a client that an extension builds from the complete
+:literal:`HTTP` settings, the :literal:`sink` of the caller during a digest
+login with Guzzle 8 and :literal:`multiplex` with the value :literal:`none`
+cannot change the route of a request. When the TYPO3 setting
+:literal:`HTTP.allow_redirects` is :php:`null`, no redirect is followed, as
+without the guard; enforce mode replaced the value by a limit of five
+redirects. See :ref:`api-sdk-options`.
+
+The package can be installed next to packages that still need
+:literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
+version 2.0 before, so Composer refused the installation.
+
+A log writer is not called for decisions on requests that it sends itself. A
+writer that sends its records over HTTP to a log system that the policy refuses
+was called again for each refusal, until the limit of log entries per minute
+was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
+
+All events that one request causes carry the same correlation ID in the
+decision log. So do the events of one file transfer operation or one socket
+call. Every event had an ID of its own, so nobody could tell that an
+:literal:`allow` and a later refusal of the redirect belong to one request. See
+:ref:`operations-logging`.
+
+:php:`PolicyEngine::hostAllowed()`,
+:php:`OutboundPolicyEvaluatorInterface` and
+:php:`GuardedClientFactory::publicClient()` are removed. Nothing used them, and
+no page of this manual named them.
+
+Observe mode reports every request that enforce mode refuses because of a
+middleware between the two handlers of the guard: another host, port or scheme
+(:literal:`authority_mismatch`), replaced options or an option reserved for the
+guard (:literal:`grant_invalid`), and a method, body or header that Public
+Fetch does not permit (:literal:`option_forbidden`). It reported such requests
+as allowed before, or an option as :literal:`unverifiable`, so they failed only
+after the switch to enforce mode. The requests are still sent. See
+:ref:`operations-logging`.
+
+With :literal:`redirects.max` from 1 to 4, observe mode reports only the
+requests beyond that maximum. Before, every request caused an additional
+:literal:`unverifiable` event with :literal:`redirect_forbidden`, although
+enforce mode lowers the default of TYPO3 and Guzzle itself and sends the
+request. See :ref:`security-redirects`.
+
+The reported reason and address class are the same for every order of the
+addresses in a DNS answer. The check stopped at the first refused address, so
+the same name was reported once as :literal:`private_ipv4` and once as
+:literal:`mixed`, and with an endpoint profile once as
+:literal:`endpoint_mismatch` and once as :literal:`address_forbidden`. The
+decision itself did not depend on the order.
+
 The command :literal:`typo3 setup` completes in a new project that already
 contains this extension. It stopped with :literal:`configuration_invalid`, in
 every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it
@@ -72,8 +174,8 @@ response or, when the code waited on every call, failed with the
 :php:`RejectionException` of the promise library. Handle the response in
 :php:`$promise->then()`, or wait after the resolver, reporter, log writer or
 body stream has returned; code there that needs an HTTP answer of its own can
-send a separate guarded request. That request uses the same resolver, reporter
-and log writer, so they must not send another one for it. A second wait on a
+send a separate guarded request. That request uses the same resolver and
+reporter, so they must not send another one for it. A second wait on a
 promise that is already awaited is outside this check: when the caller runs
 :php:`$promise->wait()` and code inside that transfer waits for the same
 promise, the promise library ends every such wait with a

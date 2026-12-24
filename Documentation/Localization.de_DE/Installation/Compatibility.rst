@@ -80,8 +80,8 @@ Deklarierte Versionsbedingungen
       - :literal:`^1.0`
       - PSR-18-Interfaces der gebundenen Clients.
     * - :literal:`psr/http-message`
-      - :literal:`^2.0`
-      - PSR-7-Interfaces.
+      - :literal:`^1.1 || ^2.0`
+      - PSR-7-Interfaces. Guzzle 8 benötigt Major 2.
     * - :literal:`psr/log`
       - :literal:`^3.0`
       - Logger-Interface für Entscheidungsereignisse.

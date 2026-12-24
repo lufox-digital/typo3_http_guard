@@ -183,8 +183,9 @@ the manual shows only the file names of the complete classes:
 ### Public destinations: existing code keeps working
 
 An ordinary `RequestFactory` call is guarded automatically and may reach public
-internet addresses only. Catch the policy denial separately: it implements the
-PSR-18 `ClientExceptionInterface`, but it is not a Guzzle exception.
+internet addresses only. Code that catches Guzzle's exceptions handles a denial
+like a server that cannot be reached. To treat a denial differently, catch it
+first.
 
 ```php
 use GuzzleHttp\Exception\GuzzleException;

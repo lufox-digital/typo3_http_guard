@@ -228,7 +228,9 @@ Redirects and TLS
     of the smaller of 5 and this value; zero disables redirects for
     ordinary RequestFactory calls. A project-specific
     :literal:`HTTP.allow_redirects` array is kept and must respect the
-    limit. Public Fetch follows at most this number of redirects.
+    limit. TYPO3's setting :php:`false` or :php:`null` for
+    :literal:`HTTP.allow_redirects` switches redirects off, as without the
+    guard. Public Fetch follows at most this number of redirects.
 
     In :literal:`observe` mode, requests keep following TYPO3's default
     of five redirects. Whether this default and calls that pass
@@ -236,19 +238,20 @@ Redirects and TLS
     depends on this value:
 
     *   From 5 up, neither produces an event.
-    *   From 1 to 4, every RequestFactory request that keeps TYPO3's
-        default, or passes :literal:`true` or an array without
-        :literal:`max`, additionally produces an :literal:`unverifiable`
-        event with :literal:`redirect_forbidden`, so the observation phase
-        does not reveal such calls.
+    *   From 1 to 4, a call that passes :literal:`true` or an array without
+        :literal:`max` produces an :literal:`unverifiable` event with
+        :literal:`redirect_forbidden`. A request that keeps TYPO3's default
+        produces it only when it follows more redirects than this value.
     *   With 0, only requests that set their own redirects produce that
-        event. Versions up to 0.1.5 produce it here too for every
-        RequestFactory request that does not switch redirects off itself.
+        event.
 
-    Before lowering the value below 5, search the installed code,
-    including :file:`vendor/`, for :literal:`allow_redirects` and test
-    the affected functions in :literal:`enforce` mode on a staging
-    system.
+    Versions up to 0.1.5 also produce this event, with every value below 5, for
+    each RequestFactory request that keeps TYPO3's default.
+
+    To find such calls before enforcement, set the lower value during the
+    observation phase. An observation shows only code that ran: also search
+    the installed code, including :file:`vendor/`, for
+    :literal:`allow_redirects`.
 
     Example: :php:`'redirects' => ['max' => 3]`.
 

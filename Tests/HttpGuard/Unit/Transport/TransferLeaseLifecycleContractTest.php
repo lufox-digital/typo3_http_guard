@@ -817,7 +817,8 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 },
             ],
         );
-        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), []);
+        // The delay lets the outer attempt be prepared after the first one has failed.
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 5]);
         $response = $outer->promise()->wait();
         self::assertCount(2, OfflineCurlMultiHandler::$instances);
         [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
@@ -1172,10 +1173,10 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $policy                         = new LifecyclePolicy();
         [$refused, $driver]             = $this->lease($policy);
         $policy->reporter->duringReport = static function (DecisionEvent $event) use ($policy): void {
-            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 1) {
+            if ($event->decision !== 'allow' || count($policy->reporter->events) !== 2) {
                 return;
             }
-            // The first attempt is allowed; a process proxy then refuses it before it is sent.
+            // Both attempts are allowed; a process proxy then refuses the first one before it is sent.
             putenv('https_proxy=http://synthetic.invalid:9');
             $policy->clock->duringNow = static function () use ($policy): never {
                 putenv('https_proxy');

@@ -156,9 +156,11 @@ Ereignisse werden über denselben Reporter gemeldet, mit demselben
 Logkanal, derselben Meldung und denselben Feldern wie HTTP-Entscheidungen;
 siehe :ref:`operations-logging`. Bei einer Verbindung ist
 :literal:`profileId` die ID des Verbindungsprofils, :literal:`scheme` das
-Schema des Profils und :literal:`port` sein Port. Die Protokollierung des
-Hosts folgt :literal:`logging.hostMode`. Pfade, Dateinamen, Benutzernamen,
-Passwörter und Serverantworten sind nie Teil eines Ereignisses.
+Schema des Profils und :literal:`port` sein Port. Alle Ereignisse einer
+Operation oder eines Socket-Aufrufs tragen dieselbe Korrelations-ID. Die
+Protokollierung des Hosts folgt :literal:`logging.hostMode`. Pfade,
+Dateinamen, Benutzernamen, Passwörter und Serverantworten sind nie Teil eines
+Ereignisses.
 
 Wie bei HTTP werden erlaubte Entscheidungen nicht protokolliert, solange
 :literal:`logging.allowedSampleRate` nicht erhöht ist. Ablehnungen durch den

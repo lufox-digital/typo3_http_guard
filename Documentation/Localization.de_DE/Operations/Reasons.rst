@@ -24,8 +24,8 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Auslöser
       - Nächste Prüfung
     * - :literal:`invalid_target`
-      - Ungültige URI, verbotene Syntax in der Roh-URL, Userinfo oder
-        Fragment; eine relative URL, auch zusammen mit :literal:`base_uri`;
+      - Ungültige URI, verbotene Syntax in der Roh-URL oder Userinfo;
+        eine relative URL, auch zusammen mit :literal:`base_uri`;
         ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
         kanonische IPv4-Schreibweise; ein ungültiger Port oder ein ungültiges
         Methoden-Token; die Methode :literal:`CONNECT`.
@@ -106,8 +106,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`configuration_invalid`
       - Eine ungültige Policy, eine fehlende oder falsch platzierte
         Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet
-        ist, oder eine andere Extension, die die :php:`RequestFactory`
-        ersetzt.
+        ist, eine andere Extension, die die :php:`RequestFactory` ersetzt,
+        oder eine Request-Factory, die Code mit einer eigenen
+        Client-Factory-Klasse erzeugt hat.
       - :literal:`config-check`, :literal:`doctor` und die
         Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur

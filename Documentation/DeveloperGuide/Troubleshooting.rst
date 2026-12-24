@@ -58,9 +58,8 @@ request, usually before a connection was opened.
         sent.
     * - :literal:`invalid_target`
       - The URL is relative, also together with :literal:`base_uri`, or
-        contains credentials, a fragment, whitespace, an underscore in the
-        host name or a non-canonical IPv4 notation such as
-        :literal:`127.1`.
+        contains credentials, whitespace, an underscore in the host name or
+        a non-canonical IPv4 notation such as :literal:`127.1`.
     * - :literal:`option_forbidden`
       - The request uses an unsupported option such as
         :literal:`stream`, :literal:`curl` or :literal:`debug`. The denial
@@ -112,8 +111,13 @@ diagnostic commands still run and report the state.
     see :ref:`admin-pitfalls-coverage`.
 *   Code sends a request with :php:`RequestFactory` before TYPO3 has booted,
     for example in :file:`ext_localconf.php`. Send it after the boot.
-*   A scheduler task runs :literal:`language:update`; see
-    :ref:`operations-language-packs`.
+*   Code creates a request factory of its own with
+    :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
+    and passes a client factory class that the container does not use. In
+    :literal:`enforce` mode such a factory refuses every request, because its
+    clients can lack the handlers of the guard; see :ref:`api-core`.
+*   A scheduler task runs :literal:`language:update` with a version up to 0.1.5;
+    see :ref:`security-versions`.
 *   The command was :literal:`typo3 setup` in a new project. Versions up to
     0.1.5 stop it while the extension is installed; see
     :ref:`installation-composer`.

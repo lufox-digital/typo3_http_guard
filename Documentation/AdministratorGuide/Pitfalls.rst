@@ -150,22 +150,6 @@ after PHP-FPM was reloaded.
 :literal:`policyRevision` of all servers after a deployment; see
 :ref:`admin-auditing-revision`.
 
-.. _operations-language-packs:
-
-**A scheduler task for language packs fails.** On TYPO3 13.4, and on 14.3
-before 14.3.8, a scheduler task that runs :literal:`language:update` ends
-with :literal:`configuration_invalid`. The command builds a second service
-container in the running process, and HTTP Guard accepts only the
-registration of the first one. Run the command directly instead, for example
-from the cron table of the system:
-
-.. code-block:: bash
-    :caption: Command to run in place of the scheduler task
-
-    vendor/bin/typo3 language:update
-
-From TYPO3 14.3.8 on the task works.
-
 **The command line is not the web server.** The diagnostic commands
 describe the process in which they run. Proxy variables, the HMAC key,
 :file:`/etc/resolv.conf` and the installed cURL can differ between the

@@ -22,9 +22,18 @@ final readonly class GuardedTransferFactory
         private TransferDriver $driver,
     ) {}
 
-    /** @param array<string,mixed> $leafOptions */
-    public function send(RequestInterface $request, array $leafOptions): PromiseInterface
+    /** The transfers of one client, which it drives on its own. */
+    public function forClient(): self
     {
-        return (new TransferLease($this->driver, $this->engine, $this->context, $request, $leafOptions))->promise();
+        return new self($this->engine, $this->context, $this->driver->forClient());
+    }
+
+    /**
+     * @param array<string,mixed> $leafOptions
+     * @param string|null         $correlationId the identifier that the events of this request share
+     */
+    public function send(RequestInterface $request, array $leafOptions, ?string $correlationId = null): PromiseInterface
+    {
+        return (new TransferLease($this->driver, $this->engine, $this->context, $request, $leafOptions, $correlationId))->promise();
     }
 }

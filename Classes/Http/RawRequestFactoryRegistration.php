@@ -30,7 +30,12 @@ final readonly class RawRequestFactoryRegistration
             throw new PolicyException('configuration_invalid');
         }
         $factory = ($this->factory)();
-        if (!is_object($factory) || $factory::class !== $expected || ($this->psrFactory)() !== $factory) {
+        if (!is_object($factory) || $factory::class !== $expected) {
+            throw new PolicyException('configuration_invalid');
+        }
+        // A PSR-17 factory of another package may take the interface over: it only creates request objects.
+        $psrFactory = ($this->psrFactory)();
+        if ($psrFactory instanceof RequestFactory && $psrFactory !== $factory) {
             throw new PolicyException('configuration_invalid');
         }
     }

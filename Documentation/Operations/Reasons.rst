@@ -24,8 +24,8 @@ investigation; it does not permit an automatic replacement transport.
       - Trigger
       - Next check
     * - :literal:`invalid_target`
-      - Invalid URI, forbidden raw syntax, userinfo or fragment; a
-        relative URL, also together with :literal:`base_uri`; a host
+      - Invalid URI, forbidden raw syntax or userinfo; a relative URL,
+        also together with :literal:`base_uri`; a host
         name with an underscore or non-ASCII characters; a non-canonical
         IPv4 notation; an invalid port or method token; the method
         :literal:`CONNECT`.
@@ -94,8 +94,9 @@ investigation; it does not permit an automatic replacement transport.
         :literal:`redirects.max`; :literal:`true` counts as five.
     * - :literal:`configuration_invalid`
       - An invalid policy, a missing or wrongly placed guard middleware, a
-        request that is sent before TYPO3 has finished booting, or another
-        extension that replaces the :php:`RequestFactory`.
+        request that is sent before TYPO3 has finished booting, another
+        extension that replaces the :php:`RequestFactory`, or a request
+        factory that code created with a client factory class of its own.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is

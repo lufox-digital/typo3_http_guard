@@ -71,7 +71,7 @@ for fixture in fixtures:
     run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://not-configured.test/a', '--no-dns'], 4, 'policy-unverified-final', offline=True)
     run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://erp.test:8080/a', '--endpoint=erp-orders', '--no-dns'], 0, 'policy-explicit-endpoint-final', offline=True)
     run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://user:fake-url-secret@guard.test:8080/a', '--no-dns'], 2, 'policy-userinfo-redacted-final', offline=True)
-    run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://guard.test:8080/a#', '--no-dns'], 2, 'policy-empty-fragment-final', offline=True)
+    run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://guard.test:8080/a#part', '--no-dns'], 0, 'policy-fragment-final', offline=True)
     run(fixture, 'normal', cli + ['http-guard:policy-check', 'http://guard.test:8080/a\\b', '--no-dns'], 2, 'policy-raw-backslash-final', offline=True)
     run(fixture, 'normal', [cli[0], '-d', 'disable_functions=curl_multi_exec'] + cli[1:] + ['http-guard:doctor'], 3, 'doctor-missing-curl-multi-final', offline=True)
     run(fixture, 'normal', ['env', 'No_PrOxY=synthetic-fixture-proxy-exclusion'] + cli + ['http-guard:doctor'], 3, 'doctor-mixed-no-proxy-final', offline=True)

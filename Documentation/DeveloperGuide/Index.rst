@@ -164,10 +164,11 @@ differences to an unguarded TYPO3 are visible to application code:
         other non-public address.
       - :literal:`address_forbidden`
     * - The URL is relative, also together with :literal:`base_uri`,
-        contains credentials (:literal:`user:pass@`), a fragment
-        (:literal:`#`), whitespace, control characters or a backslash, or
-        is longer than 8192 bytes.
+        contains credentials (:literal:`user:pass@`), whitespace, control
+        characters or a backslash, or is longer than 8192 bytes.
       - :literal:`invalid_target`
+    * - The URL ends with a fragment such as :literal:`#prices`.
+      - Accepted. The guard removes the fragment, because no client sends it.
     * - The host name contains an underscore or non-ASCII characters, or
         the IP address is written in decimal, octal or hexadecimal form.
       - :literal:`invalid_target`. Write internationalized domain names
@@ -186,16 +187,17 @@ differences to an unguarded TYPO3 are visible to application code:
         the process environment.
       - :literal:`proxy_unsupported`
     * - The request uses :literal:`stream`, :literal:`curl`,
-        :literal:`debug`, :literal:`delay` or an unknown option.
+        :literal:`debug` or an unknown option.
       - :literal:`option_forbidden`. :ref:`api-sdk-options` lists all
         options.
 
 Four further points are easy to overlook:
 
-*   :php:`PolicyException` is thrown as it is. It implements the PSR-18
-    :php:`Psr\Http\Client\ClientExceptionInterface`, but it is not a
-    :php:`GuzzleHttp\Exception\GuzzleException`. A
-    :php:`catch (GuzzleException $e)` block does not catch a denial.
+*   :php:`PolicyException` extends Guzzle's :php:`TransferException` and
+    implements the PSR-18 :php:`ClientExceptionInterface`. A
+    :php:`catch (GuzzleException $e)` block therefore catches a denial as well,
+    like a server that cannot be reached. To treat a denial differently, catch
+    :php:`OutboundPolicyExceptionInterface` before it.
 *   An allowed decision means that the policy permitted the attempt. The
     request can still fail with a connection, TLS or timeout error. A
     DNS failure is different in :literal:`enforce` mode: the guard
@@ -207,19 +209,10 @@ Four further points are easy to overlook:
     Public Fetch accept no options; they use the global settings
     :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. Check sizes
     in the application.
-*   :php:`GeneralUtility::getUrl()` returns :php:`false` for a connection
-    error or an error status. A denial leaves it as a
-    :php:`PolicyException`, also for a host name that cannot be resolved.
-    Code that checks only for :php:`false` needs a :php:`catch`:
-
-    .. code-block:: php
-        :caption: Treat a denial like a failed download
-
-        try {
-            $content = GeneralUtility::getUrl($url);
-        } catch (OutboundPolicyExceptionInterface) {
-            $content = false;
-        }
+*   :php:`GeneralUtility::getUrl()` returns :php:`false` for a denial, as for a
+    connection error or an error status. The reason is only in the log; to get
+    it in the code, send the request with :php:`RequestFactory` and catch the
+    exception.
 
 Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the
 same handler list and are evaluated as well. Two checks are part of the

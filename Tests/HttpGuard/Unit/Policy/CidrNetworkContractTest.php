@@ -108,4 +108,29 @@ final class CidrNetworkContractTest extends TestCase
         yield 'expanded v6' => ['2001:0DB8:0000:0000:0000:0000:0000:0001', '2001:db8::1'];
         yield 'IPv6 zero' => ['::', '::'];
     }
+
+    #[DataProvider('packedAddresses')]
+    public function testOnlyAMappedAddressIsReadAsIpv4(string $address, bool $mapped, string $expected): void
+    {
+        $packed = (string) inet_pton($address);
+        self::assertSame($mapped, Cidr::isMapped($packed));
+        self::assertSame($expected, bin2hex(Cidr::unmapped($packed)));
+    }
+
+    public static function packedAddresses(): iterable
+    {
+        yield 'mapped' => ['::ffff:10.23.4.12', true, '0a17040c'];
+
+        yield 'mapped, all zero' => ['::ffff:0.0.0.0', true, '00000000'];
+
+        yield 'IPv4 stays' => ['10.23.4.12', false, '0a17040c'];
+
+        yield 'the obsolete compatible form' => ['::10.23.4.12', false, '0000000000000000000000000a17040c'];
+
+        yield 'the translated form' => ['::ffff:0:10.23.4.12', false, '0000000000000000ffff00000a17040c'];
+
+        yield 'half of the prefix' => ['::ff:10.23.4.12', false, '0000000000000000000000ff0a17040c'];
+
+        yield 'one bit before it' => ['0:0:0:0:1:ffff:10.23.4.12', false, '00000000000000000001ffff0a17040c'];
+    }
 }

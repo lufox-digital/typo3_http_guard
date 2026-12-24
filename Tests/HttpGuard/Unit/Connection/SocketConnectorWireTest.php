@@ -259,6 +259,7 @@ final class SocketConnectorWireTest extends TestCase
         self::assertSame(['policy', 'grant_invalid'], self::outcome(static fn () => $harness->factory->openSocket('queue', 2000)));
         self::assertNoConnection($listener);
         self::assertSame([['allow', null], ['deny', 'grant_invalid']], $harness->outcomes());
+        self::assertSame([0, 0], $harness->operations());
     }
 
     /**
@@ -473,6 +474,7 @@ final class SocketConnectorWireTest extends TestCase
         // With a key that is not pinned the refusal of the key is the answer, and it is reported.
         self::assertSame(['connection', 'host_key_rejected'], self::outcome(static fn () => $harness->factory->openSshSocket('shell', $closing(HostKeys::ed25519('b')), 2000)));
         self::assertSame([['allow', null], ['allow', null], ['deny', 'endpoint_mismatch']], $harness->outcomes());
+        self::assertSame([0, 1, 1], $harness->operations());
         // A library that closed the stream and then failed keeps its own error.
         $failure = new RuntimeException('The library closed the connection');
         try {
@@ -858,6 +860,7 @@ final class SocketConnectorWireTest extends TestCase
         self::assertSame([false, '127.0.0.1'], [$socket->pinned, $socket->peerAddress]);
         self::assertIsResource(stream_socket_accept($listener, 2));
         self::assertSame([['would_deny', 'endpoint_mismatch'], ['unverifiable', 'proxy_unsupported']], $observing->outcomes());
+        self::assertSame([0, 0], $observing->operations());
         $observing->rows = [];
         $observing->now  = new DateTimeImmutable('2026-10-09T12:00:10Z');
         self::assertInstanceOf(GuardedSocket::class, $observing->factory->openSocket('queue', 2000));

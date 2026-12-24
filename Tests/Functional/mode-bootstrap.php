@@ -9,7 +9,9 @@ declare(strict_types=1);
 use Netresearch\NrHttpGuard\Tests\Fixtures\ProbeState;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 $fixture = realpath($argv[1]);
 $mode    = $argv[2];
@@ -52,10 +54,10 @@ try {
     if ($body['server'] !== 'P' || ProbeState::$trace !== ['A.request', 'B.request', 'headers', 'stats', 'B.response', 'A.response']) {
         throw new RuntimeException('mode_transparency_failed');
     }
-    $trace = ProbeState::$trace;
+    $trace  = ProbeState::$trace;
+    $direct = GeneralUtility::makeInstance(RequestFactory::class, $container->get(GuzzleClientFactory::class));
     foreach (['/raw-mode-a#' => '/raw-mode-a', '/raw-mode-a\b' => '/raw-mode-a%5Cb'] as $rawPath => $expectedPath) {
-        $rawResponse = $container
-            ->get(RequestFactory::class)
+        $rawResponse = $direct
             ->request(
                 'http://erp.test:8080' . $rawPath,
                 'GET',

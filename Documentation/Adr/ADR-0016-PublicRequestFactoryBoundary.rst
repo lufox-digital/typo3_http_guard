@@ -34,8 +34,11 @@ Decision
 :literal:`GuardedRequestFactory14` according to the actual supported Core
 shape, when no existing mapping is present. Registration is validated on
 every request, including Disabled mode. Conflicts are neither overwritten
-nor silently accepted. The Core factory and the PSR factory alias must
-resolve to the same expected instance.
+nor silently accepted. The Core factory must resolve to the expected
+instance. So must the PSR-17 alias
+:php:`Psr\Http\Message\RequestFactoryInterface` while it belongs to a factory
+of the Core. Another package may take that alias over with a factory of its own:
+such a factory only creates request objects and sends nothing.
 
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
@@ -55,6 +58,41 @@ handlers of the first one. The replacement then delegates to the exact
 original Core factory, preserving method, options and context. Middleware
 ordering, Core context restrictions and the controlled terminal transport
 from :ref:`adr-0003` remain additional boundaries.
+
+.. _adr-0016-callers:
+
+Supplement: code that already uses the factory
+==============================================
+
+Added on 2026-12-24. The TYPO3 Core and extensions use the factory in ways that
+the first version of this boundary broke. The following decisions keep these
+calls working without opening a path around the policy.
+
+* **A refusal is a failed transfer.** :php:`PolicyException` extends Guzzle's
+  :php:`TransferException`, which the Core catches where a server can be
+  unreachable: a missing error page, a report or a language pack that cannot be
+  loaded. It is no :php:`ConnectException`, because retry middleware repeats
+  that one, and it holds no copy of the refused request. Converting the
+  exception only inside the request factory was rejected: the page error
+  handler of the Core creates a client and sends with it, without calling
+  :php:`request()`.
+* **A factory that code creates itself is guarded.** The constructor of the
+  replacement accepts the one argument of the Core's class and takes the guard
+  from the service of the container. A client factory of a class that the
+  container does not use is refused in enforce mode, because nothing shows
+  whether its clients contain the handlers of the guard.
+* **A second container in the same process uses the registered handlers.** In
+  TYPO3 13.4, and in 14.3 before 14.3.8, the command :literal:`language:update`
+  boots TYPO3 a second time with a container of its own when the scheduler runs
+  it. The guard recognizes the handlers that this process registered for the
+  same policy. Handlers of any other origin, a missing or replaced handler and
+  a changed policy are still refused.
+* **A fragment is not part of the target.** RFC 9110, section 7.1, excludes it,
+  and no client sends it. The guard removes everything from the first number
+  sign on before it checks a target, and it requests exactly what it checked.
+  The parser itself and its corpus are unchanged and still refuse a number
+  sign, so an application cannot check one string and request another by
+  mistake.
 
 .. _adr-0016-alternatives:
 

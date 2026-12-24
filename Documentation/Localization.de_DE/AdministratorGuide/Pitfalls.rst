@@ -154,22 +154,6 @@ Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
 :literal:`policyRevision` aller Server vergleichen; siehe
 :ref:`admin-auditing-revision`.
 
-.. _operations-language-packs:
-
-**Ein Scheduler-Task für Sprachpakete schlägt fehl.** Unter TYPO3 13.4 und unter
-14.3 vor 14.3.8 endet ein Scheduler-Task, der :literal:`language:update`
-ausführt, mit :literal:`configuration_invalid`. Der Befehl baut im laufenden
-Prozess einen zweiten Service-Container auf, und HTTP Guard akzeptiert nur die
-Registrierung des ersten. Den Befehl stattdessen direkt ausführen, zum Beispiel
-über die Cron-Tabelle des Systems:
-
-.. code-block:: bash
-    :caption: Befehl anstelle des Scheduler-Tasks
-
-    vendor/bin/typo3 language:update
-
-Ab TYPO3 14.3.8 funktioniert der Task.
-
 **Die Kommandozeile ist nicht der Webserver.** Die Diagnosebefehle
 beschreiben den Prozess, in dem sie laufen. Proxyvariablen, der
 HMAC-Schlüssel, :file:`/etc/resolv.conf` und das installierte cURL können

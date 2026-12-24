@@ -87,8 +87,11 @@ final class OptionSanitizerContractTest extends TestCase
         foreach (['v4', 'v6'] as $value) {
             yield 'resolution:' . $value => [['force_ip_resolve' => $value]];
         }
-        foreach (['none', 'eager', 'wait', 'require_eager', 'require_wait'] as $value) {
+        foreach (['eager', 'wait', 'require_eager', 'require_wait'] as $value) {
             yield 'multiplex:' . $value => [['multiplex' => $value]];
+        }
+        foreach ([0, 0.0, 0.25, 1000, 86_400_000] as $value) {
+            yield 'delay:' . get_debug_type($value) . ':' . $value => [['delay' => $value]];
         }
         foreach ([['http'], ['https'], ['https', 'http']] as $value) {
             yield 'protocols:' . implode(',', $value) => [['protocols' => $value]];
@@ -176,8 +179,12 @@ final class OptionSanitizerContractTest extends TestCase
                 yield $name . ':bad:' . $i => [[$name => $value], 'option_forbidden'];
             }
         }
-        foreach ([-1, 0.25, '0', []] as $i => $value) {
+        foreach ([-1, -0.25, INF, NAN, '0', true, []] as $i => $value) {
             yield 'delay:bad:' . $i => [['delay' => $value], 'option_forbidden'];
+        }
+        foreach ([false, 1, [], new stdClass()] as $i => $value) {
+            yield 'sink:bad:' . $i => [['sink' => $value], 'option_forbidden'];
+            yield 'sink of a digest login:bad:' . $i => [['__guzzle_auth_original_sink' => $value], 'option_forbidden'];
         }
         foreach (['__redirect_count' => 5, '__guzzle_digest_retries' => 2, 'retries' => 1000] as $name => $max) {
             foreach ([-1, $max + 1, 0.0, '0'] as $i => $value) {
@@ -234,7 +241,11 @@ final class OptionSanitizerContractTest extends TestCase
         foreach (['', null, []] as $i => $value) {
             yield 'direct proxy:' . $i => [['proxy' => $value]];
         }
-        yield 'zero scheduling' => [['stream' => false, 'debug' => false, 'idn_conversion' => false, 'delay' => 0.0]];
+        yield 'switched off' => [['stream' => false, 'debug' => false, 'idn_conversion' => false]];
+        yield 'multiplexing switched off, which every attempt with its own handler is' => [['multiplex' => 'none']];
+        yield 'allowed hosts from the settings of TYPO3' => [['allowed_hosts' => ['webhook' => ['hooks.example.org']]]];
+        yield 'path that Guzzle 8 keeps during a digest login' => [['__guzzle_auth_original_sink' => '/synthetic/output']];
+        yield 'stream that Guzzle 8 keeps during a digest login' => [['__guzzle_auth_original_sink' => Utils::streamFor('synthetic body')]];
         yield 'cookie jar' => [['cookies' => new CookieJar()]];
         yield 'higher layer basic authentication' => [['auth' => ['synthetic-user', 'synthetic-pass', 'basic']]];
         yield 'unspecified authentication mode' => [['auth' => ['synthetic-user', 'synthetic-pass']]];

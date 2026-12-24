@@ -115,14 +115,6 @@ final class PolicyLifecycleTest extends TestCase
         self::assertSame(['10.23.4.12'], $plan->addresses);
     }
 
-    public function testPostOnlyHostPreflightDoesNotInventMethodOrPort(): void
-    {
-        $clock               = new PolicyTestClock();
-        [$engine, $registry] = $this->engine($this->config(), $clock, new PolicyTestResolver());
-        self::assertTrue($engine->hostAllowed('ERP.INTERNAL.', $registry->newContext('erp')));
-        self::assertFalse($engine->hostAllowed('another.internal', $registry->newContext('erp')));
-    }
-
     public function testFinalStartRechecksExpiryWithoutSecondDns(): void
     {
         $clock               = new PolicyTestClock();

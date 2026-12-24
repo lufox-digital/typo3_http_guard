@@ -22,10 +22,11 @@ final readonly class RemoteDocumentFetcher
     public function fetch(string $untrustedUrl): string
     {
         try {
-            // Check the unchanged string first: a PSR-7 URI object may already
-            // have dropped an empty fragment or re-encoded the input.
-            (new TargetNormalizer())->assertRawUri($untrustedUrl);
-            $response = $this->publicFetch->fetch(new Uri($untrustedUrl));
+            // Check the string before Guzzle parses it: a PSR-7 URI object may
+            // already have re-encoded the input. No client sends the fragment.
+            $url = TargetNormalizer::withoutFragment($untrustedUrl);
+            (new TargetNormalizer())->assertRawUri($url);
+            $response = $this->publicFetch->fetch(new Uri($url));
         } catch (OutboundPolicyExceptionInterface $exception) {
             // For example invalid_target, address_forbidden or redirect_forbidden.
             throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);

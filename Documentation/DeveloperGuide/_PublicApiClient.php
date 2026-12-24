@@ -23,7 +23,7 @@ final readonly class PublicApiClient
                 ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
             );
         } catch (OutboundPolicyExceptionInterface $exception) {
-            // Catch the policy denial first: it is not a GuzzleException. A host
+            // Catch the policy denial first: it is a GuzzleException as well. A host
             // name that the guard cannot resolve arrives here ("resolution_unverified").
             throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
         } catch (GuzzleException $exception) {

@@ -38,6 +38,21 @@ untrusted URLs, :ref:`api-public-fetch` provides a narrower API.
 Configuring an endpoint profile does not grant internal access to
 RequestFactory requests.
 
+Some code creates the factory itself and passes the one argument of the Core's
+class:
+
+.. code-block:: php
+    :caption: A factory that is not a service of the container
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+It gets a guarded factory as well, which sends with the client factory it was
+given. If that client factory is a class of its own, and not the one that the
+container uses, enforce mode refuses every request with
+:literal:`configuration_invalid`, because such a class can leave out the
+handlers of the guard. Observe mode reports :literal:`would_deny` and sends the
+request.
+
 .. _api-endpoint:
 
 Bound integration clients
@@ -102,8 +117,9 @@ the secrets of an original integration request.
     use GuzzleHttp\Psr7\Uri;
     use Netresearch\HttpGuard\TargetNormalizer;
 
-    (new TargetNormalizer())->assertRawUri($rawUrl);
-    $response = $publicFetchClient->fetch(new Uri($rawUrl));
+    $url = TargetNormalizer::withoutFragment($rawUrl);
+    (new TargetNormalizer())->assertRawUri($url);
+    $response = $publicFetchClient->fetch(new Uri($url));
 
 :ref:`developer-howto-untrusted` shows a complete service with error handling
 and a size check.
@@ -120,13 +136,21 @@ Raw URLs and PSR-7
 The method :php:`assertRawUri(string $rawUri)` of
 :php:`TargetNormalizer` checks forbidden syntax while the original
 string is still available. It is an instance method; call it on a
-:php:`TargetNormalizer` object. Reject fragments, including an empty
-:literal:`#`, backslashes, control characters and invalid raw forms
-before constructing a URI object.
+:php:`TargetNormalizer` object. Reject backslashes, control characters and
+invalid raw forms before constructing a URI object.
 
-A PSR-7 URI object may already have discarded an empty fragment marker
-or encoded input. A later PSR-18 client cannot reconstruct that
-information. The guarded :php:`RequestFactory` therefore checks raw
+A fragment such as :literal:`#prices` is for the browser that shows the page.
+No client sends it, so it is not part of the target. The guard removes it from
+the URL of a :php:`RequestFactory` call, from a PSR-7 request and from the
+:literal:`Location` of a redirect, and judges and requests the rest.
+:php:`assertRawUri()` refuses every :literal:`#`. For a link that may have an
+anchor, call the static method
+:php:`TargetNormalizer::withoutFragment(string $url)` first, check its result
+and use only this result.
+
+A PSR-7 URI object may already have encoded input. A later PSR-18 client
+cannot reconstruct that information. The guarded :php:`RequestFactory`
+therefore checks raw
 strings before Guzzle. Custom PSR-18 applications validate the original
 URL themselves, as shown in the Public Fetch example. The same boundary
 applies to raw Vault resource URLs before constructing a
@@ -143,6 +167,21 @@ returns a stable code from :ref:`operations-reasons`. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
+
+The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
+is prepared for an unreachable server and catches this class or
+:php:`GuzzleException` therefore handles a refusal in the same way:
+:php:`GeneralUtility::getUrl()` returns :php:`false`, and the page error
+handler of the Core answers with its own message and status 404 when the
+configured error page is refused. To tell a refusal from other failures, catch
+:php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
+
+A refusal is no :php:`ConnectException`, because retry middleware commonly
+repeats that one. A middleware that repeats after every
+:php:`GuzzleException` has to leave out
+:php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
+nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
+log of the exception holds no address, headers or body.
 
 .. _api-sdk-options:
 
@@ -164,11 +203,13 @@ request options.
       - Accepted. A :literal:`Host` header that differs from the URL ends
         with :literal:`authority_mismatch`.
     * - :literal:`auth`
-      - Accepted: basic, :literal:`digest` and :literal:`ntlm`
-        authentication.
+      - Accepted: a list of user name, password and, optionally,
+        :literal:`basic`, :literal:`digest` or :literal:`ntlm`.
     * - :literal:`timeout`, :literal:`connect_timeout`
       - Accepted: numbers from 0. The value 0 means no limit for
         :literal:`timeout`.
+    * - :literal:`delay`
+      - Accepted: a number of milliseconds; see :ref:`api-concurrency`.
     * - :literal:`cookies`
       - Accepted: a cookie jar object.
     * - :literal:`http_errors`, :literal:`decode_content`,
@@ -183,8 +224,9 @@ request options.
       - Accepted: :php:`true` or a readable file with CA certificates;
         :php:`false` only while :literal:`tls.requireVerification` is off.
     * - :literal:`cert`, :literal:`ssl_key`
-      - Accepted: readable files for a client certificate (mTLS). A file
-        that cannot be read ends with :literal:`option_forbidden`.
+      - Accepted: readable files for a client certificate (mTLS), also as an
+        array with a passphrase. A file that cannot be read, or an array
+        without a passphrase, ends with :literal:`option_forbidden`.
     * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
         :literal:`progress`
       - Accepted. An exception from a callback ends the transfer.
@@ -197,19 +239,27 @@ request options.
         without an approved address of the chosen family the request is
         refused with :literal:`resolution_unverified`.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` with
-        :php:`true`; :literal:`delay` above 0; :literal:`curl`, also an empty
-        array; :literal:`read_timeout`; :literal:`stream_context`;
-        :literal:`crypto_method`
+        any value except :php:`false`
       - :literal:`option_forbidden`
+    * - :literal:`curl`, :literal:`curl_multi`, :literal:`stream_context`,
+        :literal:`transport_sharing`, also as an empty array;
+        :literal:`read_timeout`, :literal:`crypto_method`,
+        :literal:`crypto_method_max`
+      - :literal:`option_forbidden`. Digest and NTLM logins of Guzzle 7 set
+        :literal:`curl` themselves; the guard recognizes exactly these two
+        settings.
     * - :literal:`proxy` with a value
-      - :literal:`proxy_unsupported`
+      - :literal:`proxy_unsupported`. An empty string, an empty array and
+        :php:`null` are accepted.
     * - Any other name, for example an option for a middleware of the
         project
       - :literal:`option_forbidden`
 
 The denial does not name the option. Compare the options of the call with
-this table. A value of the wrong type can end with Guzzle's own exception
-instead; see :ref:`operations-reasons`.
+this table. The type of a value counts: :literal:`timeout` accepts :php:`5` and
+:php:`2.5`, but not :php:`'5'`, and :literal:`http_errors` accepts
+:php:`false`, but not :php:`0`. A value of the wrong type can also end with
+Guzzle's own exception; see :ref:`operations-reasons`.
 
 :literal:`sink` can write to a file path, resource or PSR-7 stream without
 creating an additional response copy inside the guard.
@@ -217,18 +267,39 @@ creating an additional response copy inside the guard.
 Do not wait synchronously for a transfer inside one of its own callbacks; see
 :ref:`api-nested-requests`.
 
-Unix sockets, transport sharing and raw cURL-multi options are refused as
-well. Guzzle 8 rejects a :literal:`handler` request option itself. With
-Guzzle 7 this option replaces the stack, and the request is sent without the
-guard; see :ref:`security-coverage`. A response sink file does not provide an
-alternative stream HTTP handler. Guzzle-internal Digest and NTLM control
-options, inspected at source level for Guzzle 7, are distinguished from
-arbitrary raw cURL options.
+Guzzle 8 rejects a :literal:`handler` request option itself. With Guzzle 7
+this option replaces the stack, and the request is sent without the guard; see
+:ref:`security-coverage`. A response sink file does not provide an alternative
+stream HTTP handler.
 
 Bound clients and Public Fetch return a response when it is complete.
 Cancelling a transfer or reading a response while it arrives needs an adapter
 that drives the internal transfer, as the reference patch for nr-vault does for
 its own APIs; passing on a Guzzle client is not enough.
+
+.. _api-concurrency:
+
+Several requests at the same time
+=================================
+
+The requests of one client progress together, as with Guzzle. This holds for
+:php:`requestAsync()`, :php:`GuzzleHttp\Pool` and
+:php:`GuzzleHttp\Promise\Utils::settle()`: a wait for one promise also drives
+the other requests of the same client. Each client drives only its own
+requests, also when TYPO3 creates several clients. A request whose promise was
+dropped, for example because an exception left the method before
+:php:`wait()`, is therefore not sent by other code.
+
+A lookup blocks the PHP process. The guard resolves the names of all waiting
+requests before it sends the first of them. When a pool adds a request later,
+its lookup still counts against the :literal:`timeout` of the requests that are
+running then. Choose a longer :literal:`timeout` for a pool with many
+different host names; :ref:`security-dns` names the time that a lookup can take.
+
+The option :literal:`delay` holds a request back for a number of milliseconds.
+Guzzle's retry middleware sets it for every further attempt. The guard resolves
+and judges the request after the delay, so a permission that has expired
+meanwhile refuses it.
 
 .. _api-vault:
 

@@ -64,7 +64,7 @@ final class ObserveRedirectTest extends TestCase
         yield 'endpoint without redirects' => ['/next', 'none', false, 'allow:-'];
         yield 'endpoint with same-origin redirects leaving the origin' => ['https://other.example/next', 'same-origin', false, 'would_deny:endpoint_mismatch'];
         yield 'Public Fetch from HTTPS to HTTP' => ['http://other.example/next', null, true, 'allow:-'];
-        yield 'fragment in Location' => ['/next#part', null, false, 'would_deny:invalid_target'];
+        yield 'backslash in Location' => ['/next\part', null, false, 'allow:-'];
     }
 
     /**
@@ -91,6 +91,7 @@ final class ObserveRedirectTest extends TestCase
     public static function acceptedResponses(): iterable
     {
         yield 'same-origin redirect' => [302, '/next', true, false, 2];
+        yield 'same-origin redirect to an anchor' => [302, '/next#part', true, false, 2];
         yield 'Public Fetch to another HTTPS origin' => [302, 'https://other.example/next', true, true, 2];
         yield 'redirects switched off' => [302, 'https://other.example/next', false, false, 1];
         yield 'maximum of zero' => [302, 'https://other.example/next', ['max' => 0], false, 1];
@@ -160,12 +161,12 @@ final class ObserveRedirectTest extends TestCase
     {
         $responses                = static fn (): array => [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
         [$client, $mock, $policy] = $this->observedClient($responses());
-        $response                 = $client->request('GET', 'https://public.example/path#part', ['allow_redirects' => true]);
+        $response                 = $client->request('GET', 'https://user@public.example/path', ['allow_redirects' => true]);
         self::assertSame('second hop', (string) $response->getBody());
         self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
         self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
         self::assertSame(['would_deny:invalid_target', 'allow:-'], $this->events($policy));
-        self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://public.example/path#part')[0]);
+        self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://user@public.example/path')[0]);
     }
 
     /**
@@ -289,26 +290,45 @@ final class ObserveRedirectTest extends TestCase
         yield 'set by the client' => [['allow_redirects' => true], [], ['allow:-', 'would_deny:redirect_forbidden', 'allow:-']];
     }
 
-    public function testOnlyAClientThatEnforceModeLetsFollowNothingGetsTheObservedDefault(): void
+    /** @param int|null $enforced the maximum of enforce mode, null when both modes have the same or no guard judges it */
+    #[DataProvider('clientsWithoutRedirectSetting')]
+    public function testOnlyAClientThatEnforceModeLetsFollowLessGetsTheObservedDefault(?string $profile, string $mode, int $maximum, ?int $enforced): void
     {
-        foreach ([['none', 'observe', 5, true], ['same-origin', 'observe', 5, false], [null, 'observe', 5, false], [null, 'observe', 0, true], [null, 'observe', 1, false], ['same-origin', 'observe', 0, true], ['none', 'disabled', 5, false], [null, 'disabled', 0, false]] as [$profile, $mode, $maximum, $marked]) {
-            $policy = new LifecyclePolicy($profile, false, $mode, $maximum);
-            $mock   = new MockHandler([new Response(200), new Response(200)]);
-            $client = $this->factoryClient($policy, $mock, [], $profile !== null);
-            $client->request('GET', 'https://public.example/path');
-            $setting = $mock->getLastOptions()['allow_redirects'] ?? null;
-            self::assertSame($marked, ObservedRequest::unfollowedInEnforceMode($setting), json_encode([$profile, $mode, $maximum]));
-            // Guzzle completes the setting as it completes its own default.
-            self::assertSame(5, $setting['max'] ?? null);
-            $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 1]]);
-            self::assertFalse(ObservedRequest::unfollowedInEnforceMode($mock->getLastOptions()['allow_redirects']));
-        }
-        // A client that sets its own redirects keeps them.
+        $policy = new LifecyclePolicy($profile, false, $mode, $maximum);
+        $mock   = new MockHandler([new Response(200), new Response(200)]);
+        $client = $this->factoryClient($policy, $mock, [], $profile !== null);
+        $client->request('GET', 'https://public.example/path');
+        $setting = $mock->getLastOptions()['allow_redirects'] ?? null;
+        self::assertSame($enforced, ObservedRequest::redirectsInEnforceMode($setting)['max'] ?? null);
+        // Guzzle completes the setting as it completes its own default.
+        self::assertSame(5, $setting['max'] ?? null);
+        $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 1]]);
+        self::assertNull(ObservedRequest::redirectsInEnforceMode($mock->getLastOptions()['allow_redirects']));
+    }
+
+    /** @return iterable<string,array{?string,string,int,?int}> */
+    public static function clientsWithoutRedirectSetting(): iterable
+    {
+        yield 'endpoint without redirects' => ['none', 'observe', 5, 0];
+        yield 'endpoint without redirects, lower maximum' => ['none', 'observe', 3, 0];
+        yield 'endpoint with redirects' => ['same-origin', 'observe', 5, null];
+        yield 'endpoint with redirects, maximum of zero' => ['same-origin', 'observe', 0, 0];
+        yield 'endpoint with redirects, lower maximum' => ['same-origin', 'observe', 4, 4];
+        yield 'default maximum' => [null, 'observe', 5, null];
+        yield 'higher maximum' => [null, 'observe', 6, null];
+        yield 'lower maximum' => [null, 'observe', 1, 1];
+        yield 'maximum of zero' => [null, 'observe', 0, 0];
+        yield 'endpoint without redirects, disabled' => ['none', 'disabled', 5, null];
+        yield 'maximum of zero, disabled' => [null, 'disabled', 0, null];
+    }
+
+    public function testAClientThatSetsItsOwnRedirectsKeepsThem(): void
+    {
         $policy = new LifecyclePolicy('none', false, 'observe', 0);
         $mock   = new MockHandler([new Response(200)]);
         $this->factoryClient($policy, $mock, ['allow_redirects' => ['max' => 3]])->request('GET', 'https://public.example/path');
         self::assertSame(3, $mock->getLastOptions()['allow_redirects']['max']);
-        self::assertFalse(ObservedRequest::unfollowedInEnforceMode($mock->getLastOptions()['allow_redirects']));
+        self::assertNull(ObservedRequest::redirectsInEnforceMode($mock->getLastOptions()['allow_redirects']));
     }
 
     /**
@@ -467,6 +487,51 @@ final class ObserveRedirectTest extends TestCase
             ['allow_redirects' => true],
             ['allow:-', 'unverifiable:redirect_forbidden', 'would_deny:redirect_forbidden', 'allow:-', 'unverifiable:redirect_forbidden'],
         ];
+    }
+
+    public function testAMarkedSettingKeepsItsOtherValuesAndAnUnreadableMarkCountsForNothing(): void
+    {
+        $marked = ObservedRequest::markDefaultRedirects(2, ['max' => 5, 'strict' => false]);
+        self::assertSame(['max' => 2, 'strict' => false], ObservedRequest::redirectsInEnforceMode($marked));
+        foreach ([null, 2, [], [2], ['2', ['max' => 5, 'strict' => false]], [2, 'max']] as $mark) {
+            self::assertNull(ObservedRequest::redirectsInEnforceMode([array_key_first($marked) => $mark] + $marked));
+        }
+    }
+
+    /**
+     * With redirects.max from 1 to 4, enforce mode lowers the default maximum. Observe mode keeps following
+     * as Guzzle does by default. Up to the maximum of enforce mode it reports only what enforce mode refuses,
+     * then each request beyond it, but not where the response of such a request leads.
+     *
+     * @param list<string>        $locations
+     * @param array<string,mixed> $options
+     * @param list<string>        $events
+     */
+    #[DataProvider('chainsWithALowerMaximum')]
+    public function testWithALowerMaximumObserveModeReportsOnlyTheRequestsBeyondIt(int $maximum, array $locations, array $options, array $events): void
+    {
+        $policy    = new LifecyclePolicy(null, false, 'observe', $maximum);
+        $responses = array_map(static fn (string $location): Response => new Response(302, ['Location' => $location]), $locations);
+        $mock      = new MockHandler([...$responses, new Response(200, [], 'last hop')]);
+        $client    = $this->factoryClient($policy, $mock, [], false);
+        self::assertSame('200 last hop', $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options)));
+        self::assertCount(0, $mock, 'Observe mode has to follow every redirect');
+        self::assertSame($events, $this->events($policy));
+    }
+
+    /** @return iterable<string,array{int,list<string>,array<string,mixed>,list<string>}> */
+    public static function chainsWithALowerMaximum(): iterable
+    {
+        $beyond = ['allow:-', 'unverifiable:redirect_forbidden'];
+        yield 'no redirect' => [3, [], [], ['allow:-']];
+        yield 'as many as permitted' => [2, ['/one', '/two'], [], ['allow:-', 'allow:-', 'allow:-']];
+        yield 'one more than permitted' => [2, ['/one', '/two', '/three'], [], ['allow:-', 'allow:-', 'allow:-', ...$beyond]];
+        yield 'as many as Guzzle follows' => [4, ['/one', '/two', '/three', '/four', '/five'], [], ['allow:-', 'allow:-', 'allow:-', 'allow:-', 'allow:-', ...$beyond]];
+        yield 'last permitted redirect leaves the origin' => [1, ['https://other.example/one'], [], ['allow:-', 'would_deny:redirect_forbidden', 'allow:-']];
+        yield 'first redirect beyond the maximum leaves the origin' => [1, ['/one', 'https://other.example/two'], [], ['allow:-', 'allow:-', 'would_deny:redirect_forbidden', ...$beyond]];
+        yield 'response beyond the maximum leaves the origin' => [1, ['/one', '/two', 'https://other.example/three'], [], ['allow:-', 'allow:-', ...$beyond, ...$beyond]];
+        yield 'set by the request' => [2, ['/one'], ['allow_redirects' => ['max' => 3]], [...$beyond, ...$beyond]];
+        yield 'permitted setting of the request' => [2, ['/one'], ['allow_redirects' => ['max' => 2]], ['allow:-', 'allow:-']];
     }
 
     /** @param array<string,mixed> $clientOptions */

@@ -217,8 +217,12 @@ final class BoundaryResponseContractTest extends TestCase
             yield 'runtime redirect ' . $status . ' to foreign endpoint' => ['https://public.example/path', $status, ['https://other.example/next'], false, null, !$followed];
             yield 'runtime redirect ' . $status . ' with https downgrade' => ['https://public.example/path', $status, ['http://other.example/next'], true, null, !$followed];
             yield 'runtime redirect ' . $status . ' without endpoint redirects' => ['https://public.example/path', $status, ['/next'], false, 'none', !$followed];
-            yield 'runtime redirect ' . $status . ' with malformed location' => ['https://public.example/path', $status, ['/next#fragment'], false, null, !$followed];
+            yield 'runtime redirect ' . $status . ' with malformed location' => ['https://public.example/path', $status, ['/next\other'], false, null, !$followed];
         }
+        // A client drops the anchor before it follows.
+        yield 'anchor on the same origin' => ['https://public.example/path', 302, ['/next#part'], false, null, true];
+        yield 'nothing but an anchor' => ['https://public.example/path', 302, ['#part'], false, null, true];
+        yield 'own origin behind the anchor' => ['https://public.example/path', 302, ['https://other.example#@public.example/next'], false, null, false];
         yield 'public next origin' => ['https://public.example/path', 302, ['https://other.example/next'], true, null, true];
         yield 'public https downgrade' => ['https://public.example/path', 302, ['http://other.example/next'], true, null, false];
         yield 'endpoint https downgrade' => ['https://public.example/path', 302, ['http://public.example/next'], false, null, false];
@@ -235,7 +239,8 @@ final class BoundaryResponseContractTest extends TestCase
             "/next\rX",
             "/next\nX",
             '/next\other',
-            '/next#fragment',
+            '/next#fragment\\other',
+            "/next#fragment\r",
             'ftp://public.example/next',
             'https://user:pass@public.example/next',
             'https://[127.0.0.1]/',

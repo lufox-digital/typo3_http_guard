@@ -125,6 +125,15 @@ final class ConnectionHarness
         return array_map(static fn (array $row): array => [$row['decision'] ?? null, $row['reasonCode'] ?? null], $this->rows);
     }
 
+    /** @return list<int> For every reported row the number of the operation it belongs to: rows with one correlation ID share a number */
+    public function operations(): array
+    {
+        $identifiers = array_column($this->rows, 'correlationId');
+        $numbers     = array_flip(array_values(array_unique($identifiers)));
+
+        return array_map(static fn (string $identifier): int => $numbers[$identifier], $identifiers);
+    }
+
     public function restore(): void
     {
         foreach (getenv(null, true) as $name => $value) {

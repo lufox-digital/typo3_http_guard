@@ -10,17 +10,23 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Transport;
 
 use Closure;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RequestPolicyContext;
+use Netresearch\HttpGuard\Target;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\RequestInterface;
 
 final class TerminalGuardMiddleware
 {
+    /** The name of this handler in a stack. It is always the last one, directly above the transport. */
+    public const NAME = 'nr/http-guard-terminal';
+
     /** @var Closure(): void|null */
     private ?Closure $registryAssertion = null;
 
@@ -45,7 +51,10 @@ final class TerminalGuardMiddleware
      */
     public function __invoke(callable $next): callable
     {
-        return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
+        // Guzzle calls this once for the handler stack of each client.
+        $transfers = $this->transfers->forClient();
+
+        return function (RequestInterface $request, array $options) use ($next, $transfers): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
                 if ($this->config->mode === 'disabled') {
@@ -58,27 +67,7 @@ final class TerminalGuardMiddleware
                 if ($this->config->mode === 'observe') {
                     $observation = $options[ObservedRequest::OPTION] ?? null;
                     unset($options[ObservedRequest::OPTION]);
-                    $decision = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options))->decision;
-                    if ($decision !== 'allow' && $observation instanceof ObservedRequest) {
-                        $observation->refused = true;
-                    }
-                    // Where observe mode installs this setting, enforce mode installs one that follows no redirect
-                    // and counts none.
-                    $checked = $options;
-                    if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'] ?? null)) {
-                        $checked['allow_redirects'] = false;
-                        unset($checked['__redirect_count']);
-                    }
-                    try {
-                        RuntimeSupport::assertSupported();
-                        $sanitizer->sanitize(
-                            $request,
-                            $checked,
-                            ($options['handler'] ?? null) instanceof \GuzzleHttp\HandlerStack ? $options['handler'] : null,
-                        );
-                    } catch (PolicyException $error) {
-                        $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode());
-                    }
+                    $this->observe($request, $options, $observation instanceof ObservedRequest ? $observation : null, $sanitizer);
 
                     return $next($request, $options);
                 }
@@ -91,22 +80,12 @@ final class TerminalGuardMiddleware
                 if (array_key_exists('nr_http_guard_grant', $options)) {
                     throw new PolicyException('grant_invalid');
                 }
-                $target = (new TargetNormalizer())->normalize($request);
-                if ($target->origin !== $envelope->origin) {
-                    throw new PolicyException('authority_mismatch');
-                }
-                if ($envelope->publicFetch && (!in_array($request->getMethod(), ['GET', 'HEAD'], true) || $request->getBody()->getSize() !== 0 || array_diff(
-                    array_map(strtolower(...), array_keys($request->getHeaders())),
-                    ['host', 'accept', 'accept-encoding', 'user-agent'],
-                ) !== [])) {
-                    throw new PolicyException('option_forbidden');
-                }
-                unset($options['nr_http_guard_context'], $options['nr_http_guard_envelope'], $options['nr_http_guard_invocation']);
-                $leaf = $sanitizer->sanitize($target->canonicalRequest, $options, $envelope->expectedHandler);
+                $target = $this->unchanged($request, $envelope->origin, $envelope->publicFetch);
+                $leaf   = $sanitizer->sanitize($target->canonicalRequest, array_diff_key($options, RequestEnvelope::RESERVED_OPTIONS), $envelope->expectedHandler);
                 RuntimeSupport::assertSupported();
 
-                return $this->transfers
-                    ->send($target->canonicalRequest, $leaf)
+                return $transfers
+                    ->send($target->canonicalRequest, $leaf, $envelope->correlationId)
                     ->then(
                         null,
                         function ($reason) use ($envelope): PromiseInterface {
@@ -118,13 +97,81 @@ final class TerminalGuardMiddleware
                         },
                     );
             } catch (PolicyException $error) {
+                $correlationId = null;
                 if (($envelope ?? null) instanceof RequestEnvelope) {
                     $this->invocations->close($envelope);
+                    $correlationId = $envelope->correlationId;
                 }
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
 
                 return Create::rejectionFor($error);
             }
         };
+    }
+
+    /**
+     * Reports what enforce mode would refuse. A request is judged once, for the first reason that enforce
+     * mode finds. Its options are checked in any case, because a reader of the log can solve both at once.
+     *
+     * @param array<array-key,mixed> $options
+     * @param ObservedRequest|null   $observation null when a middleware between the two handlers of the guard
+     *                                            has replaced the options, which enforce mode refuses
+     */
+    private function observe(RequestInterface $request, array $options, ?ObservedRequest $observation, OptionSanitizer $sanitizer): void
+    {
+        $correlationId = $observation->correlationId ?? DecisionEvent::newCorrelationId();
+        // Without an origin the boundary has already reported the request.
+        if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
+            try {
+                if (!$observation instanceof ObservedRequest || array_key_exists('nr_http_guard_grant', $options)) {
+                    throw new PolicyException('grant_invalid');
+                }
+                $this->unchanged($request, (string) $observation->origin, $observation->publicFetch);
+                $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options), $correlationId)->decision !== 'allow';
+            } catch (PolicyException $error) {
+                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
+                $refused = true;
+            }
+            if ($refused && $observation instanceof ObservedRequest) {
+                $observation->refused = true;
+            }
+        }
+        $checked = array_diff_key($options, RequestEnvelope::RESERVED_OPTIONS);
+        // Where observe mode keeps a default, enforce mode has a lower maximum. A request beyond that maximum
+        // keeps the default here, which reports it. Without redirects enforce mode counts none.
+        $redirects = ObservedRequest::redirectsInEnforceMode($options['allow_redirects'] ?? null);
+        if ($redirects !== null && ($redirects['max'] === 0 || ($options['__redirect_count'] ?? 0) <= $redirects['max'])) {
+            $checked['allow_redirects'] = $redirects;
+            if ($redirects['max'] === 0) {
+                unset($checked['__redirect_count']);
+            }
+        }
+        $handler = $observation instanceof ObservedRequest ? $observation->handler : $options['handler'] ?? null;
+        try {
+            RuntimeSupport::assertSupported();
+            $sanitizer->sanitize($request, $checked, $handler instanceof HandlerStack ? $handler : null);
+        } catch (PolicyException $error) {
+            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), correlationId: $correlationId);
+        }
+    }
+
+    /**
+     * A middleware between the two handlers of the guard may not change where a request goes, nor give a
+     * Public Fetch request a method, body or header that it must not have.
+     */
+    private function unchanged(RequestInterface $request, string $origin, bool $publicFetch): Target
+    {
+        $target = (new TargetNormalizer())->normalize($request);
+        if ($target->origin !== $origin) {
+            throw new PolicyException('authority_mismatch');
+        }
+        if ($publicFetch && (!in_array($request->getMethod(), ['GET', 'HEAD'], true) || $request->getBody()->getSize() !== 0 || array_diff(
+            array_map(strtolower(...), array_keys($request->getHeaders())),
+            ['host', 'accept', 'accept-encoding', 'user-agent'],
+        ) !== [])) {
+            throw new PolicyException('option_forbidden');
+        }
+
+        return $target;
     }
 }

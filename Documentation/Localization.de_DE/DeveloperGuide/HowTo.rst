@@ -20,7 +20,7 @@ Wie rufe ich weiterhin eine öffentliche API auf?
 Es muss sich nichts ändern. :php:`TYPO3\CMS\Core\Http\RequestFactory`
 wie bisher injizieren. Der Aufruf wird automatisch geschützt und darf nur
 öffentliche Adressen erreichen. Die Policy-Exception vor der
-Guzzle-Exception abfangen, weil eine Ablehnung keine
+Guzzle-Exception abfangen, weil eine Ablehnung auch eine
 :php:`GuzzleException` ist.
 
 .. code-block:: php
@@ -51,7 +51,7 @@ Guzzle-Exception abfangen, weil eine Ablehnung keine
                     ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
                 );
             } catch (OutboundPolicyExceptionInterface $exception) {
-                // Die Ablehnung durch die Policy zuerst abfangen: Sie ist keine GuzzleException. Ein
+                // Die Ablehnung durch die Policy zuerst abfangen: Sie ist auch eine GuzzleException. Ein
                 // Hostname, den der Guard nicht auflösen kann, kommt hier an ("resolution_unverified").
                 throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
             } catch (GuzzleException $exception) {
@@ -180,10 +180,11 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
         public function fetch(string $untrustedUrl): string
         {
             try {
-                // Zuerst den unveränderten String prüfen: Ein PSR-7-URI-Objekt kann ein
-                // leeres Fragment bereits verworfen oder die Eingabe neu kodiert haben.
-                (new TargetNormalizer())->assertRawUri($untrustedUrl);
-                $response = $this->publicFetch->fetch(new Uri($untrustedUrl));
+                // Den String prüfen, bevor Guzzle ihn parst: Ein PSR-7-URI-Objekt kann die
+                // Eingabe bereits neu kodiert haben. Das Fragment sendet kein Client.
+                $url = TargetNormalizer::withoutFragment($untrustedUrl);
+                (new TargetNormalizer())->assertRawUri($url);
+                $response = $this->publicFetch->fetch(new Uri($url));
             } catch (OutboundPolicyExceptionInterface $exception) {
                 // Zum Beispiel invalid_target, address_forbidden oder redirect_forbidden.
                 throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
@@ -392,9 +393,8 @@ Client ihn ersetzt, hängt vom Ziel ab:
         injizieren lassen. Das ist der geschützte Client von TYPO3.
       - Aufrufe wie :php:`$client->request('GET', $url, $options)` bleiben
         unverändert. Optionen des bisherigen Konstruktors, zum Beispiel
-        :literal:`base_uri`, bei jeder Anfrage übergeben. Neben
-        :php:`GuzzleException` auch
-        :php:`OutboundPolicyExceptionInterface` abfangen.
+        :literal:`base_uri`, bei jeder Anfrage übergeben. Ein :php:`catch`
+        für :php:`GuzzleException` fängt auch eine Ablehnung ab.
     * - Öffentlich, mit Prüfung des unveränderten URL-Strings
       - :php:`RequestFactory::request($url, 'GET', $options)`
       - Die URL steht an erster Stelle und muss absolut sein: Eine relative

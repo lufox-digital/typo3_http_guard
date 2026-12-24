@@ -183,9 +183,8 @@ Die beiden Adressklassen umfassen die Metadatenadressen
 Die Abfrage findet nicht jeden Versuch:
 
 *   Ein Hostname mit mehreren Adressen wird mit der Adressklasse
-    :literal:`mixed` protokolliert, wenn eine Metadatenadresse auf eine
-    Adresse einer anderen Klasse folgt, und mit der Klasse einer
-    früheren Adresse, wenn bereits diese abgelehnt wurde.
+    :literal:`mixed` protokolliert, wenn eine Metadatenadresse neben einer
+    Adresse einer anderen Klasse steht.
 *   Im Modus :literal:`enforce` wird ein Redirect, der von einer
     RequestFactory-Anfrage zu einer Metadatenadresse führt, wie jeder
     Redirect auf einen anderen Origin mit :literal:`redirect_forbidden`
@@ -198,9 +197,7 @@ Die Abfrage findet nicht jeden Versuch:
     wird. Das Ereignis enthält den Host und hat die Adressklasse
     :literal:`unknown`.
 
-Die folgende Abfrage listet diese Ereignisse auf, ausgenommen einen
-Hostnamen, der mit der Klasse einer früheren Adresse protokolliert wurde:
-Sein Ereignis zeigt die Metadatenadresse nicht. Bei
+Die folgende Abfrage listet diese Ereignisse auf. Bei
 :literal:`redirect_forbidden` zeigt das Log nicht, ob eine Metadatenadresse
 beteiligt war. Bei :literal:`endpoint_mismatch` den Host mit den
 Metadatenadressen vergleichen, auch in der Form

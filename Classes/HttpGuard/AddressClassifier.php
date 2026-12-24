@@ -76,11 +76,8 @@ final class AddressClassifier
         if ($packed === false) {
             return false;
         }
-        if (strlen($packed) === 16 && substr($packed, 0, 12) === str_repeat(chr(0), 10) . chr(255) . chr(255)) {
-            $packed = substr($packed, 12);
-        }
 
-        return $network->containsPacked($packed);
+        return $network->containsPacked(Cidr::unmapped($packed));
     }
 
     /**

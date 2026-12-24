@@ -48,7 +48,10 @@ or proxy.
 records :literal:`would_deny` or :literal:`unverifiable`, but delegates to the
 previous transport and must not be considered protected. A diagnostic problem
 must not appear there as a successful security check. Existing Core/Vault
-controls remain untouched.
+controls remain untouched. Observe mode makes the checks of :literal:`enforce`
+mode at the same two places, before and after the middleware of the
+application, and reports the same reason; a test compares both modes case by
+case.
 
 :literal:`disabled` is transparent and visible. There is no automatic switch
 from Enforce to Observe or Disabled. Rollback and exceptions require changes

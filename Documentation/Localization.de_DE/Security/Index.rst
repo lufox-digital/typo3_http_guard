@@ -49,8 +49,8 @@ so:
         anderes Schema.
       - Abgelehnt.
       - :literal:`scheme_forbidden`
-    * - Die URL enthält Zugangsdaten, ein Fragment, einen Backslash oder eine
-        ungewöhnliche Schreibweise einer IPv4-Adresse wie :literal:`127.1`.
+    * - Die URL enthält Zugangsdaten, einen Backslash oder eine ungewöhnliche
+        Schreibweise einer IPv4-Adresse wie :literal:`127.1`.
       - Abgelehnt.
       - :literal:`invalid_target`
 
@@ -88,7 +88,10 @@ Netzwerkmaßnahme:
 
 * Anfragen, bevor der Guard am Ende des Starts von TYPO3 registriert ist. Nur
   die :php:`RequestFactory` im Modus :literal:`enforce` lehnt sie ab, mit
-  :literal:`configuration_invalid`.
+  :literal:`configuration_invalid`. Der Guard registriert seine Handler in einem
+  Listener für :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener
+  einer anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
+  Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
 * Anfragen, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das Install
   Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, deshalb
   sendet seine eigene :php:`RequestFactory`.
@@ -128,8 +131,8 @@ Gesamtdauer einer Anfrage. Deshalb :literal:`timeout` und
 Guard führt keine Statistik: Zähler existieren nur im Speicher eines
 PHP-Prozesses; siehe :ref:`operations-events-counters`.
 
-Ein PSR-7-URI-Objekt kann Teile der ursprünglichen URL verlieren, zum Beispiel
-ein leeres Fragment. Code, der rohe URLs erhält, muss sie zuerst prüfen; siehe
+Ein PSR-7-URI-Objekt kann von der ursprünglichen URL abweichen, zum Beispiel
+weil es Zeichen kodiert. Code, der rohe URLs erhält, muss sie zuerst prüfen; siehe
 :ref:`api-raw-uri`. Ein langlebiger Worker behält die Policy, mit der er
 gestartet ist; siehe :ref:`admin-pitfalls-processes`. Weder der
 Beobachtungsmodus noch ein Diagnosebefehl noch ein Agentenreview ersetzt die
@@ -181,9 +184,10 @@ So wird eine Anfrage geprüft
     eine Guard-Middleware vor und hinter die Guzzle-Middlewares des
     Projekts und dekoriert :php:`RequestFactory`.
 2.  **Normalisieren.** Jedes Anfrageziel wird streng geparst. Nur HTTP
-    und HTTPS werden akzeptiert; Zugangsdaten in der URL, Fragmente,
-    Backslashes, Steuerzeichen und nicht kanonische IPv4-Schreibweisen
-    wie :literal:`127.1` werden abgelehnt. Andere Schreibweisen einer
+    und HTTPS werden akzeptiert; Zugangsdaten in der URL, Backslashes,
+    Steuerzeichen und nicht kanonische IPv4-Schreibweisen wie
+    :literal:`127.1` werden abgelehnt. Ein Fragment wird entfernt, weil kein
+    Client es sendet. Andere Schreibweisen einer
     IPv6-Adresse und ein abschließender Punkt werden vor der Prüfung
     normalisiert.
 3.  **Auflösen und klassifizieren.** Der Hostname wird vom eigenen
@@ -224,9 +228,11 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
     :literal:`redirect_forbidden` ab, statt sie zurückzugeben. Public Fetch
     lehnt zum Beispiel eine ab, die von HTTPS zu HTTP führt.
 *   **Beobachtungsmodus.** Diese Versionen melden im Modus
-    :literal:`observe` keinen Redirect. Mit :literal:`redirects.max` 0 melden
-    sie jede RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet,
-    als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
+    :literal:`observe` keinen Redirect. Mit :literal:`redirects.max` unter 5
+    melden sie jede RequestFactory-Anfrage, die den TYPO3-Standard behält, als
+    :literal:`unverifiable` mit :literal:`redirect_forbidden`. Eine Anfrage,
+    die eine Middleware zwischen den beiden Guard-Handlern so ändert, dass der
+    Durchsetzungsmodus sie ablehnt, melden sie nicht.
 *   **Proxyvariablen.** Unter PHP-FPM zählen diese Versionen auch die
     Variablen der aktuellen Webanfrage. Ein eingehender
     :literal:`Proxy`-Header oder ein FastCGI-Parameter :literal:`HTTPS_PROXY`
@@ -258,6 +264,28 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 *   **Andere Protokolle.** Diese Versionen haben keine Verbindungsprofile und
     kein :literal:`http-guard:connection-check`. Sie lehnen eine Policy mit dem
     Schlüssel :literal:`connections` mit :literal:`configuration_invalid` ab.
+*   **Ablehnungen sind keine Guzzle-Exceptions.** Ein :php:`catch` für
+    :php:`GuzzleException` fängt in diesen Versionen keine Ablehnung ab.
+    :php:`GeneralUtility::getUrl()` wirft eine Exception, statt :php:`false`
+    zurückzugeben, und eine Seite, deren konfigurierte Fehlerseite abgelehnt
+    wird, endet mit dem Status 500 statt 404.
+*   **Fragmente.** Diese Versionen lehnen eine URL und einen Redirect mit einem
+    Fragment wie :literal:`#preise` mit :literal:`invalid_target` ab.
+*   **Eigene Request-Factory.** Code, der
+    :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
+    aufruft, endet in jedem Modus mit einem :php:`ArgumentCountError`.
+*   **Parallele und wiederholte Anfragen.** Wer auf eine Anfrage wartet, sendet
+    auch die wartenden Anfragen anderer Clients, zum Beispiel eine, deren
+    Promise verworfen wurde. Eine langsame Namensauflösung verbraucht die Zeit
+    bereits laufender Anfragen. Die Option :literal:`delay` wird abgelehnt und
+    damit jeder weitere Versuch der Retry-Middleware von Guzzle.
+*   **Ereignisse.** Jedes Ereignis hat eine eigene :literal:`correlationId`. Ein
+    Log-Writer, der seine Einträge über HTTP sendet, ruft sich für jede seiner
+    Anfragen selbst wieder auf.
+*   **Sprachpakete.** Unter TYPO3 13.4 und unter 14.3 vor 14.3.8 endet ein
+    Scheduler-Task, der :literal:`language:update` ausführt, mit
+    :literal:`configuration_invalid`. Den Befehl direkt ausführen, zum Beispiel
+    über die Cron-Tabelle des Systems.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
     installiert ist; siehe :ref:`installation-composer`.
 
@@ -351,9 +379,11 @@ Nameservern, neun Namen in einer CNAME-Kette maximaler Länge und drei
 Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden
 dauern, zuzüglich der lokalen Verarbeitungszeit. Das ist keine zugesicherte
 Gesamtfrist für Anwendung und HTTP. Die Optionen :literal:`timeout` und
-:literal:`connect_timeout` begrenzen die Namensauflösung nicht. Ein eigener
-Resolver ist eine vertrauenswürdige interne Erweiterung und muss Antworten
-liefern, die ebenso vollständig, begrenzt und überprüfbar sind.
+:literal:`connect_timeout` begrenzen die Namensauflösung nicht, und eine
+Namensauflösung während eines laufenden Transfers zählt zu dessen Timeouts;
+siehe :ref:`api-concurrency`. Ein eigener Resolver ist eine vertrauenswürdige
+interne Erweiterung und muss Antworten liefern, die ebenso vollständig,
+begrenzt und überprüfbar sind.
 
 Positive Einträge im DNS-Cache gelten höchstens fünf Sekunden und nie
 länger als die kleinste verbleibende TTL der verwendeten Kette. Auch ein
@@ -426,14 +456,14 @@ Redirects und bei :literal:`redirects.max` :literal:`0` setzt der Modus
 :literal:`enforce` eine Vorgabe, die keinem Redirect folgt. Der Modus
 :literal:`observe` folgt dort wie bisher, meldet aber weder diese Redirects
 noch die Vorgabe; eine Anfrage, die eigene Redirects festlegt, wird
-beurteilt. Bei :literal:`redirects.max` von 1 bis 4 behalten manche Clients
-das Standardmaximum von fünf. Das Terminal meldet es als
+beurteilt. Bei :literal:`redirects.max` von 1 bis 4 senkt der Modus
+:literal:`enforce` die Vorgabe auf dieses Maximum. Der Modus
+:literal:`observe` meldet dann nur die Anfragen jenseits des Maximums, jede als
 :literal:`unverifiable` mit :literal:`redirect_forbidden`.
 
-Der Redirect einer Anfrage wird nicht beurteilt, wenn die Policybewertung
-ihres Ziels die Anfrage ablehnt oder sie nicht prüfen kann: Der Modus
-:literal:`enforce` hätte diese Anfrage nicht gesendet, und ihre Ablehnung
-ist bereits gemeldet. Eine Meldung :literal:`unverifiable` zu einer Option,
+Der Redirect einer Anfrage wird nicht beurteilt, wenn der Modus
+:literal:`observe` bereits gemeldet hat, dass der Modus :literal:`enforce` die
+Anfrage nicht gesendet hätte, oder wenn sich ihr Ziel nicht prüfen lässt. Eine Meldung :literal:`unverifiable` zu einer Option,
 etwa zu Redirects, die der Aufrufer bei :literal:`redirects.max`
 :literal:`0` setzt, hat diese Wirkung nicht: Der Redirect wird beurteilt und
 kann zusätzlich gemeldet werden.

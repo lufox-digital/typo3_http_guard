@@ -46,8 +46,8 @@ form or an import. HTTP Guard acts on the guarded paths as follows:
     * - The URL uses :literal:`file://`, :literal:`ftp://` or another scheme.
       - Denied.
       - :literal:`scheme_forbidden`
-    * - The URL contains credentials, a fragment, a backslash or an unusual
-        spelling of an IPv4 address such as :literal:`127.1`.
+    * - The URL contains credentials, a backslash or an unusual spelling of an
+        IPv4 address such as :literal:`127.1`.
       - Denied.
       - :literal:`invalid_target`
 
@@ -83,7 +83,10 @@ integration of their own or a network control:
 
 * Requests before the guard is registered at the end of TYPO3's boot process.
   Only :php:`RequestFactory` in :literal:`enforce` mode refuses them, with
-  :literal:`configuration_invalid`.
+  :literal:`configuration_invalid`. The guard registers its handlers in a
+  listener for :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener
+  of another extension for the same event may run before it: give one that sends
+  requests the entry :literal:`after: 'nr-http-guard/register'`.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   :php:`RequestFactory` sends them.
@@ -120,8 +123,8 @@ size of an HTTP response nor the total duration of a request; set
 only in the memory of a PHP process; see
 :ref:`operations-events-counters`.
 
-A PSR-7 URI object can lose parts of the original URL, for example an empty
-fragment. Code that receives raw URLs has to check them first; see
+A PSR-7 URI object can differ from the original URL, for example because it
+encodes characters. Code that receives raw URLs has to check them first; see
 :ref:`api-raw-uri`. A long-running worker keeps the policy it started with; see
 :ref:`admin-pitfalls-processes`. Neither observe mode nor a diagnostic command
 nor an agent review replaces the enforcement at the actual transport.
@@ -170,9 +173,9 @@ How a request is checked
     middleware before and one after the project's Guzzle middlewares and
     decorates :php:`RequestFactory`.
 2.  **Normalize.** Every request target is parsed strictly. Only HTTP and
-    HTTPS are accepted; credentials in the URL, fragments, backslashes,
-    control characters and non-canonical IPv4 notations such as
-    :literal:`127.1` are rejected. Other spellings of an IPv6 address and
+    HTTPS are accepted; credentials in the URL, backslashes, control
+    characters and non-canonical IPv4 notations such as :literal:`127.1` are
+    rejected. A fragment is removed, because no client sends it. Other spellings of an IPv6 address and
     one trailing dot are normalized before the check.
 3.  **Resolve and classify.** The host name is resolved by the guard's own
     DNS resolver or from static policy entries. Every resulting address is
@@ -209,9 +212,11 @@ below. The :ref:`changelog` describes each change.
     :literal:`redirect_forbidden` instead of returning them. Public Fetch,
     for example, refuses one that leads from HTTPS to HTTP.
 *   **Observe mode.** These versions report no redirect in
-    :literal:`observe` mode. With :literal:`redirects.max` 0 they report
-    every RequestFactory request that does not switch redirects off itself as
-    :literal:`unverifiable` with :literal:`redirect_forbidden`.
+    :literal:`observe` mode. With :literal:`redirects.max` below 5 they report
+    every RequestFactory request that keeps TYPO3's default as
+    :literal:`unverifiable` with :literal:`redirect_forbidden`. They do not
+    report a request that a middleware between the two guard handlers changes
+    in a way that enforce mode refuses.
 *   **Proxy variables.** Under PHP-FPM these versions also count the
     variables of the current request. An incoming :literal:`Proxy` header or
     a FastCGI parameter :literal:`HTTPS_PROXY` or :literal:`NO_PROXY` can make
@@ -241,6 +246,28 @@ below. The :ref:`changelog` describes each change.
 *   **Other protocols.** These versions have no connection profiles and no
     :literal:`http-guard:connection-check`. They refuse a policy that contains
     the key :literal:`connections` with :literal:`configuration_invalid`.
+*   **Denials are no Guzzle exceptions.** In these versions a :php:`catch` for
+    :php:`GuzzleException` does not catch a denial.
+    :php:`GeneralUtility::getUrl()` throws instead of returning :php:`false`,
+    and a page whose configured error page is denied ends with status 500
+    instead of 404.
+*   **Fragments.** These versions refuse a URL and a redirect with a fragment
+    such as :literal:`#prices`, with :literal:`invalid_target`.
+*   **A request factory of your own.** Code that calls
+    :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
+    ends with an :php:`ArgumentCountError`, in every mode.
+*   **Parallel and repeated requests.** A wait for one request also sends the
+    waiting requests of other clients, for example one whose promise was
+    dropped. A slow lookup uses up the time limit of requests that are already
+    running. The option :literal:`delay` is refused, and with it every further
+    attempt of Guzzle's retry middleware.
+*   **Events.** Every event has a :literal:`correlationId` of its own. A log
+    writer that sends its records over HTTP calls itself again for each of its
+    own requests.
+*   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
+    task that runs :literal:`language:update` ends with
+    :literal:`configuration_invalid`. Run the command directly, for example
+    from the cron table of the system.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
     installed; see :ref:`installation-composer`.
 
@@ -329,9 +356,10 @@ three nameservers, nine names in a maximum-length CNAME chain and
 three query types, sequential resolution can theoretically take up
 to 81 seconds plus local overhead. This is not a guaranteed total
 deadline for the application and HTTP. The options :literal:`timeout` and
-:literal:`connect_timeout` do not limit the name resolution. A custom
-resolver is a trusted internal extension and must preserve the same
-complete, bounded and verifiable response semantics.
+:literal:`connect_timeout` do not limit the name resolution, and a lookup
+during a running transfer counts against its timeouts; see
+:ref:`api-concurrency`. A custom resolver is a trusted internal extension and
+must preserve the same complete, bounded and verifiable response semantics.
 
 Positive entries in the DNS cache last at most five seconds and never longer
 than the smallest remaining TTL in the chain. A cache hit still passes
@@ -399,13 +427,14 @@ which follow up to five redirects. Where :literal:`enforce` mode installs a
 default that follows none, for an endpoint profile without redirects or with
 :literal:`redirects.max` set to 0, observe mode follows as before but reports
 neither these redirects nor that default; a request that sets its own
-redirects is judged. With :literal:`redirects.max` from 1 to 4, the terminal
-reports the default maximum of five of a client that keeps it as
-:literal:`unverifiable` with :literal:`redirect_forbidden`.
+redirects is judged. With :literal:`redirects.max` from 1 to 4,
+:literal:`enforce` mode lowers the default to that maximum. Observe mode then
+reports only the requests beyond the maximum, each as :literal:`unverifiable`
+with :literal:`redirect_forbidden`.
 
-The redirect of a request is not judged when the policy evaluation of its target
-refuses the request or cannot verify it: :literal:`enforce` mode would not
-have sent that request, and its refusal has been reported. An
+The redirect of a request is not judged when observe mode has already reported
+that :literal:`enforce` mode would not have sent the request, or when its target
+cannot be verified. An
 :literal:`unverifiable` report about an option, such as redirects that the
 caller sets with :literal:`redirects.max` 0, does not have that effect: the
 redirect is judged and can be reported in addition.

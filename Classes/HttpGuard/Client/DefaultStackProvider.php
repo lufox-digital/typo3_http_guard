@@ -18,8 +18,8 @@ final class DefaultStackProvider implements ClientStackProviderInterface
     public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration
     {
         $stack = HandlerStack::create();
-        $stack->push($boundary, 'nr/http-guard-boundary');
-        $stack->push($terminal, 'nr/http-guard-terminal');
+        $stack->push($boundary, BoundaryMiddleware::NAME);
+        $stack->push($terminal, TerminalGuardMiddleware::NAME);
 
         return new ClientStackConfiguration($stack);
     }

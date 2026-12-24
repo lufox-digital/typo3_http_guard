@@ -80,8 +80,8 @@ Declared version constraints
       - :literal:`^1.0`
       - PSR-18 interfaces of the bound clients.
     * - :literal:`psr/http-message`
-      - :literal:`^2.0`
-      - PSR-7 interfaces.
+      - :literal:`^1.1 || ^2.0`
+      - PSR-7 interfaces. Guzzle 8 needs major 2.
     * - :literal:`psr/log`
       - :literal:`^3.0`
       - Logger interface for decision events.

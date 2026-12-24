@@ -442,8 +442,8 @@ How do I catch a denial?
 ------------------------
 
 Catch :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` and
-read :php:`reasonCode()`. The exception implements the PSR-18
-:php:`ClientExceptionInterface`, but it is not a Guzzle exception. See
+read :php:`reasonCode()`. The exception is also a Guzzle exception and a PSR-18
+:php:`ClientExceptionInterface`, so catch it before these two. See
 :ref:`developer-howto-denial`.
 
 .. _faq-address-forbidden:

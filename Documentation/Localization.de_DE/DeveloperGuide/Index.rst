@@ -245,10 +245,11 @@ sichtbar:
         öffentliche Adresse auf.
       - :literal:`address_forbidden`
     * - Die URL ist relativ, auch zusammen mit :literal:`base_uri`, enthält
-        Zugangsdaten (:literal:`user:pass@`), ein Fragment
-        (:literal:`#`), Leerraum, Steuerzeichen oder einen Backslash oder
-        ist länger als 8192 Byte.
+        Zugangsdaten (:literal:`user:pass@`), Leerraum, Steuerzeichen oder
+        einen Backslash oder ist länger als 8192 Byte.
       - :literal:`invalid_target`
+    * - Die URL endet mit einem Fragment wie :literal:`#preise`.
+      - Erlaubt. Der Guard entfernt das Fragment, weil kein Client es sendet.
     * - Der Hostname enthält einen Unterstrich oder Nicht-ASCII-Zeichen,
         oder die IP-Adresse ist dezimal, oktal oder hexadezimal
         geschrieben.
@@ -269,17 +270,18 @@ sichtbar:
         Prozessumgebung ist eine Proxyvariable gesetzt.
       - :literal:`proxy_unsupported`
     * - Die Anfrage verwendet :literal:`stream`, :literal:`curl`,
-        :literal:`debug`, :literal:`delay` oder eine unbekannte Option.
+        :literal:`debug` oder eine unbekannte Option.
       - :literal:`option_forbidden`. Alle Optionen nennt
         :ref:`api-sdk-options`.
 
 Vier weitere Punkte werden leicht übersehen:
 
-*   :php:`PolicyException` wird unverändert geworfen. Sie implementiert
-    das PSR-18-Interface
-    :php:`Psr\Http\Client\ClientExceptionInterface`, ist aber keine
-    :php:`GuzzleHttp\Exception\GuzzleException`. Ein Block
-    :php:`catch (GuzzleException $e)` fängt eine Ablehnung nicht ab.
+*   :php:`PolicyException` erweitert die :php:`TransferException` von Guzzle und
+    implementiert das PSR-18-Interface :php:`ClientExceptionInterface`. Ein
+    Block :php:`catch (GuzzleException $e)` fängt deshalb auch eine Ablehnung
+    ab, wie bei einem Server, der nicht erreichbar ist. Soll der Code eine
+    Ablehnung anders behandeln, vorher
+    :php:`OutboundPolicyExceptionInterface` abfangen.
 *   Die Entscheidung :literal:`allow` bedeutet, dass die Policy den Versuch
     erlaubt hat. Die Anfrage kann trotzdem an einem Verbindungsfehler,
     einem TLS-Fehler oder einem Timeout scheitern. Ein DNS-Fehler wird im
@@ -292,20 +294,10 @@ Vier weitere Punkte werden leicht übersehen:
     Clients und Public Fetch nehmen keine Optionen an; sie verwenden die
     globalen Einstellungen :literal:`HTTP.timeout` und
     :literal:`HTTP.connect_timeout`. Die Größe in der Anwendung prüfen.
-*   :php:`GeneralUtility::getUrl()` gibt bei einem Verbindungsfehler oder
-    einem Fehlerstatus :php:`false` zurück. Eine Ablehnung verlässt die
-    Methode als :php:`PolicyException`, auch bei einem Hostnamen, der sich
-    nicht auflösen lässt. Code, der nur auf :php:`false` prüft, benötigt ein
-    :php:`catch`:
-
-    .. code-block:: php
-        :caption: Eine Ablehnung wie einen fehlgeschlagenen Abruf behandeln
-
-        try {
-            $content = GeneralUtility::getUrl($url);
-        } catch (OutboundPolicyExceptionInterface) {
-            $content = false;
-        }
+*   :php:`GeneralUtility::getUrl()` gibt bei einer Ablehnung :php:`false`
+    zurück, wie bei einem Verbindungsfehler oder einem Fehlerstatus. Die
+    Ursache steht dann nur im Log. Braucht der Code sie, die Anfrage mit der
+    :php:`RequestFactory` senden und die Exception abfangen.
 
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
 verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Zwei

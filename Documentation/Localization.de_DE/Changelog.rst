@@ -13,6 +13,115 @@ Die Änderungen von HTTP Guard nach Version, die neueste zuerst.
 Unveröffentlicht
 ================
 
+Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
+fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
+erweitert :php:`GuzzleHttp\Exception\TransferException`. Bisher ging eine
+Ablehnung an der Fehlerbehandlung des TYPO3 Core vorbei. Mit einer
+konfigurierten Fehlerseite, die die Policy ablehnt oder deren Host sich nicht
+auflösen lässt, antwortete jede fehlende Seite mit Status 500 statt 404. Das
+Modul „Berichte“ antwortete mit 500, wenn :literal:`get.typo3.org` nicht
+auflösbar war, und :php:`GeneralUtility::getUrl()` warf eine Exception, statt
+:php:`false` zurückzugeben. Diese Änderung ist nicht abwärtskompatibel für Code,
+der :php:`GuzzleException` oder :php:`TransferException` fängt und dort keine
+Ablehnung erwartet. Siehe :ref:`api-errors`.
+
+Eine Request-Factory, die Code selbst mit dem einen Argument der Core-Klasse
+erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
+:php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
+powermail enthalten solche Aufrufe. Siehe :ref:`api-core`.
+
+Ein anderes Paket darf den Service
+:php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
+übernehmen. Bisher scheiterte dann jede geschützte Anfrage mit
+:literal:`configuration_invalid`, in allen drei Modi, obwohl eine solche Factory
+nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+
+Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
+13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`
+ab, weil der Core dafür einen zweiten Container im selben Prozess bootet und der
+Guard die Handler des ersten ablehnte. Der Guard erkennt die Handler, die
+derselbe Prozess für dieselbe Policy registriert hat.
+
+Eine URL mit Anker, zum Beispiel
+:literal:`https://www.example.org/page#prices`, ist in einer Anfrage, einem
+Redirect und bei :literal:`http-guard:policy-check` erlaubt. Der Guard lehnte
+sie ab, sodass der Linkvalidator von TYPO3 funktionierende Links als defekt
+meldete. Das Fragment gehört nicht zum Ziel: Der Guard entfernt es vor der
+Prüfung und fragt genau das an, was er geprüft hat. Siehe :ref:`api-raw-uri`.
+
+Jeder Client sendet nur seine eigenen Anfragen. TYPO3 erzeugt fast für jede
+Anfrage einen Client, und alle teilten sich eine Liste der wartenden Anfragen.
+Verwarf Code das Promise eines Aufrufs von :php:`requestAsync()`, etwa weil eine
+Exception die Methode vor :php:`wait()` verließ, sendete die nächste geschützte
+Anfrage irgendeines anderen Codes die verworfene mit. Anfragen, die mehrere
+Clients mit :php:`requestAsync()` senden, kommen nicht mehr gleichzeitig voran;
+für parallele Anfragen einen gemeinsamen Client verwenden. Siehe
+:ref:`api-concurrency`.
+
+Die Namen aller wartenden Anfragen werden aufgelöst, bevor die erste von ihnen
+gesendet wird. Bei zwei parallelen Anfragen lief die Namensauflösung der zweiten,
+während die erste schon auf ihre Antwort wartete. Ein langsamer Nameserver ließ
+die erste Anfrage dadurch an ihrem Timeout scheitern, obwohl deren Server
+geantwortet hatte.
+
+Der Guard akzeptiert vier Optionen, die er bisher ablehnte. Die Retry-Middleware
+von Guzzle setzt :literal:`delay` für jeden weiteren Versuch, daher gelang keine
+Wiederholung; eine verzögerte Anfrage wird aufgelöst und beurteilt, wenn sie
+gesendet wird. Drei weitere können den Weg einer Anfrage nicht ändern: die
+Einstellung :literal:`allowed_hosts` in einem Client, den eine Extension aus den
+vollständigen :literal:`HTTP`-Einstellungen baut, der :literal:`sink` des
+Aufrufers während einer Digest-Anmeldung mit Guzzle 8 und
+:literal:`multiplex` mit dem Wert :literal:`none`. Ist die TYPO3-Einstellung
+:literal:`HTTP.allow_redirects` :php:`null`, wird wie ohne den Guard keinem
+Redirect gefolgt; der Durchsetzungsmodus ersetzte den Wert durch höchstens fünf
+Redirects. Siehe :ref:`api-sdk-options`.
+
+Das Paket lässt sich neben Paketen installieren, die noch
+:literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
+Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
+
+Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
+aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
+das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
+Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
+nur noch gezählt. Siehe :ref:`api-sdk-options`.
+
+Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
+dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
+Dateiübertragung oder eines Socket-Aufrufs. Bisher hatte jedes Ereignis eine
+eigene, sodass niemand erkennen konnte, dass ein :literal:`allow` und die
+spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
+:ref:`operations-logging`.
+
+:php:`PolicyEngine::hostAllowed()`,
+:php:`OutboundPolicyEvaluatorInterface` und
+:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
+und keine Seite dieses Handbuchs nannte sie.
+
+Der Beobachtungsmodus meldet jede Anfrage, die der Durchsetzungsmodus wegen einer
+Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
+Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte Optionen
+oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`) und eine
+Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
+(:literal:`option_forbidden`). Bisher meldete er solche Anfragen als erlaubt
+oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
+in den Durchsetzungsmodus scheiterten. Die Anfragen werden weiterhin gesendet. Siehe
+:ref:`operations-logging`.
+
+Mit :literal:`redirects.max` von 1 bis 4 meldet der Beobachtungsmodus nur noch die
+Anfragen jenseits dieses Maximums. Bisher löste jede Anfrage ein zusätzliches
+Ereignis :literal:`unverifiable` mit :literal:`redirect_forbidden` aus, obwohl
+der Durchsetzungsmodus die Vorgabe von TYPO3 und Guzzle selbst senkt und die Anfrage
+sendet. Siehe :ref:`security-redirects`.
+
+Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
+Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
+abgelehnten Adresse, daher wurde derselbe Name einmal als
+:literal:`private_ipv4` und einmal als :literal:`mixed` gemeldet und bei einem
+Endpunktprofil einmal mit :literal:`endpoint_mismatch` und einmal mit
+:literal:`address_forbidden`. Die Entscheidung selbst hing nicht von der
+Reihenfolge ab.
+
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das
 diese Extension bereits enthält. In jedem Release von 0.1.0 bis 0.1.5 brach er
 unter TYPO3 13.4 und 14.3 mit :literal:`configuration_invalid` ab, weil er den
@@ -83,8 +192,8 @@ oder scheiterte, wenn der Code bei jedem Aufruf wartete, mit der
 :php:`$promise->then()` verarbeiten oder erst warten, wenn Resolver, Reporter,
 Log-Writer oder Body-Stream fertig sind; Code an diesen Stellen, der selbst
 eine HTTP-Antwort braucht, kann eine eigene geschützte Anfrage senden. Diese
-Anfrage nutzt denselben Resolver, Reporter und Log-Writer, die für sie keine
-weitere Anfrage senden dürfen. Diese Prüfung erfasst kein zweites Warten auf
+Anfrage nutzt denselben Resolver und Reporter, die für sie keine weitere
+Anfrage senden dürfen. Diese Prüfung erfasst kein zweites Warten auf
 ein Promise, auf das bereits gewartet wird: Ruft der Aufrufer
 :php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
 dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser

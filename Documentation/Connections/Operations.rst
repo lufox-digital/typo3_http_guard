@@ -147,6 +147,7 @@ Events are reported through the same reporter, with the same log channel,
 message and fields as HTTP decisions; see :ref:`operations-logging`. For a
 connection, :literal:`profileId` is the connection profile ID,
 :literal:`scheme` the scheme of the profile and :literal:`port` its port.
+All events of one operation or one socket call carry the same correlation ID.
 Host logging follows :literal:`logging.hostMode`. Paths, file names, user
 names, passwords and server replies are never part of an event.
 

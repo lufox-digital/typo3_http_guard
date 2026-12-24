@@ -21,6 +21,11 @@ ADR-0009: Ein kanonischer Zielparser und ein versionierter Adresskorpus
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
 
+    Der Guard lehnt eine Anfrage nicht mehr wegen eines Fragments ab. Er
+    entfernt das Fragment, bevor er das Ziel einliest. Der Parser und sein
+    Korpus lehnen weiterhin jedes Rautezeichen ab. Siehe
+    :ref:`adr-0016-callers`.
+
 .. _adr-0009-context:
 
 Kontext

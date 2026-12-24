@@ -54,6 +54,31 @@ autorisiert beim tatsächlichen neuen Versuch, nicht bei ihrer Einplanung.
 Policywechsel gelten für neue Versuche; bereits laufende erlaubte Transfers
 werden nicht als automatisch widerrufen ausgegeben.
 
+.. _adr-0010-clients:
+
+Nachtrag: Ein Client berührt die Transfers eines anderen nicht
+==============================================================
+
+Ergänzt am 24.12.2026. TYPO3 erzeugt fast für jede Anfrage einen neuen
+Guzzle-Client, und alle teilen sich die Handler des Guards. In der ersten
+Fassung teilten sie sich auch dessen Liste der wartenden Transfers.
+
+* **Jeder Client treibt seine eigenen Transfers an.** Wer wartet, treibt die
+  übrigen Anfragen desselben Clients an, wie bei Guzzle ohne den Guard, aber
+  keine Anfrage eines anderen Clients. Vorher blieb eine Anfrage liegen, wenn
+  Code ihr Promise verwarf, und die nächste geschützte Anfrage irgendeines
+  anderen Codes sendete sie mit.
+* **Die Namen werden aufgelöst, bevor der erste wartende Transfer startet.**
+  Eine Namensauflösung blockiert den PHP-Prozess, während die Zeitgrenzen eines
+  laufenden Transfers weiterlaufen. Vorher ließ ein langsamer Nameserver für
+  den zweiten Host die erste Anfrage an ihrem Timeout scheitern, obwohl deren
+  Server geantwortet hatte.
+* **Die Option** :literal:`delay` **ist erlaubt.** Die Retry-Middleware von
+  Guzzle setzt sie für jeden weiteren Versuch, daher gelang keine Wiederholung.
+  Der Transfer wird erst nach dieser Zeit aufgelöst, beurteilt und vorbereitet.
+  Das entspricht der Regel oben: Verzögerte Arbeit autorisiert beim
+  tatsächlichen neuen Versuch.
+
 .. _adr-0010-rejected-alternatives:
 
 Verworfene Alternativen

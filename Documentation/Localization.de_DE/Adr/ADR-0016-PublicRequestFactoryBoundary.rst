@@ -34,8 +34,11 @@ Entscheidung
 :literal:`GuardedRequestFactory13` oder :literal:`GuardedRequestFactory14`,
 sofern noch keine fremde Registrierung vorliegt. Die Registrierung wird
 vor jedem Aufruf überprüft, auch im Modus :literal:`disabled`; ein Konflikt
-wird weder überschrieben noch still akzeptiert. Core-Factory und PSR-Factory
-müssen dieselbe erwartete Instanz liefern.
+wird weder überschrieben noch still akzeptiert. Die Core-Factory muss die
+erwartete Instanz liefern, ebenso der PSR-17-Alias
+:php:`Psr\Http\Message\RequestFactoryInterface`, solange er zu einer Factory des
+Core gehört. Ein anderes Paket darf diesen Alias mit einer eigenen Factory
+übernehmen: Sie erzeugt nur Anfrage-Objekte und sendet nichts.
 
 :literal:`RequestFactoryCompatibility` prüft die unterstützte Version,
 Vererbbarkeit, Sichtbarkeit und Rückgabetyp, Namen, Typen und Vorgabewerte der
@@ -57,6 +60,44 @@ Anschließend delegiert die Ersatzklasse an die ursprüngliche Core-Factory und
 gibt Methode, Optionen und Kontext unverändert weiter. Die Reihenfolge der
 Middlewares, die Core-Kontextregeln und der kontrollierte terminale Transport
 aus :ref:`adr-0003` bleiben zusätzliche Grenzen.
+
+.. _adr-0016-callers:
+
+Ergänzung: Code, der die Factory bereits verwendet
+==================================================
+
+Ergänzt am 2026-12-24. Der TYPO3 Core und Extensions verwenden die Factory auf
+Arten, die mit der ersten Fassung dieser Grenze nicht mehr funktionierten. Die
+folgenden Entscheidungen erhalten diese Aufrufe, ohne einen Weg um die Policy
+herum zu öffnen.
+
+* **Eine Ablehnung ist eine fehlgeschlagene Übertragung.**
+  :php:`PolicyException` erweitert die :php:`TransferException` von Guzzle. Der
+  Core fängt sie dort, wo ein Server nicht erreichbar sein kann: bei einer
+  Fehlerseite, einem Bericht oder einem Sprachpaket, das sich nicht laden
+  lässt. Sie ist keine :php:`ConnectException`, weil Retry-Middleware diese
+  wiederholt, und sie enthält keine Kopie der abgelehnten Anfrage. Die
+  Exception nur in der Request-Factory umzuwandeln, wurde verworfen: Der
+  Fehlerseiten-Handler des Core erzeugt einen Client und sendet damit, ohne
+  :php:`request()` aufzurufen.
+* **Eine Factory, die Code selbst erzeugt, ist geschützt.** Der Konstruktor der
+  Ersatzklasse nimmt das eine Argument der Core-Klasse an und bezieht den Guard
+  aus dem Service des Containers. Eine Client-Factory, deren Klasse der
+  Container nicht verwendet, lehnt der Modus :literal:`enforce` ab, denn nichts
+  belegt, ob ihre Clients die Handler des Guards enthalten.
+* **Ein zweiter Container im selben Prozess verwendet die registrierten
+  Handler.** In TYPO3 13.4 und in 14.3 vor 14.3.8 bootet das Kommando
+  :literal:`language:update` TYPO3 ein zweites Mal mit einem eigenen Container,
+  wenn der Scheduler es ausführt. Der Guard erkennt die Handler, die dieser
+  Prozess für dieselbe Policy registriert hat. Handler anderer Herkunft, einen
+  fehlenden oder ersetzten Handler und eine geänderte Policy lehnt er weiterhin
+  ab.
+* **Ein Fragment gehört nicht zum Ziel.** RFC 9110, Abschnitt 7.1, schließt es
+  aus, und kein Client sendet es. Der Guard entfernt alles ab dem ersten
+  Rautezeichen, bevor er ein Ziel prüft, und fragt genau das an, was er geprüft
+  hat. Der Parser selbst und sein Korpus sind unverändert und lehnen ein
+  Rautezeichen weiterhin ab. So kann eine Anwendung nicht versehentlich eine
+  Zeichenkette prüfen und eine andere anfragen.
 
 .. _adr-0016-alternatives:
 

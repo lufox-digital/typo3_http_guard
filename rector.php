@@ -22,8 +22,12 @@ return RectorConfig::configure()
         [
             // TYPO3 discovers the listener from its typed event parameter.
             RemoveUnusedPublicMethodParameterRector::class => [__DIR__ . '/Classes/EventListener/RegisterGuardListener.php'],
-            // The standalone kernel recognizes a foreign middleware by opaque name.
-            StringClassNameToClassConstantRector::class => [__DIR__ . '/Classes/HttpGuard/Client/GuardedClientFactory.php'],
+            StringClassNameToClassConstantRector::class    => [
+                // The standalone kernel recognizes a foreign middleware by opaque name.
+                __DIR__ . '/Classes/HttpGuard/Client/GuardedClientFactory.php',
+                // Guzzle 7 has no such class: the name tells the two versions apart.
+                __DIR__ . '/Classes/HttpGuard/PolicyException.php',
+            ],
         ],
     )
     ->withCache(__DIR__ . '/.rector-cache');

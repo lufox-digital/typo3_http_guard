@@ -254,17 +254,14 @@ Every line needs a decision before the switch to enforce:
         to 0.1.5 do not report this event.
     * - :literal:`unverifiable redirect_forbidden`
       - The request asks for more redirects than :literal:`redirects.max`
-        permits. With a value from 1 to 4, TYPO3's default of five redirects
-        makes every RequestFactory request that keeps it produce this event in
-        observe mode. It disappears in enforce mode, where the guard lowers
-        TYPO3's default. A project-specific :literal:`HTTP.allow_redirects`
-        value or a request option above the limit fails there; the option
+        permits, or follows more of them. A project-specific
+        :literal:`HTTP.allow_redirects` value or a request option above the
+        limit fails in enforce mode before anything is sent; the option
         :literal:`true` and an array without :literal:`max` count as five.
-        Such calls produce the same event here and none at all with the
-        default :literal:`redirects.max`; see step 5. With 0, only requests
-        that set their own redirects produce it; versions up to 0.1.5 produce
-        it for every RequestFactory request that does not switch redirects off
-        itself.
+        With the default :literal:`redirects.max` of 5 such calls produce no
+        event; see step 5. Versions up to 0.1.5 also produce the event, with
+        every value below 5, for each RequestFactory request that keeps
+        TYPO3's default.
 
 .. warning::
     Observe mode shows only the redirects that targets answered with during
@@ -277,8 +274,10 @@ Every line needs a decision before the switch to enforce:
     enforce mode on a staging system before the switch. See
     :ref:`security-redirects`.
 
-Events about request options, a proxy or redirects carry no host; the
-file and line of the caller show which request they belong to. After every
+Events about request options, a proxy or redirects carry no host. The file and
+line of the caller show which request they belong to. With the observation
+policy above, another event with the same :literal:`correlationId` names the
+host. After every
 change of the policy, exercise the system again: the command then shows
 only decisions under the new policy.
 
@@ -322,8 +321,9 @@ Step 5: switch to enforce
     :ref:`key for hashed host names <admin-setup-hmac>` and remove the
     lines from :ref:`admin-auditing-caller`. A :literal:`redirects.max`
     below 5 makes calls fail that pass :literal:`allow_redirects` as
-    :literal:`true` or without :literal:`max`, and the observation phase
-    does not show them; see :ref:`configuration-redirect-tls`.
+    :literal:`true` or without :literal:`max`. The observation phase shows
+    them only if it used the same value; see
+    :ref:`configuration-redirect-tls`.
 2.  Deploy, rebuild the caches and restart PHP-FPM and all long-running
     workers.
 3.  Run :literal:`http-guard:doctor`. The expected result is

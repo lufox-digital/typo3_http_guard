@@ -464,9 +464,9 @@ Wie fange ich eine Ablehnung ab?
 --------------------------------
 
 :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen und
-:php:`reasonCode()` auslesen. Die Exception implementiert das
-PSR-18-Interface :php:`ClientExceptionInterface`, ist aber keine
-Guzzle-Exception. Siehe :ref:`developer-howto-denial`.
+:php:`reasonCode()` auslesen. Die Exception ist auch eine Guzzle-Exception und
+eine :php:`ClientExceptionInterface` von PSR-18, deshalb vor diesen beiden
+abfangen. Siehe :ref:`developer-howto-denial`.
 
 .. _faq-address-forbidden:
 

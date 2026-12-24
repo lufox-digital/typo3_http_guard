@@ -60,9 +60,8 @@ Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde.
         :literal:`redirects.max`; dann wurde nichts gesendet.
     * - :literal:`invalid_target`
       - Die URL ist relativ, auch zusammen mit :literal:`base_uri`, oder
-        enthält Zugangsdaten, ein Fragment, Leerraum, einen Unterstrich im
-        Hostnamen oder eine nicht kanonische IPv4-Schreibweise wie
-        :literal:`127.1`.
+        enthält Zugangsdaten, Leerraum, einen Unterstrich im Hostnamen oder
+        eine nicht kanonische IPv4-Schreibweise wie :literal:`127.1`.
     * - :literal:`option_forbidden`
       - Die Anfrage verwendet eine nicht unterstützte Option wie
         :literal:`stream`, :literal:`curl` oder :literal:`debug`. Die
@@ -117,8 +116,14 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
 *   Code sendet mit der :php:`RequestFactory` eine Anfrage, bevor TYPO3
     vollständig gestartet ist, zum Beispiel in :file:`ext_localconf.php`. Die
     Anfrage erst nach dem Start senden.
-*   Ein Scheduler-Task führt :literal:`language:update` aus; siehe
-    :ref:`operations-language-packs`.
+*   Code erzeugt mit
+    :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
+    eine eigene Request-Factory und übergibt eine Client-Factory-Klasse, die der
+    Container nicht verwendet. Im Modus :literal:`enforce` lehnt eine solche
+    Factory jede Anfrage ab, weil ihren Clients die Handler des Guards fehlen
+    können; siehe :ref:`api-core`.
+*   Ein Scheduler-Task führt :literal:`language:update` mit einer Version bis
+    0.1.5 aus; siehe :ref:`security-versions`.
 *   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
     bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
     :ref:`installation-composer`.
