@@ -11,6 +11,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('composer.json', 'ext_emconf.php', 'ext_localconf.php', 'README.md',
          'LICENSE.txt', 'LICENSE-HttpGuard.txt', 'LICENSES.md')
+# TYPO3 reads these root files when they exist. Releases before the control center have none.
+OPTIONAL_FILES = ('ext_conf_template.txt', 'ext_tables.sql')
 DIRECTORIES = ('Classes', 'Configuration', 'Documentation', 'Resources')
 CORPUS = 'Resources/Private/HttpGuard/data/security-corpus/'
 CORPUS_FILES = {'address-rules.json', 'address-cases.json', 'endpoint-cases.json',
@@ -66,7 +68,7 @@ if arguments.source_revision is not None:
                 raise SystemExit('Non-regular Git packaging metadata: ' + name)
             source_attributes = read_git('cat-file', 'blob', object_id.decode('ascii'))
             continue
-        if name not in FILES and name.split('/')[0] not in DIRECTORIES:
+        if name not in FILES + OPTIONAL_FILES and name.split('/')[0] not in DIRECTORIES:
             continue
         if name.startswith(CORPUS) and name[len(CORPUS):] not in CORPUS_FILES:
             continue
@@ -88,6 +90,8 @@ else:
         raise SystemExit('Missing or symlinked packaging metadata: .gitattributes')
     source_attributes = attributes.read_bytes()
     paths = [ROOT / name for name in FILES]
+    paths.extend(ROOT / name for name in OPTIONAL_FILES
+                 if (ROOT / name).exists() or (ROOT / name).is_symlink())
     for name in DIRECTORIES:
         directory = ROOT / name
         if directory.is_symlink() or not directory.is_dir():

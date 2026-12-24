@@ -446,6 +446,49 @@ documentation work does not change HTTP protection.
 Each view of the policy explorer, the browser simulation on GitHub Pages, has
 an address and a page title of its own, and the explorer links to this manual.
 
+.. _changelog-unreleased-control-center:
+
+Control center
+--------------
+
+The backend module :guilabel:`HTTP Guard` shows administrators how the guard
+decided on outbound HTTP requests and on the connections of connection
+profiles: what to check first, the policy violations with their causes and a
+remedy, and the figures per extension, destination and profile. Each row has a
+risk level with its reasons. Lists can be searched, filtered and sorted and
+exported as CSV files, one of them for Excel. The module needs TYPO3 13.4 or
+14.3 with the optional packages :literal:`typo3/cms-backend` and
+:literal:`typo3/cms-fluid`. See :ref:`control-center`.
+
+Recording is off by default. After an administrator switched on the extension
+setting :literal:`statisticsEnabled`, every policy decision is counted in
+hourly, aggregated counters in the new table
+:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+address is stored; destinations follow :literal:`logging.hostMode`. In the
+default configuration, the mode :literal:`hash` without a key, no destination is
+recorded, as in the decision log. The counters are bounded per process, per hour
+and by a retention period of 30 days, separately for allowed decisions and for
+all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
+installing this version**: it creates the table. If recording is on without the
+table, each process that sends a request logs a warning and counts nothing;
+requests are not affected. If the counters cannot be read, the module and its
+export say so instead of showing figures of zero. Also run
+:literal:`http-guard:statistics-prune` daily.
+
+New are the extension settings :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
+:literal:`statisticsRetentionDays` and
+:literal:`statisticsMaxRowsPerHour`, the command
+:literal:`http-guard:statistics-prune`, which removes expired counters or,
+with :literal:`--all`, all of them, and :ref:`adr-0021`. The output of
+:literal:`http-guard:doctor` has the new entry :literal:`statistics` with
+:literal:`enabled` and :literal:`tableAvailable`.
+
+The control center changes no policy decision, no entry of the decision log and
+nothing in the security core. The module only sees requests that pass through
+the guard; it cannot detect connections that bypass it.
+
 .. _changelog-unreleased-connections:
 
 Bound non-HTTP connections

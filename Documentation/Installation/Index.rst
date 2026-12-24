@@ -35,11 +35,13 @@ Install the published 0.1 series from `Packagist
     :caption: Installation in a TYPO3 project
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Composer registers the extension automatically. After rebuilding caches,
+Composer registers the extension automatically. :literal:`extension:setup`
+creates the table of the :ref:`control-center`. After rebuilding caches,
 ordinary RequestFactory calls use the protected default. Version 0.1.5
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
@@ -108,8 +110,9 @@ components and Symfony.
    the project links the Core.
 
 .. code-block:: bash
-    :caption: Diagnostics for a classic installation
+    :caption: Table of the control center and diagnostics in a classic project
 
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
@@ -250,6 +253,7 @@ Update the extension in a Composer project with:
     :caption: Update within the installed release series
 
     composer update netresearch/nr-http-guard
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
@@ -264,8 +268,9 @@ changelog first and then change the constraint with
 
 In a classic installation, update the extension in the Extension Manager,
 from the TER or by uploading the new archive with the option
-:guilabel:`Overwrite`. Then rebuild the caches and run the diagnostics as
-shown in :ref:`installation-classic`.
+:guilabel:`Overwrite`. Then run the commands shown in
+:ref:`installation-classic`. :literal:`extension:setup` adds to the table of the
+:ref:`control-center` what a new version needs.
 
 Rebuild the caches and restart long-running workers after each policy or
 package change: a client keeps the policy with which it was created.
@@ -296,7 +301,11 @@ checks. Prepare the code of the project first:
 2.  Classes that use :php:`PublicFetchClientInterface` or
     :php:`TargetNormalizer` need a replacement of their own. :php:`catch`
     blocks for :php:`OutboundPolicyExceptionInterface` may stay.
-3.  Deploy step 1 together with the removal: while the extension is still
+3.  If the :ref:`control-center` has recorded decisions, delete its counters
+    with :literal:`http-guard:statistics-prune --all`. After the removal,
+    :guilabel:`Analyze Database Structure` in the Maintenance module offers to
+    drop the table.
+4.  Deploy step 1 together with the removal: while the extension is still
     active, the changed client is denied with :literal:`address_forbidden`.
     In a classic installation, deactivate the extension in the Extension
     Manager; in a Composer project, run:

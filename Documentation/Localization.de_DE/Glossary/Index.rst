@@ -148,6 +148,11 @@ Registry (registry)
     anderes: ob der Guard in TYPO3 richtig registriert ist; siehe
     :ref:`operations-cli-doctor`.
 
+Schaltzentrale (control center)
+    Das Backend-Modul :guilabel:`System > HTTP Guard`. Es zeigt die Zähler der
+    Policy-Entscheidungen je Extension, Ziel und Profil. Siehe
+    :ref:`control-center`.
+
 Sicherheitskern (security core)
     Der Teil der Extension in :file:`Classes/HttpGuard/`, der die Ziele bewertet
     und die Anfragen sendet. Er hängt nicht von TYPO3 ab und hat eine eigene

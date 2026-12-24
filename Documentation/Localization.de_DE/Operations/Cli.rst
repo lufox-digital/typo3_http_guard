@@ -20,6 +20,11 @@ Beispielausgaben auf dieser Seite sind echte Ausgaben, zuletzt am 24. Dezember
 2026 mit dem Code des Commits :literal:`e8ffb14` verglichen; Versionsnummern
 und Revisionen unterscheiden sich je Installation.
 
+Ein sechster Befehl, :literal:`http-guard:statistics-prune`, gehört zur
+:ref:`control-center`: Er löscht Zähler aus der Datenbank; siehe
+:ref:`operations-cli-statistics-prune`. Was diese Seite über alle Befehle sagt,
+gilt für die fünf Diagnosebefehle.
+
 In einem Composer-Projekt werden die Befehle mit :file:`vendor/bin/typo3`
 gestartet, in einer klassischen Installation in der Regel mit
 :file:`typo3/sysext/core/bin/typo3`.
@@ -37,7 +42,7 @@ früher, beim Laden der Extension; dann läuft kein Befehl.
 Exitcodes
 =========
 
-.. list-table:: Exitcodes aller Befehle
+.. list-table:: Exitcodes der Diagnosebefehle
     :header-rows: 1
     :widths: 10 90
 
@@ -215,6 +220,10 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
     * - :literal:`coverage`
       - Feste Aussagen darüber, was die Extension abdeckt. Sie hängen
         nicht von der Installation ab.
+    * - :literal:`statistics`
+      - Ob die :ref:`control-center` aufzeichnet (:literal:`enabled`) und ob
+        ihre Tabelle vollständig ist (:literal:`tableAvailable`). Der Exitcode
+        hängt davon nicht ab.
     * - :literal:`mode`, :literal:`policyRevision`
       - Aktiver Modus und Revision der geladenen Policy.
     * - :literal:`registryValid`
@@ -519,3 +528,25 @@ keine Endpunktprofile und ändert die Policy nicht.
 Der Bericht nennt nur Zahlen, keine Hostnamen. Ausgehende Verbindungen
 im Code von Extensions findet er nicht; die vollständige Bestandsaufnahme
 beschreibt :ref:`admin-setup-inventory`.
+
+.. _operations-cli-statistics-prune:
+
+http-guard:statistics-prune
+===========================
+
+Löscht Zähler der :ref:`control-center`: ohne Option diejenigen, die älter als
+:confval:`statisticsRetentionDays <control-center-statistics-retention-days>`
+sind, mit :literal:`--all` alle. Der Befehl ändert die Datenbank und startet,
+anders als die Diagnosebefehle, nicht mit einer ungültigen Policy. Wann er
+auszuführen ist und welche Exitcodes er hat, beschreibt
+:ref:`control-center-retention`.
+
+.. code-block:: bash
+    :caption: Aufruf
+
+    vendor/bin/typo3 http-guard:statistics-prune [--days=<tage> | --all]
+
+.. code-block:: json
+    :caption: Ausgabe, Exitcode 0
+
+    {"status":"ok","retentionDays":30,"removedCounters":0}

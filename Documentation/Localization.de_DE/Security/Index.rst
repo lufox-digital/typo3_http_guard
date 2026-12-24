@@ -128,8 +128,9 @@ Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung
 aufbauen darf. Die Größe einer HTTP-Antwort und die Gesamtdauer einer Anfrage
 begrenzt nur :ref:`Public Fetch <api-public-fetch-limits>`. Bei allen anderen
 Anfragen deshalb :literal:`timeout` und :literal:`connect_timeout` setzen; siehe
-:ref:`admin-pitfalls-network`. Der Guard führt keine Statistik: Zähler existieren nur im Speicher eines
-PHP-Prozesses; siehe :ref:`operations-events-counters`.
+:ref:`admin-pitfalls-network`. Die :ref:`control-center` zeichnet nichts auf, bis
+ein Administrator sie einschaltet. Danach speichert sie Zähler ohne URL,
+IP-Adresse oder Inhalt und standardmäßig auch ohne das Ziel.
 
 Ein PSR-7-URI-Objekt kann von der ursprünglichen URL abweichen, zum Beispiel
 weil es Zeichen kodiert. Code, der rohe URLs erhält, muss sie zuerst prüfen; siehe
@@ -306,6 +307,8 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
     über die Cron-Tabelle des Systems.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
     installiert ist; siehe :ref:`installation-composer`.
+*   **Schaltzentrale.** Diese Versionen enthalten weder das Backend-Modul noch
+    :literal:`http-guard:statistics-prune` und speichern keine Zähler.
 
 .. _security-details:
 

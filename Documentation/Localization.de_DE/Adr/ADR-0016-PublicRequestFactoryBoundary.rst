@@ -86,9 +86,9 @@ herum zu öffnen.
   Container nicht verwendet, lehnt der Modus :literal:`enforce` ab, denn nichts
   belegt, ob ihre Clients die Handler des Guards enthalten.
 * **Ein zweiter Container im selben Prozess verwendet die registrierten
-  Handler.** In TYPO3 13.4 und in 14.3 vor 14.3.8 bootet das Kommando
+  Handler.** In TYPO3 13.4 und in 14.3 vor 14.3.8 bootet der Befehl
   :literal:`language:update` TYPO3 ein zweites Mal mit einem eigenen Container,
-  wenn der Scheduler es ausführt. Der Guard erkennt die Handler, die dieser
+  wenn der Scheduler ihn ausführt. Der Guard erkennt die Handler, die dieser
   Prozess für dieselbe Policy registriert hat. Handler anderer Herkunft, einen
   fehlenden oder ersetzten Handler und eine geänderte Policy lehnt er weiterhin
   ab.

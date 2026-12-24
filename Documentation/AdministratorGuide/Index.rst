@@ -46,6 +46,9 @@ What the extension does for operations
     TYPO3's logging framework.
 *   It provides five diagnostic commands that send no request and open no
     connection to a target; see :ref:`operations-cli`.
+*   Its backend module shows administrators which requests violated the policy
+    and which extension sent them, once recording is switched on; see
+    :ref:`control-center`.
 *   It fails closed: an invalid policy or an unsupported runtime denies
     requests instead of sending them unguarded.
 
@@ -57,10 +60,10 @@ What the extension does not do
 State these limits in an operating concept, so that nobody relies on a
 function that does not exist:
 
-*   It has no backend module, dashboard or report. Policies are PHP
-    configuration; evaluations are done with the log data.
-*   It does not store statistics. Counters exist only in the memory of a
-    PHP process; see :ref:`operations-events-counters`.
+*   It cannot be configured in the backend. The module only shows; policies are
+    PHP configuration.
+*   It has no dashboard widget and no metrics endpoint. A monitoring system
+    reads the decision log; see :ref:`admin-auditing`.
 *   It does not support HTTP proxies. A proxy in the environment makes
     guarded requests fail.
 *   It does not cover connections that bypass TYPO3's HTTP client and the

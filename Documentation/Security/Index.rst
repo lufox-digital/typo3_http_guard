@@ -120,9 +120,9 @@ The guard decides where a request may connect. Only
 :ref:`Public Fetch <api-public-fetch-limits>` limits the size of an HTTP
 response and the total duration of a request. For all other requests, set
 :literal:`timeout` and :literal:`connect_timeout`; see
-:ref:`admin-pitfalls-network`. The guard keeps no statistics: counters exist
-only in the memory of a PHP process; see
-:ref:`operations-events-counters`.
+:ref:`admin-pitfalls-network`. The :ref:`control-center` records nothing until an
+administrator switches it on. It then stores counters without URL, IP address or
+content, and by default without the destination.
 
 A PSR-7 URI object can differ from the original URL, for example because it
 encodes characters. Code that receives raw URLs has to check them first; see
@@ -287,6 +287,8 @@ below. The :ref:`changelog` describes each change.
     from the cron table of the system.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
     installed; see :ref:`installation-composer`.
+*   **Control center.** These versions contain neither the backend module nor
+    :literal:`http-guard:statistics-prune`, and they store no counters.
 
 .. _security-details:
 

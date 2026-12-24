@@ -37,14 +37,16 @@ Die veröffentlichte 0.1-Reihe aus `Packagist
     :caption: Installation im TYPO3-Projekt
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Composer registriert die Extension automatisch. Nach dem Neuaufbau der
-Caches gilt für gewöhnliche RequestFactory-Aufrufe der geschützte
-Standardmodus. Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Vor dem
-Deployment die aufgelösten Dependencies mit
+Composer registriert die Extension automatisch. :literal:`extension:setup` legt
+die Tabelle der :ref:`control-center` an. Nach dem Neuaufbau der Caches gilt für
+gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. Version 0.1.5
+ist eine Alpha-Version zur Evaluierung. Vor dem Deployment die aufgelösten
+Dependencies mit
 :ref:`installation-requirements` abgleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
 
@@ -113,8 +115,9 @@ PSR-Komponenten und Symfony bereit.
    der Core-Verknüpfung des Projekts ab.
 
 .. code-block:: bash
-    :caption: Diagnose einer klassischen Installation
+    :caption: Tabelle der Schaltzentrale und Diagnose im klassischen Projekt
 
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
@@ -258,6 +261,7 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
     :caption: Update innerhalb der installierten Release-Reihe
 
     composer update netresearch/nr-http-guard
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
@@ -273,8 +277,9 @@ zuerst deren Changelog lesen und dann die Versionsbedingung mit
 In einer klassischen Installation wird die Extension im Extension Manager
 aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
 aktivierter Option :guilabel:`Overwrite` (vorhandene Extension
-überschreiben). Danach die Caches neu aufbauen und die Diagnose wie unter
-:ref:`installation-classic` ausführen.
+überschreiben). Danach die Befehle aus :ref:`installation-classic` ausführen.
+:literal:`extension:setup` ergänzt die Tabelle der :ref:`control-center` um das,
+was eine neue Version braucht.
 
 Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
 Worker neu starten: Ein Client behält die Policy, mit der er erzeugt wurde.
@@ -307,7 +312,11 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
     :php:`TargetNormalizer` verwenden, benötigen einen eigenen Ersatz.
     :php:`catch`-Blöcke für :php:`OutboundPolicyExceptionInterface` dürfen
     bleiben.
-3.  Schritt 1 zusammen mit dem Entfernen ausrollen: Solange die Extension
+3.  Hat die :ref:`control-center` Entscheidungen aufgezeichnet, ihre Zähler mit
+    :literal:`http-guard:statistics-prune --all` löschen. Nach dem Entfernen
+    bietet :guilabel:`Analyze Database Structure` im Wartungsmodul an, die
+    Tabelle zu löschen.
+4.  Schritt 1 zusammen mit dem Entfernen ausrollen: Solange die Extension
     noch aktiv ist, wird der geänderte Client mit
     :literal:`address_forbidden` abgelehnt. In einer klassischen Installation
     die Extension im Extension Manager deaktivieren; in einem

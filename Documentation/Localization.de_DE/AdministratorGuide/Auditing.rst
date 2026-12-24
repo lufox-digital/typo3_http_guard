@@ -14,6 +14,10 @@ können. Die Feldreferenz ist :ref:`operations-events`. Alle Befehle wurden
 mit Logdateien ausgeführt, die HTTP Guard geschrieben hat;
 :ref:`admin-guide` nennt die Versionen.
 
+Einen Überblick ohne Kommandozeile gibt die :ref:`control-center`: Sie zählt
+jede Entscheidung nach Stunde, Extension und Ziel, bewahrt aber kein einzelnes
+Ereignis auf.
+
 .. _admin-auditing-routing:
 
 Ereignisse sammeln
@@ -66,6 +70,13 @@ Log-Writer von TYPO3 lässt sich auf dieselbe Weise verwenden, zum
 Beispiel ein Syslog-Writer, der ein zentrales Logsystem beliefert. Bei
 Installationen mit mehreren Servern die Ereignisse zentral sammeln: Jeder
 Server kennt nur seine eigenen Anfragen.
+
+Ein Log-Writer, der seine Einträge über HTTP sendet, ist ein Client wie jeder
+andere: Die Policy beurteilt seine Anfragen. Ein gewöhnlicher Client erreicht im
+Modus :literal:`enforce` keinen internen Logserver; ein solcher Writer braucht
+einen gebundenen Client oder ein Protokoll, das kein HTTP verwendet. Lehnt die
+Policy den Logserver ab, kann kein Logeintrag darauf hinweisen. Die Adresse
+deshalb zuerst mit :literal:`http-guard:policy-check` prüfen.
 
 Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
 beide in die Logdatei schreiben können, auch wenn ein Befehl oder die
@@ -369,10 +380,12 @@ Was die Daten nicht belegen
 *   **Kein Aufrufer.** Ein Ereignis nennt weder die Extension noch die
     Klasse noch den Benutzer, von dem die Anfrage stammt. Für eine Analyse
     kann TYPO3 den aufrufenden Code ergänzen; siehe
-    :ref:`admin-auditing-caller`.
-*   **Keine Statistik im Produkt.** Die Zähler im Speicher eines
-    PHP-Prozesses werden weder gespeichert noch bereitgestellt; siehe
-    :ref:`operations-events-counters`.
+    :ref:`admin-auditing-caller`. Die :ref:`control-center` leitet die Extension
+    aus dem Aufrufstapel ab.
+*   **Keine vollständigen Summen.** Wegen der Stichprobe und der
+    Ratenbegrenzung ist die Zahl der Logeinträge nicht die Zahl der
+    Entscheidungen. Die Schaltzentrale zählt sie alle, solange ihre
+    Aufzeichnung eingeschaltet ist.
 *   **Kein Manipulationsschutz.** Die Ereignisse sind gewöhnliche
     Logeinträge. Verlangen Auditanforderungen mehr, müssen die
     Ereignisse an ein System mit eigenem Integritätsschutz weitergeleitet

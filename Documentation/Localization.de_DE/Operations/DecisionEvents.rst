@@ -313,9 +313,11 @@ Zähler
 Der Reporter zählt jede Entscheidung nach Modus, Entscheidung,
 Ursachencode und Profil-ID, auch Entscheidungen, die wegen der Stichprobe
 oder der Ratenbegrenzung nicht protokolliert werden. Diese Zähler
-existieren nur im Speicher des PHP-Prozesses und enden mit ihm. HTTP
-Guard speichert sie nicht, stellt sie nicht bereit und hat weder ein
-Backend-Modul noch ein Dashboard noch einen Metrik-Endpunkt.
-Statistiken über die Zeit entstehen deshalb aus den protokollierten
-Ereignissen; siehe :ref:`admin-auditing-analysis`. Um die Zähler zentral
-auszuwerten, benötigt ein Projekt eine eigene Metrik-Anbindung.
+existieren nur im Speicher des PHP-Prozesses und enden mit ihm; HTTP Guard
+speichert sie nicht und stellt sie nicht bereit. Um sie zentral auszuwerten,
+benötigt ein Projekt eine eigene Metrik-Anbindung.
+
+Zahlen über die Zeit liefern zwei andere Quellen: Die :ref:`control-center`
+zählt jede Entscheidung in der Datenbank, sobald ein Administrator das
+eingeschaltet hat, und :ref:`admin-auditing-analysis` wertet die
+protokollierten Ereignisse aus.

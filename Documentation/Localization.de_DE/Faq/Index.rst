@@ -311,10 +311,14 @@ bis 0.1.5 bewerten ausschließlich HTTP- und HTTPS-Anfragen.
 Gibt es ein Backend-Modul oder ein Dashboard?
 ---------------------------------------------
 
-Nein. HTTP Guard hat kein Backend-Modul, kein Dashboard und keine
-gespeicherten Statistiken. Policys werden in PHP konfiguriert, und
-Grundlage für Auswertungen sind die Entscheidungsereignisse im Log; siehe
-:ref:`admin-auditing`.
+Es gibt ein Backend-Modul. :guilabel:`System > HTTP Guard` zeigt
+Administratoren, welche Anfragen gegen die Policy verstießen, welche Extension
+sie gesendet hat und wohin sie gingen; siehe :ref:`control-center`. Es zeichnet
+nichts auf, bis ein Administrator das einschaltet, und es ändert weder die
+Policy noch eine Anfrage: Policys bleiben PHP-Konfiguration. Eine einzelne
+Anfrage zeigen die Entscheidungsereignisse im Log; siehe :ref:`admin-auditing`.
+Ein Widget für das TYPO3-Dashboard gibt es nicht. Versionen bis 0.1.5 enthalten
+das Modul nicht.
 
 .. _faq-guzzle:
 

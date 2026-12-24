@@ -125,6 +125,7 @@ Historie zusätzlich mit dem umfassenderen Scanner.
 | `composer ci:test:php:phpstan` | Statische Analyse mit ausgewählten Profilen für den Kern und echte Core-Versionen | – |
 | `composer ci:test:php:unit` | Offline-Unit-Tests für Adapter und Kern | Keine Proxyvariablen in der Umgebung; siehe [Stolperfallen in Testumgebungen](Documentation/Localization.de_DE/DeveloperGuide/Testing.rst) |
 | `composer ci:test:php:functional` | Kontrollierte Tests des nativen Transports | Docker, `flock`, `openssl`, `curl`, Python 3, IPv6 auf dem Loopback-Interface und die freien Ports 18090, 18091, 18443 und 18444 |
+| `composer ci:test:php:backend` | Guard und Backend-Modul in einem gestarteten TYPO3 mit SQLite | PHP-Extension `pdo_sqlite` |
 | `composer ci:test:php:architecture` | Deklarierte Architekturgrenzen | – |
 | `composer ci:test:php:mutation` | Mutationsanalyse von ganz `Classes/` mit Infection | Xdebug oder PCOV |
 | `composer ci:test:php:fuzz` | Deterministische Eingabe- und Eigenschaftsprüfungen | – |
@@ -141,8 +142,10 @@ Performance-Messungen getrennt halten.
 
 Native Tests benötigen eigene Docker-Ziele und müssen nacheinander laufen, wenn
 sie sich TCP-/HTTP-Zähler teilen. Sie dürfen keine produktiven Endpunkte
-kontaktieren. Offline-Unit-Tests benötigen keine Datenbank. Das englische und
-das deutsche Handbuch mit dem
+kontaktieren. Offline-Unit-Tests benötigen keinen Datenbankserver; die Tests der
+Schaltzentrale verwenden eine SQLite-Datenbank im Speicher und die PHP-Extension
+`pdo_sqlite`, die `require-dev` nennt. Das englische und das deutsche Handbuch
+mit dem
 [dokumentierten Renderer](Documentation/Localization.de_DE/Development/Index.rst)
 rendern. Das Extension-ZIP zweimal bauen und die Archive vergleichen.
 Entwicklungswerkzeuge, Agentenanweisungen, Nachweise und synthetische private

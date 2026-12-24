@@ -484,6 +484,53 @@ Jede Ansicht des Policy-Explorers, der Browser-Simulation auf GitHub Pages, hat
 eine eigene Adresse und einen eigenen Seitentitel, und der Explorer verlinkt
 auf dieses Handbuch.
 
+.. _changelog-unreleased-control-center:
+
+Schaltzentrale
+--------------
+
+Das Backend-Modul :guilabel:`HTTP Guard` zeigt Administratoren, wie der Guard
+über ausgehende HTTP-Anfragen und über die Verbindungen von
+Verbindungsprofilen entschieden hat: was zuerst zu prüfen ist, die
+Policy-Verstöße mit Ursache und Abhilfe und die Zahlen je Extension, Ziel und
+Profil. Jede Zeile hat eine Einstufung des Risikos mit ihren Gründen. Listen
+lassen sich durchsuchen, filtern und sortieren und als CSV-Datei exportieren,
+auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3 mit den optionalen
+Paketen :literal:`typo3/cms-backend` und :literal:`typo3/cms-fluid`. Siehe
+:ref:`control-center`.
+
+Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
+Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede
+Policy-Entscheidung in stündlichen, aggregierten Zählern in der neuen Tabelle
+:literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
+Body oder aufgelöste Adresse werden gespeichert; Ziele folgen
+:literal:`logging.hostMode`. In der Standardkonfiguration, dem Modus
+:literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im
+Entscheidungsprotokoll. Die Zähler sind je Prozess, je Stunde und durch eine
+Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte Entscheidungen
+und für alle anderen. **Nach der Installation dieser Version**
+:literal:`vendor/bin/typo3 extension:setup` **ausführen**: Das legt die Tabelle
+an. Fehlt sie bei eingeschalteter Aufzeichnung, protokolliert jeder Prozess, der
+eine Anfrage sendet, eine Warnung und zählt nichts; Anfragen sind davon nicht
+betroffen. Lassen sich die Zähler nicht lesen, sagen das Modul und sein Export
+das, statt Nullen zu zeigen. Außerdem :literal:`http-guard:statistics-prune`
+täglich ausführen.
+
+Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
+:literal:`statisticsRetentionDays` und
+:literal:`statisticsMaxRowsPerHour`, der Befehl
+:literal:`http-guard:statistics-prune`, der abgelaufene Zähler oder mit
+:literal:`--all` alle entfernt, und :ref:`adr-0021`. Die Ausgabe von
+:literal:`http-guard:doctor` hat den neuen Eintrag :literal:`statistics` mit
+:literal:`enabled` und :literal:`tableAvailable`.
+
+Die Schaltzentrale ändert weder eine Policy-Entscheidung noch einen Eintrag des
+Entscheidungsprotokolls noch etwas im Sicherheitskern. Das Modul sieht nur
+Anfragen, die durch den Guard laufen; Verbindungen am Guard vorbei kann es nicht
+erkennen.
+
 .. _changelog-unreleased-connections:
 
 Gebundene Nicht-HTTP-Verbindungen

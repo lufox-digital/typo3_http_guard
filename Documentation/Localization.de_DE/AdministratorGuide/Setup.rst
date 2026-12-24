@@ -203,6 +203,7 @@ Reihenfolge startet die Extension im Modus :literal:`enforce`:
     :caption: Die Extension nach der Policy installieren
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
@@ -213,6 +214,10 @@ Reihenfolge startet die Extension im Modus :literal:`enforce`:
 Beobachtungsmodus schützt nicht. :literal:`legacy-report` zählt die
 Einträge, die TYPO3 aus :literal:`HTTP.allowed_hosts` lädt; die Zahl mit
 den Listen aus Schritt 1 vergleichen.
+
+Wer lieber im Backend als auf der Kommandozeile auswertet, schaltet jetzt auch
+die Aufzeichnung der :ref:`Schaltzentrale <control-center-setup>` ein. Mit der
+Policy oben zeigt sie auch die Hostnamen.
 
 .. warning::
     Im Modus :literal:`observe` wird eine abgelehnte Anfrage trotzdem
@@ -261,6 +266,8 @@ liest nur die Ereignisse der aktuellen Policy. Keine Ausgabe bedeutet,
 dass der Durchsetzungsmodus keine der Anfragen ablehnen würde, sofern
 überhaupt Anfragen protokolliert wurden; die Ereignisse zählt
 :literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
+Zeichnet die Schaltzentrale auf, zeigt ihre Ansicht
+:guilabel:`Policy-Verstöße` dieselben Entscheidungen, auch je Extension.
 
 Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
 
@@ -466,5 +473,8 @@ Schritt 6: Betreiben
     :literal:`grant_invalid` im TYPO3-Log alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.
+*   Zeichnet die Schaltzentrale auf, täglich
+    :literal:`http-guard:statistics-prune` ausführen; siehe
+    :ref:`control-center-retention`.
 *   Die Bestandsaufnahme wiederholen, wenn Extensions hinzukommen oder
     aktualisiert werden.

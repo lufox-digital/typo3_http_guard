@@ -52,6 +52,7 @@ Caches neu aufbauen:
     :caption: Installation im TYPO3-Projekt
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
@@ -89,6 +90,8 @@ Welche Seite brauche ich?
       - :ref:`connections`
     * - wissen, was geschützt ist und was nicht
       - :ref:`security`
+    * - sehen, welche Extension welches Ziel kontaktiert
+      - :ref:`control-center`
     * - eine Option, einen Befehl oder ein Ereignisfeld nachschlagen
       - :ref:`configuration`, :ref:`operations`
     * - eine kurze Antwort oder einen Begriff finden
@@ -137,8 +140,12 @@ Auf einen Blick
     * - Kommandozeile
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
         :literal:`http-guard:policy-check`,
-        :literal:`http-guard:connection-check` und
-        :literal:`http-guard:legacy-report`; siehe :ref:`operations-cli`.
+        :literal:`http-guard:connection-check`,
+        :literal:`http-guard:legacy-report` und
+        :literal:`http-guard:statistics-prune`; siehe :ref:`operations-cli`.
+    * - Backend-Modul
+      - :guilabel:`System > HTTP Guard`, für Administratoren. Es zeichnet erst
+        auf, wenn das eingeschaltet wurde; siehe :ref:`control-center`.
     * - Nicht unterstützt
       - HTTP-Proxys, der PHP-Stream-Handler und HTTP/3.
     * - Lizenz
@@ -170,6 +177,7 @@ Auf einen Blick
     Configuration/Index
     Connections/Index
     Operations/Index
+    ControlCenter/Index
     Security/Index
     Faq/Index
     Glossary/Index

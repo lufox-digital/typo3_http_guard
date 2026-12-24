@@ -51,6 +51,7 @@ Adresskorpus der Extension und kontaktiert eingegebene Ziele nie. Siehe die
 - [Wie schütze ich TYPO3 vor SSRF?](#wie-schütze-ich-typo3-vor-ssrf)
 - [Eckdaten](#eckdaten)
 - [Schnellstart](#schnellstart)
+- [Schaltzentrale](#schaltzentrale)
 - [Beispiel für Entwicklerinnen und Entwickler](#beispiel-für-entwicklerinnen-und-entwickler)
 - [Dokumentation](#dokumentation)
 - [Grenzen](#grenzen)
@@ -99,7 +100,8 @@ Prüfung.
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
 | Öffentliche PHP-API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` und `OutboundPolicyExceptionInterface` im Namespace `Netresearch\HttpGuard`; für Roh-URLs `TargetNormalizer::assertRawUri()`. Der Code kennzeichnet jeden öffentlichen Typ mit `@api`; [das Handbuch listet sie auf](Documentation/Localization.de_DE/Api/Index.rst) |
-| Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
+| Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report`, `http-guard:statistics-prune` |
+| Backend-Modul | System > HTTP Guard, für Administratoren; es zeichnet erst auf, wenn das eingeschaltet wurde, siehe [Schaltzentrale](#schaltzentrale) |
 | Entscheidungsprotokoll | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
 | Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler und HTTP/3 |
 | Lizenz | GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter der MIT-Lizenz |
@@ -148,11 +150,13 @@ braucht sie auch im klassischen Modus. Eine separate Bibliothek ist nicht nötig
 
 ### Installation prüfen
 
-In einem Composer-Projekt die Caches neu aufbauen und die Diagnose ausführen.
-Eine klassische Installation verwendet
-`php typo3/sysext/core/bin/typo3` statt `vendor/bin/typo3`:
+In einem Composer-Projekt die Tabelle der [Schaltzentrale](#schaltzentrale)
+anlegen, die Caches neu aufbauen und die Diagnose ausführen. Eine klassische
+Installation verwendet `php typo3/sysext/core/bin/typo3` statt
+`vendor/bin/typo3`:
 
 ```bash
+vendor/bin/typo3 extension:setup
 vendor/bin/typo3 cache:flush
 vendor/bin/typo3 http-guard:config-check
 vendor/bin/typo3 http-guard:doctor
@@ -181,6 +185,31 @@ Keiner dieser Befehle sendet eine Anfrage an ein Ziel. Wie der Guard echte
 Anfragen behandelt, zeigt das
 [Skript mit zwei Anfragen](Documentation/Localization.de_DE/Installation/Index.rst#installation-check-request)
 aus der Installationsanleitung.
+
+## Schaltzentrale
+
+Das Backend-Modul **HTTP Guard** (System > HTTP Guard) zeigt Administratoren,
+welche ausgehenden Anfragen gegen die Policy verstießen und warum, welche
+Extension sie gesendet hat, wohin sie gingen und was zu tun ist. Es umfasst
+HTTP-Anfragen und die Verbindungen der Verbindungsprofile. Seine Listen nennen
+die Zahlen je Extension, Ziel und Profil mit einer Risikostufe und deren Gründen
+und lassen sich als CSV exportieren. Versionen bis 0.1.5 enthalten das Modul
+nicht.
+
+- **Standardmäßig ausgeschaltet.** Das Modul zeichnet nichts auf, bis ein
+  Administrator die Extension-Einstellung `statisticsEnabled` einschaltet.
+- **Zähler, keine Anfragen.** Es speichert Stundensummen ohne URL, Pfad, Header
+  oder Body. In der Standardkonfiguration speichert es auch kein Ziel; das
+  Handbuch nennt drei Wege, Ziele aufzuzeichnen.
+- **Hinweise, keine Urteile.** Die aufrufende Extension wird aus dem Aufrufstapel
+  abgeleitet, das ist eine Heuristik. Eine Risikostufe sagt, was zuerst zu prüfen
+  ist.
+- **Nur was den Guard passiert.** Code, der die geschützten Clients umgeht,
+  hinterlässt keine Entscheidung; ungeschützte Verbindungen kann das Modul
+  deshalb nicht zeigen.
+
+Einrichtung, Ansichten, Risikostufen, gespeicherte Daten und Grenzen beschreibt
+das [Kapitel zur Schaltzentrale](Documentation/Localization.de_DE/ControlCenter/Index.rst).
 
 ## Beispiel für Entwicklerinnen und Entwickler
 
@@ -358,9 +387,9 @@ enthalten.
   Verbindungen nicht wieder.
 - **`observe` und `disabled` schützen nicht.** `http-guard:doctor` meldet diese
   Modi mit dem Exitcode 2.
-- **Keine Statistikoberfläche.** Es gibt weder ein Backend-Modul noch ein
-  Dashboard noch einen Metrik-Endpunkt; Zähler existieren nur im Speicher des
-  PHP-Prozesses.
+- **Kein Metrik-Endpunkt und kein Dashboard-Widget.** Die Zahlen der
+  [Schaltzentrale](#schaltzentrale) stehen nur in ihrem Modul und ihren Exporten.
+  Ein Monitoringsystem muss das Entscheidungsprotokoll auswerten.
 - **Ein laufender Prozess behält seine Policy.** Nach einer Policyänderung die
   Caches neu aufbauen und langlebige Worker neu starten.
 

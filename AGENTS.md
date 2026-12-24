@@ -11,7 +11,7 @@ Explicit user authorization takes precedence over repository guidance.
 
 Use PHP within the range in [composer.json](composer.json), Composer, Git, Python 3 with virtual-environment support and Bash.
 Install development dependencies with `composer install`; CaptainHook installs the enabled hooks.
-Use an isolated branch. Keep environment credentials outside Git. No database is needed for Unit tests.
+Use an isolated branch. Keep environment credentials outside Git. Unit tests need no database server; the control center and statistics tests use an in-memory SQLite database, and `composer ci:test:php:backend` uses SQLite by default. Both need the PHP extension `pdo_sqlite`.
 Install Python build requirements in an isolated environment as described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Commands
@@ -25,6 +25,7 @@ Install Python build requirements in an isolated environment as described in [CO
 | Curated static analysis | `composer ci:test:php:phpstan` |
 | Offline extension and kernel Unit tests | `composer ci:test:php:unit` |
 | Native controlled transport tests | `composer ci:test:php:functional` |
+| Booted TYPO3 with the guard and the backend module | `composer ci:test:php:backend` |
 | Deterministic extension archive | `python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip` |
 
 ```bash
@@ -50,6 +51,8 @@ See [ADR-0015: one installable extension](Documentation/Adr/ADR-0015-SingleExten
 | --- | --- |
 | TYPO3 integration | [Classes/Http/RawRequestFactoryRegistration.php](Classes/Http/RawRequestFactoryRegistration.php) |
 | Kernel policy and transport | [Classes/HttpGuard/](Classes/HttpGuard/) |
+| Decision statistics: recording and storage | [Classes/Statistics/](Classes/Statistics/), [ADR-0021](Documentation/Adr/ADR-0021-DecisionStatistics.rst) |
+| Control center: figures and risk levels, backend module | [Classes/Analysis/](Classes/Analysis/), [Classes/Backend/](Classes/Backend/) |
 | Services and registry | [Configuration/Services.yaml](Configuration/Services.yaml) |
 | English manual and German localization | [Documentation/](Documentation/) |
 | Source-bound qualification | [Documentation/Development/Verification.rst](Documentation/Development/Verification.rst) |

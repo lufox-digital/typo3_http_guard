@@ -164,6 +164,7 @@ extension starts in :literal:`enforce` mode:
     :caption: Install the extension after the policy
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
@@ -174,6 +175,10 @@ extension starts in :literal:`enforce` mode:
 correct: the observation mode does not protect. :literal:`legacy-report`
 counts the entries that TYPO3 loads from :literal:`HTTP.allowed_hosts`;
 compare the number with the lists from step 1.
+
+If you prefer the backend to the command line, also switch on the recording of
+the :ref:`control-center <control-center-setup>` now. With the policy above it
+shows the host names as well.
 
 .. warning::
     In :literal:`observe` mode a denied request is sent anyway,
@@ -211,6 +216,8 @@ host, the port and the calling code. The command reads only the events of the
 current policy. No output means that enforce mode would deny none of the
 requests, provided that requests were logged at all; to count the events, run
 :literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
+If the control center records, its view :guilabel:`Policy violations` shows the
+same decisions, also for each extension.
 
 Every line needs a decision before the switch to enforce:
 
@@ -403,4 +410,6 @@ Step 6: operate
     :literal:`grant_invalid` in the TYPO3 log as well.
 *   Run :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor` in every deployment.
+*   If the control center records, run :literal:`http-guard:statistics-prune`
+    every day; see :ref:`control-center-retention`.
 *   Repeat the inventory when extensions are added or updated.

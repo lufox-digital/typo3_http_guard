@@ -273,6 +273,10 @@ Checkliste für die Inbetriebnahme
 12. Egress-Filter decken die Verbindungen ab, die HTTP Guard nicht sieht.
 13. Der Rollback ist beschrieben und wurde auf Staging erprobt; siehe
     :ref:`operations-rollback`.
+14. Zeichnet die :ref:`control-center` auf, meldet :literal:`http-guard:doctor`
+    :literal:`"tableAvailable":true`, :literal:`http-guard:statistics-prune`
+    läuft täglich, und die Datenschutzdokumentation nennt die Zähler; siehe
+    :ref:`control-center-privacy`.
 
 .. _operations-changes:
 .. _admin-pitfalls-change-checklist:
@@ -312,8 +316,9 @@ Checkliste für Updates der Extension
     :literal:`composer update netresearch/nr-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
     Hochladen des neuen Archivs mit aktivierter Option
-    :guilabel:`Overwrite` (vorhandene Extension überschreiben). Die Caches
-    neu aufbauen und :literal:`http-guard:config-check` sowie
+    :guilabel:`Overwrite` (vorhandene Extension überschreiben).
+    :literal:`extension:setup` ausführen, die Caches neu aufbauen und
+    :literal:`http-guard:config-check` sowie
     :literal:`http-guard:doctor` ausführen. Die Versionsbedingung
     :literal:`^0.1` erlaubt nur Releases der Reihe 0.1.x; siehe
     :ref:`installation-update`.

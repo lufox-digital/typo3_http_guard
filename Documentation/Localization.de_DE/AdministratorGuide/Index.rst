@@ -51,6 +51,9 @@ Was die Extension für den Betrieb leistet
     Ursachencode in das Logging-Framework von TYPO3.
 *   Sie stellt fünf Diagnosebefehle bereit, die keine Anfrage senden und
     keine Verbindung zu einem Ziel öffnen; siehe :ref:`operations-cli`.
+*   Ihr Backend-Modul zeigt Administratoren, welche Anfragen gegen die Policy
+    verstießen und welche Extension sie gesendet hat, sobald die Aufzeichnung
+    eingeschaltet ist; siehe :ref:`control-center`.
 *   Sie lehnt im Fehlerfall ab (fail closed): Bei einer ungültigen Policy
     oder einer nicht unterstützten Laufzeitumgebung werden Anfragen
     abgelehnt und nicht ungeschützt gesendet.
@@ -63,10 +66,11 @@ Was die Extension nicht leistet
 Diese Grenzen gehören in das Betriebskonzept, damit sich niemand auf eine
 Funktion verlässt, die es nicht gibt:
 
-*   Sie hat kein Backend-Modul, kein Dashboard und keinen Bericht.
-    Policys sind PHP-Konfiguration; ausgewertet werden die Logdaten.
-*   Sie speichert keine Statistiken. Zähler existieren nur im Speicher
-    eines PHP-Prozesses; siehe :ref:`operations-events-counters`.
+*   Sie lässt sich nicht im Backend konfigurieren. Das Modul zeigt nur an;
+    Policys sind PHP-Konfiguration.
+*   Sie hat weder ein Dashboard-Widget noch einen Metrik-Endpunkt. Ein
+    Monitoringsystem wertet das Entscheidungsprotokoll aus; siehe
+    :ref:`admin-auditing`.
 *   Sie unterstützt keine HTTP-Proxys. Ein Proxy in der Umgebung lässt
     geschützte Anfragen fehlschlagen.
 *   Sie erfasst keine Verbindungen, die den HTTP-Client von TYPO3 und die

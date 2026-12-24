@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Backend module tests in a booted TYPO3 test instance on SQLite:
+    php .Build/vendor/bin/phpunit -c Build/phpunit-backend.xml
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         bootstrap="../Tests/Functional/Backend/bootstrap.php" colors="true"
+         cacheResult="false" failOnWarning="true" failOnRisky="true">
+    <testsuites>
+        <testsuite name="Backend">
+            <directory>../Tests/Functional/Backend</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <env name="TYPO3_CONTEXT" value="Testing"/>
+    </php>
+</phpunit>

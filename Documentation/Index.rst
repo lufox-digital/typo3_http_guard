@@ -47,6 +47,7 @@ For a Composer project, install the published 0.1 series and rebuild caches:
     :caption: Installation in a TYPO3 project
 
     composer require netresearch/nr-http-guard:^0.1
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 
 Composer registers the extension automatically. For a classic installation of
@@ -84,6 +85,8 @@ Which page do I need?
       - :ref:`connections`
     * - know what is protected and what is not
       - :ref:`security`
+    * - see which extension contacts which destination
+      - :ref:`control-center`
     * - look up an option, a command or an event field
       - :ref:`configuration`, :ref:`operations`
     * - find a short answer or a term
@@ -132,8 +135,12 @@ At a glance
     * - Command line
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
         :literal:`http-guard:policy-check`,
-        :literal:`http-guard:connection-check` and
-        :literal:`http-guard:legacy-report`; see :ref:`operations-cli`.
+        :literal:`http-guard:connection-check`,
+        :literal:`http-guard:legacy-report` and
+        :literal:`http-guard:statistics-prune`; see :ref:`operations-cli`.
+    * - Backend module
+      - :guilabel:`System > HTTP Guard`, for administrators. It records
+        nothing until that is switched on; see :ref:`control-center`.
     * - Not supported
       - HTTP proxies, the PHP stream handler and HTTP/3.
     * - License
@@ -165,6 +172,7 @@ At a glance
     Configuration/Index
     Connections/Index
     Operations/Index
+    ControlCenter/Index
     Security/Index
     Faq/Index
     Glossary/Index

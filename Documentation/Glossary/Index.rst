@@ -49,6 +49,11 @@ Connection profile (Verbindungsprofil)
     and dates. Only the clients for FTP, SSH and sockets use it. See
     :ref:`connections-configuration`.
 
+Control center (Schaltzentrale)
+    The backend module :guilabel:`System > HTTP Guard`. It shows the counters of
+    the policy decisions per extension, destination and profile. See
+    :ref:`control-center`.
+
 Controlled transport (kontrollierter Transport)
     The cURL-based sending path of the extension. It connects only to
     the addresses that the decision verified and uses a new connection

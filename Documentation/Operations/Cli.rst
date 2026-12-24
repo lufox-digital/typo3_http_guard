@@ -20,6 +20,11 @@ outputs on this page are real outputs, last compared on 2026-12-24 with the
 code of commit :literal:`e8ffb14`; version numbers and revisions differ per
 installation.
 
+A sixth command, :literal:`http-guard:statistics-prune`, belongs to the
+:ref:`control-center`: it deletes counters from the database; see
+:ref:`operations-cli-statistics-prune`. What this page says about all commands
+applies to the five diagnostic commands.
+
 In a Composer project the commands are started with
 :file:`vendor/bin/typo3`, in a classic installation usually with
 :file:`typo3/sysext/core/bin/typo3`.
@@ -36,7 +41,7 @@ the extension is loaded; no command runs then.
 Exit codes
 ==========
 
-.. list-table:: Exit codes of all commands
+.. list-table:: Exit codes of the diagnostic commands
     :header-rows: 1
     :widths: 10 90
 
@@ -205,6 +210,10 @@ Its only option is :literal:`--fail-on-warning`; see
     * - :literal:`coverage`
       - Fixed statements about what the extension covers. They do not
         depend on the installation.
+    * - :literal:`statistics`
+      - Whether the :ref:`control-center` records (:literal:`enabled`) and
+        whether its table is complete (:literal:`tableAvailable`). Neither
+        changes the exit code.
     * - :literal:`mode`, :literal:`policyRevision`
       - Active mode and revision of the loaded policy.
     * - :literal:`registryValid`
@@ -505,3 +514,25 @@ profiles and does not change the policy.
 The report lists counts only, no host names. It does not find outbound
 connections in extension code; see :ref:`admin-setup-inventory` for the
 complete inventory.
+
+.. _operations-cli-statistics-prune:
+
+http-guard:statistics-prune
+===========================
+
+Deletes counters of the :ref:`control-center`: without an option those that are
+older than :confval:`statisticsRetentionDays
+<control-center-statistics-retention-days>`, with :literal:`--all` every one.
+The command changes the database, and unlike the diagnostic commands it does not
+start with an invalid policy. :ref:`control-center-retention` says when to run
+it and lists its exit codes.
+
+.. code-block:: bash
+    :caption: Synopsis
+
+    vendor/bin/typo3 http-guard:statistics-prune [--days=<days> | --all]
+
+.. code-block:: json
+    :caption: Output, exit code 0
+
+    {"status":"ok","retentionDays":30,"removedCounters":0}

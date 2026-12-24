@@ -12,6 +12,9 @@ standard tools and what the data cannot prove. The field reference is
 :ref:`operations-events`. All commands were executed against log files
 that HTTP Guard wrote; :ref:`admin-guide` names the versions.
 
+For an overview without a command line, use the :ref:`control-center`: it counts
+every decision by hour, extension and destination, but keeps no single event.
+
 .. _admin-auditing-routing:
 
 Collecting the events
@@ -317,10 +320,11 @@ What the data cannot prove
     permitted the attempt, not that the target answered.
 *   **No caller.** An event does not name the extension, class or user
     that sent the request. For an analysis, TYPO3 can add the calling
-    code; see :ref:`admin-auditing-caller`.
-*   **No statistics in the product.** The in-memory counters of a PHP
-    process are neither persisted nor exposed; see
-    :ref:`operations-events-counters`.
+    code; see :ref:`admin-auditing-caller`. The :ref:`control-center` derives
+    the extension from the call stack.
+*   **No complete totals.** Because of the sample and the rate limit, the number
+    of log entries is not the number of decisions. The control center counts
+    them all while its recording is on.
 *   **No tamper protection.** The events are ordinary log entries.
     Forward them to a system with its own integrity protection if audit
     requirements demand it.

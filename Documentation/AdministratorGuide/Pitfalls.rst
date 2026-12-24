@@ -259,6 +259,10 @@ Go-live checklist
 12. Egress filtering covers the connections that HTTP Guard cannot see.
 13. The rollback is described and was tried on staging; see
     :ref:`operations-rollback`.
+14. If the :ref:`control-center` records, :literal:`http-guard:doctor` reports
+    :literal:`"tableAvailable":true`, :literal:`http-guard:statistics-prune`
+    runs every day, and the privacy documentation names the counters; see
+    :ref:`control-center-privacy`.
 
 .. _operations-changes:
 .. _admin-pitfalls-change-checklist:
@@ -293,8 +297,9 @@ Checklist for extension updates
 2.  Update on staging: in a Composer project with
     :literal:`composer update netresearch/nr-http-guard`, in a classic
     installation in the Extension Manager, from the TER or by uploading
-    the new archive with the option :guilabel:`Overwrite`. Rebuild the
-    caches and run :literal:`http-guard:config-check` and
+    the new archive with the option :guilabel:`Overwrite`. Run
+    :literal:`extension:setup`, rebuild the caches and run
+    :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor`. The constraint :literal:`^0.1` permits
     0.1.x releases only; see :ref:`installation-update`.
 3.  Expect a new :literal:`policyRevision` when the address rules

@@ -32,9 +32,11 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Package\PackageManager;
 
 /**
  * The container that the TYPO3 Core builds from the service files of HTTP Guard, without the rest of
@@ -83,6 +85,9 @@ final class ExtensionContainer
         $container = new ContainerBuilder();
         // What the Core provides, as far as HTTP Guard needs it.
         $container->register(LogManager::class);
+        foreach ([ConnectionPool::class, PackageManager::class] as $id) {
+            $container->register($id)->setSynthetic(true)->setPublic(true);
+        }
         $container->register(GuzzleClientFactory::class)->setPublic(true);
         $container->register(RequestFactory::class)->setAutowired(true)->setPublic(true);
         $container->setAlias(RequestFactoryInterface::class, RequestFactory::class)->setPublic(true);

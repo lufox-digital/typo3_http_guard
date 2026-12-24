@@ -1,0 +1,34 @@
+<figure class="hg-chart" aria-labelledby="hg-chart-{chart.id}">
+    <figcaption class="hg-chart__title" id="hg-chart-{chart.id}">{chart.title}</figcaption>
+    <f:if condition="{chart.empty}">
+        <f:then><p class="text-variant">{chart.empty}</p></f:then>
+        <f:else>
+            <f:if condition="{chart.legend}">
+                <ul class="hg-legend">
+                    <f:for each="{chart.legend}" as="entry">
+                        <li><span class="hg-swatch hg-swatch--{entry.series}" aria-hidden="true"></span>{entry.label}</li>
+                    </f:for>
+                </ul>
+            </f:if>
+            <div class="hg-chart__frame" role="img" aria-label="{chart.description}">
+                <div class="hg-chart__ticks"><f:for each="{chart.ticks}" as="tick"><span>{tick}</span></f:for></div>
+                <div class="hg-chart__plot">
+                    <f:for each="{chart.slots}" as="slot">
+                        <div class="hg-slot hg-slot--{slot.coverage}" title="{slot.tooltip}">
+                            <svg class="hg-slot__bar" width="100%" height="{chart.height}" focusable="false">
+                                <f:for each="{slot.segments}" as="segment">
+                                    <f:if condition="{segment.end}">
+                                        <f:then><svg y="{segment.y}" width="100%" height="{segment.height}"><rect class="hg-series--{segment.series}" width="100%" height="{segment.clip}" rx="4" /></svg></f:then>
+                                        <f:else><rect class="hg-series--{segment.series}" y="{segment.y}" width="100%" height="{segment.height}" /></f:else>
+                                    </f:if>
+                                </f:for>
+                            </svg>
+                            <span class="hg-slot__label">{slot.label}</span>
+                        </div>
+                    </f:for>
+                </div>
+            </div>
+            <f:if condition="{chart.note}"><p class="hg-detail">{chart.note}</p></f:if>
+        </f:else>
+    </f:if>
+</figure>

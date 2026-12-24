@@ -1,0 +1,1118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf" date="2026-12-24T00:00:00Z" product-name="nr_http_guard">
+        <header/>
+        <body>
+            <trans-unit id="mlang_tabs_tab" resname="mlang_tabs_tab">
+                <source>HTTP Guard</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tabdescr" resname="mlang_labels_tabdescr">
+                <source>Control center for outbound connections: which extensions violate the policy, where requests go and which profiles need attention.</source>
+            </trans-unit>
+            <trans-unit id="mlang_labels_tablabel" resname="mlang_labels_tablabel">
+                <source>Policy decisions about outbound connections</source>
+            </trans-unit>
+            <trans-unit id="title" resname="title">
+                <source>HTTP Guard control center</source>
+            </trans-unit>
+            <trans-unit id="views" resname="views">
+                <source>Views</source>
+            </trans-unit>
+            <trans-unit id="period" resname="period">
+                <source>Period</source>
+            </trans-unit>
+            <trans-unit id="tab.overview" resname="tab.overview">
+                <source>Overview</source>
+            </trans-unit>
+            <trans-unit id="tab.extensions" resname="tab.extensions">
+                <source>Extensions</source>
+            </trans-unit>
+            <trans-unit id="tab.destinations" resname="tab.destinations">
+                <source>Destinations</source>
+            </trans-unit>
+            <trans-unit id="tab.violations" resname="tab.violations">
+                <source>Policy violations</source>
+            </trans-unit>
+            <trans-unit id="tab.profiles" resname="tab.profiles">
+                <source>Profiles</source>
+            </trans-unit>
+            <trans-unit id="period.24h" resname="period.24h">
+                <source>Last 24 hours</source>
+            </trans-unit>
+            <trans-unit id="period.7d" resname="period.7d">
+                <source>Last 7 days</source>
+            </trans-unit>
+            <trans-unit id="period.30d" resname="period.30d">
+                <source>Last 30 days</source>
+            </trans-unit>
+            <trans-unit id="state.observe.title" resname="state.observe.title">
+                <source>Observe mode: the guard reports violations but blocks nothing</source>
+            </trans-unit>
+            <trans-unit id="state.enforce.title" resname="state.enforce.title">
+                <source>Enforce mode: the guard blocks violations</source>
+            </trans-unit>
+            <trans-unit id="state.disabled.title" resname="state.disabled.title">
+                <source>The guard is switched off</source>
+            </trans-unit>
+            <trans-unit id="state.disabled.text" resname="state.disabled.text">
+                <source>Requests are neither checked nor recorded.</source>
+            </trans-unit>
+            <trans-unit id="state.invalid.title" resname="state.invalid.title">
+                <source>The policy of HTTP Guard is invalid</source>
+            </trans-unit>
+            <trans-unit id="state.invalid.text" resname="state.invalid.text">
+                <source>The guard refuses every request until the policy is corrected. Check it on the server with {typo3} http-guard:config-check.</source>
+            </trans-unit>
+            <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
+                <source>The guard cannot protect requests in this environment</source>
+            </trans-unit>
+            <trans-unit id="state.settings.title" resname="state.settings.title">
+                <source>The HTTP settings of TYPO3 block every request</source>
+            </trans-unit>
+            <trans-unit id="state.settings.text" resname="state.settings.text">
+                <source>The guard refuses every request because of these settings: %s. They are in $GLOBALS['TYPO3_CONF_VARS']['HTTP']. What each of them has to be is printed on the server by {typo3} http-guard:doctor.</source>
+            </trans-unit>
+            <trans-unit id="state.unavailable.title" resname="state.unavailable.title">
+                <source>The state of the guard could not be determined</source>
+            </trans-unit>
+            <trans-unit id="state.unprotected.title" resname="state.unprotected.title">
+                <source>The check does not confirm that requests are protected</source>
+            </trans-unit>
+            <trans-unit id="state.doctor" resname="state.doctor">
+                <source>Find the cause on the server with {typo3} http-guard:doctor.</source>
+            </trans-unit>
+            <trans-unit id="state.week" resname="state.week">
+                <source>in the last 7 days</source>
+            </trans-unit>
+            <trans-unit id="state.kept" resname="state.kept">
+                <source>in the whole retention period</source>
+            </trans-unit>
+            <trans-unit id="state.sent" resname="state.sent">
+                <source>Policy violations: %1$s in the last 24 hours, %2$s %3$s. The requests were sent anyway.</source>
+            </trans-unit>
+            <trans-unit id="state.blocked" resname="state.blocked">
+                <source>Blocked policy violations: %1$s in the last 24 hours, %2$s %3$s.</source>
+            </trans-unit>
+            <trans-unit id="state.sentBefore" resname="state.sentBefore">
+                <source>Sent anyway %2$s, while observe mode was on: %1$s.</source>
+            </trans-unit>
+            <trans-unit id="state.blockedBefore" resname="state.blockedBefore">
+                <source>Blocked %2$s, while enforce mode was on: %1$s.</source>
+            </trans-unit>
+            <trans-unit id="state.none" resname="state.none">
+                <source>No policy violation %1$s. Decisions in the last 24 hours: %2$s.</source>
+            </trans-unit>
+            <trans-unit id="state.last" resname="state.last">
+                <source>The last one was recorded on %s.</source>
+            </trans-unit>
+            <trans-unit id="state.since" resname="state.since">
+                <source>The first stored counter dates from %s.</source>
+            </trans-unit>
+            <trans-unit id="state.nothing" resname="state.nothing">
+                <source>No decision was recorded %s.</source>
+            </trans-unit>
+            <trans-unit id="state.unknown" resname="state.unknown">
+                <source>Decisions are not recorded at the moment. The module cannot tell whether there were violations.</source>
+            </trans-unit>
+            <trans-unit id="state.unreadable" resname="state.unreadable">
+                <source>The stored decisions could not be read. The module cannot tell whether there were violations.</source>
+            </trans-unit>
+            <trans-unit id="state.wouldBlock" resname="state.wouldBlock">
+                <source>What enforce mode would block</source>
+            </trans-unit>
+            <trans-unit id="notice.storageUnavailable.title" resname="notice.storageUnavailable.title">
+                <source>Statistics table not available</source>
+            </trans-unit>
+            <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
+                <source>The table tx_nrhttpguard_decision_stat is missing or out of date. Until that is repaired, no decision is recorded and the module shows no figures. Repair it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.title" resname="notice.readFailed.title">
+                <source>The figures could not be read</source>
+            </trans-unit>
+            <trans-unit id="notice.readFailed.text" resname="notice.readFailed.text">
+                <source>A database query failed, so this page shows no figures or only a part of them. Load it again. If the message stays, look for "The decision statistics could not be read" in the TYPO3 log: the entry names the error.</source>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.title" resname="notice.recordingDisabled.title">
+                <source>Recording is switched off</source>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
+                <source>Nothing is recorded until a system maintainer switches it on: with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4. The first figures appear with the next request.</source>
+            </trans-unit>
+            <trans-unit id="notice.recordingDisabled.outdated" resname="notice.recordingDisabled.outdated">
+                <source>New decisions are not recorded; the views show what was recorded before. A system maintainer switches recording on with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4.</source>
+            </trans-unit>
+            <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
+                <source>Analysis shortened</source>
+            </trans-unit>
+            <trans-unit id="notice.truncated.text" resname="notice.truncated.text">
+                <source>This period holds more than %s different counters, too many for one analysis. Requests that were sent anyway were read first, then blocked ones, then allowed decisions, each starting with the most frequent. Figures and lists may therefore be incomplete. A shorter period avoids this.</source>
+            </trans-unit>
+            <trans-unit id="notice.guardDisabled.title" resname="notice.guardDisabled.title">
+                <source>The guard is switched off</source>
+            </trans-unit>
+            <trans-unit id="notice.guardDisabled.text" resname="notice.guardDisabled.text">
+                <source>Requests are neither checked nor recorded. This view shows what was recorded before.</source>
+            </trans-unit>
+            <trans-unit id="notice.observeBefore.title" resname="notice.observeBefore.title">
+                <source>This period includes observe mode</source>
+            </trans-unit>
+            <trans-unit id="notice.observeBefore.text" resname="notice.observeBefore.text">
+                <source>Until %s the guard only reported. "Sent anyway" refers to that time.</source>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.title" resname="notice.startsLate.title">
+                <source>The figures do not cover the whole period</source>
+            </trans-unit>
+            <trans-unit id="notice.startsLate.text" resname="notice.startsLate.text">
+                <source>The first counter of this period dates from %s. Whether the guard decided anything before that is not known: recording may have been off, or no request was sent.</source>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.title" resname="notice.beyondRetention.title">
+                <source>This period is longer than the retention period</source>
+            </trans-unit>
+            <trans-unit id="notice.beyondRetention.text" resname="notice.beyondRetention.text">
+                <source>Decisions are kept for a limited time (retention period in days: %s). Older ones are deleted and missing from the figures; the charts mark the days before.</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.title" resname="notice.destinationsNotRecorded.title">
+                <source>The module does not show where requests go</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
+                <source>Destinations are not recorded; this is the default. To record them, choose one: as pseudonyms, switch on statisticsDeriveDestinationKey in the extension configuration, or set your own key with logging.hostHmacKeyEnv; in clear text, set logging.hostMode to "plain". Host names can be personal data.</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsOff.text" resname="notice.destinationsOff.text">
+                <source>The extension setting statisticsRecordDestinations is off: new decisions are counted without a destination.</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.title" resname="notice.destinationsPlainKept.title">
+                <source>Host names in clear text are still stored</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.text" resname="notice.destinationsPlainKept.text">
+                <source>This period still holds host names that were recorded in clear text before the setting changed. This view and its export show them until the retention period removes them. {typo3} http-guard:statistics-prune --all deletes all statistics at once.</source>
+            </trans-unit>
+            <trans-unit id="note.timeZone" resname="note.timeZone">
+                <source>Times are shown in the server time zone %s.</source>
+            </trans-unit>
+            <trans-unit id="note.figures" resname="note.figures">
+                <source>The figures show decisions of the guard about outbound HTTP requests and about connections through a connection profile (FTP, SSH, TCP, TLS). Both are called requests here. Not included: whatever bypasses the guard, and counters that were lost before they were stored. The module only displays; the policy is changed in {policyFile}.</source>
+            </trans-unit>
+            <trans-unit id="note.scope" resname="note.scope">
+                <source>What the figures say and what they do not</source>
+            </trans-unit>
+            <trans-unit id="note.level" resname="note.level">
+                <source>The level shows what to check first. It is no proof of a vulnerability, and a low level is no proof of safety.</source>
+            </trans-unit>
+            <trans-unit id="note.levels" resname="note.levels">
+                <source>How the level is calculated</source>
+            </trans-unit>
+            <trans-unit id="first.title" resname="first.title">
+                <source>Check this first</source>
+            </trans-unit>
+            <trans-unit id="first.all" resname="first.all">
+                <source>Show all policy violations</source>
+            </trans-unit>
+            <trans-unit id="open.title" resname="open.title">
+                <source>Open points</source>
+            </trans-unit>
+            <trans-unit id="open.item" resname="open.item">
+                <source>%1$s (%2$s)</source>
+            </trans-unit>
+            <trans-unit id="open.expired" resname="open.expired">
+                <source>Expired profiles, with the time of expiry: %s. Enforce mode refuses every request through them.</source>
+            </trans-unit>
+            <trans-unit id="open.expiresSoon" resname="open.expiresSoon">
+                <source>Profiles that expire within 30 days: %s. After that, enforce mode refuses every request through them.</source>
+            </trans-unit>
+            <trans-unit id="open.reviewOverdue" resname="open.reviewOverdue">
+                <source>Profiles whose review is overdue: %s. They keep working; the owner should confirm that they are still needed.</source>
+            </trans-unit>
+            <trans-unit id="open.reviewDue" resname="open.reviewDue">
+                <source>Profiles whose review is due within 30 days: %s.</source>
+            </trans-unit>
+            <trans-unit id="open.profiles" resname="open.profiles">
+                <source>Show the profiles</source>
+            </trans-unit>
+            <trans-unit id="open.tls" resname="open.tls">
+                <source>Extensions may switch off certificate checks for single requests. tls.requireVerification = true in the policy forbids this.</source>
+            </trans-unit>
+            <trans-unit id="open.tls.link" resname="open.tls.link">
+                <source>TLS options in the manual</source>
+            </trans-unit>
+            <trans-unit id="open.settings" resname="open.settings">
+                <source>Enforce mode would refuse every request because of these settings in $GLOBALS['TYPO3_CONF_VARS']['HTTP']: %s. Change them before the switch.</source>
+            </trans-unit>
+            <trans-unit id="open.settings.link" resname="open.settings.link">
+                <source>The command http-guard:doctor in the manual</source>
+            </trans-unit>
+            <trans-unit id="open.proxy" resname="open.proxy">
+                <source>Proxy variables are set for the PHP process: %s. Enforce mode refuses every request (reason code proxy_unsupported).</source>
+            </trans-unit>
+            <trans-unit id="open.proxy.link" resname="open.proxy.link">
+                <source>Reason codes in the manual</source>
+            </trans-unit>
+            <trans-unit id="open.recording.link" resname="open.recording.link">
+                <source>Setting up the module in the manual</source>
+            </trans-unit>
+            <trans-unit id="open.destinations.link" resname="open.destinations.link">
+                <source>Recording destinations in the manual</source>
+            </trans-unit>
+            <trans-unit id="priority.danger" resname="priority.danger">
+                <source>Problem</source>
+            </trans-unit>
+            <trans-unit id="priority.warning" resname="priority.warning">
+                <source>Check</source>
+            </trans-unit>
+            <trans-unit id="priority.info" resname="priority.info">
+                <source>Note</source>
+            </trans-unit>
+            <trans-unit id="figures.title" resname="figures.title">
+                <source>Decisions in this period</source>
+            </trans-unit>
+            <trans-unit id="tile.total" resname="tile.total">
+                <source>Decisions</source>
+            </trans-unit>
+            <trans-unit id="tile.allowed" resname="tile.allowed">
+                <source>Allowed</source>
+            </trans-unit>
+            <trans-unit id="tile.blocked" resname="tile.blocked">
+                <source>Blocked</source>
+            </trans-unit>
+            <trans-unit id="tile.sent" resname="tile.sent">
+                <source>Sent anyway</source>
+            </trans-unit>
+            <trans-unit id="tile.total.detail" resname="tile.total.detail">
+                <source>One request can cause several decisions, for example after a redirect.</source>
+            </trans-unit>
+            <trans-unit id="share.exact" resname="share.exact">
+                <source>%s of all decisions</source>
+            </trans-unit>
+            <trans-unit id="share.less" resname="share.less">
+                <source>less than %s of all decisions</source>
+            </trans-unit>
+            <trans-unit id="share.more" resname="share.more">
+                <source>more than %s of all decisions</source>
+            </trans-unit>
+            <trans-unit id="chart.violations.hour" resname="chart.violations.hour">
+                <source>Policy violations per hour</source>
+            </trans-unit>
+            <trans-unit id="chart.violations.day" resname="chart.violations.day">
+                <source>Policy violations per day</source>
+            </trans-unit>
+            <trans-unit id="chart.allowed.hour" resname="chart.allowed.hour">
+                <source>Allowed decisions per hour</source>
+            </trans-unit>
+            <trans-unit id="chart.allowed.day" resname="chart.allowed.day">
+                <source>Allowed decisions per day</source>
+            </trans-unit>
+            <trans-unit id="chart.description" resname="chart.description">
+                <source>%1$s, %2$s. Highest value: %3$s. The table below holds all figures.</source>
+            </trans-unit>
+            <trans-unit id="chart.violations.tooltip" resname="chart.violations.tooltip">
+                <source>%1$s: blocked %2$s, sent anyway %3$s</source>
+            </trans-unit>
+            <trans-unit id="chart.allowed.tooltip" resname="chart.allowed.tooltip">
+                <source>%1$s: allowed %2$s</source>
+            </trans-unit>
+            <trans-unit id="chart.partial" resname="chart.partial">
+                <source>covers only %1$s to %2$s</source>
+            </trans-unit>
+            <trans-unit id="chart.expired" resname="chart.expired">
+                <source>before the retention period, nothing is counted</source>
+            </trans-unit>
+            <trans-unit id="chart.span" resname="chart.span">
+                <source>%1$s to %2$s</source>
+            </trans-unit>
+            <trans-unit id="chart.incomplete" resname="chart.incomplete">
+                <source>Incomplete: %s.</source>
+            </trans-unit>
+            <trans-unit id="chart.legend.expired" resname="chart.legend.expired">
+                <source>Before the retention period</source>
+            </trans-unit>
+            <trans-unit id="chart.nothing" resname="chart.nothing">
+                <source>Nothing was recorded in this period.</source>
+            </trans-unit>
+            <trans-unit id="chart.table" resname="chart.table">
+                <source>Show the figures as a table</source>
+            </trans-unit>
+            <trans-unit id="totals.title" resname="totals.title">
+                <source>Decisions by period</source>
+            </trans-unit>
+            <trans-unit id="totals.retained" resname="totals.retained">
+                <source>%1$s (cut to the retention period, in days: %2$s)</source>
+            </trans-unit>
+            <trans-unit id="column.period" resname="column.period">
+                <source>Period</source>
+            </trans-unit>
+            <trans-unit id="column.hour" resname="column.hour">
+                <source>Hour</source>
+            </trans-unit>
+            <trans-unit id="column.day" resname="column.day">
+                <source>Day</source>
+            </trans-unit>
+            <trans-unit id="column.allowed" resname="column.allowed">
+                <source>Allowed</source>
+            </trans-unit>
+            <trans-unit id="column.wouldDeny" resname="column.wouldDeny">
+                <source>Sent anyway: rule violated</source>
+            </trans-unit>
+            <trans-unit id="column.unverifiable" resname="column.unverifiable">
+                <source>Sent anyway: could not be checked</source>
+            </trans-unit>
+            <trans-unit id="status.title" resname="status.title">
+                <source>Guard and recording</source>
+            </trans-unit>
+            <trans-unit id="status.mode" resname="status.mode">
+                <source>Mode</source>
+            </trans-unit>
+            <trans-unit id="status.revision" resname="status.revision">
+                <source>Policy revision</source>
+            </trans-unit>
+            <trans-unit id="status.revision.detail" resname="status.revision.detail">
+                <source>It changes whenever the policy changes.</source>
+            </trans-unit>
+            <trans-unit id="status.copy" resname="status.copy">
+                <source>Copy the complete policy revision</source>
+            </trans-unit>
+            <trans-unit id="mode.enforce" resname="mode.enforce">
+                <source>Violations are blocked.</source>
+            </trans-unit>
+            <trans-unit id="mode.observe" resname="mode.observe">
+                <source>Violations are reported, the requests are sent.</source>
+            </trans-unit>
+            <trans-unit id="mode.disabled" resname="mode.disabled">
+                <source>Requests are not checked.</source>
+            </trans-unit>
+            <trans-unit id="storage.recording" resname="storage.recording">
+                <source>Recording</source>
+            </trans-unit>
+            <trans-unit id="storage.on" resname="storage.on">
+                <source>On</source>
+            </trans-unit>
+            <trans-unit id="storage.off" resname="storage.off">
+                <source>Off</source>
+            </trans-unit>
+            <trans-unit id="storage.paused" resname="storage.paused">
+                <source>Paused: the guard is switched off</source>
+            </trans-unit>
+            <trans-unit id="storage.rows" resname="storage.rows">
+                <source>Stored counters</source>
+            </trans-unit>
+            <trans-unit id="storage.oldest" resname="storage.oldest">
+                <source>Oldest hour</source>
+            </trans-unit>
+            <trans-unit id="storage.newest" resname="storage.newest">
+                <source>Latest decision</source>
+            </trans-unit>
+            <trans-unit id="storage.never" resname="storage.never">
+                <source>None yet</source>
+            </trans-unit>
+            <trans-unit id="storage.retention" resname="storage.retention">
+                <source>Retention period (days)</source>
+            </trans-unit>
+            <trans-unit id="storage.limit" resname="storage.limit">
+                <source>Upper limit per hour</source>
+            </trans-unit>
+            <trans-unit id="storage.limit.value" resname="storage.limit.value">
+                <source>%s different counters with a destination for allowed decisions, and as many for violations. Decisions beyond that are counted as "Further destinations".</source>
+            </trans-unit>
+            <trans-unit id="storage.destinations" resname="storage.destinations">
+                <source>Destinations</source>
+            </trans-unit>
+            <trans-unit id="storage.source.plain" resname="storage.source.plain">
+                <source>Host names in clear text (logging.hostMode is "plain")</source>
+            </trans-unit>
+            <trans-unit id="storage.source.env" resname="storage.source.env">
+                <source>Pseudonyms with your own key (logging.hostHmacKeyEnv)</source>
+            </trans-unit>
+            <trans-unit id="storage.source.derived" resname="storage.source.derived">
+                <source>Pseudonyms with a key derived from the encryption key of TYPO3</source>
+            </trans-unit>
+            <trans-unit id="storage.source.none" resname="storage.source.none">
+                <source>Not recorded</source>
+            </trans-unit>
+            <trans-unit id="storage.plainKept" resname="storage.plainKept">
+                <source>Host names recorded in clear text before are still stored. They are deleted at the end of the retention period, or at once with {typo3} http-guard:statistics-prune --all.</source>
+            </trans-unit>
+            <trans-unit id="lead.extensions" resname="lead.extensions">
+                <source>Extensions and packages whose code sent requests through the guard, or tried to. The attribution reads the call stack and can be wrong in single cases.</source>
+            </trans-unit>
+            <trans-unit id="lead.extensions.link" resname="lead.extensions.link">
+                <source>How requests are attributed</source>
+            </trans-unit>
+            <trans-unit id="lead.destinations" resname="lead.destinations">
+                <source>Hosts that requests went to or were meant to go to.</source>
+            </trans-unit>
+            <trans-unit id="lead.violations" resname="lead.violations">
+                <source>One row for each combination of extension, destination and reason in this period. "Sent anyway" means: the guard ran in observe mode and only reported.</source>
+            </trans-unit>
+            <trans-unit id="lead.profiles" resname="lead.profiles">
+                <source>Endpoint profiles (HTTP) and connection profiles (FTP, SSH, TCP, TLS) of the policy, with their review state and their use in this period.</source>
+            </trans-unit>
+            <trans-unit id="link.endpoints" resname="link.endpoints">
+                <source>Endpoint profiles in the manual</source>
+            </trans-unit>
+            <trans-unit id="link.connections" resname="link.connections">
+                <source>Connection profiles in the manual</source>
+            </trans-unit>
+            <trans-unit id="violations.observe.title" resname="violations.observe.title">
+                <source>What enforce mode would block</source>
+            </trans-unit>
+            <trans-unit id="violations.observe.text" resname="violations.observe.text">
+                <source>All requests counted under "Sent anyway", including those that could not be checked, as long as the cause persists. Not listed: requests that bypass the guard, jobs that did not run in this period, and redirects that enforce mode does not follow. Check 30 days so that monthly jobs are included.</source>
+            </trans-unit>
+            <trans-unit id="violations.observe.link" resname="violations.observe.link">
+                <source>Before you switch to enforce mode</source>
+            </trans-unit>
+            <trans-unit id="binding.without.title" resname="binding.without.title">
+                <source>Requests without a profile</source>
+            </trans-unit>
+            <trans-unit id="binding.without.text" resname="binding.without.text">
+                <source>They are allowed as long as they go to public addresses. For public services this is normal. Create an endpoint profile for connections you depend on: internal addresses, payment, ERP, login.</source>
+            </trans-unit>
+            <trans-unit id="profiles.step.1" resname="profiles.step.1">
+                <source>Add an entry under endpoints in {policyFile}: origin, methods, allowedCidrs, purpose, owner.</source>
+            </trans-unit>
+            <trans-unit id="profiles.step.2" resname="profiles.step.2">
+                <source>The code of the extension has to use it: forEndpoint('&lt;profile&gt;'). Without this step the profile has no effect.</source>
+            </trans-unit>
+            <trans-unit id="column.details" resname="column.details">
+                <source>Details</source>
+            </trans-unit>
+            <trans-unit id="column.level" resname="column.level">
+                <source>Level</source>
+            </trans-unit>
+            <trans-unit id="column.reason" resname="column.reason">
+                <source>Reason</source>
+            </trans-unit>
+            <trans-unit id="column.extension" resname="column.extension">
+                <source>Extension</source>
+            </trans-unit>
+            <trans-unit id="column.extensions" resname="column.extensions">
+                <source>Extensions</source>
+            </trans-unit>
+            <trans-unit id="column.destination" resname="column.destination">
+                <source>Destination</source>
+            </trans-unit>
+            <trans-unit id="column.blocked" resname="column.blocked">
+                <source>Blocked</source>
+            </trans-unit>
+            <trans-unit id="column.sent" resname="column.sent">
+                <source>Sent anyway</source>
+            </trans-unit>
+            <trans-unit id="column.total" resname="column.total">
+                <source>Decisions</source>
+            </trans-unit>
+            <trans-unit id="column.firstViolation" resname="column.firstViolation">
+                <source>First violation</source>
+            </trans-unit>
+            <trans-unit id="column.lastViolation" resname="column.lastViolation">
+                <source>Last violation</source>
+            </trans-unit>
+            <trans-unit id="column.profile" resname="column.profile">
+                <source>Profile</source>
+            </trans-unit>
+            <trans-unit id="column.status" resname="column.status">
+                <source>Status</source>
+            </trans-unit>
+            <trans-unit id="column.owner" resname="column.owner">
+                <source>Owner and purpose</source>
+            </trans-unit>
+            <trans-unit id="column.reviewAfter" resname="column.reviewAfter">
+                <source>Review due</source>
+            </trans-unit>
+            <trans-unit id="column.expiresAt" resname="column.expiresAt">
+                <source>Expires</source>
+            </trans-unit>
+            <trans-unit id="violation.none" resname="violation.none">
+                <source>None</source>
+            </trans-unit>
+            <trans-unit id="violation.earlier" resname="violation.earlier">
+                <source>or earlier</source>
+            </trans-unit>
+            <trans-unit id="sort.by" resname="sort.by">
+                <source>Sort by this column</source>
+            </trans-unit>
+            <trans-unit id="details.toggle" resname="details.toggle">
+                <source>Details: %s</source>
+            </trans-unit>
+            <trans-unit id="details.what" resname="details.what">
+                <source>What happened?</source>
+            </trans-unit>
+            <trans-unit id="details.next" resname="details.next">
+                <source>What to do</source>
+            </trans-unit>
+            <trans-unit id="details.where" resname="details.where">
+                <source>Where?</source>
+            </trans-unit>
+            <trans-unit id="details.factors" resname="details.factors">
+                <source>Reasons for the level</source>
+            </trans-unit>
+            <trans-unit id="details.factors.note" resname="details.factors.note">
+                <source>One request can appear in several lines.</source>
+            </trans-unit>
+            <trans-unit id="details.factors.none" resname="details.factors.none">
+                <source>No violation and nothing else to check in this period.</source>
+            </trans-unit>
+            <trans-unit id="details.figures" resname="details.figures">
+                <source>Figures</source>
+            </trans-unit>
+            <trans-unit id="details.profile" resname="details.profile">
+                <source>Profile in the policy</source>
+            </trans-unit>
+            <trans-unit id="fact.kind.endpoint" resname="fact.kind.endpoint">
+                <source>Endpoint profile for HTTP, listed under endpoints</source>
+            </trans-unit>
+            <trans-unit id="fact.kind.connection" resname="fact.kind.connection">
+                <source>Connection profile, listed under connections</source>
+            </trans-unit>
+            <trans-unit id="fact.blocked" resname="fact.blocked">
+                <source>Blocked: %1$s, the last on %2$s</source>
+            </trans-unit>
+            <trans-unit id="fact.sent" resname="fact.sent">
+                <source>Sent anyway: %1$s, the first on %2$s</source>
+            </trans-unit>
+            <trans-unit id="fact.blockedThenSent" resname="fact.blockedThenSent">
+                <source>Blocked until %1$s (%2$s), sent since %3$s (%4$s)</source>
+            </trans-unit>
+            <trans-unit id="fact.sentThenBlocked" resname="fact.sentThenBlocked">
+                <source>Sent anyway until %1$s (%2$s), blocked most recently on %3$s (%4$s)</source>
+            </trans-unit>
+            <trans-unit id="fact.named" resname="fact.named">
+                <source>%1$s: %2$s (%3$s)</source>
+            </trans-unit>
+            <trans-unit id="fact.class" resname="fact.class">
+                <source>Address class: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.profile" resname="fact.profile">
+                <source>Profile: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.profiles" resname="fact.profiles">
+                <source>Profiles used: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.bound" resname="fact.bound">
+                <source>Profiles for this destination: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.cleartext" resname="fact.cleartext">
+                <source>Sent unencrypted (http://, ftp://, tcp://): %s</source>
+            </trans-unit>
+            <trans-unit id="fact.withoutProfile" resname="fact.withoutProfile">
+                <source>Decisions without a profile: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.destinations" resname="fact.destinations">
+                <source>Different destinations: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.extensions" resname="fact.extensions">
+                <source>Extensions: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.unverifiable" resname="fact.unverifiable">
+                <source>Sent although it could not be checked: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.first" resname="fact.first">
+                <source>First decision: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.last" resname="fact.last">
+                <source>Last decision: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.methods" resname="fact.methods">
+                <source>Methods: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.redirects" resname="fact.redirects">
+                <source>Redirects: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.dataPorts" resname="fact.dataPorts">
+                <source>Ports for the data connection: %1$s to %2$s</source>
+            </trans-unit>
+            <trans-unit id="list.item" resname="list.item">
+                <source>%1$s (%2$s)</source>
+            </trans-unit>
+            <trans-unit id="list.more" resname="list.more">
+                <source>and %s more</source>
+            </trans-unit>
+            <trans-unit id="link.destinationsOf" resname="link.destinationsOf">
+                <source>Destinations of "%s"</source>
+            </trans-unit>
+            <trans-unit id="link.violationsOf" resname="link.violationsOf">
+                <source>Policy violations of "%s"</source>
+            </trans-unit>
+            <trans-unit id="link.violationsTo" resname="link.violationsTo">
+                <source>Policy violations for this destination</source>
+            </trans-unit>
+            <trans-unit id="link.requestsOf" resname="link.requestsOf">
+                <source>All requests of "%s"</source>
+            </trans-unit>
+            <trans-unit id="link.profile" resname="link.profile">
+                <source>Open profile "%s"</source>
+            </trans-unit>
+            <trans-unit id="link.reason" resname="link.reason">
+                <source>Reason code in the manual</source>
+            </trans-unit>
+            <trans-unit id="manual.opens" resname="manual.opens">
+                <source>(opens docs.typo3.org in a new tab)</source>
+            </trans-unit>
+            <trans-unit id="filter.label" resname="filter.label">
+                <source>Filter</source>
+            </trans-unit>
+            <trans-unit id="filter.search" resname="filter.search">
+                <source>Search</source>
+            </trans-unit>
+            <trans-unit id="filter.search.extensions" resname="filter.search.extensions">
+                <source>Extension key, package name or title.</source>
+            </trans-unit>
+            <trans-unit id="filter.search.destinations" resname="filter.search.destinations">
+                <source>Part of a host name, or a profile.</source>
+            </trans-unit>
+            <trans-unit id="filter.search.pseudonyms" resname="filter.search.pseudonyms">
+                <source>Complete host name, the first characters of a pseudonym (at least 6), or a profile.</source>
+            </trans-unit>
+            <trans-unit id="filter.search.violations" resname="filter.search.violations">
+                <source>Extension, host name, profile, reason or reason code.</source>
+            </trans-unit>
+            <trans-unit id="filter.search.profiles" resname="filter.search.profiles">
+                <source>Name, address, owner or purpose of the profile.</source>
+            </trans-unit>
+            <trans-unit id="filter.apply" resname="filter.apply">
+                <source>Apply filter</source>
+            </trans-unit>
+            <trans-unit id="filter.reset" resname="filter.reset">
+                <source>Reset filter</source>
+            </trans-unit>
+            <trans-unit id="filter.any" resname="filter.any">
+                <source>All</source>
+            </trans-unit>
+            <trans-unit id="filter.caller" resname="filter.caller">
+                <source>Extension</source>
+            </trans-unit>
+            <trans-unit id="filter.decision" resname="filter.decision">
+                <source>Decision</source>
+            </trans-unit>
+            <trans-unit id="filter.decision.rows" resname="filter.decision.rows">
+                <source>Decision: rows with at least one such decision. The figures still count all decisions.</source>
+            </trans-unit>
+            <trans-unit id="filter.level" resname="filter.level">
+                <source>Level</source>
+            </trans-unit>
+            <trans-unit id="filter.level.low" resname="filter.level.low">
+                <source>Low or higher</source>
+            </trans-unit>
+            <trans-unit id="filter.level.medium" resname="filter.level.medium">
+                <source>Medium or higher</source>
+            </trans-unit>
+            <trans-unit id="filter.level.high" resname="filter.level.high">
+                <source>High or higher</source>
+            </trans-unit>
+            <trans-unit id="filter.level.critical" resname="filter.level.critical">
+                <source>Critical</source>
+            </trans-unit>
+            <trans-unit id="filter.binding" resname="filter.binding">
+                <source>Profile</source>
+            </trans-unit>
+            <trans-unit id="filter.binding.with" resname="filter.binding.with">
+                <source>With profile</source>
+            </trans-unit>
+            <trans-unit id="filter.binding.without" resname="filter.binding.without">
+                <source>Without profile</source>
+            </trans-unit>
+            <trans-unit id="decision.allow" resname="decision.allow">
+                <source>Allowed</source>
+            </trans-unit>
+            <trans-unit id="decision.deny" resname="decision.deny">
+                <source>Blocked</source>
+            </trans-unit>
+            <trans-unit id="decision.sent_anyway" resname="decision.sent_anyway">
+                <source>Sent anyway (all)</source>
+            </trans-unit>
+            <trans-unit id="decision.would_deny" resname="decision.would_deny">
+                <source>Sent anyway: rule violated</source>
+            </trans-unit>
+            <trans-unit id="decision.unverifiable" resname="decision.unverifiable">
+                <source>Sent anyway: could not be checked</source>
+            </trans-unit>
+            <trans-unit id="empty.never" resname="empty.never">
+                <source>No decisions recorded yet. Recording is on. The first figures appear when TYPO3 or an extension sends a request through the guard, for example during an import or a Scheduler task.</source>
+            </trans-unit>
+            <trans-unit id="empty.period" resname="empty.period">
+                <source>No decisions in this period. The last one was recorded on %s.</source>
+            </trans-unit>
+            <trans-unit id="empty.unknown" resname="empty.unknown">
+                <source>Nothing was recorded in this period. Whether there were violations cannot be told.</source>
+            </trans-unit>
+            <trans-unit id="empty.unreadable" resname="empty.unreadable">
+                <source>The stored decisions could not be read. Whether there were violations cannot be told.</source>
+            </trans-unit>
+            <trans-unit id="empty.violations" resname="empty.violations">
+                <source>No policy violation in this period.</source>
+            </trans-unit>
+            <trans-unit id="empty.allowed" resname="empty.allowed">
+                <source>No allowed decision in this period.</source>
+            </trans-unit>
+            <trans-unit id="empty.filtered" resname="empty.filtered">
+                <source>No row matches the selected filters.</source>
+            </trans-unit>
+            <trans-unit id="empty.search" resname="empty.search">
+                <source>No row matches "%s" and the selected filters.</source>
+            </trans-unit>
+            <trans-unit id="empty.profiles" resname="empty.profiles">
+                <source>The policy contains no profile. HTTP requests to public addresses are allowed without one; FTP, SSH and other connections are possible only with a connection profile. To create an endpoint profile for HTTP:</source>
+            </trans-unit>
+            <trans-unit id="pagination.label" resname="pagination.label">
+                <source>Pages</source>
+            </trans-unit>
+            <trans-unit id="pagination.summary" resname="pagination.summary">
+                <source>Rows %1$s to %2$s of %3$s</source>
+            </trans-unit>
+            <trans-unit id="pagination.first" resname="pagination.first">
+                <source>First page</source>
+            </trans-unit>
+            <trans-unit id="pagination.previous" resname="pagination.previous">
+                <source>Previous page</source>
+            </trans-unit>
+            <trans-unit id="pagination.next" resname="pagination.next">
+                <source>Next page</source>
+            </trans-unit>
+            <trans-unit id="pagination.last" resname="pagination.last">
+                <source>Last page</source>
+            </trans-unit>
+            <trans-unit id="export.button" resname="export.button">
+                <source>Export</source>
+            </trans-unit>
+            <trans-unit id="export.csv" resname="export.csv">
+                <source>CSV (comma, UTF-8)</source>
+            </trans-unit>
+            <trans-unit id="export.excel" resname="export.excel">
+                <source>CSV for Excel (semicolon)</source>
+            </trans-unit>
+            <trans-unit id="export.help.overview" resname="export.help.overview">
+                <source>Export all policy violations of this period</source>
+            </trans-unit>
+            <trans-unit id="export.help.list" resname="export.help.list">
+                <source>Export all rows with the current filter</source>
+            </trans-unit>
+            <trans-unit id="button.reload" resname="button.reload">
+                <source>Reload</source>
+            </trans-unit>
+            <trans-unit id="provided.by" resname="provided.by">
+                <source>Provided by</source>
+            </trans-unit>
+            <trans-unit id="error.forbidden" resname="error.forbidden">
+                <source>This module is available to administrators only.</source>
+            </trans-unit>
+            <trans-unit id="error.request" resname="error.request">
+                <source>Unknown export.</source>
+            </trans-unit>
+            <trans-unit id="error.unreadable" resname="error.unreadable">
+                <source>The stored decisions cannot be read, so nothing was exported. The module says what to do.</source>
+            </trans-unit>
+            <trans-unit id="caller.unknown" resname="caller.unknown">
+                <source>Unknown caller</source>
+            </trans-unit>
+            <trans-unit id="caller.unknown.detail" resname="caller.unknown.detail">
+                <source>The call stack named no extension and no package.</source>
+            </trans-unit>
+            <trans-unit id="caller.project" resname="caller.project">
+                <source>Project code</source>
+            </trans-unit>
+            <trans-unit id="caller.project.detail" resname="caller.project.detail">
+                <source>Code outside of extensions and Composer packages.</source>
+            </trans-unit>
+            <trans-unit id="kind.core" resname="kind.core">
+                <source>TYPO3 Core</source>
+            </trans-unit>
+            <trans-unit id="kind.library" resname="kind.library">
+                <source>Composer package</source>
+            </trans-unit>
+            <trans-unit id="badge.pseudonym" resname="badge.pseudonym">
+                <source>Pseudonym</source>
+            </trans-unit>
+            <trans-unit id="destination.none" resname="destination.none">
+                <source>Not recorded</source>
+            </trans-unit>
+            <trans-unit id="destination.none.detail" resname="destination.none.detail">
+                <source>Destinations were not recorded at that time.</source>
+            </trans-unit>
+            <trans-unit id="destination.unknown" resname="destination.unknown">
+                <source>Unknown</source>
+            </trans-unit>
+            <trans-unit id="destination.unknown.detail" resname="destination.unknown.detail">
+                <source>The check stopped before the destination was known.</source>
+            </trans-unit>
+            <trans-unit id="destination.folded" resname="destination.folded">
+                <source>Further destinations</source>
+            </trans-unit>
+            <trans-unit id="destination.folded.detail" resname="destination.folded.detail">
+                <source>Counted without host name because an upper limit was reached.</source>
+            </trans-unit>
+            <trans-unit id="level.none" resname="level.none">
+                <source>Unremarkable</source>
+            </trans-unit>
+            <trans-unit id="level.low" resname="level.low">
+                <source>Low</source>
+            </trans-unit>
+            <trans-unit id="level.medium" resname="level.medium">
+                <source>Medium</source>
+            </trans-unit>
+            <trans-unit id="level.high" resname="level.high">
+                <source>High</source>
+            </trans-unit>
+            <trans-unit id="level.critical" resname="level.critical">
+                <source>Critical</source>
+            </trans-unit>
+            <trans-unit id="factor.reason" resname="factor.reason">
+                <source>%1$s: blocked %2$s, sent anyway %3$s</source>
+            </trans-unit>
+            <trans-unit id="factor.hint" resname="factor.hint">
+                <source>%1$s: %2$s</source>
+            </trans-unit>
+            <trans-unit id="hint.cleartext" resname="hint.cleartext">
+                <source>Requests without encryption (http://, ftp://, tcp://)</source>
+            </trans-unit>
+            <trans-unit id="hint.many_destinations" resname="hint.many_destinations">
+                <source>Many different destinations</source>
+            </trans-unit>
+            <trans-unit id="hint.review_overdue" resname="hint.review_overdue">
+                <source>Requests through a profile with overdue review</source>
+            </trans-unit>
+            <trans-unit id="hint.unusual_port" resname="hint.unusual_port">
+                <source>HTTP requests to a port other than 80 or 443</source>
+            </trans-unit>
+            <trans-unit id="status.expired" resname="status.expired">
+                <source>Expired</source>
+            </trans-unit>
+            <trans-unit id="status.expires_soon" resname="status.expires_soon">
+                <source>Expires soon</source>
+            </trans-unit>
+            <trans-unit id="status.review_overdue" resname="status.review_overdue">
+                <source>Review overdue</source>
+            </trans-unit>
+            <trans-unit id="status.review_due" resname="status.review_due">
+                <source>Review due soon</source>
+            </trans-unit>
+            <trans-unit id="status.unused" resname="status.unused">
+                <source>Unused</source>
+            </trans-unit>
+            <trans-unit id="status.not_configured" resname="status.not_configured">
+                <source>Not in the policy</source>
+            </trans-unit>
+            <trans-unit id="status.ok" resname="status.ok">
+                <source>OK</source>
+            </trans-unit>
+            <trans-unit id="status.expired.next" resname="status.expired.next">
+                <source>Enforce mode refuses every request through this profile. Since the expiry its use cannot be counted: the module cannot tell whether it is still needed. Ask the owner before you delete it.</source>
+            </trans-unit>
+            <trans-unit id="status.expired.counted.next" resname="status.expired.counted.next">
+                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still needed. Ask the owner before you delete it.</source>
+            </trans-unit>
+            <trans-unit id="status.expires_soon.next" resname="status.expires_soon.next">
+                <source>The profile expires within 30 days. Ask the owner in time whether the connection is still needed, then set a new expiresAt.</source>
+            </trans-unit>
+            <trans-unit id="status.review_overdue.next" resname="status.review_overdue.next">
+                <source>Ask the owner whether the entries of the profile are still right, then set a new reviewAfter. The profile keeps working until then.</source>
+            </trans-unit>
+            <trans-unit id="status.review_due.next" resname="status.review_due.next">
+                <source>The review is due within 30 days. Ask the owner whether address, methods and networks are still right, then set a new reviewAfter.</source>
+            </trans-unit>
+            <trans-unit id="status.unused.next" resname="status.unused.next">
+                <source>No request of this period named this profile. Check 30 days before you delete it: some jobs run only once a month.</source>
+            </trans-unit>
+            <trans-unit id="status.not_configured.next" resname="status.not_configured.next">
+                <source>Recorded decisions name this profile, but the policy no longer contains it. Clients that still ask for it are refused.</source>
+            </trans-unit>
+            <trans-unit id="status.ok.next" resname="status.ok.next">
+                <source>Nothing to do.</source>
+            </trans-unit>
+            <trans-unit id="profile.notCountable" resname="profile.notCountable">
+                <source>not countable</source>
+            </trans-unit>
+            <trans-unit id="profile.noDate" resname="profile.noDate">
+                <source>No date</source>
+            </trans-unit>
+            <trans-unit id="profile.test" resname="profile.test">
+                <source>Test the connection profile: {typo3} http-guard:connection-check %s</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.name" resname="reason.address_forbidden.metadata.name">
+                <source>Cloud metadata address</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.what" resname="reason.address_forbidden.metadata.what">
+                <source>The request goes to a special address of the cloud provider that can hand out credentials of the server.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.metadata.next" resname="reason.address_forbidden.metadata.next">
+                <source>This address cannot be allowed. Check where the extension gets it from.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.name" resname="reason.address_forbidden.mixed.name">
+                <source>DNS answer contains a forbidden address</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.what" resname="reason.address_forbidden.mixed.what">
+                <source>The name server returned addresses of different kinds for this host name, and at least one of them is forbidden. This happens with faulty DNS entries, but also when someone tries to reach internal addresses through a public name.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.next" resname="reason.address_forbidden.mixed.next">
+                <source>Look up all addresses of the host name on the server. If the host belongs to you, correct its DNS entries. If not, check where the extension gets the address from.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.name" resname="reason.address_forbidden.local.name">
+                <source>This server itself (localhost)</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.what" resname="reason.address_forbidden.local.what">
+                <source>The address leads to the server that TYPO3 runs on. Services there often answer without a login.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.next" resname="reason.address_forbidden.local.next">
+                <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
+                <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.name" resname="reason.address_forbidden.internal.name">
+                <source>Internal network address</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.what" resname="reason.address_forbidden.internal.what">
+                <source>The host name leads to an address in an internal network.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.next" resname="reason.address_forbidden.internal.next">
+                <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
+                <source>A profile exists, but it cannot allow this address: either deniedCidrs of the policy blocks it, or it is a link-local address (169.254.0.0/16, fe80::/10). Look up the address of the host name on the server and compare it with deniedCidrs.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.name" resname="reason.address_forbidden.other.name">
+                <source>Address not allowed</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.what" resname="reason.address_forbidden.other.what">
+                <source>deniedCidrs of the policy blocks the address, or the address belongs to a range that is not meant for connections, for example to an example or multicast network.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.other.next" resname="reason.address_forbidden.other.next">
+                <source>Look up the address of the host name on the server and compare it with deniedCidrs. No profile can allow a blocked address or a reserved range. If the address is wrong, correct it in the extension or in the DNS entries.</source>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.name" resname="reason.redirect_forbidden.name">
+                <source>Redirect not allowed</source>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.what" resname="reason.redirect_forbidden.what">
+                <source>The server redirected to a different host or port, or from https:// to http://, or the endpoint profile allows no redirects. Or the extension uses a redirect setting that the guard does not support.</source>
+            </trans-unit>
+            <trans-unit id="reason.redirect_forbidden.next" resname="reason.redirect_forbidden.next">
+                <source>Find out where the server redirects to and enter the final address in the extension. In an endpoint profile, redirects = 'same-origin' allows redirects with the same scheme, host and port.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.name" resname="reason.endpoint_mismatch.name">
+                <source>Does not match the profile</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.what" resname="reason.endpoint_mismatch.what">
+                <source>The extension uses the client of an endpoint profile, but the request does not fit it: another address or HTTP method, or the host name leads to an IP address outside allowedCidrs.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.next" resname="reason.endpoint_mismatch.next">
+                <source>Compare scheme, host, port and method of the call with origin and methods in the profile, and the IP addresses of the host name with allowedCidrs. The operator of the destination may have changed them.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.what" resname="reason.endpoint_mismatch.connection.what">
+                <source>The connection does not fit its profile: the host name leads to an IP address outside allowedCidrs, the SSH server shows a key that the profile does not contain, or the FTP server names another address or port for the data connection. Or the extension uses the wrong method for this kind of profile.</source>
+            </trans-unit>
+            <trans-unit id="reason.endpoint_mismatch.connection.next" resname="reason.endpoint_mismatch.connection.next">
+                <source>Compare the profile with the server: IP addresses, host key, port range of the data connection. Ask the operator before you change it: an unexpected host key can also mean that another server answers.</source>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.name" resname="reason.grant_invalid.name">
+                <source>Profile unknown or expired</source>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.what" resname="reason.grant_invalid.what">
+                <source>The extension uses a profile that the policy does not contain or that has expired.</source>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.next" resname="reason.grant_invalid.next">
+                <source>Compare the name of the profile in the extension with the policy: endpoints for HTTP, connections for FTP, SSH and others. Also check expiresAt. Extend an expired profile only after asking its owner.</source>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.name" resname="reason.authority_mismatch.name">
+                <source>Host header does not match the URL</source>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.what" resname="reason.authority_mismatch.what">
+                <source>The extension sets a Host header that names another host or port than the URL.</source>
+            </trans-unit>
+            <trans-unit id="reason.authority_mismatch.next" resname="reason.authority_mismatch.next">
+                <source>Remove the Host header in the extension. It is derived from the URL.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.name" resname="reason.invalid_target.name">
+                <source>Invalid URL or path</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.what" resname="reason.invalid_target.what">
+                <source>The URL is faulty or contains parts that the guard rejects, for example a user name and password.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.next" resname="reason.invalid_target.next">
+                <source>Check the URL in the settings of the extension.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.what" resname="reason.invalid_target.connection.what">
+                <source>The path on the server is not allowed, for example because it does not start with / or contains .. or a backslash.</source>
+            </trans-unit>
+            <trans-unit id="reason.invalid_target.connection.next" resname="reason.invalid_target.connection.next">
+                <source>Check the path in the settings of the extension, or report it to its author.</source>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.name" resname="reason.scheme_forbidden.name">
+                <source>Neither http:// nor https://</source>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.what" resname="reason.scheme_forbidden.what">
+                <source>The address starts with another protocol, for example ftp://.</source>
+            </trans-unit>
+            <trans-unit id="reason.scheme_forbidden.next" resname="reason.scheme_forbidden.next">
+                <source>Change the address in the settings of the extension: an HTTP request needs http:// or https://. FTP, SSH and other connections need a connection profile, and an extension that uses it.</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.name" resname="reason.option_forbidden.name">
+                <source>Unsupported option</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.what" resname="reason.option_forbidden.what">
+                <source>The extension sets an option that the guard cannot control, for example stream or debug.</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.next" resname="reason.option_forbidden.next">
+                <source>Remove the option in the extension, or report it to its author. If the option comes from $GLOBALS['TYPO3_CONF_VARS']['HTTP'], the command http-guard:doctor names it.</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.what" resname="reason.option_forbidden.connection.what">
+                <source>The extension passes a value that the guard does not accept: a time or size limit outside the permitted range, credentials with control characters, or a file that is not open as a stream.</source>
+            </trans-unit>
+            <trans-unit id="reason.option_forbidden.connection.next" resname="reason.option_forbidden.connection.next">
+                <source>Check limits and credentials in the settings of the extension, or report it to its author.</source>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.name" resname="reason.proxy_unsupported.name">
+                <source>Proxy not supported</source>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.what" resname="reason.proxy_unsupported.what">
+                <source>A proxy is set in the request, in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] or through an environment variable such as HTTPS_PROXY. The guard cannot check a connection through a proxy.</source>
+            </trans-unit>
+            <trans-unit id="reason.proxy_unsupported.next" resname="reason.proxy_unsupported.next">
+                <source>Remove the proxy for the PHP process, or clarify with the operator of the server whether direct connections are possible.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.name" resname="reason.transport_unsupported.name">
+                <source>Server environment not supported</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.what" resname="reason.transport_unsupported.what">
+                <source>PHP or a library on this server lacks something that the guard needs, for example the cURL extension or a supported version of Guzzle.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.next" resname="reason.transport_unsupported.next">
+                <source>Run {typo3} http-guard:doctor on the server. It checks the environment.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.what" resname="reason.transport_unsupported.connection.what">
+                <source>PHP or libcurl on this server lacks something that this connection needs, for example support for the protocol. Or the connection reached an address that the guard had not checked.</source>
+            </trans-unit>
+            <trans-unit id="reason.transport_unsupported.connection.next" resname="reason.transport_unsupported.connection.next">
+                <source>The manual lists what each protocol needs from PHP and libcurl. The test below shows whether this server has it.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.name" resname="reason.resolution_unverified.name">
+                <source>Host name cannot be resolved (DNS)</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.what" resname="reason.resolution_unverified.what">
+                <source>The name server gave no usable answer, so the guard could not check the address.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.next" resname="reason.resolution_unverified.next">
+                <source>Check on the server whether the host name can be resolved. Enforce mode blocks these requests.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.name" resname="reason.resolution_limit.name">
+                <source>DNS answer too large or circular</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.what" resname="reason.resolution_limit.what">
+                <source>The name server returned too many addresses, or aliases (CNAME) that lead in a circle or form a chain that is too long.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_limit.next" resname="reason.resolution_limit.next">
+                <source>Correct the DNS entries of the host name. The limits are resolver.maxAddresses and resolver.maxCnameHops in the policy.</source>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.name" resname="reason.configuration_invalid.name">
+                <source>Guard not set up correctly</source>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.what" resname="reason.configuration_invalid.what">
+                <source>The policy contains an error, or another extension has changed the order of the request handlers.</source>
+            </trans-unit>
+            <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
+                <source>Run {typo3} http-guard:config-check and {typo3} http-guard:doctor on the server.</source>
+            </trans-unit>
+            <trans-unit id="reason.where" resname="reason.where">
+                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change. Single requests are in the log channel Netresearch.HttpGuard.</source>
+            </trans-unit>
+            <trans-unit id="reason.test" resname="reason.test">
+                <source>Test an address: {typo3} http-guard:policy-check &lt;URL&gt;, for a profile with --endpoint &lt;profile&gt;.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

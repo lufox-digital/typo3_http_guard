@@ -80,8 +80,11 @@ isolated checkouts.
       - Offline adapter and kernel Unit tests.
     * - :literal:`ci:test:php:functional`
       - Controlled native transport tests.
+    * - :literal:`ci:test:php:backend`
+      - Guard and backend module in a booted TYPO3 on SQLite.
     * - :literal:`ci:test:php:architecture`
-      - Documented architecture boundaries.
+      - Layer rules: what the kernel, the request path, the statistics and the
+        backend module may depend on.
     * - :literal:`ci:test:php:mutation`
       - All-source Infection analysis, including uncovered mutants.
     * - :literal:`ci:test:php:fuzz`

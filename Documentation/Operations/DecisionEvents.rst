@@ -299,7 +299,9 @@ Counters
 The reporter counts every decision by mode, decision, reason code and profile
 ID, including decisions that are not logged because of sampling or the rate
 limit. These counters exist only in the memory of the PHP process and end with
-it. HTTP Guard does not persist or expose them and has no backend module,
-dashboard or metrics endpoint. Statistics over time therefore come from the
-logged events; see :ref:`admin-auditing-analysis`. To collect the counters
-centrally, a project needs a metrics integration of its own.
+it; HTTP Guard neither stores nor exposes them. To collect them centrally, a
+project needs a metrics integration of its own.
+
+Figures over time come from two other sources: the :ref:`control-center` counts
+every decision in the database once an administrator has switched that on, and
+:ref:`admin-auditing-analysis` evaluates the logged events.

@@ -48,6 +48,7 @@ contacts entered targets. See [explorer development](Website/README.md).
 - [How do I protect TYPO3 against SSRF?](#how-do-i-protect-typo3-against-ssrf)
 - [Key facts](#key-facts)
 - [Quick start](#quick-start)
+- [Control center](#control-center)
 - [Developer example](#developer-example)
 - [Documentation](#documentation)
 - [Limitations](#limitations)
@@ -91,7 +92,8 @@ Guard stops and describes how it checks a request.
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
 | Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
 | Public PHP API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` and `OutboundPolicyExceptionInterface` in the namespace `Netresearch\HttpGuard`; for raw URLs `TargetNormalizer::assertRawUri()`. The code marks every public type with `@api`; [the manual lists them](Documentation/Api/Index.rst) |
-| Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
+| Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report`, `http-guard:statistics-prune` |
+| Backend module | System > HTTP Guard, for administrators; it records nothing until that is switched on, see [Control center](#control-center) |
 | Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
 | Not supported | HTTP proxies, the PHP stream handler and HTTP/3 |
 | License | GPL-2.0-or-later; the embedded security core is MIT licensed |
@@ -137,11 +139,12 @@ No separate library is needed.
 
 ### Verify the installation
 
-In a Composer project, rebuild the caches and run the diagnostics. A classic
-installation uses `php typo3/sysext/core/bin/typo3` instead of
-`vendor/bin/typo3`:
+In a Composer project, create the table of the [control center](#control-center),
+rebuild the caches and run the diagnostics. A classic installation uses
+`php typo3/sysext/core/bin/typo3` instead of `vendor/bin/typo3`:
 
 ```bash
+vendor/bin/typo3 extension:setup
 vendor/bin/typo3 cache:flush
 vendor/bin/typo3 http-guard:config-check
 vendor/bin/typo3 http-guard:doctor
@@ -168,6 +171,28 @@ default policy; the value of `policyRevision` changes with the policy.
 None of these commands sends a request to a target. The
 [script with two requests](Documentation/Installation/Index.rst#installation-check-request)
 from the installation guide shows how the guard treats real requests.
+
+## Control center
+
+The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
+which outbound requests violated the policy and why, which extension sent them,
+where they went and what to do about it. It covers HTTP requests and the
+connections of connection profiles. Its lists give the figures per extension,
+destination and profile, with a risk level and the reasons for it, and can be
+exported as CSV. Versions up to 0.1.5 do not contain the module.
+
+- **Off by default.** The module records nothing until an administrator switches
+  on the extension setting `statisticsEnabled`.
+- **Counters, not requests.** It stores hourly totals without URL, path, header
+  or body. In the default configuration it stores no destination either; the
+  manual names three ways to record destinations.
+- **Hints, not verdicts.** The calling extension is derived from the call stack,
+  which is a heuristic. A risk level says what to check first.
+- **Only what passes the guard.** Code that bypasses the guarded clients leaves
+  no decision, so the module cannot show unguarded connections.
+
+The [control center chapter](Documentation/ControlCenter/Index.rst) describes
+the setup, the views, the risk levels, the stored data and the limits.
 
 ## Developer example
 
@@ -302,6 +327,7 @@ and the extension ZIP.
 | Roll out, configure securely and audit | [Administrator guide](Documentation/AdministratorGuide/Index.rst), [rollout](Documentation/AdministratorGuide/Setup.rst), [secure configuration](Documentation/AdministratorGuide/SecureConfiguration.rst), [auditing](Documentation/AdministratorGuide/Auditing.rst), [pitfalls](Documentation/AdministratorGuide/Pitfalls.rst), [incident response](Documentation/AdministratorGuide/IncidentResponse.rst) |
 | Look up an option or an endpoint profile field | [Policy configuration](Documentation/Configuration/Index.rst), [options](Documentation/Configuration/Options.rst), [endpoint profiles](Documentation/Configuration/Endpoints.rst) |
 | Look up a command, an event field or a reason code | [Commands](Documentation/Operations/Cli.rst), [decision events](Documentation/Operations/DecisionEvents.rst), [reason codes](Documentation/Operations/Reasons.rst) |
+| See which extension contacts which destination | [Control center](Documentation/ControlCenter/Index.rst), [views](Documentation/ControlCenter/Views.rst), [risk levels](Documentation/ControlCenter/Levels.rst), [recorded data and settings](Documentation/ControlCenter/Statistics.rst) |
 | Look up an interface or a request option | [Client API](Documentation/Api/Index.rst) |
 | Connect over FTP, FTPS, SFTP, SSH, TCP or TLS | [Other outbound connections](Documentation/Connections/Index.rst), [connection profiles](Documentation/Connections/Configuration.rst), [usage](Documentation/Connections/Usage.rst), [SFTP and SSH](Documentation/Connections/Ssh.rst), [operation](Documentation/Connections/Operations.rst) |
 | Know what is protected and what is not | [Security](Documentation/Security/Index.rst) |
@@ -342,8 +368,9 @@ and the extension ZIP.
   connections.
 - **`observe` and `disabled` do not protect.** `http-guard:doctor` reports these
   modes with exit code 2.
-- **No statistics interface.** There is no backend module, dashboard or metrics
-  endpoint; counters exist only in the memory of the PHP process.
+- **No metrics endpoint and no dashboard widget.** The figures of the
+  [control center](#control-center) are only in its module and its exports. A
+  monitoring system has to read the decision log.
 - **A running process keeps its policy.** After a policy change, rebuild the
   caches and restart long-running workers.
 

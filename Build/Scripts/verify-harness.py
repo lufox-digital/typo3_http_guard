@@ -197,6 +197,9 @@ def check():
     workflow = (ROOT / '.github/workflows/ci.yml').read_text()
     require(any(re.search(r'(^|\n)composer check:harness(?:\s|$)', command) for command in run_commands(workflow)),
             'CI must execute the same harness check in a real run step')
+    # The unit suite alone stays green when the guard is never installed or a template is broken.
+    require(re.search(r'(?m)^ +phpunit-cmd: composer ci:test:php:unit && composer ci:test:php:backend$', workflow) is not None,
+            'CI must run the suite that boots TYPO3 after the unit suite')
     require((ROOT / 'Documentation/Development/Index.rst').is_file()
             and (ROOT / 'Documentation/Adr/ADR-0015-SingleExtension.rst').is_file(), 'Manual architecture pointers missing')
     require(not (ROOT / 'docs').exists(), 'Use the canonical Documentation/ tree')

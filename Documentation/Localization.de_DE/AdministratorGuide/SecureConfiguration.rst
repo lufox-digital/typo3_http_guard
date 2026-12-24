@@ -108,9 +108,9 @@ Optionen der Policy
     * - :literal:`logging.allowedSampleRate`
       - :literal:`0` bis :literal:`0.01` in der Produktion
       - Ablehnungen werden unabhängig von diesem Wert gemeldet, bis zu
-        :literal:`logging.denyRateLimitPerMinute` je Prozess.
-        Entscheidungen mit :literal:`allow` werden nur für
-        Nutzungsstatistiken gebraucht.
+        :literal:`logging.denyRateLimitPerMinute` je Prozess. Die
+        :ref:`control-center` zählt Entscheidungen mit :literal:`allow`
+        unabhängig von diesem Wert.
     * - :literal:`logging.denyRateLimitPerMinute`
       - Standardwert
       - Begrenzt das Logvolumen, nie die Durchsetzung.

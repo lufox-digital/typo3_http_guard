@@ -25,6 +25,7 @@ use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
 use Throwable;
 
 /** @internal */
@@ -34,6 +35,7 @@ final readonly class DiagnosticsService
      * @param Closure(): MiddlewareRegistry                    $registry
      * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
      * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
+     * @param Closure(): StatisticsStatus                      $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -43,6 +45,7 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
+        private Closure $statistics,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -73,6 +76,7 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
+            'statistics' => ($this->statistics)()->report(),
         ];
         try {
             $config = $this->configuration();

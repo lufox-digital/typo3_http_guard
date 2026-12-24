@@ -157,6 +157,10 @@ itself, for example an invalid path, are reported as :literal:`deny` events
 with their reason code and are subject to
 :literal:`logging.denyRateLimitPerMinute` like all refusals.
 
+The backend module counts these events together with those of HTTP requests
+once recording is switched on, but not the evaluations of
+:literal:`http-guard:connection-check`; see :ref:`control-center`.
+
 A connection that was permitted but failed is **not** a decision event. The
 client throws :php:`OutboundConnectionException`; log its
 :php:`category()` in your service, as the examples in
@@ -185,13 +189,15 @@ table lists what triggers them for connection profiles.
         names the profile.
     * - :literal:`endpoint_mismatch`
       - A resolved address lies outside :literal:`allowedCidrs`, the profile
-        belongs to the other client type, or the passive reply of an FTP
-        server names another address or a port outside
-        :literal:`dataPorts`.
+        belongs to the other client type, the SSH host key is not pinned in
+        :literal:`hostPublicKeys`, or the passive reply of an FTP server names
+        another address or a port outside :literal:`dataPorts`.
       - Compare the complete address list of the host with the profile;
-        use the factory method named in :literal:`client`. For an FTP server
-        behind address translation, configure its passive address and port
-        range so that its replies name the address the client connects to.
+        use the factory method named in :literal:`client`. Compare the host
+        key with the one the operator of the server names, before you add it.
+        For an FTP server behind address translation, configure its passive
+        address and port range so that its replies name the address the client
+        connects to.
     * - :literal:`address_forbidden`
       - An address matches :literal:`deniedCidrs` or a fixed restriction,
         or is a loopback address without :literal:`allowLoopback`.

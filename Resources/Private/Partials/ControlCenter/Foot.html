@@ -1,0 +1,8 @@
+<section class="hg-notes text-variant">
+    <f:if condition="{levels}">
+        <p>{ui.note_level} <f:render partial="ControlCenter/TextLink" arguments="{link: levels, ui: ui}" /></p>
+    </f:if>
+    <p>{ui.note_figures} <f:render partial="ControlCenter/TextLink" arguments="{link: scope, ui: ui}" /></p>
+    <p>{timeZone}</p>
+</section>
+<footer class="text-variant small">{ui.provided_by} <a class="text-decoration-underline" href="https://www.lufox.de/" target="_blank" rel="noopener">Lufox Digital GmbH</a></footer>

@@ -63,8 +63,9 @@ Policy options
     * - :literal:`logging.allowedSampleRate`
       - :literal:`0` to :literal:`0.01` in production
       - Denials are reported whatever this value is, up to
-        :literal:`logging.denyRateLimitPerMinute` per process. Allowed
-        decisions are only needed for usage statistics.
+        :literal:`logging.denyRateLimitPerMinute` per process. The
+        :ref:`control-center` counts allowed decisions whatever this value
+        is.
     * - :literal:`logging.denyRateLimitPerMinute`
       - Default
       - Limits log volume. It never limits enforcement.

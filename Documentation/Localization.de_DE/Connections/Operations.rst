@@ -169,6 +169,11 @@ Client selbst, etwa wegen eines ungültigen Pfads, werden als
 :literal:`deny`-Ereignisse mit ihrem Ursachencode gemeldet und unterliegen
 wie alle Ablehnungen :literal:`logging.denyRateLimitPerMinute`.
 
+Das Backend-Modul zählt diese Ereignisse zusammen mit denen von
+HTTP-Anfragen, sobald die Aufzeichnung eingeschaltet ist, nicht aber die
+Bewertungen von :literal:`http-guard:connection-check`; siehe
+:ref:`control-center`.
+
 Eine Verbindung, die erlaubt war, aber gescheitert ist, ist **kein**
 Entscheidungsereignis. Der Client wirft
 :php:`OutboundConnectionException`; deren :php:`category()` ist im eigenen
@@ -199,13 +204,16 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
     * - :literal:`endpoint_mismatch`
       - Eine aufgelöste Adresse liegt außerhalb von
         :literal:`allowedCidrs`, das Profil gehört zur anderen Clientart,
-        oder die passive Antwort eines FTP-Servers nennt eine andere Adresse
-        oder einen Port außerhalb von :literal:`dataPorts`.
+        der SSH-Host-Schlüssel ist nicht in :literal:`hostPublicKeys`
+        gepinnt, oder die passive Antwort eines FTP-Servers nennt eine andere
+        Adresse oder einen Port außerhalb von :literal:`dataPorts`.
       - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die
-        in :literal:`client` genannte Factory-Methode verwenden. Bei einem
-        FTP-Server hinter einer Adressübersetzung dessen passive Adresse und
-        Portbereich so einstellen, dass seine Antworten die Adresse nennen,
-        mit der sich der Client verbindet.
+        in :literal:`client` genannte Factory-Methode verwenden. Den
+        Host-Schlüssel mit dem vergleichen, den der Betreiber des Servers
+        nennt, bevor er eingetragen wird. Bei einem FTP-Server hinter einer
+        Adressübersetzung dessen passive Adresse und Portbereich so
+        einstellen, dass seine Antworten die Adresse nennen, mit der sich der
+        Client verbindet.
     * - :literal:`address_forbidden`
       - Eine Adresse trifft :literal:`deniedCidrs` oder eine feste Sperre
         oder ist eine Loopback-Adresse ohne :literal:`allowLoopback`.

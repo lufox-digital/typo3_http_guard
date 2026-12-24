@@ -1,0 +1,23 @@
+<div class="hg-details__content">
+    <div class="hg-details__blocks">
+        <f:for each="{details.blocks}" as="block">
+            <section>
+                <f:if condition="{nested}">
+                    <f:then><h3 class="hg-details__title">{block.title}</h3></f:then>
+                    <f:else><h2 class="hg-details__title">{block.title}</h2></f:else>
+                </f:if>
+                <f:for each="{block.texts}" as="text"><p>{text}</p></f:for>
+                <f:if condition="{block.facts}">
+                    <ul>
+                        <f:for each="{block.facts}" as="fact"><li>{fact}</li></f:for>
+                    </ul>
+                </f:if>
+            </section>
+        </f:for>
+    </div>
+    <f:if condition="{details.links}">
+        <div class="hg-actions">
+            <f:for each="{details.links}" as="link"><f:render partial="ControlCenter/Link" arguments="{link: link, ui: ui}" /></f:for>
+        </div>
+    </f:if>
+</div>
