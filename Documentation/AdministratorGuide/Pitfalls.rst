@@ -187,12 +187,11 @@ target stay denied until the code uses the bound client.
 restricted. Every path of the service on that address and port is
 reachable with the permitted methods.
 
-:literal:`expiresAt` **is a hard stop.** From that moment the
-integration fails with :literal:`grant_invalid`. In :literal:`observe`
-mode the request is still sent and its event reports
-:literal:`would_deny` with :literal:`grant_invalid`, so an observation
-phase does not show the stop. Plan the review before the date and keep a
-reminder outside the system.
+:literal:`expiresAt` **is a hard stop.** From that moment the integration
+fails with :literal:`grant_invalid`. In :literal:`observe` mode the request is
+still sent; during an observation phase only its event, :literal:`would_deny`
+with :literal:`grant_invalid`, announces the stop. Plan the review before the
+date and keep a reminder outside the system.
 
 :literal:`reviewAfter` **only warns.** An overdue review is visible only
 in the output of the commands: under :literal:`warnings` of
@@ -228,9 +227,9 @@ the general TYPO3 log file. Point the monitoring to the new file.
 readable key, events contain no :literal:`host` field. The analysis by
 host is then impossible afterwards.
 
-**The rate limit is per process.** Under PHP-FPM a process handles one
-request at a time and the limit starts anew with each request. It
-bounds the events of one request or worker, not the total log volume of
+**The rate limit is per process.** Under PHP-FPM a process handles one web
+request at a time and the limit starts anew with each web request. It
+bounds the events of one web request or worker, not the total log volume of
 a busy site. Limit the volume in the log system as well.
 
 **Sampling everything is expensive.** With

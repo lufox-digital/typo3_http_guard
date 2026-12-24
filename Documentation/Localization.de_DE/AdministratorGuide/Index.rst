@@ -44,9 +44,9 @@ Was die Extension für den Betrieb leistet
 *   Sie bewertet jede geschützte ausgehende HTTP-Anfrage und lehnt
     Anfragen an interne Adressen, an Adressen für besondere Zwecke und an
     Metadatenadressen ab.
-*   Sie stellt Code einen Client für FTP, FTPS, SSH, TCP und TLS bereit, der
-    sich nur für ein konfiguriertes Verbindungsprofil verbindet; siehe
-    :ref:`connections`.
+*   Sie stellt dem Code eines Projekts einen Client für FTP, FTPS, SSH, TCP
+    und TLS bereit, der sich nur für ein konfiguriertes Verbindungsprofil
+    verbindet; siehe :ref:`connections`.
 *   Sie schreibt ein bereinigtes Entscheidungsereignis mit einem stabilen
     Ursachencode in das Logging-Framework von TYPO3.
 *   Sie stellt fünf Diagnosebefehle bereit, die keine Anfrage senden und
@@ -71,7 +71,8 @@ Funktion verlässt, die es nicht gibt:
     geschützte Anfragen fehlschlagen.
 *   Sie erfasst keine Verbindungen, die den HTTP-Client von TYPO3 und die
     Clients von HTTP Guard umgehen, zum Beispiel für E-Mail und Datenbanken
-    oder FTP-Code einer anderen Bibliothek; siehe :ref:`security-coverage`.
+    oder aus dem FTP-Code einer anderen Bibliothek; siehe
+    :ref:`security-coverage`.
 *   Sie ersetzt weder eine Netzwerk-Firewall noch Egress-Filter noch
     eine Netzsegmentierung. Sie wird zusätzlich dazu eingesetzt.
 *   Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine

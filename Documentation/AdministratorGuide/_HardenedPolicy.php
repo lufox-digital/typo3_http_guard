@@ -20,7 +20,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
         'allowedSampleRate' => 0.01,
         'hostMode' => 'hash',
         'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY',
-        'denyRateLimitPerMinute' => 120,
+        'denyRateLimitPerMinute' => 60,
     ],
     'endpoints' => [
         'erp-orders' => [

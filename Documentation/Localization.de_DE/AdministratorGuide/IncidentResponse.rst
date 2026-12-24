@@ -67,7 +67,8 @@ Schritt 2: Einordnen
         :literal:`configuration_invalid`.
       - Ursachencodes :literal:`address_forbidden`,
         :literal:`invalid_target`, :literal:`scheme_forbidden`,
-        :literal:`redirect_forbidden`.
+        :literal:`redirect_forbidden`; bei einem Verbindungsprofil auch
+        :literal:`endpoint_mismatch`.
     * - Das Ziel ist ein bekanntes internes System.
       - Adressklassen :literal:`metadata_hard_deny`,
         :literal:`platform_hard_deny`, :literal:`loopback`,
@@ -96,16 +97,18 @@ vergleichen, bevor sie als Angriff behandelt werden.
     * - :literal:`grant_invalid`
       - :literal:`expiresAt` des Profils und die Profil-ID in der
         Service-Konfiguration prüfen. Ereignisse für ein abgelaufenes
-        Profil enthalten keine :literal:`profileId`. Um das Profil zu
+        Endpunktprofil enthalten keine :literal:`profileId`. Um das Profil zu
         finden, :literal:`expiresAt` jedes Profils in der Policy mit dem
         Zeitpunkt des ersten Ereignisses vergleichen oder
-        :literal:`http-guard:policy-check` mit :literal:`--endpoint`
-        für jedes Profil und dessen Origin ausführen; ein abgelaufenes
-        Profil antwortet mit :literal:`grant_invalid`. Das Profil erst
-        nach seinem Review verlängern. Nach einer Verlängerung erzeugen
-        Worker, die noch mit der alten Policy laufen, diesen Code weiter,
-        bis sie neu gestartet werden; sie lassen sich an ihrer
-        :literal:`policyRevision` erkennen.
+        :literal:`http-guard:policy-check` mit :literal:`--endpoint` für jedes
+        Profil und dessen Origin ausführen; ein abgelaufenes Profil antwortet
+        mit :literal:`grant_invalid`. Bei einem abgelaufenen Verbindungsprofil
+        nennt das Ereignis dessen ID, und
+        :literal:`http-guard:connection-check` zeigt es als
+        :literal:`expired`. Das Profil erst nach seinem Review verlängern.
+        Nach einer Verlängerung erzeugen Worker, die noch mit der alten Policy
+        laufen, diesen Code weiter, bis sie neu gestartet werden; sie lassen
+        sich an ihrer :literal:`policyRevision` erkennen.
     * - :literal:`resolution_unverified`
       - Die Nameserver vom PHP-Host aus und :file:`/etc/resolv.conf`
         prüfen. Ein DNS-Ausfall betrifft alle Hostnamen zugleich.
@@ -124,8 +127,17 @@ vergleichen, bevor sie als Angriff behandelt werden.
       - Die installierten Versionen und die Policy mit dem letzten
         funktionierenden Release vergleichen; die Änderung zurückrollen.
     * - :literal:`endpoint_mismatch`
-      - Das Zielsystem ist umgezogen, oder der Code ruft einen anderen
-        Origin oder eine andere Methode auf. Mit dem Profil vergleichen.
+      - Bei einer HTTP-Anfrage: Das Zielsystem ist umgezogen, oder der Code
+        ruft einen anderen Origin oder eine andere Methode auf. Mit dem Profil
+        vergleichen. Bei einem Verbindungsprofil (:literal:`scheme` ist weder
+        :literal:`http` noch :literal:`https`) mit :literal:`addressClass`
+        :literal:`unknown`: Ein SSH-Server hat einen Host-Schlüssel gezeigt,
+        der nicht gepinnt ist, ein FTP-Server hat eine andere Adresse oder
+        einen anderen Port für die Datenverbindung genannt, oder der Code
+        verwendet die falsche Clientart. In den ersten beiden Fällen das
+        Ereignis als möglichen Angriff behandeln, bis der Betreiber des
+        Servers die Änderung über einen zweiten Kanal bestätigt; den neuen
+        Schlüssel nicht vorher pinnen.
     * - :literal:`address_forbidden`, :literal:`invalid_target`,
         :literal:`scheme_forbidden`, :literal:`redirect_forbidden`
       - Als möglichen Angriff behandeln, bis ein berechtigter Aufrufer
@@ -139,9 +151,10 @@ Service-Konfiguration aus :ref:`developer-first-integration` geschieht
 das bei der ersten Anfrage des Service, der den Ursachencode selbst
 protokolliert. Ohne die Zeile :literal:`lazy` dieses Beispiels geschieht es,
 wenn TYPO3 den Service erzeugt: Jede Seite, die den Service benötigt,
-schlägt dann fehl, auch wenn sie keine Anfrage sendet. Nur Clients, die vor
-dem Ablauf erzeugt wurden, typischerweise in langlebigen Workern, schreiben
-ein Ereignis mit diesem Code. Das TYPO3-Log zusätzlich auf
+schlägt dann fehl, auch wenn sie keine Anfrage sendet. Nur gebundene
+HTTP-Clients, die vor dem Ablauf erzeugt wurden, typischerweise in langlebigen
+Workern, schreiben ein Ereignis mit diesem Code; bei einem abgelaufenen
+Verbindungsprofil schreibt jeder Versuch eines. Das TYPO3-Log zusätzlich auf
 :literal:`grant_invalid` überwachen und :literal:`expiresAt` prüfen, bevor
 der Zeitpunkt erreicht ist; siehe :ref:`admin-setup-after`.
 
@@ -151,7 +164,10 @@ Schritt 3a: Einen vermuteten Angriff eindämmen
 ==============================================
 
 Die abgelehnten Anfragen wurden nicht an das abgelehnte Ziel gesendet.
-Zwei Codes verdienen einen genaueren Blick. Bei
+Drei Codes verdienen einen genaueren Blick. Bei :literal:`endpoint_mismatch`
+für ein Verbindungsprofil kann der Guard bereits verbunden gewesen sein: Einen
+SSH-Host-Schlüssel vergleicht er nach dem Schlüsselaustausch und vor der
+Anmeldung, Adresse und Port einer FTP-Datenverbindung nach der Anmeldung. Bei
 :literal:`redirect_forbidden` wurde entweder die ursprüngliche Anfrage
 gesendet und beantwortet und nur dem Redirect nicht gefolgt, oder die
 Anfrage wurde vor dem Senden abgelehnt, weil ihre Option
@@ -167,7 +183,7 @@ verwenden.
 2.  Die Spuren sichern: das Entscheidungsprotokoll, das TYPO3-Log und das
     Webserver-Log des Zeitraums kopieren, bevor die Rotation sie löscht.
 3.  Den Einstiegspunkt finden. Die Logzeile des File-Writers von TYPO3
-    enthält eine Request-ID, die für alle Logeinträge einer PHP-Anfrage
+    enthält eine Request-ID, die für alle Logeinträge eines Webaufrufs
     gleich ist. Die Zeiten der Ereignisse mit dem Webserver-Log
     vergleichen: Welche URLs wurden in denselben Sekunden aufgerufen und
     von welchem Client? Typische Kandidaten sind Funktionen, die eine URL
@@ -202,10 +218,10 @@ Schritt 3b: Eine unterbrochene Integration reparieren
 3.  Bei einem umgezogenen Ziel :literal:`origin`,
     :literal:`allowedCidrs` und :literal:`resolver.staticHosts` gemeinsam
     korrigieren.
-4.  Mit :literal:`http-guard:config-check`,
-    :literal:`http-guard:policy-check` und einer echten Anfrage
-    überprüfen.
-5.  PHP-FPM und alle Worker neu starten.
+4.  :literal:`http-guard:config-check`, :literal:`http-guard:policy-check` und
+    für ein Verbindungsprofil :literal:`http-guard:connection-check` ausführen,
+    danach PHP-FPM und alle Worker neu starten.
+5.  Mit einer echten Anfrage überprüfen.
 
 .. warning::
     Mit :literal:`disabled` entfallen die Bewertung und die Ereignisse, und
@@ -225,8 +241,8 @@ Was zu vermeiden ist
 
 *   :literal:`allowedCidrs` nicht erweitern und kein Profil für ein Ziel
     anlegen, das niemand erklären kann.
-*   Die TLS-Prüfung nicht abschalten, damit eine Integration wieder
-    funktioniert.
+*   Die TLS-Prüfung auch dann nicht abschalten, wenn eine Integration ohne sie
+    wieder funktionieren würde.
 *   Die Logs nicht löschen oder kürzen, um Plattenplatz zu gewinnen,
     bevor sie gesichert sind.
 *   Fehlende Ereignisse nicht als Beleg dafür werten, dass nichts
