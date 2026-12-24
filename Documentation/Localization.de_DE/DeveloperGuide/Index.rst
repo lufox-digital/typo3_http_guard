@@ -101,6 +101,16 @@ geprüft. Es nennt den Origin, die erlaubten Methoden und das enge Netz
 des ERP-Systems. Das vollständige Beispiel zeigt
 :ref:`configuration-example`.
 
+In derselben Datei die Zeitlimits setzen. Ein gebundener Client übernimmt
+sie nur aus den globalen Einstellungen von TYPO3, und deren Standard für
+:literal:`timeout` ist: keine Begrenzung.
+
+.. code-block:: php
+    :caption: config/system/additional.php: Limits für die HTTP-Clients von TYPO3
+
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['timeout'] = 30;
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['connect_timeout'] = 5;
+
 **Schritt 2: Einen Client in der Service-Konfiguration binden.** Die
 Profil-ID steht genau einmal in der Dependency-Injection-Konfiguration.
 Sie wird nie aus einer Anfrage übernommen.
@@ -120,6 +130,8 @@ Sie wird nie aus einer Anfrage übernommen.
       # Ein PSR-18-Client, der dauerhaft an das Endpunktprofil "erp-orders" gebunden ist.
       vendor.site_package.erp_client:
         class: Psr\Http\Client\ClientInterface
+        # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
+        lazy: Psr\Http\Client\ClientInterface
         factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
@@ -200,7 +212,7 @@ zu kontaktieren:
 .. code-block:: json
     :caption: Ausgabe für das Profil aus dem Konfigurationsbeispiel
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"00e13db2f51afd13d7c3d7925bd9b8bd54dd61158a4e1d23c45f1a1f4d90d190","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"f64f8a607ff681cc10869ca2d0bc2fafbb056006a20867d6f7e01573c7d77f37","httpSent":false,"diagnosticOnly":true}
 
 Dieselbe URL ohne :literal:`--endpoint` wird mit
 :literal:`address_forbidden` abgelehnt: Das Profil öffnet die interne
@@ -227,9 +239,10 @@ sichtbar:
         Link-Local- oder Metadatenadresse oder eine andere nicht
         öffentliche Adresse auf.
       - :literal:`address_forbidden`
-    * - Die URL enthält Zugangsdaten (:literal:`user:pass@`), ein
-        Fragment (:literal:`#`), Leerraum, Steuerzeichen oder einen
-        Backslash oder ist länger als 8192 Byte.
+    * - Die URL ist relativ, auch zusammen mit :literal:`base_uri`, enthält
+        Zugangsdaten (:literal:`user:pass@`), ein Fragment
+        (:literal:`#`), Leerraum, Steuerzeichen oder einen Backslash oder
+        ist länger als 8192 Byte.
       - :literal:`invalid_target`
     * - Der Hostname enthält einen Unterstrich oder Nicht-ASCII-Zeichen,
         oder die IP-Adresse ist dezimal, oktal oder hexadezimal
@@ -252,9 +265,10 @@ sichtbar:
       - :literal:`proxy_unsupported`
     * - Die Anfrage verwendet :literal:`stream`, :literal:`curl`,
         :literal:`debug`, :literal:`delay` oder eine unbekannte Option.
-      - :literal:`option_forbidden`
+      - :literal:`option_forbidden`. Alle Optionen nennt
+        :ref:`api-sdk-options`.
 
-Drei weitere Punkte werden leicht übersehen:
+Vier weitere Punkte werden leicht übersehen:
 
 *   :php:`PolicyException` wird unverändert geworfen. Sie implementiert
     das PSR-18-Interface
@@ -268,9 +282,25 @@ Drei weitere Punkte werden leicht übersehen:
     selbst auf, der Fehler kommt deshalb als :php:`PolicyException` mit
     :literal:`resolution_unverified` an.
 *   HTTP Guard begrenzt weder die Größe der Antwort noch die
-    Gesamtdauer. Deshalb :literal:`timeout` und
-    :literal:`connect_timeout` setzen und die Größe in der Anwendung
-    prüfen.
+    Gesamtdauer. Bei einem RequestFactory-Aufruf die Optionen
+    :literal:`timeout` und :literal:`connect_timeout` setzen. Gebundene
+    Clients und Public Fetch nehmen keine Optionen an; sie verwenden die
+    globalen Einstellungen :literal:`HTTP.timeout` und
+    :literal:`HTTP.connect_timeout`. Die Größe in der Anwendung prüfen.
+*   :php:`GeneralUtility::getUrl()` gibt bei einem Verbindungsfehler oder
+    einem Fehlerstatus :php:`false` zurück. Eine Ablehnung verlässt die
+    Methode als :php:`PolicyException`, auch bei einem Hostnamen, der sich
+    nicht auflösen lässt. Code, der nur auf :php:`false` prüft, benötigt ein
+    :php:`catch`:
+
+    .. code-block:: php
+        :caption: Eine Ablehnung wie einen fehlgeschlagenen Abruf behandeln
+
+        try {
+            $content = GeneralUtility::getUrl($url);
+        } catch (OutboundPolicyExceptionInterface) {
+            $content = false;
+        }
 
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
 verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Die
@@ -282,7 +312,9 @@ Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe
 gilt für eine Anfrage, die mit Guzzle 7 eine eigene Anfrageoption
 :literal:`handler` übergibt: Die Option ersetzt den gesamten
 Handler-Stack. Guzzle 8 lehnt diese Anfrageoption selbst ab. Die
-vollständige Liste steht unter :ref:`security-coverage`.
+vollständige Liste steht unter :ref:`security-coverage`. Wie ein vorhandener
+Guzzle-Client auf den geschützten Pfad kommt, zeigt
+:ref:`developer-howto-migrate`.
 
 .. _developer-next:
 

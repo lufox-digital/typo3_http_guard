@@ -279,8 +279,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
             'allowLoopback' => false,
             'purpose' => 'Bestellabgleich mit dem internen ERP',
             'owner' => 'ERP-Team',
+            // Eigenes Reviewdatum setzen.
             'reviewAfter' => '2027-01-15',
-            'expiresAt' => '2027-04-01T00:00:00Z',
         ],
     ],
 ];
@@ -299,6 +299,8 @@ einer Anfrage übernommen:
 services:
   vendor.site_package.erp_client:
     class: Psr\Http\Client\ClientInterface
+    # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
+    lazy: Psr\Http\Client\ClientInterface
     factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
     arguments: ['erp-orders']
 

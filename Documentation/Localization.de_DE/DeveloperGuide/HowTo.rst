@@ -123,19 +123,24 @@ Origins abdecken.
     services:
       vendor.site_package.erp_client:
         class: Psr\Http\Client\ClientInterface
+        # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
+        lazy: Psr\Http\Client\ClientInterface
         factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
+        lazy: Psr\Http\Client\ClientInterface
         factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
 :php:`forEndpoint()` wirft eine :php:`PolicyException` mit dem
 Ursachencode :literal:`grant_invalid`, wenn kein Profil mit dieser ID
-existiert. Mit dieser Service-Konfiguration geschieht das, sobald der
-Container den Service erzeugt, der den Client verwendet, und nicht erst
-bei der ersten Anfrage.
+existiert oder das Profil im Modus :literal:`enforce` abgelaufen ist. Mit
+:literal:`lazy` geschieht das bei der ersten Anfrage, wo der Service die
+Exception abfangen kann. Ohne :literal:`lazy` geschieht es, wenn der
+Container den Service erzeugt: Jede Seite, die den Service benötigt,
+schlägt dann fehl, auch wenn sie keine Anfrage sendet.
 
 .. _developer-howto-untrusted:
 
@@ -162,6 +167,7 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
     use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
     use Netresearch\HttpGuard\PublicFetchClientInterface;
     use Netresearch\HttpGuard\TargetNormalizer;
+    use Psr\Http\Client\ClientExceptionInterface;
     use RuntimeException;
 
     final readonly class RemoteDocumentFetcher
@@ -181,6 +187,9 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
             } catch (OutboundPolicyExceptionInterface $exception) {
                 // Zum Beispiel invalid_target, address_forbidden oder redirect_forbidden.
                 throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
+            } catch (ClientExceptionInterface $exception) {
+                // Verbindungsfehler, TLS-Fehler oder Timeout, nachdem die Policy den Versuch erlaubt hat.
+                throw new RuntimeException('The document could not be retrieved.', 1765000014, $exception);
             }
 
             if ($response->getStatusCode() !== 200) {
@@ -363,6 +372,161 @@ das Ziel öffentlich ist. Es gibt keine öffentliche PHP-API, die die
 vollständige Entscheidung vorhersagt; stattdessen die Anfrage senden und
 die Exception behandeln.
 
+.. _developer-howto-migrate:
+
+Wie stelle ich einen vorhandenen Guzzle-Client auf den geschützten Pfad um?
+===========================================================================
+
+Code, der :php:`new \GuzzleHttp\Client()` aufruft, ist nicht geschützt. Welcher
+Client ihn ersetzt, hängt vom Ziel ab:
+
+.. list-table:: Ersatz für einen eigenen Guzzle-Client
+    :header-rows: 1
+    :widths: 20 35 45
+
+    * - Ziel
+      - Stattdessen verwenden
+      - Anpassen
+    * - Öffentlich
+      - Im Konstruktor :php:`GuzzleHttp\ClientInterface` von TYPO3
+        injizieren lassen. Das ist der geschützte Client von TYPO3.
+      - Aufrufe wie :php:`$client->request('GET', $url, $options)` bleiben
+        unverändert. Optionen des bisherigen Konstruktors, zum Beispiel
+        :literal:`base_uri`, bei jeder Anfrage übergeben. Neben
+        :php:`GuzzleException` auch
+        :php:`OutboundPolicyExceptionInterface` abfangen.
+    * - Öffentlich, mit Prüfung des unveränderten URL-Strings
+      - :php:`RequestFactory::request($url, 'GET', $options)`
+      - Die URL steht an erster Stelle und muss absolut sein: Eine relative
+        URL mit :literal:`base_uri` endet mit :literal:`invalid_target`.
+    * - Intern
+      - Ein gebundener Client; siehe :ref:`developer-first-integration`.
+      - Der Client hat nur die Methode :php:`sendRequest()`. Die absolute URL
+        mit Query, die Header und den Body in die PSR-7-Anfrage schreiben.
+        Antworten mit dem Status 4xx und 5xx werden zurückgegeben.
+        Zeitlimits kommen aus den globalen Einstellungen von TYPO3.
+
+.. _developer-howto-third-party:
+
+Wie verbinde ich die Extension eines Drittanbieters mit einem internen System?
+==============================================================================
+
+Den Konstruktor des Services ansehen, der die Anfrage sendet.
+
+**Er nimmt einen PSR-18-Client an.** Der Konstruktor hat einen Parameter vom
+Typ :php:`Psr\Http\Client\ClientInterface`. Den Service im eigenen Site
+Package neu definieren und einen gebundenen Client übergeben:
+
+.. code-block:: yaml
+    :caption: Configuration/Services.yaml des Site Packages
+
+    services:
+      # Gebunden an das Endpunktprofil "search-index".
+      vendor.site_package.search_client:
+        class: Psr\Http\Client\ClientInterface
+        lazy: Psr\Http\Client\ClientInterface
+        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        arguments: ['search-index']
+
+      # Service der Drittanbieter-Extension; sein Parameter heißt $client.
+      Acme\ThirdParty\SearchConnector:
+        autowire: true
+        public: true
+        arguments:
+          $client: '@vendor.site_package.search_client'
+
+Die neue Definition ersetzt die ursprüngliche vollständig: Deren Einstellungen
+wiederholen, zum Beispiel :literal:`public` und Tags. Die Extension des
+Drittanbieters in der :file:`composer.json` des Site Packages unter
+:literal:`require` aufführen, damit TYPO3 das Site Package nach ihr lädt. Ohne
+diesen Eintrag bleibt die Definition ohne Wirkung, und TYPO3 meldet keinen
+Fehler. Ohne Wirkung bleibt sie auch, wenn die Extension das Objekt selbst
+erzeugt, statt es aus dem Container zu holen; einen solchen Fall zeigt
+:ref:`developer-howto-solr`.
+
+**Er ruft** :php:`RequestFactory` **auf.** Keine Einstellung öffnet für diese
+Aufrufe eine interne Adresse; siehe :ref:`faq-global-allow`. Die Extension
+muss so geändert werden, dass sie einen PSR-18-Client annimmt.
+
+**Er erzeugt einen eigenen Guzzle- oder cURL-Client.** Die Verbindung
+funktioniert und ist nicht geschützt; siehe :ref:`security-coverage`.
+
+.. _developer-howto-solr:
+
+Wie verbinde ich EXT:solr mit einem internen Solr-Server?
+=========================================================
+
+EXT:solr erzeugt seine Klasse :php:`SolrConnection` selbst, und diese Klasse
+holt den gewöhnlichen PSR-18-Client von TYPO3 aus dem Container. Ein
+Solr-Server mit einer internen Adresse wird deshalb mit
+:literal:`address_forbidden` abgelehnt, und die Service-Definition aus dem
+vorigen Rezept bleibt ohne Wirkung.
+
+1.  Ein Endpunktprofil für den Server ergänzen, hier mit der ID
+    :literal:`solr` und den Methoden :literal:`GET`, :literal:`POST` und
+    :literal:`DELETE`; siehe :ref:`configuration-endpoints`.
+2.  Die Klasse im eigenen Site Package durch eine ersetzen, die einen
+    gebundenen Client übergibt:
+
+    .. code-block:: php
+        :caption: Classes/Solr/BoundSolrConnection.php
+
+        <?php
+
+        declare(strict_types=1);
+
+        namespace Vendor\SitePackage\Solr;
+
+        use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
+        use ApacheSolrForTypo3\Solr\System\Solr\SolrConnection;
+        use Solarium\Core\Client\Endpoint;
+        use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+        final class BoundSolrConnection extends SolrConnection
+        {
+            public function __construct(
+                Endpoint $readEndpoint,
+                Endpoint $writeEndpoint,
+                ?TypoScriptConfiguration $configuration = null,
+            ) {
+                parent::__construct(
+                    $readEndpoint,
+                    $writeEndpoint,
+                    $configuration,
+                    // In Configuration/Services.yaml an das Endpunktprofil "solr" gebunden.
+                    psr7Client: GeneralUtility::getContainer()->get('vendor.site_package.solr_client'),
+                );
+            }
+        }
+
+    .. code-block:: php
+        :caption: ext_localconf.php des Site Packages
+
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\ApacheSolrForTypo3\Solr\System\Solr\SolrConnection::class] = [
+            'className' => \Vendor\SitePackage\Solr\BoundSolrConnection::class,
+        ];
+
+    .. code-block:: yaml
+        :caption: Configuration/Services.yaml
+
+        services:
+          # Öffentlich, weil die Klasse oben diesen Client über seinen Namen abruft.
+          vendor.site_package.solr_client:
+            class: Psr\Http\Client\ClientInterface
+            lazy: Psr\Http\Client\ClientInterface
+            public: true
+            factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+            arguments: ['solr']
+
+Das Rezept lief mit EXT:solr 13.1.7 auf TYPO3 13.4.42 und mit EXT:solr 14.0.4
+auf TYPO3 14.3.14: Ein Ping und eine Update-Anfrage erreichten den Testserver.
+Den Konstruktor von :php:`SolrConnection` nach einem Update von EXT:solr
+vergleichen.
+
+EXT:solr 13.1 ruft außerdem die Seiten der Website über die
+:php:`RequestFactory` ab, um sie zu indexieren. Der Hostname der Website muss
+auf diesem Server deshalb auf öffentliche Adressen auflösen.
+
 .. _developer-howto-sdk:
 
 Wie verwende ich das SDK eines Drittanbieters?
@@ -370,6 +534,9 @@ Wie verwende ich das SDK eines Drittanbieters?
 
 *   Ein SDK, das einen PSR-18-Client annimmt und mit **einem internen
     Origin** spricht, kann einen gebundenen Client erhalten.
+*   Ein SDK, das einen Guzzle-Client annimmt und mit öffentlichen Zielen
+    spricht, kann den geschützten Client von TYPO3 erhalten; siehe
+    :ref:`developer-howto-migrate`.
 *   Ein SDK, das seinen eigenen Guzzle- oder cURL-Client erzeugt, ist
     **nicht geschützt**. Es gehört in die Bestandsaufnahme der
     ausgehenden Pfade und ist mit Netzwerkmaßnahmen abzusichern; siehe

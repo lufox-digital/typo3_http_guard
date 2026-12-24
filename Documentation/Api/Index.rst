@@ -128,23 +128,71 @@ or complete requests in supplementary error logs.
 
 .. _api-sdk-options:
 
-SDK options and streaming
-=========================
+Request options and streaming
+=============================
 
-Ordinary request bodies, headers and supported authentication remain
-available in the controlled RequestFactory and SDK path.
-:literal:`timeout` and :literal:`connect_timeout` accept finite,
-non-negative numbers, including zero. :literal:`verify` accepts a
-boolean or a readable CA bundle, subject to the TLS policy. Readable
-client certificates and SSL keys enable mTLS. :literal:`sink` can
-write to a file path, resource or PSR-7 stream without creating an
-additional response copy inside the guard.
+The table applies to :php:`RequestFactory` and to every client that TYPO3's
+:php:`GuzzleClientFactory` creates. Bound clients and Public Fetch accept no
+request options.
 
-Supported callbacks such as :literal:`on_headers`, :literal:`on_stats`
-and :literal:`progress` remain available; exceptions terminate the
-associated transfer. HTTP 1.0, 1.1 and 2 are qualified; HTTP/3 is not.
-The IP-family option can select only :literal:`v4` or :literal:`v6`
-and does not expand address permissions.
+.. list-table:: Request options in enforce mode
+    :header-rows: 1
+    :widths: 48 52
+
+    * - Option
+      - Result
+    * - :literal:`headers`, :literal:`query`, :literal:`body`,
+        :literal:`json`, :literal:`form_params`, :literal:`multipart`
+      - Accepted. A :literal:`Host` header that differs from the URL ends
+        with :literal:`authority_mismatch`.
+    * - :literal:`auth`
+      - Accepted: basic, :literal:`digest` and :literal:`ntlm`
+        authentication.
+    * - :literal:`timeout`, :literal:`connect_timeout`
+      - Accepted: numbers from 0. The value 0 means no limit for
+        :literal:`timeout`.
+    * - :literal:`cookies`
+      - Accepted: a cookie jar object.
+    * - :literal:`http_errors`, :literal:`decode_content`,
+        :literal:`expect`
+      - Accepted.
+    * - :literal:`allow_redirects`
+      - Accepted: :php:`false`, :php:`true` or an array. More redirects than
+        :literal:`redirects.max` permits end with
+        :literal:`redirect_forbidden`; see
+        :ref:`configuration-redirect-tls`.
+    * - :literal:`verify`
+      - Accepted: :php:`true` or a readable file with CA certificates;
+        :php:`false` only while :literal:`tls.requireVerification` is off.
+    * - :literal:`cert`, :literal:`ssl_key`
+      - Accepted: readable files for a client certificate (mTLS). A file
+        that cannot be read ends with :literal:`option_forbidden`.
+    * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
+        :literal:`progress`
+      - Accepted. An exception from a callback ends the transfer.
+    * - :literal:`version`
+      - Accepted: :literal:`1.0`, :literal:`1.1`, :literal:`2` and
+        :literal:`2.0`; not HTTP/3.
+    * - :literal:`force_ip_resolve`
+      - Accepted: :literal:`v4` or :literal:`v6`. The option does not permit
+        additional addresses.
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` with
+        :php:`true`; :literal:`delay` above 0; :literal:`curl`, also an empty
+        array; :literal:`read_timeout`; :literal:`stream_context`;
+        :literal:`crypto_method`
+      - :literal:`option_forbidden`
+    * - :literal:`proxy` with a value
+      - :literal:`proxy_unsupported`
+    * - Any other name, for example an option for a middleware of the
+        project
+      - :literal:`option_forbidden`
+
+The denial does not name the option. Compare the options of the call with
+this table. A value of the wrong type can end with Guzzle's own exception
+instead; see :ref:`operations-reasons`.
+
+:literal:`sink` can write to a file path, resource or PSR-7 stream without
+creating an additional response copy inside the guard.
 
 A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
@@ -200,15 +248,13 @@ guard is driving or awaiting at that moment, which need not be the one
 whose callback failed. The guard rejects that transfer and stops it, and a
 synchronous wait for it throws the library's :php:`LogicException`.
 
-Raw :literal:`curl` or cURL-multi options, :literal:`stream_context`,
-Unix sockets, proxy routes, transport sharing, delayed transport sends,
-debug dumps, unknown options and :literal:`stream=true` are rejected in
-the protected path. Guzzle 8 rejects a :literal:`handler` request option
-itself. With Guzzle 7 this option replaces the stack, and the request is
-sent without the guard; see :ref:`security-coverage`. A response
-sink file does not provide an alternative stream HTTP handler.
-Guzzle-internal Digest and NTLM control options, inspected at source
-level for Guzzle 7, are distinguished from arbitrary raw cURL options.
+Unix sockets, transport sharing and raw cURL-multi options are refused as
+well. Guzzle 8 rejects a :literal:`handler` request option itself. With
+Guzzle 7 this option replaces the stack, and the request is sent without the
+guard; see :ref:`security-coverage`. A response sink file does not provide an
+alternative stream HTTP handler. Guzzle-internal Digest and NTLM control
+options, inspected at source level for Guzzle 7, are distinguished from
+arbitrary raw cURL options.
 
 Cancellation and incremental streaming require an adapter that uses
 the associated internal progress driver. The recorded nr-vault reference

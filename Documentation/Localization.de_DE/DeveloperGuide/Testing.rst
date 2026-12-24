@@ -96,11 +96,12 @@ Funktionale Tests mit einem gestarteten TYPO3
 
 Ein funktionaler Test mit :literal:`typo3/testing-framework` startet
 TYPO3 mit der Extension und einer Testpolicy. Er belegt ohne
-Netzwerkverkehr drei Dinge: Eine gewöhnliche Anfrage erreicht den
+Netzwerkverkehr vier Dinge: Eine gewöhnliche Anfrage erreicht den
 internen Endpunkt nicht, der Container liefert einen gebundenen Client,
-und ein unbekanntes Profil wird abgelehnt. Die erste Anfrage wird
-abgelehnt, bevor eine Verbindung aufgebaut wird, weil der Hostname
-statisch auf eine private Adresse auflöst.
+ein unbekanntes Profil wird abgelehnt, und die Service-Konfiguration des
+Site Packages verwendet das Profil. Die erste Anfrage wird abgelehnt, bevor
+eine Verbindung aufgebaut wird, weil der Hostname statisch auf eine private
+Adresse auflöst.
 
 .. code-block:: php
     :caption: Tests/Functional/OutboundPolicyTest.php
@@ -111,6 +112,7 @@ statisch auf eine private Adresse auflöst.
 
     namespace Vendor\SitePackage\Tests\Functional;
 
+    use GuzzleHttp\Psr7\Request;
     use Netresearch\HttpGuard\EndpointClientFactoryInterface;
     use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
     use PHPUnit\Framework\Attributes\Test;
@@ -120,7 +122,7 @@ statisch auf eine private Adresse auflöst.
 
     final class OutboundPolicyTest extends FunctionalTestCase
     {
-        protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+        protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'vendor/site-package'];
 
         protected array $configurationToUseInTestInstance = [
             'EXTCONF' => [
@@ -168,12 +170,30 @@ statisch auf eine private Adresse auflöst.
                 self::assertSame('grant_invalid', $exception->reasonCode());
             }
         }
+
+        #[Test]
+        public function theServiceConfigurationUsesTheProfile(): void
+        {
+            // Das Profil enthält DELETE nicht, deshalb lehnt der gebundene Client die Anfrage ab.
+            // Eine falsch geschriebene Profil-ID in der Services.yaml endet stattdessen mit grant_invalid.
+            try {
+                $this->get('vendor.site_package.erp_client')
+                    ->sendRequest(new Request('DELETE', 'https://erp.internal.example:8443/orders'));
+                self::fail('The bound client must deny the method.');
+            } catch (OutboundPolicyExceptionInterface $exception) {
+                self::assertSame('endpoint_mismatch', $exception->reasonCode());
+            }
+        }
     }
 
-Die projekteigenen Extensions in :php:`$testExtensionsToLoad` ergänzen.
-Das Beispiel lief mit typo3/testing-framework 9.7.0, TYPO3 14.3.12 und
-SQLite fehlerfrei durch, gestartet mit der Konfiguration des Frameworks
-für funktionale Tests:
+In :php:`$testExtensionsToLoad` den Eintrag :literal:`vendor/site-package`
+durch den Composer-Namen des eigenen Site Packages ersetzen und die weiteren
+Extensions ergänzen, die es benötigt. In der :file:`Configuration/Services.yaml`
+für :literal:`vendor.site_package.erp_client` die Einstellung
+:literal:`public: true` setzen: Ein Test kann einen privaten Service nicht aus
+dem Container holen. Das Beispiel lief mit typo3/testing-framework 9.7.0 und
+SQLite auf TYPO3 13.4.42 und 14.3.14 fehlerfrei durch, gestartet mit der
+Konfiguration des Frameworks für funktionale Tests:
 
 .. code-block:: bash
     :caption: Den funktionalen Test mit SQLite ausführen; Vendor-Pfad anpassen
@@ -182,7 +202,7 @@ für funktionale Tests:
         --configuration vendor/typo3/testing-framework/Resources/Core/Build/FunctionalTests.xml \
         Tests/Functional/OutboundPolicyTest.php
 
-Ergebnis des Laufs: :literal:`OK (3 tests, 3 assertions)`.
+Ergebnis des Laufs: :literal:`OK (4 tests, 4 assertions)`.
 
 .. _developer-testing-pipeline:
 

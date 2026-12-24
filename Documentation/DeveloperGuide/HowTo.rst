@@ -77,18 +77,24 @@ bound to two profiles, and a profile cannot cover two origins.
     services:
       vendor.site_package.erp_client:
         class: Psr\Http\Client\ClientInterface
+        # Bind at the first request: a missing or expired profile then fails inside the service's try block.
+        lazy: Psr\Http\Client\ClientInterface
         factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
+        lazy: Psr\Http\Client\ClientInterface
         factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
 :php:`forEndpoint()` throws a :php:`PolicyException` with the reason code
-:literal:`grant_invalid` when no profile with this ID exists. With the
-factory wiring above, this happens when the container creates the
-service that uses the client, not at the first request.
+:literal:`grant_invalid` when no profile with this ID exists or, in
+:literal:`enforce` mode, when the profile has expired. With
+:literal:`lazy` this happens at the first request, where the service can
+catch the exception. Without :literal:`lazy` it happens when the container
+creates the service: every page that needs the service then fails, even if
+it sends no request.
 
 .. _developer-howto-untrusted:
 
@@ -262,6 +268,130 @@ the host and therefore cannot tell whether the destination is public.
 There is no public PHP API that predicts the complete decision; send the
 request and handle the exception.
 
+.. _developer-howto-migrate:
+
+How do I bring an existing Guzzle client under the guard?
+=========================================================
+
+Code that calls :php:`new \GuzzleHttp\Client()` is not guarded. Which client
+replaces it depends on the target:
+
+.. list-table:: Replacement for an own Guzzle client
+    :header-rows: 1
+    :widths: 20 35 45
+
+    * - Target
+      - Use instead
+      - Adjust
+    * - Public
+      - Let TYPO3 inject :php:`GuzzleHttp\ClientInterface` in the
+        constructor. This is TYPO3's guarded client.
+      - Calls such as :php:`$client->request('GET', $url, $options)` stay as
+        they are. Pass options of the former constructor, for example
+        :literal:`base_uri`, with every request. Catch
+        :php:`OutboundPolicyExceptionInterface` in addition to
+        :php:`GuzzleException`.
+    * - Public, with the check of the unchanged URL string
+      - :php:`RequestFactory::request($url, 'GET', $options)`
+      - The URL comes first and must be absolute: a relative URL with
+        :literal:`base_uri` ends with :literal:`invalid_target`.
+    * - Internal
+      - A bound client; see :ref:`developer-first-integration`.
+      - The client has only the method :php:`sendRequest()`. Put the absolute
+        URL with its query, the headers and the body into the PSR-7 request.
+        Responses with status 4xx and 5xx are returned. Time limits come from
+        TYPO3's global settings.
+
+.. _developer-howto-third-party:
+
+How do I connect a third-party extension to an internal system?
+===============================================================
+
+Look at the constructor of the service that sends the request.
+
+**It accepts a PSR-18 client.** The constructor has a parameter of the type
+:php:`Psr\Http\Client\ClientInterface`. Define the service again in your site
+package and pass a bound client:
+
+.. code-block:: yaml
+    :caption: Configuration/Services.yaml of the site package
+
+    services:
+      # Bound to the endpoint profile "search-index".
+      vendor.site_package.search_client:
+        class: Psr\Http\Client\ClientInterface
+        lazy: Psr\Http\Client\ClientInterface
+        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        arguments: ['search-index']
+
+      # Service of the third-party extension; its parameter is named $client.
+      Acme\ThirdParty\SearchConnector:
+        autowire: true
+        public: true
+        arguments:
+          $client: '@vendor.site_package.search_client'
+
+The new definition replaces the original one completely: repeat its settings,
+for example :literal:`public` and tags. List the third-party extension under
+:literal:`require` in the :file:`composer.json` of the site package, so that
+TYPO3 loads the site package after it. Without this entry the definition has
+no effect, and TYPO3 reports no error. It has no effect either if the
+extension creates the object itself instead of taking it from the container;
+:ref:`developer-howto-solr` shows such a case.
+
+**It calls** :php:`RequestFactory`. No setting opens an internal address for
+these calls; see :ref:`faq-global-allow`. The extension has to be changed so
+that it accepts a PSR-18 client.
+
+**It creates its own Guzzle or cURL client.** The connection works and is not
+guarded; see :ref:`security-coverage`.
+
+.. _developer-howto-solr:
+
+How do I connect EXT:solr to an internal Solr server?
+=====================================================
+
+EXT:solr creates its class :php:`SolrConnection` itself, and this class takes
+TYPO3's ordinary PSR-18 client from the container. A Solr server with an
+internal address is therefore denied with :literal:`address_forbidden`, and
+the service definition of the previous recipe has no effect.
+
+1.  Add an endpoint profile for the server, here with the ID :literal:`solr`
+    and the methods :literal:`GET`, :literal:`POST` and :literal:`DELETE`; see
+    :ref:`configuration-endpoints`.
+2.  Replace the class in your site package by one that passes a bound client:
+
+    .. literalinclude:: _BoundSolrConnection.php
+        :language: php
+        :caption: Classes/Solr/BoundSolrConnection.php
+
+    .. code-block:: php
+        :caption: ext_localconf.php of the site package
+
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][\ApacheSolrForTypo3\Solr\System\Solr\SolrConnection::class] = [
+            'className' => \Vendor\SitePackage\Solr\BoundSolrConnection::class,
+        ];
+
+    .. code-block:: yaml
+        :caption: Configuration/Services.yaml
+
+        services:
+          # Public, because the class above fetches this client by its name.
+          vendor.site_package.solr_client:
+            class: Psr\Http\Client\ClientInterface
+            lazy: Psr\Http\Client\ClientInterface
+            public: true
+            factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+            arguments: ['solr']
+
+The recipe was run with EXT:solr 13.1.7 on TYPO3 13.4.42 and with EXT:solr
+14.0.4 on TYPO3 14.3.14: a ping and an update request reached the test server.
+Compare the constructor of :php:`SolrConnection` after an update of EXT:solr.
+
+EXT:solr 13.1 also requests the pages of the website through
+:php:`RequestFactory` to index them. The host name of the website must
+therefore resolve to public addresses on this server.
+
 .. _developer-howto-sdk:
 
 How do I use a third-party SDK?
@@ -269,6 +399,8 @@ How do I use a third-party SDK?
 
 *   An SDK that accepts a PSR-18 client and talks to **one internal
     origin** can receive a bound client.
+*   An SDK that accepts a Guzzle client and talks to public targets can
+    receive TYPO3's guarded client; see :ref:`developer-howto-migrate`.
 *   An SDK that creates its own Guzzle or cURL client is **not guarded**.
     Record it in the inventory of outbound paths and protect it with
     network controls; see :ref:`admin-setup-inventory`.

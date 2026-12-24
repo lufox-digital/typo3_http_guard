@@ -179,24 +179,73 @@ vollständige Requests gehören nicht in ein zusätzliches Fehlerlog.
 
 .. _api-sdk-options:
 
-SDK-Optionen und Streaming
-==========================
+Anfrageoptionen und Streaming
+=============================
 
-Im kontrollierten RequestFactory- und SDK-Pfad bleiben gewöhnliche
-Request-Bodys, Header und unterstützte Authentifizierung verfügbar.
-:literal:`timeout` und :literal:`connect_timeout` akzeptieren endliche,
-nicht negative Zahlen, auch :literal:`0`. :literal:`verify` akzeptiert einen
-booleschen Wert oder ein lesbares CA-Bundle, soweit die TLS-Policy es
-zulässt. Lesbare Clientzertifikate und SSL-Keys ermöglichen mTLS.
+Die Tabelle gilt für die :php:`RequestFactory` und für jeden Client, den die
+:php:`GuzzleClientFactory` von TYPO3 erzeugt. Gebundene Clients und Public
+Fetch nehmen keine Anfrageoptionen an.
+
+.. list-table:: Anfrageoptionen im Durchsetzungsmodus
+    :header-rows: 1
+    :widths: 48 52
+
+    * - Option
+      - Ergebnis
+    * - :literal:`headers`, :literal:`query`, :literal:`body`,
+        :literal:`json`, :literal:`form_params`, :literal:`multipart`
+      - Erlaubt. Ein :literal:`Host`-Header, der von der URL abweicht, endet
+        mit :literal:`authority_mismatch`.
+    * - :literal:`auth`
+      - Erlaubt: Basic-, :literal:`digest`- und
+        :literal:`ntlm`-Authentifizierung.
+    * - :literal:`timeout`, :literal:`connect_timeout`
+      - Erlaubt: Zahlen ab 0. Der Wert 0 bedeutet bei :literal:`timeout`
+        keine Begrenzung.
+    * - :literal:`cookies`
+      - Erlaubt: ein Cookie-Jar-Objekt.
+    * - :literal:`http_errors`, :literal:`decode_content`,
+        :literal:`expect`
+      - Erlaubt.
+    * - :literal:`allow_redirects`
+      - Erlaubt: :php:`false`, :php:`true` oder ein Array. Mehr Redirects,
+        als :literal:`redirects.max` erlaubt, enden mit
+        :literal:`redirect_forbidden`; siehe
+        :ref:`configuration-redirect-tls`.
+    * - :literal:`verify`
+      - Erlaubt: :php:`true` oder eine lesbare Datei mit CA-Zertifikaten;
+        :php:`false` nur, solange :literal:`tls.requireVerification`
+        ausgeschaltet ist.
+    * - :literal:`cert`, :literal:`ssl_key`
+      - Erlaubt: lesbare Dateien für ein Client-Zertifikat (mTLS). Eine nicht
+        lesbare Datei endet mit :literal:`option_forbidden`.
+    * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
+        :literal:`progress`
+      - Erlaubt. Eine Exception aus einem Callback beendet die Übertragung.
+    * - :literal:`version`
+      - Erlaubt: :literal:`1.0`, :literal:`1.1`, :literal:`2` und
+        :literal:`2.0`; kein HTTP/3.
+    * - :literal:`force_ip_resolve`
+      - Erlaubt: :literal:`v4` oder :literal:`v6`. Die Option gibt keine
+        weiteren Adressen frei.
+    * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` mit
+        :php:`true`; :literal:`delay` über 0; :literal:`curl`, auch als
+        leeres Array; :literal:`read_timeout`; :literal:`stream_context`;
+        :literal:`crypto_method`
+      - :literal:`option_forbidden`
+    * - :literal:`proxy` mit einem Wert
+      - :literal:`proxy_unsupported`
+    * - Jeder andere Name, zum Beispiel eine Option für eine Middleware des
+        Projekts
+      - :literal:`option_forbidden`
+
+Die Ablehnung nennt die Option nicht. Die Optionen des Aufrufs mit dieser
+Tabelle vergleichen. Ein Wert mit falschem Typ kann stattdessen mit einer
+Exception von Guzzle selbst enden; siehe :ref:`operations-reasons`.
+
 :literal:`sink` kann in einen Dateipfad, eine Resource oder einen
 PSR-7-Stream schreiben, ohne dass der Guard eine zusätzliche Kopie der
 Antwort anlegt.
-
-Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
-:literal:`progress` bleiben verfügbar; ihre Exceptions beenden den
-zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind geprüft, HTTP/3 nicht. Mit
-der Option für die IP-Familie lässt sich nur :literal:`v4` oder
-:literal:`v6` wählen; sie erweitert keine Adressfreigabe.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
@@ -259,16 +308,13 @@ anderen Transfer gehört. Der Guard lässt diesen Transfer fehlschlagen und
 stoppt ihn; ein synchrones Warten auf ihn wirft die :php:`LogicException` der
 Bibliothek.
 
-Rohe :literal:`curl`-/cURL-multi-Optionen, :literal:`stream_context`,
-Unix-Sockets, Proxy-Routen, Transport-Sharing, verzögertes Senden,
-Debug-Dumps, unbekannte Optionen und :literal:`stream=true` werden im
-geschützten Pfad abgelehnt. Guzzle 8 lehnt die Anfrageoption
-:literal:`handler` selbst ab. Mit Guzzle 7 ersetzt sie den Stack, und die
-Anfrage wird ohne den Guard gesendet; siehe :ref:`security-coverage`. Eine
-Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler. Die Optionen,
-mit denen Guzzle 7 intern Digest- und NTLM-Authentifizierung steuert, sind
-am Quellcode geprüft; der Guard unterscheidet sie von beliebigen rohen
-cURL-Optionen.
+Unix-Sockets, Transport-Sharing und rohe cURL-multi-Optionen werden ebenfalls
+abgelehnt. Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit
+Guzzle 7 ersetzt sie den Stack, und die Anfrage wird ohne den Guard gesendet;
+siehe :ref:`security-coverage`. Eine Response-Sink-Datei ist kein alternativer
+Stream-HTTP-Handler. Die Optionen, mit denen Guzzle 7 intern Digest- und
+NTLM-Authentifizierung steuert, sind am Quellcode geprüft; der Guard
+unterscheidet sie von beliebigen rohen cURL-Optionen.
 
 Abbruch und inkrementelles Streaming benötigen einen Adapter, der die
 zugehörige interne Komponente für Fortschritt und Abbruch verwendet. Der

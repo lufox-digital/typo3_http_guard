@@ -57,12 +57,15 @@ request, usually before a connection was opened.
         more redirects than :literal:`redirects.max`; then nothing was
         sent.
     * - :literal:`invalid_target`
-      - The URL contains credentials, a fragment, whitespace, an
-        underscore in the host name or a non-canonical IPv4 notation such
-        as :literal:`127.1`.
+      - The URL is relative, also together with :literal:`base_uri`, or
+        contains credentials, a fragment, whitespace, an underscore in the
+        host name or a non-canonical IPv4 notation such as
+        :literal:`127.1`.
     * - :literal:`option_forbidden`
       - The request uses an unsupported option such as
-        :literal:`stream`, :literal:`curl` or :literal:`debug`.
+        :literal:`stream`, :literal:`curl` or :literal:`debug`. The denial
+        does not name it; compare the options of the call with
+        :ref:`api-sdk-options`.
 
 .. _developer-troubleshooting-all-requests-fail:
 
@@ -92,8 +95,9 @@ requests and commands then end with
 diagnostic commands still run and report the state.
 
 *   The policy in :literal:`EXTCONF.nr_http_guard` is invalid: an unknown
-    key, a wrong type or a value outside its range. Compare with
-    :ref:`configuration-options`.
+    key, a wrong type or a value outside its range.
+    :ref:`configuration-recovery` describes how to restore the website and
+    find the faulty entry.
 *   Another extension replaces
     :php:`TYPO3\CMS\Core\Http\RequestFactory` through
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does
@@ -118,7 +122,13 @@ internal addresses. An endpoint profile alone does not change that. The
 request must be sent with the client from
 :php:`forEndpoint('<profile-id>')`; see
 :ref:`developer-first-integration`. Addresses such as
-:literal:`169.254.169.254` are denied for every client.
+:literal:`169.254.169.254` are denied for every client. If a third-party
+extension sends the request, see :ref:`developer-howto-third-party`.
+
+If the code already expects a bound client, check
+:file:`Configuration/Services.yaml`: without the argument
+:literal:`$erpClient` from the example, TYPO3 injects its ordinary client.
+The container reports no error for this.
 
 .. _developer-troubleshooting-endpoint-mismatch:
 
@@ -191,7 +201,9 @@ Resolving a host name fails with resolution_unverified
 The guard could not obtain a complete DNS answer.
 
 *   The name exists only in :file:`/etc/hosts` or is completed by a
-    search domain. Add it to :literal:`resolver.staticHosts`.
+    search domain. Add it to :literal:`resolver.staticHosts`. An internal
+    name also needs an endpoint profile and a bound client: with the static
+    entry alone, the next denial is :literal:`address_forbidden`.
 *   The PHP process cannot reach the name servers from
     :file:`/etc/resolv.conf` on port 53 with UDP and TCP.
 *   :file:`/etc/resolv.conf` is missing, unreadable or larger than

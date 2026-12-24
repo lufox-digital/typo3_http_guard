@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
 use Netresearch\HttpGuard\TargetNormalizer;
+use Psr\Http\Client\ClientExceptionInterface;
 use RuntimeException;
 
 final readonly class RemoteDocumentFetcher
@@ -28,6 +29,9 @@ final readonly class RemoteDocumentFetcher
         } catch (OutboundPolicyExceptionInterface $exception) {
             // For example invalid_target, address_forbidden or redirect_forbidden.
             throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
+        } catch (ClientExceptionInterface $exception) {
+            // Connection, TLS or timeout error after the policy allowed the attempt.
+            throw new RuntimeException('The document could not be retrieved.', 1765000014, $exception);
         }
 
         if ($response->getStatusCode() !== 200) {

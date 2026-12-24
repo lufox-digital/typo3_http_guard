@@ -267,8 +267,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
             'allowLoopback' => false,
             'purpose' => 'Order reconciliation with the internal ERP',
             'owner' => 'ERP team',
+            // Set your own review date.
             'reviewAfter' => '2027-01-15',
-            'expiresAt' => '2027-04-01T00:00:00Z',
         ],
     ],
 ];
@@ -286,6 +286,8 @@ ID is written once in trusted configuration and is never taken from a request:
 services:
   vendor.site_package.erp_client:
     class: Psr\Http\Client\ClientInterface
+    # Bind at the first request: a missing or expired profile then fails inside the service's try block.
+    lazy: Psr\Http\Client\ClientInterface
     factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
     arguments: ['erp-orders']
 

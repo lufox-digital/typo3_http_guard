@@ -59,12 +59,15 @@ Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde.
         Anfrage ist ungültig oder erlaubt mehr Redirects als
         :literal:`redirects.max`; dann wurde nichts gesendet.
     * - :literal:`invalid_target`
-      - Die URL enthält Zugangsdaten, ein Fragment, Leerraum, einen
-        Unterstrich im Hostnamen oder eine nicht kanonische
-        IPv4-Schreibweise wie :literal:`127.1`.
+      - Die URL ist relativ, auch zusammen mit :literal:`base_uri`, oder
+        enthält Zugangsdaten, ein Fragment, Leerraum, einen Unterstrich im
+        Hostnamen oder eine nicht kanonische IPv4-Schreibweise wie
+        :literal:`127.1`.
     * - :literal:`option_forbidden`
       - Die Anfrage verwendet eine nicht unterstützte Option wie
-        :literal:`stream`, :literal:`curl` oder :literal:`debug`.
+        :literal:`stream`, :literal:`curl` oder :literal:`debug`. Die
+        Ablehnung nennt sie nicht; die Optionen des Aufrufs mit
+        :ref:`api-sdk-options` vergleichen.
 
 .. _developer-troubleshooting-all-requests-fail:
 
@@ -96,7 +99,8 @@ Diagnosebefehle laufen weiterhin und melden den Zustand.
 
 *   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
-    seines Bereichs. Mit :ref:`configuration-options` vergleichen.
+    seines Bereichs. Wie die Website wieder läuft und sich der fehlerhafte
+    Eintrag finden lässt, beschreibt :ref:`configuration-recovery`.
 *   Eine andere Extension ersetzt
     :php:`TYPO3\CMS\Core\Http\RequestFactory` über
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard
@@ -121,7 +125,14 @@ Gewöhnliche :php:`RequestFactory`-Aufrufe und Public Fetch erreichen nie
 interne Adressen. Ein Endpunktprofil allein ändert daran nichts. Die
 Anfrage muss mit dem Client aus :php:`forEndpoint('<profil-id>')`
 gesendet werden; siehe :ref:`developer-first-integration`. Adressen wie
-:literal:`169.254.169.254` werden für jeden Client abgelehnt.
+:literal:`169.254.169.254` werden für jeden Client abgelehnt. Sendet die
+Extension eines Drittanbieters die Anfrage, siehe
+:ref:`developer-howto-third-party`.
+
+Erwartet der Code bereits einen gebundenen Client, die
+:file:`Configuration/Services.yaml` prüfen: Fehlt dort das Argument
+:literal:`$erpClient` aus dem Beispiel, injiziert TYPO3 seinen gewöhnlichen
+Client. Der Container meldet dafür keinen Fehler.
 
 .. _developer-troubleshooting-endpoint-mismatch:
 
@@ -198,7 +209,9 @@ Der Guard hat keine vollständige DNS-Antwort erhalten.
 
 *   Der Name existiert nur in :file:`/etc/hosts` oder wird durch eine
     Suchdomäne ergänzt. Den Namen in :literal:`resolver.staticHosts`
-    eintragen.
+    eintragen. Ein interner Name benötigt zusätzlich ein Endpunktprofil und
+    einen gebundenen Client: Mit dem statischen Eintrag allein folgt als
+    Nächstes die Ablehnung :literal:`address_forbidden`.
 *   Der PHP-Prozess erreicht die Nameserver aus :file:`/etc/resolv.conf`
     nicht über UDP und TCP auf Port 53.
 *   :file:`/etc/resolv.conf` fehlt, ist nicht lesbar oder größer als

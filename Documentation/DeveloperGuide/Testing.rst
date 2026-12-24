@@ -35,19 +35,24 @@ Functional tests with a booted TYPO3
 ====================================
 
 A functional test with :literal:`typo3/testing-framework` boots TYPO3
-with the extension and a test policy. It proves three things without
+with the extension and a test policy. It proves four things without
 network traffic: an ordinary request cannot reach the internal endpoint,
-the container delivers a bound client, and an unknown profile is
-rejected. The first request is denied before a connection is opened,
-because the host name resolves statically to a private address.
+the container delivers a bound client, an unknown profile is rejected, and
+the service configuration of the site package uses the profile. The first
+request is denied before a connection is opened, because the host name
+resolves statically to a private address.
 
 .. literalinclude:: _OutboundPolicyTest.php
     :language: php
     :caption: Tests/Functional/OutboundPolicyTest.php
 
-Add the project's own extensions to :php:`$testExtensionsToLoad`. The
-example passed with typo3/testing-framework 9.7.0, TYPO3 14.3.12 and
-SQLite, started with the framework's functional test configuration:
+In :php:`$testExtensionsToLoad`, replace :literal:`vendor/site-package` by
+the Composer name of your site package and add the other extensions that it
+needs. In :file:`Configuration/Services.yaml`, set :literal:`public: true` for
+:literal:`vendor.site_package.erp_client`: a test cannot fetch a private
+service from the container. The example passed with typo3/testing-framework
+9.7.0 and SQLite on TYPO3 13.4.42 and 14.3.14, started with the framework's
+functional test configuration:
 
 .. code-block:: bash
     :caption: Run the functional test with SQLite; adjust the vendor path
@@ -56,7 +61,7 @@ SQLite, started with the framework's functional test configuration:
         --configuration vendor/typo3/testing-framework/Resources/Core/Build/FunctionalTests.xml \
         Tests/Functional/OutboundPolicyTest.php
 
-Result of the run: :literal:`OK (3 tests, 3 assertions)`.
+Result of the run: :literal:`OK (4 tests, 4 assertions)`.
 
 .. _developer-testing-pipeline:
 

@@ -94,6 +94,16 @@ configuration and is usually reviewed by an administrator. It names the
 origin, the permitted methods and the narrow network of the ERP system.
 The full example is shown in :ref:`configuration-example`.
 
+Set the time limits in the same file. A bound client takes them only from
+TYPO3's global settings, and TYPO3's default for :literal:`timeout` is no
+limit:
+
+.. code-block:: php
+    :caption: config/system/additional.php: limits for TYPO3's HTTP clients
+
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['timeout'] = 30;
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['connect_timeout'] = 5;
+
 **Step 2: bind a client in the service configuration.** The profile ID is
 written once in the dependency injection configuration. It is never taken
 from a request.
@@ -123,7 +133,7 @@ system:
 .. code-block:: json
     :caption: Output for the profile from the configuration example
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"19e32bec85872a8ed154e3a08e0c31aa97e1a3c8ffe2465e08351f7bbae6595c","httpSent":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-orders","policyRevision":"3194bd8c64fdd4c2f5c55d1e60658ae876064f2b60f87bf83fee8b2a85804fde","httpSent":false,"diagnosticOnly":true}
 
 The same URL without :literal:`--endpoint` is denied with
 :literal:`address_forbidden`: the profile does not open the internal
@@ -148,7 +158,8 @@ differences to an unguarded TYPO3 are visible to application code:
     * - The host resolves to a private, loopback, link-local, metadata or
         other non-public address.
       - :literal:`address_forbidden`
-    * - The URL contains credentials (:literal:`user:pass@`), a fragment
+    * - The URL is relative, also together with :literal:`base_uri`,
+        contains credentials (:literal:`user:pass@`), a fragment
         (:literal:`#`), whitespace, control characters or a backslash, or
         is longer than 8192 bytes.
       - :literal:`invalid_target`
@@ -171,9 +182,10 @@ differences to an unguarded TYPO3 are visible to application code:
       - :literal:`proxy_unsupported`
     * - The request uses :literal:`stream`, :literal:`curl`,
         :literal:`debug`, :literal:`delay` or an unknown option.
-      - :literal:`option_forbidden`
+      - :literal:`option_forbidden`. :ref:`api-sdk-options` lists all
+        options.
 
-Three further points are easy to overlook:
+Four further points are easy to overlook:
 
 *   :php:`PolicyException` is thrown as it is. It implements the PSR-18
     :php:`Psr\Http\Client\ClientExceptionInterface`, but it is not a
@@ -185,8 +197,23 @@ Three further points are easy to overlook:
     resolves the name itself, so the failure arrives as a
     :php:`PolicyException` with :literal:`resolution_unverified`.
 *   HTTP Guard limits neither the response size nor the total duration.
-    Set :literal:`timeout` and :literal:`connect_timeout` and check sizes
-    in the application.
+    Set the options :literal:`timeout` and :literal:`connect_timeout` in a
+    RequestFactory call. Bound clients and Public Fetch accept no options;
+    they use the global settings :literal:`HTTP.timeout` and
+    :literal:`HTTP.connect_timeout`. Check sizes in the application.
+*   :php:`GeneralUtility::getUrl()` returns :php:`false` for a connection
+    error or an error status. A denial leaves it as a
+    :php:`PolicyException`, also for a host name that cannot be resolved.
+    Code that checks only for :php:`false` needs a :php:`catch`:
+
+    .. code-block:: php
+        :caption: Treat a denial like a failed download
+
+        try {
+            $content = GeneralUtility::getUrl($url);
+        } catch (OutboundPolicyExceptionInterface) {
+            $content = false;
+        }
 
 Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the
 same handler list and are evaluated as well. The strict check of the
@@ -198,6 +225,8 @@ SDKs with their own HTTP stack are outside the guard. The same applies to
 a request that passes its own :literal:`handler` request option with
 Guzzle 7: the option replaces the whole handler list. Guzzle 8 rejects this
 request option itself. See :ref:`security-coverage` for the complete list.
+:ref:`developer-howto-migrate` shows how to bring an existing Guzzle client
+under the guard.
 
 .. _developer-next:
 
