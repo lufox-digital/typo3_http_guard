@@ -1,62 +1,37 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 <!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 
-<p align="center">
-  <a href="https://www.lufox.de/">
-    <img src="Resources/Public/Icons/Extension.svg" alt="Lufox Digital GmbH" width="80" height="80">
-  </a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/lufox_horizontal_blau-weiss.svg">
+  <img src=".github/assets/lufox_horizontal_schwarz-blau.svg" alt="Lufox" height="32">
+</picture>
 
-<h1 align="center">HTTP Guard für TYPO3</h1>
+# HTTP Guard für TYPO3
 
-<p align="center">
-  Standardmäßiger SSRF-Schutz für den HTTP-Client von TYPO3.<br>
-  Installieren, aktivieren und bestehende RequestFactory-Aufrufe schützen.
-</p>
+[![CI](https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml)
+[![Codecov](https://codecov.io/gh/lufox-digital/typo3_http_guard/graph/badge.svg)](https://app.codecov.io/gh/lufox-digital/typo3_http_guard)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard/badge)](https://securityscorecards.dev/viewer/?uri=github.com/lufox-digital/typo3_http_guard)
+[![PHP ^8.2](https://img.shields.io/badge/PHP-%5E8.2-2563EB?style=flat&logo=php&logoColor=white)](Documentation/Localization.de_DE/Installation/Compatibility.rst)
+[![TYPO3 13 | 14](https://img.shields.io/badge/TYPO3-13%20%7C%2014-2563EB?style=flat&logo=typo3&logoColor=white)](Documentation/Localization.de_DE/Installation/Compatibility.rst)
+[![TER version](https://typo3-badges.dev/badge/nr_http_guard/version/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
+[![TER stability](https://typo3-badges.dev/badge/nr_http_guard/stability/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
+[![TER downloads](https://typo3-badges.dev/badge/nr_http_guard/downloads/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
+[![Composer package](https://typo3-badges.dev/badge/nr_http_guard/composer/shields.svg)](https://packagist.org/packages/netresearch/nr-http-guard)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-2563EB?style=flat)](LICENSE.txt)
 
-<p align="center"><a href="README.md">English</a> · <strong>Deutsch</strong></p>
+HTTP Guard ist eine TYPO3-Extension, die den HTTP-Client von TYPO3 vor
+Server-Side Request Forgery (SSRF) schützt, von
+[Lufox Digital GmbH](https://www.lufox.de/).
 
-<!-- Zeile 1: CI und Abdeckung -->
-<p align="center">
-  <a href="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml"><img src="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI-Status auf main"></a>
-  <a href="https://app.codecov.io/gh/netresearch/typo3_http_guard"><img src="https://codecov.io/gh/netresearch/typo3_http_guard/graph/badge.svg" alt="Status des Codecov-Dienstes"></a>
-</p>
+[English](README.md) · **Deutsch**
 
-<!-- Zeile 2: Geprüfter Sicherheitsbericht und Release-Herkunft -->
-<p align="center">
-  <a href="https://securityscorecards.dev/viewer/?uri=github.com/lufox-digital/typo3_http_guard"><img src="https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard/badge" alt="OpenSSF-Scorecard-Bericht"></a>
-  <a href="https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091"><img src="https://img.shields.io/badge/provenance-v0.1.1%20verified-blue.svg" alt="Prüfung von Archivherkunft und Signaturen für v0.1.1"></a>
-</p>
-
-<!-- Zeile 3: Unterstützte Bereiche, Lizenz und Release-Stand -->
-<p align="center">
-  <a href="Documentation/Localization.de_DE/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.5%20alpha-orange.svg" alt="Status: 0.1.5 Alpha"></a>
-  <a href="Documentation/Localization.de_DE/Development/Index.rst"><img src="https://img.shields.io/badge/PHP-%5E8.2-blue.svg?logo=php" alt="PHP-Constraint: ^8.2"></a>
-  <a href="Documentation/Localization.de_DE/Installation/Index.rst"><img src="https://img.shields.io/badge/TYPO3-13%20%7C%2014-orange.svg?logo=typo3" alt="Unterstützte TYPO3-Hauptversionen: 13 und 14"></a>
-  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg" alt="Lizenz: GPL-2.0-or-later"></a>
-</p>
-
-<!-- Zeile 4: Veröffentlichte Metadaten des TYPO3 Extension Repository -->
-<p align="center">
-  <a href="https://packagist.org/packages/netresearch/nr-http-guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/composer/shields.svg" alt="Composer-Paket"></a>
-  <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/downloads/shields.svg" alt="TER-Downloads"></a>
-  <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/extension/shields.svg" alt="Extension-Schlüssel"></a>
-  <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/stability/shields.svg" alt="TER-Stabilität"></a>
-  <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/typo3/shields.svg" alt="TYPO3-Hauptversionen im TER"></a>
-  <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/version/shields.svg" alt="Veröffentlichte TER-Version"></a>
-</p>
-
-Entwickelt von der [Lufox Digital GmbH](https://www.lufox.de/).
-
-**HTTP Guard** (Extension-Schlüssel `nr_http_guard`, Composer-Paket
-`netresearch/nr-http-guard`) ist eine TYPO3-Extension, die ausgehende
-HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt. Sie prüft die
-Anfragen, die die `RequestFactory` von TYPO3 über den Handler-Stack von TYPO3
-sendet, einschließlich der DNS-Ergebnisse und Redirects, und lehnt Verbindungen
-zu privaten Adressen, Loopback-Adressen, Cloud-Metadatenadressen und anderen
-nicht öffentlichen Adressen ab, bevor sie aufgebaut werden. Mit Guzzle 7 wird
-eine Anfrage mit eigener Option `handler` nicht geprüft; siehe
-[Grenzen](#grenzen).
+Die Extension (Schlüssel `nr_http_guard`, Composer-Paket
+`netresearch/nr-http-guard`) prüft die Anfragen, die die `RequestFactory` von
+TYPO3 über den Handler-Stack von TYPO3 sendet, einschließlich der DNS-Ergebnisse
+und Redirects, und lehnt Verbindungen zu privaten Adressen, Loopback-Adressen,
+Cloud-Metadatenadressen und anderen nicht öffentlichen Adressen ab, bevor sie
+aufgebaut werden. Mit Guzzle 7 wird eine Anfrage mit eigener Option `handler`
+nicht geprüft; siehe [Grenzen](#grenzen).
 
 **Interaktiver Policy-Explorer:**
 [Deutsch](https://lufox-digital.github.io/typo3_http_guard/?lang=de) ·
@@ -166,8 +141,9 @@ dieser einen Extension enthalten.
 
 ## Schnellstart
 
-> **Wichtig:** Der Schutz beginnt im Modus `enforce`, sobald die Extension aktiv
-> ist. Bestehende Integrationen, die interne Hosts aufrufen, Redirects auf einen
+> [!WARNING]
+> Der Schutz beginnt im Modus `enforce`, sobald die Extension aktiv ist.
+> Bestehende Integrationen, die interne Hosts aufrufen, Redirects auf einen
 > anderen Origin folgen, einen HTTP-Proxy benötigen oder nicht unterstützte
 > Anfrageoptionen verwenden, funktionieren dann nicht mehr: Der Guard lehnt ihre
 > Anfragen ab. Zuerst auf einem Staging-System installieren; das
@@ -535,17 +511,18 @@ Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
 erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde
 und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche Freigabe
 oder ein Pilotbetrieb bei einem Betreiber ist dafür nicht erforderlich. Weder
-eine menschliche Sicherheitsprüfung noch ein repräsentativer Pilotbetrieb ist
-abgeschlossen; beide werden für die Bewertung eines Produktivbetriebs empfohlen.
-Der [Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst)
-nennt jeden eingefrorenen Prüfpunkt, die Korrekturen mit ihrem Quellstand und
-die Grenzen externer Veröffentlichungen. Er trennt Infection-Läufe über den
-gesamten Quellcode von gezielten Vertragstests: Ein erfolgreicher gezielter Lauf
-belegt nicht, dass die Mutationsziele von 90 % insgesamt erreicht sind.
+eine menschliche Sicherheitsprüfung noch ein Pilotbetrieb ist abgeschlossen;
+beide werden für die Bewertung eines Produktivbetriebs weiterhin empfohlen. Den
+genauen Stand der Prüfungen und die Grenzen der externen Veröffentlichung
+beschreibt der
+[Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst).
+Er trennt Infection-Läufe über den gesamten Quellcode von gezielten
+Vertragstests: Ein erfolgreicher gezielter Lauf belegt nicht, dass die
+Mutationsziele von 90 % insgesamt erreicht sind.
 
-Der öffentliche Codecov-Bericht für den main-Commit `27a958a` ist vollständig:
-**82,06 % Zeilenabdeckung**, mit 2.141 Treffern bei 2.609 gemessenen Zeilen in
-63 Dateien. Eine Zweigabdeckung belegt dieser Bericht nicht. Das öffentliche
+Codecov veröffentlicht die
+[Zeilenabdeckung von `main`](https://app.codecov.io/gh/lufox-digital/typo3_http_guard).
+Eine Zweigabdeckung belegt dieser Bericht nicht. Das öffentliche
 Scorecard-Ergebnis gilt nur für seinen eigenen Quellstand. Die Registrierung bei
 OpenSSF Best Practices/Baseline steht noch aus: Die öffentlichen Suchen nach der
 genauen Repository-URL und dem Projektnamen liefern keine Projekt-ID, und ein
@@ -553,10 +530,10 @@ angemeldeter Zugang zur Registrierung ist derzeit nicht verfügbar.
 Projektmetadaten und belegte Antworten sind vorbereitet; eine erreichte
 Badge-Stufe wird nicht angegeben.
 
-Das [Release v0.1.1](https://github.com/lufox-digital/typo3_http_guard/releases/tag/v0.1.1)
-stellt signierte Archive, ergänzende SBOMs und Prüfsummen bereit. Sein
-[reiner Verifikationslauf](https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091)
-hat die vorhandenen Signaturen und die Archivherkunft geprüft, ohne erneut zu
+Jedes [Release](https://github.com/lufox-digital/typo3_http_guard/releases) ab
+v0.1.1 stellt Signaturdateien, ergänzende SBOMs und Prüfsummen bereit. Für v0.1.1
+hat ein [reiner Verifikationslauf](https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091)
+die vorhandenen Signaturen und die Archivherkunft geprüft, ohne erneut zu
 veröffentlichen. Prüfbefehle und Umfang beschreibt die
 [Release-Herkunft](Documentation/Localization.de_DE/Development/ReleaseProvenance.rst);
 dies ist keine Zertifizierung nach SLSA Level 3.
@@ -646,13 +623,12 @@ zeigen die tatsächlichen Beiträge zum Projekt. Mitwirkung und Review beschreib
 
 ## Lizenz
 
-Die Extension steht unter [GPL-2.0-or-later](LICENSE.txt). Der eingebettete
-Sicherheitskern behält seine [MIT-Lizenz](LICENSE-HttpGuard.txt) und seine
-Copyright-Hinweise. Die Lizenzzuordnung des Pakets steht in
-[LICENSES.md](LICENSES.md) (englisch).
+Die Extension steht unter [GPL-2.0-or-later](LICENSE.txt), ihr eingebetteter
+Sicherheitskern unter der [MIT-Lizenz](LICENSE-HttpGuard.txt);
+[LICENSES.md](LICENSES.md) (englisch) ordnet die Lizenzen den Dateien zu.
 
 Das Lufox-Icon unter Resources/Public/Icons/Extension.svg wird unter der Lizenz
 der Extension, GPL-2.0-or-later, verbreitet. Lufox und sein Logo sind Marken der
 Lufox Digital GmbH; die Lizenz gewährt keine Markenrechte.
 
-Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/).
+Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/)
