@@ -38,7 +38,7 @@ final class GlobalHttpDefaultsTest extends TestCase
     public function testUnprotectedModesRetainOriginalDefaults(): void
     {
         $http = ['allow_redirects' => ['max' => 5, 'strict' => false]];
-        foreach ([['disabled', 0], ['observe', 2], ['observe', 1]] as [$mode, $maximum]) {
+        foreach ([['disabled', 0], ['disabled', 2], ['observe', 5], ['observe', 10]] as [$mode, $maximum]) {
             self::assertSame(
                 $http,
                 (new GlobalHttpDefaults())->apply(
@@ -50,24 +50,28 @@ final class GlobalHttpDefaultsTest extends TestCase
     }
 
     /**
-     * Where enforce mode switches the Core default off, observe mode keeps following as that default does
-     * and marks the setting, so that the guard does not report it as a setting of the caller.
+     * Where enforce mode lowers the maximum of the Core default or switches redirects off, observe mode keeps
+     * following as that default does and marks the setting, so that the guard does not report it as a setting
+     * of the caller.
      */
     #[DataProvider('observedCoreDefaults')]
-    public function testObserveModeMarksTheCoreDefaultThatEnforceModeSwitchesOff(array $http, bool $marked): void
+    public function testObserveModeMarksTheCoreDefaultThatEnforceModeReplaces(array $http, bool $marked): void
     {
-        $result = (new GlobalHttpDefaults())->apply($http + ['timeout' => 3], GuardConfig::fromArray(['mode' => 'observe', 'redirects' => ['max' => 0]]));
-        self::assertSame(3, $result['timeout']);
-        if ($marked) {
+        foreach ([0, 1, 4] as $maximum) {
+            $result = (new GlobalHttpDefaults())->apply($http + ['timeout' => 3], GuardConfig::fromArray(['mode' => 'observe', 'redirects' => ['max' => $maximum]]));
+            self::assertSame(3, $result['timeout']);
+            if (!$marked) {
+                self::assertSame($http['allow_redirects'], $result['allow_redirects']);
+                continue;
+            }
             // Every value the setting had stays, and Guzzle completes the rest when a request is sent.
             $before   = $http['allow_redirects'] ?? true;
             $settings = array_intersect_key($result['allow_redirects'], array_flip(['max', 'strict', 'referer', 'protocols', 'on_redirect', 'track_redirects']));
             self::assertSame($before === true ? [] : $before, $settings);
-            self::assertTrue(ObservedRequest::unfollowedInEnforceMode($result['allow_redirects']));
-            self::assertTrue(ObservedRequest::unfollowedInEnforceMode($result['allow_redirects'] + (new Client())->getConfig('allow_redirects')), 'Guzzle completes the setting');
-            self::assertFalse(ObservedRequest::unfollowedInEnforceMode(array_merge($result['allow_redirects'], ['max' => 2])));
-        } else {
-            self::assertSame($http['allow_redirects'], $result['allow_redirects']);
+            self::assertSame($maximum, ObservedRequest::redirectsInEnforceMode($result['allow_redirects'])['max'] ?? null);
+            $completed = $result['allow_redirects'] + (new Client())->getConfig('allow_redirects');
+            self::assertSame($maximum, ObservedRequest::redirectsInEnforceMode($completed)['max'] ?? null, 'Guzzle completes the setting');
+            self::assertNull(ObservedRequest::redirectsInEnforceMode(array_merge($result['allow_redirects'], ['max' => 2])));
         }
     }
 

@@ -148,9 +148,10 @@ to five redirects. Where :literal:`enforce` mode installs a default that
 follows none, for an endpoint profile without redirects or with
 :literal:`redirects.max` set to 0, observe mode follows as before but
 reports neither these redirects nor that default; a request that sets its
-own redirects is judged. With :literal:`redirects.max` from 1 to 4, the
-terminal reports the default maximum of five of a client that keeps it as
-:literal:`unverifiable` with :literal:`redirect_forbidden`. The redirect of
+own redirects is judged. With :literal:`redirects.max` from 1 to 4,
+:literal:`enforce` mode lowers the default to that maximum. Observe mode then
+reports only the requests beyond the maximum, each as :literal:`unverifiable`
+with :literal:`redirect_forbidden`. The redirect of
 a request is not judged when observe mode has already reported that
 :literal:`enforce` mode would not have sent the request, or when its target
 cannot be verified. An :literal:`unverifiable` report

@@ -149,8 +149,9 @@ Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
 Redirects oder mit :literal:`redirects.max` 0, folgt der Modus observe wie
 bisher, meldet aber weder diese Redirects noch die Vorgabe; ein Request, der
 eigene Redirects festlegt, wird beurteilt. Mit :literal:`redirects.max` von
-1 bis 4 meldet das Terminal das Standardmaximum von fünf eines Clients, der
-es behält, als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
+1 bis 4 senkt der Modus :literal:`enforce` die Vorgabe auf dieses Maximum. Der
+Modus observe meldet dann nur die Anfragen jenseits des Maximums, jede als
+:literal:`unverifiable` mit :literal:`redirect_forbidden`.
 Der Redirect einer Anfrage wird nicht beurteilt, wenn der Modus observe bereits
 gemeldet hat, dass der Modus :literal:`enforce` die Anfrage nicht gesendet
 hätte, oder wenn sich ihr Ziel nicht prüfen lässt. Eine Meldung

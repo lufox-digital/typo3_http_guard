@@ -217,9 +217,9 @@ final class BoundaryMiddleware
      * evaluated on its own when it reaches the terminal.
      *
      * Enforce mode never receives the response of a request that it refuses. Such a request has been
-     * reported and recorded as refused, so its response is not judged. Nor is a response that is followed
-     * only because observe mode keeps following where enforce mode installs a redirect setting that follows
-     * nothing.
+     * reported and recorded as refused, so its response is not judged. Nor is a response that enforce mode
+     * would not follow, or would never receive, because it installs a lower maximum of redirects than the
+     * default that observe mode keeps.
      *
      * @param array<array-key,mixed> $options
      */
@@ -231,7 +231,8 @@ final class BoundaryMiddleware
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
                     }
-                    if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'])) {
+                    $redirects = ObservedRequest::redirectsInEnforceMode($options['allow_redirects']);
+                    if ($redirects !== null && ($redirects['max'] === 0 || ($options['__redirect_count'] ?? 0) > $redirects['max'])) {
                         return;
                     }
                     $target = (new TargetNormalizer())->normalize($request);

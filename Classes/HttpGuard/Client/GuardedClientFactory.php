@@ -133,9 +133,12 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
         if ($this->config->mode === 'enforce' && !array_key_exists('allow_redirects', $defaults)) {
             $defaults['allow_redirects'] = $profile instanceof \Netresearch\HttpGuard\EndpointProfile && $profile->redirects === 'none' ? false : ['max' => $this->config->data['redirects']['max'], 'strict' => false, 'protocols' => ['http', 'https']];
         }
-        if ($this->config->mode === 'observe' && !array_key_exists('allow_redirects', $defaults) && ($this->config->data['redirects']['max'] === 0 || $endpointId !== null && $this->config->data['endpoints'][$endpointId]['redirects'] === 'none')) {
-            // Observe mode keeps following as Guzzle does by default, where enforce mode follows no redirect.
-            $defaults['allow_redirects'] = \Netresearch\HttpGuard\Transport\ObservedRequest::markUnfollowedInEnforceMode();
+        if ($this->config->mode === 'observe' && !array_key_exists('allow_redirects', $defaults)) {
+            $max = $endpointId !== null && $this->config->data['endpoints'][$endpointId]['redirects'] === 'none' ? 0 : $this->config->data['redirects']['max'];
+            if ($max < 5) {
+                // Observe mode keeps following as Guzzle does by default, where enforce mode follows fewer redirects.
+                $defaults['allow_redirects'] = \Netresearch\HttpGuard\Transport\ObservedRequest::markDefaultRedirects($max);
+            }
         }
         if ($this->config->mode === 'enforce') {
             $defaults['idn_conversion'] = false;

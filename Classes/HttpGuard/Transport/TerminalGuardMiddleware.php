@@ -136,12 +136,15 @@ final class TerminalGuardMiddleware
                 $observation->refused = true;
             }
         }
-        // Where observe mode installs this setting, enforce mode installs one that follows no redirect
-        // and counts none.
         $checked = array_diff_key($options, RequestEnvelope::RESERVED_OPTIONS);
-        if (ObservedRequest::unfollowedInEnforceMode($options['allow_redirects'] ?? null)) {
-            $checked['allow_redirects'] = false;
-            unset($checked['__redirect_count']);
+        // Where observe mode keeps a default, enforce mode has a lower maximum. A request beyond that maximum
+        // keeps the default here, which reports it. Without redirects enforce mode counts none.
+        $redirects = ObservedRequest::redirectsInEnforceMode($options['allow_redirects'] ?? null);
+        if ($redirects !== null && ($redirects['max'] === 0 || ($options['__redirect_count'] ?? 0) <= $redirects['max'])) {
+            $checked['allow_redirects'] = $redirects;
+            if ($redirects['max'] === 0) {
+                unset($checked['__redirect_count']);
+            }
         }
         $handler = $observation instanceof ObservedRequest ? $observation->handler : $options['handler'] ?? null;
         try {

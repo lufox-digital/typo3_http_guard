@@ -97,6 +97,12 @@ as allowed before, or an option as :literal:`unverifiable`, so they failed only
 after the switch to enforce mode. The requests are still sent. See
 :ref:`operations-logging`.
 
+With :literal:`redirects.max` from 1 to 4, observe mode reports only the
+requests beyond that maximum. Before, every request caused an additional
+:literal:`unverifiable` event with :literal:`redirect_forbidden`, although
+enforce mode lowers the default of TYPO3 and Guzzle itself and sends the
+request. See :ref:`security-redirects`.
+
 The reported reason and address class are the same for every order of the
 addresses in a DNS answer. The check stopped at the first refused address, so
 the same name was reported once as :literal:`private_ipv4` and once as

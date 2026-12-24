@@ -102,6 +102,12 @@ oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
 in den Modus enforce scheiterten. Die Anfragen werden weiterhin gesendet. Siehe
 :ref:`operations-logging`.
 
+Mit :literal:`redirects.max` von 1 bis 4 meldet der Modus observe nur noch die
+Anfragen jenseits dieses Maximums. Bisher löste jede Anfrage ein zusätzliches
+Ereignis :literal:`unverifiable` mit :literal:`redirect_forbidden` aus, obwohl
+der Modus enforce die Vorgabe von TYPO3 und Guzzle selbst senkt und die Anfrage
+sendet. Siehe :ref:`security-redirects`.
+
 Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
 Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
 abgelehnten Adresse, daher wurde derselbe Name einmal als
