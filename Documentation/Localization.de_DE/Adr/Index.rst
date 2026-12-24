@@ -55,6 +55,7 @@ Status der Entscheidungen
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
 * :ref:`adr-0019`: angenommen.
+* :ref:`adr-0020`: angenommen.
 * :ref:`adr-0021`: vorgeschlagen mit der Backend-Schaltzentrale.
 
 .. toctree::
@@ -79,6 +80,7 @@ Status der Entscheidungen
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
     ADR-0019-BoundNonHttpConnections
+    ADR-0020-NoNativeCodeInTheRequestPath
     ADR-0021-DecisionStatistics
 
 .. _adr-original-sources:
