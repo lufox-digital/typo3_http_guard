@@ -136,7 +136,7 @@ class PinnedVersionsTest(unittest.TestCase):
     def test_conditions_and_artifacts_name_an_existing_row(self):
         verification = workflow_files.text('verification.yml')
         rows = re.findall(r'^ +coverage-id: (.+)$', verification, re.MULTILINE)
-        used = re.findall(r"matrix\.coverage-id == '(.+?)'|name: native-coverage-([\w-]+)$", verification, re.MULTILINE)
+        used = re.findall(r"matrix\.coverage-id [!=]= '(.+?)'|name: native-coverage-([\w-]+)$", verification, re.MULTILINE)
         self.assertEqual(6, len(set(rows)))
         self.assertEqual({'fixed-core14-g8'}, {condition or artifact for condition, artifact in used})
         self.assertIn('fixed-core14-g8', rows)
