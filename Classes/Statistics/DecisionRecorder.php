@@ -23,9 +23,11 @@ use Throwable;
  * that the final write itself causes, up to FINAL_ROUNDS writes.
  *
  * Recording observes decisions that have already been taken. It never throws, never sends
- * HTTP and stops for the rest of the process after the first storage failure. Decisions it
- * could not count are reported to the log: the first loss at once, later ones when the
- * process ends.
+ * HTTP and pauses for RETRY_SECONDS after a storage failure. Decisions it could not count are
+ * reported to the log: the first loss at once, later ones when the process ends.
+ *
+ * A worker that waits for messages takes no decision that could store its counters. It calls
+ * flushDue() between two messages, see FlushStatisticsListener.
  */
 final class DecisionRecorder
 {
@@ -37,8 +39,11 @@ final class DecisionRecorder
      */
     public const MAX_KEYS = 200;
 
-    /** A process that runs longer than this stores its counters on the next decision. */
+    /** A process that runs longer than this stores its counters on the next decision or call of flushDue(). */
     public const MAX_AGE_SECONDS = 300;
+
+    /** Seconds after a storage failure until a process that still runs records again. */
+    public const RETRY_SECONDS = 900;
 
     /**
      * Expired hours a process removes at most when it stores the first counter of an hour.
@@ -66,6 +71,7 @@ final class DecisionRecorder
     private bool $ending       = false;
     private bool $flushing     = false;
     private bool $paused       = false;
+    private int $pausedAt      = 0;
     private bool $lossReported = false;
     private bool $accounting   = false;
     private int $dropped       = 0;
@@ -120,9 +126,10 @@ final class DecisionRecorder
 
     public function record(DecisionEvent $event): void
     {
-        if ($this->paused) {
+        if ($this->paused && ($this->ending || ($this->now)() - $this->pausedAt < self::RETRY_SECONDS)) {
             return;
         }
+        $this->paused = false;
         try {
             $this->own();
             $settings = $this->configuration->settings();
@@ -134,12 +141,22 @@ final class DecisionRecorder
                 return;
             }
             $this->add($this->entry($event, $caller, $settings->recordDestinations));
-            $oldest = $this->oldest;
-            if ($this->ending || ($oldest !== null && ($this->now)() - $oldest >= self::MAX_AGE_SECONDS)) {
+            if ($this->ending) {
                 $this->flush();
+            } else {
+                $this->flushDue();
             }
         } catch (Throwable) {
             ++$this->dropped;
+        }
+    }
+
+    /** Stores the counters once the oldest of them has waited long enough. For the loop of a long-running process. */
+    public function flushDue(): void
+    {
+        $oldest = $this->oldest;
+        if ($oldest !== null && ($this->now)() - $oldest >= self::MAX_AGE_SECONDS) {
+            $this->flush();
         }
     }
 
@@ -190,7 +207,8 @@ final class DecisionRecorder
             $settings = $this->configuration->settings();
             $this->repository->add($entries, $settings->maxRowsPerHour, $tally);
         } catch (Throwable $error) {
-            $this->paused = true;
+            $this->paused   = true;
+            $this->pausedAt = ($this->now)();
             ++$this->failures;
             // Recording stops here, so the decisions taken during the write are lost as well.
             $lost = $this->hits($entries) - $tally->stored + $this->hits($this->buffer);
@@ -198,7 +216,7 @@ final class DecisionRecorder
             $this->dropped += $lost;
             $this->reported += $lost;
             $this->report(
-                'HTTP Guard decision statistics could not be stored; recording is paused for this process.',
+                'HTTP Guard decision statistics could not be stored; recording is paused.',
                 ['exception' => $error::class, 'code' => $error->getCode(), 'decisions' => $lost],
             );
 

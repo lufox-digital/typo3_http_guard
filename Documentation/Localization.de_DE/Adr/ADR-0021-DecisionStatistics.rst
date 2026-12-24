@@ -46,8 +46,10 @@ geändert.
     fällt, wird sofort geschrieben, und Entscheidungen, die das
     abschließende Schreiben selbst auslöst, werden mit bis zu zwei
     weiteren Schreibvorgängen geschrieben. Der Recorder wirft nie eine
-    Exception. Nach dem ersten Speicherfehler endet die Aufzeichnung für
-    den Rest des Prozesses, und eine Warnung wird protokolliert. Die Zahl
+    Exception. Nach einem Speicherfehler pausiert die Aufzeichnung für
+    15 Minuten, und eine Warnung wird protokolliert. Ein Worker, der auf
+    Nachrichten wartet, trifft keine Entscheidung; ein Listener speichert seine
+    Zähler deshalb zwischen zwei Nachrichten. Die Zahl
     der Entscheidungen, die er nicht zählen konnte, protokolliert er: den
     ersten Verlust mit dem nächsten Schreiben, spätere am Ende des
     Prozesses.

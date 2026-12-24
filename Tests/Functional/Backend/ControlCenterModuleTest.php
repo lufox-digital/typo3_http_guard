@@ -12,10 +12,15 @@ namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\Messenger\Event\WorkerRunningEvent;
+use Symfony\Component\Messenger\MessageBus;
+use Symfony\Component\Messenger\Worker;
 use Throwable;
 use TYPO3\CMS\Backend\Http\RouteDispatcher;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
@@ -24,6 +29,7 @@ use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -78,6 +84,15 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertSame('nr_http_guard', $row['caller']);
         self::assertStringNotContainsString('must-not-be-stored', json_encode($row, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString('private', (string) $row['host']);
+    }
+
+    #[Test]
+    public function aMessengerWorkerReachesTheRecorderThroughTheEventDispatcher(): void
+    {
+        $listeners = $this->get(ListenerProvider::class)->getAllListenerDefinitions()[WorkerRunningEvent::class] ?? [];
+        self::assertContains(FlushStatisticsListener::class, array_column($listeners, 'service'));
+        $this->get(EventDispatcherInterface::class)->dispatch(new WorkerRunningEvent(new Worker([], new MessageBus()), true));
+        self::assertSame(0, $this->get(DecisionRecorder::class)->metrics()['failures']);
     }
 
     #[Test]

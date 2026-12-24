@@ -178,6 +178,13 @@ final class StatisticsDatabase extends ConnectionPool
         return $connection->statements;
     }
 
+    /** Takes the table away for a while, as a schema update may do, or brings it back with its rows. */
+    public function renameTable(bool $back): void
+    {
+        $names = [StatisticsRepository::TABLE, StatisticsRepository::TABLE . '_moved'];
+        $this->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement(vsprintf('ALTER TABLE %s RENAME TO %s', $back ? array_reverse($names) : $names));
+    }
+
     public function dropTable(): void
     {
         $this->getConnectionForTable(StatisticsRepository::TABLE)->executeStatement('DROP TABLE ' . StatisticsRepository::TABLE);
