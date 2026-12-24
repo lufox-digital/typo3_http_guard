@@ -56,6 +56,7 @@ Status der Entscheidungen
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
 * :ref:`adr-0019`: angenommen.
+* :ref:`adr-0020`: angenommen.
 
 .. toctree::
     :maxdepth: 1
@@ -79,6 +80,7 @@ Status der Entscheidungen
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
     ADR-0019-BoundNonHttpConnections
+    ADR-0020-NoNativeCodeInTheRequestPath
 
 .. _adr-original-sources:
 
