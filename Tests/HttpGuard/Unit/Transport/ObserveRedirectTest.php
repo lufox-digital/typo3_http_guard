@@ -64,7 +64,7 @@ final class ObserveRedirectTest extends TestCase
         yield 'endpoint without redirects' => ['/next', 'none', false, 'allow:-'];
         yield 'endpoint with same-origin redirects leaving the origin' => ['https://other.example/next', 'same-origin', false, 'would_deny:endpoint_mismatch'];
         yield 'Public Fetch from HTTPS to HTTP' => ['http://other.example/next', null, true, 'allow:-'];
-        yield 'fragment in Location' => ['/next#part', null, false, 'would_deny:invalid_target'];
+        yield 'backslash in Location' => ['/next\part', null, false, 'allow:-'];
     }
 
     /**
@@ -91,6 +91,7 @@ final class ObserveRedirectTest extends TestCase
     public static function acceptedResponses(): iterable
     {
         yield 'same-origin redirect' => [302, '/next', true, false, 2];
+        yield 'same-origin redirect to an anchor' => [302, '/next#part', true, false, 2];
         yield 'Public Fetch to another HTTPS origin' => [302, 'https://other.example/next', true, true, 2];
         yield 'redirects switched off' => [302, 'https://other.example/next', false, false, 1];
         yield 'maximum of zero' => [302, 'https://other.example/next', ['max' => 0], false, 1];
@@ -160,12 +161,12 @@ final class ObserveRedirectTest extends TestCase
     {
         $responses                = static fn (): array => [new Response(302, ['Location' => 'https://other.example/next']), new Response(200, [], 'second hop')];
         [$client, $mock, $policy] = $this->observedClient($responses());
-        $response                 = $client->request('GET', 'https://public.example/path#part', ['allow_redirects' => true]);
+        $response                 = $client->request('GET', 'https://user@public.example/path', ['allow_redirects' => true]);
         self::assertSame('second hop', (string) $response->getBody());
         self::assertCount(0, $mock, 'Observe mode has to follow the redirect');
         self::assertSame($this->plainOutcome($responses(), ['allow_redirects' => true]), ['200 second hop', 0]);
         self::assertSame(['would_deny:invalid_target', 'allow:-'], $this->events($policy));
-        self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://public.example/path#part')[0]);
+        self::assertSame(['deny:invalid_target'], $this->boundaryEvents('enforce', $responses(), null, false, ['allow_redirects' => true], 'https://user@public.example/path')[0]);
     }
 
     /**

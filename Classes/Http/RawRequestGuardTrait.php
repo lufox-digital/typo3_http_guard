@@ -41,8 +41,9 @@ trait RawRequestGuardTrait
         $this->registration->assertValid();
         $mode = $this->configuration->load()->mode;
         if ($mode !== 'disabled') {
+            $target = TargetNormalizer::withoutFragment($uri);
             try {
-                (new TargetNormalizer())->assertRawUri($uri);
+                (new TargetNormalizer())->assertRawUri($target);
             } catch (\Netresearch\HttpGuard\PolicyException $error) {
                 $this->policyEngine->reportDiagnostic(
                     $this->policyRegistry->newContext(),
@@ -52,6 +53,9 @@ trait RawRequestGuardTrait
                 if ($mode === 'enforce') {
                     throw $error;
                 }
+            }
+            if ($mode === 'enforce') {
+                $uri = $target;
             }
         }
 

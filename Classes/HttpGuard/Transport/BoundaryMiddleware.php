@@ -246,7 +246,7 @@ final class BoundaryMiddleware
             throw new PolicyException('redirect_forbidden');
         }
         $locations = $response->getHeader('Location');
-        if (count($locations) !== 1 || strpbrk($locations[0], "\r\n\\") !== false || str_contains($locations[0], '#')) {
+        if (count($locations) !== 1 || strpbrk($locations[0], "\r\n\\") !== false) {
             throw new PolicyException('redirect_forbidden');
         }
         try {

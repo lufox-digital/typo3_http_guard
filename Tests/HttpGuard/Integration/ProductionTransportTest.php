@@ -467,6 +467,25 @@ final class ProductionTransportTest extends TestCase
         self::assertSame($before['public-a']['requests'] + 1, $this->counters()['public-a']['requests']);
     }
 
+    public function testAnAnchorIsNeitherRefusedNorSent(): void
+    {
+        $rewrite = static fn (
+            callable $next,
+        ) => static fn (RequestInterface $request, array $options) => $next($request, $options)->then(
+            static fn (
+                ResponseInterface $response,
+            ) => $response->hasHeader('Location') ? $response->withHeader('Location', '/echo?after=1#https://erp.test/') : $response,
+        );
+        [$factory] = $this->fixture([], null, new TransportStackProvider([$rewrite]));
+        $before    = $this->counters();
+        $binding   = $factory->createTransport();
+        foreach (['/echo?plain=1#@erp.test/' => '/echo?plain=1', '/redirect-same' => '/echo?after=1'] as $asked => $served) {
+            $response = $binding->client->request('GET', 'http://guard.test:8090' . $asked);
+            self::assertSame($served, json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR)['path']);
+        }
+        self::assertSame($before['private']['tcp'], $this->counters()['private']['tcp']);
+    }
+
     public function testLateResponseLocationAndSecretCrossOriginCannotFollow(): void
     {
         $rewrite = static fn (

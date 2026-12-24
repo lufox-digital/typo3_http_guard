@@ -91,9 +91,10 @@ final class DiagnosticsServiceTest extends TestCase
 
     public static function forbiddenRawTargets(): iterable
     {
-        yield 'empty fragment' => ['http://guard.test:8080/a#'];
-        yield 'nonempty fragment' => ['http://guard.test:8080/a#fragment'];
         yield 'backslash' => ['http://guard.test:8080/a\b'];
+        yield 'backslash before a fragment' => ['http://guard.test:8080/a\b#fragment'];
+        yield 'space' => ['http://guard.test:8080/a b'];
+        yield 'nothing but a fragment' => ['#http://guard.test:8080/a'];
     }
 
     public function testOverdueReviewWarnsWithoutDisablingConfiguredProfile(): void

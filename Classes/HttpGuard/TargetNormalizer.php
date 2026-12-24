@@ -11,9 +11,23 @@ namespace Netresearch\HttpGuard;
 
 final class TargetNormalizer
 {
+    /**
+     * The URL without its fragment. A fragment is for the program that asked for the page, no client
+     * sends it (RFC 9110, section 7.1). The part up to the first "#" is what a request goes to, and only
+     * this part may be judged and used afterwards.
+     */
+    public static function withoutFragment(string $url): string
+    {
+        return explode('#', $url, 2)[0];
+    }
+
     public function normalize(\Psr\Http\Message\RequestInterface $request): Target
     {
-        $uri = $this->validatedUri($request->getUri());
+        $uri = $request->getUri();
+        if ($uri->getFragment() !== '') {
+            $uri = $uri->withFragment('');
+        }
+        $uri = $this->validatedUri($uri);
         $raw = (string) $uri;
         if (strlen($raw) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $raw) === 1 || $uri->getUserInfo() !== '' || $uri->getFragment() !== '' || str_contains($raw, '#')) {
             throw new PolicyException('invalid_target');
@@ -101,6 +115,7 @@ final class TargetNormalizer
         return $host;
     }
 
+    /** Refuses every "#" as well: remove a fragment with withoutFragment() and use the result. */
     public function assertRawUri(string $rawUri): void
     {
         if (strlen($rawUri) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $rawUri) === 1 || str_contains($rawUri, '#')) {
