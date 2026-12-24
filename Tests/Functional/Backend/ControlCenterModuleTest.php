@@ -43,6 +43,10 @@ final class ControlCenterModuleTest extends FunctionalTestCase
 
     protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
 
+    protected array $configurationToUseInTestInstance = [
+        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -130,7 +130,7 @@ final class ControlCenterTest extends TestCase
 
     public function testTheTrendMarksTheDaysBeforeTheRetentionPeriod(): void
     {
-        $center = $this->controlCenter([], new StatisticsSettings(retentionDays: 7));
+        $center = $this->controlCenter([], new StatisticsSettings(enabled: true, retentionDays: 7));
         // The hours 200 and 170 lie before the retention period and are not yet removed.
         $this->record($this->decided(200, ['hits' => 4]), $this->decided(170, ['hits' => 2]), $this->decided(160, ['hits' => 1]));
         $month = $center->trend(Period::Month);
@@ -152,7 +152,7 @@ final class ControlCenterTest extends TestCase
     {
         // 12:20 UTC is 23:20 in Noumea: one day of retention begins at 23:00 on the day before.
         date_default_timezone_set('Pacific/Noumea');
-        $center = $this->controlCenter([], new StatisticsSettings(retentionDays: 1));
+        $center = $this->controlCenter([], new StatisticsSettings(enabled: true, retentionDays: 1));
         $this->record($this->decided(24, ['hits' => 3]), $this->decided(25, ['hits' => 5]));
         $week = $center->trend(Period::Week);
         self::assertSame(
@@ -164,7 +164,7 @@ final class ControlCenterTest extends TestCase
 
     public function testTheRetentionPeriodBeginsWithTheHourThatHoldsTheSameMomentDaysAgo(): void
     {
-        $settings = new StatisticsSettings(retentionDays: 1);
+        $settings = new StatisticsSettings(enabled: true, retentionDays: 1);
         // At 12:00:00 sharp, one day of retention begins with the hour from 12:00 the day before.
         $sharp = $this->controlCenter([], $settings, now: self::CENTER_HOUR);
         $this->record($this->decided(24, ['hits' => 3]), $this->decided(25, ['hits' => 5]));
@@ -177,7 +177,7 @@ final class ControlCenterTest extends TestCase
 
     public function testTheFiguresOfAPeriodCoverOnlyHoursThatAreStillKept(): void
     {
-        $center = $this->controlCenter([], new StatisticsSettings(retentionDays: 7));
+        $center = $this->controlCenter([], new StatisticsSettings(enabled: true, retentionDays: 7));
         self::assertSame(['from' => self::CENTER_HOUR - 23 * 3600, 'until' => self::CENTER_NOW], $center->span(Period::Day));
         self::assertSame(['from' => self::CENTER_HOUR - 167 * 3600, 'until' => self::CENTER_NOW], $center->span(Period::Week));
         self::assertSame(['from' => self::CENTER_HOUR - 168 * 3600, 'until' => self::CENTER_NOW], $center->span(Period::Month));
@@ -324,7 +324,7 @@ final class ControlCenterTest extends TestCase
 
     public function testPseudonymsAreFoundByTheCompleteHostNameTheirStartOrTheirProfile(): void
     {
-        $center = $this->controlCenter(['logging' => ['hostMode' => 'hash'], 'endpoints' => ['billing' => self::profile()]], new StatisticsSettings(deriveDestinationKey: true));
+        $center = $this->controlCenter(['logging' => ['hostMode' => 'hash'], 'endpoints' => ['billing' => self::profile()]], new StatisticsSettings(enabled: true, deriveDestinationKey: true));
         $erp    = $this->stored('erp.test');
         $other  = $this->stored('partner.example');
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $erp);
@@ -606,7 +606,7 @@ final class ControlCenterTest extends TestCase
 
     public function testAHostRecordedBeforeAndAfterASwitchToHashModeIsOneDestination(): void
     {
-        $center = $this->controlCenter(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(deriveDestinationKey: true));
+        $center = $this->controlCenter(['logging' => ['hostMode' => 'hash']], new StatisticsSettings(enabled: true, deriveDestinationKey: true));
         $erp    = $this->stored('erp.test');
         $other  = $this->stored('other.example');
         $this->record(

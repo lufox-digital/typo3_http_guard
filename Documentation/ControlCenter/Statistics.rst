@@ -89,10 +89,11 @@ has its default.
 .. confval:: statisticsEnabled
     :name: control-center-statistics-enabled
     :type: boolean
-    :default: true
+    :default: false
 
-    Record policy decisions. When switched off, the module still shows what
-    was recorded before.
+    Record policy decisions. Nothing is recorded until this is switched on.
+    When it is switched off again, the module still shows what was recorded
+    before, and a running worker keeps recording until it is restarted.
 
 .. confval:: statisticsRecordDestinations
     :name: control-center-statistics-record-destinations

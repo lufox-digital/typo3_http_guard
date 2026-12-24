@@ -46,7 +46,7 @@ final class StatisticsSettingsTest extends TestCase
             $values[$name] = $value;
         }
         self::assertSame(
-            ['statisticsEnabled' => '1', 'statisticsRecordDestinations' => '1', 'statisticsDeriveDestinationKey' => '0', 'statisticsRetentionDays' => '30', 'statisticsMaxRowsPerHour' => '500'],
+            ['statisticsEnabled' => '0', 'statisticsRecordDestinations' => '1', 'statisticsDeriveDestinationKey' => '0', 'statisticsRetentionDays' => '30', 'statisticsMaxRowsPerHour' => '500'],
             $values,
         );
         self::assertEquals(new StatisticsSettings(), StatisticsSettings::fromArray($values));
@@ -66,8 +66,8 @@ final class StatisticsSettingsTest extends TestCase
     /** @return iterable<string,array{mixed,array{bool,int,int,bool,bool}}> */
     public static function inputs(): iterable
     {
-        // The module shows at most 30 days, and nothing is derived from the encryption key unasked.
-        $defaults = [true, 30, 500, true, false];
+        // Nothing is recorded or derived from the encryption key unasked, and the module shows at most 30 days.
+        $defaults = [false, 30, 500, true, false];
         yield 'no configuration' => [null, $defaults];
         yield 'not an array' => ['1', $defaults];
         yield 'empty array' => [[], $defaults];
@@ -76,16 +76,16 @@ final class StatisticsSettingsTest extends TestCase
             [false, 45, 250, false, true],
         ];
         yield 'native types' => [
-            ['statisticsEnabled' => false, 'statisticsRetentionDays' => 7, 'statisticsMaxRowsPerHour' => 5000, 'statisticsRecordDestinations' => true, 'statisticsDeriveDestinationKey' => true],
-            [false, 7, 5000, true, true],
+            ['statisticsEnabled' => true, 'statisticsRetentionDays' => 7, 'statisticsMaxRowsPerHour' => 5000, 'statisticsRecordDestinations' => true, 'statisticsDeriveDestinationKey' => true],
+            [true, 7, 5000, true, true],
         ];
         yield 'numbers are clamped to their bounds' => [
             ['statisticsRetentionDays' => '0', 'statisticsMaxRowsPerHour' => '999999999'],
-            [true, 1, 20000, true, false],
+            [false, 1, 20000, true, false],
         ];
         yield 'upper retention bound and lower row bound' => [
             ['statisticsRetentionDays' => 100000, 'statisticsMaxRowsPerHour' => 1],
-            [true, 730, 50, true, false],
+            [false, 730, 50, true, false],
         ];
         yield 'an unclear switch is off, an unclear number has its default' => [
             ['statisticsEnabled' => 'maybe', 'statisticsRetentionDays' => '-5', 'statisticsMaxRowsPerHour' => [1], 'statisticsRecordDestinations' => 2, 'statisticsDeriveDestinationKey' => 'maybe'],

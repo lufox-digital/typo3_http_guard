@@ -25,6 +25,10 @@ final class EarlyRequestTest extends FunctionalTestCase
 
     protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Backend/Fixtures/Extensions/early_request'];
 
+    protected array $configurationToUseInTestInstance = [
+        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
+    ];
+
     #[Test]
     public function typo3StartsWithAnExtensionThatCreatesAClientInItsConfigurationFile(): void
     {

@@ -156,8 +156,8 @@
                 <target>Aufzeichnung ist ausgeschaltet</target>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
-                <source>The extension setting statisticsEnabled is off: new decisions are not recorded. The views show what was recorded before.</source>
-                <target>Die Extension-Einstellung statisticsEnabled ist aus: Neue Entscheidungen werden nicht aufgezeichnet. Die Ansichten zeigen, was zuvor aufgezeichnet wurde.</target>
+                <source>Recording is off, which is the default: new decisions are not recorded. The views show what was recorded before. To switch it on, enable statisticsEnabled in the extension configuration of nr_http_guard (for system maintainers; System &gt; Settings on TYPO3 14.3, Admin Tools &gt; Settings on TYPO3 13.4). A running worker keeps its setting until it is restarted.</source>
+                <target>Die Aufzeichnung ist aus, das ist die Vorgabe: Neue Entscheidungen werden nicht aufgezeichnet. Die Ansichten zeigen, was zuvor aufgezeichnet wurde. Zum Einschalten statisticsEnabled in der Extension-Konfiguration von nr_http_guard aktivieren (für System-Maintainer; System &gt; Settings in TYPO3 14.3, Admin Tools &gt; Settings in TYPO3 13.4). Ein laufender Worker behält seine Einstellung bis zum Neustart.</target>
             </trans-unit>
             <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
                 <source>Analysis shortened</source>

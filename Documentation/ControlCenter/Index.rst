@@ -68,16 +68,20 @@ the guard and the recording work as before and only the module is absent.
     Without the command line, use :guilabel:`Analyze Database Structure` in
     the Maintenance module (:guilabel:`System > Maintenance` on TYPO3 14.3,
     :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4).
-2.  Decide whether the module may show where requests go. By default it does
+2.  Switch on :confval:`statisticsEnabled <control-center-statistics-enabled>`
+    in the extension settings (:ref:`control-center-settings`). Until then
+    nothing is recorded.
+3.  Decide whether the module may show where requests go. By default it does
     not: :ref:`control-center-destinations`.
-3.  Run :literal:`http-guard:statistics-prune` every day
+4.  Run :literal:`http-guard:statistics-prune` every day
     (:ref:`control-center-retention`).
-4.  Open :guilabel:`System > HTTP Guard`. The first figures appear when TYPO3
+5.  Open :guilabel:`System > HTTP Guard`. The first figures appear when TYPO3
     or an extension sends a request through the guard.
 
-Recording is switched on by default. Until the table exists, every process
-that sends a request writes one warning to the TYPO3 log and counts nothing.
-Requests and policy decisions are not affected.
+Recording is off by default: an installation or an update stores nothing until
+an administrator switches it on. Without the table, every process that sends a
+request while recording is on writes one warning to the TYPO3 log and counts
+nothing. Requests and policy decisions are not affected.
 :literal:`http-guard:doctor` reports both facts under :literal:`statistics`:
 :literal:`enabled` and :literal:`tableAvailable`.
 
@@ -139,8 +143,8 @@ Troubleshooting
     *   - "Statistics table not available"
         - The table was not created. See :ref:`control-center-setup`.
     *   - No decisions although requests were sent.
-        - The counters of a running process are not written yet, recording is
-          switched off, the guard mode is :literal:`disabled`, or the
+        - Recording is off, which is the default, the counters of a running
+          process are not written yet, the guard mode is :literal:`disabled`, or the
           requests bypass the guard.
     *   - The destination is "Not recorded".
         - This is the default. See :ref:`control-center-destinations`.

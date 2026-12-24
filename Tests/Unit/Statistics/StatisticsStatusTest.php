@@ -33,7 +33,7 @@ final class StatisticsStatusTest extends TestCase
         $repository = new StatisticsRepository(static fn (): ConnectionPool => throw new RuntimeException('no database configured'));
         self::assertSame(
             ['enabled' => true, 'tableAvailable' => false],
-            (new StatisticsStatus(StatisticsConfiguration::fixed(new StatisticsSettings()), $repository))->report(),
+            (new StatisticsStatus(StatisticsConfiguration::fixed(new StatisticsSettings(enabled: true)), $repository))->report(),
         );
     }
 

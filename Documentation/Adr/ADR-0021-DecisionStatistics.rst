@@ -45,6 +45,9 @@ The TYPO3 adapter counts decisions; the security core is not changed.
     storage failure it stops for the rest of the process and logs one
     warning. It logs the number of decisions it could not count: the first
     loss with the next write, later ones when the process ends.
+*   Recording is off until an administrator switches on the extension setting
+    :literal:`statisticsEnabled`. The counters can relate to persons, so an
+    installation or an update must not start to store them by itself.
 *   The store is one table of hourly counters. A counter is identified by
     caller, destination identifier, scheme, port, guard mode, decision,
     reason code, endpoint profile and address class. URLs, paths, headers,
@@ -123,9 +126,9 @@ extension. The manual states these limits under
 :ref:`control-center-scope`.
 
 Installations need a database schema update for the new table, for example
-with :literal:`vendor/bin/typo3 extension:setup`. Until then recording pauses
-for each process after one logged warning, so every web request that causes a
-policy decision adds one warning to the TYPO3 log.
+with :literal:`vendor/bin/typo3 extension:setup`. If recording is on without the
+table, it pauses for each process after one logged warning, so every web
+request that causes a policy decision adds one warning to the TYPO3 log.
 
 Each process that caused policy decisions ends with a few statements. One
 counter that exists, the usual case of a web request, takes one

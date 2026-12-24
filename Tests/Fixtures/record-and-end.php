@@ -28,7 +28,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => [], 'EXTCONF' => []];
 $database                   = StatisticsDatabase::create();
 $loader                     = new ConfigurationLoader();
-$configuration              = StatisticsConfiguration::fixed(new StatisticsSettings());
+$configuration              = StatisticsConfiguration::fixed(new StatisticsSettings(enabled: true));
 $layer                      = '';
 $recorder                   = new DecisionRecorder(
     $configuration,

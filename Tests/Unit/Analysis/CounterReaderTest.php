@@ -37,7 +37,7 @@ final class CounterReaderTest extends TestCase
 
     public function testStorageReportsSettingsSizeAndAvailability(): void
     {
-        $center  = $this->controlCenter([], new StatisticsSettings(retentionDays: 45, maxRowsPerHour: 700));
+        $center  = $this->controlCenter([], new StatisticsSettings(enabled: true, retentionDays: 45, maxRowsPerHour: 700));
         $storage = $center->storage();
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $storage['policyRevision']);
         unset($storage['policyRevision']);
@@ -67,11 +67,11 @@ final class CounterReaderTest extends TestCase
         // In hash mode without a configured key the decision log keeps no destination, and so do the statistics.
         $storage = $this->controlCenter($hash, new StatisticsSettings(enabled: false))->storage();
         self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$storage['enabled'], $storage['destinationSource']]);
-        $storage = $this->controlCenter($hash, new StatisticsSettings(deriveDestinationKey: true))->storage();
+        $storage = $this->controlCenter($hash, new StatisticsSettings(enabled: true, deriveDestinationKey: true))->storage();
         self::assertSame([true, DestinationIdentifier::SOURCE_DERIVED], [$storage['recordDestinations'], $storage['destinationSource']]);
-        $storage = $this->controlCenter($hash, new StatisticsSettings(recordDestinations: false, deriveDestinationKey: true))->storage();
+        $storage = $this->controlCenter($hash, new StatisticsSettings(enabled: true, recordDestinations: false, deriveDestinationKey: true))->storage();
         self::assertSame(DestinationIdentifier::SOURCE_NONE, $storage['destinationSource']);
-        $storage = $this->controlCenter([], new StatisticsSettings(recordDestinations: false))->storage();
+        $storage = $this->controlCenter([], new StatisticsSettings(enabled: true, recordDestinations: false))->storage();
         self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$storage['recordDestinations'], $storage['destinationSource']]);
     }
 

@@ -158,8 +158,9 @@ and can be exported as CSV. The calling extension is derived from the call
 stack, which is a heuristic, and a risk level says what to check first; it is
 not a security verdict.
 
-The module counts policy decisions in hourly, aggregated counters and stores no
-URL, path, header or body. In the default configuration it records no
+Recording is off by default. After an administrator switched on the extension
+setting `statisticsEnabled`, policy decisions are counted in hourly, aggregated
+counters without URL, path, header or body. In the default configuration it records no
 destination either, as the decision log does; the manual names the three ways to
 record them. It only sees requests that pass through the guard: code that
 bypasses the guarded clients produces no decision, so the module cannot detect
