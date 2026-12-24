@@ -39,4 +39,7 @@ interface LabelsInterface
 
     /** Language code for links into the manual: "de" or "en". */
     public function manualLanguage(): string;
+
+    /** Version of the installed extension for links into the manual, or an empty string when it is not known. */
+    public function manualVersion(): string;
 }

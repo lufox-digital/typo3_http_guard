@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
 
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Netresearch\NrHttpGuard\Backend\View\Manual;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
 use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
@@ -35,6 +36,7 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Imaging\IconRegistry;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -194,6 +196,8 @@ final class ControlCenterModuleTest extends FunctionalTestCase
             self::assertSame(1, substr_count($html, 'format=excel'), $route);
         }
         self::assertStringContainsString('<h2 id="hg-first">Check this first</h2>', $pages['system_httpguard']);
+        // The help leads to the manual of the installed version.
+        self::assertStringContainsString('href="' . Manual::Scope->url('en', ExtensionManagementUtility::getExtensionVersion('nr_http_guard')) . '"', $pages['system_httpguard']);
         // The headings of the details follow the heading above their table.
         self::assertStringContainsString('<h3 class="hg-details__title">', $pages['system_httpguard']);
         self::assertStringContainsString('<h2 class="hg-details__title">', $pages['system_httpguard.violations']);

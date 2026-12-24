@@ -208,6 +208,6 @@ final readonly class Tables
     /** @return Link */
     public function manual(string $label, Manual $section): array
     {
-        return ['url' => $section->url($this->labels->manualLanguage()), 'label' => $this->labels->get($label), 'external' => true];
+        return ['url' => $section->url($this->labels->manualLanguage(), $this->labels->manualVersion()), 'label' => $this->labels->get($label), 'external' => true];
     }
 }

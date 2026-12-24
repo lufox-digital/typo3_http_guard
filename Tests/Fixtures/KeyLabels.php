@@ -20,7 +20,7 @@ final class KeyLabels implements LabelsInterface
     /** @var array<string,true> */
     public array $requested = [];
 
-    public function __construct(private readonly string $manual = 'en') {}
+    public function __construct(private readonly string $manual = 'en', private readonly string $version = '') {}
 
     public function get(string $key, string $fallback = ''): string
     {
@@ -64,5 +64,10 @@ final class KeyLabels implements LabelsInterface
     public function manualLanguage(): string
     {
         return $this->manual;
+    }
+
+    public function manualVersion(): string
+    {
+        return $this->version;
     }
 }

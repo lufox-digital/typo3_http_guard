@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 /**
  * Labels from the module language file, resolved with the language service of the backend user.
@@ -106,6 +107,15 @@ final class Labels implements LabelsInterface
     public function manualLanguage(): string
     {
         return str_starts_with($this->language(), 'de') ? 'de' : 'en';
+    }
+
+    public function manualVersion(): string
+    {
+        try {
+            return ExtensionManagementUtility::getExtensionVersion('nr_http_guard');
+        } catch (Throwable) {
+            return '';
+        }
     }
 
     /** @return array<string,string> placeholder => path on this installation */

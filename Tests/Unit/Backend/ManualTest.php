@@ -42,4 +42,29 @@ final class ManualTest extends TestCase
         self::assertSame('https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/ControlCenter/Levels.html#control-center-risk', Manual::Levels->url('de'));
         self::assertStringContainsString('/en-us/', Manual::Levels->url('fr'));
     }
+
+    /** Pages move between versions: an installed release keeps the links to its own manual. */
+    #[DataProvider('versions')]
+    public function testAReleaseLinksToTheManualOfItsMinorVersion(string $installed, string $manual): void
+    {
+        self::assertStringStartsWith('https://docs.typo3.org/p/netresearch/nr-http-guard/' . $manual . '/de-de/ControlCenter/', Manual::Setup->url('de', $installed));
+    }
+
+    /** @return iterable<string,array{string,string}> */
+    public static function versions(): iterable
+    {
+        yield 'release' => ['0.2.0', '0.2'];
+
+        yield 'release, as Composer names its tag' => ['v1.10.3', '1.10'];
+
+        yield 'branch' => ['dev-main', 'main'];
+
+        yield 'branch of a version' => ['0.2.x-dev', 'main'];
+
+        yield 'pre-release, which has no manual' => ['0.2.0-beta1', 'main'];
+
+        yield 'package without a version' => ['1.0.0+no-version-set', 'main'];
+
+        yield 'unknown' => ['', 'main'];
+    }
 }

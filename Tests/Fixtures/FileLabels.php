@@ -78,4 +78,9 @@ final class FileLabels implements LabelsInterface
     {
         return $this->language === 'de' ? 'de' : 'en';
     }
+
+    public function manualVersion(): string
+    {
+        return '';
+    }
 }

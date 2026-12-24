@@ -105,12 +105,13 @@ final class TablesTest extends TestCase
         self::assertSame(['url' => '/violations?period=7d', 'label' => 'x', 'external' => false], self::tables()->link('x', LinksInterface::VIEW_VIOLATIONS, ['period' => '7d']));
         self::assertSame(['url' => Manual::Levels->url('en'), 'label' => '[note.levels]', 'external' => true], self::tables()->manual('note.levels', Manual::Levels));
         self::assertSame(Manual::Levels->url('de'), self::tables('de')->manual('note.levels', Manual::Levels)['url']);
+        self::assertSame(Manual::Levels->url('en', '0.2.1'), self::tables(version: '0.2.1')->manual('note.levels', Manual::Levels)['url']);
         self::assertSame(['title' => '[detail.what]', 'texts' => ['a'], 'facts' => ['b']], self::tables()->block('detail.what', ['a'], ['b']));
     }
 
-    private static function tables(string $manual = 'en'): Tables
+    private static function tables(string $manual = 'en', string $version = ''): Tables
     {
-        $labels = new KeyLabels($manual);
+        $labels = new KeyLabels($manual, $version);
 
         return new Tables($labels, new RouteLinks(), new Wording($labels));
     }

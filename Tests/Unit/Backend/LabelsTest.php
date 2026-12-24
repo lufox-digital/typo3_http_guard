@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
 
 use Netresearch\NrHttpGuard\Backend\View\Labels;
+use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -20,9 +21,12 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locale;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 final class LabelsTest extends TestCase
 {
+    use PackageStubs;
+
     private const FILE = 'LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf:';
 
     private mixed $language = null;
@@ -127,6 +131,23 @@ final class LabelsTest extends TestCase
         self::assertSame('en', $labels->manualLanguage());
         self::assertSame('12,345', $labels->number(12345));
         self::assertSame('-12,345', $labels->number(-12345));
+    }
+
+    /** The package manager is a static property of the Core: the test has a process of its own. */
+    #[RunInSeparateProcess]
+    public function testTheVersionForTheManualIsTheInstalledOne(): void
+    {
+        $labels = new Labels($this->factory($this->createStub(LanguageService::class)));
+        ExtensionManagementUtility::setPackageManager($this->packageManager([]));
+        self::assertSame('', $labels->manualVersion());
+
+        $packages = $this->packageManager(['nr_http_guard' => ['path' => '/app/vendor/netresearch/nr-http-guard']]);
+        ExtensionManagementUtility::setPackageManager($packages);
+        // A package without a version number, which the Core reports as an error.
+        self::assertSame('', $labels->manualVersion());
+
+        $packages->getPackage('nr_http_guard')->getPackageMetaData()->setVersion('0.2.1');
+        self::assertSame('0.2.1', $labels->manualVersion());
     }
 
     public function testTimesAreShownInTheTimeZoneOfTheServerAndAnUnknownTimeIsEmpty(): void
