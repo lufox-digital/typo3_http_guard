@@ -24,10 +24,10 @@ still refuses with :literal:`configuration_invalid`.
 The guard boundary judges every redirect response that the installed Guzzle
 major follows. Guzzle 7 follows each 3xx response with a Location header,
 including 300, 304, 305 and unassigned codes, while the boundary judged only
-301, 302, 303, 307 and 308. Such a response could leave the request origin,
-downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
-address policy still applied to the following request. Guzzle 8 follows only
-those five statuses and was not affected.
+301, 302, 303, 307 and 308. A response with one of the other codes could
+leave the request origin, downgrade HTTPS to HTTP or bypass an endpoint
+profile without redirects. The address policy still applied to the following
+request. Guzzle 8 follows only the five judged statuses and was not affected.
 
 When no redirect is followed because the maximum is 0, the boundary no longer
 judges the redirect response, and the caller receives it unchanged. This
@@ -47,10 +47,10 @@ Core. For an endpoint profile without redirects, and with
 :literal:`redirects.max` 0, enforce mode replaces such a default by one that
 follows no redirect. Observe mode only marks it there with an additional key,
 keeps its values and follows as before; the redirects it follows by that
-default are not reported, nor is the default itself. A request that sets its
-own redirects is judged. The redirect of a request whose target the policy
-refuses or cannot verify is not judged either, as enforce mode would not have
-sent the request. See :ref:`security-redirects`.
+default are not reported, nor is the default itself. A request that sets
+:literal:`allow_redirects` itself is judged. The redirect of a request whose
+target the policy refuses or cannot verify is not judged, as enforce mode would
+not have sent the request. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a

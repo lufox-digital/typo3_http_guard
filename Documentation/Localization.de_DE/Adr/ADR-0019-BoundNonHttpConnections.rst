@@ -1,8 +1,8 @@
 .. _adr-0019:
 
-======================================================================
-ADR-0019: Gebundene Clients für ausgehende Verbindungen außerhalb HTTP
-======================================================================
+==========================================================================
+ADR-0019: Gebundene Clients für ausgehende Verbindungen außerhalb von HTTP
+==========================================================================
 
 :Status: Angenommen
 :Datum: 2026-12-06
@@ -16,12 +16,12 @@ Kontext
 =======
 
 Anwendungen öffnen auch ausgehende Verbindungen, die kein HTTP sprechen:
-Dateiaustausch über FTP, FTPS oder SFTP, entfernte Kommandos über SSH und
+Dateiaustausch über FTP, FTPS oder SFTP, Befehle über SSH und
 weitere Protokolle auf einfachen TCP- oder TLS-Sockets. Ein Hostname aus
 einem Datensatz, einem Import oder einem Konfigurationsformular kann eine
 solche Verbindung genauso auf einen internen Dienst lenken wie eine URL. Der
-geschützte HTTP-Pfad sieht diese Verbindungen nicht. :ref:`adr-0001` nennt
-direkte Sockets als außerhalb seines Schutzumfangs, und der Kern lehnt jede
+geschützte HTTP-Pfad sieht diese Verbindungen nicht. Nach :ref:`adr-0001`
+liegen direkte Sockets außerhalb des Schutzumfangs, und der Kern lehnt jede
 Nicht-HTTP-URL mit :literal:`scheme_forbidden` ab.
 
 Die Adresspolicy selbst hängt nicht an HTTP: Hostnormalisierung,
@@ -43,9 +43,9 @@ einer Adressprüfung vorbei mit.
       - Die Daten laufen über eine zweite Verbindung. Im passiven Modus nennt
         der Server eine Adresse (PASV), die den Client auf einen dritten Host
         lenken kann; im aktiven Modus (PORT, EPRT) verbindet sich der Server
-        zum Client zurück. Kommandos sind Textzeilen: CR, LF oder NUL in einem
-        Pfad, Benutzernamen oder Passwort beendet ein Kommando und beginnt ein
-        weiteres. Zugangsdaten und Inhalte sind unverschlüsselt. libcurl
+        zum Client zurück. Befehle sind Textzeilen: CR, LF oder NUL in einem
+        Pfad, Benutzernamen oder Passwort beendet einen Befehl und beginnt
+        einen weiteren. Zugangsdaten und Inhalte sind unverschlüsselt. libcurl
         beachtet außerdem :literal:`ftp_proxy`, :literal:`all_proxy` und
         :file:`.netrc`.
     * - FTPS mit explizitem TLS (AUTH TLS)
@@ -54,18 +54,18 @@ einer Adressprüfung vorbei mit.
         (CVE-2021-22946, CVE-2021-22947), und CCC darf die Steuerverbindung
         nicht in den Klartext zurückführen.
     * - FTPS mit implizitem TLS
-      - Wie FTP für Kommandos und Datenverbindungen. TLS beginnt vor dem
+      - Wie FTP für Befehle und Datenverbindungen. TLS beginnt vor dem
         ersten Protokollbyte.
-    * - SFTP, SCP, SSH-Kommandoausführung
+    * - SFTP, SCP, Befehle über SSH
       - Der Host-Schlüssel ist die einzige Serveridentität: Ohne gepinnten
         Schlüssel erhält eine umgeleitete Verbindung die Zugangsdaten.
         SSH-Bibliotheken können Benutzerkonfiguration, Known-Hosts-Dateien,
         Agenten und Standardidentitäten lesen, die Ziel oder akzeptierte
-        Schlüssel ändern. Kommandos für exec und SCP interpretiert eine
+        Schlüssel ändern. Befehle für exec und SCP interpretiert eine
         entfernte Shell, und eine SSH-Sitzung kann vom Server aus
         weitergeleitete Verbindungen öffnen.
     * - SMTP, IMAP, LDAP, Datenbanken, Redis
-      - Jeweils eigene Injektionsregeln, Upgrade-Kommandos, Verweise (LDAP)
+      - Jeweils eigene Injektionsregeln, Upgrade-Befehle, Verweise (LDAP)
         und Anmeldeabläufe.
 
 .. _adr-0019-decision:
@@ -74,11 +74,11 @@ Entscheidung
 ============
 
 Nicht-HTTP-Verbindungen gibt es **nur gebunden**. Eine Verbindung braucht ein
-geprüftes Verbindungsprofil unter dem neuen Wurzelschlüssel
+geprüftes Verbindungsprofil unter dem neuen Schlüssel der obersten Ebene
 :literal:`connections`: Schema, Host, Port, erlaubte Netze, Zweck,
 Verantwortliche und optional Review- und Ablaufdatum. Keine Methode nimmt
-einen Host, einen Port oder eine URL entgegen, und kein Standard erreicht ein
-nicht konfiguriertes Ziel, weder ein öffentliches noch ein privates. Die IDs
+einen Host, einen Port oder eine URL entgegen, und ohne Profil ist kein Ziel
+erreichbar, weder ein öffentliches noch ein privates. Die IDs
 von Verbindungsprofilen und Endpunktprofilen sind disjunkt, und jede Art hat
 ihren eigenen Kontexttyp; ein Verbindungsprofil lässt sich nicht über die
 HTTP-Factory nutzen und umgekehrt. HTTP-Konfiguration und HTTP-Verhalten
@@ -120,23 +120,22 @@ Zwei Transporte verwenden diesen Plan:
   :literal:`would_deny` gemeldet, und der Transfer läuft weiter; im Modus
   disabled werden Antworten nicht geprüft. :literal:`dataPorts` ist deshalb
   nur im Modus enforce eine Grenze. Verbindungen sind frisch, ohne
-  Wiederverwendung, DNS-Cache oder :file:`.netrc`. Das schließt den
-  prozessweiten DNS-Cache ein, den PHP 8.2 und 8.3 für jedes Handle
-  einschalten: In ihm behält libcurl 7.60.x eine Adresse, die ein früheres
-  Handle gespeichert hat, und übergeht den Pin; der Client schaltet ihn
-  deshalb ab. Beide FTPS-Formen verlangen TLS 1.2 oder neuer für Steuer- und
-  Datenverbindung mit Zertifikats- und Hostnamenprüfung und ohne
-  :literal:`CCC`. Pfade sind absolute Listen wörtlicher Segmente; ein Pfad,
-  Benutzername oder Passwort mit Steuerzeichen wird abgelehnt, bevor ein
-  Handle existiert. Im Modus enforce muss die verbundene Gegenstelle eine der
-  freigegebenen Adressen sein, bevor eine Datenverbindung geöffnet wird, und
-  noch einmal nach dem Transfer. Die anderen Modi verbinden sich ohne Pin und
-  vergleichen die Gegenstelle nicht. libcurl verlässt sich nicht auf die
-  Größe, die ein Server nennt, weil es einen Download dort beenden würde und
-  Erfolg melden könnte. Der Client fragt die Größe selbst ab, liest sie sonst
-  aus der Antwort, die den Transfer eröffnet, und lässt einen Download
-  scheitern, der eine andere Zahl von Bytes liefert als eine genannte Größe
-  über 0.
+  Wiederverwendung, DNS-Cache oder :file:`.netrc`. Auch den prozessweiten
+  DNS-Cache, den PHP 8.2 und 8.3 für jedes Handle einschalten, schaltet der
+  Client ab: In ihm behält libcurl 7.60.x eine Adresse, die ein früheres
+  Handle gespeichert hat, und übergeht den Pin. Beide FTPS-Formen verlangen
+  TLS 1.2 oder neuer für Steuer- und Datenverbindung mit Zertifikats- und
+  Hostnamenprüfung und ohne :literal:`CCC`. Pfade sind absolute Listen
+  wörtlicher Segmente; ein Pfad, Benutzername oder Passwort mit Steuerzeichen
+  wird abgelehnt, bevor ein Handle existiert. Im Modus enforce muss die
+  verbundene Gegenstelle eine der freigegebenen Adressen sein, bevor eine
+  Datenverbindung geöffnet wird, und noch einmal nach dem Transfer. Die
+  anderen Modi verbinden sich ohne Pin und vergleichen die Gegenstelle nicht.
+  Der Client weist libcurl an, die Größe zu ignorieren, die ein Server nennt,
+  weil libcurl einen Download sonst dort beenden würde und Erfolg melden
+  könnte. Der Client fragt die Größe selbst ab, liest sie sonst aus der
+  Antwort, die den Transfer eröffnet, und lässt einen Download scheitern, der
+  eine andere Zahl von Bytes liefert als eine genannte Größe über 0.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Im Modus enforce verbindet sich der
   Connector ausschließlich mit freigegebenen IP-Literalen und übernimmt den
@@ -146,26 +145,26 @@ Zwei Transporte verwenden diesen Plan:
   Zusätzlich verlangt er für einen Hostnamen einen dNSName-Eintrag und für ein
   IP-Literal einen iPAddress-Eintrag des Zertifikats (RFC 9525), weil PHPs
   Namensprüfung allein auch den Common Name akzeptieren würde und bei einer
-  Adresse einen DNS-Namen, der sie ausschreibt. Der Aufrufer spricht sein
+  Adresse einen gleichlautenden DNS-Namen. Der Aufrufer spricht sein
   Protokoll über den zurückgegebenen Stream. Ein Profil für SSH muss
-  mindestens einen öffentlichen Serverschlüssel pinnen und wird nur von
+  mindestens einen öffentlichen Host-Schlüssel pinnen und wird nur von
   :php:`openSshSocket()` bedient. Diese Methode führt den Schlüsselaustausch
   der SSH-Bibliothek des Aufrufers in einem Callback auf dem verbundenen
   Stream aus und liefert einen Socket nur, wenn der vom Callback gemeldete
-  Serverschlüssel einer der gepinnten Schlüssel ist. Jedes andere Ergebnis
+  Host-Schlüssel einer der gepinnten Schlüssel ist. Jedes andere Ergebnis
   schließt den Stream und führt in jedem Modus zur Fehlerkategorie
   :literal:`host_key_rejected`; in den Modi :literal:`enforce` und
   :literal:`observe` wird es zusätzlich als Entscheidung :literal:`deny` mit
-  dem Grund :literal:`endpoint_mismatch` gemeldet. :php:`openSocket()` lehnt
-  ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
+  dem Ursachencode :literal:`endpoint_mismatch` gemeldet. :php:`openSocket()`
+  lehnt ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
 
-Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
+Die Extension liefert keine SSH-Implementierung. SFTP und Befehle über SSH
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen
 Stream übernimmt, etwa phpseclib 3; siehe :ref:`connections-ssh`.
 
 Fehlt eine Fähigkeit, wird ohne Rückfall mit :literal:`transport_unsupported`
 abgelehnt: libcurl älter als 7.60.0, ein Build ohne FTP oder – für FTPS – ohne
-TLS-Unterstützung sowie explizites FTPS mit libcurl älter als 7.79.0, der
+TLS-Unterstützung sowie explizites FTPS mit libcurl vor 7.79.0, der
 ersten Version mit den Korrekturen der beiden genannten CVEs. Ein
 Distributions-Backport dieser Korrekturen lässt sich nicht erkennen und wird
 nicht angenommen. Zwei weitere Fälle werden abgelehnt: FTPS zu einem
@@ -178,11 +177,11 @@ Die Versionsregeln folgen einem Kriterium. Eine Version wird abgelehnt, wenn
 eine zugesagte Schutzwirkung des Clients in ihr stillschweigend nicht gilt
 (der Pin, das verlangte TLS-Upgrade, die Zertifikatsprüfung) und der Fall an
 :php:`curl_version()` erkennbar ist; 7.59.0 wird abgelehnt, weil eine
-Serverantwort Speicher in ihrem FTP-Code beschädigen kann (CVE-2018-1000300).
-Stellt eine Option die Schutzwirkung wieder her, setzt der Client die Option,
-statt die Version abzulehnen: Der prozessweite DNS-Cache von libcurl 7.60.x
-wird, wie oben beschrieben, abgeschaltet. Einen Patchstand sichern die Regeln
-nicht zu.
+Serverantwort im FTP-Code dieser Version Speicher beschädigen kann
+(CVE-2018-1000300). Stellt eine Option die Schutzwirkung wieder her, setzt der
+Client die Option, statt die Version abzulehnen: Der prozessweite DNS-Cache
+von libcurl 7.60.x wird, wie oben beschrieben, abgeschaltet. Einen Patchstand
+sichern die Regeln nicht zu.
 
 Im Modus :literal:`observe` wird eine Verbindung bewertet und gemeldet und
 danach ohne Pin über den Hostnamen geöffnet. Im Modus :literal:`disabled` wird
@@ -201,15 +200,15 @@ Verworfene Alternativen
 
 * **Ungebundene öffentliche Ziele wie im öffentlichen HTTP-Pfad erlauben:**
   verworfen. Ein Dateitransfer- oder Shell-Konto gehört zu einem bekannten
-  Server. Ein öffentlicher Standard würde eine SSRF-Fläche ohne
-  Anwendungsfall schaffen.
+  Server. Öffentliche Ziele ohne Profil zu erlauben, würde die
+  Angriffsfläche für SSRF ohne Anwendungsfall vergrößern.
 * **libcurl für SFTP und SCP:** derzeit nicht übernommen. In den für diese
   Entscheidung gelesenen Quellen von libcurl 8.5.0 vergleicht nur das
   libssh2-Backend :literal:`CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256`. Das
   libssh-Backend wertet stattdessen die MD5-Option und Known-Hosts-Dateien aus
   und liest die SSH-Konfiguration des Benutzers; das wolfSSH-Backend kennt
   keine Option für Host-Schlüssel. Ein strikter Schlüssel-Pin hinge vom
-  SSH-Backend der installierten libcurl ab, und es stand kein SSH-Server zur
+  SSH-Backend des installierten libcurl ab, und es stand kein SSH-Server zur
   Verfügung, um eines davon zu qualifizieren.
 * **PHPs FTP-Extension:** Ihre Verbindungsfunktionen nehmen einen Hostnamen
   und öffnen einen eigenen Socket. Die API hat keine Option, eine
@@ -245,8 +244,8 @@ Guard erzwingt, dass der von der Bibliothek gemeldete Schlüssel mit den
 gepinnten Schlüsseln verglichen wird, bevor ein Socket entsteht. Er kann
 nicht prüfen, ob die Bibliothek die Signatur des Servers mit diesem
 Schlüssel geprüft hat, und er kann keinen Callback aufhalten, der vor seiner
-Rückgabe Zugangsdaten sendet. Der Aufrufer darf Kommandos nicht aus nicht
-vertrauenswürdigen Eingaben bauen und keine Weiterleitungen freigeben.
+Rückgabe Zugangsdaten sendet. Der Aufrufer darf Befehle nicht aus nicht
+vertrauenswürdigen Eingaben bauen und keine SSH-Portweiterleitung ermöglichen.
 
 Bewusst nicht Teil dieser Entscheidung und künftige Arbeit sind:
 
@@ -288,16 +287,17 @@ HTTP-Transporte.
 
 :literal:`caFile` wirkt je Client unterschiedlich. Ein :literal:`tls`-Socket
 vertraut nur dieser Datei, sofern :literal:`openssl.capath` nicht gesetzt
-ist. Bei FTPS ersetzt die Datei die CA-Bündeldatei von libcurl, während das
-CA-Verzeichnis des libcurl-Builds vertraut bleibt, weil PHP es nicht
-abschalten kann.
+ist. Bei FTPS ersetzt die Datei die CA-Bündeldatei von libcurl; die
+Zertifizierungsstellen aus dem CA-Verzeichnis des libcurl-Builds gelten
+weiterhin als vertrauenswürdig, weil PHP dieses Verzeichnis nicht abschalten
+kann.
 
-libcurl bleibt Teil der vertrauten Basis. Ein bekannter Fehler ist
-dokumentiert und wird nicht abgelehnt: libcurl 8.10.0 bis 8.22.0 kann in eine
-Endlosschleife geraten, wenn ein FTP-Server eine Antwort nie abschließt, und
-der Transfer-Timeout beendet sie nicht (CVE-2026-92387, korrigiert in 8.14.3,
-8.16.2, 8.20.2 und 8.23.0). Der Fehler betrifft nur die Verfügbarkeit, und
-eine Ablehnung träfe auch Distributionspakete mit der Korrektur.
+Der Client muss libcurl weiterhin vertrauen. Bei einem bekannten Fehler werden
+die betroffenen Versionen nicht abgelehnt: libcurl 8.10.0 bis 8.22.0 kann in
+eine Endlosschleife geraten, wenn ein FTP-Server eine Antwort nie abschließt,
+und der Transfer-Timeout beendet sie nicht (CVE-2026-92387, korrigiert in
+8.14.3, 8.16.2, 8.20.2 und 8.23.0). Der Fehler betrifft nur die Verfügbarkeit,
+und eine Ablehnung träfe auch Distributionspakete mit der Korrektur.
 
 Vor PHP 8.6 führt eine Exception, die ein Signal-Handler zu Beginn eines
 libcurl-Callbacks wirft, dazu, dass libcurl die Antwort als angenommen
@@ -307,12 +307,12 @@ keine Inhalte eines Uploads. Das zu verhindern hieße, für die Dauer eines
 Transfers die Signalbehandlung der Anwendung zu übernehmen.
 
 Stack-Traces zeigen in den Frames der Clients Platzhalter für Pfade, Inhalte
-und Zugangsdaten, nicht aber in den Frames der PHP-Funktionen, die sie
-aufrufen. Wird PHP in einer solchen Funktion unterbrochen, durch ein Zeitlimit
-oder durch einen Signal-Handler, der eine Exception wirft, kann der Trace den
-Wert zeigen, sofern :literal:`zend.exception_ignore_args` nicht eingeschaltet
-ist. In :file:`php.ini-production` ist die Einstellung an, ohne :file:`php.ini`
-aus.
+und Zugangsdaten, nicht aber in den Frames der PHP-Funktionen, die von den
+Clients aufgerufen werden. Wird PHP in einer solchen Funktion unterbrochen,
+durch ein Zeitlimit oder durch einen Signal-Handler, der eine Exception wirft,
+kann der Trace den Wert zeigen, sofern :literal:`zend.exception_ignore_args`
+nicht eingeschaltet ist. In :file:`php.ini-production` ist die Einstellung an,
+ohne :file:`php.ini` aus.
 
 Die Proxy-Prüfung liest nur die Prozessumgebung; unter reinem CGI gehören
 Anfrage-Header zu dieser Umgebung, daher muss der Webserver den Header
@@ -333,7 +333,7 @@ Die Policy-Einstiege stehen in :file:`Classes/HttpGuard/PolicyEngine.php`,
 
 Die Tests liegen unter :file:`Tests/HttpGuard/Unit/Connection/`. Sie halten
 die vollständigen Optionsarrays, die Konfigurations- und Pfadregeln, die
-Policy-Entscheidungen und die Fähigkeitsuntergrenzen fest. Wire-Tests laufen
+Policy-Entscheidungen und die Mindestanforderungen fest. Wire-Tests laufen
 gegen Fixtures auf Loopback: einen skriptgesteuerten FTP-Serverprozess für
 Klartext, explizites TLS und implizites TLS mit einem zur Testzeit erzeugten
 Zertifikat sowie TCP- und TLS-Listener im Testprozess. Mit libcurl 8.18.0 und
@@ -351,7 +351,7 @@ FTP-Schemas umfasste der Lauf Download, Upload, Namensliste, Löschen, die
 Größengrenze, eine fehlende Datei, eine abgelehnte Anmeldung und einen
 abgelehnten Datenport, dazu eine PASV-Antwort mit der Adresse des Servers und
 mit einer anderen, eine fehlende CA und einen :literal:`tls`-Socket. Mit
-phpseclib 3.0.60 umfasste er SFTP-Übertragungen, einen entfernten Befehl und
+phpseclib 3.0.60 umfasste er SFTP-Übertragungen, einen Befehl über SSH und
 abgelehnte Host-Schlüssel. Dieser Eintrag dokumentiert einen von einem Agenten
 geschriebenen Entwurf mit Selbstreview. Er ist kein menschliches
 Security-Review.

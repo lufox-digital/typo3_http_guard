@@ -17,13 +17,13 @@ assets are two source archives, two SBOMs, :file:`checksums.txt` and the
 five matching Sigstore bundles. The registries carry version 0.1.1.
 
 The original publishing run created the release and registry packages but
-ended with a verification-command failure. The corrected
-`verification-only run 37964411091
+ended with a verification-command failure. The corrected `verification-only
+run 37964411091
 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091>`_
-passed against the original immutable publisher. Its publication jobs were
-skipped and no assets were replaced. This is verification of an existing
-release, not a new release or an assertion that the original workflow
-finished green.
+passed against the unchanged release files of the original publishing run. The
+publication jobs of the verification run were skipped and no assets were
+replaced. This is verification of an existing release, not a new release or an
+assertion that the original workflow finished green.
 
 That run verifies all five keyless blob signatures, the signed checksum
 file's four targets and provenance for the two archives. Every regular
@@ -78,6 +78,9 @@ of such a version and the ID of the organization instead:
     :caption: Verify the ZIP of version 0.1.4
 
     file=nr-http-guard-0.1.4.zip
+    gh release download v0.1.4 \
+        --repo lufox-digital/typo3_http_guard \
+        --pattern "$file"
     digest=$(sha256sum "$file" | cut -d' ' -f1)
     gh attestation download "$file" \
         --repo lufox-digital/typo3_http_guard

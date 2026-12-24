@@ -107,25 +107,26 @@ Kontrolltests behalten die Vorgaben des Aufrufers bei; kein Stub läuft in
 der Produktion.
 
 In der Aufzeichnung vom 10. Oktober 2026 (Commit :literal:`45273b9`) lief die
-integrierte Offline-Suite auf echten Graphen aus Core 13/Guzzle 7 und
-Core 14/Guzzle 8 unter PHP 8.5.11 jeweils mit **1.535 Unit-Tests und 7.199
+integrierte Offline-Suite auf echten Graphen aus Core 13/Guzzle 7 und Core
+14/Guzzle 8 unter PHP 8.5.11 jeweils mit **1.535 Unit-Tests und 7.199
 Assertions** fehlerfrei durch; spätere Änderungen haben Tests ergänzt. Die
 statische Analyse auf Level 10 für Kern, Core 13 und Core 14, die
 Architekturprüfung und Rector meldeten keine Befunde. Die aufgezeichnete
 Stilprüfung meldete keine Änderungen in 196 Dateien der
-GPL-Extension-/Test-/Tool- und MIT-Kernbereiche. Die Gesamtmessung mit 263
-Eingaben erreichte 90,43 %/91,54 % ohne übersprungene oder ignorierte
-Mutanten; gezielte Ergebnisse gelten jeweils nur für ihren eigenen
-Quellstand. Die vollständigen Belege zu 850 Dateien und die unveränderten
-Ziele von 90 %/90 % stehen unter :ref:`verification-integrated-local`.
+GPL-Extension-/Test-/Tool- und MIT-Kernbereiche. Die Gesamtmessung der
+Mutationstests mit 263 Eingaben erreichte 90,43 % MSI und 91,54 % Covered MSI
+ohne übersprungene oder ignorierte Mutanten; gezielte Ergebnisse gelten
+jeweils nur für ihren eigenen Quellstand. Die vollständigen Belege zu 850
+Dateien und die unveränderten Ziele von 90 %/90 % stehen unter
+:ref:`verification-integrated-local`.
 
 Einige Unit-Tests ersetzen PHP-Funktionen wie :php:`fread()` oder
 :php:`extension_loaded()`. Ihre Fixtures in den Verzeichnissen
 :file:`Fixtures/` unterhalb von :file:`Tests/HttpGuard/Unit/` deklarieren eine
 gleichnamige Funktion im Namespace der Kernklasse, und PHP zieht sie der
 globalen vor. Das gelingt nur bei einem Aufruf ohne führenden Backslash. Im
-Kern werden PHP-Funktionen deshalb ohne Backslash aufgerufen, und diese
-Fixtures sind zusammen mit einem Namespace des Kerns zu ändern.
+Kern werden PHP-Funktionen deshalb ohne Backslash aufgerufen. Ändert sich ein
+Namespace des Kerns, müssen auch diese Fixtures geändert werden.
 
 Wire-Tests benötigen eigene Ziele und TCP-/HTTP-Zähler. Läufe mit denselben
 Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests
@@ -145,9 +146,9 @@ Core 13/14 und Guzzle 7/8 lösen bei Pull Requests und wöchentlich die
 neuesten kompatiblen Versionen auf und prüfen sie. Die sechs nativen
 Einträge und die 18 festen PHP-Einträge der CI sind getrennte Matrizen.
 
-Ausgeführte Versionen und historische Mengen stehen unter
-:ref:`verification-report`. Die aktuellen Maßnahmen und ihre Nachweise
-stehen unter :ref:`assessment-reconciliation`.
+Welche Versionen tatsächlich geprüft wurden, zeigt
+:ref:`verification-semantic-support`. Die aktuellen Maßnahmen und ihre
+Nachweise stehen unter :ref:`assessment-reconciliation`.
 
 .. _development-functional-routes:
 
@@ -170,17 +171,18 @@ Ohne Laufzeitauswahl verwendet der Wrapper das Host-PHP. Ausgewählte Container
 laufen über den offiziellen :literal:`suite_http_guard_functional`-Hook mit
 dem per Digest festgelegten Image. Kurzlebige Container verwenden das
 Host-Netzwerk, um die vorbereiteten Kontrollziele dieser Einstiegspunkte zu
-erreichen. Sie mounten das physisch geprüfte Projekt und reichen
-Fixture-Argumente unverändert weiter. Vor dem Test prüft der Runner den
-tatsächlichen PHP-/Core- Graphen der Fixture. Externe Fixtures und
-Autoloader-Symlinks, die aus dem Projekt herausführen, werden vor der Übergabe
-abgelehnt. Der Fixture-Graph bleibt unverändert; die übrigen Suites laufen
-weiterhin über die gemeinsamen Einstiege.
+erreichen. Sie binden das Projektverzeichnis ein, dessen Pfad zuvor mit
+aufgelösten Symlinks geprüft wurde, und reichen Fixture-Argumente unverändert
+weiter. Vor dem Test prüft der Runner den tatsächlichen PHP-/Core-Graphen der
+Fixture. Externe Fixtures und Autoloader-Symlinks, die aus dem Projekt
+herausführen, werden vor der Übergabe abgelehnt. Der Fixture-Graph bleibt
+unverändert; die übrigen Suites laufen weiterhin über die gemeinsamen
+Einstiege.
 
 Container laufen unter der Benutzerkennung des Aufrufers, ohne Capabilities
 und mit schreibgeschütztem Root-Dateisystem. Beim Aufräumen entfernt der
 Runner nur die Container, deren IDs er selbst erfasst hat; Fehler gibt er
-weiter. Fehlt :literal:`composer/semver` in Core 13, lädt der Prüfer nur
+weiter. Fehlt :literal:`composer/semver` in Core 13, lädt das Prüfskript nur
 dessen Namespace aus den Entwicklungswerkzeugen; Core und SDK stammen
 weiterhin aus der Fixture.
 

@@ -16,15 +16,14 @@ gehört zum signierten Tag und Quellcommit
 aus zwei Quellarchiven, zwei SBOMs, :file:`checksums.txt` und den fünf
 passenden Sigstore-Bundles. TER und Packagist führen Version 0.1.1.
 
-Der ursprüngliche Veröffentlichungslauf erzeugte Release und
-Registry-Pakete, scheiterte aber am Ende an einem fehlerhaften
-Verifikationsbefehl. Der korrigierte
-`Verifikationslauf 37964411091
+Der ursprüngliche Veröffentlichungslauf erzeugte Release und Registry-Pakete,
+scheiterte aber am Ende an einem fehlerhaften Verifikationsbefehl. Der
+korrigierte `Verifikationslauf 37964411091
 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091>`_
-prüfte dessen unverändertes Ergebnis erfolgreich. Seine
-Veröffentlichungsjobs wurden übersprungen; kein vorhandenes Asset wurde
-ersetzt. Das bedeutet nicht, dass der ursprüngliche Workflow insgesamt
-erfolgreich abgeschlossen wurde.
+prüfte die unveränderten Release-Dateien des ursprünglichen Laufs erfolgreich.
+Die Veröffentlichungsjobs des Verifikationslaufs wurden übersprungen; kein
+vorhandenes Asset wurde ersetzt. Das bedeutet nicht, dass der ursprüngliche
+Workflow insgesamt erfolgreich abgeschlossen wurde.
 
 Der Lauf prüft fünf Keyless-Blob-Signaturen, die vier Dateien aus dem
 signierten Prüfsummen-Manifest und den Herkunftsnachweis (Provenance) beider
@@ -70,8 +69,8 @@ Die Blob-Prüfung für das TAR-Archiv und jede SBOM mit dem jeweiligen
 Dateinamen und dem passenden Bundle wiederholen. Eine übereinstimmende
 Prüfsumme allein belegt nicht, wer signiert hat.
 
-Die Versionen bis 0.1.4 wurden vor der Umbenennung der Organisation am
-4. Dezember 2026 veröffentlicht. Ihre Zertifikate nennen die alte
+Die Versionen bis 0.1.4 wurden veröffentlicht, bevor die Organisation am
+4. Dezember 2026 umbenannt wurde. Ihre Zertifikate nennen die alte
 Signatur-Identität :literal:`https://github.com/netresearch/…`; die Befehle
 oben lehnen sie deshalb ab. Die Identität in diesen Befehlen nicht um den
 alten Namen erweitern: :literal:`netresearch` ist jetzt eine andere
@@ -82,6 +81,9 @@ ID der Organisation prüfen:
     :caption: Das ZIP von Version 0.1.4 prüfen
 
     file=nr-http-guard-0.1.4.zip
+    gh release download v0.1.4 \
+        --repo lufox-digital/typo3_http_guard \
+        --pattern "$file"
     digest=$(sha256sum "$file" | cut -d' ' -f1)
     gh attestation download "$file" \
         --repo lufox-digital/typo3_http_guard
@@ -100,9 +102,9 @@ Der Workflow prüft zusätzlich jedes Archiv mit
 :literal:`gh attestation verify`. Dabei müssen Quelldigest, Tag,
 Zertifikatsidentität und der aufgelöste Digest des wiederverwendbaren
 Signierworkflows übereinstimmen, den der ursprüngliche Lauf verwendet hat.
-Selbst gehostete Runner lehnt er ab. Das erwartete Archivmanifest erzeugt
-vertrauenswürdiger Prüfcode, der die alte Releasequelle nur als Daten
-behandelt. Die genaue Prüfung steht in
+Attestationen von selbst gehosteten Runnern lehnt der Workflow ab. Das
+erwartete Archivmanifest erzeugt vertrauenswürdiger Prüfcode, der die alte
+Releasequelle nur als Daten behandelt. Die genaue Prüfung steht in
 `release.yml
 <https://github.com/lufox-digital/typo3_http_guard/blob/main/.github/workflows/release.yml>`_.
 

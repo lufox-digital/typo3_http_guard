@@ -107,10 +107,10 @@ geöffnet:
 
 * **Anfragepfad:** Ein Profil geschützter Anfragen, wie eine echte
   Installation sie sendet, aufgenommen nach der Arbeit in PHP, zeigt eine
-  CPU-gebundene Stufe des Kerns mit mindestens 20 % ihrer CPU-Zeit. Nativer
-  Code muss dann die CPU-Zeit dieser ganzen Anfragen um mindestens 20 % senken,
-  Ende zu Ende gemessen und auf einer zweiten Maschine bestätigt. Seine Form
-  ist eine PHP-Extension, nicht FFI.
+  CPU-gebundene Stufe des Kerns, auf die mindestens 20 % der CPU-Zeit dieser
+  Anfragen entfallen. Nativer Code muss dann die CPU-Zeit dieser ganzen
+  Anfragen um mindestens 20 % senken, Ende zu Ende gemessen und auf einer
+  zweiten Maschine bestätigt. Seine Form ist eine PHP-Extension, nicht FFI.
 * **Offline-Arbeit auf der Kommandozeile:** Eine echte Aufgabe dauert in der
   besten PHP-Implementierung, gebaut und gemessen, länger als zehn Sekunden,
   und ein eigenständiges natives Programm ist Ende zu Ende mindestens fünfmal

@@ -100,10 +100,11 @@ suite passed **1,535 Unit tests and 7,199 assertions** on each genuine Core
 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11; later changes added
 tests. Kernel/Core 13/14 level 10, architecture and Rector were clean.
 Recorded style had zero changes in 196 files across the GPL
-extension/test/tool and MIT kernel scopes. The final 263-input full-source run
-passed 90.43%/91.54% with no skipped/ignored mutants; focused results retain
-separate bindings. See :ref:`verification-integrated-local` for complete 850
-quality evidence and the unchanged 90%/90% targets.
+extension/test/tool and MIT kernel scopes. The final mutation run over all
+sources, with 263 inputs, reached 90.43% MSI and 91.54% Covered MSI with no
+skipped or ignored mutants; each focused result is valid only for its own
+source state. See :ref:`verification-integrated-local` for the complete
+quality evidence on 850 files and the unchanged 90%/90% targets.
 
 Some Unit tests replace PHP functions such as :php:`fread()` or
 :php:`extension_loaded()`. Their fixtures, in the directories
@@ -147,14 +148,15 @@ Select an already prepared genuine fixture and controlled wire targets:
     bash Build/Scripts/runTests.sh -s mode -f .Build/fixtures/core14g8 -- observe
     bash Build/Scripts/runTests.sh -s integration -f .Build/fixtures/core14g8 -p 8.5 -t 14
 
-Without runtime flags the wrapper uses host PHP. Selected-container routes
-use the official :literal:`suite_http_guard_functional` hook and the selected
-digest-pinned image. Ephemeral host-network containers reach the
-separately prepared witness destinations used by these entries. They mount
-the physically validated project, preserve literal fixture arguments, and
-probe the actual fixture PHP/Core graph before running the entrypoint.
-External fixtures and escaping loader symlinks fail before delegation.
-The fixture graph is unchanged; generic suites retain their shared routes.
+Without runtime flags the wrapper uses host PHP. Selected-container routes use
+the official :literal:`suite_http_guard_functional` hook and the selected
+digest-pinned image. Ephemeral host-network containers reach the separately
+prepared witness destinations used by these entries. They mount the project
+directory, whose path was checked with symlinks resolved, pass fixture
+arguments on unchanged, and probe the actual fixture PHP/Core graph before
+running the entrypoint. External fixtures and escaping loader symlinks fail
+before delegation. The fixture graph is unchanged; generic suites retain their
+shared routes.
 
 Containers run as the caller without capabilities and with a read-only
 root filesystem. Cleanup removes captured owned IDs; failures propagate.
