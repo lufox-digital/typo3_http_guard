@@ -79,9 +79,11 @@ jobs:
   native-transport:
     name: Native transport (${{ matrix.label }})
     runs-on: ubuntu-latest
-    # The 8.8.1 cell runs the full native mutation measurement outside pull requests. A lower per-mutant
-    # timeout would end it sooner, but Infection would report more slow mutants as skipped and raise the score.
-    timeout-minutes: ${{ matrix.coverage-id == '8.8.1' && 75 || 15 }}
+    # The 8.8.1 cell measures native mutations: the changed source for a pull request and in the merge queue,
+    # which stops after 180 minutes including the wait for a runner, and all of Classes/ in every other event.
+    # A lower per-mutant timeout would end it sooner, but Infection would report more slow mutants as skipped
+    # and raise the score.
+    timeout-minutes: ${{ matrix.coverage-id != '8.8.1' && 15 || contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && 75 || 150 }}
     permissions:
       contents: read
     strategy:
@@ -207,12 +209,12 @@ jobs:
           HTTP_GUARD_TEST_AUTOLOAD: ${{ github.workspace }}/.Build/vendor/autoload.php
           XDEBUG_MODE: coverage
           MUTATION_EVENT: ${{ github.event_name }}
-          MUTATION_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+          MUTATION_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         shell: bash
         run: |
           set -euo pipefail
           mutation_scope=()
-          if [[ "$MUTATION_EVENT" == pull_request ]]; then
+          if [[ "$MUTATION_EVENT" == pull_request || "$MUTATION_EVENT" == merge_group ]]; then
             [[ "$MUTATION_DIFF_BASE" =~ ^[0-9a-f]{40}$ ]] || { printf 'Invalid mutation comparison commit.\n' >&2; exit 2; }
             git cat-file -e "$MUTATION_DIFF_BASE^{commit}"
             changed_source_list=$(mktemp)

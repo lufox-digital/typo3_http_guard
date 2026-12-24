@@ -174,6 +174,22 @@ exit "$RECORDING_EXIT"
         self.assertNotIn('90', result.stdout)
         self.assertFalse(self.trace.exists())
 
+    def test_merge_group_measures_the_changed_source(self):
+        self.env['MUTATION_EVENT'] = 'merge_group'
+        self.change('Classes/Nested/Contract.php')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assert_common_scope()
+        self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_merge_group_without_comparison_commit_is_rejected(self):
+        self.env['MUTATION_EVENT'] = 'merge_group'
+        self.env['MUTATION_DIFF_BASE'] = ''
+        self.change('Classes/Direct.php')
+        result = self.run_step()
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertFalse(self.trace.exists())
+
     def test_non_pr_events_preserve_full_scope(self):
         for event in ('push', 'schedule', 'workflow_dispatch'):
             with self.subTest(event=event):
