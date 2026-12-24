@@ -164,7 +164,10 @@ Felder
     Ports 1024 bis 65535 angenommen. Einzutragen ist der passive Portbereich
     aus der Konfiguration des FTP-Servers: Je enger er ist, desto weniger
     andere Dienste auf dieser Adresse kann der Server zum Ziel einer
-    Übertragung machen. Siehe :ref:`connections-operations-limits`.
+    Übertragung machen. Nur der Modus :literal:`enforce` lehnt einen anderen
+    Port ab; der Modus :literal:`observe` meldet ihn, und der Modus
+    :literal:`disabled` prüft ihn nicht. Siehe
+    :ref:`connections-operations-limits`.
 
 .. confval:: purpose
     :name: connections-purpose

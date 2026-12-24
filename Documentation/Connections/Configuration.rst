@@ -124,7 +124,9 @@ Fields
     example :literal:`[50000, 50100]`. Without it, the ports 1024 to 65535 are
     accepted. Enter the passive port range configured in the FTP server: the
     narrower the range, the fewer other services on that address the server
-    can direct a transfer to. See :ref:`connections-operations-limits`.
+    can direct a transfer to. Only :literal:`enforce` mode refuses another port;
+    :literal:`observe` mode reports it, and :literal:`disabled` mode does not
+    check it. See :ref:`connections-operations-limits`.
 
 .. confval:: purpose
     :name: connections-purpose

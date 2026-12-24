@@ -266,15 +266,16 @@ fixed values. The message of the exception contains nothing else.
         or the server refused to send it.
     * - :literal:`remote_denied`
       - The server refused an upload, a deletion or a change of directory,
-        for example for missing permissions. A directory that does not exist is
+        for example for missing permissions, or it reported a full disk
+        during an upload with the code 552. A directory that does not exist is
         reported here for every operation, and so is every failed delete,
         including that of a file that does not exist.
     * - :literal:`size_limit_exceeded`
       - More bytes arrived than :php:`$maxBytes` allows.
     * - :literal:`transfer_failed`
       - Everything else: an interrupted transfer, an unexpected server
-        reply, a disk of the server that filled up during an upload, or a
-        local sink or source that failed.
+        reply, a disk of the server that filled up during an upload
+        and was reported with another code, or a local sink or source that failed.
 
 For file transfers the category is derived from the libcurl error number,
 which :php:`nativeCode()` returns. A server decides freely which reply it sends,
@@ -379,8 +380,8 @@ Limits to plan for
     such a build, a certificate issued by an authority of the system store is
     accepted for the profile's host name as well.
 *   In passive mode the FTP server names the port of the data connection.
-    The client accepts only the address of the control connection and a port
-    inside :literal:`dataPorts`. Within that range the server decides, for
+    The client connects only to the address of the control connection and, in
+    :literal:`enforce` mode, only to a port inside :literal:`dataPorts`. Within that range the server decides, for
     :literal:`ftp`, :literal:`ftpes` and :literal:`ftps`. With
     :literal:`ftp`, the bytes of an upload reach whatever service listens on
     the port. With :literal:`ftps` and :literal:`ftpes`, that service receives
@@ -392,6 +393,14 @@ Limits to plan for
     :literal:`dataPorts` and read or replace the files. Use
     :literal:`ftpes`, :literal:`ftps` or :literal:`sftp` wherever the server
     offers one of them.
+*   Before PHP 8.6, a signal handler that throws can end the check of a
+    server reply. This needs :php:`pcntl_async_signals(true)` and a signal
+    at the moment the reply arrives. libcurl then takes the reply as
+    accepted: the transfer fails with the exception of the handler, but a
+    connection to a port outside :literal:`dataPorts`, still on the address
+    of the control connection, can be opened before that. It carries no
+    contents of an upload, and no event reports it. Let such a handler set a
+    flag instead of throwing.
 *   The proxy check reads the environment of the PHP process. Under plain
     CGI the web server places request headers in that environment, so a
     request header :literal:`Proxy` becomes :literal:`HTTP_PROXY`; the check

@@ -173,8 +173,8 @@ Pinning der Adressen, die drei Modi und Entscheidungsereignisse wieder.
 ohne eine Verbindung zu öffnen.
 
 Die Datenverbindung einer FTP-Übertragung geht nur an die Adresse der
-Kontrollverbindung und an einen Port innerhalb von :literal:`dataPorts` des
-Profils. Ein :literal:`tls`-Profil braucht seinen Hostnamen als DNS-Eintrag
+Kontrollverbindung und im Modus enforce nur an einen Port innerhalb von
+:literal:`dataPorts` des Profils. Ein :literal:`tls`-Profil braucht seinen Hostnamen als DNS-Eintrag
 des Zertifikats; der Common Name zählt nicht.
 :literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
 Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`

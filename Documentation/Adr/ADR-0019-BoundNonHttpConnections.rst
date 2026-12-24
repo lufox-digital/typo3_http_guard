@@ -261,6 +261,12 @@ never completes a reply, and the transfer timeout does not end the loop
 availability only, and a refusal would also hit distribution packages that
 carry the fix.
 
+Before PHP 8.6, an exception that a signal handler throws at the start of a
+libcurl callback lets libcurl take the reply as accepted. A connection to a
+port outside :literal:`dataPorts` on the control address can then be opened; it
+carries no contents of an upload. Preventing it would mean taking over the
+signal handling of the application for the time of a transfer.
+
 Stack traces show placeholders for paths, contents and credentials in the
 frames of the clients. The proxy check reads the process environment only;
 under plain CGI, request headers are part of that environment, so the web

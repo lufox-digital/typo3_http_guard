@@ -289,6 +289,13 @@ Transfer-Timeout beendet die Schleife nicht (CVE-2026-92387, korrigiert in
 8.14.3, 8.16.2, 8.20.2 und 8.23.0). Er betrifft nur die Verfügbarkeit, und
 eine Ablehnung träfe auch Distributionspakete mit der Korrektur.
 
+Vor PHP 8.6 führt eine Exception, die ein Signal-Handler zu Beginn eines
+libcurl-Callbacks wirft, dazu, dass libcurl die Antwort als angenommen
+behandelt. Dann kann eine Verbindung zu einem Port außerhalb von
+:literal:`dataPorts` auf der Kontrolladresse entstehen; sie trägt keine Inhalte
+eines Uploads. Das zu verhindern hieße, für die Dauer eines Transfers die
+Signalbehandlung der Anwendung zu übernehmen.
+
 Stack-Traces zeigen in den Frames der Clients Platzhalter für Pfade, Inhalte
 und Zugangsdaten. Die Proxy-Prüfung liest nur die Prozessumgebung; unter
 reinem CGI gehören Request-Header zu dieser Umgebung, daher muss der

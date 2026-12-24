@@ -173,8 +173,14 @@ the stream is your protocol.
     try {
         $stream = $socket->stream();
         stream_set_timeout($stream, 10);
-        if (fwrite($stream, $line . "\n") === false) {
-            throw new \RuntimeException('The event could not be written.');
+        $pending = $line . "\n";
+        while ($pending !== '') {
+            // A write that times out returns the number of bytes sent so far.
+            $written = fwrite($stream, $pending);
+            if ($written === false || $written === 0) {
+                throw new \RuntimeException('The event could not be written.');
+            }
+            $pending = substr($pending, $written);
         }
     } finally {
         $socket->close();

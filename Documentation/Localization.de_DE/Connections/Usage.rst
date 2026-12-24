@@ -251,8 +251,14 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
     try {
         $stream = $socket->stream();
         stream_set_timeout($stream, 10);
-        if (fwrite($stream, $line . "\n") === false) {
-            throw new \RuntimeException('The event could not be written.');
+        $pending = $line . "\n";
+        while ($pending !== '') {
+            // Ein Schreibvorgang mit Zeitüberschreitung liefert die Zahl der bisher gesendeten Bytes.
+            $written = fwrite($stream, $pending);
+            if ($written === false || $written === 0) {
+                throw new \RuntimeException('The event could not be written.');
+            }
+            $pending = substr($pending, $written);
         }
     } finally {
         $socket->close();

@@ -285,8 +285,9 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         Sie existiert nicht, oder der Server hat die Auslieferung verweigert.
     * - :literal:`remote_denied`
       - Der Server hat einen Upload, ein Löschen oder einen
-        Verzeichniswechsel verweigert, etwa wegen fehlender Rechte. Ein
-        Verzeichnis, das nicht
+        Verzeichniswechsel verweigert, etwa wegen fehlender Rechte, oder er
+        hat während eines Uploads mit dem Code 552 einen vollen Datenträger
+        gemeldet. Ein Verzeichnis, das nicht
         existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
         gescheiterte Löschen, auch das einer Datei, die nicht existiert.
     * - :literal:`size_limit_exceeded`
@@ -294,7 +295,7 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
     * - :literal:`transfer_failed`
       - Alles andere: eine unterbrochene Übertragung, eine unerwartete
         Serverantwort, ein Datenträger des Servers, der während eines
-        Uploads voll wurde, oder eine lokale Senke oder Quelle, die versagt
+        Uploads voll wurde und mit einem anderen Code gemeldet wird, oder eine lokale Senke oder Quelle, die versagt
         hat.
 
 Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
@@ -409,8 +410,9 @@ Einzuplanende Grenzen
     Zertifikat einer Stelle des Systemspeichers für den Hostnamen des
     Profils angenommen.
 *   Im passiven Modus nennt der FTP-Server den Port der Datenverbindung.
-    Der Client nimmt nur die Adresse der Kontrollverbindung und einen Port
-    innerhalb von :literal:`dataPorts` an. In diesem Bereich entscheidet der
+    Der Client verbindet sich nur mit der Adresse der Kontrollverbindung und
+    im Modus :literal:`enforce` nur mit einem Port innerhalb von
+    :literal:`dataPorts`. In diesem Bereich entscheidet der
     Server, bei :literal:`ftp`, :literal:`ftpes` und :literal:`ftps`. Bei
     :literal:`ftp` erreichen die Bytes eines Uploads den Dienst, der auf dem
     Port lauscht. Bei :literal:`ftps` und :literal:`ftpes` erhält dieser
@@ -423,6 +425,16 @@ Einzuplanende Grenzen
     einen Port in :literal:`dataPorts` wählen und die Dateien lesen oder
     austauschen. Wo der Server :literal:`ftpes`, :literal:`ftps` oder
     :literal:`sftp` anbietet, eines davon verwenden.
+*   Vor PHP 8.6 kann ein Signal-Handler, der eine Exception wirft, die
+    Prüfung einer Serverantwort beenden. Das setzt
+    :php:`pcntl_async_signals(true)` und ein Signal in dem Moment voraus, in
+    dem die Antwort eintrifft. libcurl behandelt die Antwort dann als
+    angenommen: Die Übertragung scheitert mit der Exception des Handlers,
+    vorher kann aber eine Verbindung zu einem Port außerhalb von
+    :literal:`dataPorts` entstehen, weiterhin auf der Adresse der
+    Kontrollverbindung. Sie trägt keine Inhalte eines Uploads, und kein
+    Ereignis meldet sie. Ein solcher Handler sollte ein Kennzeichen setzen,
+    statt eine Exception zu werfen.
 *   Die Proxy-Prüfung liest die Umgebung des PHP-Prozesses. Unter reinem
     CGI legt der Webserver Request-Header in diese Umgebung, sodass ein
     Request-Header :literal:`Proxy` zu :literal:`HTTP_PROXY` wird; die

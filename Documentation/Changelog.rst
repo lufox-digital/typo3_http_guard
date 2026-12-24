@@ -159,7 +159,8 @@ modes and decision events. :literal:`http-guard:connection-check` lists the
 profiles and evaluates one without opening a connection.
 
 The data connection of an FTP transfer goes only to the address of the
-control connection and to a port inside :literal:`dataPorts` of the profile.
+control connection and, in enforce mode, to a port inside
+:literal:`dataPorts` of the profile.
 A :literal:`tls` profile needs its host name as a DNS entry of the
 certificate; the common name does not count.
 :literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
