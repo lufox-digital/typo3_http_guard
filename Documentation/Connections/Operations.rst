@@ -363,18 +363,20 @@ Changes and revocation
 ======================
 
 A changed or removed profile takes effect like every configuration change: for
-web requests from the next one on, in long-lived workers after their restart;
-see :ref:`operations-changes`. The factory and the clients it created keep the
+web requests after a few seconds or, if OPcache does not check file timestamps,
+only after a reload of PHP-FPM; in long-lived workers after their restart. See
+:ref:`operations-changes`. The factory and the clients it created keep the
 configuration they were created with. In a worker that keeps running, they go
 on using a profile that a deployment changed or removed, until the worker is
 restarted. An operation that is already running is not interrupted.
 
 To revoke a connection, remove its profile, deploy, rebuild the caches and
-restart workers. A removed profile is refused with :literal:`grant_invalid`
-in every mode. Setting :literal:`expiresAt` to a moment in the past refuses
-new operations in :literal:`enforce` mode only: in :literal:`observe` mode
-the expired profile is reported as :literal:`would_deny` and still
-connects, and in :literal:`disabled` mode it connects without an event.
+restart PHP-FPM and all workers. A removed profile is refused with
+:literal:`grant_invalid` in every mode. Setting :literal:`expiresAt` to a
+moment in the past refuses new operations in :literal:`enforce` mode only: in
+:literal:`observe` mode the expired profile is reported as
+:literal:`would_deny` and still connects, and in :literal:`disabled` mode it
+connects without an event.
 Changing a password or a key on the server is a separate step: the profile
 holds no credentials.
 

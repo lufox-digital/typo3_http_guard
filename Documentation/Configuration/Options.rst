@@ -247,8 +247,9 @@ Redirects and TLS
         :literal:`max` produces an :literal:`unverifiable` event with
         :literal:`redirect_forbidden`. A request that keeps TYPO3's default
         produces it only when it follows more redirects than this value.
-    *   With 0, only requests that set :literal:`allow_redirects` themselves
-        produce that event.
+    *   With 0, only requests that set :literal:`allow_redirects` themselves or
+        keep a project-specific :literal:`HTTP.allow_redirects` that permits
+        redirects produce that event.
 
     Versions up to 0.1.5 also produce this event, with every value below 5, for
     each RequestFactory request that keeps TYPO3's default.

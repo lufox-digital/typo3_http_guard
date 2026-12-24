@@ -272,10 +272,11 @@ Wann Felder oder Ereignisse fehlen
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
     Profil mit :literal:`grant_invalid` ablehnt, wenn die
-    Verbindungs-Factory ein unbekanntes Profil ablehnt oder wenn Public
-    Fetch eine andere Methode als :literal:`GET` oder :literal:`HEAD`
-    ablehnt. Die Exception entsteht, bevor eine Anfrage oder eine
-    Verbindung existiert.
+    Verbindungs-Factory ein unbekanntes Profil ablehnt, wenn
+    :php:`TransferCredentials` einen Benutzernamen oder ein Passwort mit
+    :literal:`option_forbidden` ablehnt oder wenn Public Fetch eine andere
+    Methode als :literal:`GET` oder :literal:`HEAD` ablehnt. Die Exception
+    entsteht, bevor eine Anfrage oder eine Verbindung existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
     für :literal:`http-guard:policy-check` und
     :literal:`http-guard:connection-check` und für eine Anfrage, die mit

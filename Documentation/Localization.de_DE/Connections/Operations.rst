@@ -397,19 +397,20 @@ Eine Verbindung einführen
 =======================
 
 Ein geändertes oder entferntes Profil wirkt wie jede Konfigurationsänderung:
-ab dem nächsten Webaufruf, in langlebigen Workern nach ihrem Neustart; siehe
-:ref:`operations-changes`. Die Factory und die Clients, die sie erzeugt hat,
-behalten die Konfiguration, unter der sie erzeugt wurden. In einem Worker, der
-weiterläuft, verwenden sie ein Profil, das ein Deployment geändert oder
-entfernt hat, weiter, bis der Worker neu gestartet wird. Eine bereits laufende
-Operation wird nicht unterbrochen.
+für Webaufrufe nach wenigen Sekunden oder, wenn OPcache keine Zeitstempel der
+Dateien prüft, erst nach einem Reload von PHP-FPM; in langlebigen Workern nach
+ihrem Neustart. Siehe :ref:`operations-changes`. Die Factory und die Clients,
+die sie erzeugt hat, behalten die Konfiguration, unter der sie erzeugt wurden.
+In einem Worker, der weiterläuft, verwenden sie ein Profil, das ein Deployment
+geändert oder entfernt hat, weiter, bis der Worker neu gestartet wird. Eine
+bereits laufende Operation wird nicht unterbrochen.
 
 Um eine Verbindung zu widerrufen, ihr Profil entfernen, die Änderung
-ausrollen, die Caches neu aufbauen und die Worker neu starten. Ein entferntes
-Profil wird in jedem Modus mit :literal:`grant_invalid` abgelehnt. Ein
-:literal:`expiresAt` in der Vergangenheit lehnt neue Operationen nur im
-Modus :literal:`enforce` ab: Im Modus :literal:`observe` wird das
-abgelaufene Profil als :literal:`would_deny` gemeldet und verbindet
+ausrollen, die Caches neu aufbauen und PHP-FPM sowie alle Worker neu starten.
+Ein entferntes Profil wird in jedem Modus mit :literal:`grant_invalid`
+abgelehnt. Ein :literal:`expiresAt` in der Vergangenheit lehnt neue
+Operationen nur im Modus :literal:`enforce` ab: Im Modus :literal:`observe`
+wird das abgelaufene Profil als :literal:`would_deny` gemeldet und verbindet
 trotzdem, im Modus :literal:`disabled` verbindet es ohne Ereignis. Das
 Ändern eines Passworts oder Schlüssels auf dem Server ist ein eigener
 Schritt: Das Profil enthält keine Zugangsdaten.

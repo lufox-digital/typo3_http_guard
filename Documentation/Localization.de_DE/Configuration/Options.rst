@@ -292,7 +292,9 @@ Redirects und TLS
         TYPO3-Standard behält, erzeugt es nur, wenn sie mehr Redirects
         folgt, als dieser Wert erlaubt.
     *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die
-        :literal:`allow_redirects` selbst setzen.
+        :literal:`allow_redirects` selbst setzen oder eine projekteigene
+        Einstellung :literal:`HTTP.allow_redirects` behalten, die Redirects
+        erlaubt.
 
     Versionen bis 0.1.5 erzeugen dieses Ereignis bei jedem Wert unter 5
     außerdem für jede RequestFactory-Anfrage, die den TYPO3-Standard behält.
