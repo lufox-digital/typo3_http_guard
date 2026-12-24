@@ -3,6 +3,7 @@
 import argparse
 import base64
 import collections
+import gzip
 import http.server
 import json
 import socket
@@ -127,6 +128,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path.startswith('/redirect-downgrade'):
             self.redirect('http://guard.test:8090/echo')
             return
+        if self.path.startswith('/redirect-body'):
+            self.redirect('/echo', body=b'moved ' * 1000)
+            return
         if self.path.startswith('/redirect-post-get'):
             self.redirect('/echo')
             return
@@ -159,6 +163,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(b'x' * 65536)
             self.wfile.flush()
             return
+        if self.path.startswith('/compressed'):
+            # 20 MiB that need about 20 KiB on the wire.
+            packed = gzip.compress(bytes(20 * 1024 * 1024), mtime=0)
+            self.send_response(200)
+            self.send_header('Content-Encoding', 'gzip')
+            self.send_header('Content-Length', str(len(packed)))
+            self.end_headers()
+            self.wfile.write(packed)
+            return
         if self.path.startswith('/timeout'):
             time.sleep(2)
         if self.path.startswith('/digest') and not self.headers.get('Authorization', '').startswith('Digest username="synthetic-user"'):
@@ -182,11 +195,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 with lock:
                     state['aborted'] += 1
-    def redirect(self, location, status=302):
+    def redirect(self, location, status=302, body=b''):
         self.send_response(status)
         self.send_header('Location', location)
-        self.send_header('Content-Length', '0')
+        self.send_header('Content-Length', str(len(body)))
         self.end_headers()
+        self.wfile.write(body)
 
 class Admin(http.server.BaseHTTPRequestHandler):
     def log_message(self, *unused):

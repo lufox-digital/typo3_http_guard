@@ -57,6 +57,10 @@ final class TerminalGuardMiddleware
         return function (RequestInterface $request, array $options) use ($next, $transfers): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
+                if (($options['sink'] ?? null) instanceof LimitedBody) {
+                    // The caller of Public Fetch sets these limits, not the policy. So they apply in every mode.
+                    $options = $options['sink']->next($options);
+                }
                 if ($this->config->mode === 'disabled') {
                     return $next($request, $options);
                 }

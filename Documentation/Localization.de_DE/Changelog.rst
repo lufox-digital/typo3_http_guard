@@ -396,6 +396,18 @@ anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
+Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der Server
+einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel er
+sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und eine
+Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
+Entpacken 10 MiB groß sein, der Abruf mit seinen Redirects darf 30 Sekunden
+dauern und der Aufbau einer Verbindung 10 Sekunden. Ein Abruf, der eine Grenze
+überschreitet, endet mit :php:`PublicFetchLimitException`. **Diese Änderung ist
+nicht abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet,
+muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse,
+die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
+den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
+
 .. _changelog-unreleased-connections:
 
 Gebundene Nicht-HTTP-Verbindungen

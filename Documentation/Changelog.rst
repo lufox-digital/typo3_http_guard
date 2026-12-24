@@ -373,6 +373,18 @@ message only had the reason code.
 printed :literal:`allow` for a host without an approved address of that family,
 although its requests are refused with :literal:`resolution_unverified`.
 
+Every Public Fetch has limits for size and time, in all three modes. The server
+of a URL that somebody else supplied decided alone how much it sent: 300 KB of
+compressed data became 300 MB on disk, and an answer could go on without end. By
+default, the body may have 10 MiB after it was decompressed, the fetch with its
+redirects may take 30 seconds, and establishing a connection may take 10
+seconds. A fetch that exceeds a limit ends with
+:php:`PublicFetchLimitException`. **This is a breaking change:** code that
+retrieves larger documents or waits longer has to pass
+:php:`PublicFetchLimits` to :php:`fetch()`, and a class of your own that
+implements :php:`PublicFetchClientInterface`, such as a test double, needs the
+new third parameter. See :ref:`api-public-fetch-limits`.
+
 .. _changelog-unreleased-connections:
 
 Bound non-HTTP connections

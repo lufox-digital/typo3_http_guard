@@ -99,7 +99,7 @@ Public Fetch
 
 .. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Akzeptiert ausschließlich GET oder HEAD und baut einen eigenen
@@ -120,6 +120,65 @@ dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 Für einen Benutzerabruf wird keine Endpoint-ID akzeptiert. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein gleichnamiges internes
 Endpoint-Profil besitzt.
+
+.. _api-public-fetch-limits:
+
+Grenzen für Größe und Zeit
+--------------------------
+
+Der Server hinter der URL bestimmt, wie viel er sendet und wie lange das dauert.
+Aus einer kleinen komprimierten Antwort kann eine sehr große werden, und eine
+Antwort kann ohne Ende weiterlaufen. Jeder Abruf hat deshalb Grenzen, in jedem
+Modus des Guards:
+
+.. list-table:: Argumente von :php:`PublicFetchLimits`
+    :header-rows: 1
+
+    * - Argument
+      - Standard
+      - Was es begrenzt
+    * - :php:`maxBytes`
+      - 10485760 (10 MiB)
+      - Den Body, gezählt nach dem Entpacken
+    * - :php:`seconds`
+      - 30
+      - Den ganzen Abruf mit seinen Redirects; eine Namensauflösung kann
+        hinzukommen
+    * - :php:`connectSeconds`
+      - 10
+      - Den Aufbau einer Verbindung
+
+Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
+HTTP-Einstellungen von TYPO3 gilt weiterhin. Die Übertragung endet an der Grenze,
+und nichts darüber wird gespeichert. Andere Grenzen übergeben Sie beim Aufruf:
+
+.. code-block:: php
+    :caption: Engere Grenzen für eine Linkvorschau
+
+    $response = $client->fetch(
+        new Uri($url),
+        limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 5),
+    );
+
+.. _api-public-fetch-errors:
+
+Exceptions eines Abrufs
+-----------------------
+
+Ein Fehlerstatus wie 404 ist eine Response. Jeder andere Fehler ist eine
+Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
+
+*   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
+    Adressen, einen Redirect oder die Methode ab.
+*   :php:`PublicFetchLimitException`: Die Antwort ist größer oder dauert länger,
+    als die Grenzen erlauben.
+*   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
+    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder leitet
+    zu oft weiter. Ihre Meldung kann die URL enthalten; zeigen Sie sie deshalb
+    nicht den Besuchern.
+
+Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
+implementiert auch dieses Interface.
 
 .. _api-raw-uri:
 

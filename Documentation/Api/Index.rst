@@ -98,7 +98,7 @@ Public Fetch
 
 .. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Accepts only GET or HEAD and creates its own public request
@@ -119,6 +119,62 @@ the secrets of an original integration request.
 No endpoint ID is accepted for a user-driven fetch. Private targets
 remain blocked even when the project has an internal endpoint profile
 with the same hostname.
+
+.. _api-public-fetch-limits:
+
+Limits for size and time
+------------------------
+
+The server behind the URL decides how much it sends and how long that takes. A
+small compressed answer can become very large, and an answer can go on without
+end. Every fetch therefore has limits, in every mode of the guard:
+
+.. list-table:: Arguments of :php:`PublicFetchLimits`
+    :header-rows: 1
+
+    * - Argument
+      - Default
+      - What it limits
+    * - :php:`maxBytes`
+      - 10485760 (10 MiB)
+      - The body, counted after it was decompressed
+    * - :php:`seconds`
+      - 30
+      - The whole fetch with its redirects; a name lookup can add to it
+    * - :php:`connectSeconds`
+      - 10
+      - Establishing one connection
+
+A shorter :literal:`timeout` or :literal:`connect_timeout` in the HTTP settings
+of TYPO3 stays in force. The transfer stops at the limit, and nothing above it
+is stored. Pass other limits with the call:
+
+.. code-block:: php
+    :caption: Tighter limits for a link preview
+
+    $response = $client->fetch(
+        new Uri($url),
+        limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 5),
+    );
+
+.. _api-public-fetch-errors:
+
+Exceptions of a fetch
+---------------------
+
+An error status such as 404 is a response. Every other failure is an exception
+that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
+
+*   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
+    its addresses, a redirect or the method.
+*   :php:`PublicFetchLimitException`: the answer is larger or takes longer than
+    the limits allow.
+*   An exception of Guzzle, for example :php:`ConnectException` or
+    :php:`TooManyRedirectsException`: the server cannot be reached or redirects
+    too often. Its message can contain the URL, so do not show it to visitors.
+
+Catch the first one before :php:`ClientExceptionInterface`, because it
+implements that interface as well.
 
 .. _api-raw-uri:
 
