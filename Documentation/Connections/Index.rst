@@ -68,8 +68,8 @@ Differences from the HTTP path
 *   Every resolved address must lie inside the networks of the profile, even
     when the host resolves to public addresses. In :literal:`enforce` mode a
     connection is refused otherwise; :literal:`observe` mode only reports it.
-*   Connection profile IDs and HTTP endpoint IDs are separate. A connection
-    profile cannot be used through
+*   The IDs of connection profiles and endpoint profiles are separate. A
+    connection profile cannot be used through
     :php:`EndpointClientFactoryInterface::forEndpoint()`, and an endpoint
     profile yields no connection client.
 
@@ -93,7 +93,7 @@ First steps
     service and names the profile there: :ref:`connections-usage`. For SFTP
     and remote commands continue with :ref:`connections-ssh`.
 4.  Test one permitted operation and one denial through the real code path,
-    as for HTTP integrations in :ref:`operations-rollout`.
+    as :ref:`admin-setup-enforce` describes for HTTP requests.
 
 .. _connections-not-covered:
 

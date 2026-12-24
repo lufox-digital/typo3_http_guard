@@ -8,14 +8,16 @@ Die öffentlichen Schnittstellen liegen im Namespace
 :php:`Netresearch\HttpGuard` und werden als TYPO3-Services bereitgestellt,
 wie die HTTP-Clients in :ref:`api`. Injiziert wird
 :php:`ConnectionClientFactoryInterface`; die Clients werden nicht selbst
-konstruiert.
+konstruiert. Die Beispiele dieses Kapitels wurden zuletzt am 24. Dezember 2026
+mit dem Code des Commits :literal:`e8ffb14` ausgeführt, unter TYPO3 13.4.42
+und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
 
 .. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
 
     .. php:method:: fileTransfer(string $configuredConnectionId, TransferCredentials $credentials, int $connectTimeoutMs = 10000, int $timeoutMs = 300000)
         :returntype: Netresearch\HttpGuard\FileTransferClientInterface
 
-        Erzeugt einen Client für ein Profil mit dem Scheme :literal:`ftp`,
+        Erzeugt einen Client für ein Profil mit dem Schema :literal:`ftp`,
         :literal:`ftpes` oder :literal:`ftps`. Der Verbindungs-Timeout
         nimmt 1 bis 600000 Millisekunden an, der Timeout einer ganzen
         Operation 1 bis 86400000 Millisekunden. Der Verbindungs-Timeout
@@ -26,13 +28,13 @@ konstruiert.
     .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
         :returntype: Netresearch\HttpGuard\GuardedSocket
 
-        Verbindet zu einem Profil mit dem Scheme :literal:`tcp` oder
+        Verbindet zu einem Profil mit dem Schema :literal:`tcp` oder
         :literal:`tls` und liefert den verbundenen Stream.
 
     .. php:method:: openSshSocket(string $configuredConnectionId, Closure $keyExchange, int $connectTimeoutMs = 10000)
         :returntype: Netresearch\HttpGuard\GuardedSocket
 
-        Verbindet zu einem Profil mit dem Scheme :literal:`ssh` oder
+        Verbindet zu einem Profil mit dem Schema :literal:`ssh` oder
         :literal:`sftp`. :php:`$keyExchange` erhält den verbundenen Stream,
         führt den Schlüsselaustausch der SSH-Bibliothek aus und gibt den
         öffentlichen Serverschlüssel zurück, den die Bibliothek geprüft
@@ -41,7 +43,7 @@ konstruiert.
 
 Die Profil-ID gehört in vertrauenswürdigen Servicecode oder in die
 Dependency-Injection-Konfiguration. Eine unbekannte ID, auch die ID eines
-HTTP-Endpoint-Profils, wird mit :literal:`grant_invalid` abgelehnt. Ein
+Endpunktprofils, wird mit :literal:`grant_invalid` abgelehnt. Ein
 Profil der anderen Clientart wird mit :literal:`endpoint_mismatch`
 abgelehnt.
 
@@ -149,8 +151,8 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         :returntype: void
 
         Legt die Datei mit genau :php:`$bytes` Bytes aus einem geöffneten
-        Stream an oder ersetzt sie. Eine Quelle, die früher endet,
-        scheitert mit :literal:`transfer_failed`.
+        Stream an oder ersetzt sie. Endet der Stream früher, scheitert der
+        Upload mit :literal:`transfer_failed`.
 
     .. php:method:: listDirectory(string $path, int $maxBytes = 1048576)
         :returntype: list<string>
@@ -177,12 +179,12 @@ neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
 :literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst, innerhalb
 der kurzen Zwischenspeicherung des Resolvers. Es gibt kein Umbenennen, kein
 Anlegen von Verzeichnissen und keinen atomaren Upload. Viele Server leeren die
-Zieldatei, sobald das Upload-Kommando eintrifft, bevor Daten fließen. Ein
+Zieldatei, sobald das Upload-Befehl eintrifft, bevor Daten fließen. Ein
 Upload, der danach scheitert oder unterbrochen wird, hinterlässt eine leere
 oder unvollständige Datei, und eine vorhandene Datei dieses Namens verliert
 ihren bisherigen Inhalt. Das gilt auch für einen Upload, den der Client wegen
 des Zertifikats der Datenverbindung ablehnt: Er sendet keine Dateidaten, aber
-das Upload-Kommando hat den Server erreicht, bevor der Client dieses
+das Upload-Befehl hat den Server erreicht, bevor der Client dieses
 Zertifikat prüft. Kommt es auf die bisherige Fassung an, erhält jeder Upload
 einen neuen Namen, etwa mit Datum oder laufender Nummer. Dürfen Leser nie eine
 unvollständige oder leere Datei sehen, ist mit dem Betreiber des Servers eine
@@ -234,25 +236,24 @@ erscheinen weder in Entscheidungsereignissen noch in Exception-Meldungen.
 Pfade, Upload-Inhalte und Zugangsdaten sind im Client als sensible Parameter
 markiert. In den Frames des Clients zeigt ein Stack-Trace für sie einen
 Platzhalter, auch wenn PHP Argumente erfasst
-(:literal:`zend.exception_ignore_args=Off`). Die Markierung reicht nicht bis zu
-den PHP-Funktionen, die der Client aufruft. Wird PHP in einer davon
+(:literal:`zend.exception_ignore_args=Off`). Die Markierung reicht nicht bis
+zu den PHP-Funktionen, die der Client aufruft. Wird PHP in einer davon
 unterbrochen, kann der Trace einen Pfad, einen Teil eines Uploads oder das
 Passwort als Argument dieser Funktion zeigen. Das geschieht, wenn
-:literal:`max_execution_time` abläuft und :literal:`fatal_error_backtraces` an ist,
-die Vorgabe ab PHP 8.5, oder wenn ein Signal-Handler eine Exception wirft.
-Dagegen hilft
-:literal:`zend.exception_ignore_args=On`, wie in :file:`php.ini-production`: PHP
-erfasst dann gar keine Argumente. Ohne :file:`php.ini` ist die Einstellung aus.
+:literal:`max_execution_time` abläuft und :literal:`fatal_error_backtraces` an
+ist, die Vorgabe ab PHP 8.5, oder wenn ein Signal-Handler eine Exception
+wirft. Dagegen hilft :literal:`zend.exception_ignore_args=On`, wie in
+:file:`php.ini-production`: PHP erfasst dann gar keine Argumente. Ohne
+:file:`php.ini` ist die Einstellung aus.
 
 Werte in den Frames des eigenen Codes folgen den eigenen Deklarationen. Ein
-Fehler, den der eigene Stream in
-:php:`downloadTo()` oder :php:`uploadFrom()` wirft, wird nicht
-weitergereicht: Die Operation endet mit der Kategorie
+Fehler, den der eigene Stream in :php:`downloadTo()` oder :php:`uploadFrom()`
+wirft, wird nicht weitergereicht: Die Operation endet mit der Kategorie
 :literal:`transfer_failed`.
 
 Zugangsdaten gehören nicht in die Policy-Konfiguration und nicht ins
 Repository. Sie werden zur Laufzeit aus dem Secret-Speicher oder der
-Umgebung des Deployments gelesen. Mit dem Scheme :literal:`ftp` laufen sie
+Umgebung des Deployments gelesen. Mit dem Schema :literal:`ftp` laufen sie
 unverschlüsselt über das Netz.
 
 .. _connections-usage-sockets:
@@ -350,9 +351,10 @@ Diese Clients werfen zwei Arten von Exceptions:
     0.
 
 Eine Exception, die der Callback von :php:`openSshSocket()` beim
-Schlüsselaustausch wirft, erreicht den aufrufenden Code unverändert, nachdem der
-Guard die Verbindung geschlossen hat. Auf ihre Meldung hat der Guard keinen
-Einfluss. Auch die Exceptions der SSH-Bibliothek sind zu behandeln, siehe :ref:`connections-ssh`.
+Schlüsselaustausch wirft, erreicht den aufrufenden Code unverändert, nachdem
+der Guard die Verbindung geschlossen hat. Auf ihre Meldung hat der Guard
+keinen Einfluss. Auch die Exceptions der SSH-Bibliothek sind zu behandeln,
+siehe :ref:`connections-ssh`.
 
 Keine Meldung des Guards enthält Host, Pfad, Serverantwort oder Zugangsdaten.
 

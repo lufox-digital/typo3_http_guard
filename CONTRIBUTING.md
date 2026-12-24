@@ -1,13 +1,25 @@
 # Contributing
 
-HTTP Guard is one TYPO3 extension with an embedded security kernel. Use an
-isolated branch and pull request. Resolve review findings, repeat independent
-review and merge only after the applicable protected checks pass. User-approved
-alpha work does not require an additional human acceptance gate. An agent
-review is recorded as agent review; it is never evidence of human security
-review or an executed operator pilot.
+**English** · [Deutsch](CONTRIBUTING.de.md)
+
+HTTP Guard is one TYPO3 extension with an embedded security kernel.
+
+## Where to start
+
+| Goal | Start here |
+| --- | --- |
+| Use HTTP Guard in a project or an extension | [Developer guide](Documentation/DeveloperGuide/Index.rst) |
+| Roll out and operate HTTP Guard | [Administrator guide](Documentation/AdministratorGuide/Index.rst) |
+| Change the extension itself | This document and the [Development](Documentation/Development/Index.rst) chapter |
+| Report a vulnerability | [SECURITY.md](SECURITY.md), through the private reporting channel only |
 
 ## Commits and review
+
+Use an isolated branch and pull request. Resolve review findings, repeat
+independent review and merge only after the applicable protected checks pass.
+Alpha work does not require an additional human acceptance. An agent review is
+recorded as agent review; it is never evidence of a human security review or a
+completed operator pilot.
 
 Use Conventional Commits and cryptographically signed commits. Include a
 matching `Signed-off-by:` trailer under the
@@ -27,8 +39,15 @@ for bugs and feature requests. Report vulnerabilities privately through
 ## Development setup
 
 Use PHP and dependencies within [the supported ranges](Documentation/Installation/Index.rst),
-Composer, Git, Bash and Python 3 with virtual-environment support. Run `composer install` in the development
-checkout. Development tools are installed in `.Build/vendor/`; they are excluded
+Composer, Git, Bash and Python 3 with virtual-environment support:
+
+```bash
+git clone https://github.com/lufox-digital/typo3_http_guard.git
+cd typo3_http_guard
+composer install
+```
+
+Development tools are installed in `.Build/vendor/`; they are excluded
 from the extension package. The library root does not track `composer.lock`.
 Disposable qualification fixtures keep their own reproducible graphs.
 
@@ -47,7 +66,8 @@ temporary environment before running the same build controls.
 
 Normal development installs activate CaptainHook. The commit-message hook
 checks Conventional Commits and DCO; the pre-commit hook checks staged blobs for
-secrets before deterministic local quality checks. Missing required tools or a
+secrets before deterministic local quality checks; the pre-push hook runs the
+Unit tests (`composer ci:test:php:unit`). Missing required tools or a
 failed check produces a failure. Each isolated checkout needs its own dependency
 installation and hook setup. CI fixture installs may explicitly disable scripts
 or plugins for their disposable purpose; that is not a passing local-hook test.
@@ -66,17 +86,17 @@ is rejected. CI also runs the broader history scanner.
 
 ## Local verification
 
-| Command | Scope |
-| --- | --- |
-| `composer ci:test:php:cgl` | PHP style, dry run |
-| `composer ci:test:php:rector` | PHP modernization, dry run |
-| `composer ci:test:php:phpstan` | Curated kernel and actual Core static profiles |
-| `composer ci:test:php:unit` | Offline adapter and kernel Unit tests |
-| `composer ci:test:php:functional` | Controlled native transport tests |
-| `composer ci:test:php:architecture` | Declared architecture boundaries |
-| `composer ci:test:php:mutation` | Scoped Infection mutation analysis |
-| `composer ci:test:php:fuzz` | Deterministic input/property checks |
-| `composer ci:test:php:performance` | Recorded normalization/classification/policy benchmark |
+| Command | Scope | Needs |
+| --- | --- | --- |
+| `composer ci:test:php:cgl` | PHP style, dry run | – |
+| `composer ci:test:php:rector` | PHP modernization, dry run | – |
+| `composer ci:test:php:phpstan` | Curated kernel and actual Core static profiles | – |
+| `composer ci:test:php:unit` | Offline adapter and kernel Unit tests | No proxy variables in the environment; see [pitfalls in test environments](Documentation/DeveloperGuide/Testing.rst) |
+| `composer ci:test:php:functional` | Controlled native transport tests | Docker, `flock`, `openssl`, `curl`, Python 3, IPv6 on the loopback interface and the free ports 18090, 18091, 18443 and 18444 |
+| `composer ci:test:php:architecture` | Declared architecture boundaries | – |
+| `composer ci:test:php:mutation` | Infection mutation analysis of all of `Classes/` | Xdebug or PCOV |
+| `composer ci:test:php:fuzz` | Deterministic input/property checks | – |
+| `composer ci:test:php:performance` | Recorded normalization/classification/policy benchmark | – |
 
 See [Development](Documentation/Development/Index.rst),
 [genuine Core fixtures](Build/Fixtures/README.md) and
@@ -91,6 +111,32 @@ Unit tests need no database. Render the English and German manuals with the
 [documented renderer](Documentation/Development/Index.rst). Build the extension
 ZIP twice and compare the archives. Development tools, agent instructions,
 evidence and synthetic private keys must stay outside the installable package.
+
+## Documentation changes
+
+The manual lives in `Documentation/` (English, the primary language) and in
+`Documentation/Localization.de_DE/` (German). Change both languages in the same
+pull request and give new or changed pages the same place in the page tree and
+the same reference labels in both languages. Dated evidence pages under
+`Documentation/Development/` are historical records and are not rewritten; the
+German manual condenses them, has no `VerificationSnapshots` page and lacks
+three of their labels. `README.md`, `CONTRIBUTING.md` and `SECURITY.md` have German
+counterparts with the suffix `.de.md`; update them together. `AGENTS.md`,
+`CHANGELOG.md`, `LICENSES.md` and tool-bound files are maintained in English
+only.
+
+Complete example files of the English manual are stored next to the page as
+`_Name.php` or `_Name.yaml` and included with `literalinclude`. The German
+pages carry the same examples inline as `code-block` instead of a second
+file: SonarCloud analyses `Documentation/` as source code and reports a
+copied example file as duplicated new code. Translate only comments and
+descriptive values such as `purpose` and `owner`; keep the rest of the code
+identical in both languages.
+
+State only what the code on the branch does: verify commands, option names,
+defaults and reason codes against the source or by running them, and do not
+describe unreleased or planned features as available. German terminology
+follows the [glossary](Documentation/Localization.de_DE/Glossary/Index.rst).
 
 ## Security-sensitive changes
 
@@ -120,5 +166,5 @@ artifacts and their verification are documented in
 [Release provenance](Documentation/Development/ReleaseProvenance.rst).
 Signature/provenance validation, registry publication and hosted documentation
 are distinct outcomes. Independent human review and a representative operator
-pilot are recommended when assessing production use; neither has been recorded
-as completed, and neither adds a new approval condition to authorized alpha work.
+pilot are recommended when assessing production use; neither has been completed,
+and neither is an additional approval condition for alpha work.

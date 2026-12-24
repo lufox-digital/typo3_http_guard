@@ -5,12 +5,11 @@ Historical evidence and limits
 ==============================
 
 These sections retain the original qualification's measurements and
-acceptance model. The user has since authorized alpha development and
-merging after independent agent review and green applicable checks without
-an additional human approval or operator-pilot gate. Neither activity is
-claimed completed. The published alpha and current dependency resolutions
-are described in :ref:`assessment-reconciliation` and
-:ref:`dependency-report-current`.
+acceptance model. Since then, alpha development and merging require
+independent agent review and green applicable checks, but no additional
+human approval or operator pilot. Neither activity has been completed. The
+published alpha and current dependency resolutions are described in
+:ref:`assessment-reconciliation` and :ref:`dependency-report-current`.
 
 .. _verification-historical-evidence:
 
@@ -51,14 +50,14 @@ CI reference. The later source-bound CI result is recorded separately under
 separately include the actual 4 MiB sink test without an additional guard
 body buffer.
 
-The historical verification qualifies its recorded Linux/PHP/SDK tuples and actual
-Core paths. It does not qualify every framework/PHP cross-product, hosting
-environment or future patch version. That historical runtime blocked unknown
-and mixed SDK tuples before native send. Current semantic support is
-described in :ref:`verification-semantic-support`. Early bootstrap requests, third-party SDKs,
-request-owned handler replacement before middleware entry and direct socket
-calls need their own integration. Vault is integrated only through its
-explicitly selected adapter.
+The historical verification qualifies its recorded Linux/PHP/SDK tuples and
+actual Core paths. It does not qualify every framework/PHP cross-product,
+hosting environment or future patch version. That historical runtime blocked
+unknown and mixed SDK tuples before native send. Current semantic support is
+described in :ref:`verification-semantic-support`. Early bootstrap requests,
+third-party SDKs, request-owned handler replacement before middleware entry
+and direct socket calls need their own integration. Vault is integrated only
+through its explicitly selected adapter.
 
 .. list-table:: Acceptance gates recorded in the archived report
     :header-rows: 1
@@ -90,7 +89,7 @@ explicitly selected adapter.
 
 The archived AP-10 proposed an operator test instance and approved internal
 endpoints. Its local alpha had not yet been published; version 0.1.1 is now
-on TER and Packagist. The authorized current alpha scope defers the human
-review and operator pilot, without claiming either occurred. The complete
+on TER and Packagist. The current alpha scope defers the human review and
+the operator pilot; neither has been completed. The complete
 operational manual is under :ref:`operations`; historical dependency
 findings retain their separate scope under :ref:`dependency-report`.

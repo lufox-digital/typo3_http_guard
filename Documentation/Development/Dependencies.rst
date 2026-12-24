@@ -37,18 +37,19 @@ All four graphs selected sanitizer 1.0.0, and their vulnerability audits
 reported **zero advisory findings**. Composer's advisory blocking
 remains enabled; active preparation and CI contain no ignored advisory IDs.
 
-The security workflow resolves two isolated production dependency graphs
-from the actual root manifest, one for each supported Core major. Its
-preflight checks verify supported ranges and fixture consistency before
-matrix overrides. After resolution, the installed runtime check validates
-the actual Core parent API and the supported SDK minima, majors and
-capabilities before generating a CycloneDX SBOM. Each Core job preserves its own manifest,
-lock, SBOM and audit JSON. The audit fails on any vulnerability advisory or
-an unavailable audit service; abandoned-package metadata is reported
-separately. The recorded main run
-`37964357280 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
-passes both production-graph jobs at :literal:`e2e125f`. This is a source-bound
-remote execution; later edits require new applicable checks before merge.
+The security workflow resolves two isolated production dependency graphs from
+the actual root manifest, one for each supported Core major. Its preflight
+checks verify supported ranges and fixture consistency before matrix
+overrides. After resolution, the installed runtime check validates the actual
+Core parent API and the supported SDK minima, majors and capabilities before
+generating a CycloneDX SBOM. Each Core job preserves its own manifest, lock,
+SBOM and audit JSON. The audit fails on any vulnerability advisory or an
+unavailable audit service; abandoned-package metadata is reported separately.
+The recorded main run `37964357280
+<https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
+passes both production-graph jobs at :literal:`e2e125f`. This is a
+source-bound remote execution; later edits require new applicable checks
+before merge.
 
 Core 13 still requires the abandoned upstream package
 :literal:`doctrine/annotations` and no replacement is declared. Its default
@@ -89,8 +90,9 @@ the semantic-range correction:
 There is no additional production package for the core. In addition to the
 Composer constraints, that historical runtime rejected unknown or mixed
 combinations before native send. The current semantic contract is described
-in :ref:`installation-requirements` and :ref:`verification-semantic-support`. Minimal test locks are resolved with PHP 8.2 platform
-requirements; higher PHP versions do not replace checking the lower bound.
+in :ref:`compatibility-constraints` and :ref:`verification-semantic-support`.
+Minimal test locks are resolved with PHP 8.2 platform requirements; higher PHP
+versions do not replace checking the lower bound.
 
 The recorded extension limited Core to 13.4.35 or 14.3.7. These Core versions
 were tested in four Composer bootstrap/RequestFactory instances and in

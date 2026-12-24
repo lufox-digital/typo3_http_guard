@@ -1,6 +1,7 @@
 <?php
 
-declare (strict_types=1);
+declare(strict_types=1);
+
 // Replace this synthetic endpoint with the approved production origin and address.
 $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
     'schemaVersion' => 1,
@@ -14,10 +15,10 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
             'methods' => ['GET', 'POST'],
             'redirects' => 'none',
             'allowLoopback' => false,
-            'purpose' => 'Bestellabgleich mit dem internen ERP',
-            'owner' => 'ERP-Team',
+            'purpose' => 'Order reconciliation with the internal ERP',
+            'owner' => 'ERP team',
+            // Set your own review date.
             'reviewAfter' => '2027-01-15',
-            'expiresAt' => '2027-04-01T00:00:00Z',
         ],
     ],
 ];

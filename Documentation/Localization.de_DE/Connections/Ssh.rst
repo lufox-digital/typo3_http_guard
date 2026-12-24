@@ -198,8 +198,8 @@ Der Guard schützt das Ziel der Verbindung:
 
 *   Nur Host und Port des Profils sind erreichbar. Im Modus
     :literal:`enforce` wird der Host vom kontrollierten Resolver aufgelöst,
-    und jede Adresse muss in den Netzen des Profils liegen;
-    Betreiber-Sperren und die festen Adresssperren gelten. Der Modus
+    und jede Adresse muss in den Netzen des Profils liegen; die Sperrliste
+    des Betreibers und die festen Adresssperren gelten. Der Modus
     :literal:`observe` meldet einen Verstoß, ohne ihn abzulehnen; siehe
     :ref:`connections-operations-modes`.
 *   Im Modus :literal:`enforce` wird der Stream zu einem freigegebenen

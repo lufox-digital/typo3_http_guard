@@ -1,8 +1,8 @@
 .. _adr-0018:
 
-===========================================================
-ADR-0018: Eine native cURL-Handle-Erzeugung je Transferlease
-===========================================================
+=============================================================
+ADR-0018: Höchstens ein natives cURL-Handle je Transfer-Lease
+=============================================================
 
 :Status: Angenommen
 :Datum: 2026-10-10
@@ -15,64 +15,69 @@ Kontext
 
 Eine neue native Verbindung darf die abschließende Policyprüfung nicht
 umgehen. Ein SDK kann beim Abschluss eines fehlgeschlagenen Transfers intern
-eine Wiederholung anfordern; Callbacks bei der Bodyvorbereitung können
-ebenfalls erneut in die Handle-Erzeugung eintreten. Private SDK-Retryzähler
-sind keine stabile Grenze für diese Versuche.
+eine Wiederholung anfordern; auch Callbacks bei der Vorbereitung des Bodys
+können erneut ein Handle anfordern. Private Retry-Zähler des SDK sind keine
+verlässliche Grenze für diese Versuche.
 
-Die Transferlease aus :ref:`adr-0010` benötigt deshalb eine eigene,
-unmittelbar vor der nativen Handle-Erzeugung wirksame Einmaligkeitsgrenze.
-Die Entscheidung betrifft den kontrollierten Transport aus :ref:`adr-0003`
-und :ref:`adr-0007`, nicht eine prozessweite Unterbindung beliebiger cURL-Nutzung.
+Die Transfer-Lease aus :ref:`adr-0010` braucht deshalb eine eigene Sperre, die
+unmittelbar vor der Erzeugung des nativen Handles nur einen Versuch zulässt.
+Die Entscheidung betrifft den kontrollierten Transport aus :ref:`adr-0003` und
+:ref:`adr-0007`; andere cURL-Aufrufe im PHP-Prozess schränkt sie nicht ein.
 
-Für die Reihenfolge von Boundary und Terminal ist zusätzlich eine prüfbare
-Middleware-Inventarliste nötig. Das derzeit verwendete SDK bietet diese
-Liste über die private :literal:`HandlerStack.stack`-Eigenschaft. Die
-Einmalfactory entfernt diese separate SDK-Kopplung nicht.
+Um die Reihenfolge von Boundary und Terminal zu prüfen, braucht der Guard
+zusätzlich eine Liste der installierten Middlewares. Das SDK stellt sie derzeit
+nur über die private Eigenschaft :literal:`HandlerStack.stack` bereit. An
+dieser Abhängigkeit vom SDK ändert die einmal verwendbare Factory nichts.
 
 .. _adr-0018-decision:
 
 Entscheidung
 ============
 
-:literal:`SingleUseCurlFactory` implementiert die öffentliche
-:literal:`CurlFactoryInterface` und dekoriert :literal:`CurlFactory(0)`.
-Vor dem ersten Delegieren setzt sie ihren Verbrauchszustand. Jede zweite
-:literal:`create()`-Anforderung derselben Instanz scheitert mit
-:literal:`transport_unsupported`, bevor der Delegate ein weiteres Handle
-erzeugt. Das gilt auch nach gescheiterter oder erneut eintretender
-Bodyvorbereitung. :literal:`release()` delegiert das Freigeben, setzt die
+:literal:`SingleUseCurlFactory` implementiert das öffentliche
+:literal:`CurlFactoryInterface` und dekoriert :literal:`CurlFactory(0)`. Noch
+vor der ersten Delegation markiert sie sich als verbraucht. Jeder zweite Aufruf
+von :literal:`create()` auf derselben Instanz scheitert mit
+:literal:`transport_unsupported`, bevor die delegierte Factory ein weiteres
+Handle erzeugt. Das gilt auch, wenn die Vorbereitung des Bodys fehlschlägt oder
+erneut aufgerufen wird. :literal:`release()` delegiert das Freigeben, setzt die
 verbrauchte Instanz aber nicht zurück.
 
-:literal:`TransferLease` erzeugt eine neue Einmalfactory und einen eigenen
-:literal:`CurlMultiHandler` je Versuch. Verbindung und DNS-Zustand werden
-nicht zwischen unabhängigen Leases übernommen; frische Verbindung,
-verbotene Wiederverwendung und abgeschalteter nativer DNS-Cache ergänzen
-das verbindungsgebundene Pinning. Nach DNS und Bodyvorbereitung wird die
-Policy erneut geprüft, bevor Netzwerkfortschritt beginnt.
+:literal:`TransferLease` erzeugt für jeden Versuch eine neue, einmal
+verwendbare Factory und einen eigenen :literal:`CurlMultiHandler`. Unabhängige
+Leases übernehmen weder Verbindungen noch DNS-Zustand voneinander. Eine frische
+Verbindung, das Verbot der Wiederverwendung und der abgeschaltete native
+DNS-Cache ergänzen das Pinning. Nach der DNS-Auflösung und der Vorbereitung des
+Bodys prüft der Guard erneut, ob die Policy noch gilt, bevor die Übertragung
+beginnt.
 
-:literal:`RuntimeSupport` prüft die tatsächlich verwendeten SDK-Versionen
-und öffentlichen Factory-/Handler-Verträge. Die Einmaligkeitsgrenze liest
-oder verändert keine privaten SDK-Retryzähler. Eine echte neue Wiederholung
-des Aufrufers benötigt eine neue Policyprüfung und eine neue Lease;
-Policyfehler legitimieren keinen automatischen Retry.
+:literal:`RuntimeSupport` prüft vor dem geschützten Transfer die tatsächlich
+verwendeten SDK-Versionen und die öffentlichen Verträge von Factory und
+Handler. Die Sperre liest oder verändert keine privaten Retry-Zähler des SDK.
+Wiederholt der Aufrufer eine Anfrage tatsächlich, sind dafür eine neue
+Policyprüfung und eine neue Lease nötig; nach einem Policyfehler gibt es keinen
+automatischen Retry.
 
 :literal:`RuntimeSupport::assertTransportContracts()` prüft zusätzlich die
-Form der privaten :literal:`HandlerStack.stack`-Inventarliste mit einem
-einzelnen bekannten Middlewareeintrag. :literal:`GuardedClientFactory` liest
-das geprüfte Inventar über Reflection, um Boundary-/Terminalposition und
-Einmaligkeit zu kontrollieren. Unbekannte Inventarformen werden abgelehnt;
-die Kopplung bleibt ausdrücklich Teil der SDK-Kompatibilitätsgrenze.
+Form der privaten Middleware-Liste :literal:`HandlerStack.stack` mit einem
+einzelnen bekannten Eintrag. :literal:`GuardedClientFactory` liest die geprüfte
+Liste über Reflection und kontrolliert damit, dass Boundary und Terminal an der
+richtigen Stelle und nur einmal eingetragen sind. Wird die Liste später
+geändert oder hat sie eine unbekannte Form, lehnt der Guard die Anfrage vor dem
+geschützten Transfer ab. Diese Abhängigkeit vom SDK bleibt ausdrücklich Teil
+der Kompatibilitätsprüfung.
 
 .. _adr-0018-alternatives:
 
 Verworfene Alternativen
 =======================
 
-* **Privaten SDK-Retryzähler setzen:** hängt von internen SDK-Details ab.
+* **Privaten Retry-Zähler des SDK setzen:** hängt von internen SDK-Details ab.
 * **Nur Middleware vor dem ersten Send:** begrenzt versteckte weitere
   Handle-Erzeugungen innerhalb desselben terminalen Versuchs nicht.
-* **Factory nach Release oder Vorbereitungsausfall wieder freigeben:** öffnet
-  die verbrauchte Lease für einen weiteren nativen Versuch.
+* **Factory nach dem Freigeben oder nach fehlgeschlagener Vorbereitung
+  zurücksetzen:** öffnet die verbrauchte Lease für einen weiteren nativen
+  Versuch.
 * **Mehrere Versuche mit demselben Pool oder derselben Lease erlauben:**
   überträgt eine frühere Prüfung auf einen neuen Verbindungsversuch.
 
@@ -81,20 +86,21 @@ Verworfene Alternativen
 Konsequenzen
 ============
 
-Eine Lease kann den Delegate höchstens einmal zur Handle-Erzeugung aufrufen.
-Das ist eine konkrete Versuchsschranke, keine Zusage über die Anzahl einzelner
-Netzwerkpakete oder die von cURL innerhalb eines Handles geprüften Pins.
-Callback- und SDK-Retryfehler bleiben kontrollierte Fehler. Cleanup und
-Cancellation gehören weiter zur Lease; unabhängige Transfers tragen eigene
-Ressourcen und verzichten auf Verbindungswiederverwendung.
+Eine Lease kann die delegierte Factory höchstens einmal zum Erzeugen eines
+Handles aufrufen. Das begrenzt die Zahl der Versuche, sagt aber nichts über die
+Zahl der Netzwerkpakete oder darüber, wie viele der gepinnten Adressen cURL
+innerhalb eines Handles ausprobiert. Fehler in Callbacks und bei Retries des
+SDK bleiben kontrollierte Fehler. Für Aufräumen und Abbruch ist weiterhin die
+Lease zuständig; unabhängige Transfers haben eigene Ressourcen und verwenden
+keine Verbindungen wieder.
 
-Kompatible SDK-Patches innerhalb der unterstützten Semantikbereiche brauchen
-kein Extension-Release allein wegen ihrer Versionsnummer. Eine geänderte
-öffentliche Schnittstelle oder ein nicht unterstützter Majorgraph wird vor
-dem geschützten Transfer abgelehnt und erfordert erneute Qualifikation.
-Auch eine Änderung der privaten Stack-Inventarform kann die geschützte
-Integration stoppen. Das Projekt muss diese begrenzte Reflection-Kopplung
-weiter mit realen SDK-Versionen qualifizieren.
+Kompatible SDK-Patches innerhalb der unterstützten semantischen
+Versionsbereiche brauchen nicht allein wegen ihrer Versionsnummer ein neues
+Extension-Release. Eine geänderte öffentliche Schnittstelle oder eine nicht
+unterstützte Hauptversion wird vor dem geschützten Transfer abgelehnt und muss
+neu geprüft werden. Dasselbe gilt, wenn sich die Form der privaten
+Middleware-Liste ändert: Eine kompatible öffentliche Factory allein belegt
+nicht, dass die gesamte SDK-Integration kompatibel ist.
 
 .. _adr-0018-verification:
 
@@ -104,25 +110,32 @@ Quellen und Nachweis
 Die Umsetzung steht in
 :file:`Classes/HttpGuard/Transport/SingleUseCurlFactory.php`,
 :file:`Classes/HttpGuard/Transport/TransferLease.php` und
-:file:`Classes/HttpGuard/Transport/RuntimeSupport.php`. Die Stack-Inventarprüfung
-steht zusätzlich in :file:`Classes/HttpGuard/Client/GuardedClientFactory.php`.
+:file:`Classes/HttpGuard/Transport/RuntimeSupport.php`. Die private
+Middleware-Liste prüft zusätzlich
+:file:`Classes/HttpGuard/Client/GuardedClientFactory.php`.
 
 :file:`Tests/HttpGuard/Unit/Transport/SingleUseCurlFactoryTest.php` prüft
-Create/Release, Vorbereitungsausfall und Wiedereintritt. Der Vergleich mit
-Guzzles echtem öffentlichem :literal:`CurlFactory::finish()`-Pfad zeigt dort
-eine zweite Handle-Erzeugung ohne Schranke und die Ablehnung mit Schranke.
-Dieser Test erzeugt Handles, führt aber keinen Handler-Tick und kein
-Netzwerk-I/O aus. Die getrennten Native-/Kontaktbelege sind unter
-:ref:`verification-report` dokumentiert; die heutige Quellenprüfung dieses
-ADRs ist kein neuer Testlauf und kein neuer Transportbeleg.
+Erzeugen und Freigeben, fehlgeschlagene Vorbereitung und Wiedereintritt. Der
+Vergleich mit Guzzles echtem öffentlichem :literal:`CurlFactory::finish()`-Pfad
+zeigt dort, dass ohne Sperre ein zweites Handle entsteht und mit Sperre
+abgelehnt wird. Dieser Test erzeugt Handles, führt aber keinen Handler-Tick und
+kein Netzwerk-I/O aus.
+:file:`Tests/HttpGuard/Unit/Transport/TransferLeaseLifecycleContractTest.php`
+prüft Optionen und Aufräumen der Lease; getrennte Kontakt- und Retry-Tests
+stehen in :file:`Tests/HttpGuard/Integration/ProductionTransportTest.php`.
+:file:`Tests/HttpGuard/Unit/Transport/RuntimeSupportTest.php` prüft die
+Ablehnung inkompatibler öffentlicher APIs und abweichender Formen der privaten
+Middleware-Liste. Früher ausgeführte native Messungen und Kontaktnachweise
+stehen unter :ref:`verification-report`; für diesen ADR wurde nur der Quellcode
+gelesen, kein Test neu ausgeführt.
 
 .. _adr-0018-reassessment-trigger:
 
 Anlass für Neubewertung
 =======================
 
-Änderungen der Factory-/Handler-Verträge oder privaten Inventarform,
-alternative Retrypfade,
-Verbindungspooling oder neue Transportschnittstellen verlangen erneute
-Einmaligkeits-, Lifecycle- und echte Kontaktprüfungen. Eine behauptete
-Kompatibilität aus Composer-Auflösung allein reicht dafür nicht aus.
+Änderungen an den Verträgen von Factory oder Handler oder an der Form der
+privaten Middleware-Liste, alternative Retry-Wege, Verbindungspooling oder neue
+Transportschnittstellen erfordern erneute Prüfungen der Einmaligkeit, des
+Lebenszyklus und der tatsächlichen Kontakte. Dass Composer eine Auflösung
+findet, belegt diese Kompatibilität nicht.

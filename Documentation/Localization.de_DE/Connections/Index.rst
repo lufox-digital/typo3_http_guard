@@ -5,7 +5,7 @@ Weitere ausgehende Verbindungen: FTP, FTPS, SSH und Sockets
 ===========================================================
 
 HTTP Guard kann ausgehende Verbindungen, die kein HTTP sprechen, an dieselbe
-Adress-Policy binden wie HTTP-Anfragen: Dateiübertragungen per FTP und FTPS
+Adresspolicy binden wie HTTP-Anfragen: Dateiübertragungen per FTP und FTPS
 sowie TCP- oder TLS-Streams, die eigener Code oder eine SSH-Bibliothek für
 SFTP, entfernte Befehle oder ein anderes Protokoll nutzt. Im Modus
 :literal:`enforce`, dem Standard, löst der Guard den Host selbst auf, prüft
@@ -23,11 +23,11 @@ diesem Kapitel gilt für Verbindungen, die Code selbst mit cURL,
 Unterstützte Verbindungsarten
 =============================
 
-.. list-table:: Schemes eines Verbindungsprofils
+.. list-table:: Schemas eines Verbindungsprofils
     :header-rows: 1
     :widths: 16 18 66
 
-    * - Scheme
+    * - Schema
       - Client
       - Was der Guard tut
     * - :literal:`ftp`
@@ -58,8 +58,8 @@ Unterstützte Verbindungsarten
       - Socket
       - TCP-Stream zu einer freigegebenen Adresse für eine SSH-Bibliothek,
         zusammen mit den im Profil gepinnten Host-Schlüsseln des
-        Servers. Beide Schemes verhalten sich gleich; gewählt wird das,
-        welches die Nutzung benennt.
+        Servers. Beide Schemas verhalten sich gleich; gewählt wird das,
+        das die Nutzung benennt.
 
 .. _connections-differences:
 
@@ -73,21 +73,22 @@ Unterschiede zum HTTP-Pfad
 *   Aufrufender Code nennt eine Profil-ID. Er kann weder Host noch Port
     noch URL übergeben.
 *   Jede aufgelöste Adresse muss in den Netzen des Profils liegen, auch
-    wenn der Host öffentlich auflöst. Im Modus :literal:`enforce` wird eine
-    Verbindung sonst abgelehnt; der Modus :literal:`observe` meldet sie nur.
-*   Verbindungsprofil-IDs und HTTP-Endpoint-IDs sind getrennt. Ein
+    wenn der Host zu öffentlichen Adressen auflöst. Im Modus
+    :literal:`enforce` wird eine Verbindung sonst abgelehnt; der Modus
+    :literal:`observe` meldet sie nur.
+*   Die IDs von Verbindungsprofilen und Endpunktprofilen sind getrennt. Ein
     Verbindungsprofil lässt sich nicht über
     :php:`EndpointClientFactoryInterface::forEndpoint()` verwenden, und ein
-    Endpoint-Profil liefert keinen Verbindungsclient.
+    Endpunktprofil liefert keinen Client für andere Verbindungen.
 
 .. _connections-first-steps:
 
 Erste Schritte
 ==============
 
-1.  Die Administration legt ein Verbindungsprofil an:
+1.  Administration: ein Verbindungsprofil anlegen, siehe
     :ref:`connections-configuration`.
-2.  Die Administration prüft es, ohne eine Verbindung zu öffnen:
+2.  Administration: das Profil prüfen, ohne eine Verbindung zu öffnen:
 
     .. code-block:: bash
         :caption: Composer-Projekt; für klassische Projekte CLI-Pfad ersetzen
@@ -95,12 +96,13 @@ Erste Schritte
         vendor/bin/typo3 http-guard:connection-check erp-files
 
     Ausgabe und Exitcodes beschreibt :ref:`connections-operations`.
-3.  Die Entwicklung injiziert
+3.  Entwicklung:
     :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` in einen
-    Service und nennt dort das Profil: :ref:`connections-usage`. Für SFTP
-    und entfernte Befehle geht es mit :ref:`connections-ssh` weiter.
+    Service injizieren und dort das Profil nennen, siehe
+    :ref:`connections-usage`. SFTP und entfernte Befehle beschreibt
+    :ref:`connections-ssh`.
 4.  Eine erlaubte Operation und eine Ablehnung über den echten Codepfad
-    testen, wie für HTTP-Integrationen in :ref:`operations-rollout`.
+    testen, wie es :ref:`admin-setup-enforce` für HTTP-Anfragen beschreibt.
 
 .. _connections-not-covered:
 
@@ -109,10 +111,10 @@ Nicht abgedeckt
 
 *   SFTP oder SCP über cURL, PHPs SSH2-Extension und PHPs FTP-Extension.
     Verbindungen damit laufen nicht durch den Guard.
-*   Fertige Clients für SMTP, IMAP, LDAP, Datenbanken oder Redis. Ein
-    solches Protokoll lässt sich selbst über einen :literal:`tcp`- oder
-    :literal:`tls`-Socket sprechen; Befehle, Upgrades und Authentifizierung
-    liegen dann beim aufrufenden Code.
+*   Fertige Clients für SMTP, IMAP, LDAP, Datenbanken oder Redis. Eigener
+    Code kann ein solches Protokoll über einen Socket mit :literal:`tcp` oder
+    :literal:`tls` sprechen; für Befehle, Upgrades und Authentifizierung ist
+    er dann selbst verantwortlich.
 *   Proxys. Im Modus :literal:`enforce` wird jede Verbindungsart abgelehnt,
     solange eine der Variablen :literal:`http_proxy`,
     :literal:`https_proxy`, :literal:`all_proxy`, :literal:`no_proxy`,

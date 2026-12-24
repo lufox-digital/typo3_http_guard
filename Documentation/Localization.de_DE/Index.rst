@@ -2,31 +2,43 @@
 
 .. _http-guard:
 
-==========
-HTTP Guard
-==========
+=================================
+HTTP Guard: SSRF-Schutz für TYPO3
+=================================
 
 .. image:: /Images/lufox-underline.svg
     :alt:
     :width: 200px
     :class: no-border
 
-Nach Installation und Aktivierung schützt HTTP Guard den standardmäßigen
-HTTP-Client von TYPO3, :php:`RequestFactory`, vor Server-Side Request Forgery
-(SSRF). Bestehende Aufrufe über die registrierte Factory werden automatisch
-geprüft. Dafür sind weder Änderungen an der Anwendung noch eine eigene
-Policy-Konfiguration erforderlich.
+HTTP Guard (Extension-Schlüssel :literal:`nr_http_guard`, Composer-Paket
+:literal:`netresearch/nr-http-guard`) ist eine TYPO3-Extension, die
+ausgehende HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt.
+Nach Installation und Aktivierung sichert sie den Standard-HTTP-Client von
+TYPO3, :php:`RequestFactory`: Bestehende Aufrufe über die registrierte
+Factory werden automatisch geprüft, ohne Änderungen an der Anwendung und
+ohne eigene Policy.
 
-Wenn die Anwendung URLs aus Benutzereingaben, Importen oder externen Daten
-abruft, sperrt der Standardmodus :literal:`enforce` private Adressen,
-Loopback, Cloud-Metadatenziele und besondere Netze vor dem Verbindungsaufbau.
-Auch DNS-Ergebnisse und Redirects werden geprüft. Erlaubte Verbindungen
-werden an die geprüften IP-Adressen gebunden.
+Wenn eine Anwendung URLs aus Benutzereingaben, Importen oder externen
+Daten abruft, sperrt der Standardmodus :literal:`enforce` private
+Adressen, Loopback-Adressen, Cloud-Metadatenziele und Adressbereiche für
+besondere Zwecke, bevor eine Verbindung aufgebaut wird. Auch DNS-Ergebnisse
+und Redirects werden geprüft. Erlaubte Verbindungen werden an die geprüften
+IP-Adressen gebunden. Das schließt die Lücke für DNS-Rebinding zwischen
+Prüfung und Verbindungsaufbau.
 
-Die Version 0.1.5 ist eine Alpha-Version. Sie enthält den Sicherheitskern,
-den TYPO3-Adapter, die Adressregeln und dieses Handbuch in **einer** Extension
-mit dem Schlüssel :literal:`nr_http_guard`. Für eine klassische Installation
-ist kein Composer-Aufruf und kein zusätzliches HTTP-Guard-Paket erforderlich.
+Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung; siehe
+:ref:`security-alpha`. Dieses Handbuch beschreibt den aktuellen Stand des
+Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
+Versionen abweichen.
+
+.. important::
+    Der Standardmodus nach der Aktivierung ist :literal:`enforce`.
+    Anfragen, die die Policy ablehnt, schlagen mit einer Exception fehl.
+    Das betrifft auch bestehende Integrationen, die interne Hosts
+    aufrufen, Redirects auf einen anderen Origin folgen, hinter einem
+    HTTP-Proxy laufen oder nicht unterstützte Anfrageoptionen verwenden.
+    Wie sich die Einführung planen lässt, beschreibt :ref:`admin-setup`.
 
 .. _http-guard-start:
 
@@ -43,117 +55,123 @@ Caches neu aufbauen:
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
-Installation :literal:`nr_http_guard` aus dem
-`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren.
-Anschließend die Extension im Extension
-Manager aktivieren und die Caches neu aufbauen. Der Schutz ist ohne
-Endpoint-Konfiguration aktiv. Voraussetzungen und Diagnose stehen unter
-:ref:`installation`.
+Installation von TYPO3 ab 13.4.34 oder 14.3.6 :literal:`nr_http_guard` aus dem
+`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
+anschließend im Extension Manager aktivieren und die Caches neu aufbauen; ein
+weiteres Paket ist nicht nötig. Der Schutz ist ohne Endpunktkonfiguration
+aktiv. Voraussetzungen, Diagnose und eine Prüfung mit zwei echten Anfragen
+stehen unter :ref:`installation`.
 
-Interne Integrationen benötigen ein Endpoint-Profil und einen Client, der
+Interne Integrationen benötigen ein Endpunktprofil und einen Client, der
 ausdrücklich an dieses Profil gebunden ist. Ein Profil allein erlaubt
 gewöhnlichen RequestFactory-Aufrufen keinen Zugriff auf interne Ziele.
 
 .. _http-guard-next:
 
-Weitere Schritte
-================
+Welche Seite brauche ich?
+=========================
 
-.. card-grid::
-    :columns: 1
-    :columns-md: 2
-    :gap: 4
-    :card-height: 100
+.. list-table:: Aufgaben und Seiten
+    :header-rows: 1
+    :widths: 50 50
 
-    .. card:: 📦 Installation
+    * - Ich möchte …
+      - Seite
+    * - die Extension installieren und prüfen, ob sie funktioniert
+      - :ref:`installation`
+    * - sie einführen, ohne bestehende Integrationen zu stören
+      - :ref:`admin-setup`
+    * - herausfinden, warum eine Anfrage abgelehnt wurde
+      - :ref:`operations-reasons`, :ref:`developer-troubleshooting`
+    * - ein internes System anbinden
+      - :ref:`developer-first-integration`
+    * - über FTP, FTPS, SFTP, SSH oder einen Socket verbinden
+      - :ref:`connections`
+    * - wissen, was geschützt ist und was nicht
+      - :ref:`security`
+    * - eine Option, einen Befehl oder ein Ereignisfeld nachschlagen
+      - :ref:`configuration`, :ref:`operations`
+    * - eine kurze Antwort oder einen Begriff finden
+      - :ref:`faq`, :ref:`glossary`
+    * - an HTTP Guard mitarbeiten
+      - :ref:`development`
 
-        Voraussetzungen prüfen und mit Composer oder aus dem TER installieren.
+.. _http-guard-facts:
 
-        .. card-footer:: :ref:`HTTP Guard installieren <installation>`
-            :button-style: btn btn-primary stretched-link
-
-    .. card:: ⚙️ Konfiguration
-
-        Policyfelder kennenlernen und Profile für interne Endpoints einrichten.
-
-        .. card-footer:: :ref:`Policies konfigurieren <configuration>`
-            :button-style: btn btn-secondary stretched-link
-
-    .. card:: 🚀 Client-APIs
-
-        Gebundene PSR-18-Clients und Public Fetch im eigenen Projekt verwenden.
-
-        .. card-footer:: :ref:`APIs kennenlernen <api>`
-            :button-style: btn btn-secondary stretched-link
-
-    .. card:: 🛠️ Betrieb
-
-        Anfragen diagnostizieren und Einführung, Änderungen und Rollback planen.
-
-        .. card-footer:: :ref:`HTTP Guard betreiben <operations>`
-            :button-style: btn btn-secondary stretched-link
-
-    .. card:: 🔒 Sicherheit
-
-        DNS-, Transport- und Redirectprüfungen sowie die Grenzen der Abdeckung verstehen.
-
-        .. card-footer:: :ref:`Sicherheitsgrenzen nachlesen <security>`
-            :button-style: btn btn-secondary stretched-link
-
-    .. card:: 💻 Entwicklung
-
-        Entwicklungsumgebung einrichten und die Prüfwerkzeuge ausführen.
-
-        .. card-footer:: :ref:`An HTTP Guard mitarbeiten <development>`
-            :button-style: btn btn-secondary stretched-link
-
-.. _http-guard-manual:
-
-Handbuch
-========
-
-.. toctree::
-    :maxdepth: 2
-
-    Installation/Index
-    Configuration/Index
-    Api/Index
-    Connections/Index
-    Operations/Index
-    Security/Index
-    Development/Index
-    Adr/Index
-    Changelog
-
-.. _http-guard-scope:
-
-Geltungsbereich
+Auf einen Blick
 ===============
 
-Die Extension ersetzt keine Netzwerk-Firewall. Sie kontrolliert den
-dokumentierten TYPO3-HTTP-Pfad nach ihrer Registrierung und die von ihren
-Factories erzeugten Clients. Eingehende PSR-15-Middleware, frühe
-Bootstrap-Anfragen, fremde SDK-Clients, direkte cURL-Aufrufe und eigene
-Socketverbindungen benötigen eine separate Integration. Die vollständige
-Abgrenzung steht unter :ref:`security-coverage`.
+.. list-table:: Die wichtigsten Fakten zu HTTP Guard
+    :header-rows: 1
+    :widths: 30 70
 
-Die optionale nr-vault-Anpassung gehört zu einer gesonderten Migration;
-die globale Extension schützt Vault nicht automatisch. Das API-Kapitel
-verlinkt den aufgezeichneten Referenzpatch und seine historischen Nachweise
-unter :ref:`api-vault`. Für Installation und Betrieb genügt dieses Handbuch.
+    * - Thema
+      - Angabe
+    * - Zweck
+      - Kontrolle ausgehender Verbindungen und SSRF-Schutz für
+        ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation;
+        gebundene Clients für FTP, SSH, TCP und TLS.
+    * - Geschützte Pfade
+      - TYPO3-:php:`RequestFactory` nach der Registrierung, gebundene
+        PSR-18-Clients, Public Fetch und die Clients der
+        Verbindungsprofile. Siehe auch :ref:`security-coverage`.
+    * - Unterstützte Versionen
+      - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; ohne Composer TYPO3
+        ab 13.4.34 oder 14.3.6. Einzelheiten: :ref:`compatibility`.
+    * - Modi
+      - :literal:`enforce` (Standard), :literal:`observe` und
+        :literal:`disabled`; siehe :ref:`configuration-mode`.
+    * - Konfiguration
+      - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
+        für öffentliche Anfragen optional, für interne Endpunkte und für
+        Verbindungen ohne HTTP erforderlich.
+    * - Öffentliche PHP-API
+      - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
+        :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+        :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` und
+        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
+        für Roh-URLs
+        :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`,
+        siehe :ref:`api-raw-uri`.
+    * - Kommandozeile
+      - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
+        :literal:`http-guard:policy-check`,
+        :literal:`http-guard:connection-check` und
+        :literal:`http-guard:legacy-report`; siehe :ref:`operations-cli`.
+    * - Nicht unterstützt
+      - HTTP-Proxys, der PHP-Stream-Handler und HTTP/3.
+    * - Lizenz
+      - GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter
+        der MIT-Lizenz. Siehe :ref:`licenses`.
 
 .. card-grid::
     :columns: 1
 
-    .. card:: [n] Eine Extension von Lufox
+    .. card:: Eine Lufox-Extension
 
         .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border
 
-        Professionelle TYPO3-Entwicklung, Integration und Beratung
-        von der Lufox Digital GmbH.
+        Entwickelt und gepflegt von der Lufox Digital GmbH.
 
         .. card-footer:: `lufox.de <https://www.lufox.de/>`__
             :button-style: btn btn-secondary stretched-link
+
+.. toctree::
+    :hidden:
+    :maxdepth: 2
+
+    Installation/Index
+    AdministratorGuide/Index
+    DeveloperGuide/Index
+    Configuration/Index
+    Connections/Index
+    Operations/Index
+    Security/Index
+    Faq/Index
+    Glossary/Index
+    Development/Index
+    Changelog

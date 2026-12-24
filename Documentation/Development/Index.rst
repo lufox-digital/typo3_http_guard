@@ -4,6 +4,11 @@
 Development and tests
 =====================
 
+This chapter is for contributors to HTTP Guard itself. It describes the
+source layout, the local checks, the functional fixtures, the mutation
+scope in CI, the verification evidence and how to render this manual.
+To use the extension in a project, read :ref:`developer-guide` instead.
+
 .. _development-layout:
 
 One extension, two internal namespaces
@@ -41,9 +46,9 @@ Local checks
 ============
 
 Development dependencies come from :file:`composer.json` and install under
-:file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3`
-and :literal:`netresearch/typo3-ci-workflows:^1.12` provide the shared tools.
-The development directory and tool configurations are excluded from the
+:file:`.Build/vendor/`. PHPUnit :literal:`^11.5`, PHPStan :literal:`^2.3` and
+:literal:`netresearch/typo3-ci-workflows:^1.12 || ^2.0` provide the shared
+tools. The development directory and tool configurations are excluded from the
 classic extension package.
 
 .. code-block:: bash
@@ -54,10 +59,11 @@ classic extension package.
     composer check:secrets
     composer check:local
 
-CaptainHook installs commit-message and pre-commit checks. Staged secrets
-are checked before quality; missing tools and failed checks must fail.
-Installation alone proves no passing run. CI remains the merge authority;
-see :file:`CONTRIBUTING.md` for hook scope and isolated checkouts.
+CaptainHook installs commit-message and pre-commit checks and a pre-push hook
+that runs the Unit tests. Staged secrets are checked before quality; missing
+tools and failed checks must fail. Installation alone proves no passing run.
+CI remains the merge authority; see :file:`CONTRIBUTING.md` for hook scope and
+isolated checkouts.
 
 .. list-table:: Project quality entry points
     :header-rows: 1
@@ -89,14 +95,23 @@ stubs retain actual SDK methods/storage and document Guzzle 7's missing
 template plus both majors' open constructor/:literal:`getConfig` contracts.
 Native controls preserve caller defaults; neither stub runs in production.
 
-The integrated offline suite passes **1,535 Unit tests and 7,199 assertions**
-on each genuine Core 13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11.
-Kernel/Core 13/14 level 10, architecture and Rector are clean. Recorded style
-has zero changes in 196 files across the GPL extension/test/tool and MIT
-kernel scopes. The final 263-input full-source run passes 90.43%/91.54%
-with no skipped/ignored mutants; focused results retain separate bindings.
-See :ref:`verification-integrated-local` for complete 850 quality evidence
-and the unchanged 90%/90% targets.
+In the record of 2026-10-10 (commit :literal:`45273b9`) the integrated offline
+suite passed **1,535 Unit tests and 7,199 assertions** on each genuine Core
+13/Guzzle 7 and Core 14/Guzzle 8 graph on PHP 8.5.11; later changes added
+tests. Kernel/Core 13/14 level 10, architecture and Rector were clean.
+Recorded style had zero changes in 196 files across the GPL
+extension/test/tool and MIT kernel scopes. The final 263-input full-source run
+passed 90.43%/91.54% with no skipped/ignored mutants; focused results retain
+separate bindings. See :ref:`verification-integrated-local` for complete 850
+quality evidence and the unchanged 90%/90% targets.
+
+Some Unit tests replace PHP functions such as :php:`fread()` or
+:php:`extension_loaded()`. Their fixtures, in the directories
+:file:`Fixtures/` below :file:`Tests/HttpGuard/Unit/`, declare a function of
+the same name in the namespace of the kernel class, and PHP prefers it to the
+global one. This works only for a call without a leading backslash. Call PHP
+functions in the kernel without one, and change these fixtures together with a
+namespace of the kernel.
 
 Wire tests require dedicated targets and counters; serialize runs that
 share them. Ordinary Unit tests remain offline. A minimal SDK installation
@@ -149,8 +164,8 @@ that namespace from development tools, retaining the fixture's Core/SDK.
 The 27 offline routing controls establish argument, path, ownership and
 failure behavior. Separate real qualification passed 20 host and 20
 selected-container routes on PHP 8.5.11 and 8.5.10 respectively. Those records
-are bound to their tested sources and graphs. See :file:`Build/Fixtures/README.md`
-for fixture preparation and routing details.
+are bound to their tested sources and graphs. See
+:file:`Build/Fixtures/README.md` for fixture preparation and routing details.
 
 .. _development-mutation-scope:
 
@@ -161,8 +176,9 @@ Verification of a pull request and of its merge-queue entry selects production
 PHP files added, modified or renamed relative to the validated base commit. A
 NUL-separated Git file list is validated and passed as positional paths to
 Infection, which mutates the complete selected files, including unchanged
-functions. Direct and nested :file:`Classes/` files are included. MSI and Covered MSI both retain
-90% thresholds, default mutators, uncovered mutants and measured failures.
+functions. Direct and nested :file:`Classes/` files are included. MSI and
+Covered MSI both retain 90% thresholds, default mutators, uncovered mutants
+and measured failures.
 
 When no production PHP was added, modified or renamed, the workflow records
 an explicit skipped mutation measurement. Unit and native behavior still
@@ -196,7 +212,7 @@ The checks cover in particular:
   permissions.
 * Complete DNS chains, TC retry over TCP, limits, NSS exclusion and
   memoization and expiry checks.
-* Actual cURL pinning, missing capabilities, options, proxy SAPI behaviour,
+* Actual cURL pinning, missing capabilities, options, proxy SAPI behavior,
   redirects, retries, streaming and cancellation lifetimes.
 * Real TYPO3 DI and RequestFactory bootstraps, context restrictions, CLI
   commands and classic archives without a separately installed library.
@@ -222,8 +238,7 @@ Render the manual
 The sources under :file:`Documentation/` use the current phpDocumentor
 Guides configuration. :file:`Settings.cfg` is not required. The official
 TYPO3 documentation describes the
-`rendering container
-<https://docs.typo3.org/m/typo3/docs-how-to-document/main/en-us/Howto/RenderingDocs/Index.html>`_.
+:ref:`rendering container <h2document:rendering-docs>`.
 
 .. code-block:: bash
     :caption: Official renderer in the extension directory
@@ -248,3 +263,4 @@ English and German rendering before claiming another successful build.
     Assessment
     Reconciliation
     ReleaseProvenance
+    /Adr/Index

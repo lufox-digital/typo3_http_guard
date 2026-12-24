@@ -129,12 +129,11 @@ Two transports consume that plan:
   literals only and accepts the stream only when the connected peer is the
   literal it dialled. In every mode, for :literal:`tls` it performs a TLS 1.2
   or 1.3 handshake itself and verifies the certificate against the configured
-  host.
-  It also requires a dNSName entry of the certificate for a host name and an
-  iPAddress entry for an IP literal (RFC 9525), because PHP's name check alone
-  would accept the common name and, for an address, a DNS name that spells it.
-  The caller speaks its protocol over the returned stream. A profile for SSH
-  must pin at least one server public key and is served by
+  host. It also requires a dNSName entry of the certificate for a host name
+  and an iPAddress entry for an IP literal (RFC 9525), because PHP's name
+  check alone would accept the common name and, for an address, a DNS name
+  that spells it. The caller speaks its protocol over the returned stream. A
+  profile for SSH must pin at least one server public key and is served by
   :php:`openSshSocket()` only. That method runs the key exchange of the
   caller's SSH library in a callback on the connected stream and returns a
   socket only when the server key the callback reports is one of the pinned
@@ -167,15 +166,14 @@ the protection, the client sets the option instead of refusing the release:
 the process-wide DNS cache of libcurl 7.60.x is switched off, as described
 above. The rules do not assert a patch level.
 
-In :literal:`observe` mode a connection is evaluated and reported, then
-opened by host name without a pin. In :literal:`disabled` mode it is neither
-evaluated nor reported. The properties of the clients themselves hold in
-every mode: only a configured profile of the matching client type, path and
+In :literal:`observe` mode a connection is evaluated and reported, then opened
+by host name without a pin. In :literal:`disabled` mode it is neither
+evaluated nor reported. The properties of the clients themselves hold in every
+mode: only a configured profile of the matching client type, path and
 credential validation, passive mode with a data connection to the control
-address only, TLS
-verification, the pinned SSH host keys, no proxy and the capability checks.
-An expired profile is refused in :literal:`enforce` mode only; removing the
-profile revokes it in every mode.
+address only, TLS verification, the pinned SSH host keys, no proxy and the
+capability checks. An expired profile is refused in :literal:`enforce` mode
+only; removing the profile revokes it in every mode.
 
 .. _adr-0019-alternatives:
 
@@ -283,9 +281,9 @@ handler that throws, the trace can show the value unless
 :literal:`zend.exception_ignore_args` is on. It is on in
 :file:`php.ini-production` and off without a :file:`php.ini`.
 
-The proxy check reads the process environment only;
-under plain CGI, request headers are part of that environment, so the web
-server must remove the :literal:`Proxy` header.
+The proxy check reads the process environment only; under plain CGI, request
+headers are part of that environment, so the web server must remove the
+:literal:`Proxy` header.
 
 .. _adr-0019-verification:
 
