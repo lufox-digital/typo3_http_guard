@@ -7,7 +7,7 @@ Verbindungsprofile
 Ein Verbindungsprofil benennt ein geprüftes Ziel, das kein HTTP spricht:
 Protokoll, Host und Port, die Netze, in denen seine Adressen liegen müssen,
 und wer dafür verantwortlich ist. Ohne Profil gibt es keine Verbindung.
-Profile stehen unter dem Wurzelschlüssel :literal:`connections` von
+Profile stehen unter dem Schlüssel :literal:`connections` von
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, neben den
 Optionen aus :ref:`configuration-options`.
 
@@ -29,12 +29,14 @@ Beispiel
 ========
 
 Hosts, Adressen und Host-Schlüssel sind durch die freigegebenen
-Produktionswerte zu ersetzen. Eine Profil-ID darf nie aus Benutzerfeldern,
-Datensätzen, URL-Parametern oder Anfrage-Headern abgeleitet werden. Das
+Produktionswerte zu ersetzen. Eine Profil-ID darf nie aus Benutzereingaben,
+Datensätzen, URL-Parametern oder Headern eines Webaufrufs abgeleitet werden. Das
 Beispiel weist nur den Schlüssel :literal:`connections` zu. Eine Zuweisung des
 ganzen Arrays würde den Modus, die Endpunktprofile, :literal:`deniedCidrs` und
 jede weitere anderswo gesetzte Option ersetzen, und das Ergebnis wäre trotzdem
-eine gültige Konfiguration.
+eine gültige Konfiguration. Die Zeilen gehören hinter die Zuweisung des
+ganzen Arrays: Eine spätere Zuweisung des ganzen Arrays entfernt die Profile
+ohne Fehlermeldung.
 
 .. code-block:: php
     :caption: Projektkonfiguration mit drei gebundenen Verbindungen
@@ -143,12 +145,14 @@ Felder
     :default: null
 
     Nur für :literal:`ftpes`, :literal:`ftps` und :literal:`tls` zulässig.
-    Absoluter Pfad in UTF-8 einer PEM-Datei mit Zertifizierungsstellen, für
-    einen Server, dessen Zertifikat eine interne CA ausgestellt hat. Die Datei
-    ist kein Pin: Je nach Bau und Konfiguration von PHP und libcurl können die
-    Stellen des Systemspeichers zusätzlich vertraut bleiben. Ohne Angabe gilt
-    der Standardspeicher. Der Pfad wird beim Laden der Konfiguration nicht
-    gelesen; eine fehlende oder unlesbare Datei lässt die Verbindung mit
+    Absoluter Pfad (in UTF-8) einer PEM-Datei mit den Zertifikaten der
+    Zertifizierungsstellen, für einen Server, dessen Zertifikat eine interne
+    CA ausgestellt hat. Die Datei ist kein Pin: Je nachdem, wie PHP und
+    libcurl gebaut und konfiguriert sind, können die Zertifizierungsstellen
+    des Betriebssystems zusätzlich als vertrauenswürdig gelten. Ohne Angabe
+    gelten die Zertifizierungsstellen, die PHP oder libcurl als Standard
+    verwendet. Der Pfad wird beim Laden der Konfiguration nicht gelesen; eine
+    fehlende oder unlesbare Datei lässt die Verbindung mit
     :literal:`tls_failed` scheitern. Es gibt keine Option, die Zertifikats-
     oder Hostnamenprüfung abschaltet.
 
@@ -173,16 +177,17 @@ Felder
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
-    Nicht leerer Zweck in UTF-8 mit höchstens 200 Zeichen und ohne
-    Steuerzeichen.
+    Zweck der Verbindung als nicht leerer UTF-8-Text mit höchstens 200 Zeichen
+    und ohne Steuerzeichen.
 
 .. confval:: owner
     :name: connections-owner
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
-    Nicht leeres verantwortliches Team oder Rolle, höchstens 120
-    UTF-8-Zeichen, ohne Steuerzeichen. Keine Zugangsdaten eintragen.
+    Verantwortliches Team oder verantwortliche Rolle als nicht leerer
+    UTF-8-Text mit höchstens 120 Zeichen und ohne Steuerzeichen. Keine
+    Zugangsdaten eintragen.
 
 .. confval:: reviewAfter
     :name: connections-reviewAfter
@@ -221,9 +226,11 @@ ein falscher Typ, ein nicht unterstütztes Schema, ein fehlender Port bei
 fehlerhafter Host-Schlüssel, eine ID, die PHP in eine Ganzzahl umwandelt, oder
 eine ID, die auch ein Endpunktprofil trägt, führt zu
 :literal:`configuration_invalid`. Wie bei den HTTP-Optionen wird eine
-ungültige Konfiguration nicht durch eine schwächere ersetzt:
-:literal:`http-guard:config-check` meldet sie, und geschützte Clients stehen
-erst nach der Korrektur zur Verfügung.
+ungültige Konfiguration nicht durch eine schwächere ersetzt: Schon ein Fehler
+in einem Verbindungsprofil stoppt TYPO3 beim Start. Webaufrufe und alle
+Befehle außer :literal:`http-guard:*` schlagen fehl, bis er korrigiert ist;
+siehe :ref:`configuration-recovery`. Vor dem Ausrollen
+:literal:`http-guard:config-check` ausführen.
 
 Zugangsdaten gehören nicht in ein Profil. Der Code übergibt sie dem Client
 zur Laufzeit; siehe :ref:`connections-usage-credentials`.
@@ -231,8 +238,7 @@ zur Laufzeit; siehe :ref:`connections-usage-credentials`.
 Verbindungsprofile gehen in die Policyrevision ein, sobald eines existiert.
 Eine Installation ohne Profile behält ihre bisherige Revision. Wie bei
 Endpunktprofilen erreicht eine geänderte Konfiguration laufende Worker
-erst, nachdem Caches neu aufgebaut und langlebige Worker neu gestartet
-wurden; siehe :ref:`operations-changes`.
+erst nach ihrem Neustart; siehe :ref:`operations-changes`.
 
 .. _connections-configuration-resolution:
 
@@ -253,6 +259,6 @@ das Zertifikat diese Adresse als IP-Adress-Eintrag seiner alternativen
 Namen (Subject Alternative Name) nennt (RFC 9525). Ein Hostname muss dort als
 DNS-Eintrag stehen. Bei :literal:`tls` prüft der Guard beides selbst, weil PHP
 allein auch den Common Name akzeptieren würde und bei einer Adresse einen
-DNS-Namen, der sie ausschreibt. Bei :literal:`ftpes` und :literal:`ftps` prüft
+gleichlautenden DNS-Namen. Bei :literal:`ftpes` und :literal:`ftps` prüft
 libcurl das Zertifikat; es akzeptiert den Common Name weiterhin, wenn das
 Zertifikat gar keine alternativen Namen hat.

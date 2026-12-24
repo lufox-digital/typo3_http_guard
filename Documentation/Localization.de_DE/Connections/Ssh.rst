@@ -4,7 +4,7 @@
 SFTP und SSH-Befehle über einen geschützten Socket
 ===================================================
 
-HTTP Guard liefert keine SSH-Implementierung. Für SFTP und entfernte Befehle
+HTTP Guard liefert keine SSH-Implementierung. Für SFTP und Befehle über SSH
 stellt die Extension die Verbindung bereit: einen TCP-Stream zu einer
 freigegebenen Adresse eines :literal:`ssh`- oder :literal:`sftp`-Profils und
 die im Profil gepinnten Host-Schlüssel des Servers. Den Rest übernimmt
@@ -90,17 +90,17 @@ Der folgende Service nutzt das Profil :literal:`erp-archive` aus
 
     final class ErpArchiveException extends RuntimeException {}
 
-Ein Profil mit :literal:`ssh` oder :literal:`sftp` bedient nur
-:php:`openSshSocket()`; :php:`openSocket()` lehnt es mit
-:literal:`endpoint_mismatch` ab. Die Methode nimmt einen Callback an und
-erzwingt die Reihenfolge der Schritte:
+Ein Profil mit :literal:`ssh` oder :literal:`sftp` wird nur von
+:php:`openSshSocket()` angenommen; :php:`openSocket()` lehnt es mit
+:literal:`endpoint_mismatch` ab. :php:`openSshSocket()` erhält einen Callback
+und erzwingt die Reihenfolge der Schritte:
 
 1.  Im Modus :literal:`enforce` löst der Guard den Host auf, prüft jede
     Adresse und verbindet zu einer freigegebenen. In den Modi
     :literal:`observe` und :literal:`disabled` verbindet er über den
     Hostnamen; siehe :ref:`connections-operations-modes`.
 2.  Der Guard ruft den Callback mit dem verbundenen **Stream** auf. An
-    phpseclib wird der Stream übergeben, nie der Hostname: Mit einem
+    phpseclib den Stream übergeben, nie den Hostnamen: Mit einem
     Hostnamen würde phpseclib eine eigene, ungeschützte Verbindung öffnen.
     Der Callback ruft :php:`getServerPublicHostKey()` auf und gibt das
     Ergebnis zurück. Dieser Aufruf führt den Schlüsselaustausch aus und
@@ -114,15 +114,15 @@ erzwingt die Reihenfolge der Schritte:
     :literal:`host_key_rejected`. Das gilt in jedem Modus. In den Modi
     :literal:`enforce` und :literal:`observe` meldet der Guard zusätzlich
     ein Entscheidungsereignis mit der Entscheidung :literal:`deny` und dem
-    Grund :literal:`endpoint_mismatch`; der Modus :literal:`disabled`
+    Ursachencode :literal:`endpoint_mismatch`; der Modus :literal:`disabled`
     meldet kein Ereignis.
-4.  Nur ein Server mit einem gepinnten Schlüssel ergibt einen Socket.
+4.  Einen Socket gibt es nur bei einem Server mit gepinntem Schlüssel.
     :php:`login()` folgt, nachdem :php:`openSshSocket()` zurückgekehrt ist.
 
-Der Callback darf nur den Schlüsselaustausch ausführen. In ihm wird nicht
-angemeldet, und er gibt den Wert des Host-Schlüssel-Aufrufs der Bibliothek
-unverändert zurück: Der Guard vergleicht, was der Callback zurückgibt, und
-kann nicht prüfen, wie die Bibliothek dazu gekommen ist. Ein Fehler, den die
+Der Callback darf nur den Schlüsselaustausch ausführen. Im Callback nicht
+anmelden und den Host-Schlüssel, den die Bibliothek liefert, unverändert
+zurückgeben: Der Guard vergleicht, was der Callback zurückgibt, und kann nicht
+prüfen, wie die Bibliothek dazu gekommen ist. Ein Fehler, den die
 Bibliothek im Callback wirft, erreicht den aufrufenden Code unverändert,
 nachdem der Guard den Stream geschlossen hat; er erzeugt kein
 Entscheidungsereignis. :php:`$socket->hostKeyFingerprint` nennt den
@@ -132,10 +132,10 @@ Entfernte Befehle folgen denselben Schritten mit
 :php:`phpseclib3\Net\SSH2` und :php:`exec()` statt :php:`SFTP` und
 :php:`put()`.
 
-Diese Abfolge lief von Hand mit phpseclib 3.0.60 gegen OpenSSH 10.0p2, für
-SFTP-Übertragungen und einen entfernten Befehl. Kein automatisierter Test
-dieser Extension führt sie aus. Vor dem Einsatz ist sie gegen den eigenen
-Server zu testen.
+Diese Abfolge wurde von Hand mit phpseclib 3.0.60 gegen OpenSSH 10.0p2
+ausgeführt, für SFTP-Übertragungen und einen Befehl über SSH. Kein
+automatisierter Test dieser Extension führt sie aus. Vor dem Einsatz ist sie
+gegen den eigenen Server zu testen.
 
 .. _connections-ssh-host-keys:
 
@@ -155,8 +155,8 @@ dann RSA. Ist bei einem solchen Server nur der RSA-Schlüssel gepinnt,
 handelt phpseclib den Ed25519-Schlüssel aus, und jede Verbindung wird mit
 :literal:`host_key_rejected` abgelehnt und gemeldet wie ein Server, der
 einen fremden Schlüssel vorlegt. Lassen sich nur einige der Schlüssel
-pinnen, wird die Bibliothek im Callback vor dem Schlüsselaustausch auf
-deren Typen beschränkt:
+pinnen, die Bibliothek im Callback vor dem Schlüsselaustausch auf deren Typen
+beschränken:
 
 .. code-block:: php
     :caption: Im Callback, wenn nur der RSA-Schlüssel des Servers gepinnt ist
@@ -165,8 +165,8 @@ deren Typen beschränkt:
         'hostkey' => ['rsa-sha2-512', 'rsa-sha2-256'],
     ]);
 
-Die Schlüssel kommen vom Betreiber des Servers, oder sie werden vom Server
-gelesen und über einen zweiten Kanal bestätigt:
+Die Schlüssel vom Betreiber des Servers beziehen oder vom Server lesen und
+über einen zweiten Kanal bestätigen:
 
 .. code-block:: bash
     :caption: Host-Schlüssel lesen und Fingerabdrücke zum Vergleich anzeigen
@@ -184,9 +184,9 @@ Hostnamen.
 gepinnten Schlüssel in der Schreibweise von :literal:`ssh-keygen -l` aus,
 sodass ein Review sie vergleichen kann, ohne die Schlüssel zu dekodieren.
 
-Für einen Schlüsselwechsel werden alter und neuer Schlüssel gemeinsam
-gepinnt und ausgerollt; nach der Umstellung des Servers wird der alte
-Schlüssel entfernt. Ein Profil nimmt bis zu acht Schlüssel an. Zertifikate
+Für einen Schlüsselwechsel den alten und den neuen Schlüssel gemeinsam
+pinnen und ausrollen; nach der Umstellung des Servers den alten Schlüssel
+entfernen. Ein Profil nimmt bis zu acht Schlüssel an. Zertifikate
 einer SSH-Zertifizierungsstelle werden nicht unterstützt.
 
 .. _connections-ssh-scope:
@@ -205,9 +205,9 @@ Der Guard schützt das Ziel der Verbindung:
 *   Im Modus :literal:`enforce` wird der Stream zu einem freigegebenen
     IP-Literal verbunden, und die verbundene Gegenstelle wird geprüft,
     bevor der Stream zurückgegeben wird.
-*   Ablauf, Entscheidungsereignisse und der Diagnosebefehl funktionieren
-    wie bei den anderen Verbindungsarten.
-*   Das Profil muss Host-Schlüssel tragen. In jedem Modus entsteht ein
+*   Ablaufdatum (:literal:`expiresAt`), Entscheidungsereignisse und der
+    Diagnosebefehl funktionieren wie bei den anderen Verbindungsarten.
+*   Das Profil muss Host-Schlüssel enthalten. In jedem Modus entsteht ein
     Socket eines solchen Profils erst, nachdem der von der Bibliothek
     gemeldete Schlüssel unter ihnen gefunden wurde. In den Modi
     :literal:`enforce` und :literal:`observe` wird ein abgelehnter
@@ -216,17 +216,17 @@ Der Guard schützt das Ziel der Verbindung:
 Er schützt nicht, was auf dem Stream geschieht:
 
 *   Der Guard vergleicht den Schlüssel, den der Callback zurückgibt. Er
-    kann nicht prüfen, ob die Bibliothek den Besitz dieses Schlüssels
-    nachgewiesen bekam, und er kann keinen Callback aufhalten, der sich vor
-    der Rückgabe anmeldet. Ein Callback, der einen festen Schlüssel
-    zurückgibt oder den Schlüssel eines Bibliotheksaufrufs, der die
-    Signatur des Servers nicht prüft, authentifiziert nichts: Eine
+    kann nicht prüfen, ob sich die Bibliothek vom Server nachweisen ließ, dass
+    er den zugehörigen privaten Schlüssel besitzt, und er kann keinen Callback
+    aufhalten, der sich vor der Rückgabe anmeldet. Ein Callback, der einen
+    festen Schlüssel zurückgibt oder den Schlüssel eines Bibliotheksaufrufs,
+    der die Signatur des Servers nicht prüft, authentifiziert nichts: Eine
     Maschine, die auf der freigegebenen Adresse antwortet, oder jeder auf
     dem Netzwerkpfad könnte sich dann als Server ausgeben.
 *   Der Verbindungs-Timeout endet mit dem TCP-Verbindungsaufbau. Der
     Schlüsselaustausch im Callback läuft unter den Timeouts der Bibliothek.
-*   Schlüsselaustausch, Chiffren, Authentifizierung und Kanäle gehören der
-    Bibliothek. Sie ist aktuell zu halten.
+*   Für Schlüsselaustausch, Chiffren, Authentifizierung und Kanäle ist die
+    Bibliothek zuständig. Sie ist aktuell zu halten.
 *   Ein an :php:`exec()` übergebener Befehl wird von einer Shell auf dem
     Server interpretiert. Er darf nie aus nicht vertrauenswürdiger Eingabe
     gebaut werden; übergeben werden feste Befehle und geprüfte Argumente.
@@ -239,8 +239,9 @@ Er schützt nicht, was auf dem Stream geschieht:
     sein.
 *   Private Schlüssel und Passwörter speichert und lädt der aufrufende
     Code. Sie gehören nicht in die Policy-Konfiguration.
-*   Lese- und Schreib-Timeouts nach dem Verbindungsaufbau gehören der
-    Bibliothek, bei phpseclib beispielsweise :php:`setTimeout()`.
+*   Lese- und Schreib-Timeouts nach dem Verbindungsaufbau werden in der
+    Bibliothek eingestellt, bei phpseclib beispielsweise mit
+    :php:`setTimeout()`.
 
 .. _connections-ssh-other:
 

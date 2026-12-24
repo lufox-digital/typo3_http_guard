@@ -33,6 +33,8 @@ or request headers. The example assigns the key :literal:`connections`
 only. Assigning the whole array of the guard instead would replace the
 mode, the endpoint profiles, :literal:`deniedCidrs` and every other option
 configured elsewhere, and the result would still be a valid configuration.
+Put the lines after the assignment of the whole array: a later assignment of
+the whole array removes the profiles without an error.
 
 .. literalinclude:: _ConnectionPolicy.php
     :language: php
@@ -178,9 +180,11 @@ a wrong type, an unsupported scheme, a missing port for :literal:`tcp` or
 :literal:`tls`, an invalid network, a missing or malformed host key, an ID
 that PHP turns into an integer or an ID shared with an endpoint profile
 produces :literal:`configuration_invalid`. As for the HTTP options, an invalid
-configuration is not replaced by a weaker one:
-:literal:`http-guard:config-check` reports it, and guarded clients are not
-available until it is corrected.
+configuration is not replaced by a weaker one: an error in one connection
+profile stops TYPO3 during boot. Web requests and all commands except
+:literal:`http-guard:*` fail until it is corrected; see
+:ref:`configuration-recovery`. Run :literal:`http-guard:config-check` before
+the deployment.
 
 Credentials are not part of a profile. Code passes them to the client at
 run time; see :ref:`connections-usage-credentials`.
@@ -188,8 +192,7 @@ run time; see :ref:`connections-usage-credentials`.
 Connection profiles are part of the policy revision as soon as one exists.
 An installation without profiles keeps the revision it had before. As with
 endpoint profiles, a changed configuration reaches running workers only
-after caches are rebuilt and long-lived workers restarted; see
-:ref:`operations-changes`.
+after their restart; see :ref:`operations-changes`.
 
 .. _connections-configuration-resolution:
 

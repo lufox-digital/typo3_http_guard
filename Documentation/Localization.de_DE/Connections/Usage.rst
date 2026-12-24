@@ -6,9 +6,9 @@ Dateiübertragungen und Sockets nutzen
 
 Die öffentlichen Schnittstellen liegen im Namespace
 :php:`Netresearch\HttpGuard` und werden als TYPO3-Services bereitgestellt,
-wie die HTTP-Clients in :ref:`api`. Injiziert wird
-:php:`ConnectionClientFactoryInterface`; die Clients werden nicht selbst
-konstruiert. Die Beispiele dieses Kapitels wurden zuletzt am 24. Dezember 2026
+wie die HTTP-Clients in :ref:`api`. In eigenen Services
+:php:`ConnectionClientFactoryInterface` injizieren; die Clients nicht selbst
+erzeugen. Die Beispiele dieses Kapitels wurden zuletzt am 24. Dezember 2026
 mit dem Code des Commits :literal:`e8ffb14` ausgeführt, unter TYPO3 13.4.42
 und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
 
@@ -37,7 +37,7 @@ und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
         Verbindet zu einem Profil mit dem Schema :literal:`ssh` oder
         :literal:`sftp`. :php:`$keyExchange` erhält den verbundenen Stream,
         führt den Schlüsselaustausch der SSH-Bibliothek aus und gibt den
-        öffentlichen Serverschlüssel zurück, den die Bibliothek geprüft
+        öffentlichen Host-Schlüssel zurück, den die Bibliothek geprüft
         hat. Der Socket wird nur geliefert, wenn dieser Schlüssel im Profil
         gepinnt ist; siehe :ref:`connections-ssh`.
 
@@ -125,6 +125,13 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         }
     }
 
+Der Konstruktor dieses Beispiels erzeugt den Client. Er wirft
+:literal:`option_forbidden`, wenn der Benutzername leer ist, etwa weil dem
+Prozess die Umgebungsvariable fehlt, und :literal:`grant_invalid`, wenn es das
+Profil nicht gibt. Dann schlägt jede Seite fehl, die den Service benötigt, auch
+wenn sie nichts überträgt. Wo das stört, den Client erst in den Methoden
+erzeugen und die Exception dort fangen.
+
 .. php:class:: Netresearch\HttpGuard\FileTransferClientInterface
 
     .. php:method:: download(string $path, int $maxBytes)
@@ -132,7 +139,7 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
 
         Liefert die Datei. Scheitert mit :literal:`size_limit_exceeded`,
         sobald mehr als :php:`$maxBytes` eintreffen oder der Server eine
-        größere Datei nennt.
+        höhere Dateigröße nennt.
 
     .. php:method:: downloadTo(string $path, $sink, int $maxBytes)
         :returntype: int
@@ -176,19 +183,20 @@ Verbindungsende schließt, selbst wenn alle Bytes angekommen sind.
 
 Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung mit
 neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
-:literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst, innerhalb
-der kurzen Zwischenspeicherung des Resolvers. Es gibt kein Umbenennen, kein
-Anlegen von Verzeichnissen und keinen atomaren Upload. Viele Server leeren die
-Zieldatei, sobald das Upload-Befehl eintrifft, bevor Daten fließen. Ein
-Upload, der danach scheitert oder unterbrochen wird, hinterlässt eine leere
-oder unvollständige Datei, und eine vorhandene Datei dieses Namens verliert
-ihren bisherigen Inhalt. Das gilt auch für einen Upload, den der Client wegen
-des Zertifikats der Datenverbindung ablehnt: Er sendet keine Dateidaten, aber
-das Upload-Befehl hat den Server erreicht, bevor der Client dieses
-Zertifikat prüft. Kommt es auf die bisherige Fassung an, erhält jeder Upload
-einen neuen Namen, etwa mit Datum oder laufender Nummer. Dürfen Leser nie eine
-unvollständige oder leere Datei sehen, ist mit dem Betreiber des Servers eine
-Markerdatei oder ein serverseitiger Mechanismus zu vereinbaren.
+:literal:`enforce` wird der Host für jeden Aufruf erneut aufgelöst; folgen
+Aufrufe kurz aufeinander, verwendet der Resolver sein zwischengespeichertes
+Ergebnis. Es gibt kein Umbenennen, kein Anlegen von Verzeichnissen und keinen
+atomaren Upload. Viele Server leeren die Zieldatei, sobald der Upload-Befehl
+eintrifft, bevor Daten fließen. Ein Upload, der danach scheitert oder
+unterbrochen wird, hinterlässt eine leere oder unvollständige Datei, und eine
+vorhandene Datei dieses Namens verliert ihren bisherigen Inhalt. Das gilt auch
+für einen Upload, den der Client wegen des Zertifikats der Datenverbindung
+ablehnt: Er sendet keine Dateidaten, aber der Upload-Befehl hat den Server
+erreicht, bevor der Client dieses Zertifikat prüft. Kommt es auf die bisherige
+Fassung an, jedem Upload einen neuen Namen geben, etwa mit Datum oder
+laufender Nummer. Dürfen Leser nie eine unvollständige oder leere Datei sehen,
+ist mit dem Betreiber des Servers eine Markerdatei oder ein serverseitiger
+Mechanismus zu vereinbaren.
 
 .. _connections-usage-paths:
 
@@ -196,8 +204,8 @@ Pfade
 -----
 
 Ein Pfad ist absolut auf dem Server, wie das Konto ihn sieht, und wird
-wörtlich genommen. Nichts darin wird interpretiert: :literal:`%41` bleiben
-diese drei Zeichen, und :literal:`*` ist kein Platzhalter. Folgendes wird
+wörtlich genommen. Nichts darin wird interpretiert: :literal:`%41` wird
+nicht dekodiert, und :literal:`*` ist kein Platzhalter. Folgendes wird
 mit :literal:`invalid_target` abgelehnt, bevor eine Verbindung geöffnet
 wird:
 
@@ -216,18 +224,18 @@ wird:
 Diese Regeln verhindern, dass ein Pfad einen Protokollbefehl beendet und
 einen weiteren beginnt oder vom Server auf eine zweite Weise gelesen wird.
 Sie beschränken nicht, *welche* Dateien das Konto erreicht: Das legt das
-Konto auf dem Server fest. Pfade werden aus festen Präfixen und geprüften
-Namen gebildet, wie im Beispiel, und Namen aus :php:`listDirectory()` sind
-als nicht vertrauenswürdige Eingabe zu behandeln.
+Konto auf dem Server fest. Pfade aus festen Präfixen und geprüften Namen
+bilden, wie im Beispiel, und Namen aus :php:`listDirectory()` als nicht
+vertrauenswürdige Eingabe behandeln.
 
 .. _connections-usage-credentials:
 
 Zugangsdaten
 ------------
 
-:php:`new TransferCredentials($username, $password)` hält das Konto eines
-Clients. Der Benutzername hat 1 bis 255 Bytes, das Passwort höchstens 1024;
-ein Steuerzeichen in einem von beiden wird mit :literal:`option_forbidden`
+:php:`new TransferCredentials($username, $password)` enthält die Zugangsdaten
+eines Clients. Der Benutzername hat 1 bis 255 Bytes, das Passwort höchstens
+1024; ein Steuerzeichen in einem von beiden wird mit :literal:`option_forbidden`
 abgelehnt. Das Objekt hält beide Werte außerhalb seiner Eigenschaften:
 Dumps, Umwandlungen in ein Array und :php:`var_export()` zeigen keinen von
 beiden, und es lässt sich weder serialisieren noch klonen. Die Werte
@@ -246,14 +254,15 @@ wirft. Dagegen hilft :literal:`zend.exception_ignore_args=On`, wie in
 :file:`php.ini-production`: PHP erfasst dann gar keine Argumente. Ohne
 :file:`php.ini` ist die Einstellung aus.
 
-Werte in den Frames des eigenen Codes folgen den eigenen Deklarationen. Ein
+In den Frames des eigenen Codes verbirgt ein Stack-Trace nur Werte, deren
+Parameter dort mit :php:`#[\SensitiveParameter]` markiert sind. Ein
 Fehler, den der eigene Stream in :php:`downloadTo()` oder :php:`uploadFrom()`
 wirft, wird nicht weitergereicht: Die Operation endet mit der Kategorie
 :literal:`transfer_failed`.
 
 Zugangsdaten gehören nicht in die Policy-Konfiguration und nicht ins
-Repository. Sie werden zur Laufzeit aus dem Secret-Speicher oder der
-Umgebung des Deployments gelesen. Mit dem Schema :literal:`ftp` laufen sie
+Repository. Der eigene Code liest sie zur Laufzeit aus dem Secret-Speicher
+oder der Umgebung des Deployments. Mit dem Schema :literal:`ftp` laufen sie
 unverschlüsselt über das Netz.
 
 .. _connections-usage-sockets:
@@ -304,7 +313,7 @@ Die öffentlichen, nur lesbaren Eigenschaften :php:`$connectionId`,
 beschreiben die Verbindung. :php:`$pinned` ist nur im Modus
 :literal:`enforce` wahr; :php:`$encrypted` ist nur bei einem
 :literal:`tls`-Profil wahr. :php:`$hostKeyFingerprint` ist der
-SHA-256-Fingerabdruck des Serverschlüssels, den :php:`openSshSocket()`
+SHA-256-Fingerabdruck des Host-Schlüssels, den :php:`openSshSocket()`
 angenommen hat, in der Schreibweise von :literal:`ssh-keygen -l`, und
 :php:`null` bei :literal:`tcp` und :literal:`tls`.
 
@@ -328,8 +337,8 @@ Zu beachten:
     :literal:`ssh` und :literal:`sftp` ist der Stream unverschlüsseltes TCP;
     Verschlüsselung und Serverauthentifizierung sind Aufgabe des Protokolls
     darauf. :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
-*   Nicht vertrauenswürdige Eingaben nie ohne die vom Protokoll verlangte
-    Maskierung in ein Zeilenprotokoll schreiben.
+*   Nicht vertrauenswürdige Eingaben nie ohne die Maskierung senden, die ein
+    zeilenorientiertes Protokoll verlangt.
 
 .. _connections-usage-errors:
 
@@ -368,6 +377,6 @@ Der globale :literal:`mode` gilt auch für diese Clients. In den Modi
 Hostnamen und ohne Pin geöffnet; siehe :ref:`connections-operations-modes`.
 Unbekannte Profil-IDs, die falsche Clientart, ungültige Pfade und
 Zugangsdaten, fehlende Laufzeitvoraussetzungen, gescheiterte TLS-Prüfung und
-ein SSH-Serverschlüssel, der nicht gepinnt ist, werden in jedem Modus
+ein SSH-Host-Schlüssel, der nicht gepinnt ist, werden in jedem Modus
 abgelehnt. Ein abgelaufenes Profil wird nur im Modus :literal:`enforce`
 abgelehnt.
