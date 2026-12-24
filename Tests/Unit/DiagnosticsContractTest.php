@@ -26,6 +26,23 @@ use TYPO3\CMS\Core\Information\Typo3Version;
 
 final class DiagnosticsContractTest extends TestCase
 {
+    /** The exit code of policy-check for each reason, and the decision in enforce mode. */
+    private const OUTCOMES = [
+        'invalid_target'        => [2, 'deny'],
+        'scheme_forbidden'      => [2, 'deny'],
+        'authority_mismatch'    => [2, 'deny'],
+        'address_forbidden'     => [2, 'deny'],
+        'resolution_unverified' => [4, 'unverifiable'],
+        'resolution_limit'      => [2, 'deny'],
+        'endpoint_mismatch'     => [2, 'deny'],
+        'grant_invalid'         => [2, 'deny'],
+        'transport_unsupported' => [3, 'unverifiable'],
+        'proxy_unsupported'     => [3, 'deny'],
+        'option_forbidden'      => [2, 'deny'],
+        'redirect_forbidden'    => [2, 'deny'],
+        'configuration_invalid' => [3, 'deny'],
+    ];
+
     private ?AdapterRuntimeFixture $fixture = null;
 
     protected function tearDown(): void
@@ -499,10 +516,15 @@ final class DiagnosticsContractTest extends TestCase
     /** @return iterable<string,array{string,int,string}> */
     public static function decisionFailures(): iterable
     {
-        yield 'configuration' => ['configuration_invalid', 3, 'deny'];
-        yield 'transport' => ['transport_unsupported', 3, 'unverifiable'];
-        yield 'proxy' => ['proxy_unsupported', 3, 'deny'];
-        yield 'resolution' => ['resolution_unverified', 4, 'unverifiable'];
+        foreach (self::OUTCOMES as $reason => [$exit, $decision]) {
+            yield $reason => [$reason, $exit, $decision];
+        }
+    }
+
+    /** Whoever adds a reason has to decide what a script and an administrator learn from it. */
+    public function testEveryReasonHasADecisionAndAnExitCode(): void
+    {
+        self::assertSame(PolicyException::REASONS, array_keys(self::OUTCOMES));
     }
 
     #[DataProvider('legacyShapes')]
