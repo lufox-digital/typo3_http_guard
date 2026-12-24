@@ -115,6 +115,13 @@ schedules, separately from historical measurements.
 
 ## Publication and production use
 
+Tag only the commit that a push to `main` ended with, and only after CI,
+Verification, Security and CodeQL have succeeded for that push. Packagist offers
+a tag as soon as it is pushed and waits for no workflow. `release.yml` and
+`ter-publish.yml` refuse every other commit; runs of pull requests, of the merge
+queue and of the schedule do not count. If a run failed for a reason outside the
+code, run its failed jobs again and then the release workflow.
+
 Contributions do not authorize a new release or deployment. Published alpha
 artifacts and their verification are documented in
 [Release provenance](Documentation/Development/ReleaseProvenance.rst).
