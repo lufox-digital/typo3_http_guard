@@ -46,17 +46,18 @@ Im Modus :literal:`observe` meldet die Grenze eine Redirect-Antwort, die der
 Modus :literal:`enforce` ablehnt, als :literal:`would_deny` mit
 :literal:`redirect_forbidden`; ob die Anfrage dem Redirect folgt, entscheidet
 Guzzle. Bisher beurteilte der Modus :literal:`observe` keinen Redirect, sodass
-ein solcher Redirect nur als erlaubte Requests sichtbar war. Der Modus :literal:`observe`
-behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core. Bei einem
-Endpunktprofil ohne Redirects und bei :literal:`redirects.max` 0 ersetzt der
-Modus :literal:`enforce` diese Vorgabe durch eine, die keinem Redirect folgt.
-Der Modus :literal:`observe` kennzeichnet sie dort nur mit einem zusätzlichen
-Schlüssel, behält ihre Werte und folgt wie bisher; die Redirects, denen er mit
-dieser Vorgabe folgt, werden nicht gemeldet, ebenso wenig die Vorgabe selbst.
-Ein Request, der eigene Redirects festlegt, wird beurteilt. Der Redirect eines
-Requests, dessen Ziel die Policy ablehnt oder nicht prüfen kann, wird
-ebenfalls nicht beurteilt, weil der Modus :literal:`enforce` den Request nicht
-gesendet hätte. Siehe :ref:`security-redirects`.
+ein solcher Redirect nur als erlaubte Requests sichtbar war. Der Modus
+:literal:`observe` behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core.
+Bei einem Endpunktprofil ohne Redirects und bei :literal:`redirects.max` 0
+ersetzt der Modus :literal:`enforce` diese Vorgabe durch eine, die keinem
+Redirect folgt. Der Modus :literal:`observe` kennzeichnet sie dort nur mit
+einem zusätzlichen Schlüssel, behält ihre Werte und folgt wie bisher; die
+Redirects, denen er mit dieser Vorgabe folgt, werden nicht gemeldet, ebenso
+wenig die Vorgabe selbst. Ein Request, der eigene Redirects festlegt, wird
+beurteilt. Der Redirect eines Requests, dessen Ziel die Policy ablehnt oder
+nicht prüfen kann, wird ebenfalls nicht beurteilt, weil der Modus
+:literal:`enforce` den Request nicht gesendet hätte. Siehe
+:ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein
@@ -75,10 +76,10 @@ Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
 wird abgebrochen, statt in einer Endlosschleife zu hängen. Wartet Code aus der
 Vorbereitung des Transfers synchron auf denselben Transfer, schlägt das nun
 ebenso fehl, und der Transfer wird nie gesendet. **Das ist eine inkompatible
-Änderung:** Ein solches Warten bereitete den Transfer
-ein zweites Mal vor, wodurch er zweimal gesendet werden konnte, und gab dann
-seine Antwort zurück oder scheiterte, wenn der Code bei jedem Aufruf wartete,
-mit der :php:`RejectionException` der Promise-Bibliothek. Die Antwort in
+Änderung:** Ein solches Warten bereitete den Transfer ein zweites Mal vor,
+wodurch er zweimal gesendet werden konnte, und gab dann seine Antwort zurück
+oder scheiterte, wenn der Code bei jedem Aufruf wartete, mit der
+:php:`RejectionException` der Promise-Bibliothek. Die Antwort in
 :php:`$promise->then()` verarbeiten oder erst warten, wenn Resolver, Reporter,
 Log-Writer oder Body-Stream fertig sind; Code an diesen Stellen, der selbst
 eine HTTP-Antwort braucht, kann einen eigenen geschützten Request senden.
@@ -93,19 +94,18 @@ Umständen trotzdem gesendet. Ein Warten aus einer Methode eines vom Aufrufer
 er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
 aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
 Request-Body, der während der Vorbereitung gelesen wird, fällt unter die
-Prüfung. Ein Transfer
-bleibt registriert, bis sein Abbruch abgeschlossen ist; lief während des
-Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
-das native Handle bisher innerhalb des Abbruchs freigegeben. Dringt während
-eines synchronen Wartens ein Fehler aus der Promise-Warteschlange nach außen,
-wird der Transfer abgebrochen, auf den gewartet wird; bisher warf das Warten
-den Fehler, während der Transfer mit offenem nativem Handle bis zu einem
-späteren Tick registriert blieb. Mit :literal:`guzzlehttp/promises` vor 2.6.2
-und 3.1.2, das Composer weiterhin zulässt, verursacht ein Promise-Callback,
-der sein eigenes Promise abbricht oder darauf wartet, einen solchen Fehler. Er
-beendet den Transfer, der in diesem Moment läuft oder auf den gewartet wird,
-auch wenn der fehlgeschlagene Callback zu einem anderen gehört. Siehe
-:ref:`api-sdk-options`.
+Prüfung. Ein Transfer bleibt registriert, bis sein Abbruch abgeschlossen ist;
+lief während des Abbruchs einer seiner Callbacks und sendete einen geschützten
+Request, wurde das native Handle bisher innerhalb des Abbruchs freigegeben.
+Dringt während eines synchronen Wartens ein Fehler aus der
+Promise-Warteschlange nach außen, wird der Transfer abgebrochen, auf den
+gewartet wird; bisher warf das Warten den Fehler, während der Transfer mit
+offenem nativem Handle bis zu einem späteren Tick registriert blieb. Mit
+:literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, das Composer weiterhin
+zulässt, verursacht ein Promise-Callback, der sein eigenes Promise abbricht
+oder darauf wartet, einen solchen Fehler. Er beendet den Transfer, der in
+diesem Moment läuft oder auf den gewartet wird, auch wenn der fehlgeschlagene
+Callback zu einem anderen gehört. Siehe :ref:`api-nested-requests`.
 
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
@@ -141,8 +141,8 @@ betroffen. Siehe :ref:`security-attempt`.
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
 Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
-des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version ab
-8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
+des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
+ab 8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
 :literal:`HTTP_PROXY` auf. Sendete ein Client diesen Header, wurde jeder
 geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
 abgelehnt, sofern der Webserver den Header nicht entfernte. Frühere
@@ -152,16 +152,16 @@ des Prozesses. FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle
 macht aus :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER`
 weiterhin eine Proxyoption, die der Guard ablehnt, aber nur für einen Client,
 dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen, den
-der Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine Einstellung
-:literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client, den es erzeugt,
-und die Clients dieser Extension übernehmen sie. Mit diesem Standard bleiben
-die beiden Parameter wirkungslos: Ein geschützter Request, der mit
-:literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
-ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
+der Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine
+Einstellung :literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client,
+den es erzeugt, und die Clients dieser Extension übernehmen sie. Mit diesem
+Standard bleiben die beiden Parameter wirkungslos: Ein geschützter Request,
+der mit :literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen
+von ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
 :literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
 liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
-Schreibweise eines Namens dieselbe Variable findet, nennt :literal:`doctor` jede
-Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
+Schreibweise eines Namens dieselbe Variable findet, nennt :literal:`doctor`
+jede Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
 :ref:`security-proxy`.
 
 Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
@@ -229,9 +229,8 @@ Transfer-Lifecycle. HTTP-Schutzverhalten und Abhängigkeitsgrenzen bleiben
 unverändert.
 
 Ein deterministischer Test prüft vollständige DNS-over-TCP-Antworten, wenn die
-Längenangabe und die Nutzdaten innerhalb der bestehenden Frist stückweise lesbar
-werden.
-Der projektspezifische Test-Runner ist direkt ausführbar.
+Längenangabe und die Nutzdaten innerhalb der bestehenden Frist stückweise
+lesbar werden. Der projektspezifische Test-Runner ist direkt ausführbar.
 
 Beide Handbuchsprachen verwenden Netresearch-Karten, türkisfarbene Akzente und
 den Netresearch-Footer. Die Links führen zu den veröffentlichten Handbüchern;
@@ -246,9 +245,10 @@ und Test-Fixtures erläutert.
 Version 0.1.3 (2026-10-11)
 ==========================
 
-Dieser Alpha-Patch gleicht den kanonischen Build und die Git-Quellarchive an den
-Paketumfang des TER an. Die beiden Editor-Konfigurationsdateien der Dokumentation
-bleiben im Repository und werden aus den installierbaren Archiven ausgeschlossen.
+Dieser Alpha-Patch gleicht den kanonischen Build und die Git-Quellarchive an
+den Paketumfang des TER an. Die beiden Editor-Konfigurationsdateien der
+Dokumentation bleiben im Repository und werden aus den installierbaren
+Archiven ausgeschlossen.
 
 Die Prüfung unveränderlicher Quellstände liest deren Inhalt nicht als Code,
 sondern wertet nur die beiden ausdrücklichen Angaben zu Entwicklungsdateien als
@@ -281,11 +281,12 @@ sowie deren Bezug zu den historischen Vorschlägen. Die Wiederherstellung
 ändert kein Laufzeitverhalten und macht geplante Tests nicht zu ausgeführten.
 
 Aktuelle Anforderungen und Entscheidungen stehen im Handbuch, Tests unter
-:file:`Tests/` und unterstützende Werkzeuge unter :file:`Build/`. Originalentwürfe, alte Läufe
-und die externe Vault-Referenzintegration bleiben in unveränderter Git-Historie.
-Die Extension enthält weiterhin ihren Sicherheitskern und das englische und
-deutsche Handbuch in einem Paket. Der registrierte RequestFactory-Pfad erhält
-Standardschutz ohne eine Vault-Migration.
+:file:`Tests/` und unterstützende Werkzeuge unter :file:`Build/`.
+Originalentwürfe, alte Läufe und die externe Vault-Referenzintegration bleiben
+in unveränderter Git-Historie. Die Extension enthält weiterhin ihren
+Sicherheitskern und das englische und deutsche Handbuch in einem Paket. Der
+registrierte RequestFactory-Pfad erhält Standardschutz ohne eine
+Vault-Migration.
 
 .. _changelog-011:
 

@@ -1,8 +1,8 @@
 .. _api:
 
-=================
-Clients verwenden
-=================
+==========
+Client-API
+==========
 
 Die öffentlichen Interfaces stehen unter :php:`Netresearch\HttpGuard` und
 werden durch TYPO3-Services bereitgestellt. Anwendungen sollten sich
@@ -11,7 +11,7 @@ Guzzle-Client und die Komponente, die seinen Fortschritt und Abbruch
 steuert, gehören zusammen; sie sind keine zusätzliche öffentliche API für
 Zugangsdaten.
 
-Dieses Kapitel ist die Referenz der Client-APIs. Einen geführten Einstieg mit
+Diese Seite ist die Referenz der Client-API. Einen geführten Einstieg mit
 vollständigen Beispielen bietet :ref:`developer-guide`; aufgabenorientierte
 Rezepte enthält :ref:`developer-howto`.
 
@@ -59,36 +59,18 @@ Benutzeranfrage stammen. Das folgende Beispiel verwendet das Profil aus
 :ref:`configuration-example`:
 
 .. code-block:: php
-    :caption: Classes/Service/ErpClient.php des Site Packages
-
-    <?php
-
-    declare (strict_types=1);
-    namespace Vendor\SitePackage\Service;
+    :caption: Eine Anfrage mit einem gebundenen Client senden
 
     use GuzzleHttp\Psr7\Request;
-    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
-    use Psr\Http\Client\ClientInterface;
-    use Psr\Http\Message\ResponseInterface;
-    final readonly class ErpClient
-    {
-        private ClientInterface $client;
-        public function __construct(EndpointClientFactoryInterface $factory)
-        {
-            $this->client = $factory->forEndpoint('erp-orders');
-        }
-        public function sendOrder(array $order): ResponseInterface
-        {
-            return $this->client->sendRequest(
-                new Request(
-                    'POST',
-                    'https://erp.internal.example:8443/orders',
-                    ['Content-Type' => 'application/json'],
-                    json_encode($order, JSON_THROW_ON_ERROR)
-                )
-            );
-        }
-    }
+
+    $client = $endpointClientFactory->forEndpoint('erp-orders');
+    $response = $client->sendRequest(
+        new Request('GET', 'https://erp.internal.example:8443/orders'),
+    );
+
+Einen vollständigen Service zeigt :ref:`developer-first-integration`. Seine
+Konfiguration erzeugt den Client erst bei der ersten Anfrage, damit ein
+fehlendes Profil keine Seiten stört, die nichts senden.
 
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
@@ -120,26 +102,14 @@ dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
 .. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
 
-    <?php
-
-    declare (strict_types=1);
-    namespace Vendor\SitePackage\Service;
-
     use GuzzleHttp\Psr7\Uri;
-    use Netresearch\HttpGuard\PublicFetchClientInterface;
     use Netresearch\HttpGuard\TargetNormalizer;
-    use Psr\Http\Message\ResponseInterface;
-    final readonly class PublicDocument
-    {
-        public function __construct(private PublicFetchClientInterface $client)
-        {
-        }
-        public function fetch(string $rawUrl): ResponseInterface
-        {
-            (new TargetNormalizer())->assertRawUri($rawUrl);
-            return $this->client->fetch(new Uri($rawUrl));
-        }
-    }
+
+    (new TargetNormalizer())->assertRawUri($rawUrl);
+    $response = $publicFetchClient->fetch(new Uri($rawUrl));
+
+Einen vollständigen Service mit Fehlerbehandlung und Größenprüfung zeigt
+:ref:`developer-howto-untrusted`.
 
 Ein von Benutzern ausgelöster Abruf nimmt keine Profil-ID an. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein internes Endpunktprofil
@@ -159,7 +129,7 @@ Schreibweisen der Roh-URL ablehnen, bevor daraus ein URI-Objekt entsteht.
 
 Ein PSR-7-URI-Objekt kann ein leeres Fragmentkennzeichen bereits verworfen
 oder Eingaben kodiert haben. Ein späterer PSR-18-Client kann diese Information
-nicht rekonstruieren. Deshalb prüft der TYPO3-RequestFactory-Adapter rohe
+nicht rekonstruieren. Deshalb prüft die geschützte :php:`RequestFactory` rohe
 Strings, bevor Guzzle sie verarbeitet. Eigene PSR-18-Anwendungen müssen die
 ursprüngliche URL selbst prüfen, wie im Public-Fetch-Beispiel. Dasselbe gilt
 für rohe Vault-Resource-URLs, bevor daraus ein RequestInterface-Objekt
@@ -221,7 +191,7 @@ Fetch nehmen keine Anfrageoptionen an.
         lesbare Datei endet mit :literal:`option_forbidden`.
     * - :literal:`sink`, :literal:`on_headers`, :literal:`on_stats`,
         :literal:`progress`
-      - Erlaubt. Eine Exception aus einem Callback beendet die Übertragung.
+      - Erlaubt. Eine Exception aus einem Callback beendet den Transfer.
     * - :literal:`version`
       - Erlaubt: :literal:`1.0`, :literal:`1.1`, :literal:`2` und
         :literal:`2.0`; kein HTTP/3.
@@ -247,66 +217,8 @@ Exception von Guzzle selbst enden; siehe :ref:`operations-reasons`.
 PSR-7-Stream schreiben, ohne dass der Guard eine zusätzliche Kopie der
 Antwort anlegt.
 
-Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
-denselben Client einen weiteren geschützten Request senden. Dieser
-verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
-wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
-weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf eine Anfrage, muss er die Aufrufe überspringen,
-die seine eigene Anfrage auslöst; sonst verschachteln sich die Anfragen ohne
-Ende. Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer
-desselben Clients warten, außer dieser wird in diesem Moment vorbereitet oder
-steckt in einem seiner Callbacks, wie der nächste Absatz beschreibt. Versionen
-bis 0.1.5 können den wartenden Transfer zweimal senden; siehe
-:ref:`security-versions`.
-
-Solange ein Transfer vorbereitet wird, kommt er nicht voran; zur
-Vorbereitung gehören auch sein Resolver, sein Decision-Reporter und sein
-Log-Writer. Dasselbe gilt, solange einer seiner Callbacks
-:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` oder
-:literal:`on_stats` läuft. Wartet Code während eines solchen Aufrufs synchron
-auf diesen Transfer, kann das Warten nie enden, gleich ob es aus dem Aufruf
-selbst kommt oder aus Code, der darin läuft. Ein Promise-Callback eines
-anderen Transfers läuft zum Beispiel darin, wenn der Decision-Reporter oder
-Log-Writer des erwarteten Transfers einen verschachtelten Request sendet; ob
-das geschieht, hängt vom zeitlichen Ablauf ab. Statt den PHP-Prozess zu
-blockieren, beendet der Guard das Warten mit einer :php:`LogicException`,
-lässt den Transfer fehlschlagen und stoppt ihn wie bei einem Abbruch. Ein
-Transfer, der so während seiner Vorbereitung scheitert, wird nie gesendet.
-Versionen bis 0.1.5 haben diese Prüfung nicht; siehe :ref:`security-versions`.
-
-Drei Fälle erfasst diese Prüfung nicht:
-
-*   Ein zweites :php:`wait()` auf ein Promise, auf das bereits gewartet wird:
-    Die Promise-Bibliothek lässt dieses Promise dann mit einer
-    :php:`RejectionException` fehlschlagen, und jedes Warten darauf wirft
-    diese Exception, auch das erste. Der Transfer wird dadurch nicht
-    gestoppt: Fängt der wartende Code die Exception ab und läuft weiter,
-    wird der Request trotzdem gesendet und seine Antwort verworfen.
-    Wiederholt der Aufrufer den Request nach diesem Fehler, wird er unter
-    Umständen zweimal gesendet. Exceptions eines Decision-Reporters fängt
-    der Guard selbst immer ab.
-*   Ein Warten in einer Methode eines vom Aufrufer übergebenen Body- oder
-    Sink-Streams, die der native Handler aufruft, um den Request-Body zu
-    streamen oder die Antwort zu schreiben: Es wird nicht erkannt und endet
-    nie. Erfasst ist dagegen ein Request-Body, der während der Vorbereitung
-    gelesen wird, wie es Guzzle bei einem Body bekannter Größe unter
-    1.000.000 Byte tut.
-*   Unter Guzzle 8 ein Warten in einer vom Aufrufer übergebenen
-    PSR-17-:literal:`response_factory` oder in der Antwort, die sie erzeugt:
-    Auch hier ruft der native Handler den Code auf, während er läuft; das
-    Warten wird nicht erkannt und endet nie.
-
-Composer lässt weiterhin Versionen von :literal:`guzzlehttp/promises` vor
-2.6.2 und 3.1.2 zu. In ihnen gelangt der Fehler eines Promise-Callbacks, der
-sein eigenes Promise abbricht oder darauf wartet, aus der
-Promise-Warteschlange nach außen; ab 2.6.2 und 3.1.2 ist das behoben. Ein
-solcher Fehler beendet den Transfer, den der Guard in diesem Moment antreibt
-oder auf den er wartet, auch wenn der fehlgeschlagene Callback zu einem
-anderen Transfer gehört. Der Guard lässt diesen Transfer fehlschlagen und
-stoppt ihn; ein synchrones Warten auf ihn wirft die :php:`LogicException` der
-Bibliothek.
+In den Callbacks eines Transfers nicht synchron auf denselben Transfer warten;
+siehe :ref:`api-nested-requests`.
 
 Unix-Sockets, Transport-Sharing und rohe cURL-multi-Optionen werden ebenfalls
 abgelehnt. Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit
@@ -343,3 +255,8 @@ gilt nur für diesen historischen Stand. Die Extension liefert kein
 Vault-Overlay und übernimmt weder Deployment noch eine neue vollständige
 Vault-Prüfung. Der reguläre TYPO3-RequestFactory-Schutz benötigt keine
 Vault-Migration.
+
+.. toctree::
+    :maxdepth: 1
+
+    NestedRequests

@@ -1,8 +1,8 @@
 .. _api:
 
-=============
-Using clients
-=============
+==========
+Client API
+==========
 
 The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
 are provided through TYPO3 services. Applications should inject bound
@@ -10,7 +10,7 @@ PSR-18 clients or Public Fetch. The internal Guzzle client and its
 progress and cancellation driver belong together; they do not provide
 an additional public credential API.
 
-This chapter is the reference of the client APIs. For a guided start
+This page is the reference of the client API. For a guided start
 with complete examples, see :ref:`developer-guide`; for task-oriented
 recipes, see :ref:`developer-howto`.
 
@@ -55,9 +55,19 @@ The profile ID belongs in trusted service code or dependency injection
 configuration. It is not taken from the current user request. The
 following example uses the profile from :ref:`configuration-example`:
 
-.. literalinclude:: _ErpClient.php
-    :language: php
-    :caption: Classes/Service/ErpClient.php in a sitepackage
+.. code-block:: php
+    :caption: Send a request with a bound client
+
+    use GuzzleHttp\Psr7\Request;
+
+    $client = $endpointClientFactory->forEndpoint('erp-orders');
+    $response = $client->sendRequest(
+        new Request('GET', 'https://erp.internal.example:8443/orders'),
+    );
+
+:ref:`developer-first-integration` shows a complete service. Its configuration
+creates the client only at the first request, so that a missing profile does
+not break pages that send nothing.
 
 The client checks the origin, method and all resolved addresses on
 every send. PSR-18 :php:`sendRequest()` does not follow redirects and
@@ -86,13 +96,21 @@ accepted target URI remains part of that URI and is not logged.
 Permitted public redirects can reach another origin without forwarding
 the secrets of an original integration request.
 
-.. literalinclude:: _PublicDocument.php
-    :language: php
+.. code-block:: php
     :caption: Validate the raw URL before constructing a PSR-7 object
+
+    use GuzzleHttp\Psr7\Uri;
+    use Netresearch\HttpGuard\TargetNormalizer;
+
+    (new TargetNormalizer())->assertRawUri($rawUrl);
+    $response = $publicFetchClient->fetch(new Uri($rawUrl));
+
+:ref:`developer-howto-untrusted` shows a complete service with error handling
+and a size check.
 
 No endpoint ID is accepted for a user-driven fetch. Private targets
 remain blocked even when the project has an internal endpoint profile
-with the same hostname.
+with the same host name.
 
 .. _api-raw-uri:
 
@@ -108,7 +126,7 @@ before constructing a URI object.
 
 A PSR-7 URI object may already have discarded an empty fragment marker
 or encoded input. A later PSR-18 client cannot reconstruct that
-information. The TYPO3 RequestFactory adapter therefore checks raw
+information. The guarded :php:`RequestFactory` therefore checks raw
 strings before Guzzle. Custom PSR-18 applications validate the original
 URL themselves, as shown in the Public Fetch example. The same boundary
 applies to raw Vault resource URLs before constructing a
@@ -194,59 +212,8 @@ instead; see :ref:`operations-reasons`.
 :literal:`sink` can write to a file path, resource or PSR-7 stream without
 creating an additional response copy inside the guard.
 
-A callback, resolver, decision reporter or log writer may send another
-guarded request through the same client. That nested request runs as its
-own attempt. The transfer that triggered it is neither prepared nor sent
-a second time, and it continues once the nested request has finished.
-The nested request uses the same resolver, decision reporter and log writer.
-One of these that sends a request for every call has to skip the calls that
-its own request causes; otherwise the requests nest without end. A promise
-callback may also wait for another pending transfer of the same client, unless
-that transfer is being prepared or inside one of its callbacks at that moment,
-as the next paragraph describes. Versions up to 0.1.5 can send the waiting
-transfer twice; see :ref:`security-versions`.
-
-A transfer cannot progress while it is being prepared, which includes its
-resolver, decision reporter and log writer, or while one of its
-:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
-:literal:`on_stats` callbacks runs. A synchronous wait for that transfer
-during such a frame can never be satisfied, whether it comes from the frame
-itself or from code that runs inside it. A promise callback of another
-transfer, for example, runs inside it when the decision reporter or log
-writer of the awaited transfer sends a nested request; whether it does
-depends on timing. The guard fails the wait with a :php:`LogicException`,
-rejects the transfer and stops it like a cancellation instead of blocking
-the PHP process. A transfer that fails this way while it is being prepared
-is never sent. Versions up to 0.1.5 have no such check; see
-:ref:`security-versions`.
-
-Three cases are outside this check:
-
-*   A second :php:`wait()` on a promise that is already being awaited: the
-    promise library rejects that promise with a :php:`RejectionException`,
-    which every wait for it then throws, the first one included. This does
-    not stop the transfer: if the code that waited catches the exception and
-    carries on, the request is still sent and its response is discarded. A
-    caller that repeats the request after this failure may therefore send it
-    twice. The guard itself always catches the exceptions of a decision
-    reporter.
-*   A wait from a method of a caller-supplied body or sink stream that the
-    native handler calls while it runs, to stream the request body or to
-    write the response: it is not detected and does not return. A request
-    body that is read while the transfer is prepared, as Guzzle does with a
-    body of known size below 1,000,000 bytes, is covered by the check.
-*   With Guzzle 8, a wait from a caller-supplied PSR-17
-    :literal:`response_factory` or from the response it creates: the native
-    handler calls them as well while it runs; the wait is not detected and
-    does not return.
-
-Versions of :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which
-Composer still allows, let the failure of a promise callback that cancels
-or waits for its own promise escape from the promise queue; the library
-fixed this in those versions. Such a failure ends the transfer that the
-guard is driving or awaiting at that moment, which need not be the one
-whose callback failed. The guard rejects that transfer and stops it, and a
-synchronous wait for it throws the library's :php:`LogicException`.
+Do not wait synchronously for a transfer inside one of its own callbacks; see
+:ref:`api-nested-requests`.
 
 Unix sockets, transport sharing and raw cURL-multi options are refused as
 well. Guzzle 8 rejects a :literal:`handler` request option itself. With
@@ -280,3 +247,8 @@ The `reference migration and recorded evidence
 remain attached to that historical revision. This extension ships no Vault
 overlay and does not deploy or freshly qualify nr-vault. Ordinary TYPO3
 RequestFactory protection requires no Vault migration.
+
+.. toctree::
+    :maxdepth: 1
+
+    NestedRequests

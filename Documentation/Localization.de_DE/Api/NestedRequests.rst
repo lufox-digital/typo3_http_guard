@@ -1,0 +1,89 @@
+.. _api-nested-requests:
+
+===============================================
+Verschachtelte Anfragen und Warten in Callbacks
+===============================================
+
+Diese Seite betrifft Code, der läuft, während eine geschützte Anfrage
+vorbereitet oder gesendet wird: einen eigenen Resolver, Decision-Reporter oder
+Log-Writer, einen Promise-Callback oder einen Transfer-Callback wie
+:literal:`on_headers` oder :literal:`progress`. Code, der eine Anfrage nach
+der anderen sendet, braucht sie nicht.
+
+.. _api-nested-requests-send:
+
+Eine weitere Anfrage senden
+===========================
+
+Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über denselben
+Client eine weitere geschützte Anfrage senden. Diese verschachtelte Anfrage
+läuft als eigener Versuch. Der auslösende Transfer wird dabei weder erneut
+vorbereitet noch ein zweites Mal gesendet und läuft weiter, sobald die
+verschachtelte Anfrage beendet ist. Sie nutzt denselben Resolver,
+Decision-Reporter und Log-Writer. Sendet einer davon bei jedem Aufruf eine
+Anfrage, muss er die Aufrufe überspringen, die seine eigene Anfrage auslöst;
+sonst verschachteln sich die Anfragen ohne Ende.
+
+Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer
+desselben Clients warten, außer dieser wird in diesem Moment vorbereitet oder
+steckt in einem seiner Callbacks; siehe :ref:`api-nested-requests-wait`.
+
+Versionen bis 0.1.5 können den wartenden Transfer zweimal senden; siehe
+:ref:`security-versions`.
+
+.. _api-nested-requests-wait:
+
+Auf einen Transfer warten
+=========================
+
+Solange ein Transfer vorbereitet wird, kommt er nicht voran; zur Vorbereitung
+gehören auch sein Resolver, sein Decision-Reporter und sein Log-Writer.
+Dasselbe gilt, solange einer seiner Callbacks :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` oder :literal:`on_stats` läuft.
+Wartet Code während eines solchen Aufrufs synchron auf diesen Transfer, kann
+das Warten nie enden, gleich ob es aus dem Aufruf selbst kommt oder aus Code,
+der darin läuft. Ein Promise-Callback eines anderen Transfers läuft zum
+Beispiel darin, wenn der Decision-Reporter oder Log-Writer des erwarteten
+Transfers eine verschachtelte Anfrage sendet; ob das geschieht, hängt vom
+zeitlichen Ablauf ab. Statt den PHP-Prozess zu blockieren, beendet der Guard
+das Warten mit einer :php:`LogicException`, lässt den Transfer fehlschlagen
+und stoppt ihn wie bei einem Abbruch. Ein Transfer, der so während seiner
+Vorbereitung scheitert, wird nie gesendet. Versionen bis 0.1.5 haben diese
+Prüfung nicht; siehe :ref:`security-versions`.
+
+Drei Fälle erfasst diese Prüfung nicht:
+
+*   Ein zweites :php:`wait()` auf ein Promise, auf das bereits gewartet wird:
+    Die Promise-Bibliothek lässt dieses Promise dann mit einer
+    :php:`RejectionException` fehlschlagen, und jedes Warten darauf wirft
+    diese Exception, auch das erste. Der Transfer wird dadurch nicht
+    gestoppt: Fängt der wartende Code die Exception ab und läuft weiter, wird
+    die Anfrage trotzdem gesendet und ihre Antwort verworfen. Wiederholt der
+    Aufrufer die Anfrage nach diesem Fehler, wird sie unter Umständen zweimal
+    gesendet. Exceptions eines Decision-Reporters fängt der Guard selbst
+    immer ab.
+*   Ein Warten in einer Methode eines vom Aufrufer übergebenen Body- oder
+    Sink-Streams, die der native Handler aufruft, um den Body der Anfrage zu
+    streamen oder die Antwort zu schreiben: Es wird nicht erkannt und endet
+    nie. Erfasst ist dagegen ein Body, der während der Vorbereitung gelesen
+    wird, wie es Guzzle bei einem Body bekannter Größe unter 1.000.000 Byte
+    tut.
+*   Mit Guzzle 8 ein Warten in einer vom Aufrufer übergebenen
+    PSR-17-:literal:`response_factory` oder in der Antwort, die sie erzeugt:
+    Auch hier ruft der native Handler den Code auf, während er läuft; das
+    Warten wird nicht erkannt und endet nie.
+
+.. _api-nested-requests-promises:
+
+Fehler in der Promise-Warteschlange
+===================================
+
+Composer lässt weiterhin Versionen von :literal:`guzzlehttp/promises` vor
+2.6.2 und 3.1.2 zu. In ihnen gelangt der Fehler eines Promise-Callbacks, der
+sein eigenes Promise abbricht oder darauf wartet, aus der
+Promise-Warteschlange nach außen; ab 2.6.2 und 3.1.2 ist das behoben. Ein
+solcher Fehler beendet den Transfer, den der Guard in diesem Moment antreibt
+oder auf den er wartet, auch wenn der fehlgeschlagene Callback zu einem
+anderen Transfer gehört. Der Guard lässt diesen Transfer fehlschlagen und
+stoppt ihn; ein synchrones Warten auf ihn wirft die :php:`LogicException` der
+Bibliothek.

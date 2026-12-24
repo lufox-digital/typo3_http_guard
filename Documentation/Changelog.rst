@@ -66,33 +66,32 @@ affected. A transfer that is awaited synchronously while one of its
 :literal:`on_stats` callbacks is running is rejected with a
 :php:`LogicException` and stopped instead of looping without progress. A
 synchronous wait from its own preparation now fails the same way, and the
-transfer is never sent. **This is a breaking change:** such a wait prepared the
-transfer a second time, which could send it twice, and then returned its
+transfer is never sent. **This is a breaking change:** such a wait prepared
+the transfer a second time, which could send it twice, and then returned its
 response or, when the code waited on every call, failed with the
 :php:`RejectionException` of the promise library. Handle the response in
 :php:`$promise->then()`, or wait after the resolver, reporter, log writer or
 body stream has returned; code there that needs an HTTP answer of its own can
 send a separate guarded request. That request uses the same resolver, reporter
-and log writer, so they must not send another one for it. A second wait on a promise that is already
-awaited is outside this check: when the caller runs :php:`$promise->wait()` and
-code inside that transfer waits for the same promise, the promise library ends
-every such wait with a :php:`RejectionException`, as before, and the request
-may still be sent. A wait from a method of a
-caller-supplied body or sink stream that the native handler calls while it
-runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
-PSR-17 :literal:`response_factory`; a request body that is read while the
-transfer is prepared is covered.
-A transfer stays registered until its cancellation has returned; previously,
-when one of its callbacks ran during the cancellation and sent a guarded
-request, the native handle was released inside the cancellation. When a
-failure leaves the promise queue during a synchronous wait, the awaited
-transfer is stopped; previously the wait threw the failure while the
-transfer stayed registered with an open native handle until a later tick.
-With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
-still allows, a promise callback that cancels or waits for its own promise
-causes such a failure, and it ends the transfer that is driven or awaited at
-that moment, which need not be the one whose callback failed. See
-:ref:`api-sdk-options`.
+and log writer, so they must not send another one for it. A second wait on a
+promise that is already awaited is outside this check: when the caller runs
+:php:`$promise->wait()` and code inside that transfer waits for the same
+promise, the promise library ends every such wait with a
+:php:`RejectionException`, as before, and the request may still be sent. A
+wait from a method of a caller-supplied body or sink stream that the native
+handler calls while it runs is still not detected, nor, on Guzzle 8, a wait
+from a caller-supplied PSR-17 :literal:`response_factory`; a request body that
+is read while the transfer is prepared is covered. A transfer stays registered
+until its cancellation has returned; previously, when one of its callbacks ran
+during the cancellation and sent a guarded request, the native handle was
+released inside the cancellation. When a failure leaves the promise queue
+during a synchronous wait, the awaited transfer is stopped; previously the
+wait threw the failure while the transfer stayed registered with an open
+native handle until a later tick. With :literal:`guzzlehttp/promises` before
+2.6.2 and 3.1.2, which Composer still allows, a promise callback that cancels
+or waits for its own promise causes such a failure, and it ends the transfer
+that is driven or awaited at that moment, which need not be the one whose
+callback failed. See :ref:`api-nested-requests`.
 
 A refusal that the guard raises inside the native handler is reported as
 :literal:`deny`: the check of the connected address after a response, and the
@@ -100,16 +99,15 @@ refusal of a second native handle when Guzzle repeats a transfer. The request
 failed with the :php:`PolicyException`, but only its :literal:`allow` decision
 was reported. A :php:`PolicyException` that a callback of the caller throws
 into a running transfer adds no event of that transfer. Before Guzzle 7.17.5
-one from :literal:`progress`, a streamed request body or a sink left the native
-tick, which gave a :literal:`deny`. A middleware between the two guard layers that waits
-synchronously for the request can cause two log events for one refusal, for
-the check of the resolved address as before.
-A transfer that a policy refusal stops before it is sent,
-such as one refused with :literal:`proxy_unsupported`, is settled before the
-refusal is reported. When that report failed, for example in a
-caller-supplied clock, the transfer stayed pending and the failure ended the
-synchronous wait for whichever transfer the caller awaited. See
-:ref:`operations-reasons`.
+one from :literal:`progress`, a streamed request body or a sink left the
+native tick, which gave a :literal:`deny`. A middleware between the two guard
+layers that waits synchronously for the request can cause two log events for
+one refusal, for the check of the resolved address as before. A transfer that
+a policy refusal stops before it is sent, such as one refused with
+:literal:`proxy_unsupported`, is settled before the refusal is reported. When
+that report failed, for example in a caller-supplied clock, the transfer
+stayed pending and the failure ended the synchronous wait for whichever
+transfer the caller awaited. See :ref:`operations-reasons`.
 
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
@@ -226,7 +224,8 @@ package boundary. The two documentation editor configuration files remain in
 the repository and are excluded from installable archives.
 
 Immutable source verification reads only their two explicit development-file
-declarations as data. Historical releases retain their recorded package contents.
+declarations as data. Historical releases retain their recorded package
+contents.
 
 .. _changelog-012:
 
@@ -253,8 +252,9 @@ restoration does not change runtime behavior or turn specified tests into runs.
 Current requirements and decisions live in this manual, tests in Tests and
 support tools in Build. Original drafts, obsolete runs and the foreign Vault
 reference overlay remain in immutable Git history. The extension remains one
-package with its embedded security core and English/German manual; the registered
-RequestFactory path receives default protection without a Vault migration.
+package with its embedded security core and English/German manual; the
+registered RequestFactory path receives default protection without a Vault
+migration.
 
 .. _changelog-011:
 
