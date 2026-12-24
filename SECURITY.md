@@ -7,13 +7,13 @@
 HTTP Guard 0.1.5 is an alpha for evaluation. The published 0.1 series is available from
 [TER](https://extensions.typo3.org/extension/nr_http_guard) and
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard). No stable
-release is advertised. Supported PHP, Core and SDK semantic ranges are listed in
-[the installation manual](Documentation/Installation/Index.rst). Compatible
-patches and minors can run without a new extension release when the complete
-graph and actual Core/SDK API and capability checks are compatible.
+release is advertised. The [compatibility matrix](Documentation/Installation/Compatibility.rst)
+lists the supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
+versions can run without a new extension release when all installed dependencies
+fit together and the checks of TYPO3, Guzzle and cURL at runtime succeed.
 
 The registered TYPO3 RequestFactory path and guard-created clients are protected.
-Direct cURL/socket calls, unrelated SDK clients and early bootstrap paths require
+Direct cURL/socket calls, clients of other SDKs and early bootstrap paths require
 their own integration. See [security boundaries](Documentation/Security/Index.rst).
 The [administrator guide](Documentation/AdministratorGuide/Index.rst) describes
 rollout, secure configuration, auditing and incident response.
@@ -30,8 +30,9 @@ use, together with the
 Report vulnerabilities through
 [GitHub private vulnerability reporting](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new).
 Do not put exploit details, private endpoints, credentials or customer data in a
-public issue. Include the exact source commit, PHP/Core/SDK tuple, policy mode,
-a minimal redacted configuration and a reproducible request or test.
+public issue. Include the exact source commit, the versions of PHP, TYPO3 and
+Guzzle, the policy mode, a minimal redacted configuration and a reproducible
+request or test.
 
 The [Lufox security policy](https://github.com/lufox-digital/.github/blob/main/SECURITY.md)
 defines acknowledgment and coordinated disclosure. It states acknowledgment
@@ -57,8 +58,8 @@ Use the applicable complete matrix for URI/address/DNS changes, middleware order
 resource lifetime, API changes or dependency minima/majors. Fixed rows preserve
 exact snapshots; floating rows resolve latest compatible graphs. Real native
 contacts, no-contact witnesses and ordinary Unit/coverage reports remain distinct
-measurements. Each lease admits at most one native handle independently of private
-SDK retry counters.
+measurements. Each lease admits at most one native handle independently of
+Guzzle's private retry counters.
 
 ## Secrets and findings
 

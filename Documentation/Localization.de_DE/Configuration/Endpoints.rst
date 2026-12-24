@@ -12,7 +12,8 @@ das keine öffentliche Internetadresse ist.
 Der Client erhält seine Bindung über
 :php:`EndpointClientFactoryInterface::forEndpoint()`, wenn der
 vertrauenswürdige Service erzeugt wird. Die Profil-ID darf nie aus
-Benutzereingaben, URL-Parametern oder Request-Headern abgeleitet werden.
+Benutzereingaben, URL-Parametern oder Headern einer Webanfrage abgeleitet
+werden.
 
 .. list-table:: Was ein Profil bewirkt und was nicht
     :header-rows: 1

@@ -11,15 +11,15 @@ HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung. Die veröffentlichte
 0.1-Reihe ist über
 [TER](https://extensions.typo3.org/extension/nr_http_guard) und
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard) verfügbar.
-Ein stabiles Release gibt es noch nicht. Die unterstützten Versionsbereiche für
-PHP, Core und SDK stehen im
-[Installationskapitel](Documentation/Localization.de_DE/Installation/Index.rst).
-Kompatible Patches und Minor-Versionen können ohne neues Extension-Release
-laufen, wenn alle installierten Dependencies zueinander passen und die API- und
-Fähigkeitsprüfungen von Core und SDK zur Laufzeit erfolgreich sind.
+Ein stabiles Release gibt es noch nicht. Die unterstützten Versionen von PHP,
+TYPO3 und Guzzle nennt die
+[Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
+Kompatible Patch- und Minor-Versionen können ohne neues Extension-Release
+laufen, wenn alle installierten Dependencies zueinander passen und die Prüfungen
+von TYPO3, Guzzle und cURL zur Laufzeit erfolgreich sind.
 
 Der registrierte RequestFactory-Pfad von TYPO3 und vom Guard erzeugte Clients
-sind geschützt. Direkte cURL- und Socket-Aufrufe, unabhängige SDK-Clients und
+sind geschützt. Direkte cURL- und Socket-Aufrufe, Clients anderer SDKs und
 frühe Bootstrap-Pfade benötigen eine eigene Integration. Siehe
 [Schutzmodell und Grenzen](Documentation/Localization.de_DE/Security/Index.rst).
 Einführung, sichere Konfiguration, Auditing und Vorfallsbehandlung beschreibt
@@ -40,8 +40,8 @@ Schwachstellen über die
 [vertrauliche Schwachstellenmeldung von GitHub](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new)
 melden. Keine Exploit-Details, privaten Endpunkte, Zugangsdaten oder Kundendaten
 in ein öffentliches Issue schreiben. Den exakten Quell-Commit, die Versionen von
-PHP, Core und SDK, den Policymodus, eine minimale bereinigte Konfiguration und
-eine reproduzierbare Anfrage oder einen Test angeben.
+PHP, TYPO3 und Guzzle, den Policymodus, eine minimale bereinigte Konfiguration
+und eine reproduzierbare Anfrage oder einen Test angeben.
 
 Die [Sicherheitsrichtlinie von Lufox](https://github.com/lufox-digital/.github/blob/main/SECURITY.md)
 regelt Eingangsbestätigung und koordinierte Offenlegung. Sie nennt eine
@@ -76,7 +76,7 @@ prüfen genau festgelegte Versionen; gleitende Einträge prüfen die jeweils
 neuesten kompatiblen Versionen. Echte native Kontakte, Nachweise ausbleibender
 Kontakte und gewöhnliche Unit- und Coverage-Berichte sind getrennte Messungen.
 Jede Lease lässt höchstens ein natives Handle zu, unabhängig von privaten
-Wiederholungszählern des SDK.
+Wiederholungszählern von Guzzle.
 
 ## Secrets und Befunde
 

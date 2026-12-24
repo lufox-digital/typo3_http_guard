@@ -35,8 +35,8 @@ Aktuelle Sicherheitszusagen
   dauerhafte Freigabe.
 * **INV-06:** Policyregeln wirken gemeinsam; Sperren haben Vorrang vor
   Freigaben.
-* **INV-07:** Freigaben, Pins und Verbindungen dürfen keine Request-, Client-
-  oder Policygrenze überschreiten.
+* **INV-07:** Freigaben, Pins und Verbindungen dürfen keine Grenze zwischen
+  Anfragen, Clients oder Policys überschreiten.
 * **INV-08:** Für ungeschützte Modi und nicht integrierte Pfade wird kein
   Schutz zugesagt.
 

@@ -171,11 +171,11 @@ diesen Fehler weiter für ein Profil, das in seiner Policy abgelaufen
 ist. Nach jeder Policyänderung PHP-FPM und alle langlebigen Worker neu
 starten.
 
-Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn ein Request
-eine der Request-Optionen :literal:`nr_http_guard_context`,
-:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation`
-oder :literal:`nr_http_guard_grant` übergibt. Diese Namen sind der
-Extension vorbehalten.
+Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn eine Anfrage
+eine der Optionen :literal:`nr_http_guard_context`,
+:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation` oder
+:literal:`nr_http_guard_grant` übergibt. Diese Namen sind der Extension
+vorbehalten.
 
 .. _developer-troubleshooting-redirect-forbidden:
 
@@ -274,9 +274,9 @@ Anfragen sind langsam oder hängen
 Ein Problem melden
 ==================
 
-Zu einer Meldung gehören die Ausgabe von :literal:`http-guard:doctor`,
-der Ursachencode und das Entscheidungsereignis. Sie enthalten keine
-URLs, Zugangsdaten oder Request-Bodys. Hostnamen entfernen, wenn
-:literal:`logging.hostMode` :literal:`plain` ist. Vermutete
-Schwachstellen vertraulich melden, wie in der Datei
-:file:`SECURITY.de.md` des Repositorys beschrieben.
+Zu einer Meldung gehören die Ausgabe von :literal:`http-guard:doctor`, der
+Ursachencode und das Entscheidungsereignis. Sie enthalten weder URLs noch
+Zugangsdaten noch den Body einer Anfrage. Hostnamen entfernen, wenn
+:literal:`logging.hostMode` :literal:`plain` ist. Vermutete Schwachstellen
+vertraulich melden, wie in der Datei :file:`SECURITY.de.md` des Repositorys
+beschrieben.

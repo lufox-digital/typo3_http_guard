@@ -179,7 +179,7 @@ umbenannte direkte sowie verschachtelte Produktionsdateien. Ein
 
 Gezielte Regressionstests fanden drei weitere Fehler in Grenzfällen:
 IPv4-Adressen und DNS-Namen in eckigen Klammern, NUL-Bytes in
-A-/AAAA-Datensätzen des Resolvers und eine Lease ohne Request. Die
+A-/AAAA-Datensätzen des Resolvers und eine Lease ohne Anfrage. Die
 veröffentlichten minimalen Korrekturen lehnen jeden Fall an seiner Grenze mit
 dem dokumentierten Ursachencode ab. Die Positivfälle mit gewöhnlichen Adressen
 und normalem Ablauf funktionieren weiterhin. Die frühere Korrektur für

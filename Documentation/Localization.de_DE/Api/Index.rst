@@ -86,8 +86,7 @@ Public Fetch
     .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
         :returntype: Psr\Http\Message\ResponseInterface
 
-        Akzeptiert ausschließlich GET oder HEAD und baut einen eigenen
-        öffentlichen Request ohne geerbte Zugangsdaten oder Body auf.
+        Akzeptiert ausschließlich GET oder HEAD und baut eine eigene öffentliche Anfrage ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
 SSL-Keys, benutzerdefinierten Header, Bodys oder Query-Defaults eines
@@ -138,12 +137,12 @@ entsteht.
 Policyfehler behandeln
 ======================
 
-:php:`PolicyException` implementiert
-:php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
-liefert einen stabilen Code aus :ref:`operations-reasons`. Exception-Meldungen
-enthalten keine URLs, Zugangsdaten oder Request-Bodys. Anwendungen können
-den Code für eine verständliche Fehlermeldung verwenden; Secrets oder
-vollständige Requests gehören nicht in ein zusätzliches Fehlerlog.
+:php:`PolicyException` implementiert :php:`OutboundPolicyExceptionInterface`.
+Die Methode :php:`reasonCode()` liefert einen stabilen Code aus
+:ref:`operations-reasons`. Exception-Meldungen enthalten weder URLs noch
+Zugangsdaten noch den Body der Anfrage. Anwendungen können den Code für eine
+verständliche Fehlermeldung verwenden; Secrets oder vollständige Anfragen
+gehören nicht in ein zusätzliches Fehlerlog.
 
 .. _api-sdk-options:
 

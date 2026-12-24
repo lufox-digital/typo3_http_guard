@@ -135,7 +135,7 @@ Resolver
     :type: map<string, list<string>>
     :default: []
 
-    Exact canonical hostnames with complete, non-empty IP lists.
+    Exact canonical host names with complete, non-empty IP lists.
     Wildcards, IP hosts as keys and operating system search domains are
     forbidden. Static responses pass the same address and endpoint checks
     as DNS responses. A static entry grants no permission by itself.

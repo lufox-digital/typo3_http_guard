@@ -32,11 +32,11 @@ those five statuses and was not affected.
 When no redirect is followed because the maximum is 0, the boundary no longer
 judges the redirect response, and the caller receives it unchanged. This
 applies to Public Fetch and, in :literal:`enforce` mode, to clients built by
-the kernel with :literal:`redirects.max` 0. Previously the boundary refused
-such a 301, 302, 303, 307 or 308 response with :literal:`redirect_forbidden`
-when the profile forbids redirects or when its Location was not a single
-usable URL, downgraded HTTPS to HTTP or left the origin outside Public Fetch,
-although Guzzle would not have followed it.
+the security core with :literal:`redirects.max` 0. Previously the boundary
+refused such a 301, 302, 303, 307 or 308 response with
+:literal:`redirect_forbidden` when the profile forbids redirects or when its
+Location was not a single usable URL, downgraded HTTPS to HTTP or left the
+origin outside Public Fetch, although Guzzle would not have followed it.
 
 In :literal:`observe` mode the boundary reports a redirect response that
 :literal:`enforce` mode refuses as :literal:`would_deny` with
@@ -132,12 +132,12 @@ the web server dropped the header. Earlier PHP-FPM releases list a copy of
 no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
 and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
 guard refuses, but only for a client whose configuration has no
-:literal:`proxy` key, such as one built by the kernel without that option.
-TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to each
-client it creates, and the clients of this extension take it over. With that
-default the two parameters have no effect: a guarded request that was refused
-with :literal:`proxy_unsupported` when the web server set one of them is now
-sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
+:literal:`proxy` key, such as one built by the security core without that
+option. TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to
+each client it creates, and the clients of this extension take it over. With
+that default the two parameters have no effect: a guarded request that was
+refused with :literal:`proxy_unsupported` when the web server set one of them
+is now sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
 FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
 refused for any client. On Windows, where every spelling of a name finds the
 same variable, the doctor names each proxy variable once instead of under up

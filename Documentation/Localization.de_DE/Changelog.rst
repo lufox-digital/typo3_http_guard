@@ -13,24 +13,24 @@ Die Änderungen von HTTP Guard nach Version, die neueste zuerst.
 Unveröffentlicht
 ================
 
-Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
-Extension bereits enthält. In jedem Release von 0.1.0 bis 0.1.5 brach er unter
-TYPO3 13.4 und 14.3 mit :literal:`configuration_invalid` ab, weil er den
+Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das
+diese Extension bereits enthält. In jedem Release von 0.1.0 bis 0.1.5 brach er
+unter TYPO3 13.4 und 14.3 mit :literal:`configuration_invalid` ab, weil er den
 Bootvorgang zweimal in einem Prozess abschließt und der Guard seine eigene
 Registrierung für eine fremde hielt. Bei einem wiederholten Boot behält der
 Guard seine Registrierung, wenn seine beiden Handler die selbst registrierten
 sind, die Policy unverändert ist und die übrigen Handler und die
-Request-Factory gültig sind. In jedem anderen Fall lehnt er weiterhin mit
-:literal:`configuration_invalid` ab.
+:php:`RequestFactory` gültig sind. In jedem anderen Fall lehnt er weiterhin
+mit :literal:`configuration_invalid` ab.
 
 Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
 Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
 Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
 beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
 zu einem anderen Origin führen, von HTTPS auf HTTP wechseln oder ein
-Endpunktprofil ohne Redirects umgehen. Die Adresspolicy galt für den
-Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
-nicht betroffen.
+Endpunktprofil ohne Redirects umgehen. Die Adresspolicy galt für die folgende
+Anfrage weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war nicht
+betroffen.
 
 Folgt Guzzle keinem Redirect, weil das Maximum 0 ist, beurteilt die Grenze die
 Redirect-Antwort nicht mehr, und der Aufrufer erhält sie unverändert. Das gilt
@@ -46,29 +46,29 @@ Im Modus :literal:`observe` meldet die Grenze eine Redirect-Antwort, die der
 Modus :literal:`enforce` ablehnt, als :literal:`would_deny` mit
 :literal:`redirect_forbidden`; ob die Anfrage dem Redirect folgt, entscheidet
 Guzzle. Bisher beurteilte der Modus :literal:`observe` keinen Redirect, sodass
-ein solcher Redirect nur als erlaubte Requests sichtbar war. Der Modus
+ein solcher Redirect nur als erlaubte Anfragen sichtbar war. Der Modus
 :literal:`observe` behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core.
 Bei einem Endpunktprofil ohne Redirects und bei :literal:`redirects.max` 0
 ersetzt der Modus :literal:`enforce` diese Vorgabe durch eine, die keinem
 Redirect folgt. Der Modus :literal:`observe` kennzeichnet sie dort nur mit
 einem zusätzlichen Schlüssel, behält ihre Werte und folgt wie bisher; die
 Redirects, denen er mit dieser Vorgabe folgt, werden nicht gemeldet, ebenso
-wenig die Vorgabe selbst. Ein Request, der eigene Redirects festlegt, wird
-beurteilt. Der Redirect eines Requests, dessen Ziel die Policy ablehnt oder
+wenig die Vorgabe selbst. Eine Anfrage, die eigene Redirects festlegt, wird
+beurteilt. Der Redirect einer Anfrage, deren Ziel die Policy ablehnt oder
 nicht prüfen kann, wird ebenfalls nicht beurteilt, weil der Modus
-:literal:`enforce` den Request nicht gesendet hätte. Siehe
+:literal:`enforce` die Anfrage nicht gesendet hätte. Siehe
 :ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
-Client einen eigenen geschützten Request senden: ein Resolver, ein
-Decision-Reporter, ein Log-Writer oder ein Request-Body-Stream, der während
-der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
-vorbereitet und gesendet; bisher trat der verschachtelte Request erneut in ihn
+Client eine eigene geschützte Anfrage senden: ein Resolver, ein
+Decision-Reporter, ein Log-Writer oder ein Body-Stream der Anfrage, der
+während der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
+vorbereitet und gesendet; bisher trat die verschachtelte Anfrage erneut in ihn
 ein, sodass er ein zweites Mal aufgelöst und vorbereitet wurde. Mit einem
 Resolver, Decision-Reporter oder Log-Writer konnte er dann ein zweites Mal
-gesendet werden, auch nachdem sein erster Versand beendet war; ein
-Request-Body-Stream wurde zweimal gelesen, der Transfer aber einmal gesendet.
-Verschachtelte Requests aus :literal:`on_headers`, :literal:`on_trailers`,
+gesendet werden, auch nachdem sein erster Versand beendet war; ein Body-Stream
+wurde zweimal gelesen, der Transfer aber einmal gesendet. Verschachtelte
+Anfragen aus :literal:`on_headers`, :literal:`on_trailers`,
 :literal:`progress` und :literal:`on_stats` waren nicht betroffen. Ein
 Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` oder
@@ -82,21 +82,21 @@ oder scheiterte, wenn der Code bei jedem Aufruf wartete, mit der
 :php:`RejectionException` der Promise-Bibliothek. Die Antwort in
 :php:`$promise->then()` verarbeiten oder erst warten, wenn Resolver, Reporter,
 Log-Writer oder Body-Stream fertig sind; Code an diesen Stellen, der selbst
-eine HTTP-Antwort braucht, kann einen eigenen geschützten Request senden.
-Dieser Request nutzt denselben Resolver, Reporter und Log-Writer; sie dürfen
-für ihn keinen weiteren Request senden. Diese Prüfung erfasst kein zweites
-Warten auf ein Promise, auf das bereits gewartet wird: Ruft der Aufrufer
+eine HTTP-Antwort braucht, kann eine eigene geschützte Anfrage senden. Diese
+Anfrage nutzt denselben Resolver, Reporter und Log-Writer, die für sie keine
+weitere Anfrage senden dürfen. Diese Prüfung erfasst kein zweites Warten auf
+ein Promise, auf das bereits gewartet wird: Ruft der Aufrufer
 :php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
 dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser
-Warten mit einer :php:`RejectionException`, und der Request wird unter
+Warten mit einer :php:`RejectionException`, und die Anfrage wird unter
 Umständen trotzdem gesendet. Ein Warten aus einer Methode eines vom Aufrufer
 übergebenen Body- oder Sink-Streams, die der native Handler aufruft, während
-er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
+er läuft, wird weiterhin nicht erkannt, ebenso wenig mit Guzzle 8 ein Warten
 aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
-Request-Body, der während der Vorbereitung gelesen wird, fällt unter die
+Body der Anfrage, der während der Vorbereitung gelesen wird, fällt unter die
 Prüfung. Ein Transfer bleibt registriert, bis sein Abbruch abgeschlossen ist;
-lief während des Abbruchs einer seiner Callbacks und sendete einen geschützten
-Request, wurde das native Handle bisher innerhalb des Abbruchs freigegeben.
+lief während des Abbruchs einer seiner Callbacks und sendete eine geschützte
+Anfrage, wurde das native Handle bisher innerhalb des Abbruchs freigegeben.
 Dringt während eines synchronen Wartens ein Fehler aus der
 Promise-Warteschlange nach außen, wird der Transfer abgebrochen, auf den
 gewartet wird; bisher warf das Warten den Fehler, während der Transfer mit
@@ -110,15 +110,16 @@ Callback zu einem anderen gehört. Siehe :ref:`api-nested-requests`.
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
 Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
-Transfer wiederholt. Bisher scheiterte der Request mit der
+Transfer wiederholt. Bisher scheiterte die Anfrage mit der
 :php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
 :literal:`allow`. Eine :php:`PolicyException`, die ein Callback des Aufrufers
 in einen laufenden Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor
 Guzzle 7.17.5 drang eine solche Exception aus :literal:`progress`, einem
-gestreamten Request-Body oder einem Sink aus dem nativen Tick nach außen, was
-ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
-Guards, die synchron auf den Request wartet, kann zwei Logereignisse für eine
-Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie bisher.
+gestreamten Body der Anfrage oder einem Sink aus dem nativen Tick nach außen,
+was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten
+des Guards, die synchron auf die Anfrage wartet, kann zwei Logereignisse für
+eine Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie
+bisher.
 
 Ein Transfer, den eine Ablehnung durch die Policy vor dem Senden stoppt, etwa
 mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die Ablehnung
@@ -131,33 +132,34 @@ Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
 8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
 libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
 Adresse, die anderer curl-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Ein
-geschützter Request konnte so an eine Adresse gehen, die die Policy nie
-genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Eine
+geschützte Anfrage konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte sie erst nach dem
 Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
 :literal:`transport_unsupported` abgelehnt. libcurl ab 7.61.0 war nicht
 betroffen. Siehe :ref:`security-attempt`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
-enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
-Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
-des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
-ab 8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
-:literal:`HTTP_PROXY` auf. Sendete ein Client diesen Header, wurde jeder
-geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
-abgelehnt, sofern der Webserver den Header nicht entfernte. Frühere
-PHP-FPM-Versionen listen eine Kopie von :php:`$_SERVER` oder :php:`$_ENV`, aus
-der PHP den Header entfernt; :literal:`HTTP_PROXY` ist dort immer die Variable
-des Prozesses. FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle
-macht aus :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER`
-weiterhin eine Proxyoption, die der Guard ablehnt, aber nur für einen Client,
-dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen, den
-der Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine
-Einstellung :literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client,
-den es erzeugt, und die Clients dieser Extension übernehmen sie. Mit diesem
-Standard bleiben die beiden Parameter wirkungslos: Ein geschützter Request,
-der mit :literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen
-von ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
+enthält. Unter PHP-FPM sah die Prüfung auch die Variablen der aktuellen
+Webanfrage, sodass eine leere Variable der Webanfrage eine gleichnamige
+Proxyvariable des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und
+jede Version ab 8.4 führen dort zusätzlich einen eingehenden
+:literal:`Proxy`-Header als :literal:`HTTP_PROXY` auf. Sendete ein Client
+diesen Header, wurde jede geschützte Anfrage, die aus seiner Webanfrage
+hervorging, mit :literal:`proxy_unsupported` abgelehnt, sofern der Webserver
+den Header nicht entfernte. Frühere PHP-FPM-Versionen listen eine Kopie von
+:php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt;
+:literal:`HTTP_PROXY` ist dort immer die Variable des Prozesses.
+FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle macht aus
+:literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER` weiterhin
+eine Proxyoption, die der Guard ablehnt, aber nur für einen Client, dessen
+Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen, den der
+Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine Einstellung
+:literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client, den es
+erzeugt, und die Clients dieser Extension übernehmen sie. Mit diesem Standard
+bleiben die beiden Parameter wirkungslos: Eine geschützte Anfrage, die mit
+:literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
+ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
 :literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
 liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
 Schreibweise eines Namens dieselbe Variable findet, nennt :literal:`doctor`
@@ -259,11 +261,11 @@ Daten aus. Historische Releases behalten ihren dokumentierten Paketinhalt.
 Version 0.1.2 (2026-10-11)
 ==========================
 
-Diese Alpha-Wartungsversion präzisiert die Behandlung ungültiger Eingaben
-und den Transfer-Lifecycle. IPv4-/DNS-Authorities in eckigen Klammern und
+Diese Alpha-Wartungsversion präzisiert die Behandlung ungültiger Eingaben und
+den Transfer-Lifecycle. IPv4-/DNS-Authorities in eckigen Klammern und
 ungültige Resolverdatensätze werden vor dem Verbindungsplan abgelehnt.
-Konfiguration und Transportoptionen werden validiert; Leases, denen der
-Request oder eine unterstützte Laufzeitumgebung fehlt, werden beendet und
+Konfiguration und Transportoptionen werden validiert; Leases, denen die
+Anfrage oder eine unterstützte Laufzeitumgebung fehlt, werden beendet und
 freigegeben. Meldungen bleiben begrenzt und enthalten keine vertraulichen
 Rohdaten.
 
