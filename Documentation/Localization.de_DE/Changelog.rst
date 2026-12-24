@@ -350,6 +350,16 @@ verschiedenen Keys protokollieren verschiedene Pseudonyme für denselben Host,
 und kein Befehl zeigte das. Alle Server einer Website brauchen denselben Key,
 siehe :ref:`configuration-logging`.
 
+:literal:`http-guard:doctor` lässt die HTTP-Einstellungen von TYPO3 dieselben
+Prüfungen durchlaufen wie eine Anfrage. Im Modus :literal:`enforce` endet der
+Befehl mit Exitcode 3 und nennt die Einstellungen, mit denen jede Anfrage
+scheitert, zum Beispiel :literal:`HTTP.debug`, :literal:`HTTP.stream`, eine
+unlesbare Datei in :literal:`HTTP.verify` oder einen Wert von
+:literal:`HTTP.allow_redirects.max` über dem Limit der Policy. In den anderen
+Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
+:literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
+jeder Anfrage ablehnt. Siehe :ref:`operations-http-settings`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

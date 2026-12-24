@@ -73,6 +73,7 @@ final class DiagnosticsContractTest extends TestCase
                     'expiringEndpoints'                => [],
                     'ineffectiveEndpoints'             => [],
                     'misplacedPolicies'                => [],
+                    'refusedHttpSettings'              => [],
                 ],
                 'protected'  => $protected,
                 'reasonCode' => null,
@@ -108,7 +109,7 @@ final class DiagnosticsContractTest extends TestCase
     {
         yield 'absent null' => [null, 0];
         yield 'empty string' => ['', 0];
-        yield 'false' => [false, 0];
+        yield 'false, which Guzzle 8 or HTTP Guard refuses for every request' => [false, 3];
         yield 'empty map' => [[], 0];
         yield 'zero is not false' => [0, 3];
         yield 'true' => [true, 3];
@@ -117,7 +118,8 @@ final class DiagnosticsContractTest extends TestCase
 
     public function testServerProxyPresenceIsReportedWithoutTreatingAnIncomingHeaderAsProcessProxy(): void
     {
-        $this->fixture         = new AdapterRuntimeFixture();
+        // The empty setting of the Core keeps Guzzle from using the variable, which it trusts on the command line.
+        $this->fixture         = new AdapterRuntimeFixture([], ['proxy' => null]);
         $_SERVER['HTTP_PROXY'] = 'incoming-secret-header';
         $result                = $this->fixture->diagnostics->doctor();
         self::assertSame(0, $result->exitCode);

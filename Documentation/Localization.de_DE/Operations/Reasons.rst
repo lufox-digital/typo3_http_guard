@@ -54,10 +54,14 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Deployment-Umgebung und Proxyanforderung mit Betreiber klären.
     * - :literal:`option_forbidden`
       - Unbekannte oder unkontrollierte SDK-/Transportoption.
-      - RequestFactory-Defaults und Requestoptionen prüfen.
+      - RequestFactory-Defaults und Requestoptionen prüfen. Scheitert jede
+        Anfrage, nennt :literal:`doctor` die Einstellung von TYPO3, siehe
+        :ref:`operations-http-settings`.
     * - :literal:`redirect_forbidden`
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
-      - Tatsächliche Location und Profilregeln untersuchen.
+      - Tatsächliche Location und Profilregeln untersuchen. Scheitert jede
+        Anfrage, nennt :literal:`doctor` die Einstellung von TYPO3, siehe
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Schemafehler, widersprüchliche Registry oder Middlewareposition, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse

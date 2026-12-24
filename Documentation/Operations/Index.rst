@@ -35,8 +35,10 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         mistake.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
-        coverage, and the same warnings. :literal:`protected` applies only in
-        supported enforce mode without a proxy conflict.
+        coverage, the same warnings and a check of the
+        :ref:`HTTP settings of TYPO3 <operations-http-settings>`.
+        :literal:`protected` applies only in supported enforce mode, and only if
+        no proxy and no setting makes every request fail.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.
@@ -59,8 +61,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Refusal by the policy, also in a mode that only reports it, or, for
         :literal:`doctor`, an explicitly unprotected mode.
     * - 3
-      - Invalid configuration or registry, or unsupported transport or
-        proxy. The policy is not silently disabled.
+      - Invalid configuration or registry, unsupported transport or proxy, or,
+        for :literal:`doctor`, HTTP settings with which every request fails. The
+        policy is not silently disabled.
     * - 4
       - Resolution cannot be verified, for example a DNS host without a
         static entry when using :literal:`policy-check --no-dns`.
@@ -103,6 +106,10 @@ For a valid policy, :literal:`config-check` and :literal:`doctor` output
       - Places below :php:`$GLOBALS['TYPO3_CONF_VARS']` that HTTP Guard does not
         read, although they hold options of a policy under the name of the
         extension or a similar one.
+    * - :literal:`refusedHttpSettings`
+      - Only for :literal:`doctor`: HTTP settings of TYPO3 with which every
+        request fails in :literal:`enforce` mode, see
+        :ref:`operations-http-settings`.
     * - :literal:`tlsVerificationPolicyNotRequired`
       - :literal:`tls.requireVerification` is :literal:`false`, which is the
         default.
@@ -117,6 +124,43 @@ to it, and the option can be repeated. Other exit codes stay as they are.
     vendor/bin/typo3 http-guard:config-check --fail-on-warning
     vendor/bin/typo3 http-guard:config-check \
         --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
+
+.. _operations-http-settings:
+
+Check the HTTP settings of TYPO3
+--------------------------------
+
+TYPO3 applies the settings in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']` to each
+request. HTTP Guard or Guzzle refuses some of them, for example
+:literal:`debug`, :literal:`stream`, a proxy, an unknown option, or a value of
+:literal:`allow_redirects.max` above :literal:`redirects.max` of the policy. See
+:ref:`api-refused-options` for the list. Every request that does not override
+such a setting fails.
+
+:literal:`doctor` passes the settings through the same checks as a request, but
+sends nothing. In :literal:`enforce` mode, it ends with exit code 3 if a setting
+is refused. :literal:`reasonCode` is the reason for which HTTP Guard refuses the
+requests, and :literal:`message` names the settings and what is expected:
+
+.. code-block:: text
+    :caption: Message for the setting debug, without line breaks in the output
+
+    No request can pass with these HTTP settings of TYPO3: HTTP.debug must be
+    false. They are in $GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in
+    config/system/settings.php or config/system/additional.php.
+
+If Guzzle refuses a setting before HTTP Guard does, the requests fail with an
+exception of Guzzle instead.
+
+In the modes :literal:`observe` and :literal:`disabled`, HTTP Guard does not
+stop these requests. There, only the warning :literal:`refusedHttpSettings`
+names the settings, so that they can be corrected before the mode changes to
+:literal:`enforce`. A proxy leads to exit code 3 in every mode.
+
+The command reads files such as the one in :literal:`HTTP.verify` as the user of
+the command line. PHP-FPM can have other permissions. If the environment of the
+command names a proxy, the settings are not checked, and
+:literal:`refusedHttpSettings` is :literal:`null`.
 
 .. _operations-invalid-configuration:
 

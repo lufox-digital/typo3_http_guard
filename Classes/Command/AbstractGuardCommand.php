@@ -50,7 +50,7 @@ abstract class AbstractGuardCommand extends Command
                 throw new InvalidOptionException('The option --fail-on-warning takes no value or one of these: ' . implode(', ', array_keys($warnings)) . '.');
             }
         }
-        $applying = array_keys(array_filter($warnings, static fn (mixed $warning): bool => !in_array($warning, [false, []], true)));
+        $applying = array_keys(array_filter($warnings, static fn (mixed $warning): bool => !in_array($warning, [null, false, []], true)));
         $fails    = $names === $given ? array_intersect($names, $applying) !== [] : $applying !== [];
         $exitCode = $this->result($result, $output);
 

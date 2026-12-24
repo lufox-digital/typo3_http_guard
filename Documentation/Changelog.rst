@@ -329,6 +329,16 @@ had no effect, and nothing said so.
 log different pseudonyms for the same host, and no command showed it. All
 servers of a website need the same key, see :ref:`configuration-logging`.
 
+:literal:`http-guard:doctor` passes the HTTP settings of TYPO3 through the same
+checks as a request. In :literal:`enforce` mode, the command ends with exit code
+3 and names the settings with which every request fails, for example
+:literal:`HTTP.debug`, :literal:`HTTP.stream`, an unreadable file in
+:literal:`HTTP.verify` or a value of :literal:`HTTP.allow_redirects.max` above
+the limit of the policy. In the other modes it warns about them. The command
+reported protected requests instead, also with :literal:`HTTP.proxy` set to
+:literal:`false`, which Guzzle 8 or HTTP Guard refuses for every request. See
+:ref:`operations-http-settings`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

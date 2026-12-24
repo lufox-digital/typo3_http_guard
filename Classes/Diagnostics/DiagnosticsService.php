@@ -72,26 +72,18 @@ final readonly class DiagnosticsService
             $config = $this->configuration();
             ($this->registry)()->assertValid();
             $protected = $config->mode === 'enforce';
-            $httpProxy = $this->httpConfiguration()['proxy'] ?? null;
-            $hasProxy  = $variables !== [] || !in_array($httpProxy, [null, '', false, []], true);
-            $supported = true;
-            try {
-                \Netresearch\HttpGuard\Transport\RuntimeSupport::assertSupported();
-                \Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::assertSupported();
-            } catch (PolicyException) {
-                $supported = false;
-            }
-            $code = !$supported || $hasProxy ? 3 : ($protected ? 0 : 2);
+            $obstacle  = $this->obstacle($config, $variables);
+            $code      = $obstacle['reasonCode'] !== null ? 3 : ($protected ? 0 : 2);
 
             return new DiagnosticResult(
                 $base + [
                     'mode'           => $config->mode,
                     'policyRevision' => $config->revision,
                     'registryValid'  => true,
-                    'warnings'       => $this->warnings($config),
-                    'protected'      => $protected && $supported && !$hasProxy,
-                    'reasonCode'     => !$supported ? 'transport_unsupported' : ($hasProxy ? 'proxy_unsupported' : null),
-                ],
+                    'warnings'       => $this->warnings($config) + ['refusedHttpSettings' => $obstacle['refusedHttpSettings']],
+                    'protected'      => $code === 0,
+                    'reasonCode'     => $obstacle['reasonCode'],
+                ] + ($obstacle['message'] === '' ? [] : ['message' => $obstacle['message']]),
                 $code,
             );
         } catch (PolicyException $exception) {
@@ -100,6 +92,45 @@ final readonly class DiagnosticsService
                 3,
             );
         }
+    }
+
+    /**
+     * What stops every request although the policy and the handlers are valid. The modes that send a request
+     * anyway only get the refused settings as a warning, except for a proxy.
+     *
+     * @param list<string> $proxyVariables
+     *
+     * @return array{reasonCode: ?string, message: string, refusedHttpSettings: list<string>|null} null if the settings are not checked
+     */
+    private function obstacle(GuardConfig $config, array $proxyVariables): array
+    {
+        try {
+            \Netresearch\HttpGuard\Transport\RuntimeSupport::assertSupported();
+            \Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::assertSupported();
+        } catch (PolicyException) {
+            return ['reasonCode' => 'transport_unsupported', 'message' => '', 'refusedHttpSettings' => null];
+        }
+        if ($proxyVariables !== []) {
+            return [
+                'reasonCode' => 'proxy_unsupported',
+                'message'    => 'The environment of this process names a proxy in ' . implode(', ', $proxyVariables)
+                    . ', and HTTP Guard supports no proxy. The HTTP settings of TYPO3 are only checked without it.',
+                'refusedHttpSettings' => null,
+            ];
+        }
+        $refusal  = (new HttpSettingsReview($config))->refusal($this->httpConfiguration());
+        $settings = $refusal['settings'] ?? [];
+        $enforced = $config->mode === 'enforce';
+        if ($refusal === null || !$enforced && !$refusal['proxy']) {
+            return ['reasonCode' => null, 'message' => '', 'refusedHttpSettings' => $settings];
+        }
+
+        return [
+            'reasonCode' => $enforced ? $refusal['reasonCode'] : 'proxy_unsupported',
+            'message'    => 'No request can pass ' . ($enforced ? '' : 'in enforce mode ') . 'with these HTTP settings of TYPO3: ' . implode('; ', $settings)
+                . ". They are in \$GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in config/system/settings.php or config/system/additional.php.",
+            'refusedHttpSettings' => $settings,
+        ];
     }
 
     public function configCheck(): DiagnosticResult

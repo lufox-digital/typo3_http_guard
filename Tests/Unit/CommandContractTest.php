@@ -151,13 +151,14 @@ final class CommandContractTest extends TestCase
     {
         $this->fixture = new AdapterRuntimeFixture(['tls' => ['requireVerification' => true]]);
         $output        = new BufferedOutput();
-        foreach ([new ConfigCheckCommand($this->fixture->diagnostics), new DoctorCommand($this->fixture->diagnostics)] as $command) {
+        $diagnostics   = $this->fixture->diagnostics;
+        foreach ([[new ConfigCheckCommand($diagnostics), $diagnostics->configCheck()], [new DoctorCommand($diagnostics), $diagnostics->doctor()]] as [$command, $result]) {
             try {
                 $command->run(new ArgvInput(['typo3', '--fail-on-warning', '--fail-on-warning=' . $name]), $output);
                 self::fail('The name of the warning has to be refused.');
             } catch (InvalidOptionException $exception) {
                 self::assertSame(
-                    'The option --fail-on-warning takes no value or one of these: ' . implode(', ', array_keys($this->fixture->diagnostics->configCheck()->payload['warnings'])) . '.',
+                    'The option --fail-on-warning takes no value or one of these: ' . implode(', ', array_keys($result->payload['warnings'])) . '.',
                     $exception->getMessage(),
                 );
                 self::assertSame('', $output->fetch());

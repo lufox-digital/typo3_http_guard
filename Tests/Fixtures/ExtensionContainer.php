@@ -76,7 +76,7 @@ final class ExtensionContainer
             [
                 'LOG'  => [],
                 'SYS'  => ['Objects' => [RequestFactory::class => ['className' => RequestFactoryCompatibility::replacementClass()]]],
-                'HTTP' => ['allowed_hosts' => ['webhooks' => null], 'verify' => true, 'handler' => []],
+                'HTTP' => ['allowed_hosts' => ['webhooks' => null], 'proxy' => null, 'verify' => true, 'handler' => []],
             ],
             $settings,
         );

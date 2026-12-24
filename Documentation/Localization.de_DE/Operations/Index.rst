@@ -35,8 +35,10 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         jeder Fehler.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
-        deklarierte Abdeckung sowie dieselben Warnungen. :literal:`protected`
-        gilt nur im unterstützten Enforce-Modus ohne Proxykonflikt.
+        deklarierte Abdeckung, dieselben Warnungen und eine Prüfung der
+        :ref:`HTTP-Einstellungen von TYPO3 <operations-http-settings>`.
+        :literal:`protected` gilt nur im unterstützten Enforce-Modus und nur,
+        wenn kein Proxy und keine Einstellung jede Anfrage scheitern lässt.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -59,8 +61,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Ablehnung durch die Policy, auch in einem Modus, der sie nur meldet,
         oder bei :literal:`doctor` ausdrücklich ungeschützter Modus.
     * - 3
-      - Ungültige Konfiguration/Registry oder nicht unterstützter
-        Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.
+      - Ungültige Konfiguration/Registry, nicht unterstützter Transport/Proxy
+        oder, bei :literal:`doctor`, HTTP-Einstellungen, mit denen jede Anfrage
+        scheitert. Die Policy wird nicht stillschweigend abgeschaltet.
     * - 4
       - Auflösung nicht überprüfbar, beispielsweise ein DNS-Host ohne
         statischen Eintrag bei :literal:`policy-check --no-dns`.
@@ -103,6 +106,10 @@ Bei einer gültigen Policy geben :literal:`config-check` und :literal:`doctor`
       - Stellen unter :php:`$GLOBALS['TYPO3_CONF_VARS']`, die HTTP Guard nicht
         liest, obwohl dort Optionen einer Policy unter dem Namen der Extension
         oder einem ähnlichen stehen.
+    * - :literal:`refusedHttpSettings`
+      - Nur bei :literal:`doctor`: HTTP-Einstellungen von TYPO3, mit denen im
+        Modus :literal:`enforce` jede Anfrage scheitert, siehe
+        :ref:`operations-http-settings`.
     * - :literal:`tlsVerificationPolicyNotRequired`
       - :literal:`tls.requireVerification` ist :literal:`false`, das ist die
         Voreinstellung.
@@ -118,6 +125,44 @@ sie sind.
     vendor/bin/typo3 http-guard:config-check --fail-on-warning
     vendor/bin/typo3 http-guard:config-check \
         --fail-on-warning=expiredEndpoints --fail-on-warning=expiringEndpoints
+
+.. _operations-http-settings:
+
+Die HTTP-Einstellungen von TYPO3 prüfen
+---------------------------------------
+
+TYPO3 wendet die Einstellungen in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']` auf
+jede Anfrage an. Einige davon lehnt HTTP Guard oder Guzzle ab, zum Beispiel
+:literal:`debug`, :literal:`stream`, einen Proxy, eine unbekannte Option oder
+einen Wert von :literal:`allow_redirects.max` über :literal:`redirects.max` der
+Policy. Die Liste steht unter :ref:`api-refused-options`. Jede Anfrage, die eine
+solche Einstellung nicht überschreibt, scheitert.
+
+:literal:`doctor` lässt die Einstellungen dieselben Prüfungen durchlaufen wie
+eine Anfrage, sendet aber nichts. Im Modus :literal:`enforce` endet der Befehl
+mit Exitcode 3, wenn eine Einstellung abgelehnt wird. :literal:`reasonCode` ist
+der Grund, aus dem HTTP Guard die Anfragen ablehnt, und :literal:`message` nennt
+die Einstellungen und was erwartet wird:
+
+.. code-block:: text
+    :caption: Meldung zur Einstellung debug, in der Ausgabe ohne Zeilenumbrüche
+
+    No request can pass with these HTTP settings of TYPO3: HTTP.debug must be
+    false. They are in $GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in
+    config/system/settings.php or config/system/additional.php.
+
+Lehnt Guzzle eine Einstellung vor HTTP Guard ab, scheitern die Anfragen
+stattdessen mit einer Exception von Guzzle.
+
+In den Modi :literal:`observe` und :literal:`disabled` hält HTTP Guard diese
+Anfragen nicht auf. Dort nennt nur die Warnung :literal:`refusedHttpSettings`
+die Einstellungen, damit sie korrigiert werden können, bevor der Modus zu
+:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3.
+
+Der Befehl liest Dateien wie die in :literal:`HTTP.verify` als Benutzer der
+Kommandozeile. PHP-FPM kann andere Rechte haben. Nennt die Umgebung des Befehls
+einen Proxy, werden die Einstellungen nicht geprüft, und
+:literal:`refusedHttpSettings` ist :literal:`null`.
 
 .. _operations-invalid-configuration:
 

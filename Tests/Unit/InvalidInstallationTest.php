@@ -65,9 +65,10 @@ final class InvalidInstallationTest extends TestCase
     /**
      * @param array<string,mixed> $settings
      * @param array<string,mixed> $warnings what the commands warn about in addition to a default installation
+     * @param string|null         $refused  the HTTP setting of TYPO3 with which no request can pass
      */
     #[DataProvider('acceptedInstallations')]
-    public function testAnAcceptedPolicyStartsAndHasNoProblem(array $settings, array $warnings = []): void
+    public function testAnAcceptedPolicyStartsAndHasNoProblem(array $settings, array $warnings = [], ?string $refused = null): void
     {
         $this->container = (new ExtensionContainer($settings))->boot('scheduler:run');
         $result          = $this->container->diagnostics()->configCheck();
@@ -87,7 +88,10 @@ final class InvalidInstallationTest extends TestCase
         );
         self::assertSame($expected, $result->payload['warnings']);
         self::assertSame(isset($settings['EXTCONF']['nr_http_guard']) ? 'EXTCONF.nr_http_guard' : 'default', $result->payload['policySource']);
-        self::assertSame($expected, $this->container->diagnostics()->doctor()->payload['warnings']);
+        $doctor = $this->container->diagnostics()->doctor();
+        self::assertSame($expected + ['refusedHttpSettings' => $refused === null ? [] : [$refused]], $doctor->payload['warnings']);
+        self::assertSame($refused === null ? 0 : 3, $doctor->exitCode);
+        self::assertSame($refused === null, $doctor->payload['protected']);
     }
 
     /** @return iterable<string,array{array<string,mixed>,list<string>}> */
@@ -133,7 +137,7 @@ final class InvalidInstallationTest extends TestCase
         }
     }
 
-    /** @return iterable<string,array{0: array<string,mixed>, 1?: array<string,mixed>}> */
+    /** @return iterable<string,array{0: array<string,mixed>, 1?: array<string,mixed>, 2?: string}> */
     public static function acceptedInstallations(): iterable
     {
         yield 'ok-default' => [[]];
@@ -162,14 +166,23 @@ final class InvalidInstallationTest extends TestCase
             ['ineffectiveEndpoints' => ['endpoints.erp-orders.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses']],
         ];
         yield 'hash-without-key' => [self::policy(['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_KEY_NOT_SET']])];
-        yield 'http-proxy' => [self::policy() + ['HTTP' => ['proxy' => 'http://proxy.example:3128']]];
-        yield 'http-proxy-false' => [self::policy() + ['HTTP' => ['proxy' => false]]];
-        yield 'http-verify-false' => [self::policy(['tls' => ['requireVerification' => true]]) + ['HTTP' => ['verify' => false]], ['tlsVerificationPolicyNotRequired' => false]];
-        yield 'http-debug' => [self::policy() + ['HTTP' => ['debug' => true]]];
-        yield 'http-stream' => [self::policy() + ['HTTP' => ['stream' => true]]];
-        yield 'http-curl' => [self::policy() + ['HTTP' => ['curl' => [CURLOPT_INTERFACE => 'eth0']]]];
-        yield 'http-unknown-option' => [self::policy() + ['HTTP' => ['userAgent' => 'x']]];
-        yield 'http-redirects-20' => [self::policy() + ['HTTP' => ['allow_redirects' => ['max' => 20]]]];
+        $proxy = 'HTTP.proxy must be empty, because HTTP Guard supports no proxy';
+        yield 'http-proxy' => [self::policy() + ['HTTP' => ['proxy' => 'http://proxy.example:3128']], [], $proxy];
+        yield 'http-proxy-false' => [self::policy() + ['HTTP' => ['proxy' => false]], [], $proxy];
+        yield 'http-verify-false' => [
+            self::policy(['tls' => ['requireVerification' => true]]) + ['HTTP' => ['verify' => false]],
+            ['tlsVerificationPolicyNotRequired' => false],
+            'HTTP.verify must be true or the path of a readable file or directory with CA certificates, because tls.requireVerification of the policy is true',
+        ];
+        yield 'http-debug' => [self::policy() + ['HTTP' => ['debug' => true]], [], 'HTTP.debug must be false'];
+        yield 'http-stream' => [self::policy() + ['HTTP' => ['stream' => true]], [], 'HTTP.stream must be false'];
+        yield 'http-curl' => [self::policy() + ['HTTP' => ['curl' => [CURLOPT_INTERFACE => 'eth0']]], [], 'HTTP.curl must not be set, because HTTP Guard controls the options of cURL'];
+        yield 'http-unknown-option' => [self::policy() + ['HTTP' => ['userAgent' => 'x']], [], 'HTTP.userAgent is not an option that HTTP Guard accepts'];
+        yield 'http-redirects-20' => [
+            self::policy() + ['HTTP' => ['allow_redirects' => ['max' => 20]]],
+            [],
+            'HTTP.allow_redirects.max must be an integer from 0 to 5, the limit in redirects.max of the policy',
+        ];
         yield 'policy-in-EXTENSIONS' => [
             ['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]],
             ['misplacedPolicies' => ['EXTENSIONS.nr_http_guard']],

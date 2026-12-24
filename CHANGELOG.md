@@ -50,6 +50,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Start the diagnostic commands with an invalid policy also under an abbreviated name that the console accepts, such as `http-guard:doc`, and after `help`. They ended with exit code 1 and the exception instead of the JSON report.
 - Print the decision of the mode for every refusal in `http-guard:policy-check`: `would_deny` in observe mode and `unverifiable` for a host name with `--no-dns`, always with mode, profile and policy revision. A refusal before the evaluation, for example of the URL, was printed as `deny` without them.
 - Name the endpoint profile when a client of a missing or expired profile is refused with `grant_invalid`. The message of the exception did not name it, and the log entry of an expired profile had no profile ID. The manual now shows how to create a bound client only for its first request, so that a missing or expired profile stops only the request and not every page that TYPO3 creates the service for.
+- Let `http-guard:doctor` pass the HTTP settings of TYPO3 through the same checks as a request. In `enforce` mode, the command ends with exit code 3 and names the settings with which every request fails, for example `HTTP.debug`, `HTTP.stream`, an unreadable file in `HTTP.verify` or a value of `HTTP.allow_redirects.max` above the limit of the policy. In the other modes it warns about them. The command reported protected requests instead, also with `HTTP.proxy` set to `false`, which Guzzle 8 or HTTP Guard refuses for every request.
 
 ### Changed
 

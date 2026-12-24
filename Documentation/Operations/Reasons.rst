@@ -52,10 +52,14 @@ investigation; it does not permit an automatic replacement transport.
       - Review the deployment environment and proxy needs with the operator.
     * - :literal:`option_forbidden`
       - Unknown or uncontrolled SDK or transport option.
-      - Check RequestFactory defaults and request options.
+      - Check RequestFactory defaults and request options. If every request
+        fails, :literal:`doctor` names the setting of TYPO3, see
+        :ref:`operations-http-settings`.
     * - :literal:`redirect_forbidden`
       - Forbidden redirect origin, downgrade or invalid redirect option.
-      - Inspect the actual Location and profile rules.
+      - Inspect the actual Location and profile rules. If every request fails,
+        :literal:`doctor` names the setting of TYPO3, see
+        :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Schema error, inconsistent registry or middleware position, or a request
         factory that code created with a client factory class of its own.
