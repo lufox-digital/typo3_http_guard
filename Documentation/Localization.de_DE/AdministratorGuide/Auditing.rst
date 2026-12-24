@@ -4,13 +4,15 @@
 Auditing mit Entscheidungsereignissen
 =====================================
 
-HTTP Guard meldet jede bewertete ausgehende Anfrage als
-Entscheidungsereignis. Dieses Kapitel zeigt, wie diese Ereignisse
-gesammelt werden, wie sich gehashte Hostnamen zuordnen lassen, wie
-typische Auditfragen mit Standardwerkzeugen beantwortet werden und was
-die Daten nicht belegen können. Die Feldreferenz ist
-:ref:`operations-events`. Alle Befehle wurden mit Logdateien ausgeführt,
-die HTTP Guard geschrieben hat; :ref:`admin-guide` nennt die Versionen.
+HTTP Guard protokolliert seine Entscheidungen über ausgehende Anfragen
+als Entscheidungsereignisse: Ablehnungen bis zu einer Grenze je Minute,
+erlaubte Anfragen nur als Stichprobe, deren Anteil konfigurierbar ist.
+Dieses Kapitel zeigt, wie diese Ereignisse gesammelt werden, wie sich
+gehashte Hostnamen zuordnen lassen, wie typische Auditfragen mit
+Standardwerkzeugen beantwortet werden und was die Daten nicht belegen
+können. Die Feldreferenz ist :ref:`operations-events`. Alle Befehle wurden
+mit Logdateien ausgeführt, die HTTP Guard geschrieben hat;
+:ref:`admin-guide` nennt die Versionen.
 
 .. _admin-auditing-routing:
 

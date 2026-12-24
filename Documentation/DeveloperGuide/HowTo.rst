@@ -276,7 +276,7 @@ How do I bring an existing Guzzle client under the guard?
 Code that calls :php:`new \GuzzleHttp\Client()` is not guarded. Which client
 replaces it depends on the target:
 
-.. list-table:: Replacement for an own Guzzle client
+.. list-table:: Replacement for a Guzzle client of your own
     :header-rows: 1
     :widths: 20 35 45
 

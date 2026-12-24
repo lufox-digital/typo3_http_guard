@@ -15,9 +15,9 @@ eine HTTP-Anfrage an ein Ziel oder ändert die Policy, und nur
 :literal:`policy-check` sendet DNS-Abfragen. Das Feld
 :literal:`"httpSent":false` sagt das über den Befehl aus, nicht über spätere
 Anfragen einer Anwendung. Die Beispielausgaben auf dieser Seite sind echte
-Ausgaben, zuletzt am
-24. Dezember 2026 mit dem Code des Commits :literal:`b6454cd` verglichen;
-Versionsnummern und Revisionen unterscheiden sich je Installation.
+Ausgaben, zuletzt am 24. Dezember 2026 mit dem Code des Commits
+:literal:`b6454cd` verglichen; Versionsnummern und Revisionen unterscheiden
+sich je Installation.
 
 In einem Composer-Projekt werden die Befehle mit :file:`vendor/bin/typo3`
 gestartet, in einer klassischen Installation in der Regel mit

@@ -138,10 +138,10 @@ denselben Platz im Seitenbaum und dieselben Referenzlabels. Datierte
 Nachweisseiten unter `Documentation/Development/` sind historische
 Aufzeichnungen und werden nicht umgeschrieben; das deutsche Handbuch fasst sie
 zusammen, hat keine Seite `VerificationSnapshots` und führt drei ihrer Labels
-nicht. `README.md`, `CONTRIBUTING.md`
-und `SECURITY.md` haben deutsche Fassungen mit der Endung `.de.md`; sie werden
-gemeinsam aktualisiert. `AGENTS.md`, `CHANGELOG.md`, `LICENSES.md` und an
-Werkzeuge gebundene Dateien werden nur auf Englisch gepflegt.
+nicht. `README.md`, `CONTRIBUTING.md` und `SECURITY.md` haben deutsche Fassungen
+mit der Endung `.de.md`; sie werden gemeinsam aktualisiert. `AGENTS.md`,
+`CHANGELOG.md`, `LICENSES.md` und an Werkzeuge gebundene Dateien werden nur auf
+Englisch gepflegt.
 
 Vollständige Beispieldateien des englischen Handbuchs liegen als `_Name.php`
 oder `_Name.yaml` neben der Seite und werden mit `literalinclude` eingebunden.

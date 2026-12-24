@@ -10,9 +10,9 @@ narrow networks. Without a profile, HTTP Guard denies every destination
 that is not a public internet address.
 
 The client obtains its binding through
-:php:`EndpointClientFactoryInterface::forEndpoint()` when the trusted
-service is constructed. Never derive the profile ID from user fields,
-URL parameters or request headers.
+:php:`EndpointClientFactoryInterface::forEndpoint()`, which the service
+container calls with the profile ID from the service configuration. Never
+derive the profile ID from user fields, URL parameters or request headers.
 
 .. list-table:: What a profile does and does not do
     :header-rows: 1

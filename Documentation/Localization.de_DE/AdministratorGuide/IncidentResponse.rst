@@ -17,9 +17,11 @@ Schritt 1: Fakten sammeln
 =========================
 
 Die Ereignisse extrahieren und Ursachencodes, Zeit und Ziele betrachten.
-Die Befehle sind unter :ref:`admin-auditing-analysis` erklärt. In einer
-klassischen Installation :file:`var/log/` durch :file:`typo3temp/var/log/`
-ersetzen.
+Die Befehle sind unter :ref:`admin-auditing-analysis` erklärt. Sie lesen die
+eigene Logdatei aus :ref:`admin-auditing-routing`. Ist sie nicht
+eingerichtet, stattdessen :file:`var/log/typo3_*.log` lesen: Dorthin schreibt
+TYPO3 Ablehnungen standardmäßig. In einer klassischen Installation
+:file:`var/log/` durch :file:`typo3temp/var/log/` ersetzen.
 
 .. code-block:: bash
     :caption: Ablehnungen nach Ursachencode, nach Stunde und nach Adressklasse

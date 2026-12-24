@@ -16,8 +16,11 @@ Step 1: get the facts
 =====================
 
 Extract the events and look at reason codes, time and targets. The
-commands are explained in :ref:`admin-auditing-analysis`. In a classic
-installation, replace :file:`var/log/` with :file:`typo3temp/var/log/`.
+commands are explained in :ref:`admin-auditing-analysis`. They read the
+separate log file from :ref:`admin-auditing-routing`. If it is not set up,
+read :file:`var/log/typo3_*.log` instead: TYPO3 writes denials there by
+default. In a classic installation, replace :file:`var/log/` with
+:file:`typo3temp/var/log/`.
 
 .. code-block:: bash
     :caption: Denials by reason code, by hour and by address class

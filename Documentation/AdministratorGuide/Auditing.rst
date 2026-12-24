@@ -4,10 +4,11 @@
 Auditing with decision events
 =============================
 
-HTTP Guard reports every evaluated outbound request as a decision event.
-This chapter shows how to collect these events, how to correlate hashed
-host names, how to answer typical audit questions with standard tools
-and what the data cannot prove. The field reference is
+HTTP Guard logs its decisions about outbound requests as decision events:
+denials up to a limit per minute, allowed requests only as the sample that
+you configure. This chapter shows how to collect these events, how to
+correlate hashed host names, how to answer typical audit questions with
+standard tools and what the data cannot prove. The field reference is
 :ref:`operations-events`. All commands were executed against log files
 that HTTP Guard wrote; :ref:`admin-guide` names the versions.
 

@@ -71,8 +71,8 @@ Does TYPO3 have an allowlist for outbound HTTP requests?
 
 Yes, for single purposes:
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']` lists the
-permitted host names per context, for example for webhooks. Own code names
-its context in the fourth argument of :php:`RequestFactory::request()`.
+permitted host names per context, for example for webhooks. Your own code
+names its context in the fourth argument of :php:`RequestFactory::request()`.
 TYPO3 compares only the host name; it does not check to which IP address
 the name resolves. See :ref:`the TYPO3 reference of this setting
 <t3coreapi:typo3confvars-http-allowed-hosts>`.

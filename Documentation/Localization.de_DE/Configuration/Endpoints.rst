@@ -10,10 +10,10 @@ ihre Methoden und enge Netze. Ohne Profil lehnt HTTP Guard jedes Ziel ab,
 das keine öffentliche Internetadresse ist.
 
 Der Client erhält seine Bindung über
-:php:`EndpointClientFactoryInterface::forEndpoint()`, wenn der
-vertrauenswürdige Service erzeugt wird. Die Profil-ID darf nie aus
-Benutzereingaben, URL-Parametern oder Headern einer Webanfrage abgeleitet
-werden.
+:php:`EndpointClientFactoryInterface::forEndpoint()`. Der Service-Container
+ruft diese Methode mit der Profil-ID aus der Service-Konfiguration auf. Die
+Profil-ID darf nie aus Benutzereingaben, URL-Parametern oder Headern einer
+Webanfrage abgeleitet werden.
 
 .. list-table:: Was ein Profil bewirkt und was nicht
     :header-rows: 1
