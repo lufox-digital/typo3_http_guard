@@ -1312,6 +1312,26 @@ final class ProductionTransportTest extends TestCase
         }
     }
 
+    /**
+     * The system resolver knows this name as the private target. libcurl asks it when a pin holds no address
+     * of the family it is told to use, so the guard has to refuse before a native handle exists.
+     */
+    public function testAForcedFamilyWithoutAnApprovedAddressNeverReachesTheSystemResolver(): void
+    {
+        self::assertSame(['10.23.4.12'], gethostbynamel('nss-only-guard.test'), 'Execute with Docker --add-host=nss-only-guard.test:10.23.4.12');
+        $resolver                                 = new TransportResolver();
+        $resolver->answers['nss-only-guard.test'] = [['2600:7e00:6775:6172::100']];
+        [$factory]                                = $this->fixture([], $resolver);
+        foreach ([[['force_ip_resolve' => 'v4'], []], [[], ['force_ip_resolve' => 'v4']]] as [$defaults, $options]) {
+            $binding = $factory->createTransport($defaults);
+            $this->zeroContact(
+                fn () => $binding->client->request('POST', 'http://nss-only-guard.test:8090/echo', $options + ['body' => 'secret']),
+                'resolution_unverified',
+            );
+            self::assertSame(0, $binding->driver->counters()['nativeConstructed']);
+        }
+    }
+
     public function testNativeIpv6MappedAndCompleteDualStackFallbackPins(): void
     {
         foreach ([

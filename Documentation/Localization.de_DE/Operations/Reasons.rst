@@ -29,8 +29,10 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Vollständige IP-Liste und exaktes Profil prüfen.
     * - :literal:`resolution_unverified`
       - DNS unvollständig, ungültig, leer, nicht erreichbar oder nicht
-        überprüfbar; bei Offline-Diagnose kein statischer Eintrag.
-      - DNS-Serverkonfiguration und statische Hostdaten prüfen.
+        überprüfbar; keine Adresse der Familie, die
+        :literal:`force_ip_resolve` wählt; bei Offline-Diagnose kein
+        statischer Eintrag.
+      - DNS-Serverkonfiguration, statische Hostdaten und diese Option prüfen.
     * - :literal:`resolution_limit`
       - Adress-/CNAME-Grenze oder Zyklus.
       - DNS-Kette beheben; keine Kandidaten abschneiden.

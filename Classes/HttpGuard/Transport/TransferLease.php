@@ -249,6 +249,9 @@ final class TransferLease
         }
         $leaf['curl']  = $raw;
         $leaf['proxy'] = '';
+        // The plan holds only addresses of the chosen family. libcurl must not choose once more: it drops a
+        // pin without an address of its family and asks the system resolver.
+        unset($leaf['force_ip_resolve']);
         foreach (['on_headers', 'on_stats', 'on_trailers', 'progress'] as $name) {
             if (is_callable($leaf[$name] ?? null)) {
                 $leaf[$name] = $this->ownCallback($leaf[$name]);
@@ -258,7 +261,9 @@ final class TransferLease
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
             $primary = $stats->getHandlerStat('primary_ip');
-            if ($stats->hasResponse() && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
+            // A transfer that fails before it connects has no address. Any other one names it, also without a response.
+            $connected = $stats->hasResponse() || !in_array($primary, [null, ''], true);
+            if ($connected && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
                 throw $factory->refuse();
             }
             if ($userStats !== null) {
@@ -393,7 +398,7 @@ final class TransferLease
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
         try {
-            return $this->engine->plan($request, $this->context);
+            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options));
         } catch (PolicyException $error) {
             $this->policyFailureReported = true;
             throw $error;

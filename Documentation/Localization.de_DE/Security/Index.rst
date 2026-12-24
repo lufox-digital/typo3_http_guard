@@ -22,6 +22,13 @@ TLS-SNI und Zertifikatsprüfung erhalten. Es gibt keinen ungebundenen
 DNS-/Stream-/Default-Handler-Ersatz, wenn Pinning oder Verbindungsaufbau
 fehlschlagen.
 
+Die Request-Option :literal:`force_ip_resolve` wählt unter diesen Adressen
+aus. Der Guard wendet sie an, bevor er die Adressen bindet, und gibt sie
+nicht an libcurl weiter, das von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
+der gewählten Familie verwirft und stattdessen den System-Resolver fragt.
+Ohne genehmigte Adresse dieser Familie wird der Request mit
+:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
+
 Jeder native Versuch besitzt einen eigenen cURL-multi-Handler und eine
 cURL-Factory ohne retained Easy-Handle-Pool. Fresh-Connect, Forbid-Reuse,
 ausgeschalteter nativer DNS-Cache, feste Protokolle und fehlende externe

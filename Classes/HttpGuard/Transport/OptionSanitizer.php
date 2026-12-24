@@ -212,6 +212,20 @@ final readonly class OptionSanitizer
         return $leaf;
     }
 
+    /**
+     * The address family that a request chooses, null without a valid choice.
+     *
+     * @param array<array-key,mixed> $options
+     *
+     * @return 'v4'|'v6'|null
+     */
+    public static function addressFamily(array $options): ?string
+    {
+        $family = $options['force_ip_resolve'] ?? null;
+
+        return $family === 'v4' || $family === 'v6' ? $family : null;
+    }
+
     public function assertRedirects(mixed $redirects): void
     {
         if ($redirects === false) {

@@ -22,6 +22,13 @@ for the Host header, TLS SNI and certificate verification. Failed
 pinning or connection establishment never falls back to an unbound
 DNS, stream or default handler.
 
+The request option :literal:`force_ip_resolve` selects among these
+addresses. The guard applies it before it binds them and does not pass it
+to libcurl, which from 7.86.0 to 8.19.0 drops a pin without an address of
+the chosen family and asks the system resolver instead. Without an
+approved address of that family the request is refused with
+:literal:`resolution_unverified`, before anything is sent.
+
 Each native attempt owns a cURL-multi handler and a cURL factory without
 a retained easy-handle pool. Fresh connections, forbidden reuse,
 disabled native DNS caching, fixed protocols and the absence of

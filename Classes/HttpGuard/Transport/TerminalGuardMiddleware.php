@@ -123,7 +123,7 @@ final class TerminalGuardMiddleware
                     throw new PolicyException('grant_invalid');
                 }
                 self::unchanged($request, (string) $observation->origin, $observation->publicFetch);
-                $refused = $this->engine->evaluate($request, $this->context)->decision !== 'allow';
+                $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options))->decision !== 'allow';
             } catch (PolicyException $error) {
                 $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
                 $refused = true;

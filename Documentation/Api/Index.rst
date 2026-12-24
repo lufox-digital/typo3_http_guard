@@ -173,8 +173,11 @@ additional response copy inside the guard.
 Supported callbacks such as :literal:`on_headers`, :literal:`on_stats`
 and :literal:`progress` remain available; exceptions terminate the
 associated transfer. HTTP 1.0, 1.1 and 2 are qualified; HTTP/3 is not.
-The IP-family option can select only :literal:`v4` or :literal:`v6`
-and does not expand address permissions.
+The IP-family option :literal:`force_ip_resolve` accepts :literal:`v4` or
+:literal:`v6`. It selects among the approved addresses and does not expand
+address permissions: every address of the answer is still checked, and
+without an approved address of the chosen family the request is refused
+with :literal:`resolution_unverified`.
 
 A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its

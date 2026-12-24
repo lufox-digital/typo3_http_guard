@@ -185,6 +185,20 @@ caller-supplied clock, the transfer stayed pending and the failure ended the
 synchronous wait for whichever transfer the caller awaited. See
 :ref:`operations-reasons`.
 
+The request option :literal:`force_ip_resolve` selects among the approved
+addresses before the connection is pinned. When the host has no approved address
+of the chosen family, the request is refused with
+:literal:`resolution_unverified`. The option went to libcurl, which from 7.86.0
+to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
+family and asks the system resolver instead. When the DNS answer held only the
+other family, a guarded request could be sent to an address the policy never
+approved; the check of the connected address refused it only after it was sent,
+and only when the target answered. It now also covers a connection without an
+answer. This affects 0.1.0 to 0.1.5 where the option is set, for a request or for every
+request with
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
+reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
+
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
 7.59.x and 7.60.x, which the guard accepts, then kept an address that other
