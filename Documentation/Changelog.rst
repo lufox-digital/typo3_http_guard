@@ -160,10 +160,15 @@ English and German. New chapters are a developer guide with recipes, testing
 and troubleshooting, an administrator guide with rollout, secure
 configuration, auditing, pitfalls and incident response, references for
 commands, decision events and compatibility, a FAQ and a glossary. The option,
-endpoint profile and reason code references were rewritten from the code. The
-descriptions for Packagist and the TYPO3 Extension Repository name SSRF
-protection, and the documentation link of the Composer package leads to
-docs.typo3.org. The documentation work does not change HTTP protection.
+endpoint profile and reason code references were rewritten from the code. New
+recipes cover a check with two real requests, the move of an existing Guzzle
+client to the guard, extensions of other vendors, the rollback and the removal
+of the extension. :ref:`security-versions` lists what differs in versions up
+to 0.1.5. :ref:`compatibility-constraints` names 13.4.34 and 14.3.6 as the
+first TYPO3 packages that work without Composer. The descriptions for
+Packagist and the TYPO3 Extension Repository name SSRF protection, and the
+documentation link of the Composer package leads to docs.typo3.org. The
+documentation work does not change HTTP protection.
 
 .. _changelog-015:
 
