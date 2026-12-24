@@ -9,6 +9,36 @@ Changelog
 Unreleased
 ==========
 
+A refused request now fails like an unreachable server for code that catches
+the exceptions of Guzzle, because :php:`PolicyException` extends
+:php:`GuzzleHttp\Exception\TransferException`. Before, a refusal passed the
+error handling of the TYPO3 Core. With a configured error page that the policy
+refuses, or whose host does not resolve, every missing page answered with
+status 500 instead of 404. The reports module answered with 500 when
+:literal:`get.typo3.org` did not resolve, and
+:php:`GeneralUtility::getUrl()` threw instead of returning :php:`false`. This
+change is breaking for code that catches :php:`GuzzleException` or
+:php:`TransferException` and expects no refusal there. See
+:ref:`api-errors`.
+
+A request factory that code creates itself with the one argument of the Core's
+class is guarded as well. Every such call ended with an
+:php:`ArgumentCountError`, in all three modes; the extensions crawler and
+powermail contain such calls. See :ref:`api-core`.
+
+The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
+and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
+because the Core boots a second container in the same process for it and the
+guard refused the handlers of the first one. The guard recognizes the handlers
+that the same process registered for the same policy.
+
+A URL with an anchor, such as
+:literal:`https://www.example.org/page#prices`, is accepted in a request, a
+redirect and :literal:`http-guard:policy-check`. The guard refused it, so the
+link validator of TYPO3 reported working links as broken. The fragment is not
+part of the target: the guard removes it before the check and requests exactly
+what it checked. See :ref:`api-raw-uri`.
+
 The command :literal:`typo3 setup` completes in a new project that already
 contains this extension. It stopped with :literal:`configuration_invalid`, in
 every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it

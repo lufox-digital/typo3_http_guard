@@ -9,6 +9,36 @@ Changelog
 Unveröffentlicht
 ================
 
+Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
+fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
+erweitert :php:`GuzzleHttp\Exception\TransferException`. Bisher ging eine
+Ablehnung an der Fehlerbehandlung des TYPO3 Core vorbei. Mit einer
+konfigurierten Fehlerseite, die die Policy ablehnt oder deren Host sich nicht
+auflösen lässt, antwortete jede fehlende Seite mit Status 500 statt 404. Das
+Modul „Berichte“ antwortete mit 500, wenn :literal:`get.typo3.org` nicht
+auflösbar war, und :php:`GeneralUtility::getUrl()` warf eine Exception, statt
+:php:`false` zurückzugeben. Diese Änderung ist nicht abwärtskompatibel für Code,
+der :php:`GuzzleException` oder :php:`TransferException` fängt und dort keine
+Ablehnung erwartet. Siehe :ref:`api-errors`.
+
+Eine Request-Factory, die Code selbst mit dem einen Argument der Core-Klasse
+erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
+:php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
+powermail enthalten solche Aufrufe. Siehe :ref:`api-core`.
+
+Das Kommando :literal:`language:update` läuft als Scheduler-Aufgabe. Unter TYPO3
+13.4 und unter 14.3 vor 14.3.8 brach es mit :literal:`configuration_invalid`
+ab, weil der Core dafür einen zweiten Container im selben Prozess bootet und der
+Guard die Handler des ersten ablehnte. Der Guard erkennt die Handler, die
+derselbe Prozess für dieselbe Policy registriert hat.
+
+Eine URL mit Anker, zum Beispiel
+:literal:`https://www.example.org/page#prices`, ist in einer Anfrage, einem
+Redirect und bei :literal:`http-guard:policy-check` erlaubt. Der Guard lehnte
+sie ab, sodass der Linkvalidator von TYPO3 funktionierende Links als defekt
+meldete. Das Fragment gehört nicht zum Ziel: Der Guard entfernt es vor der
+Prüfung und fragt genau das an, was er geprüft hat. Siehe :ref:`api-raw-uri`.
+
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
 Extension bereits enthält. Er brach mit :literal:`configuration_invalid` ab, in
 jedem Release von 0.1.0 bis 0.1.5 und unter TYPO3 13.4 und 14.3, weil er den

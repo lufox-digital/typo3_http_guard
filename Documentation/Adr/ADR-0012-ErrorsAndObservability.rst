@@ -21,6 +21,10 @@ ADR-0012: Stable denial reasons without new secret leaks
 
     The later single-package decision is recorded in :ref:`adr-0015`.
 
+    The policy exception now extends Guzzle's :php:`TransferException`. It keeps
+    its own type and reason code and holds no copy of the refused request. See
+    :ref:`adr-0016-callers`.
+
 .. _adr-0012-context:
 
 Context

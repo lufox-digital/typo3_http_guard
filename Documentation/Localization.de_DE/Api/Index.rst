@@ -34,6 +34,21 @@ unvertrauenswürdigen URLs ist :ref:`api-public-fetch` die engere API.
 RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpoint-Profil
 keine internen Rechte.
 
+Mancher Code erzeugt die Factory selbst und übergibt das eine Argument der
+Core-Klasse:
+
+.. code-block:: php
+    :caption: Eine Factory, die kein Service des Containers ist
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+Auch er erhält eine geschützte Factory; sie sendet mit der übergebenen
+Client-Factory. Ist diese Client-Factory eine eigene Klasse und nicht die, die
+der Container verwendet, lehnt der Modus :literal:`enforce` jede Anfrage mit
+:literal:`configuration_invalid` ab, denn eine solche Klasse kann die Handler
+des Guards weglassen. Der Modus :literal:`observe` meldet
+:literal:`would_deny` und sendet die Anfrage.
+
 .. _api-endpoint:
 
 Gebundene Integrationsclients
@@ -97,16 +112,25 @@ Roh-URLs und PSR-7
 =================
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
-solange die unveränderte Zeichenkette vorhanden ist. Fragmente einschließlich
-eines leeren :literal:`#`, Backslashes, Steuerzeichen und ungültige rohe
-Schreibweisen sind vor der URI-Erstellung abzulehnen.
+solange die unveränderte Zeichenkette vorhanden ist. Backslashes,
+Steuerzeichen und ungültige rohe Schreibweisen sind vor der URI-Erstellung
+abzulehnen.
 
-Ein PSR-7-URI-Objekt kann ein leeres Fragmentkennzeichen bereits verworfen
-oder Eingaben kodiert haben. Ein späterer PSR-18-Client kann diese Information
-nicht rekonstruieren. Deshalb prüft der TYPO3-RequestFactory-Adapter rohe
-Strings vor Guzzle. Eigene PSR-18-Anwendungen prüfen die ursprüngliche URL
-selbst, wie im Public-Fetch-Beispiel. Diese Grenze gilt auch für rohe
-Vault-Resource-URLs vor Erstellung eines RequestInterface-Objekts.
+Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
+anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard
+entfernt es aus der URL eines RequestFactory-Aufrufs, aus einer PSR-7-Anfrage
+und aus dem :literal:`Location`-Header eines Redirects; den Rest prüft er und
+fragt ihn an. :php:`assertRawUri()` lehnt jedes :literal:`#` ab. Kann ein Link
+einen Anker haben, dann rufen Sie zuerst
+:php:`TargetNormalizer::withoutFragment(string $url)` auf, prüfen das Ergebnis
+und verwenden nur dieses Ergebnis.
+
+Ein PSR-7-URI-Objekt kann Eingaben bereits kodiert haben. Ein späterer
+PSR-18-Client kann diese Information nicht rekonstruieren. Deshalb prüft der
+TYPO3-RequestFactory-Adapter rohe Strings vor Guzzle. Eigene
+PSR-18-Anwendungen prüfen die ursprüngliche URL selbst, wie im
+Public-Fetch-Beispiel. Diese Grenze gilt auch für rohe Vault-Resource-URLs vor
+Erstellung eines RequestInterface-Objekts.
 
 .. _api-errors:
 
@@ -119,6 +143,23 @@ liefert einen stabilen Code aus :ref:`operations-reasons`. Exceptiontexte
 enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
 den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
 vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
+
+Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
+der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
+:php:`GuzzleException` fängt, behandelt eine Ablehnung deshalb genauso:
+:php:`GeneralUtility::getUrl()` gibt :php:`false` zurück, und der
+Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
+404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
+anderen Fehlern unterscheiden will, fängt
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+
+Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
+üblicherweise wiederholt. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss
+:php:`OutboundPolicyExceptionInterface` auslassen: Eine abgelehnte Anfrage zu
+wiederholen ändert nichts. Mit Guzzle 8 gibt :php:`getRequest()` eine leere
+Anfrage zurück, damit ein Log der Exception weder Adresse noch Header oder Body
+enthält.
 
 .. _api-sdk-options:
 

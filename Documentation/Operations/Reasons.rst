@@ -15,7 +15,7 @@ investigation; it does not permit an automatic replacement transport.
       - Trigger
       - Next check
     * - :literal:`invalid_target`
-      - Invalid URI, forbidden raw syntax, userinfo or fragment.
+      - Invalid URI, forbidden raw syntax or userinfo.
       - Inspect the original string before PSR-7 construction.
     * - :literal:`scheme_forbidden`
       - Scheme other than HTTP or HTTPS.
@@ -55,7 +55,8 @@ investigation; it does not permit an automatic replacement transport.
       - Forbidden redirect origin, downgrade or invalid redirect option.
       - Inspect the actual Location and profile rules.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position.
+      - Schema error, inconsistent registry or middleware position, or a request
+        factory that code created with a client factory class of its own.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, check whether an

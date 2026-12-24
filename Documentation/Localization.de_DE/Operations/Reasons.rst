@@ -15,7 +15,7 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Auslöser
       - Nächster Prüfschritt
     * - :literal:`invalid_target`
-      - Ungültige URI, verbotene rohe Syntax, Userinfo oder Fragment.
+      - Ungültige URI, verbotene rohe Syntax oder Userinfo.
       - Ursprünglichen String vor PSR-7-Erstellung untersuchen.
     * - :literal:`scheme_forbidden`
       - Anderes Scheme als HTTP/HTTPS.
@@ -56,7 +56,9 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
       - Tatsächliche Location und Profilregeln untersuchen.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition.
+      - Schemafehler, widersprüchliche Registry oder Middlewareposition, oder
+        eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
+        erzeugt hat.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
         prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine

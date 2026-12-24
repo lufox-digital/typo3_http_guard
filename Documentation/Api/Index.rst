@@ -34,6 +34,21 @@ untrusted URLs, :ref:`api-public-fetch` provides a narrower API.
 Configuring an endpoint profile does not grant internal access to
 RequestFactory requests.
 
+Some code creates the factory itself and passes the one argument of the Core's
+class:
+
+.. code-block:: php
+    :caption: A factory that is not a service of the container
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+It gets a guarded factory as well, which sends with the client factory it was
+given. If that client factory is a class of its own, and not the one that the
+container uses, enforce mode refuses every request with
+:literal:`configuration_invalid`, because such a class can leave out the
+handlers of the guard. Observe mode reports :literal:`would_deny` and sends the
+request.
+
 .. _api-endpoint:
 
 Bound integration clients
@@ -96,16 +111,22 @@ Raw URLs and PSR-7
 =================
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` checks forbidden syntax
-while the original string is still available. Reject fragments,
-including an empty :literal:`#`, backslashes, control characters and
-invalid raw forms before constructing a URI object.
+while the original string is still available. Reject backslashes, control
+characters and invalid raw forms before constructing a URI object.
 
-A PSR-7 URI object may already have discarded an empty fragment marker
-or encoded input. A later PSR-18 client cannot reconstruct that
-information. The TYPO3 RequestFactory adapter therefore checks raw
-strings before Guzzle. Custom PSR-18 applications validate the original
-URL themselves, as shown in the Public Fetch example. The same boundary
-applies to raw Vault resource URLs before constructing a
+A fragment such as :literal:`#prices` is for the browser that shows the page.
+No client sends it, so it is not part of the target. The guard removes it from
+the URL of a RequestFactory call, from a PSR-7 request and from the
+:literal:`Location` of a redirect, and judges and requests the rest.
+:php:`assertRawUri()` refuses every :literal:`#`. For a link that may have an
+anchor, call :php:`TargetNormalizer::withoutFragment(string $url)` first, check
+its result and use only this result.
+
+A PSR-7 URI object may already have encoded input. A later PSR-18 client
+cannot reconstruct that information. The TYPO3 RequestFactory adapter
+therefore checks raw strings before Guzzle. Custom PSR-18 applications
+validate the original URL themselves, as shown in the Public Fetch example.
+The same boundary applies to raw Vault resource URLs before constructing a
 RequestInterface object.
 
 .. _api-errors:
@@ -119,6 +140,21 @@ returns a stable code from :ref:`operations-reasons`. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
+
+The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
+is prepared for an unreachable server and catches this class or
+:php:`GuzzleException` therefore handles a refusal in the same way:
+:php:`GeneralUtility::getUrl()` returns :php:`false`, and the page error
+handler of the Core answers with its own message and status 404 when the
+configured error page is refused. To tell a refusal from other failures, catch
+:php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
+
+A refusal is no :php:`ConnectException`, because retry middleware commonly
+repeats that one. A middleware that repeats after every
+:php:`GuzzleException` has to leave out
+:php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
+nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
+log of the exception holds no address, headers or body.
 
 .. _api-sdk-options:
 
