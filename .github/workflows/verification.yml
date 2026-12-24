@@ -81,9 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     # The 8.8.1 cell measures native mutations: the changed source for a pull request and in the merge queue,
     # which stops after 180 minutes including the wait for a runner, and all of Classes/ in every other event.
+    # A change of the transport classes alone needs more than 75 minutes, because their tests start processes.
     # A lower per-mutant timeout would end it sooner, but Infection would report more slow mutants as skipped
     # and raise the score.
-    timeout-minutes: ${{ matrix.coverage-id != '8.8.1' && 15 || contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && 75 || 150 }}
+    timeout-minutes: ${{ matrix.coverage-id != '8.8.1' && 15 || contains(fromJSON('["pull_request", "merge_group"]'), github.event_name) && 150 || 240 }}
     permissions:
       contents: read
     strategy:
