@@ -102,11 +102,10 @@ Guzzle, PSR-Komponenten und Symfony bereit.
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
 Die offiziellen Anleitungen erläutern die
-`klassische TYPO3-Installation mit Archiven
-<https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/Installation/ClassicMode/TarballZip.html>`_
-und die auch im klassischen Modus benötigte
-`composer.json einer Extension
-<https://docs.typo3.org/permalink/t3coreapi:ext-composer-json-classic-compatible>`_.
+:ref:`klassische TYPO3-Installation mit Archiven
+<t3coreapi:manual-archive-installation>` und die auch im klassischen Modus
+benötigte :ref:`composer.json einer Extension
+<t3coreapi:ext-composer-json-classic-compatible>`.
 
 .. _installation-requirements:
 
@@ -248,9 +247,9 @@ zuerst deren Changelog lesen und dann die Versionsbedingung mit
 
 In einer klassischen Installation wird die Extension im Extension Manager
 aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
-aktivierter Option zum Überschreiben der vorhandenen Extension. Danach die
-Caches neu aufbauen und die Diagnose wie unter :ref:`installation-classic`
-ausführen.
+aktivierter Option :guilabel:`Overwrite` (vorhandene Extension
+überschreiben). Danach die Caches neu aufbauen und die Diagnose wie unter
+:ref:`installation-classic` ausführen.
 
 Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
 Worker neu starten. Bereits erzeugte Clients verwenden ihren unveränderlichen

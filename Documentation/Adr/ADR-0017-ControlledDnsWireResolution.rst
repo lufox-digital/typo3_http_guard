@@ -108,7 +108,7 @@ This ADR records inspected sources and does not establish a new test run.
 .. _adr-0017-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 New resolver protocols, NSS integration, search semantics or changes to
 deadlines and caching require renewed trust and evidence qualification.

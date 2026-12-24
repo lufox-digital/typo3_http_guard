@@ -272,8 +272,8 @@ agent review do not substitute for enforcement at the actual transport.
 
 .. _security-alpha:
 
-Alpha acceptance
-================
+Alpha status
+============
 
 Version 0.1.5 is an alpha for evaluation. During the alpha phase,
 development and merging require independent agent review, resolved

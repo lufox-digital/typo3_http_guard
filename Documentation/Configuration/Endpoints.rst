@@ -46,6 +46,7 @@ Fields
 ======
 
 .. confval:: origin
+    :name: origin
     :type: string
     :default: no default; required
 
@@ -59,6 +60,7 @@ Fields
     :literal:`endpoint_mismatch`.
 
 .. confval:: allowedCidrs
+    :name: allowedCidrs
     :type: list<string>
     :default: no default; required
 
@@ -75,6 +77,7 @@ Fields
     Example: :php:`'allowedCidrs' => ['10.23.4.12/32']`.
 
 .. confval:: methods
+    :name: methods
     :type: list<string>
     :default: no default; required
 
@@ -89,6 +92,7 @@ Fields
     Example: :php:`'methods' => ['GET', 'POST']`.
 
 .. confval:: redirects
+    :name: redirects
     :type: string
     :default: 'none'
 
@@ -105,6 +109,7 @@ Fields
     which is not part of the public API.
 
 .. confval:: allowLoopback
+    :name: allowLoopback
     :type: boolean
     :default: false
 
@@ -118,6 +123,7 @@ Fields
     :php:`'allowedCidrs' => ['127.0.0.1/32']`.
 
 .. confval:: purpose
+    :name: purpose
     :type: string
     :default: no default; required
 
@@ -126,6 +132,7 @@ Fields
     connection, such as ERP order synchronization.
 
 .. confval:: owner
+    :name: owner
     :type: string
     :default: no default; required
 
@@ -134,6 +141,7 @@ Fields
     include credentials or personal secrets.
 
 .. confval:: reviewAfter
+    :name: reviewAfter
     :type: string|null
     :default: null
 
@@ -148,6 +156,7 @@ Fields
     Example: :php:`'reviewAfter' => '2027-01-15'`.
 
 .. confval:: expiresAt
+    :name: expiresAt
     :type: string|null
     :default: null
 

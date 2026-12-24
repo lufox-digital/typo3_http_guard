@@ -267,8 +267,7 @@ Handbuch rendern
 Die Quellen unter :file:`Documentation/` verwenden die aktuelle
 phpDocumentor-Guides-Konfiguration. :file:`Settings.cfg` wird nicht benötigt.
 Die offizielle TYPO3-Dokumentation beschreibt den
-`Rendering-Container
-<https://docs.typo3.org/m/typo3/docs-how-to-document/main/en-us/Howto/RenderingDocs/Index.html>`_.
+:ref:`Rendering-Container <h2document:rendering-docs>`.
 
 .. code-block:: bash
     :caption: Offizieller Renderer im Extension-Verzeichnis

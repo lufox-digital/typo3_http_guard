@@ -22,6 +22,7 @@ Mode and addresses
 ==================
 
 .. confval:: schemaVersion
+    :name: schemaVersion
     :type: integer
     :default: 1
 
@@ -29,6 +30,7 @@ Mode and addresses
     string :literal:`"1"`, is invalid.
 
 .. confval:: mode
+    :name: mode
     :type: string
     :default: 'enforce'
 
@@ -102,6 +104,7 @@ Mode and addresses
     use of the observation mode during rollout.
 
 .. confval:: deniedCidrs
+    :name: deniedCidrs
     :type: list<string>
     :default: []
 
@@ -120,6 +123,7 @@ Mode and addresses
     Example: :php:`'deniedCidrs' => ['10.99.0.0/16', 'fd12:3456:789a::/48']`.
 
 .. confval:: endpoints
+    :name: endpoints
     :type: map<string, array>
     :default: []
 
@@ -132,6 +136,7 @@ Resolver
 ========
 
 .. confval:: resolver.staticHosts
+    :name: resolver-staticHosts
     :type: map<string, list<string>>
     :default: []
 
@@ -150,6 +155,7 @@ Resolver
     :php:`'staticHosts' => ['erp.internal.example' => ['10.23.4.12']]`.
 
 .. confval:: resolver.cacheTtlSeconds
+    :name: resolver-cacheTtlSeconds
     :type: integer
     :default: 5
 
@@ -164,6 +170,7 @@ Resolver
     Example: :php:`'cacheTtlSeconds' => 0`.
 
 .. confval:: resolver.cacheMaxHosts
+    :name: resolver-cacheMaxHosts
     :type: integer
     :default: 32
 
@@ -173,6 +180,7 @@ Resolver
     Example: :php:`'cacheMaxHosts' => 128`.
 
 .. confval:: resolver.maxAddresses
+    :name: resolver-maxAddresses
     :type: integer
     :default: 64
 
@@ -183,6 +191,7 @@ Resolver
     Example: :php:`'maxAddresses' => 16`.
 
 .. confval:: resolver.maxCnameHops
+    :name: resolver-maxCnameHops
     :type: integer
     :default: 8
 
@@ -198,6 +207,7 @@ Redirects and TLS
 =================
 
 .. confval:: redirects.max
+    :name: redirects-max
     :type: integer
     :default: 5
 
@@ -245,6 +255,7 @@ Redirects and TLS
     Example: :php:`'redirects' => ['max' => 3]`.
 
 .. confval:: tls.requireVerification
+    :name: tls-requireVerification
     :type: boolean
     :default: false
 
@@ -268,6 +279,7 @@ Logging
 =======
 
 .. confval:: logging.allowedSampleRate
+    :name: logging-allowedSampleRate
     :type: integer|float
     :default: 0
 
@@ -282,6 +294,7 @@ Logging
     Example: :php:`'allowedSampleRate' => 0.01`.
 
 .. confval:: logging.hostMode
+    :name: logging-hostMode
     :type: string
     :default: 'hash'
 
@@ -295,6 +308,7 @@ Logging
     Example: :php:`'hostMode' => 'plain'`.
 
 .. confval:: logging.hostHmacKeyEnv
+    :name: logging-hostHmacKeyEnv
     :type: string|null
     :default: null
 
@@ -318,6 +332,7 @@ Logging
     Example: :php:`'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY'`.
 
 .. confval:: logging.denyRateLimitPerMinute
+    :name: logging-denyRateLimitPerMinute
     :type: integer
     :default: 60
 

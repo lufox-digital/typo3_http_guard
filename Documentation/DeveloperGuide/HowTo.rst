@@ -1,8 +1,8 @@
 .. _developer-howto:
 
-========================
+=====================
 How do I ...? Recipes
-========================
+=====================
 
 Task-oriented recipes for developers who use HTTP Guard in a TYPO3
 extension or site package. Every recipe uses only the three public

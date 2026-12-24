@@ -269,8 +269,8 @@ Checklist for extension updates
 2.  Update on staging: in a Composer project with
     :literal:`composer update netresearch/nr-http-guard`, in a classic
     installation in the Extension Manager, from the TER or by uploading
-    the new archive with the option *Overwrite*. Rebuild the caches and
-    run :literal:`http-guard:config-check` and
+    the new archive with the option :guilabel:`Overwrite`. Rebuild the
+    caches and run :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor`. The constraint :literal:`^0.1` permits
     0.1.x releases only; see :ref:`installation-update`.
 3.  Expect a new :literal:`policyRevision` when the address rules

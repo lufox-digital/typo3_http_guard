@@ -297,8 +297,8 @@ die Durchsetzung am tatsächlichen Transport.
 
 .. _security-alpha:
 
-Alpha-Freigabe
-==============
+Alpha-Status
+============
 
 Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
 erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde

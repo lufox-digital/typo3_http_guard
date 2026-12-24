@@ -285,8 +285,8 @@ Checkliste für Updates der Extension
 2.  Auf Staging aktualisieren: in einem Composer-Projekt mit
     :literal:`composer update netresearch/nr-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
-    Hochladen des neuen Archivs mit aktivierter Option zum Überschreiben
-    der vorhandenen Extension. Die Caches
+    Hochladen des neuen Archivs mit aktivierter Option
+    :guilabel:`Overwrite` (vorhandene Extension überschreiben). Die Caches
     neu aufbauen und :literal:`http-guard:config-check` sowie
     :literal:`http-guard:doctor` ausführen. Die Versionsbedingung
     :literal:`^0.1` erlaubt nur Releases der Reihe 0.1.x; siehe

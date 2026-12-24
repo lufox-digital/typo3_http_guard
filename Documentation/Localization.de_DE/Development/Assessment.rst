@@ -1,13 +1,13 @@
 .. _development-assessment:
 
-=====================
+==============
 Projektprüfung
-=====================
+==============
 
 .. _assessment-scope:
 
 Quellstände und Messarten
-========================
+=========================
 
 Die ursprüngliche Prüfung mit den Lufox-Skills Automated Assessment,
 TYPO3 Conformance und Enterprise Readiness gehört zum Commit
@@ -39,7 +39,7 @@ Die Rohdaten werden nicht durch diese Zusammenführung ersetzt.
 .. _assessment-runtime-evidence:
 
 Aufgezeichnete Laufzeitmessungen
-===============================
+================================
 
 Auf der eingefrorenen Baseline laufen 145 Tests mit 2.253 Assertions
 erfolgreich durch. Unter PHP

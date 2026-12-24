@@ -7,7 +7,7 @@ Release-Herkunft und Integrität
 .. _release-provenance-existing:
 
 Veröffentlichtes und geprüftes Alpha-Release
-==========================================
+============================================
 
 `v0.1.1
 <https://github.com/lufox-digital/typo3_http_guard/releases/tag/v0.1.1>`_
@@ -36,7 +36,7 @@ enthält 131 übereinstimmende Dateien in ZIP, TAR und TER-Paket.
 .. _release-provenance-commands:
 
 Vorhandenes Release prüfen
-=========================
+==========================
 
 Zuerst Assets und Bundles herunterladen, dann die Signaturen prüfen und erst
 danach dem Prüfsummen-Manifest vertrauen. Cosign und GitHub CLI sind externe

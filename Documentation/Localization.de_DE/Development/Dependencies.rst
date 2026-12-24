@@ -1,13 +1,13 @@
 .. _dependency-report:
 
-================================
+===================================
 Abhängigkeiten und Sicherheitsstand
-================================
+===================================
 
 .. _dependency-report-current:
 
 Gepatchte Core-Graphen
-=====================
+======================
 
 Core 13.4.36 und 14.3.8 verlangen SVG-Sanitizer 1.0.0. Diese Version behebt
 die drei aufgezeichneten SVG-Befunde. Bis November 2026 waren diese Patches
@@ -67,7 +67,7 @@ nicht für eine aktuelle Produktionsinstallation.
 .. _dependency-report-platform:
 
 PHP, libcurl und Betriebssystem
-==============================
+===============================
 
 Die libcurl-Untergrenze 7.59.0 ergibt sich daraus, dass
 :literal:`CURLOPT_RESOLVE` erst ab dieser Version mehrere Adressen

@@ -1,13 +1,13 @@
 .. _assessment-reconciliation:
 
-=====================
+======================
 Abgleich der Prüfungen
-=====================
+======================
 
 .. _reconciliation-inventory:
 
 Eingefrorenes 940-ID-Inventar
-===========================
+=============================
 
 Der eingefrorene Abgleich am Commit :literal:`e2e125f` umfasst **940
 verschiedene IDs** aus elf relevanten Katalogen. Für jede ID gibt es eine
@@ -108,7 +108,7 @@ Das abschließende Rendering und die Prüfung des Pakets haben eigene Nachweise.
 .. _reconciliation-documentation:
 
 Dokumentationspunkte und externe Dienste
-=======================================
+========================================
 
 .. list-table:: Aktuelle Dokumentationsmaßnahmen
     :header-rows: 1
@@ -247,7 +247,7 @@ GitHub-Lauf.
 .. _reconciliation-alpha:
 
 Alpha-Umfang und Veröffentlichung
-================================
+=================================
 
 In der Alpha-Phase erfordern Entwicklung und Merges unabhängige
 Agentenreviews, behobene Befunde und erfolgreiche einschlägige Prüfungen.

@@ -80,7 +80,7 @@ source boundaries are in :ref:`assessment-reconciliation`.
 .. _verification-semantic-support:
 
 Semantic support and recorded proof
-==================================
+===================================
 
 Production supports the semantic ranges in :ref:`installation-requirements`.
 Compatible Core and SDK patches and minors do not require an extension

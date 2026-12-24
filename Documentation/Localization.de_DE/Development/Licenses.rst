@@ -7,7 +7,7 @@ Lizenzen und Daten
 .. _licenses-extension:
 
 Extension und Sicherheitskern
-============================
+=============================
 
 Die eine TYPO3-Extension :literal:`netresearch/nr-http-guard` wird unter
 **GPL-2.0-or-later** geliefert. Der vollständige GPLv2-Text befindet sich in
@@ -39,7 +39,7 @@ Datei nennt die Lizenz.
 .. _licenses-sources:
 
 Adressdaten und Quellen
-======================
+=======================
 
 Die mitgelieferten Daten unter
 :file:`Resources/Private/HttpGuard/data/security-corpus/` enthalten die

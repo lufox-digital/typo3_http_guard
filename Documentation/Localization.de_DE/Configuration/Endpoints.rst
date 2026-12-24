@@ -52,6 +52,7 @@ Felder
 ======
 
 .. confval:: origin
+    :name: origin
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
@@ -66,6 +67,7 @@ Felder
     :literal:`endpoint_mismatch` abgelehnt.
 
 .. confval:: allowedCidrs
+    :name: allowedCidrs
     :type: list<string>
     :default: kein Standardwert; Pflichtfeld
 
@@ -83,6 +85,7 @@ Felder
     Beispiel: :php:`'allowedCidrs' => ['10.23.4.12/32']`.
 
 .. confval:: methods
+    :name: methods
     :type: list<string>
     :default: kein Standardwert; Pflichtfeld
 
@@ -97,6 +100,7 @@ Felder
     Beispiel: :php:`'methods' => ['GET', 'POST']`.
 
 .. confval:: redirects
+    :name: redirects
     :type: string
     :default: 'none'
 
@@ -114,6 +118,7 @@ Felder
     Guards folgt; dieser Client gehört nicht zur öffentlichen API.
 
 .. confval:: allowLoopback
+    :name: allowLoopback
     :type: boolean
     :default: false
 
@@ -128,6 +133,7 @@ Felder
     :php:`'allowedCidrs' => ['127.0.0.1/32']`.
 
 .. confval:: purpose
+    :name: purpose
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
@@ -137,6 +143,7 @@ Felder
     Bestellungen mit dem ERP.
 
 .. confval:: owner
+    :name: owner
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
@@ -146,6 +153,7 @@ Felder
     Geheimnisse eintragen.
 
 .. confval:: reviewAfter
+    :name: reviewAfter
     :type: string|null
     :default: null
 
@@ -160,6 +168,7 @@ Felder
     Beispiel: :php:`'reviewAfter' => '2027-01-15'`.
 
 .. confval:: expiresAt
+    :name: expiresAt
     :type: string|null
     :default: null
 

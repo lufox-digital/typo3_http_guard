@@ -1,13 +1,13 @@
 .. _verification-history:
 
-====================================
+======================================
 Historische Nachweise und ihre Grenzen
-====================================
+======================================
 
 .. _verification-original-report:
 
 Unveränderter ursprünglicher Prüfbericht
-=======================================
+========================================
 
 Der ursprüngliche
 `Prüfbericht am Commit 7a3a39b
@@ -42,7 +42,7 @@ Hashes; der Layoutplan ordnet sie dem späteren Aufbau zu.
 .. _verification-limits:
 
 Messgrenzen und frühere Freigabeannahmen
-======================================
+========================================
 
 Der frühere Mikrobenchmark unter WSL verwendet 200 Stichproben, 64
 IPv6-Adressen und 128 Profile. p95 beträgt 1,455 ms ohne DNS, Netzwerk und

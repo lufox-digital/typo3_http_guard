@@ -1,8 +1,8 @@
 .. _admin-setup:
 
-=========================================
+========================================
 Setup: from installation to enforce mode
-=========================================
+========================================
 
 This chapter describes a staged rollout of HTTP Guard: take stock of the
 outbound connections, observe, evaluate the decisions, permit internal

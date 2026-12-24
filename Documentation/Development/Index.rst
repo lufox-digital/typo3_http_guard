@@ -230,8 +230,7 @@ Render the manual
 The sources under :file:`Documentation/` use the current phpDocumentor
 Guides configuration. :file:`Settings.cfg` is not required. The official
 TYPO3 documentation describes the
-`rendering container
-<https://docs.typo3.org/m/typo3/docs-how-to-document/main/en-us/Howto/RenderingDocs/Index.html>`_.
+:ref:`rendering container <h2document:rendering-docs>`.
 
 .. code-block:: bash
     :caption: Official renderer in the extension directory

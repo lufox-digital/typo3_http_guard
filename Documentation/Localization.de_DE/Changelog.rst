@@ -188,25 +188,26 @@ HTTP-Schutzverhalten nicht.
 
 .. _changelog-015:
 
-Version 0.1.5 (2026-12-09)
+Version 0.1.5 (2026-12-10)
 ==========================
 
 Diese Alpha-Wartungsversion enthält die Umfirmierung und unterstützt weitere
 TYPO3-Patch-Releases. Das HTTP-Schutzverhalten bleibt unverändert.
 
 Die Extension unterstützt jetzt jedes TYPO3-13.4-Release ab 13.4.12 und jedes
-14.3-Release: Composer verlangt ``typo3/cms-core`` ``^13.4.12 || ^14.3``,
-die klassischen Metadaten deklarieren ``13.4.12-14.3.99``. Core 13.4.0 bis
-13.4.11 bleiben ausgeschlossen, weil ihrem ``RequestFactory::request()`` der
-vierte Parameter ``?string $context`` fehlt. Die Laufzeitprüfung der
-Core-Eltern-API bleibt unverändert.
+14.3-Release: Composer verlangt :literal:`typo3/cms-core`
+:literal:`^13.4.12 || ^14.3`, die klassischen Metadaten deklarieren
+:literal:`13.4.12-14.3.99`. Core 13.4.0 bis 13.4.11 bleiben ausgeschlossen,
+weil ihrem :php:`RequestFactory::request()` der vierte Parameter
+:php:`?string $context` fehlt. Die Laufzeitprüfung der Core-Eltern-API
+bleibt unverändert.
 
-Als Autorin und Firma nennen ``ext_emconf.php`` und ``composer.json`` jetzt
-die Lufox Digital GmbH, vormals Netresearch DTT GmbH, mit der Kontaktadresse
-typo3@lufox.de in ``ext_emconf.php`` und Links zur GitHub-Organisation
-``lufox-digital``. Paketname, PHP-Namespaces und Extension-Schlüssel bleiben
-unverändert. Das Extension-Icon und die Überschriftenlinie beider
-Handbuchsprachen folgen dem Lufox-Design.
+Als Autorin und Firma nennen :file:`ext_emconf.php` und
+:file:`composer.json` jetzt die Lufox Digital GmbH, vormals Netresearch DTT
+GmbH, mit einer neuen Kontaktadresse in :file:`ext_emconf.php` und Links zur
+GitHub-Organisation :literal:`lufox-digital`. Paketname, PHP-Namespaces und
+Extension-Schlüssel bleiben unverändert. Das Extension-Icon und die
+Überschriftenlinie beider Handbuchsprachen folgen dem Lufox-Design.
 
 Die CI führt die Testmatrix zusätzlich mit PHP 8.6 aus und prüft
 TYPO3 13.4.40 und 14.3.12 mit den passenden Guzzle-, Promises- und
@@ -284,12 +285,16 @@ Die Extension enthält weiterhin ihren Sicherheitskern und das englische und
 deutsche Handbuch in einem Paket. Der registrierte RequestFactory-Pfad erhält
 Standardschutz ohne eine Vault-Migration.
 
+.. _changelog-011:
+
 Version 0.1.1 (2026-10-09)
 ==========================
 
 Die Ereignisauswahl des gemeinsamen DCO-Workflows wurde für Pull Requests und
 Main-Pushes korrigiert. Die tatsächlich veröffentlichten Artefakte und ihre
 Prüfung sind unter :ref:`release-provenance` dokumentiert.
+
+.. _changelog-010:
 
 Version 0.1.0 (2026-10-09)
 ==========================

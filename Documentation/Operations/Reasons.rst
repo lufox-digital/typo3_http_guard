@@ -1,8 +1,8 @@
 .. _operations-reasons:
 
-=======================
+=====================
 Understanding denials
-=======================
+=====================
 
 Every denial of HTTP Guard carries one of thirteen stable reason codes.
 The code appears in the exception message

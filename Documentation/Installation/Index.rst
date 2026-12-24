@@ -95,11 +95,10 @@ Guzzle, PSR components and Symfony.
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
 The official guides explain
-`classic TYPO3 installation using archives
-<https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/Installation/ClassicMode/TarballZip.html>`_
-and an extension's
-`composer.json for classic compatibility
-<https://docs.typo3.org/permalink/t3coreapi:ext-composer-json-classic-compatible>`_.
+:ref:`classic TYPO3 installation using archives
+<t3coreapi:manual-archive-installation>` and an extension's
+:ref:`composer.json for classic compatibility
+<t3coreapi:ext-composer-json-classic-compatible>`.
 
 .. _installation-requirements:
 
@@ -233,8 +232,8 @@ changelog first and then change the constraint with
 
 In a classic installation, update the extension in the Extension Manager,
 from the TER or by uploading the new archive with the option
-*Overwrite*. Then rebuild the caches and run the diagnostics as shown in
-:ref:`installation-classic`.
+:guilabel:`Overwrite`. Then rebuild the caches and run the diagnostics as
+shown in :ref:`installation-classic`.
 
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration

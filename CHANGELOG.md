@@ -32,7 +32,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - In observe mode, mark the redirect default that enforce mode replaces by one that follows no redirect: a missing, `true` or Core default `HTTP.allow_redirects` with `redirects.max: 0`, and the default of kernel-built clients of an endpoint profile without redirects or with `redirects.max: 0`. The mark is an additional key in the setting, whose values stay; Guzzle completes it with its defaults, including an `on_redirect` callback of the application, and follows redirects as before.
 - Restructure and extend the manual, the README and the contribution documents in English and German: developer guide, administrator guide, command, decision event and reason code references, compatibility page, FAQ and glossary. The documentation work does not change HTTP protection.
 
-## [0.1.5] - 2026-12-09
+## [0.1.5] - 2026-12-10
 
 Alpha maintenance release that publishes the company rename and accepts more TYPO3 patch releases.
 

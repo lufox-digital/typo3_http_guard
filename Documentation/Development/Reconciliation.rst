@@ -1,8 +1,8 @@
 .. _assessment-reconciliation:
 
-==========================
+=========================
 Assessment reconciliation
-==========================
+=========================
 
 .. _reconciliation-inventory:
 
@@ -173,7 +173,7 @@ independent of the alpha acceptance.
 .. _reconciliation-current-validation:
 
 Remediation and fresh execution
-==============================
+===============================
 
 The remediation installs the real staged-secret/commit hooks under
 :file:`Build/`, imports the shared Makefile targets and routes genuine Core

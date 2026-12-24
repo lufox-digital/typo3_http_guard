@@ -1,8 +1,8 @@
 .. _release-provenance:
 
-===============================
+================================
 Release provenance and integrity
-===============================
+================================
 
 .. _release-provenance-existing:
 
@@ -104,7 +104,7 @@ verification logic is in
 .. _release-provenance-scope:
 
 Provenance and SBOM scope
-========================
+=========================
 
 The signed SLSA-v1 statement attests **the two source archives** and their
 source/tag/builder binding. It does not attest the SBOMs. Project-controlled
