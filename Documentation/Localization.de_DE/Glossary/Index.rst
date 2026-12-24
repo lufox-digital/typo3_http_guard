@@ -24,8 +24,8 @@ Beobachtungsmodus (observe mode)
     Der Modus :literal:`observe`. Anfragen werden bewertet und mit den
     Entscheidungen :literal:`would_deny` oder :literal:`unverifiable`
     protokolliert, aber eine abgelehnte Anfrage wird trotzdem gesendet,
-    und die Redirect-Regeln werden nicht angewendet. Dieser Modus
-    schützt nicht.
+    und ein Redirect, den die Regeln verbieten, wird befolgt. Dieser
+    Modus schützt nicht.
 
 CIDR
     Die Schreibweise für ein Netz aus Adresse und Präfixlänge, zum

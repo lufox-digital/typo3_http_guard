@@ -43,7 +43,7 @@ installieren:
 
 Composer registriert die Extension automatisch. Nach dem Neuaufbau der
 Caches gilt für gewöhnliche RequestFactory-Aufrufe der geschützte
-Standardmodus. Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Die
+Standardmodus. Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Die
 aufgelösten Dependencies sind vor dem Deployment mit
 :ref:`installation-requirements` abzugleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
@@ -110,12 +110,9 @@ Voraussetzungen
 Composer unterstützt TYPO3 :literal:`^13.4.12 || ^14.3` und PHP
 :literal:`^8.2`. Core 13.4.12 ist das erste 13.4-Release, dessen
 :literal:`RequestFactory::request()` das von der geschützten Factory benötigte
-Argument :literal:`$context` annimmt. Diese Bereiche und die klassischen
-Metadaten weiter unten gelten für den noch nicht veröffentlichten
-main-Branch. Das veröffentlichte Release 0.1.4 verlangt TYPO3
-:literal:`^13.4.36 || ^14.3.8` (klassische Metadaten 13.4.36–14.3.99), und
-seine Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe
-:ref:`compatibility-releases`. PHP muss zusätzlich die Anforderungen des
+Argument :literal:`$context` annimmt. Versionen bis 0.1.4 benötigen TYPO3
+:literal:`^13.4.36 || ^14.3.8`, und ihre Laufzeitprüfung lehnt ältere
+Core-Patch-Releases ab; siehe :ref:`compatibility-releases`. PHP muss zusätzlich die Anforderungen des
 eingesetzten Core erfüllen. Kompatible Updates innerhalb dieser Bereiche benötigen
 keine neue HTTP-Guard-Version. Die Laufzeitprüfung kontrolliert die echte
 Core-Elternklasse und die SDK-Fähigkeiten; inkompatible APIs werden vor

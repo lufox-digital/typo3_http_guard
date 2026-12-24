@@ -283,30 +283,37 @@ auf enforce eine Entscheidung:
       - Die Anfrage verwendet Optionen oder einen Proxy, die der
         kontrollierte Transport nicht unterstützt. Im Durchsetzungsmodus
         schlägt sie fehl.
+    * - :literal:`would_deny redirect_forbidden`
+      - Das Ziel hat mit einem Redirect geantwortet, den der
+        Durchsetzungsmodus verweigert, und die Anfrage ist ihm gefolgt.
+        Eine gewöhnliche RequestFactory-Anfrage muss bei Schema, Host und
+        Port bleiben: Auch ein Redirect von :literal:`http://` auf
+        :literal:`https://` oder auf einen :literal:`www.`-Host wird
+        verweigert. Die URL im aufrufenden Code oder in dessen
+        Konfiguration auf die endgültige Adresse korrigieren.
     * - :literal:`unverifiable redirect_forbidden`
       - Die Anfrage verlangt mehr Redirects, als
-        :literal:`redirects.max` erlaubt. Mit dem TYPO3-Standard von fünf
-        Redirects und einem kleineren :literal:`redirects.max` erzeugt
-        jede RequestFactory-Anfrage im Beobachtungsmodus dieses Ereignis.
-        Im Durchsetzungsmodus verschwindet es, weil der Guard dort den
+        :literal:`redirects.max` erlaubt. Mit einem Wert von 1 bis 4
+        erzeugt wegen des TYPO3-Standards von fünf Redirects jede
+        RequestFactory-Anfrage im Beobachtungsmodus dieses Ereignis. Im
+        Durchsetzungsmodus verschwindet es, weil der Guard dort den
         TYPO3-Standard senkt. Ein projekteigener Wert in
         :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb
         des Limits schlägt dort fehl; die Option :literal:`true` und ein
         Array ohne :literal:`max` zählen als fünf. Solche Aufrufe erzeugen
         hier dasselbe Ereignis und mit dem Standardwert von
-        :literal:`redirects.max` gar keines; siehe Schritt 5.
+        :literal:`redirects.max` gar keines; siehe Schritt 5. Mit 0
+        erzeugen es nur Anfragen, die eigene Redirects festlegen.
 
 .. warning::
-    Der Beobachtungsmodus zeigt keine Redirects, die der
-    Durchsetzungsmodus verweigern würde. Er bewertet jeden Schritt einer
-    Redirect-Kette als eigene Anfrage und wendet die Redirect-Regeln
-    nicht an. Im Durchsetzungsmodus scheitert eine gewöhnliche
-    RequestFactory-Anfrage, die auf ein anderes Schema, einen anderen
-    Host oder einen anderen Port weitergeleitet wird, mit
-    :literal:`redirect_forbidden`, zum Beispiel ein Redirect von
-    :literal:`http://` auf :literal:`https://` oder auf einen
-    :literal:`www.`-Host. Integrationen, die Redirects folgen, vor der
+    Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
+    während der Beobachtung geantwortet haben. Mit
+    :literal:`redirects.max` 0 fehlen auch die Redirects von Anfragen, die
+    keine eigenen Redirects festlegen: Der Durchsetzungsmodus gibt eine
+    solche Redirect-Antwort an den aufrufenden Code zurück, der damit
+    umgehen können muss. Integrationen, die Redirects folgen, vor der
     Umstellung im Durchsetzungsmodus auf einem Staging-System testen.
+    Siehe :ref:`security-redirects`.
 
 Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen
 ist; zu gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse

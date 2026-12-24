@@ -5,8 +5,7 @@ Frequently asked questions
 ==========================
 
 Short answers to the questions that are asked most often about HTTP
-Guard for TYPO3. Every answer names the chapter with the details. All
-answers describe version 0.1.4.
+Guard for TYPO3. Every answer names the chapter with the details.
 
 .. _faq-general:
 
@@ -43,19 +42,18 @@ input, an import or external data is a possible entry point. See
 Which TYPO3 and PHP versions are supported?
 -------------------------------------------
 
-Version 0.1.4 supports TYPO3 13.4.36 or a later 13.4 release, and TYPO3
-14.3.8 or later 14 releases. The main branch, which is not released yet,
-lowers the minimum to TYPO3 13.4.12 and 14.3.0. Both need PHP 8.2 or
-later, the PHP cURL extension and Guzzle 7 (from 7.15.2) or Guzzle 8
-(from 8.2). The exact constraints and the combinations that the
-continuous integration runs are listed in :ref:`compatibility`.
+TYPO3 13.4.12 or a later 13.4 release, and TYPO3 14.3.0 or a later 14
+release. Versions up to 0.1.4 need TYPO3 13.4.36 or 14.3.8. All versions
+need PHP 8.2 or later, the PHP cURL extension and Guzzle 7 (from 7.15.2)
+or Guzzle 8 (from 8.2). The exact constraints and the combinations that
+the continuous integration runs are listed in :ref:`compatibility`.
 
 .. _faq-production:
 
 Is the extension ready for production?
 --------------------------------------
 
-Version 0.1.4 is an alpha release for evaluation. No independent human
+Version 0.1.5 is an alpha release for evaluation. No independent human
 security review and no pilot with an operator's real endpoints are
 claimed. Assess it on a staging system before production use; see
 :ref:`security-alpha`.
@@ -151,7 +149,7 @@ requests, including requests through bound clients; see
 Does it work behind an HTTP proxy?
 ----------------------------------
 
-No. Version 0.1.4 does not support proxies. A proxy variable in the
+No. HTTP Guard does not support proxies. A proxy variable in the
 environment or TYPO3's :literal:`HTTP.proxy` setting makes guarded
 requests fail with :literal:`proxy_unsupported`; see
 :ref:`admin-pitfalls-network`.
@@ -189,7 +187,7 @@ not covered; see :ref:`security-coverage`.
 Does it cover FTP, SFTP, SSH, e-mail or database connections?
 -------------------------------------------------------------
 
-No. Version 0.1.4 evaluates HTTP and HTTPS requests only. See
+No. HTTP Guard evaluates HTTP and HTTPS requests only. See
 :ref:`security-coverage` for the paths that are not covered and
 :ref:`admin-pitfalls-coverage` for closing the gaps.
 
@@ -198,7 +196,7 @@ No. Version 0.1.4 evaluates HTTP and HTTPS requests only. See
 Is there a backend module or a dashboard?
 -----------------------------------------
 
-No. Version 0.1.4 has no backend module, no dashboard and no stored
+No. HTTP Guard has no backend module, no dashboard and no stored
 statistics. Policies are PHP configuration, and evaluations are made
 with the decision events in the log; see :ref:`admin-auditing`.
 
@@ -253,11 +251,11 @@ Can I test without blocking anything?
 
 Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates
 the target and the options of every request, logs what it would deny and
-sends the request anyway. Two calls fail in every mode; see
-:ref:`admin-setup-observe`. It does not show redirects that enforce mode
-would refuse; see :ref:`admin-setup-evaluate`. This mode does not
-protect and must be deployed together with the extension, because the
-default is :literal:`enforce`; see :ref:`admin-setup`.
+sends the request anyway. A redirect that enforce mode would refuse is
+logged as well; see :ref:`admin-setup-evaluate`. Two calls fail in every
+mode; see :ref:`admin-setup-observe`. This mode does not protect and must
+be deployed together with the extension, because the default is
+:literal:`enforce`; see :ref:`admin-setup`.
 
 .. _faq-switch-off:
 
@@ -298,9 +296,9 @@ Does it slow requests down?
 Every guarded request is evaluated first; for a host name the guard
 performs its own DNS lookup, whose result is kept for at most five
 seconds per PHP process. Every request uses a new connection;
-connections are not reused. No benchmark with real workloads exists for
-version 0.1.4. Measure the integrations that send many requests to the
-same host. See :ref:`developer-troubleshooting-slow-requests`.
+connections are not reused. No benchmark with real workloads is
+published. Measure the integrations that send many requests to the same
+host. See :ref:`developer-troubleshooting-slow-requests`.
 
 .. _faq-development:
 

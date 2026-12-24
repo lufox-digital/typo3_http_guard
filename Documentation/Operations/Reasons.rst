@@ -62,7 +62,8 @@ investigation; it does not permit an automatic replacement transport.
         policy.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
-        incompatible Core/SDK API, or a second native attempt in one lease.
+        incompatible Core/SDK API, a second native attempt in one lease, or a
+        connection to an address other than the checked ones.
       - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
     * - :literal:`proxy_unsupported`
       - Explicit proxy option, TYPO3 :literal:`HTTP.proxy` or actual
@@ -84,7 +85,12 @@ investigation; it does not permit an automatic replacement transport.
       - Schema error, inconsistent registry or middleware position; a
         competing RequestFactory replacement.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration.
+        correct the invalid deployment configuration. If only
+        :literal:`typo3 setup` fails, check whether an
+        :file:`ext_localconf.php` does not tolerate running twice, for
+        example because it assigns the whole array :literal:`HTTP.handler`
+        instead of adding a key, or changes the policy on the second run
+        with :php:`array_merge_recursive()`.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

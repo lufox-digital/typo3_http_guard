@@ -6,7 +6,6 @@ Häufige Fragen
 
 Kurze Antworten auf die Fragen, die zu HTTP Guard für TYPO3 am häufigsten
 gestellt werden. Jede Antwort nennt das Kapitel mit den Einzelheiten.
-Alle Antworten beschreiben die Version 0.1.4.
 
 .. _faq-general:
 
@@ -45,11 +44,10 @@ das :ref:`glossary`.
 Welche TYPO3- und PHP-Versionen werden unterstützt?
 ---------------------------------------------------
 
-Die Version 0.1.4 unterstützt TYPO3 13.4.36 oder ein späteres
-13.4-Release sowie TYPO3 14.3.8 oder spätere 14er-Releases. Der noch
-nicht veröffentlichte main-Branch senkt die Untergrenze auf TYPO3 13.4.12
-und 14.3.0. Beide benötigen PHP 8.2 oder neuer, die cURL-Erweiterung von
-PHP und Guzzle 7 (ab 7.15.2) oder Guzzle 8 (ab 8.2). Die genauen
+TYPO3 13.4.12 oder ein späteres 13.4-Release sowie TYPO3 14.3.0 oder ein
+späteres 14er-Release. Versionen bis 0.1.4 benötigen TYPO3 13.4.36 oder
+14.3.8. Alle Versionen benötigen PHP 8.2 oder neuer, die cURL-Erweiterung
+von PHP und Guzzle 7 (ab 7.15.2) oder Guzzle 8 (ab 8.2). Die genauen
 Bedingungen und die Kombinationen, die die Continuous Integration
 ausführt, stehen unter :ref:`compatibility`.
 
@@ -58,7 +56,7 @@ ausführt, stehen unter :ref:`compatibility`.
 Ist die Extension reif für die Produktion?
 ------------------------------------------
 
-Die Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Weder eine
+Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
 unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb mit den
 echten Endpunkten eines Betreibers werden behauptet. Vor einem
 Produktionseinsatz ist sie auf einem Staging-System zu bewerten; siehe
@@ -160,7 +158,7 @@ alle Anfragen gesperrt, auch für Anfragen über gebundene Clients; siehe
 Funktioniert sie hinter einem HTTP-Proxy?
 -----------------------------------------
 
-Nein. Die Version 0.1.4 unterstützt keine Proxys. Eine Proxyvariable in
+Nein. HTTP Guard unterstützt keine Proxys. Eine Proxyvariable in
 der Umgebung oder die TYPO3-Einstellung :literal:`HTTP.proxy` lässt
 geschützte Anfragen mit :literal:`proxy_unsupported` fehlschlagen; siehe
 :ref:`admin-pitfalls-network`.
@@ -198,7 +196,7 @@ Transport sind nicht abgedeckt; siehe :ref:`security-coverage`.
 Deckt sie FTP-, SFTP-, SSH-, E-Mail- oder Datenbankverbindungen ab?
 -------------------------------------------------------------------
 
-Nein. Die Version 0.1.4 bewertet ausschließlich HTTP- und
+Nein. HTTP Guard bewertet ausschließlich HTTP- und
 HTTPS-Anfragen. Die nicht abgedeckten Pfade stehen unter
 :ref:`security-coverage`, das Schließen der Lücken unter
 :ref:`admin-pitfalls-coverage`.
@@ -208,7 +206,7 @@ HTTPS-Anfragen. Die nicht abgedeckten Pfade stehen unter
 Gibt es ein Backend-Modul oder ein Dashboard?
 ---------------------------------------------
 
-Nein. Die Version 0.1.4 hat kein Backend-Modul, kein Dashboard und keine
+Nein. HTTP Guard hat kein Backend-Modul, kein Dashboard und keine
 gespeicherten Statistiken. Policies sind PHP-Konfiguration, und
 Auswertungen erfolgen anhand der Entscheidungsereignisse im Log; siehe
 :ref:`admin-auditing`.
@@ -265,10 +263,10 @@ Kann ich testen, ohne etwas zu blockieren?
 
 Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
 und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
-sendet die Anfrage trotzdem. Zwei Aufrufe schlagen in jedem Modus fehl;
-siehe :ref:`admin-setup-observe`. Redirects, die der Durchsetzungsmodus
-verweigern würde, zeigt sie nicht; siehe :ref:`admin-setup-evaluate`.
-Dieser Modus schützt nicht und muss zusammen mit der Extension
+sendet die Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus
+verweigern würde, protokolliert sie ebenfalls; siehe
+:ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem Modus fehl;
+siehe :ref:`admin-setup-observe`. Dieser Modus schützt nicht und muss zusammen mit der Extension
 ausgerollt werden, weil der Standard :literal:`enforce` ist; siehe
 :ref:`admin-setup`.
 
@@ -313,8 +311,8 @@ Macht sie Anfragen langsamer?
 Jede geschützte Anfrage wird zuerst bewertet; für einen Hostnamen führt
 der Guard eine eigene DNS-Abfrage aus, deren Ergebnis je PHP-Prozess
 höchstens fünf Sekunden lang behalten wird. Jede Anfrage verwendet eine
-neue Verbindung; Verbindungen werden nicht wiederverwendet. Für die
-Version 0.1.4 gibt es keinen Benchmark mit realen Lasten. Integrationen,
+neue Verbindung; Verbindungen werden nicht wiederverwendet. Ein
+Benchmark mit realen Lasten ist nicht veröffentlicht. Integrationen,
 die viele Anfragen an denselben Host senden, sind zu messen. Siehe
 :ref:`developer-troubleshooting-slow-requests`.
 

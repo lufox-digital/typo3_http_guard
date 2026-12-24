@@ -30,7 +30,7 @@
 
 <!-- Zeile 3: Unterstützte Bereiche, Lizenz und Release-Stand -->
 <p align="center">
-  <a href="Documentation/Localization.de_DE/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.4%20alpha-orange.svg" alt="Status: 0.1.4 Alpha"></a>
+  <a href="Documentation/Localization.de_DE/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.5%20alpha-orange.svg" alt="Status: 0.1.5 Alpha"></a>
   <a href="Documentation/Localization.de_DE/Development/Index.rst"><img src="https://img.shields.io/badge/PHP-%5E8.2-blue.svg?logo=php" alt="PHP-Constraint: ^8.2"></a>
   <a href="Documentation/Localization.de_DE/Installation/Index.rst"><img src="https://img.shields.io/badge/TYPO3-13%20%7C%2014-orange.svg?logo=typo3" alt="Unterstützte TYPO3-Hauptversionen: 13 und 14"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg" alt="Lizenz: GPL-2.0-or-later"></a>
@@ -111,8 +111,8 @@ dieser einen Extension enthalten.
 | --- | --- |
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation |
 | Extension-Schlüssel und Paket | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard` |
-| Release-Status | Version 0.1.4, eine Alpha-Version zur Evaluierung |
-| Unterstützte Versionen | TYPO3 `^13.4.36` oder `^14.3.8`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl`; der unveröffentlichte main-Branch akzeptiert TYPO3 `^13.4.12` oder `^14.3` |
+| Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung |
+| Unterstützte Versionen | TYPO3 `^13.4.12` oder `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` oder `^8.2`, `ext-curl` |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients und Public Fetch |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
@@ -179,7 +179,7 @@ installieren:
 composer require netresearch/nr-http-guard:^0.1
 ```
 
-Composer registriert die Extension automatisch. Version 0.1.4 ist eine
+Composer registriert die Extension automatisch. Version 0.1.5 ist eine
 Alpha-Version zur Evaluierung; die unterstützten Core- und
 Transportvoraussetzungen nennt die
 [Installationsanleitung](Documentation/Localization.de_DE/Installation/Index.rst).
@@ -232,8 +232,8 @@ vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data
 ```
 
 Bei einer Ablehnung endet der Befehl mit dem Exitcode 2. Die gezeigte Ausgabe
-gehört zur Standardpolicy der Version 0.1.4; der Wert von `policyRevision`
-ändert sich mit der Policy.
+gehört zur Standardpolicy; der Wert von `policyRevision` ändert sich mit der
+Policy.
 
 Klassische Installationen verwenden stattdessen den CLI-Einstieg ihres Core.
 Diese Diagnosebefehle senden keine HTTP-Anfrage an ein Ziel. Der
@@ -402,22 +402,22 @@ Ja. Im Modus `observe` bewertet der Guard Ziel und Optionen jeder Anfrage und
 sendet die Anfrage trotzdem. Er protokolliert `would_deny` für eine Anfrage, die
 `enforce` ablehnen würde, und `unverifiable` für einen Proxy, eine nicht
 unterstützte Anfrageoption oder Laufzeitumgebung und einen Hostnamen, der sich
-nicht auflösen lässt; beide schlagen in `enforce` fehl. Die Redirect-Regeln
-wendet er nicht an; Redirects, die `enforce` verweigern würde, bleiben deshalb
-unsichtbar. Dieser Modus bietet weder Schutz noch eine Bindung an geprüfte
-Adressen. Schritt 3 der
+nicht auflösen lässt; beide schlagen in `enforce` fehl. Einen Redirect, den
+`enforce` verweigern würde, protokolliert er als `would_deny` mit
+`redirect_forbidden` und lässt ihn zu. Dieser Modus bietet weder Schutz noch
+eine Bindung an geprüfte Adressen. Schritt 3 der
 [Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 erklärt, wie die Ereignisse auszuwerten sind.
 
 ### Gibt es ein Backend-Modul oder ein Dashboard?
 
-Nicht in der Version 0.1.4. Entscheidungen werden als Logereignisse geschrieben;
-Statistiken entstehen aus diesen Logs. Siehe
+Nein. Entscheidungen werden als Logereignisse geschrieben; Statistiken
+entstehen aus diesen Logs. Siehe
 [Auditing](Documentation/Localization.de_DE/AdministratorGuide/Auditing.rst).
 
 ### Ist die Extension reif für den Produktivbetrieb?
 
-Die Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Weder ein menschliches
+HTTP Guard ist eine Alpha-Version zur Evaluierung. Weder ein menschliches
 Sicherheitsreview noch ein repräsentativer Betreiberpilot wird als abgeschlossen
 ausgewiesen. Siehe
 [Sicherheit und Release-Status](#sicherheit-und-release-status).
@@ -427,7 +427,7 @@ Weitere Fragen beantwortet die
 
 ## Grenzen
 
-- **Alpha-Status.** Die Version 0.1.4 ist für die Evaluierung gedacht.
+- **Alpha-Status.** Jede veröffentlichte Version ist für die Evaluierung gedacht.
 - **Nur der HTTP-Pfad von TYPO3.** Der Guard deckt den registrierten
   `RequestFactory`-Pfad, von der Factory erzeugte Clients, gebundene Clients und
   Public Fetch ab. Mit `new \GuzzleHttp\Client()` erzeugte Clients, direkte
@@ -465,9 +465,7 @@ Die vollständige Liste steht unter
 Die Composer-Bereiche sind **TYPO3 `^13.4.12 || ^14.3`** und **PHP `^8.2`**.
 Core 13.4.12 ist das erste 13.4-Release, dessen `RequestFactory::request()` das
 von der geschützten Factory benötigte Argument `$context` annimmt.
-Diese Bereiche und die klassischen Metadaten weiter unten gelten für den noch
-nicht veröffentlichten main-Branch. Das veröffentlichte Release 0.1.4 verlangt
-TYPO3 `^13.4.36 || ^14.3.8` (klassische Metadaten 13.4.36–14.3.99), und seine
+Versionen bis 0.1.4 benötigen TYPO3 `^13.4.36 || ^14.3.8`, und ihre
 Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe die
 [Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
 PHP muss zusätzlich die Anforderungen des gewählten Core erfüllen. Kompatible
@@ -516,7 +514,7 @@ vollständigen Laufzeitvertrag beschreiben die
 
 ## Sicherheit und Release-Status
 
-Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Entwicklung und Merges in
+Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Entwicklung und Merges in
 der Alpha-Phase erfolgen nach unabhängigem Agenten-Review, behobenen Befunden
 und grünen anwendbaren Prüfungen; in dieser Phase gilt weder eine zusätzliche
 menschliche Freigabe noch ein Betreiberpilot als Bedingung. Weder ein

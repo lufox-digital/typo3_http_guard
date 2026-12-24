@@ -202,10 +202,10 @@ Umgebung
     :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` und :literal:`NO_PROXY`
     in jeder Groß- und Kleinschreibung aus der Umgebung von PHP-FPM, des
     Webservers und der Kommandozeile entfernen, auch aus
-    Container-Images und systemd-Units. Den FastCGI-Parameter
-    :literal:`HTTP_PROXY` im Webserver auf einen leeren Wert setzen,
-    damit der Anfrage-Header :literal:`Proxy` eines Clients PHP-FPM nicht
-    als Proxyvariable erreicht; siehe :ref:`admin-pitfalls-network`.
+    Container-Images und systemd-Units. Läuft PHP als reines CGI oder mit
+    einer Version bis 0.1.5 unter PHP-FPM, den Anfrage-Header
+    :literal:`Proxy` eines Clients im Webserver entfernen; siehe
+    :ref:`admin-pitfalls-network`.
 *   **DNS.** Die PHP-Prozesse benötigen eine lesbare
     :file:`/etc/resolv.conf` mit einem bis drei numerischen Nameservern,
     die sie über UDP und TCP auf Port 53 erreichen. Die Datei darf nur

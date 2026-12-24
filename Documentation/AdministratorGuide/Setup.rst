@@ -241,27 +241,34 @@ switch to enforce:
         :literal:`proxy_unsupported`
       - The request uses options or a proxy that the controlled
         transport does not support. It will fail in enforce mode.
+    * - :literal:`would_deny redirect_forbidden`
+      - The target answered with a redirect that enforce mode refuses,
+        and the request followed it. An ordinary RequestFactory request
+        must stay on the same scheme, host and port: a redirect from
+        :literal:`http://` to :literal:`https://` or to a
+        :literal:`www.` host is refused as well. Correct the URL in the
+        calling code or its configuration to the final address.
     * - :literal:`unverifiable redirect_forbidden`
       - The request asks for more redirects than
-        :literal:`redirects.max` permits. With TYPO3's default of five
-        redirects and a smaller :literal:`redirects.max`, every
-        RequestFactory request produces this event in observe mode. It
-        disappears in enforce mode, where the guard lowers TYPO3's
-        default. A project-specific :literal:`HTTP.allow_redirects`
-        value or a request option above the limit fails there; the
-        option :literal:`true` and an array without :literal:`max` count
-        as five. Such calls produce the same event here, and none at all
-        with the default :literal:`redirects.max`; see step 5.
+        :literal:`redirects.max` permits. With a value from 1 to 4,
+        TYPO3's default of five redirects makes every RequestFactory
+        request produce this event in observe mode. It disappears in
+        enforce mode, where the guard lowers TYPO3's default. A
+        project-specific :literal:`HTTP.allow_redirects` value or a
+        request option above the limit fails there; the option
+        :literal:`true` and an array without :literal:`max` count as
+        five. Such calls produce the same event here and none at all
+        with the default :literal:`redirects.max`; see step 5. With 0,
+        only requests that set their own redirects produce it.
 
 .. warning::
-    Observe mode does not show redirects that enforce mode would refuse.
-    It evaluates every hop of a redirect chain as a separate request and
-    does not apply the redirect rules. In enforce mode, an ordinary
-    RequestFactory request that is redirected to another scheme, host or
-    port fails with :literal:`redirect_forbidden`, for example a
-    redirect from :literal:`http://` to :literal:`https://` or to a
-    :literal:`www.` host. Test integrations that follow redirects in
-    enforce mode on a staging system before the switch.
+    Observe mode shows only the redirects that targets answered with
+    during the observation. With :literal:`redirects.max` set to 0 it also
+    omits the redirects of requests that set no redirects of their own:
+    enforce mode returns such a redirect response to the calling code,
+    which must be able to handle it. Test integrations that follow
+    redirects in enforce mode on a staging system before the switch. See
+    :ref:`security-redirects`.
 
 For decisions about a target, the log shows which host is affected; see
 :ref:`admin-auditing-hosts` for hashed host names. Events about request

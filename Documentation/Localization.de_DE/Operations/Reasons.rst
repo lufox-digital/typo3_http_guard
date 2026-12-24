@@ -67,8 +67,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         das in seiner Policy abgelaufen ist.
     * - :literal:`transport_unsupported`
       - cURL oder cURL-Multi fehlt, nicht unterstützte Hauptversion oder
-        Untergrenze einer Dependency, inkompatible Core- oder SDK-API
-        oder ein zweiter nativer Versuch in einer Lease.
+        Untergrenze einer Dependency, inkompatible Core- oder SDK-API,
+        ein zweiter nativer Versuch in einer Lease oder eine Verbindung
+        zu einer anderen als den geprüften Adressen.
       - :literal:`doctor`, die unterstützten Bereiche, APIs und
         PHP-Funktionen prüfen.
     * - :literal:`proxy_unsupported`
@@ -97,7 +98,12 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         eine konkurrierende Ersetzung der RequestFactory.
       - :literal:`config-check`, :literal:`doctor` und die
         Service-Verdrahtung prüfen; die ungültige
-        Deployment-Konfiguration korrigieren.
+        Deployment-Konfiguration korrigieren. Scheitert nur
+        :literal:`typo3 setup`, prüfen, ob eine
+        :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen,
+        zum Beispiel weil sie das ganze Array :literal:`HTTP.handler`
+        zuweist, statt einen Schlüssel zu ergänzen, oder die Policy beim
+        zweiten Lauf mit :php:`array_merge_recursive()` verändert.
 
 Interne DNS-Fehler können an der Resolvergrenze zu
 :literal:`resolution_unverified` zusammengefasst werden. Ein Ursachencode

@@ -6,7 +6,7 @@
 HTTP Guard
 ==========
 
-.. image:: /Images/netresearch-underline.svg
+.. image:: /Images/lufox-underline.svg
     :alt:
     :width: 200px
     :class: no-border
@@ -27,7 +27,7 @@ geprüft. Erlaubte Verbindungen werden an die geprüften IP-Adressen
 gebunden. Das schließt die Lücke für DNS-Rebinding zwischen Prüfung und
 Verbindungsaufbau.
 
-Die Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Sie enthält
+Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Sie enthält
 den Sicherheitskern, den TYPO3-Adapter, die Adressregeln und dieses
 Handbuch in **einer** Extension. Für eine klassische Installation ist
 weder ein Composer-Aufruf noch ein zusätzliches HTTP-Guard-Paket
@@ -38,7 +38,7 @@ erforderlich.
 Auf einen Blick
 ===============
 
-.. list-table:: Die wichtigsten Fakten zu HTTP Guard 0.1.4
+.. list-table:: Die wichtigsten Fakten zu HTTP Guard
     :header-rows: 1
     :widths: 30 70
 
@@ -52,10 +52,9 @@ Auf einen Blick
         PSR-18-Clients und Public Fetch. Was **nicht** abgedeckt ist,
         steht unter :ref:`security-coverage`.
     * - Unterstützte Versionen
-      - TYPO3 :literal:`^13.4.36 || ^14.3.8`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Der noch nicht
-        veröffentlichte main-Branch akzeptiert TYPO3
-        :literal:`^13.4.12 || ^14.3`. Einzelheiten: :ref:`compatibility`.
+      - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
+        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`. Einzelheiten:
+        :ref:`compatibility`.
     * - Modi
       - :literal:`enforce` (Standard), :literal:`observe` und
         :literal:`disabled`; siehe :ref:`configuration-mode`.
@@ -266,7 +265,7 @@ unter :ref:`api-vault`. Für Installation und Betrieb genügt dieses Handbuch.
 
     .. card:: [n] Eine Extension von Lufox
 
-        .. image:: /Images/netresearch-underline.svg
+        .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border

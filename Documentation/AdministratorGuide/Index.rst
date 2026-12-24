@@ -63,7 +63,7 @@ function that does not exist:
     no protocols other than HTTP and HTTPS; see :ref:`security-coverage`.
 *   It does not replace a network firewall, egress filtering or network
     segmentation. Use it in addition to them.
-*   Version 0.1.4 is an alpha release for evaluation. No independent
+*   Version 0.1.5 is an alpha release for evaluation. No independent
     human security review and no operator pilot are claimed; see
     :ref:`security-alpha`.
 

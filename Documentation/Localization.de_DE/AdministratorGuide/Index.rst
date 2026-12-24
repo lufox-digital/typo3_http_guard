@@ -70,7 +70,7 @@ Funktion verlässt, die es nicht gibt:
     :ref:`security-coverage`.
 *   Sie ersetzt weder eine Netzwerk-Firewall noch Egress-Filter noch
     eine Netzsegmentierung. Sie wird zusätzlich dazu eingesetzt.
-*   Die Version 0.1.4 ist eine Alpha-Version zur Evaluierung. Weder eine
+*   Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
     unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb bei
     einem Betreiber werden behauptet; siehe :ref:`security-alpha`.
 

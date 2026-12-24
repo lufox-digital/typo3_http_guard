@@ -30,7 +30,7 @@
 
 <!-- Row 3: Supported ranges, license and release state -->
 <p align="center">
-  <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.4%20alpha-orange.svg" alt="Status: 0.1.4 alpha"></a>
+  <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.5%20alpha-orange.svg" alt="Status: 0.1.5 alpha"></a>
   <a href="Documentation/Development/Index.rst"><img src="https://img.shields.io/badge/PHP-%5E8.2-blue.svg?logo=php" alt="PHP constraint: ^8.2"></a>
   <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/TYPO3-13%20%7C%2014-orange.svg?logo=typo3" alt="Supported TYPO3 majors: 13 and 14"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg" alt="License: GPL-2.0-or-later"></a>
@@ -109,8 +109,8 @@ in this one extension.
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation |
 | Extension key and package | `nr_http_guard`, Composer package `netresearch/nr-http-guard` |
-| Release status | Version 0.1.4, an alpha for evaluation |
-| Supported versions | TYPO3 `^13.4.36` or `^14.3.8`, PHP `^8.2`, Guzzle `^7.15.2` or `^8.2`, `ext-curl`; the unreleased main branch accepts TYPO3 `^13.4.12` or `^14.3` |
+| Release status | Version 0.1.5, an alpha for evaluation |
+| Supported versions | TYPO3 `^13.4.12` or `^14.3`, PHP `^8.2`, Guzzle `^7.15.2` or `^8.2`, `ext-curl` |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients and Public Fetch |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
 | Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
@@ -169,7 +169,7 @@ Install the published 0.1 series from
 composer require netresearch/nr-http-guard:^0.1
 ```
 
-Composer registers the extension automatically. Version 0.1.4 is an alpha for
+Composer registers the extension automatically. Version 0.1.5 is an alpha for
 evaluation; see [the installation guide](Documentation/Installation/Index.rst)
 for the supported Core and transport requirements.
 
@@ -218,8 +218,7 @@ vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data
 ```
 
 The command exits with code 2 for a denial. The output above belongs to the
-default policy of version 0.1.4; the value of `policyRevision` changes with the
-policy.
+default policy; the value of `policyRevision` changes with the policy.
 
 Classic installations use their Core CLI entry point instead. These diagnostic
 commands send no destination HTTP request. Follow the
@@ -389,20 +388,20 @@ Yes. In `observe` mode the guard evaluates the target and the options of each
 request and sends the request anyway. It logs `would_deny` for a request that
 `enforce` would deny, and `unverifiable` for a proxy, an unsupported request
 option or runtime and a host name that cannot be resolved; both fail in
-`enforce` mode. It does not apply the redirect rules, so redirects that
-`enforce` would refuse stay invisible. This mode provides no protection and no
-address pinning. Step 3 of the
+`enforce` mode. A redirect that `enforce` would refuse is logged as
+`would_deny` with `redirect_forbidden` and followed. This mode provides no
+protection and no address pinning. Step 3 of the
 [rollout guide](Documentation/AdministratorGuide/Setup.rst) explains how to
 evaluate the events.
 
 ### Is there a backend module or a dashboard?
 
-Not in version 0.1.4. Decisions are written as log events; statistics are
-derived from these logs. See [auditing](Documentation/AdministratorGuide/Auditing.rst).
+No. Decisions are written as log events; statistics are derived from these
+logs. See [auditing](Documentation/AdministratorGuide/Auditing.rst).
 
 ### Is it ready for production?
 
-Version 0.1.4 is an alpha for evaluation. Neither a human security review nor
+HTTP Guard is an alpha for evaluation. Neither a human security review nor
 a representative operator pilot is claimed completed. See
 [Security and release status](#security-and-release-status).
 
@@ -410,7 +409,7 @@ More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).
 
 ## Limitations
 
-- **Alpha status.** Version 0.1.4 is intended for evaluation.
+- **Alpha status.** Every published version is intended for evaluation.
 - **TYPO3's HTTP path only.** The guard covers the registered `RequestFactory`
   path, factory-created clients, bound clients and Public Fetch. Clients created
   with `new \GuzzleHttp\Client()`, direct cURL or socket calls, third-party SDKs
@@ -444,9 +443,7 @@ The complete list is in
 The Composer ranges are **TYPO3 `^13.4.12 || ^14.3`** and **PHP `^8.2`**.
 Core 13.4.12 is the first 13.4 release whose `RequestFactory::request()` accepts
 the `$context` argument that the guarded factory requires.
-These ranges and the classic metadata below are those of the main branch, which
-is not released yet. The published release 0.1.4 requires TYPO3
-`^13.4.36 || ^14.3.8` (classic metadata 13.4.36–14.3.99), and its runtime check
+Versions up to 0.1.4 need TYPO3 `^13.4.36 || ^14.3.8`, and their runtime check
 rejects older Core patch releases; see the
 [compatibility matrix](Documentation/Installation/Compatibility.rst).
 PHP must also meet the chosen Core's requirements. Compatible updates within
@@ -486,7 +483,7 @@ for the complete runtime contract.
 
 ## Security and release status
 
-Version 0.1.4 is an alpha for evaluation. Alpha development and merging
+Version 0.1.5 is an alpha for evaluation. Alpha development and merging
 proceed after independent agent review, resolved findings and green applicable
 checks; no additional human approval or operator-pilot gate applies at this
 stage. Neither a human security review nor a representative operator pilot is

@@ -7,9 +7,9 @@ Pitfalls and checklists
 This chapter collects the points that cause most surprises when HTTP
 Guard is operated, grouped by topic, and ends with checklists for the
 go-live, for policy changes and for updates. Every statement describes
-the behavior of version 0.1.4 in :literal:`enforce` mode, the default,
-unless it names another mode. The table in :ref:`configuration-mode`
-lists what :literal:`observe` and :literal:`disabled` do differently.
+the behavior in :literal:`enforce` mode, the default, unless it names
+another mode. The table in :ref:`configuration-mode` lists what
+:literal:`observe` and :literal:`disabled` do differently.
 
 .. _admin-pitfalls-deployment:
 
@@ -50,19 +50,20 @@ Network environment
 :literal:`NO_PROXY`, in any letter case) in the environment of the PHP
 process or a value in TYPO3's :literal:`HTTP.proxy` setting makes every
 guarded request fail with :literal:`proxy_unsupported`. An installation
-that reaches the internet only through a forward proxy cannot use
-version 0.1.4 in :literal:`enforce` mode.
+that reaches the internet only through a forward proxy cannot use HTTP
+Guard in :literal:`enforce` mode.
 
-Under PHP-FPM the guard also counts the FastCGI parameters of the
-current request. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every
-release from 8.4 on list a client's :literal:`Proxy` request header
-among them as :literal:`HTTP_PROXY`; earlier releases leave it out.
-With these releases any client can make the guarded requests of its
-own PHP request fail with :literal:`proxy_unsupported`. Set this
-parameter to an empty value in the web server, for example with
-:literal:`fastcgi_param HTTP_PROXY "";` in nginx.
-:literal:`http-guard:doctor` runs on the command line and does not see
-these parameters.
+Only variables of the PHP process itself count. Under PHP-FPM a client's
+:literal:`Proxy` request header, which reaches PHP as the FastCGI
+parameter :literal:`HTTP_PROXY`, therefore has no effect. Under plain CGI
+every request header is a variable of the process; there the web server
+has to drop the :literal:`Proxy` header, or any client can make the
+guarded requests of its own PHP request fail. Versions up to 0.1.5 count
+that parameter under PHP-FPM as well: PHP-FPM 8.2 from 8.2.17, 8.3 from
+8.3.4 and every release from 8.4 on pass it on. For these versions set it
+to an empty value in the web server, for example with
+:literal:`fastcgi_param HTTP_PROXY "";` in nginx. See
+:ref:`security-proxy`.
 
 **The guard has its own DNS resolver.** It reads the name servers from
 :file:`/etc/resolv.conf` and needs one to three numeric name server

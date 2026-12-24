@@ -12,6 +12,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Policy;
 use ErrorException;
 use Netresearch\HttpGuard\NativeOperation;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use ValueError;
 
 final class NativeOperationTest extends TestCase
@@ -114,6 +115,51 @@ final class NativeOperationTest extends TestCase
         } finally {
             restore_error_handler();
         }
+    }
+
+    public function testFailureAfterAHandledNativeWarningStillPropagates(): void
+    {
+        $failure = new RuntimeException('caller exception after a handled native warning');
+        try {
+            NativeOperation::attempt(
+                static function () use ($failure): never {
+                    try {
+                        fopen('/__http_guard_missing__/handled-secret', 'rb');
+                    } catch (ErrorException) {
+                        // The operation recovered from its own native failure.
+                    }
+
+                    throw $failure;
+                },
+            );
+            self::fail('Caller exception after a handled native warning was swallowed');
+        } catch (RuntimeException $caught) {
+            self::assertSame($failure, $caught);
+        }
+    }
+
+    public function testEveryNativeWarningOfOneAttemptRaisesTheSameFixedMarker(): void
+    {
+        $markers = [];
+        $result  = NativeOperation::attempt(
+            static function () use (&$markers): never {
+                foreach (['/__http_guard_missing__/first-secret', '/__http_guard_missing__/second-secret'] as $path) {
+                    try {
+                        fopen($path, 'rb');
+                    } catch (ErrorException $marker) {
+                        $markers[] = $marker;
+                    }
+                }
+
+                throw new RuntimeException('wraps the marker of the first warning', 0, $markers[0] ?? null);
+            },
+        );
+        self::assertFalse($result);
+        self::assertCount(2, $markers);
+        self::assertSame($markers[0], $markers[1]);
+        self::assertSame('Native operation failed', $markers[0]->getMessage());
+        self::assertSame(0, $markers[0]->getCode());
+        self::assertSame(E_WARNING, $markers[0]->getSeverity());
     }
 
     public function testNestedOperationsRestoreEachHandler(): void

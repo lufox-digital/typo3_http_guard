@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\Client\MiddlewarePair;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 
 final class MiddlewareRegistry
 {
@@ -28,6 +29,40 @@ final class MiddlewareRegistry
         private readonly RawRequestFactoryRegistration $rawFactory,
     ) {}
 
+    /**
+     * TYPO3 has completed booting. It can do so again in the same process with the same container,
+     * as "typo3 setup" does, after ext_localconf.php of every extension ran once more.
+     */
+    public function bootCompleted(): void
+    {
+        if ($this->pair instanceof MiddlewarePair) {
+            $this->renew($this->pair);
+
+            return;
+        }
+        $this->register();
+    }
+
+    /**
+     * Accepts the registration of this object only, for the policy it was made for. The other
+     * handlers are judged and placed as on the first boot.
+     */
+    private function renew(MiddlewarePair $pair): void
+    {
+        $this->rawFactory->assertValid();
+        $registry = $this->httpConfiguration()['handler'] ?? null;
+        if (!is_array($registry) || ($registry[self::BOUNDARY] ?? null) !== $pair->boundary || ($registry[self::TERMINAL] ?? null) !== $pair->terminal) {
+            throw new PolicyException('configuration_invalid');
+        }
+        if ((new ConfigurationLoader())->load()->revision !== $this->config->revision) {
+            throw new PolicyException('configuration_invalid');
+        }
+        unset($registry[self::BOUNDARY], $registry[self::TERMINAL]);
+        $this->assertForeignHandlers($registry);
+        $this->storeHttpConfiguration($this->defaults->apply($this->httpConfiguration(), $this->config));
+        $this->storeRegistry([self::BOUNDARY => $pair->boundary] + $registry + [self::TERMINAL => $pair->terminal]);
+    }
+
     public function register(): void
     {
         $this->rawFactory->assertValid();
@@ -35,11 +70,7 @@ final class MiddlewareRegistry
         if ($this->pair instanceof MiddlewarePair || !is_array($registry) || array_key_exists(self::BOUNDARY, $registry) || array_key_exists(self::TERMINAL, $registry)) {
             throw new PolicyException('configuration_invalid');
         }
-        foreach ($registry as $middleware) {
-            if (!is_callable($middleware) || $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
-                throw new PolicyException('configuration_invalid');
-            }
-        }
+        $this->assertForeignHandlers($registry);
         $pair      = $this->createPair();
         $assertion = fn (): null => $this->assertRegistry();
         $pair->boundary->setRegistryAssertion($assertion);
@@ -47,6 +78,16 @@ final class MiddlewareRegistry
         $this->pair = $pair;
         $this->storeRegistry([self::BOUNDARY => $pair->boundary] + $registry + [self::TERMINAL => $pair->terminal]);
         $this->assertValid();
+    }
+
+    /** @param array<array-key, mixed> $handlers */
+    private function assertForeignHandlers(array $handlers): void
+    {
+        foreach ($handlers as $middleware) {
+            if (!is_callable($middleware) || $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
+                throw new PolicyException('configuration_invalid');
+            }
+        }
     }
 
     private function assertRegistry(): null

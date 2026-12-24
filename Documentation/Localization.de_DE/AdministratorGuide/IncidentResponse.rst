@@ -114,10 +114,10 @@ Deployments vergleichen, bevor sie als Angriff behandelt werden.
         :literal:`HTTP.proxy` oder eine Anfrageoption :literal:`proxy` im
         Code. :literal:`http-guard:doctor` nennt nur die Variablen seines
         eigenen Kommandozeilenprozesses; den PHP-FPM-Pool gesondert
-        prüfen. Mit den unter :ref:`admin-pitfalls-network` genannten
+        prüfen. Unter reinem CGI und mit einer Version bis 0.1.5 auch
+        unter den in :ref:`admin-pitfalls-network` genannten
         PHP-FPM-Releases führt ein Anfrage-Header :literal:`Proxy` eines
-        Clients, den der Webserver als :literal:`HTTP_PROXY` weitergibt,
-        zur selben Ablehnung.
+        Clients zur selben Ablehnung.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
       - Die installierten Versionen und die Policy mit dem letzten

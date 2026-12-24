@@ -141,6 +141,8 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         try {
             $this->reporter->report($event);
         } catch (Throwable) {
+            // The report only records the decision. A failing reporter must not change it, nor what the
+            // caller of the decision receives: an allowed request proceeds and a refusal keeps its reason.
         }
     }
 

@@ -119,7 +119,7 @@ SDK-Installation kann die Policy-Tests mit dem separaten Bootstrap ausführen:
 
 Feste Fixtures bewahren exakte Quellstände; vier frei aufgelöste
 Core-13/14- und Guzzle-7/8-Zellen prüfen kompatible Updates bei Pull
-Requests und wöchentlich. Die acht nativen Zellen und 18 festen
+Requests und wöchentlich. Die sechs nativen Zellen und 18 festen
 PHP-CI-Zellen sind getrennte Matrizen.
 
 Ausgeführte Versionen und historische Mengen stehen unter

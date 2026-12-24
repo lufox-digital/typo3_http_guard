@@ -8,9 +8,8 @@ A decision event is the record that HTTP Guard writes when it evaluates
 an outbound request. Events are sent to TYPO3's logging framework with
 the component :literal:`Netresearch.HttpGuard` and the message
 :literal:`Outbound HTTP policy decision`. The fields below form the data
-of the log record. This page describes event version 1 of HTTP Guard
-0.1.4. How to route, analyze and retain the events is described in
-:ref:`admin-auditing`.
+of the log record. This page describes event version 1. How to route,
+analyze and retain the events is described in :ref:`admin-auditing`.
 
 .. _operations-events-example:
 
@@ -130,7 +129,10 @@ Decisions and log levels
     * - :literal:`would_deny`
       - warning
       - Mode :literal:`observe`: the request would be denied in
-        :literal:`enforce` mode. It was sent.
+        :literal:`enforce` mode. It was sent. With
+        :literal:`redirect_forbidden`, a redirect response was received
+        that :literal:`enforce` mode would refuse; whether it is followed
+        is left to Guzzle.
     * - :literal:`unverifiable`
       - warning
       - The decision could not be completed. Mode :literal:`observe`:
@@ -145,8 +147,9 @@ Decisions and log levels
 Every attempt is evaluated separately. A request that is redirected
 produces one event per hop. In :literal:`observe` mode one hop can
 produce more than one event: a second, :literal:`unverifiable` event
-about its request options, and for a RequestFactory call whose URL fails
-the raw URL check a second decision. For credentials in the URL, a
+about its request options, a :literal:`would_deny` event about the
+redirect it was answered with, and for a RequestFactory call whose URL
+fails the raw URL check a second decision. For credentials in the URL, a
 fragment or a scheme other than HTTP or HTTPS it is the same
 :literal:`would_deny` event again. For a URL that parsing repairs, such
 as a backslash, a space, an empty fragment marker :literal:`#` or a port
@@ -259,7 +262,7 @@ Counters
 The reporter counts every decision by mode, decision, reason code and
 profile ID, including decisions that are not logged because of sampling
 or the rate limit. These counters exist only in the memory of the PHP
-process and end with it. HTTP Guard 0.1.4 does not persist or expose
-them and has no backend module, dashboard or metrics endpoint.
+process and end with it. HTTP Guard does not persist or expose them and
+has no backend module, dashboard or metrics endpoint.
 Statistics over time therefore come from the logged events; see
 :ref:`admin-auditing-analysis`.

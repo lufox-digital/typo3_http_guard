@@ -9,9 +9,9 @@ wenn es eine ausgehende Anfrage bewertet. Die Ereignisse gehen an das
 Logging-Framework von TYPO3 mit der Komponente
 :literal:`Netresearch.HttpGuard` und der Meldung
 :literal:`Outbound HTTP policy decision`. Die folgenden Felder bilden die
-Daten des Logeintrags. Diese Seite beschreibt die Ereignisversion 1 von
-HTTP Guard 0.1.4. Wie die Ereignisse geleitet, ausgewertet und
-aufbewahrt werden, beschreibt :ref:`admin-auditing`.
+Daten des Logeintrags. Diese Seite beschreibt die Ereignisversion 1. Wie
+die Ereignisse geleitet, ausgewertet und aufbewahrt werden, beschreibt
+:ref:`admin-auditing`.
 
 .. _operations-events-example:
 
@@ -133,7 +133,10 @@ Entscheidungen und Logstufen
     * - :literal:`would_deny`
       - warning
       - Modus :literal:`observe`: Die Anfrage würde im Modus
-        :literal:`enforce` abgelehnt. Sie wurde gesendet.
+        :literal:`enforce` abgelehnt. Sie wurde gesendet. Bei
+        :literal:`redirect_forbidden` wurde eine Redirect-Antwort
+        empfangen, die der Modus :literal:`enforce` verweigern würde; ob
+        ihr gefolgt wird, bleibt Guzzle überlassen.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
@@ -149,9 +152,10 @@ Entscheidungen und Logstufen
 Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet
 wird, erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann
 ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
-:literal:`unverifiable` zu seinen Anfrageoptionen und, bei einem
-RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL scheitert,
-eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
+:literal:`unverifiable` zu seinen Anfrageoptionen, ein Ereignis
+:literal:`would_deny` zu dem Redirect, mit dem er beantwortet wurde, und,
+bei einem RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL
+scheitert, eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
 oder einem anderen Schema als HTTP oder HTTPS ist es dasselbe Ereignis
 :literal:`would_deny` noch einmal. Bei einer URL, die das Parsen
 repariert, etwa mit einem Backslash, einem Leerzeichen, einem leeren
@@ -270,7 +274,7 @@ Der Reporter zählt jede Entscheidung nach Modus, Entscheidung,
 Ursachencode und Profil-ID, auch Entscheidungen, die wegen der Stichprobe
 oder der Ratenbegrenzung nicht protokolliert werden. Diese Zähler
 existieren nur im Speicher des PHP-Prozesses und enden mit ihm. HTTP
-Guard 0.1.4 speichert sie nicht, stellt sie nicht bereit und hat weder
-ein Backend-Modul noch ein Dashboard noch einen Metrik-Endpunkt.
+Guard speichert sie nicht, stellt sie nicht bereit und hat weder ein
+Backend-Modul noch ein Dashboard noch einen Metrik-Endpunkt.
 Statistiken über die Zeit entstehen deshalb aus den protokollierten
 Ereignissen; siehe :ref:`admin-auditing-analysis`.

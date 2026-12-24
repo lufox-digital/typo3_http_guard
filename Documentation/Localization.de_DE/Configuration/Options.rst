@@ -66,10 +66,14 @@ Modus und Adressen
     und blockiert abgelehnte Anfragen. :literal:`observe`
     (Beobachtungsmodus) bewertet und meldet Entscheidungen, blockiert
     aber keine zusätzlichen Anfragen und bietet keine geprüfte
-    Transportbindung. :literal:`disabled` schaltet den zusätzlichen
-    Schutz ab. Der Modus wechselt bei einem Fehler nie automatisch.
-    Bestehende Prüfungen von Core oder Vault bleiben in ihrem jeweiligen
-    Adapter wirksam.
+    Transportbindung. Eine Redirect-Antwort, die :literal:`enforce`
+    ablehnen würde, wird als :literal:`would_deny` mit
+    :literal:`redirect_forbidden` gemeldet und befolgt. Clients behalten
+    dabei die Redirect-Vorgaben von Guzzle und des TYPO3 Core; siehe
+    :ref:`security-redirects`. :literal:`disabled` schaltet den
+    zusätzlichen Schutz ab. Der Modus wechselt bei einem Fehler nie
+    automatisch. Bestehende Prüfungen von Core oder Vault bleiben in
+    ihrem jeweiligen Adapter wirksam.
 
     Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
     gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
@@ -103,10 +107,10 @@ Modus und Adressen
           - Ja
           - Nein
           - Nein
-        * - Redirect-Regeln angewendet
-          - Ja
-          - Nein
-          - Nein
+        * - Redirect, den die Regeln verbieten
+          - Schlägt mit :php:`PolicyException` fehl.
+          - Wird als :literal:`would_deny` gemeldet und befolgt.
+          - Wird befolgt.
         * - Entscheidungsereignisse
           - :literal:`allow`, :literal:`deny`. Nur
             :literal:`http-guard:policy-check` protokolliert auch
@@ -231,7 +235,10 @@ Redirects und TLS
     Bereich: 0 bis 10. Obergrenze für unterstützte Redirect-Pfade.
     Endpunktprofile können Redirects zusätzlich ganz verbieten.
     PSR-18-:php:`sendRequest()` folgt Redirects unabhängig von diesem
-    Wert nie.
+    Wert nie. Mit 0 folgen Public Fetch und im Modus :literal:`enforce`
+    vom Kernel gebaute Clients und Clients des TYPO3 Core, die keine
+    eigenen Redirects festlegen, keinem Redirect, und eine
+    Redirect-Antwort erreicht den Aufrufer unverändert.
 
     Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
     größeres :literal:`max` wird mit :literal:`redirect_forbidden`
@@ -248,17 +255,23 @@ Redirects und TLS
     erhalten und muss das Limit einhalten. Public Fetch folgt höchstens
     dieser Anzahl von Redirects.
 
-    Im Modus :literal:`observe` wird der Standard nicht ersetzt. Mit dem
-    TYPO3-Standard von fünf Redirects und einem kleineren Wert hier
-    erzeugt jede RequestFactory-Anfrage zusätzlich ein Ereignis
-    :literal:`unverifiable` mit :literal:`redirect_forbidden`. Aufrufe,
-    die :literal:`true` oder ein Array ohne :literal:`max` übergeben,
-    erzeugen mit dem Standardwert kein Ereignis und mit einem kleineren
-    Wert dasselbe Ereignis wie jede andere Anfrage; die Beobachtungsphase
-    deckt sie deshalb nicht auf. Bevor der Wert unter 5 gesenkt wird, den
-    installierten Code einschließlich :file:`vendor/` nach
-    :literal:`allow_redirects` durchsuchen und die betroffenen Funktionen
-    auf einem Staging-System im Modus :literal:`enforce` testen.
+    Im Modus :literal:`observe` folgen Anfragen weiterhin dem
+    TYPO3-Standard von fünf Redirects. Wie der Wert hier diesen Standard
+    und Aufrufe meldet, die :literal:`true` oder ein Array ohne
+    :literal:`max` übergeben:
+
+    *   Ab 5 erzeugt beides kein Ereignis.
+    *   Von 1 bis 4 erzeugt jede RequestFactory-Anfrage zusätzlich ein
+        Ereignis :literal:`unverifiable` mit
+        :literal:`redirect_forbidden`. Die Beobachtungsphase deckt solche
+        Aufrufe deshalb nicht auf.
+    *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die eigene Redirects
+        festlegen.
+
+    Bevor der Wert unter 5 gesenkt wird, den installierten Code
+    einschließlich :file:`vendor/` nach :literal:`allow_redirects`
+    durchsuchen und die betroffenen Funktionen auf einem Staging-System
+    im Modus :literal:`enforce` testen.
 
     Beispiel: :php:`'redirects' => ['max' => 3]`.
 
@@ -355,7 +368,7 @@ Logging
     Servers.
 
     Ereignisse, die das Limit verwirft, werden im Speicher des
-    PHP-Prozesses weiterhin gezählt, Version 0.1.4 stellt diese Zähler
-    aber nicht bereit; siehe :ref:`operations-events-counters`.
+    PHP-Prozesses weiterhin gezählt, HTTP Guard stellt diese Zähler aber
+    nicht bereit; siehe :ref:`operations-events-counters`.
 
     Beispiel: :php:`'denyRateLimitPerMinute' => 120`.

@@ -37,7 +37,11 @@ Mode and addresses
 
     :literal:`enforce` controls the transport and blocks denied requests.
     :literal:`observe` evaluates and reports decisions but does not block
-    additional requests or provide verified transport binding.
+    additional requests or provide verified transport binding. A redirect
+    response that :literal:`enforce` would refuse is reported as
+    :literal:`would_deny` with :literal:`redirect_forbidden` and followed.
+    Clients keep the redirect defaults of Guzzle and of the TYPO3 Core; see
+    :ref:`security-redirects`.
     :literal:`disabled` disables the additional protection. The mode never
     changes automatically on error. Existing Core or Vault checks remain
     effective in their respective adapter.
@@ -73,10 +77,10 @@ Mode and addresses
           - Yes.
           - No.
           - No.
-        * - Redirect rules applied
-          - Yes.
-          - No.
-          - No.
+        * - Redirect that the rules forbid
+          - Fails with :php:`PolicyException`.
+          - Is reported as :literal:`would_deny` and followed.
+          - Is followed.
         * - Decision events
           - :literal:`allow`, :literal:`deny`. Only
             :literal:`http-guard:policy-check` also logs
@@ -195,6 +199,10 @@ Redirects and TLS
     Range: 0 to 10. Upper limit for supported redirect paths. Endpoint
     profiles may additionally forbid redirects entirely. PSR-18
     :php:`sendRequest()` never follows redirects, regardless of this value.
+    With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
+    the kernel and TYPO3 Core clients that set no redirects of their own
+    follow no redirect, and a redirect response reaches the caller
+    unchanged.
 
     The value limits the :literal:`allow_redirects` request option: a
     larger :literal:`max` is rejected with :literal:`redirect_forbidden`
@@ -209,16 +217,20 @@ Redirects and TLS
     :literal:`HTTP.allow_redirects` array is kept and must respect the
     limit. Public Fetch follows at most this number of redirects.
 
-    In :literal:`observe` mode the default is not replaced. With TYPO3's
-    default of five redirects and a smaller value here, every
-    RequestFactory request additionally produces an
-    :literal:`unverifiable` event with :literal:`redirect_forbidden`.
-    Calls that pass :literal:`true` or an array without :literal:`max`
-    produce no event with the default value and the same event as every
-    other request with a smaller value, so the observation phase does not
-    reveal them. Before lowering the value below 5, search the installed
-    code, including :file:`vendor/`, for :literal:`allow_redirects` and
-    test the affected functions in :literal:`enforce` mode on a staging
+    In :literal:`observe` mode, requests keep following TYPO3's default
+    of five redirects. How the value here makes that default and calls
+    that pass :literal:`true` or an array without :literal:`max` show up:
+
+    *   From 5 up, neither produces an event.
+    *   From 1 to 4, every RequestFactory request additionally produces an
+        :literal:`unverifiable` event with :literal:`redirect_forbidden`,
+        so the observation phase does not reveal such calls.
+    *   With 0, only requests that set their own redirects produce that
+        event.
+
+    Before lowering the value below 5, search the installed code,
+    including :file:`vendor/`, for :literal:`allow_redirects` and test
+    the affected functions in :literal:`enforce` mode on a staging
     system.
 
     Example: :php:`'redirects' => ['max' => 3]`.
@@ -311,7 +323,7 @@ Logging
     rather than the whole server.
 
     Events that the limit drops are still counted in the memory of the
-    PHP process, but version 0.1.4 does not expose these counters; see
+    PHP process, but HTTP Guard does not expose these counters; see
     :ref:`operations-events-counters`.
 
     Example: :php:`'denyRateLimitPerMinute' => 120`.
