@@ -137,8 +137,11 @@ Responsekopie im Guard anzulegen.
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
-Die entsprechende IP-Familienoption kann ausschließlich :literal:`v4` oder
-:literal:`v6` wählen und erweitert keine Adressfreigabe.
+Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
+:literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft, und ohne
+genehmigte Adresse der gewählten Familie wird der Request mit
+:literal:`resolution_unverified` abgelehnt.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
