@@ -6,35 +6,42 @@
 The list informs, the thresholds of Infection decide. GitHub keeps ten warnings
 per step. Infection's own annotations fill them in the order of the files, so
 that they can miss the lines that a pull request changes.
+
+CHANGE_BASE is the commit to compare with, empty for a complete measurement.
+GITHUB_STEP_SUMMARY is the file that receives the Markdown.
 """
-import argparse
 from collections import Counter
 import html
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePath
 import re
 import subprocess
 
+ROOT = Path(__file__).resolve().parents[2]
+REPORT = ROOT / '.Build/reports/infection-native.json'
 RESULTS = {'escaped': 'escaped', 'timeouted': 'timed out', 'uncovered': 'not covered by a test'}
 ANNOTATIONS = 10
 MAXIMUM_BYTES = 900_000  # GitHub refuses a summary of more than 1 MiB.
 
 
-def survivors(report, root):
+def survivors(report):
     """Return the unnoticed mutants as (file, line, mutator, result, diff)."""
     found = []
     for key, result in RESULTS.items():
         for entry in report[key]:
             mutator = entry['mutator']
-            file = Path(mutator['originalFilePath']).resolve().relative_to(root).as_posix()
+            file = PurePath(mutator['originalFilePath']).relative_to(ROOT).as_posix()
+            if not re.fullmatch(r'Classes/[\w/]+\.php', file):
+                raise ValueError(f'Not a measured file: {file}')
             found.append((file, int(mutator['originalStartLine']), mutator['mutatorName'], result, entry['diff'].strip('\n')))
     return sorted(found)
 
 
-def changed_lines(base, file, root):
+def changed_lines(base, file):
     """Return the lines of a file that are newer than the base commit."""
     blame = subprocess.run(['git', 'blame', '--line-porcelain', f'{base}..HEAD', '--', file],
-                           cwd=root, capture_output=True, encoding='utf-8', errors='replace', check=True, timeout=60)
+                           cwd=ROOT, capture_output=True, encoding='utf-8', errors='replace', check=True, timeout=60)
     changed, line, old = set(), 0, False
     for entry in blame.stdout.split('\n'):
         if entry.startswith('\t'):
@@ -76,26 +83,21 @@ def section(title, mutants, room):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--report', type=Path, default=Path('.Build/reports/infection-native.json'))
-    parser.add_argument('--base', default='', help='commit to compare with; empty for a complete measurement')
-    parser.add_argument('--output', type=Path, required=True, help='file that receives the Markdown')
-    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
-    arguments = parser.parse_args()
-    root = arguments.root.resolve(strict=True)
-    path = root / arguments.report
-    if not path.is_file():
+    base = os.environ['CHANGE_BASE']
+    if base and not re.fullmatch(r'[0-9a-f]{40,64}', base):
+        raise ValueError('CHANGE_BASE is no commit ID')
+    if not REPORT.is_file():
         print('No mutation report: nothing was measured.')
         return
-    report = json.loads(path.read_text(encoding='utf-8'))
-    mutants = survivors(report, root)
+    report = json.loads(REPORT.read_text(encoding='utf-8'))
+    mutants = survivors(report)
     count = Counter(mutant[3] for mutant in mutants)
     text = (f'### Mutants that no test noticed: {len(mutants)} of {report["stats"]["totalMutantsCount"]}\n\n'
             f'{", ".join(f"{count[result]} {result}" for result in RESULTS.values())}. '
             'A mutant is listed at the line where its expression starts. This list decides nothing; '
             'the thresholds of the measurement do.\n')
-    if arguments.base:
-        changed = {file: changed_lines(arguments.base, file, root) for file in {mutant[0] for mutant in mutants}}
+    if base:
+        changed = {file: changed_lines(base, file) for file in {mutant[0] for mutant in mutants}}
         new = [mutant for mutant in mutants if mutant[1] in changed[mutant[0]]]
         rest = [mutant for mutant in mutants if mutant[1] not in changed[mutant[0]]]
         first_of_line = {}
@@ -109,8 +111,8 @@ def main():
         text += section('On other lines of the same files', rest, MAXIMUM_BYTES - len(text.encode()))
     else:
         text += section('All files', mutants, MAXIMUM_BYTES)
-    with arguments.output.open('a', encoding='utf-8') as output:
-        output.write(text)
+    with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+        summary.write(text)
 
 
 if __name__ == '__main__':

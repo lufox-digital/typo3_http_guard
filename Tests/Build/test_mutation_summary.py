@@ -69,6 +69,13 @@ class MutationSummaryTest(unittest.TestCase):
         self.assertEqual((0, ''), (run.returncode, run.stderr))
         return run.stdout.splitlines(), self.summary.read_text(encoding='utf-8') if self.summary.exists() else ''
 
+    def run_refused(self, reason, **results):
+        """Run the step with a value that it has to refuse before git sees it."""
+        with self.assertRaises(AssertionError) as refusal:
+            self.run_step(**results)
+        self.assertIn(f'ValueError: {reason}', str(refusal.exception))
+        self.assertFalse(self.summary.exists())
+
     def test_unnoticed_mutants_on_changed_lines_come_first(self):
         log, summary = self.run_step(escaped=[self.mutant(4, 'OldLine'), self.mutant(21, 'AddedLine')],
                                      uncovered=[self.mutant(5, 'RewrittenLine')], timeouted=[self.mutant(35, 'MovedLine')],
@@ -117,6 +124,13 @@ class MutationSummaryTest(unittest.TestCase):
         self.assertEqual(11, summary.count('<details>'))
         for omitted in (3, 1):
             self.assertIn(f'\nNot shown: {omitted}. The artifact `native-mutation-results` has the complete report.\n', summary)
+
+    def test_only_a_commit_id_and_a_measured_file_reach_git(self):
+        self.run_refused('Not a measured file: Tests/After.php', escaped=[self.mutant(21, 'Mutator', file='Tests/After.php')])
+        self.run_refused('Not a measured file: Classes/../After.php', escaped=[self.mutant(21, 'Mutator', file='Classes/../After.php')])
+        for base in ('--output=summary.md', 'HEAD', self.env['CHANGE_BASE'][:39], self.env['CHANGE_BASE'] + '\n'):
+            self.env['CHANGE_BASE'] = base
+            self.run_refused('CHANGE_BASE is no commit ID', escaped=[self.mutant(21, 'Mutator')])
 
     def test_step_follows_every_measurement_and_decides_nothing(self):
         step = workflow_files.step(WORKFLOW, STEP)
