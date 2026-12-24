@@ -201,7 +201,7 @@ The checks cover in particular:
   permissions.
 * Complete DNS chains, TC retry over TCP, limits, NSS exclusion and
   memoization and expiry checks.
-* Actual cURL pinning, missing capabilities, options, proxy SAPI behaviour,
+* Actual cURL pinning, missing capabilities, options, proxy SAPI behavior,
   redirects, retries, streaming and cancellation lifetimes.
 * Real TYPO3 DI and RequestFactory bootstraps, context restrictions, CLI
   commands and classic archives without a separately installed library.

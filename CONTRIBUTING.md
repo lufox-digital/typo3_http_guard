@@ -4,10 +4,10 @@
 
 HTTP Guard is one TYPO3 extension with an embedded security kernel. Use an
 isolated branch and pull request. Resolve review findings, repeat independent
-review and merge only after the applicable protected checks pass. User-approved
-alpha work does not require an additional human acceptance gate. An agent
-review is recorded as agent review; it is never evidence of human security
-review or an executed operator pilot.
+review and merge only after the applicable protected checks pass. Alpha work does
+not require an additional human acceptance. An agent review is recorded as agent
+review; it is never evidence of a human security review or a completed operator
+pilot.
 
 ## Where to start
 
@@ -157,5 +157,5 @@ artifacts and their verification are documented in
 [Release provenance](Documentation/Development/ReleaseProvenance.rst).
 Signature/provenance validation, registry publication and hosted documentation
 are distinct outcomes. Independent human review and a representative operator
-pilot are recommended when assessing production use; neither has been recorded
-as completed, and neither adds a new approval condition to authorized alpha work.
+pilot are recommended when assessing production use; neither has been completed,
+and neither is an additional approval condition for alpha work.

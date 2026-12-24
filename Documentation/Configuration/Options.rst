@@ -218,8 +218,9 @@ Redirects and TLS
     limit. Public Fetch follows at most this number of redirects.
 
     In :literal:`observe` mode, requests keep following TYPO3's default
-    of five redirects. How the value here makes that default and calls
-    that pass :literal:`true` or an array without :literal:`max` show up:
+    of five redirects. Whether this default and calls that pass
+    :literal:`true` or an array without :literal:`max` produce an event
+    depends on this value:
 
     *   From 5 up, neither produces an event.
     *   From 1 to 4, every RequestFactory request additionally produces an

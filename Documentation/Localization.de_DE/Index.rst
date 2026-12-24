@@ -264,7 +264,7 @@ unter :ref:`api-vault`. Für Installation und Betrieb genügt dieses Handbuch.
 .. card-grid::
     :columns: 1
 
-    .. card:: Eine Extension von Lufox
+    .. card:: Eine Lufox-Extension
 
         .. image:: /Images/lufox-underline.svg
             :alt:

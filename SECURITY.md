@@ -18,11 +18,11 @@ their own integration. See [security boundaries](Documentation/Security/Index.rs
 The [administrator guide](Documentation/AdministratorGuide/Index.rst) describes
 rollout, secure configuration, auditing and incident response.
 
-User-approved alpha development and merging require independent agent review,
+During the alpha phase, development and merging require independent agent review,
 resolved findings and green applicable checks. No additional human approval or
-operator-pilot gate applies at this stage. Neither a human security review nor a
-representative operator pilot is claimed completed. They remain recommendations
-for assessing production use alongside [the operations manual](Documentation/Operations/Index.rst).
+operator pilot is required. Neither a human security review nor a representative
+operator pilot has been completed; both are recommended for assessing production
+use, together with [the operations manual](Documentation/Operations/Index.rst).
 
 ## Private reporting
 
@@ -70,9 +70,11 @@ source-bound reports. A zero tool result is not a whole-repository security clai
 
 Synthetic TLS private keys are restricted to isolated test fixtures with exact
 path/hash validation and no production trust. Do not commit runtime credentials,
-private endpoints, caches or fresh test secrets. Downloaded research originals
-retain provenance; active public response-header values are redacted as recorded
-in the review-loop evidence.
+private endpoints, caches or fresh test secrets. The source of downloaded research
+originals stays documented. The `Set-Cookie` values in the response headers
+captured with them, the files `*.headers.txt` in
+`Resources/Private/HttpGuard/data/security-corpus/sources/`, are redacted; the
+review-loop evidence records this.
 
 ## Release integrity and publication
 

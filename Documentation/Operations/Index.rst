@@ -57,6 +57,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - 0
       - Successful check or allowed policy decision.
         :literal:`config-check` alone says nothing about protected sends.
+    * - 1
+      - Usage error, for example a missing :literal:`<url>` or an unknown
+        option. The console prints an error text instead of JSON.
     * - 2
       - Policy denial, including :literal:`would_deny` in
         :literal:`observe` mode, or, for :literal:`doctor`, an explicitly
@@ -131,7 +134,7 @@ with their types and values are listed in :ref:`operations-events`.
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event
 format. The correlation ID is not taken from an arbitrary incoming
-header. By default, allowed decisions are not sampled for logging.
+header. By default, allowed decisions are not logged.
 Denial events are rate limited per reporter and time window; counters
 continue to record every decision with bounded labels. Reporter
 counters live in the instance and need a separate metrics integration
@@ -158,8 +161,9 @@ Rollback
 For a deliberate rollback, restore the previous policy, extension and
 dependency lock together. Rebuild caches, restart workers and repeat
 functional and audit checks. Alternatively, explicitly deploy
-:literal:`observe` or :literal:`disabled`. Both reduce the additional
-protection and must be identified operationally as unprotected.
+:literal:`observe` or :literal:`disabled`. Neither provides the
+additional protection, and both must be identified operationally as
+unprotected.
 :literal:`doctor` reports the deliberately unprotected mode with exit
 code 2 unless another invalid capability produces exit code 3.
 

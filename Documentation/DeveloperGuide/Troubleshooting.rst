@@ -36,8 +36,8 @@ Symptoms
 A request fails with "Outbound HTTP policy: ..."
 ------------------------------------------------
 
-The text after the colon is the reason code. The request was denied
-before or instead of a connection.
+The text after the colon is the reason code. HTTP Guard denied the
+request, usually before a connection was opened.
 
 .. list-table:: Most frequent reason codes in application code
     :header-rows: 1
@@ -174,8 +174,8 @@ configured :literal:`redirects.max`; see
 
 .. _developer-troubleshooting-resolution-unverified:
 
-A host name ends with resolution_unverified
--------------------------------------------
+Resolving a host name fails with resolution_unverified
+------------------------------------------------------
 
 The guard could not obtain a complete DNS answer.
 

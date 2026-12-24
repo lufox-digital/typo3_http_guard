@@ -148,10 +148,13 @@ respective vendor's guidance. The process needs access to its controlled
 DNS servers or explicitly configured static host entries.
 
 .. warning::
-    HTTP, HTTPS, ALL and NO_PROXY process variables are conservatively
-    rejected regardless of case. This includes :literal:`NO_PROXY=*`.
-    A corporate proxy requires a separately qualified adapter; this
-    version does not support proxy operation.
+    If one of the process variables :literal:`HTTP_PROXY`,
+    :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` or :literal:`NO_PROXY`
+    has a value, the guard refuses every guarded request in
+    :literal:`enforce` mode, regardless of the case of the name. This
+    includes :literal:`NO_PROXY=*`. A corporate proxy requires a separate
+    adapter that was tested for it; this version does not support proxy
+    operation.
 
 .. _installation-check:
 

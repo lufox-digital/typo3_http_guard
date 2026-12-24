@@ -69,10 +69,10 @@ on a targeted rerun. The merged recorded result is 110 passes, 24 failures
 and one skip; the unchanged raw runs and snapshot boundaries are preserved
 under ``Build/Reports/Assessment/post/``.
 
-The extension remains a published alpha. The user-authorized alpha scope has
-no additional human approval or operator-pilot prerequisite. Neither activity
-has been recorded as completed; the assessment records agent reviews and
-technical measurements with their actual limits.
+The extension remains a published alpha. The alpha phase requires no
+additional human approval or operator pilot. Neither activity has been
+completed; the assessment records agent reviews and technical measurements
+with their actual limits.
 
 .. _assessment-runtime-evidence:
 
@@ -116,8 +116,9 @@ The English manual is the primary documentation. Its German translation
 lives in ``Documentation/Localization.de_DE/``. The previous ``docs/``
 directory is consolidated into the manual.
 
-README, contributor instructions, security policy and other active project
-prose use English. Repository labels and topics follow the corresponding
+README, contributor instructions and security policy are written in English
+and have German versions (:file:`*.de.md`); other active project prose uses
+English. Repository labels and topics follow the corresponding
 Lufox TYPO3 extension conventions. Source headers retain the existing
 GPL-2.0-or-later extension and MIT embedded-kernel licensing.
 
@@ -213,8 +214,8 @@ its original test hashes and counts. See
 Remaining qualification work
 ============================
 
-The user has deferred independent human security review and a representative
-operator pilot from alpha acceptance. They remain uncompleted and recommended
+An independent human security review and a representative operator pilot are
+deferred from alpha acceptance. Both are still outstanding and recommended
 when assessing production use. The original Core resolutions selected
 ``enshrined/svg-sanitize`` 0.22.0 and failed on three advisory IDs. The
 initial GitHub inventory counted 36 medium alerts for those same IDs

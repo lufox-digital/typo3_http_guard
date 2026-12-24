@@ -179,8 +179,8 @@ konfigurierten Wert von :literal:`redirects.max` setzen; siehe
 
 .. _developer-troubleshooting-resolution-unverified:
 
-Die Auflösung eines Hostnamens endet mit resolution_unverified
---------------------------------------------------------------
+Die Auflösung eines Hostnamens schlägt mit resolution_unverified fehl
+---------------------------------------------------------------------
 
 Der Guard hat keine vollständige DNS-Antwort erhalten.
 

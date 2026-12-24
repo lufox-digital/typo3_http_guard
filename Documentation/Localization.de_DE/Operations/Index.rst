@@ -5,7 +5,7 @@ Betrieb
 =======
 
 Dieses Kapitel beschreibt den Betrieb von HTTP Guard: Diagnose, Einführung,
-Policyänderungen, Entscheidungslog und Rollback. Für die
+Policyänderungen, Entscheidungsprotokoll und Rollback. Für die
 Administration enthält :ref:`admin-guide` ein schrittweises Vorgehen. Drei
 Referenzseiten ergänzen das Kapitel: :ref:`operations-cli`,
 :ref:`operations-events` und :ref:`operations-reasons`.
@@ -61,6 +61,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Erfolgreiche Prüfung oder die Entscheidung :literal:`allow`.
         :literal:`config-check` allein sagt nichts darüber, ob Anfragen
         geschützt gesendet werden.
+    * - 1
+      - Aufruffehler, zum Beispiel eine fehlende :literal:`<url>` oder eine
+        unbekannte Option. Die Konsole gibt einen Fehlertext statt JSON aus.
     * - 2
       - Ablehnung durch die Policy, einschließlich :literal:`would_deny` im
         Modus :literal:`observe`, oder bei :literal:`doctor` ein
@@ -127,8 +130,8 @@ von Registry und Clients.
 
 .. _operations-logging:
 
-Entscheidungslog
-================
+Entscheidungsprotokoll
+======================
 
 Die TYPO3-Integration schreibt über den Log-Kanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1

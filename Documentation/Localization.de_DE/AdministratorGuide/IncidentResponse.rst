@@ -163,7 +163,7 @@ Sie kann auch erlaubte Ziele erreichen oder einen ungeschützten Pfad
 verwenden.
 
 1.  Den Modus :literal:`enforce` beibehalten. Die Policy nicht ändern.
-2.  Die Spuren sichern: das Entscheidungslog, das TYPO3-Log und das
+2.  Die Spuren sichern: das Entscheidungsprotokoll, das TYPO3-Log und das
     Webserver-Log des Zeitraums kopieren, bevor die Rotation sie löscht.
 3.  Den Einstiegspunkt finden. Die Logzeile des File-Writers von TYPO3
     enthält eine Request-ID, die für alle Logeinträge einer PHP-Anfrage

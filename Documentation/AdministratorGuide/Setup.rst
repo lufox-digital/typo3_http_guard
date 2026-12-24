@@ -299,12 +299,12 @@ Check every profile without contacting the target:
 
 In :literal:`observe` mode the output shows :literal:`"mode":"observe"`
 and :literal:`"decision":"allow"` for a correct profile. The command
-evaluates the request as :literal:`GET`: for a profile that does not
-permit :literal:`GET`, a correct profile also yields
-:literal:`endpoint_mismatch` and exit code 2, and the run logs that
-event. Verify such a profile with a real request on the staging system
-instead, and do not add :literal:`GET` to the profile only to pass the
-check. Repeat step 3 until only expected denials remain.
+evaluates the request as :literal:`GET`: if the profile does not permit
+:literal:`GET`, it reports :literal:`endpoint_mismatch` and ends with exit
+code 2 even though the profile is correct, and the run logs that event.
+Verify such a profile with a real request on the staging system instead,
+and do not add :literal:`GET` to the profile only to pass the check.
+Repeat step 3 until only expected denials remain.
 
 .. _admin-setup-enforce:
 

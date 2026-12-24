@@ -115,6 +115,11 @@ Policyrevision (policy revision)
     :literal:`policy-check` und identifiziert die Policy, die ein
     Prozess verwendet. Siehe :ref:`admin-auditing-revision`.
 
+Policy-Snapshot (policy snapshot)
+    Die unveränderliche Policy, mit der eine Registry, ihre Engine und
+    ihre Clients erzeugt wurden. Eine geänderte Konfiguration wirkt erst
+    in neu erzeugten Clients; siehe :ref:`operations-changes`.
+
 Public Fetch
     Der Client :php:`PublicFetchClientInterface` für URLs aus nicht
     vertrauenswürdiger Eingabe. Er sendet GET- und HEAD-Anfragen ohne

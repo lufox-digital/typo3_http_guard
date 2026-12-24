@@ -171,9 +171,9 @@ Address classes and revocation
 ==============================
 
 A bound permission can allow narrow RFC1918, ULA and CGNAT networks.
-Loopback entries must additionally be single addresses. Link-local, multicast,
-documentation networks, special reserved ranges and known metadata
-addresses do not receive a general exception.
+Loopback entries must additionally be single addresses. Link-local and
+multicast addresses, documentation networks, reserved special-purpose
+ranges and known metadata addresses cannot be permitted by a profile.
 
 .. list-table:: Which addresses a profile can permit
     :header-rows: 1

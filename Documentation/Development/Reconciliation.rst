@@ -137,7 +137,7 @@ Documentation and external evidence
         No project ID or attained badge level claimed.
     * - TD-21
       - README, security policy and EN/DE manuals agree on publication
-        and user-authorized alpha acceptance.
+        and alpha acceptance.
       - Implemented; no human review or pilot completion invented.
     * - TD-26
       - Verification split into navigable snapshots/history and DE pages.
@@ -168,7 +168,7 @@ stated source and date. Workflow success does not establish a particular score o
 Practices/Baseline level. The supported exact repository-URL and project-name searches return an empty
 list. Registration metadata and evidence-backed answers are prepared, but authenticated registration
 access is unavailable. No project ID or saved live state has been verified. This external access gap is
-independent of the user's available alpha authorization.
+independent of the alpha acceptance.
 
 .. _reconciliation-current-validation:
 
@@ -236,12 +236,11 @@ head before merging. Local success does not prove a later remote run.
 Alpha scope and external publication
 ====================================
 
-The user explicitly authorizes alpha development and merging after
-independent agent review, resolved findings and green applicable checks.
-There is **no additional human approval or operator-pilot gate** for this
-stage. Neither a human security review nor an actual representative pilot
-is recorded as completed. Both remain recommendations for production use;
-they are deferred scope, not passing assessment items.
+During the alpha phase, development and merging require independent agent
+review, resolved findings and green applicable checks. No additional human
+approval or operator pilot is required. An independent human security review
+and an actual representative pilot are still outstanding. Both are recommended
+when assessing production use and do not count as passed.
 
 Version **0.1.1 is published on TER and Packagist**. After the original
 post-publication attestation failure, the corrected verification-only run

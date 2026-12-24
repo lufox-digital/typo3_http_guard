@@ -51,21 +51,6 @@ Extension-Dateien.
         --dir http-guard-0.1.5
     cd http-guard-0.1.5
 
-Releases vor der Umbenennung der Organisation am 4. Dezember 2026, etwa
-v0.1.1, haben die alte Signatur-Identität
-``https://github.com/netresearch/...``; die Befehle unten lehnen sie deshalb
-ab. Die Identität in den Befehlen nicht um den alten Namen erweitern:
-``netresearch`` gehört jetzt einer anderen Organisation. Für ein solches
-Release zuerst die Attestation mit
-``gh attestation download <datei> --repo lufox-digital/typo3_http_guard``
-herunterladen. Danach
-``gh attestation verify <datei> --bundle <datei.jsonl> --owner netresearch --format json``
-ausführen und kontrollieren, dass
-``.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier``
-gleich ``151247`` ist, die unveränderliche ID unserer Organisation. Ohne
-``--bundle`` sucht der Befehl die Attestation bei der Organisation, die jetzt
-``netresearch`` heißt.
-
 .. code-block:: bash
     :caption: ZIP-Signatur und signiertes Prüfsummen-Manifest prüfen
 
@@ -84,6 +69,32 @@ gleich ``151247`` ist, die unveränderliche ID unserer Organisation. Ohne
 Die Blob-Prüfung für das TAR-Archiv und jede SBOM mit dem jeweiligen
 Dateinamen und dem passenden Bundle wiederholen. Eine übereinstimmende
 Prüfsumme allein belegt nicht, wer signiert hat.
+
+Die Versionen bis 0.1.4 wurden vor der Umbenennung der Organisation am
+4. Dezember 2026 veröffentlicht. Ihre Zertifikate nennen die alte
+Signatur-Identität :literal:`https://github.com/netresearch/…`; die Befehle
+oben lehnen sie deshalb ab. Die Identität in diesen Befehlen nicht um den
+alten Namen erweitern: :literal:`netresearch` ist jetzt eine andere
+Organisation. Bei einer solchen Version stattdessen die Attestation und die
+ID der Organisation prüfen:
+
+.. code-block:: bash
+    :caption: Das ZIP von Version 0.1.4 prüfen
+
+    file=nr-http-guard-0.1.4.zip
+    digest=$(sha256sum "$file" | cut -d' ' -f1)
+    gh attestation download "$file" \
+        --repo lufox-digital/typo3_http_guard
+    gh attestation verify "$file" \
+        --bundle "sha256:$digest.jsonl" \
+        --owner netresearch \
+        --format json \
+        --jq '.[].verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier'
+
+Der letzte Befehl muss mit dem Exitcode 0 enden und :literal:`151247`
+ausgeben, die unveränderliche ID unserer Organisation. Ohne
+:literal:`--bundle` sucht er die Attestation bei der Organisation, die jetzt
+:literal:`netresearch` heißt.
 
 Der Workflow prüft zusätzlich jedes Archiv mit
 :literal:`gh attestation verify`. Dabei müssen Quelldigest, Tag,

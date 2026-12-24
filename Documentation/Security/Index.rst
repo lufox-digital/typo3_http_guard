@@ -94,9 +94,9 @@ Address rules
 Addresses are evaluated in binary form, including CIDR boundaries
 and IPv4-mapped IPv6. Non-public and special networks are blocked
 by the default policy. The rules use versioned IANA registries and
-additional fixed, documented metadata restrictions. Link-local,
-multicast, documentation or reserved ranges and metadata targets
-do not receive a general endpoint exception.
+additional fixed, documented metadata restrictions. No endpoint
+profile can permit link-local, multicast, documentation or reserved
+ranges or metadata targets.
 
 Narrow private RFC1918, ULA and CGNAT networks and individually
 approved loopback addresses can be permitted for bound clients.
@@ -250,9 +250,10 @@ agent review do not substitute for enforcement at the actual transport.
 Alpha acceptance
 ================
 
-Version 0.1.5 is an alpha for evaluation. The user-authorized alpha
-scope requires independent agent review, resolved findings and green
-applicable checks; it adds no separate human approval or operator-pilot gate.
-Neither activity is claimed completed. Both remain recommendations when
-assessing production use. See :ref:`assessment-reconciliation` for exact
-assessment dispositions and external publication limits.
+Version 0.1.5 is an alpha for evaluation. During the alpha phase,
+development and merging require independent agent review, resolved
+findings and green applicable checks. No additional human approval or
+operator pilot is required. Neither a human security review nor an
+operator pilot has been completed; both are still recommended when
+assessing production use. :ref:`assessment-reconciliation` describes the
+exact state of the checks and the limits of external publication.

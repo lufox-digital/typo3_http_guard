@@ -139,21 +139,21 @@ Next steps
     :gap: 4
     :card-height: 100
 
-    .. card:: 📦 Installation
+    .. card:: Installation
 
         Check requirements and install with Composer or from TER.
 
         .. card-footer:: :ref:`Install HTTP Guard <installation>`
             :button-style: btn btn-primary stretched-link
 
-    .. card:: ⚙️ Configuration
+    .. card:: Configuration
 
         Review policy fields and configure profiles for internal endpoints.
 
         .. card-footer:: :ref:`Configure policies <configuration>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🧑‍💻 Developer guide
+    .. card:: Developer guide
 
         Understand the model, build a first integration, test it and
         resolve typical errors.
@@ -161,14 +161,14 @@ Next steps
         .. card-footer:: :ref:`Get started as a developer <developer-guide>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🚀 Client APIs
+    .. card:: Client APIs
 
         Use bound PSR-18 clients and Public Fetch in your own project.
 
         .. card-footer:: :ref:`Explore the APIs <api>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🧭 Administrator guide
+    .. card:: Administrator guide
 
         Roll out to enforce mode, configure securely, audit the decision
         data and handle incidents.
@@ -176,35 +176,35 @@ Next steps
         .. card-footer:: :ref:`Administer HTTP Guard <admin-guide>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🛠️ Operations
+    .. card:: Operations
 
         Run the diagnostic commands, read decision events and reason codes.
 
         .. card-footer:: :ref:`Operate HTTP Guard <operations>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🔒 Security
+    .. card:: Security
 
         Understand DNS, transport, redirect checks and coverage limits.
 
         .. card-footer:: :ref:`Read the security boundaries <security>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: ❓ FAQ
+    .. card:: FAQ
 
         Find short answers to the questions asked most often.
 
         .. card-footer:: :ref:`Read the frequently asked questions <faq>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 📖 Glossary
+    .. card:: Glossary
 
         Look up the terms used in this manual.
 
         .. card-footer:: :ref:`Look up a term <glossary>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 💻 Development
+    .. card:: Development
 
         Set up the development environment and run the verification tools.
 
@@ -251,15 +251,14 @@ This manual is sufficient to install and operate the extension.
 .. card-grid::
     :columns: 1
 
-    .. card:: [n] A Lufox extension
+    .. card:: A Lufox extension
 
         .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border
 
-        Professional TYPO3 development, integration and consulting
-        by Lufox Digital GmbH.
+        Developed and maintained by Lufox Digital GmbH.
 
         .. card-footer:: `lufox.de <https://www.lufox.de/>`__
             :button-style: btn btn-secondary stretched-link

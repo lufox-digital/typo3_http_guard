@@ -5,12 +5,11 @@ Historical evidence and limits
 ==============================
 
 These sections retain the original qualification's measurements and
-acceptance model. The user has since authorized alpha development and
-merging after independent agent review and green applicable checks without
-an additional human approval or operator-pilot gate. Neither activity is
-claimed completed. The published alpha and current dependency resolutions
-are described in :ref:`assessment-reconciliation` and
-:ref:`dependency-report-current`.
+acceptance model. Since then, alpha development and merging require
+independent agent review and green applicable checks, but no additional
+human approval or operator pilot. Neither activity has been completed. The
+published alpha and current dependency resolutions are described in
+:ref:`assessment-reconciliation` and :ref:`dependency-report-current`.
 
 .. _verification-historical-evidence:
 
@@ -90,7 +89,7 @@ explicitly selected adapter.
 
 The archived AP-10 proposed an operator test instance and approved internal
 endpoints. Its local alpha had not yet been published; version 0.1.1 is now
-on TER and Packagist. The authorized current alpha scope defers the human
-review and operator pilot, without claiming either occurred. The complete
+on TER and Packagist. The current alpha scope defers the human review and
+the operator pilot; neither has been completed. The complete
 operational manual is under :ref:`operations`; historical dependency
 findings retain their separate scope under :ref:`dependency-report`.

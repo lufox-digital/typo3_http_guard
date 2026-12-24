@@ -161,11 +161,10 @@ kontrollierten DNS-Server oder ausdrücklich konfigurierte statische
 Hosteinträge.
 
 .. warning::
-    Ist eine der Prozessvariablen :literal:`HTTP_PROXY`,
+    Hat eine der Prozessvariablen :literal:`HTTP_PROXY`,
     :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` oder :literal:`NO_PROXY`
-    gesetzt, lehnt der Guard im Modus :literal:`enforce` vorsorglich jede
-    geschützte Anfrage ab, unabhängig von der Groß- und Kleinschreibung des
-    Namens. Das gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy
+    einen Wert, lehnt der Guard im Modus :literal:`enforce` jede geschützte
+    Anfrage ab, unabhängig von der Groß- und Kleinschreibung des Namens. Das gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy
     benötigt einen eigenen, dafür geprüften Adapter; diese Version
     unterstützt keinen Proxybetrieb.
 

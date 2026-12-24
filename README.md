@@ -402,7 +402,7 @@ logs. See [auditing](Documentation/AdministratorGuide/Auditing.rst).
 ### Is it ready for production?
 
 HTTP Guard is an alpha for evaluation. Neither a human security review nor
-a representative operator pilot is claimed completed. See
+a representative operator pilot has been completed. See
 [Security and release status](#security-and-release-status).
 
 More questions are answered in the [manual's FAQ](Documentation/Faq/Index.rst).

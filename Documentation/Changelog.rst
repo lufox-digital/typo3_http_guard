@@ -27,26 +27,30 @@ including 300, 304, 305 and unassigned codes, while the boundary judged only
 301, 302, 303, 307 and 308. Such a response could leave the request origin,
 downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
 address policy still applied to the following request. Guzzle 8 follows only
-those five statuses and was not affected. When no redirect is followed because
-the maximum is 0, as for Public Fetch and, in enforce mode, for clients built
-by the kernel with :literal:`redirects.max` 0, the caller receives the
-redirect response unjudged; previously the boundary refused such a 301, 302,
-303, 307 or 308 response with :literal:`redirect_forbidden` when the profile
-forbids redirects or when its Location was not a single usable URL,
-downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
-Guzzle would not have followed it. In observe mode the boundary reports a
-redirect response that enforce mode refuses as :literal:`would_deny` with
-:literal:`redirect_forbidden` and leaves following to Guzzle; previously
+those five statuses and was not affected.
+
+When no redirect is followed because the maximum is 0, the boundary no longer
+judges the redirect response, and the caller receives it unchanged. This
+applies to Public Fetch and, in :literal:`enforce` mode, to clients built by
+the kernel with :literal:`redirects.max` 0. Previously the boundary refused
+such a 301, 302, 303, 307 or 308 response with :literal:`redirect_forbidden`
+when the profile forbids redirects or when its Location was not a single
+usable URL, downgraded HTTPS to HTTP or left the origin outside Public Fetch,
+although Guzzle would not have followed it.
+
+In :literal:`observe` mode the boundary reports a redirect response that
+:literal:`enforce` mode refuses as :literal:`would_deny` with
+:literal:`redirect_forbidden` and leaves following to Guzzle. Previously
 observe mode judged no redirect, so such a redirect showed up only as allowed
 requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
-Core. Where enforce mode installs a default that follows no redirect, for an
-endpoint profile without redirects or with :literal:`redirects.max` 0,
-observe mode marks that default with an additional key, keeps its values and
-follows as before; the redirects it follows by that default
-are not reported, nor is the default itself. A request that sets its own
-redirects is judged. The redirect of a request whose target the policy
-refuses or cannot verify is not judged either, as enforce mode would not have sent the
-request. See :ref:`security-redirects`.
+Core. For an endpoint profile without redirects, and with
+:literal:`redirects.max` 0, enforce mode replaces such a default by one that
+follows no redirect. Observe mode only marks it there with an additional key,
+keeps its values and follows as before; the redirects it follows by that
+default are not reported, nor is the default itself. A request that sets its
+own redirects is judged. The redirect of a request whose target the policy
+refuses or cannot verify is not judged either, as enforce mode would not have
+sent the request. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a
@@ -179,7 +183,7 @@ API is unchanged.
 Lufox Digital GmbH, formerly Netresearch DTT GmbH, is named as author and
 company in ``ext_emconf.php`` and ``composer.json``, with the contact address
 typo3@lufox.de in ``ext_emconf.php`` and links to the ``lufox-digital`` GitHub
-organisation. Package name, PHP namespaces and extension key are unchanged.
+organization. Package name, PHP namespaces and extension key are unchanged.
 The extension icon and the heading underline of both manual languages follow
 the Lufox design.
 

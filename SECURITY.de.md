@@ -94,9 +94,10 @@ Synthetische private TLS-Schlüssel sind nur in isolierten Test-Fixtures mit
 genauer Prüfung von Pfad und Hash erlaubt; kein produktives System darf ihnen
 vertrauen. Keine Laufzeit-Zugangsdaten, privaten Endpunkte, Caches oder frischen
 Test-Secrets committen. Zu heruntergeladenen Originalen aus der Recherche bleibt
-die Herkunft dokumentiert; Cookie-Werte aus öffentlichen Response-Headern sind in
-den aktuellen Aufzeichnungen geschwärzt, wie in den Nachweisen der
-Review-Schleife festgehalten.
+die Herkunft dokumentiert. Die Werte von `Set-Cookie` in den mit ihnen
+aufgezeichneten Response-Headern, den Dateien `*.headers.txt` in
+`Resources/Private/HttpGuard/data/security-corpus/sources/`, sind geschwärzt; das
+halten die Nachweise der Review-Schleife fest.
 
 ## Release-Integrität und Veröffentlichung
 
