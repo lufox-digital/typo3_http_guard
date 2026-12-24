@@ -45,7 +45,10 @@ final class TerminalGuardMiddleware
      */
     public function __invoke(callable $next): callable
     {
-        return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
+        // Guzzle calls this once for the handler stack of each client.
+        $transfers = $this->transfers->forClient();
+
+        return function (RequestInterface $request, array $options) use ($next, $transfers): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
                 if ($this->config->mode === 'disabled') {
@@ -104,7 +107,7 @@ final class TerminalGuardMiddleware
                 $leaf = $sanitizer->sanitize($target->canonicalRequest, $options, $envelope->expectedHandler);
                 RuntimeSupport::assertSupported();
 
-                return $this->transfers
+                return $transfers
                     ->send($target->canonicalRequest, $leaf)
                     ->then(
                         null,

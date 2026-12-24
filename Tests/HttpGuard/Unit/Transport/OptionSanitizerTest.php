@@ -93,7 +93,7 @@ final class OptionSanitizerTest extends TestCase
         }
         foreach ([
             ['stream' => true],
-            ['delay' => 1],
+            ['delay' => -1],
             ['read_timeout' => 0],
             ['curl_multi' => []],
             ['stream_context' => []],

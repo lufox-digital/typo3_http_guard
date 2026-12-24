@@ -22,6 +22,12 @@ final readonly class GuardedTransferFactory
         private TransferDriver $driver,
     ) {}
 
+    /** The transfers of one client, which it drives on its own. */
+    public function forClient(): self
+    {
+        return new self($this->engine, $this->context, $this->driver->forClient());
+    }
+
     /** @param array<string,mixed> $leafOptions */
     public function send(RequestInterface $request, array $leafOptions): PromiseInterface
     {

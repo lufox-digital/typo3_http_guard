@@ -44,6 +44,9 @@ final class TransferLease
     private bool $cancelled       = false;
     private bool $startedNetwork  = false;
 
+    /** The value of hrtime() from which on this attempt may start. */
+    private readonly float $startsAt;
+
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
@@ -55,6 +58,9 @@ final class TransferLease
         private ?RequestInterface $request,
         array $options,
     ) {
+        $delay          = $options['delay'] ?? 0;
+        $this->startsAt = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
+        unset($options['delay']);
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
@@ -77,6 +83,12 @@ final class TransferLease
     public function pending(): bool
     {
         return !$this->done && !$this->releasePending;
+    }
+
+    /** Seconds until the delay that the caller asked for is over; 0 afterwards. */
+    public function startsIn(): float
+    {
+        return max(0.0, ($this->startsAt - hrtime(true)) / 1e9);
     }
 
     /**
@@ -108,7 +120,30 @@ final class TransferLease
         $this->release();
     }
 
+    /**
+     * Checks the target and builds the native transfer, once. This happens after the delay, so that the policy judges the
+     * attempt when it is sent and not when it was planned. Nothing is sent before the next tick.
+     */
+    public function prepare(): void
+    {
+        if (!$this->inner instanceof PromiseInterface && $this->startsIn() <= 0) {
+            $this->run($this->build(...));
+        }
+    }
+
     public function tick(): void
+    {
+        if ($this->inner instanceof PromiseInterface) {
+            $this->run($this->advance(...));
+        }
+    }
+
+    /**
+     * Runs one step of this attempt. A failure settles and releases it.
+     *
+     * @param Closure():void $step
+     */
+    private function run(Closure $step): void
     {
         // A callback that sends its own guarded request ticks the shared driver. Such a nested
         // tick must not repeat the preparation and cannot drive the attempt from inside one of
@@ -118,28 +153,7 @@ final class TransferLease
         }
         ++$this->frames;
         try {
-            if (!$this->inner instanceof PromiseInterface) {
-                $this->prepare();
-            }
-            if ($this->stopCancelled() || $this->releasePending) {
-                return;
-            }
-            if (!$this->startedNetwork) {
-                if (!$this->plan instanceof ConnectionPlan) {
-                    throw new PolicyException('transport_unsupported');
-                }
-                $this->engine->assertCurrent($this->plan, $this->context);
-
-                if ($this->stopCancelled()) {
-                    return;
-                }
-
-                if (OptionSanitizer::processProxyNames() !== []) {
-                    throw new PolicyException('proxy_unsupported');
-                }
-                $this->startedNetwork = true;
-            }
-            $this->drive();
+            $step();
         } catch (Throwable $error) {
             $this->inner?->cancel();
 
@@ -159,8 +173,23 @@ final class TransferLease
         }
     }
 
-    private function drive(): void
+    private function advance(): void
     {
+        if (!$this->startedNetwork) {
+            if (!$this->plan instanceof ConnectionPlan) {
+                throw new PolicyException('transport_unsupported');
+            }
+            $this->engine->assertCurrent($this->plan, $this->context);
+
+            if ($this->stopCancelled()) {
+                return;
+            }
+
+            if (OptionSanitizer::processProxyNames() !== []) {
+                throw new PolicyException('proxy_unsupported');
+            }
+            $this->startedNetwork = true;
+        }
         $outer         = $this->driving;
         $this->driving = true;
         try {
@@ -189,7 +218,7 @@ final class TransferLease
         };
     }
 
-    private function prepare(): void
+    private function build(): void
     {
         RuntimeSupport::assertSupported();
         $request = $this->request;

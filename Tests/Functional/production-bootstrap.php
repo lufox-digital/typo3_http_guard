@@ -232,7 +232,6 @@ try {
     $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = $registry;
     foreach ([
         ['stream' => true],
-        ['delay' => 1],
         ['unknown_transport_option' => true],
         ['curl' => [CURLOPT_CONNECT_TO => ['guard.test:8080:10.23.5.12:8080']]],
     ] as $options) {
