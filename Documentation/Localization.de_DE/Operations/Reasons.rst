@@ -42,8 +42,9 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
-        Untergrenze, inkompatible Core-/SDK-API oder zweiter nativer
-        Versuch derselben Lease.
+        Untergrenze, inkompatible Core-/SDK-API, zweiter nativer Versuch
+        derselben Lease oder Verbindung zu einer anderen als den geprüften
+        Adressen.
       - :literal:`doctor`, Versionsbereiche, APIs und PHP-Funktionen prüfen.
     * - :literal:`proxy_unsupported`
       - Explizite Proxyoption oder echte Proxy-Prozessvariable.
@@ -57,7 +58,12 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`configuration_invalid`
       - Schemafehler, widersprüchliche Registry oder Middlewareposition.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
-        prüfen; fehlerhaften Deploymentstand beheben.
+        prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
+        :literal:`typo3 setup`, ist zu prüfen, ob eine
+        :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen, zum
+        Beispiel weil sie das ganze Array :literal:`HTTP.handler` zuweist,
+        statt einen Schlüssel zu ergänzen, oder die Policy beim zweiten Lauf
+        mit :php:`array_merge_recursive()` verändert.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

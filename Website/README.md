@@ -49,9 +49,9 @@ migrations or modifications to either project are included.
 ## Assets
 
 Code is MIT-licensed. Logo and branding: Lufox Digital GmbH, CC-BY-SA-4.0,
-subject to the original trademark rules. Raleway and Open Sans use the SIL Open
-Font License, reproduced in `assets/OFL.txt`. Source assets are self-hosted.
-The Raleway Latin subset has the internal family name `HTTP Guard Display`
-to respect its reserved font name; CSS retains the Raleway typography alias.
+subject to the original trademark rules. The page follows the Lufox design:
+Manrope for headings and IBM Plex Sans for text, both under the SIL Open Font
+License, reproduced in `assets/manrope-OFL.txt` and
+`assets/ibm-plex-sans-OFL.txt`. The Latin subsets are self-hosted as WOFF2.
 The explorer source/assets are excluded from the installable extension archive
 by the repository's default `export-ignore` boundary.

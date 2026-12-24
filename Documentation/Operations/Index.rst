@@ -126,12 +126,19 @@ Denial events are rate limited per reporter and time window; counters
 continue to record every decision with bounded labels. Reporter
 counters live in the instance and need a separate metrics integration
 for centralized long-term reporting. Logger failures do not change
-authorization.
+authorization. A middleware between the two guard layers that waits
+synchronously for the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
-policy violation. :literal:`unverifiable` indicates missing verifiable
-transport binding or resolution. These events do not prove an
-enforced safe connection.
+policy violation. This includes a redirect response that
+:literal:`enforce` mode would refuse: it is reported with
+:literal:`redirect_forbidden`. Whether it is followed is left to Guzzle, which
+can still stop the request, for example at the maximum number of redirects.
+A request that follows is evaluated on its own. Observe mode keeps the redirect
+defaults of Guzzle and of the TYPO3 Core; :ref:`security-redirects` lists
+what it reports where :literal:`enforce` mode installs other defaults.
+:literal:`unverifiable` indicates missing verifiable transport binding or
+resolution. These events do not prove an enforced safe connection.
 
 .. _operations-rollback:
 

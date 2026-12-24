@@ -128,11 +128,20 @@ Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
 weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
 in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
 eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
+Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
+Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
-Policyverletzung. :literal:`unverifiable` kennzeichnet fehlende überprüfbare
-Transportbindung oder Auflösung. Diese Ereignisse stellen keinen Nachweis
-einer erzwungenen sicheren Verbindung dar.
+Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
+:literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
+gemeldet. Ob er befolgt wird, bleibt Guzzle überlassen, das den Request
+weiterhin beenden kann, etwa bei der Höchstzahl der Redirects. Ein folgender
+Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
+TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
+Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
+kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
+Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
+dar.
 
 .. _operations-rollback:
 

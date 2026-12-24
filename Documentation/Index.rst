@@ -6,7 +6,7 @@
 HTTP Guard
 ==========
 
-.. image:: /Images/netresearch-underline.svg
+.. image:: /Images/lufox-underline.svg
     :alt:
     :width: 200px
     :class: no-border
@@ -22,7 +22,7 @@ cloud metadata and special-purpose destinations before a connection starts.
 DNS results and redirects are checked too. Allowed connections are bound
 to verified IP addresses.
 
-Version 0.1.4 is an alpha release. It includes the security core, the TYPO3
+Version 0.1.5 is an alpha release. It includes the security core, the TYPO3
 adapter, the address rules and this manual in **one** extension with the key
 :literal:`nr_http_guard`. A classic installation requires neither a Composer
 command nor an additional HTTP Guard package.
@@ -143,7 +143,7 @@ This manual is sufficient to install and operate the extension.
 
     .. card:: [n] A Lufox extension
 
-        .. image:: /Images/netresearch-underline.svg
+        .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border

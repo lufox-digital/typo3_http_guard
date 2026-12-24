@@ -43,6 +43,174 @@ Policy decisions, the decision log and the security core are unchanged.
 The module only sees requests that pass through the guard; it cannot detect
 connections that bypass it.
 
+The command :literal:`typo3 setup` completes in a new project that already
+contains this extension. It stopped with :literal:`configuration_invalid`, in
+every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it
+completes booting twice in one process and the guard took its own registration
+for a foreign one. The guard keeps its registration on a repeated boot when
+both of its handlers are the ones it registered, the policy is unchanged and
+the other handlers and the request factory are valid. In every other case it
+still refuses with :literal:`configuration_invalid`.
+
+The guard boundary judges every redirect response that the installed Guzzle
+major follows. Guzzle 7 follows each 3xx response with a Location header,
+including 300, 304, 305 and unassigned codes, while the boundary judged only
+301, 302, 303, 307 and 308. Such a response could leave the request origin,
+downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
+address policy still applied to the following request. Guzzle 8 follows only
+those five statuses and was not affected. When no redirect is followed because
+the maximum is 0, as for Public Fetch and, in enforce mode, for clients built
+by the kernel with :literal:`redirects.max` 0, the caller receives the
+redirect response unjudged; previously the boundary refused such a 301, 302,
+303, 307 or 308 response with :literal:`redirect_forbidden` when the profile
+forbids redirects or when its Location was not a single usable URL,
+downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
+Guzzle would not have followed it. In observe mode the boundary reports a
+redirect response that enforce mode refuses as :literal:`would_deny` with
+:literal:`redirect_forbidden` and leaves following to Guzzle; previously
+observe mode judged no redirect, so such a redirect showed up only as allowed
+requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
+Core. Where enforce mode installs a default that follows no redirect, for an
+endpoint profile without redirects or with :literal:`redirects.max` 0,
+observe mode marks that default with an additional key, keeps its values and
+follows as before; the redirects it follows by that default
+are not reported, nor is the default itself. A request that sets its own
+redirects is judged. The redirect of a request whose target the policy
+refuses or cannot verify is not judged either, as enforce mode would not have sent the
+request. See :ref:`security-redirects`.
+
+Code that runs while a transfer is prepared may send its own guarded request
+through the same client: a resolver, a decision reporter, a log writer or a
+request body stream that is read during preparation. The waiting transfer is
+prepared and sent exactly once; previously the nested request re-entered it,
+so it was resolved and prepared a second time. With a resolver, a decision
+reporter or a log writer it could then be sent a second time, also after its
+first send had finished; a request body stream was read twice, but the
+transfer was sent once. Nested requests from :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` and :literal:`on_stats` were not
+affected. A transfer that is awaited synchronously while one of its
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
+:literal:`on_stats` callbacks is running is rejected with a
+:php:`LogicException` and stopped instead of looping without progress. A
+synchronous wait from its own preparation now fails the same way, and the
+transfer is never sent. **This is a breaking change:** such a wait prepared the
+transfer a second time, which could send it twice, and then returned its
+response or, when the code waited on every call, failed with the
+:php:`RejectionException` of the promise library. Handle the response in
+:php:`$promise->then()`, or wait after the resolver, reporter, log writer or
+body stream has returned; code there that needs an HTTP answer of its own can
+send a separate guarded request. That request uses the same resolver, reporter
+and log writer, so they must not send another one for it. A second wait on a promise that is already
+awaited is outside this check: when the caller runs :php:`$promise->wait()` and
+code inside that transfer waits for the same promise, the promise library ends
+every such wait with a :php:`RejectionException`, as before, and the request
+may still be sent. A wait from a method of a
+caller-supplied body or sink stream that the native handler calls while it
+runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
+PSR-17 :literal:`response_factory`; a request body that is read while the
+transfer is prepared is covered.
+A transfer stays registered until its cancellation has returned; previously,
+when one of its callbacks ran during the cancellation and sent a guarded
+request, the native handle was released inside the cancellation. When a
+failure leaves the promise queue during a synchronous wait, the awaited
+transfer is stopped; previously the wait threw the failure while the
+transfer stayed registered with an open native handle until a later tick.
+With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
+still allows, a promise callback that cancels or waits for its own promise
+causes such a failure, and it ends the transfer that is driven or awaited at
+that moment, which need not be the one whose callback failed. See
+:ref:`api-sdk-options`.
+
+A refusal that the guard raises inside the native handler is reported as
+:literal:`deny`: the check of the connected address after a response, and the
+refusal of a second native handle when Guzzle repeats a transfer. The request
+failed with the :php:`PolicyException`, but only its :literal:`allow` decision
+was reported. A :php:`PolicyException` that a callback of the caller throws
+into a running transfer adds no event of that transfer. Before Guzzle 7.17.5
+one from :literal:`progress`, a streamed request body or a sink left the native
+tick, which gave a :literal:`deny`. A middleware between the two guard layers that waits
+synchronously for the request can cause two log events for one refusal, for
+the check of the resolved address as before.
+A transfer that a policy refusal stops before it is sent,
+such as one refused with :literal:`proxy_unsupported`, is settled before the
+refusal is reported. When that report failed, for example in a
+caller-supplied clock, the transfer stayed pending and the failure ended the
+synchronous wait for whichever transfer the caller awaited. See
+:ref:`operations-reasons`.
+
+Each native handle switches the process-wide DNS cache of libcurl off. PHP
+8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
+7.59.x and 7.60.x, which the guard accepts, then kept an address that other
+curl code of the same process had cached for the host and port instead of
+the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
+address the policy never approved; the check of the connected address
+refused it only after it was sent. A handle on which the option cannot be set
+is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
+were not affected. See :ref:`security-attempt`.
+
+A proxy variable counts only when the environment of the PHP process itself
+holds it. Under PHP-FPM the check also saw the variables of the current
+request, so an empty request variable hid a proxy variable of the process with
+the same name. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from
+8.4 on also list an incoming :literal:`Proxy` header there as
+:literal:`HTTP_PROXY`. A client that sent this header had every guarded
+request of its web request refused with :literal:`proxy_unsupported`, unless
+the web server dropped the header. Earlier PHP-FPM releases list a copy of
+:php:`$_SERVER` or :php:`$_ENV`, from which PHP removes the header, so
+:literal:`HTTP_PROXY` there is always that of the process. FastCGI parameters
+no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
+and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
+guard refuses, but only for a client whose configuration has no
+:literal:`proxy` key, such as one built by the kernel without that option.
+TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to each
+client it creates, and the clients of this extension take it over. With that
+default the two parameters have no effect: a guarded request that was refused
+with :literal:`proxy_unsupported` when the web server set one of them is now
+sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
+FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
+refused for any client. On Windows, where every spelling of a name finds the
+same variable, the doctor names each proxy variable once instead of under up
+to three spellings. See :ref:`security-proxy`.
+
+A transfer that its caller awaits synchronously waits up to 10 ms for socket
+activity instead of polling every millisecond, provided that no other transfer
+of the client is pending when it is prepared. Every other transfer keeps the
+1 ms poll. The interval is fixed at preparation, so a transfer that a callback
+starts later is driven up to 10 ms later in each round. While the connection
+of such an awaited transfer is idle, its :literal:`progress` callback runs
+correspondingly less often. The address classifier parses each allocated IPv6
+prefix once, and the internal native-warning marker is created only when a
+native warning occurs. A single backslash in a host is detected at the
+dedicated check; decisions are unchanged because later validation already
+rejected such hosts.
+
+.. _changelog-015:
+
+Version 0.1.5 (2026-12-09)
+==========================
+
+This alpha maintenance release publishes the company rename and accepts more
+TYPO3 patch releases. HTTP protection behavior is unchanged.
+
+The extension now supports every TYPO3 13.4 release from 13.4.12 and every
+14.3 release: Composer requires ``typo3/cms-core`` ``^13.4.12 || ^14.3`` and
+the classic metadata declares ``13.4.12-14.3.99``. Core 13.4.0 to 13.4.11
+remain unsupported because their ``RequestFactory::request()`` lacks the
+fourth parameter ``?string $context``. The runtime check of the Core parent
+API is unchanged.
+
+Lufox Digital GmbH, formerly Netresearch DTT GmbH, is named as author and
+company in ``ext_emconf.php`` and ``composer.json``, with the contact address
+typo3@lufox.de in ``ext_emconf.php`` and links to the ``lufox-digital`` GitHub
+organisation. Package name, PHP namespaces and extension key are unchanged.
+The extension icon and the heading underline of both manual languages follow
+the Lufox design.
+
+CI runs the test matrix on PHP 8.6 as well and qualifies TYPO3 13.4.40 and
+14.3.12 with their Guzzle, Promises and PSR-7 releases. A DNS wire test retries
+the responder port when its TCP bind collides. A bilingual policy explorer is
+published through GitHub Pages; it is not part of the extension package.
+
 .. _changelog-014:
 
 Version 0.1.4 (2026-10-18)
