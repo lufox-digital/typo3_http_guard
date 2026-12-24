@@ -20,7 +20,7 @@ def build():
             shutil.rmtree(path)
         else:
             path.unlink()
-    for name in ["index.html", "styles.css", "app.mjs", "engine.mjs", "cases.mjs", "i18n.mjs", "scenario.mjs"]:
+    for name in ["index.html", "styles.css", "app.mjs", "engine.mjs", "cases.mjs", "dom.mjs", "i18n.mjs", "scenario.mjs"]:
         shutil.copyfile(SOURCE / name, OUTPUT / name)
     shutil.copytree(SOURCE / "assets", OUTPUT / "assets")
     raw = (CORPUS_ROOT / "address-rules.json").read_bytes()
