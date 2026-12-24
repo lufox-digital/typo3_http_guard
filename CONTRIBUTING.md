@@ -138,6 +138,12 @@ approve that update first.
 Raise the manifests in `Build/Fixtures` by hand, as [its README](Build/Fixtures/README.md)
 describes. The weekly Security run fails when Composer refuses one of them.
 
+The same run compares the bundled address registers of IANA with those of today and
+fails when a block was added, removed or changed. A new special-purpose block counts
+as public until the bundled copy contains it. Treat such a failure like an advisory:
+[the README of the corpus](Resources/Private/HttpGuard/data/security-corpus/README.md)
+describes how to renew the registers.
+
 ## Publication and production use
 
 Tag only the commit that a push to `main` ended with, and only after CI,

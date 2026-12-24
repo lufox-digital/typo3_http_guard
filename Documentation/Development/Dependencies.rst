@@ -180,7 +180,9 @@ does not prove safe transport behavior.
 
 New address data is updated from the documented primary sources during
 development and release, checked and supplied as a versioned corpus. The
-request path does not download security lists from the Internet.
+request path does not download security lists from the Internet. The weekly
+Security run compares the bundled IANA registers with those of today and fails
+when an address block was added, removed or changed.
 
 The historical `twelve-cell kernel matrix
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/verification/evidence/extension-matrix/README.md>`_

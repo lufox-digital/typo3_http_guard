@@ -13,7 +13,7 @@ This directory prepares AP-02 data and AP-07 characterization against the origin
 - `sources.json`, `sources/`: primary-source URLs, actual source dates, retrieval date and SHA-256 hashes; downloaded XML, provider pages, RFCs and HTTP headers retained.
 - `derived-hashes.json`, `checksums.sha256`: hashes for the original sources and six derived JSON data files. All 14 hashes were verified after preparation.
 - `evidence/`: actual legacy Vault baseline output and resolved dependency evidence. Legacy baseline outcomes must never be substituted for a passed HG test.
-- `scripts/`: deterministic ledger extraction, structured registry transformation and binary fixture generation. These tools do not send requests or implement the production Guard.
+- `scripts/`: structured registry transformation and binary fixture generation. These tools do not send requests or implement the production Guard. `extract-ledger.py` created `requirements-tests.json` from a specification that is not part of this repository; it is kept as a record and cannot run here.
 
 ## Policy interpretation
 
@@ -25,6 +25,24 @@ Provider hard denies win over all endpoint CIDRs. In particular, AWS IPv6 metada
 
 IPv6 Public is positive: it must lie within a downloaded IANA `ALLOCATED` global-unicast prefix and outside all excluded special ranges. An address in `2000::/3` that lies in a gap or RESERVED range remains prohibited. The register states that unlisted space is reserved for future allocation. Data are updated deliberately during development/release, never downloaded on a web request.
 
+## Renew the address registers
+
+The weekly Security run compares the three IANA registers in `sources/` with those of today. It fails and lists the blocks when one was added, removed or changed. Until the copy is renewed, a new special-purpose block counts as public and a newly allocated IPv6 block is refused. Compare them yourself with:
+
+```sh
+python3 Build/Scripts/check-address-registers.py
+```
+
+To renew a register:
+
+1. Download its XML file from the address in `sources.json`. Enter the new dates and the new hash there, and the hash in `checksums.sha256` as well.
+2. Set a new `revision` in `sources.json` and in `scripts/derive-address-rules.jq`.
+3. Run the commands below. Renew the hashes of the derived files in `checksums.sha256` and `derived-hashes.json`.
+4. Read the changed rules. A block whose name `derive-address-rules.jq` does not know gets the class `special_purpose`, which is refused everywhere.
+5. Add an entry to the changelog: a renewed register changes which targets the guard permits.
+
+`Tests/Build/test_address_registers.py` compares the rules, the bundled registers and the hashes with each other.
+
 ## Reproduce preparation
 
 ```sh
@@ -32,7 +50,6 @@ yq -p xml -o json '.' sources/iana-ipv4-special-registry.xml > sources/iana-ipv4
 yq -p xml -o json '.' sources/iana-ipv6-special-registry.xml > sources/iana-ipv6-special-registry.json
 yq -p xml -o json '.' sources/iana-ipv6-unicast-address-assignments.xml > sources/iana-ipv6-unicast-address-assignments.json
 jq -n --slurpfile ipv4 sources/iana-ipv4-special-registry.json --slurpfile ipv6 sources/iana-ipv6-special-registry.json --slurpfile unicast sources/iana-ipv6-unicast-address-assignments.json -f scripts/derive-address-rules.jq > address-rules.json
-python3 scripts/extract-ledger.py
 python3 scripts/generate-corpus.py
 ```
 

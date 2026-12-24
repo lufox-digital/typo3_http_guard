@@ -97,4 +97,6 @@ benötigen die einschlägigen Policy-, Wire-, Core- und Mutationstests. Eine
 erfolgreiche Composer-Auflösung allein belegt kein sicheres natives Senden.
 Adressregeln werden während Entwicklung und Release aus Primärquellen
 versioniert übernommen; der Requestpfad lädt keine Sicherheitslisten aus
-dem Internet nach.
+dem Internet nach. Der wöchentliche Security-Lauf vergleicht die
+mitgelieferten IANA-Register mit den heutigen und schlägt fehl, wenn ein
+Adressblock hinzugekommen, entfallen oder geändert ist.
