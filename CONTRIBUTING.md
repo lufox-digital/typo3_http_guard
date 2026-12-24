@@ -56,8 +56,12 @@ Normal development installs activate CaptainHook. The commit-message hook
 checks Conventional Commits and DCO; the pre-commit hook checks staged blobs for
 secrets before deterministic local quality checks. Missing required tools or a
 failed check produces a failure. Each isolated checkout needs its own dependency
-installation and hook setup. CI fixture installs may explicitly disable scripts
-or plugins for their disposable purpose; that is not a passing local-hook test.
+installation and hook setup: without `.Build/vendor` it refuses commits and pushes.
+`composer install` keeps existing hooks. Renew older ones, which ignored missing
+tools, with
+`bash Build/Scripts/captainhook.sh install --force --only-enabled --configuration=Build/captainhook.json`.
+CI fixture installs may explicitly disable scripts or plugins for their disposable
+purpose; that is not a passing local-hook test.
 
 ```bash
 composer check:harness

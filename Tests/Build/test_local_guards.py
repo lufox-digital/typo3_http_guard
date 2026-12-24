@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 """Execute local guards against disposable indexes and deliberate broken wiring."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -317,6 +318,56 @@ class HarnessBindingTest(unittest.TestCase):
         name = 'Documentation/Localization.de_DE/Development/Index.rst'
         (self.root / name).write_text('Entwicklung\n===========\n')
         self.assertIn(f'No command found in {name}', self.scan(1))
+
+
+class HookWithoutToolsTest(unittest.TestCase):
+    """The hooks that the installed CaptainHook writes from the configuration of this repository."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='http-guard-hooks-')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.hooks = self.root / '.git/hooks'
+        # CaptainHook skips every hook when CI is set.
+        self.env = {name: value for name, value in os.environ.items()
+                    if name != 'CI' and not name.startswith(('GIT_', 'CAPTAINHOOK_'))}
+        self.env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        settings = json.loads((SOURCE / 'composer.json').read_text())['extra']['captainhook']
+        for name in (settings['config'], 'Build/Scripts/captainhook.sh'):
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(SOURCE / name, target)
+        self.tools = self.root / '.Build/vendor'
+        self.tools.parent.mkdir()
+        self.tools.symlink_to((SOURCE / '.Build/vendor').resolve(), target_is_directory=True)
+        self.call(0, 'git', 'init', '-q')
+        # The same call as that of the Composer plugin.
+        self.call(0, 'php', '.Build/vendor/bin/captainhook', 'install', '--no-interaction', '-s',
+                  *(['--only-enabled'] if settings.get('only-enabled') else []),
+                  '-c', str(self.root / settings['config']), '-g', str(self.root / '.git'))
+
+    def call(self, expected, *command):
+        result = subprocess.run(command, cwd=self.root, env=self.env, text=True, timeout=30,
+                                stdin=subprocess.DEVNULL, capture_output=True, check=False)
+        self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
+        return result.stdout + result.stderr
+
+    def test_checkout_without_tools_refuses_commits_and_pushes(self):
+        self.tools.unlink()
+        # Any other hook would let "git switch" and "git worktree add" fail as well.
+        self.assertEqual(['commit-msg', 'pre-commit', 'pre-push'],
+                         sorted(path.name for path in self.hooks.iterdir() if path.suffix != '.sample'))
+        for name in ('commit-msg', 'pre-commit', 'pre-push'):
+            self.assertIn('Run "composer install" in ', self.call(1, f'.git/hooks/{name}', 'argument'))
+        self.call(1, 'git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                  'commit', '--allow-empty', '-m', 'test: no tools')
+
+    def test_installed_tools_receive_the_commit_message(self):
+        message = self.root / 'message.txt'
+        message.write_text('no convention\n')
+        self.assertIn('Use a Conventional Commit subject.', self.call(1, '.git/hooks/commit-msg', message.name))
+        message.write_text('test: with convention\n\nSigned-off-by: Fixture <fixture@example.invalid>\n')
+        self.call(0, '.git/hooks/commit-msg', message.name)
 
 
 if __name__ == '__main__':

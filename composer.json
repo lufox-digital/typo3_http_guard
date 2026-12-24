@@ -41,7 +41,8 @@
       }
     },
     "captainhook": {
-      "config": "Build/captainhook.json"
+      "config": "Build/captainhook.json",
+      "only-enabled": true
     }
   },
   "homepage": "https://github.com/lufox-digital/typo3_http_guard",
