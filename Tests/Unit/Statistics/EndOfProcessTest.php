@@ -31,4 +31,11 @@ final class EndOfProcessTest extends TestCase
         self::assertIsArray($rows[0]);
         self::assertSame(['demo', 'allow', 1], [$rows[0]['caller'], $rows[0]['decision'], (int) $rows[0]['hits']]);
     }
+
+    /** Running out of memory again while storing would keep the shutdown functions after it from running. */
+    public function testAProcessThatRanOutOfMemoryStoresNothing(): void
+    {
+        exec(escapeshellarg(PHP_BINARY) . ' -d display_errors=0 -d log_errors=0 -d memory_limit=32M ' . escapeshellarg(dirname(__DIR__, 2) . '/Fixtures/record-and-end.php') . ' exhaust 2>&1', $output, $status);
+        self::assertSame([255, ['[]']], [$status, $output]);
+    }
 }

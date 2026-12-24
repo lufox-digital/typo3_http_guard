@@ -13,6 +13,7 @@ use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
@@ -240,6 +241,51 @@ final class DecisionRecorderTest extends TestCase
         $harness->shutdown();
         self::assertSame(4, (int) $harness->rows()[0]['hits']);
         self::assertCount(1, $harness->scheduled);
+    }
+
+    public function testAWorkerThatTakesNoFurtherDecisionStoresItsCountersBetweenTwoMessages(): void
+    {
+        $harness = $this->harness();
+        $worker  = new FlushStatisticsListener($harness->recorder);
+        $worker();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->now += DecisionRecorder::MAX_AGE_SECONDS - 1;
+        $worker();
+        self::assertSame([], $harness->rows());
+        ++$harness->now;
+        $worker();
+        self::assertSame(1, (int) $harness->rows()[0]['hits']);
+        self::assertSame(0, $harness->recorder->metrics()['buffered']);
+    }
+
+    public function testALongRunningProcessRecordsAgainSomeTimeAfterAStorageFailure(): void
+    {
+        $harness = $this->harness();
+        $harness->database->renameTable(false);
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        self::assertTrue($harness->recorder->metrics()['paused']);
+        $harness->database->renameTable(true);
+
+        $harness->now += DecisionRecorder::RETRY_SECONDS - 1;
+        $harness->recorder->record(RecorderHarness::event());
+        self::assertSame(['buffered' => 0, 'dropped' => 1, 'failures' => 1, 'paused' => true], $harness->recorder->metrics());
+        ++$harness->now;
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        self::assertSame(['buffered' => 0, 'dropped' => 1, 'failures' => 1, 'paused' => false], $harness->recorder->metrics());
+        self::assertSame(1, (int) $harness->rows()[0]['hits']);
+    }
+
+    public function testAProcessThatIsEndingDoesNotTryAFailedStoreAgain(): void
+    {
+        $harness = $this->harness();
+        $harness->database->dropTable();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->shutdown();
+        $harness->now += DecisionRecorder::RETRY_SECONDS;
+        $harness->recorder->record(RecorderHarness::event());
+        self::assertSame(1, $harness->recorder->metrics()['failures']);
     }
 
     public function testTheFirstCounterOfAnHourAlsoRemovesSomeExpiredHours(): void

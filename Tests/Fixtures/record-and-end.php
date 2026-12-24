@@ -44,3 +44,7 @@ register_shutdown_function(static function () use ($database): void {
     echo json_encode($database->rows(), JSON_THROW_ON_ERROR);
 });
 $recorder->record(RecorderHarness::event(time: gmdate('Y-m-d\TH:i:s.000P')));
+if (($argv[1] ?? '') === 'exhaust') {
+    // Ends the process with "Allowed memory size of ... bytes exhausted".
+    str_repeat('x', 64 * 1024 * 1024);
+}

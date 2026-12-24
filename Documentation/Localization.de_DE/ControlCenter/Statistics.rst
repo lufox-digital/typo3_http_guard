@@ -227,8 +227,11 @@ Wann Zähler geschrieben werden
 
 *   Ein Prozess, also ein Webaufruf oder ein Kommando, sammelt seine Zähler im
     Speicher und schreibt sie am Ende. Läuft er länger, schreibt er sie alle
-    fünf Minuten mit der nächsten Entscheidung. Ein Prozess, der abgebrochen
-    wird, verliert, was er noch nicht geschrieben hat.
+    fünf Minuten mit der nächsten Entscheidung, ein Messenger-Worker auch
+    zwischen zwei Nachrichten. Andere Schleifen können
+    :php:`Netresearch\NrHttpGuard\Statistics\DecisionRecorder::flushDue()`
+    aufrufen. Ein Prozess, der abgebrochen wird oder dessen Speicher erschöpft
+    ist, verliert, was er noch nicht geschrieben hat.
 *   Im Regelfall endet ein Webaufruf mit einem :literal:`UPDATE`. Ein neuer
     Zähler braucht vier Datenbankabfragen.
 *   Zähler werden nie innerhalb einer offenen Datenbanktransaktion des
@@ -237,8 +240,8 @@ Wann Zähler geschrieben werden
 *   Eine Sperre auf der Tabelle, zum Beispiel während eines Backups, verzögert
     das Ende des Webaufrufs, bis die Datenbank die Sperre freigibt oder
     aufgibt.
-*   Schlägt das Schreiben fehl, endet die Aufzeichnung für den Rest des
-    Prozesses. Eine Warnung im TYPO3-Log nennt die Klasse der Exception und die
+*   Schlägt das Schreiben fehl, pausiert die Aufzeichnung für 15 Minuten, bei
+    einem Webaufruf also bis zu seinem Ende. Eine Warnung im TYPO3-Log nennt die Klasse der Exception und die
     Zahl der verlorenen Entscheidungen. Eine Anfrage scheitert nie an der
     Statistik.
 *   Entscheidungen, die aus einem anderen Grund nicht gezählt werden konnten,

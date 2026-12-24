@@ -41,9 +41,10 @@ The TYPO3 adapter counts decisions; the security core is not changed.
     first decision after five minutes in a long-running process. A
     decision that is taken after the shutdown function ran is written at
     once, and decisions that the final write itself causes are written by
-    up to two further writes. The recorder never throws. After the first
-    storage failure it stops for the rest of the process and logs one
-    warning. It logs the number of decisions it could not count: the first
+    up to two further writes. The recorder never throws. After a
+    storage failure it pauses for 15 minutes and logs one warning. A worker
+    that waits for messages takes no decision, so a listener stores its
+    counters between two messages. It logs the number of decisions it could not count: the first
     loss with the next write, later ones when the process ends.
 *   Recording is off until an administrator switches on the extension setting
     :literal:`statisticsEnabled`. The counters can relate to persons, so an
