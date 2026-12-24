@@ -103,16 +103,16 @@ final class RegistrationMessage
     }
 
     /**
-     * Keys are names such as "vendor/logger". Any other text could hold a value: its position names it.
+     * Keys are names such as "vendor/logger" or a class. Any other text could hold a value: its position names it.
      *
      * @param array<array-key,mixed> $handlers
      */
     private static function entry(int|string $key, array $handlers): string
     {
         return match (true) {
-            is_int($key)                                                 => self::HANDLERS . '[' . $key . ']',
-            preg_match('~^[A-Za-z][A-Za-z0-9_./-]{0,99}$~D', $key) === 1 => self::HANDLERS . "['" . $key . "']",
-            default                                                      => 'Entry ' . ((int) array_search($key, array_keys($handlers), true) + 1) . ' of ' . self::HANDLERS,
+            is_int($key)                                                     => self::HANDLERS . '[' . $key . ']',
+            preg_match('~^[A-Za-z][A-Za-z0-9_./\\\\-]{0,99}$~D', $key) === 1 => self::HANDLERS . "['" . $key . "']",
+            default                                                          => 'Entry ' . ((int) array_search($key, array_keys($handlers), true) + 1) . ' of ' . self::HANDLERS,
         };
     }
 }

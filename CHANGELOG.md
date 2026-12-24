@@ -18,6 +18,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Warn about endpoint profiles in `http-guard:config-check` and `http-guard:doctor`: profiles that have expired or expire within the next 30 days, and contradictions, such as an address outside the networks of its profile or a review date after the end of the profile. With `--fail-on-warning`, for all or for named warnings, both commands end with exit code 5 instead of 0 if there is a warning, so that a deployment can stop.
 - Print in `http-guard:config-check` where the policy comes from (`policySource`), and warn in `http-guard:config-check` and `http-guard:doctor` about a policy in a place that HTTP Guard does not read, for example `EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy had no effect, and nothing said so.
 - Print a fingerprint of the key for hosts in `http-guard:config-check` (`hostKeyFingerprint`), never the key itself. Servers with different keys log different pseudonyms for the same host, and no command showed it. The manual now says that all servers of a website need the same key.
+- List the handlers of a client in the message of the exception when HTTP Guard refuses with `configuration_invalid` to create the client of an endpoint profile or of Public Fetch because of their order, for example because another extension decorates the service `GuzzleClientFactory` of TYPO3 and adds a handler at the end. The message only had the reason code.
 
 ### Fixed
 

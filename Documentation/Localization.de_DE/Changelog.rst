@@ -360,6 +360,13 @@ Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
 :literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
 jeder Anfrage ablehnt. Siehe :ref:`operations-http-settings`.
 
+Wenn HTTP Guard es mit :literal:`configuration_invalid` ablehnt, den Client
+eines Endpunktprofils oder von Public Fetch zu erzeugen, weil seine Handler in
+einer falschen Reihenfolge stehen, zählt die Meldung der Exception diese Handler
+auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
+:literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
+anfügt. Bisher enthielt die Meldung nur den Ursachencode.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

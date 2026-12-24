@@ -107,6 +107,7 @@ final class MiddlewareRegistryContractTest extends TestCase
         $handlers = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
         $valid    = static fn (callable $next): callable => $next;
         yield 'name with a vendor' => [['vendor/first' => $valid, 'vendor/second.v2' => 'private-value'], $handlers . "['vendor/second.v2'] is not callable."];
+        yield 'name of a class' => [['Vendor\Shop\RetryHandler' => 'private-value'], $handlers . "['Vendor\\Shop\\RetryHandler'] is not callable."];
         yield 'appended without a name' => [[$valid, 'private-value'], $handlers . '[1] is not callable.'];
         yield 'text that is no name' => [['vendor/first' => $valid, 'https://user:private-value@example.com' => null], 'Entry 2 of ' . $handlers . ' is not callable.'];
         yield 'longest name' => [[str_repeat('n', 100) => null], $handlers . "['" . str_repeat('n', 100) . "'] is not callable."];

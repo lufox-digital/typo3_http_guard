@@ -339,6 +339,13 @@ reported protected requests instead, also with :literal:`HTTP.proxy` set to
 :literal:`false`, which Guzzle 8 or HTTP Guard refuses for every request. See
 :ref:`operations-http-settings`.
 
+When HTTP Guard refuses with :literal:`configuration_invalid` to create the
+client of an endpoint profile or of Public Fetch because of the order of its
+handlers, the message of the exception lists these handlers. This happens, for
+example, if another extension decorates the service
+:literal:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The
+message only had the reason code.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

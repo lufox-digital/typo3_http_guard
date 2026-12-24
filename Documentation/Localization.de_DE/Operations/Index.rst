@@ -210,6 +210,13 @@ Name einer Option aussehen, werden mit ihrer Position genannt, weil sie einen
 Wert enthalten könnten. Außer den Namen von Optionen, Profilen, Handlern,
 Klassen und Services wiederholen die Texte nichts aus der Konfiguration.
 
+Clients von Endpunktprofilen und von Public Fetch prüfen außerdem die
+Reihenfolge ihrer Handler, wenn sie erzeugt werden. Zählt eine Meldung diese
+Handler auf, steht einer davon an einer falschen Stelle, zum Beispiel weil eine
+andere Extension den Service :php:`GuzzleClientFactory` von TYPO3 dekoriert und
+am Ende einen Handler anfügt. Die Befehle erzeugen keinen Client und zeigen das
+nicht.
+
 .. _operations-recovery:
 
 TYPO3 startet nach einer Policy-Änderung nicht

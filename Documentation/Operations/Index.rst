@@ -203,6 +203,12 @@ an option are also named by their position, because they could contain a value.
 Apart from names of options, profiles, handlers, classes and services, the texts
 repeat nothing from the configuration.
 
+Clients of endpoint profiles and of Public Fetch also check the order of their
+handlers when they are created. If a message lists these handlers, one of them
+is at a wrong place, for example because another extension decorates the service
+:php:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The commands
+create no client and do not show this.
+
 .. _operations-recovery:
 
 TYPO3 does not start after a policy change

@@ -11,6 +11,8 @@ namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\HandlerStack;
+use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
@@ -124,6 +126,21 @@ final class RegistrationExplanationTest extends TestCase
                 self::explanation(static fn (): mixed => (new CoreStackProvider($core, $fixture->middleware))->create($pair->boundary, $pair->terminal)),
             );
         }
+    }
+
+    /** Another extension decorates the client factory of the Core and adds a handler, here at the end. */
+    public function testTheHandlersOfAClientAreNamedWhenTheirOrderIsWrong(): void
+    {
+        $this->fixture = $fixture = new AdapterRuntimeFixture();
+        $stack         = HandlerStack::create();
+        foreach ($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] as $name => $handler) {
+            $stack->push($handler, $name);
+        }
+        $stack->push(static fn (callable $next): callable => $next, 'vendor/retry');
+        $core = $this->createStub(GuzzleClientFactory::class);
+        $core->method('getClient')->willReturn(new Client(['handler' => $stack]));
+        $clients = new GuardedClientFactory($fixture->engine, $fixture->config, $fixture->policy, new CoreStackProvider($core, $fixture->middleware));
+        self::assertStringEndsWith(', nr/http-guard-boundary, nr/http-guard-terminal, vendor/retry.', self::explanation($clients->createTransport(...)));
     }
 
     public function testSettingsThatAreNoArrayAreNamed(): void
