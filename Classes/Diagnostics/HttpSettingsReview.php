@@ -110,8 +110,10 @@ final readonly class HttpSettingsReview
     {
         // The Core turns off the verification of certificates if this setting is missing.
         $http += ['verify' => null];
-        if (ObservedRequest::unfollowedInEnforceMode($http['allow_redirects'] ?? null)) {
-            $http['allow_redirects'] = false;
+        // Observe mode keeps a default where enforce mode installs one that follows fewer redirects.
+        $redirects = ObservedRequest::redirectsInEnforceMode($http['allow_redirects'] ?? null);
+        if ($redirects !== null) {
+            $http['allow_redirects'] = $redirects;
         }
         $http   = (new GlobalHttpDefaults())->apply($http, $this->rules);
         $reason = $this->judge($http);

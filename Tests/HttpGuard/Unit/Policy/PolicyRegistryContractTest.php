@@ -102,7 +102,7 @@ final class PolicyRegistryContractTest extends TestCase
     }
 
     #[DataProvider('unknownEndpoints')]
-    public function testAnUnknownEndpointIsNamedUnlessItCannotBeAnId(string $endpoint, string $message): void
+    public function testAnUnknownProfileIsNamedUnlessItCannotBeAnId(string $endpoint, string $message): void
     {
         $registry = new PolicyRegistry(GuardConfig::fromArray([]), new RegistryTransitionClock());
         try {
@@ -112,6 +112,33 @@ final class PolicyRegistryContractTest extends TestCase
             self::assertSame('grant_invalid', $failure->reasonCode());
             self::assertSame('Outbound HTTP policy: grant_invalid. ' . $message, $failure->getMessage());
         }
+        try {
+            $registry->newConnectionContext($endpoint);
+            self::fail('An unknown connection profile grants nothing');
+        } catch (PolicyException $failure) {
+            self::assertSame('grant_invalid', $failure->reasonCode());
+            self::assertSame('Outbound HTTP policy: grant_invalid. ' . str_replace('endpoint profile', 'connection profile', $message), $failure->getMessage());
+        }
+    }
+
+    public function testAnExpiredConnectionProfileIsNamed(): void
+    {
+        $clock    = new RegistryTransitionClock();
+        $registry = new PolicyRegistry(
+            GuardConfig::fromArray(['connections' => ['files' => ['target' => 'ftps://erp.test', 'allowedCidrs' => ['10.23.5.12/32'], 'purpose' => 'Registry lifecycle fixture', 'owner' => 'Test maintainers', 'expiresAt' => '2026-10-09T14:00:00+02:00']]]),
+            $clock,
+        );
+        $context = $registry->newConnectionContext('files');
+        self::assertSame('files', $registry->validateConnectionContext($context)->id);
+        $clock->instant = new DateTimeImmutable('2026-10-09T12:00:00Z');
+        try {
+            $registry->validateConnectionContext($context);
+            self::fail('An expired profile grants nothing');
+        } catch (PolicyException $failure) {
+            self::assertSame('grant_invalid', $failure->reasonCode());
+            self::assertSame('Outbound HTTP policy: grant_invalid. The connection profile files has expired.', $failure->getMessage());
+        }
+        self::assertSame('files', $registry->issuedConnectionProfile($context)?->id);
     }
 
     /** @return iterable<string,array{string,string}> */

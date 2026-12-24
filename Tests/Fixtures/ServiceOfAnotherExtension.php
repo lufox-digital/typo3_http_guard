@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
+use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
 use Netresearch\HttpGuard\EndpointClientFactoryInterface;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -20,5 +21,6 @@ final readonly class ServiceOfAnotherExtension
         public RequestFactory $requestFactory,
         public EndpointClientFactoryInterface $endpointClients,
         public PublicFetchClientInterface $publicFetch,
+        public ConnectionClientFactoryInterface $connections,
     ) {}
 }

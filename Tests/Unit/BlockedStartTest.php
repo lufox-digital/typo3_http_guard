@@ -13,7 +13,11 @@ use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
+use Netresearch\HttpGuard\FileTransferClientInterface;
+use Netresearch\HttpGuard\OutboundConnectionException;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Netresearch\HttpGuard\TransferCredentials;
 use Netresearch\NrHttpGuard\EventListener\CacheFlushListener;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
@@ -62,6 +66,35 @@ final class BlockedStartTest extends TestCase
 
     /** @param array<string,mixed> $settings */
     #[DataProvider('commandsWithAnInvalidConfiguration')]
+    public function testEveryConnectionIsRefusedAlsoIfOnlyTheHandlersForRequestsAreWrong(string $command, array $settings): void
+    {
+        foreach ($this->connections($this->container($settings)->boot($command)) as $client => $connection) {
+            try {
+                $connection();
+                self::fail($client . ' was available.');
+            } catch (PolicyException $exception) {
+                self::assertSame('configuration_invalid', $exception->reasonCode(), $client);
+                self::assertNotSame('', $exception->explanation, $client);
+            }
+        }
+    }
+
+    public function testTheSameConnectionsAreAttemptedWithAValidConfiguration(): void
+    {
+        $attempted = 0;
+        foreach ($this->connections($this->container(self::valid())->boot('cache:flush')) as $client => $connection) {
+            try {
+                self::assertInstanceOf(FileTransferClientInterface::class, $connection(), $client);
+            } catch (OutboundConnectionException) {
+                // Nothing listens on this port of the own machine.
+                ++$attempted;
+            }
+        }
+        self::assertSame(2, $attempted);
+    }
+
+    /** @param array<string,mixed> $settings */
+    #[DataProvider('commandsWithAnInvalidConfiguration')]
     public function testEveryOtherCommandStops(string $command, array $settings): void
     {
         $container = $this->container($settings);
@@ -78,11 +111,10 @@ final class BlockedStartTest extends TestCase
     /** @return iterable<string,array{string,array<string,mixed>}> */
     public static function commandsWithAnInvalidConfiguration(): iterable
     {
-        $valid = ['EXTCONF' => ['nr_http_guard' => ['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]]];
         foreach (['cache:flush', 'cache:fl', 'http-guard:doctor', 'http-guard:conf'] as $command) {
             yield $command . ' with an invalid policy' => [$command, ['EXTCONF' => ['nr_http_guard' => ['mode' => 'invalid']]]];
-            yield $command . ' with an invalid handler' => [$command, $valid + ['HTTP' => ['handler' => ['vendor/broken' => 'invalid']]]];
-            yield $command . ' with invalid HTTP settings' => [$command, $valid + ['HTTP' => ['invalid']]];
+            yield $command . ' with an invalid handler' => [$command, self::valid() + ['HTTP' => ['handler' => ['vendor/broken' => 'invalid']]]];
+            yield $command . ' with invalid HTTP settings' => [$command, self::valid() + ['HTTP' => ['invalid']]];
         }
     }
 
@@ -122,6 +154,21 @@ final class BlockedStartTest extends TestCase
         self::assertSame([], $event->getErrors());
     }
 
+    /** @return array<string,mixed> */
+    private static function valid(): array
+    {
+        $connection = ['allowedCidrs' => ['127.0.0.1/32'], 'allowLoopback' => true, 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers'];
+
+        return ['EXTCONF' => ['nr_http_guard' => [
+            'endpoints'   => ['erp' => AdapterRuntimeFixture::endpoint()],
+            'connections' => [
+                'files' => ['target' => 'ftps://127.0.0.1:1'] + $connection,
+                'queue' => ['target' => 'tcp://127.0.0.1:1'] + $connection,
+                'shell' => ['target' => 'ssh://127.0.0.1:1', 'hostPublicKeys' => [HostKeys::ed25519()]] + $connection,
+            ],
+        ]]];
+    }
+
     /** @param array<string,mixed> $settings */
     private function container(array $settings): ExtensionContainer
     {
@@ -142,6 +189,20 @@ final class BlockedStartTest extends TestCase
 
             return new FulfilledPromise(new Response(204));
         };
+    }
+
+    /** @return array<string,callable():object> */
+    private function connections(ExtensionContainer $container): array
+    {
+        $service = $container->services->get(ServiceOfAnotherExtension::class);
+        self::assertInstanceOf(ServiceOfAnotherExtension::class, $service);
+        $noKeyExchange = static fn (): never => self::fail('There is no server to exchange keys with.');
+
+        return [
+            'A client for files' => static fn (): object => $service->connections->fileTransfer('files', new TransferCredentials('transfer', 'fixture pass 9')),
+            'A socket'           => static fn (): object => $service->connections->openSocket('queue', 1000),
+            'A socket for SSH'   => static fn (): object => $service->connections->openSshSocket('shell', $noKeyExchange, 1000),
+        ];
     }
 
     /** @return array<string,callable():ResponseInterface> every way that this extension and the Core offer */

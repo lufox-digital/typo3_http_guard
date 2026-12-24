@@ -22,8 +22,6 @@ use Netresearch\HttpGuard\TargetNormalizer;
  * reviews, and settings that contradict each other. The texts name options, never their values.
  *
  * @internal
- *
- * @phpstan-import-type EndpointConfiguration from GuardConfig
  */
 final readonly class PolicyReview
 {
@@ -41,14 +39,47 @@ final readonly class PolicyReview
         $this->denied = $this->networks($config->data['deniedCidrs']);
     }
 
-    /** @return array{overdueEndpointReviews: list<string>, tlsVerificationPolicyNotRequired: bool, expiredEndpoints: list<string>, expiringEndpoints: list<string>, ineffectiveEndpoints: list<string>} */
+    /** @return array{overdueEndpointReviews: list<string>, overdueConnectionReviews: list<string>, tlsVerificationPolicyNotRequired: bool, expiredEndpoints: list<string>, expiredConnections: list<string>, expiringEndpoints: list<string>, expiringConnections: list<string>, ineffectiveEndpoints: list<string>, ineffectiveConnections: list<string>} */
     public function warnings(): array
+    {
+        $endpoints   = $this->config->data['endpoints'];
+        $connections = $this->config->connections;
+        $origins     = array_map($this->hostOf(...), $endpoints);
+        $targets     = array_map(static fn (array $connection): string => $connection['host'], $connections);
+
+        [$overdueEndpoints, $expiredEndpoints, $expiringEndpoints, $ineffectiveEndpoints]         = $this->review('endpoints', $endpoints, 'origin', $origins);
+        [$overdueConnections, $expiredConnections, $expiringConnections, $ineffectiveConnections] = $this->review('connections', $connections, 'target', $targets);
+
+        return [
+            'overdueEndpointReviews'           => $overdueEndpoints,
+            'overdueConnectionReviews'         => $overdueConnections,
+            'tlsVerificationPolicyNotRequired' => $this->config->data['tls']['requireVerification'] === false,
+            'expiredEndpoints'                 => $expiredEndpoints,
+            'expiredConnections'               => $expiredConnections,
+            'expiringEndpoints'                => $expiringEndpoints,
+            'expiringConnections'              => $expiringConnections,
+            'ineffectiveEndpoints'             => $ineffectiveEndpoints,
+            'ineffectiveConnections'           => $ineffectiveConnections,
+        ];
+    }
+
+    /**
+     * The profiles of one kind: those with an overdue review, the expired ones, the ones that soon will be, and the
+     * settings without effect.
+     *
+     * @param array<string,array{allowedCidrs: list<string>, reviewAfter: ?string, expiresAt: ?string, ...}> $profiles
+     * @param string                                                                                         $option   the option that names the host
+     * @param array<string,string>                                                                           $hosts    the host of each profile, a name or an address
+     *
+     * @return array{list<string>, list<string>, list<string>, list<string>}
+     */
+    private function review(string $section, array $profiles, string $option, array $hosts): array
     {
         $overdue = $expired = $expiring = $ineffective = [];
         $notice  = $this->now->modify('+' . self::EXPIRY_NOTICE_DAYS . ' days');
-        foreach ($this->config->data['endpoints'] as $id => $endpoint) {
-            $review = $endpoint['reviewAfter'] === null ? null : new DateTimeImmutable($endpoint['reviewAfter'] . ' +1 day', new DateTimeZone('UTC'));
-            $end    = $endpoint['expiresAt'] === null ? null : new DateTimeImmutable($endpoint['expiresAt']);
+        foreach ($profiles as $id => $profile) {
+            $review = $profile['reviewAfter'] === null ? null : new DateTimeImmutable($profile['reviewAfter'] . ' +1 day', new DateTimeZone('UTC'));
+            $end    = $profile['expiresAt'] === null ? null : new DateTimeImmutable($profile['expiresAt']);
             if ($review instanceof DateTimeImmutable && $review <= $this->now) {
                 $overdue[] = $id;
             }
@@ -57,46 +88,49 @@ final readonly class PolicyReview
             } elseif ($end instanceof DateTimeImmutable && $end <= $notice) {
                 $expiring[] = $id;
             }
-            $reason = $this->withoutEffect('endpoints.' . $id, $endpoint);
+            $path   = $section . '.' . $id;
+            $reason = $this->withoutEffect($path, $profile['allowedCidrs'], $option, $hosts[$id]);
             if ($reason !== null) {
                 $ineffective[] = $reason;
             }
             if ($review instanceof DateTimeImmutable && $end instanceof DateTimeImmutable && $review >= $end) {
-                $ineffective[] = 'endpoints.' . $id . '.reviewAfter is too late: the profile expires before the warning about the review';
+                $ineffective[] = $path . '.reviewAfter is too late: the profile expires before the warning about the review';
             }
         }
 
-        return [
-            'overdueEndpointReviews'           => $overdue,
-            'tlsVerificationPolicyNotRequired' => $this->config->data['tls']['requireVerification'] === false,
-            'expiredEndpoints'                 => $expired,
-            'expiringEndpoints'                => $expiring,
-            'ineffectiveEndpoints'             => $ineffective,
-        ];
+        return [$overdue, $expired, $expiring, $ineffective];
+    }
+
+    /** @param array{origin: string, ...} $endpoint */
+    private function hostOf(array $endpoint): string
+    {
+        $target = (new TargetNormalizer())->normalize(new Request('GET', $endpoint['origin']));
+
+        return $target->literalIp ?? $target->host;
     }
 
     /**
-     * Why no request of a profile can pass, as far as the policy alone shows it: a name that only DNS resolves may
-     * have any address.
+     * Why no request or connection of a profile can pass, as far as the policy alone shows it: a name that only DNS
+     * resolves may have any address.
      *
-     * @param EndpointConfiguration $endpoint
+     * @param list<string> $allowedCidrs
      */
-    private function withoutEffect(string $path, array $endpoint): ?string
+    private function withoutEffect(string $path, array $allowedCidrs, string $option, string $host): ?string
     {
-        $allowed = $this->networks($endpoint['allowedCidrs']);
+        $allowed = $this->networks($allowedCidrs);
         if (array_filter($allowed, fn (Cidr $network): bool => !$this->isRefused($network)) === []) {
             return $path . '.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses';
         }
-        $target    = (new TargetNormalizer())->normalize(new Request('GET', $endpoint['origin']));
-        $addresses = $target->literalIp !== null ? [$target->literalIp] : $this->config->data['resolver']['staticHosts'][$target->host] ?? [];
-        // One address that does not pass refuses the request, whatever the others are.
+        $literal   = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        $addresses = $literal ? [$host] : $this->config->data['resolver']['staticHosts'][$host] ?? [];
+        // One address that does not pass refuses the target, whatever the others are.
         foreach ($addresses as $address) {
             $network = Cidr::parse($address . (str_contains($address, ':') ? '/128' : '/32'));
             if ($this->isRefused($network)) {
-                return $path . '.origin leads to an address that deniedCidrs or HTTP Guard itself refuses';
+                return $path . '.' . $option . ' leads to an address that deniedCidrs or HTTP Guard itself refuses';
             }
             if (array_filter($allowed, static fn (Cidr $other): bool => $other->containsNetwork($network)) === []) {
-                return $path . '.allowedCidrs does not contain ' . ($target->literalIp !== null ? 'the address in origin' : 'every address that resolver.staticHosts names for the host in origin');
+                return $path . '.allowedCidrs does not contain ' . ($literal ? 'the address in ' . $option : 'every address that resolver.staticHosts names for the host in ' . $option);
             }
         }
 

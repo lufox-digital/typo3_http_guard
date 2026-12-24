@@ -11,12 +11,17 @@ namespace Netresearch\NrHttpGuard\Diagnostics;
 
 use Closure;
 use Composer\InstalledVersions;
+use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\AddressClassifier;
+use Netresearch\HttpGuard\ConnectionProfile;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyDecision;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\SshHostKey;
 use Netresearch\HttpGuard\TargetNormalizer;
+use Netresearch\HttpGuard\Transport\ConnectionRuntime;
+use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\RegistrationMessage;
@@ -146,6 +151,7 @@ final readonly class DiagnosticsService
                     'policyRevision'     => $config->revision,
                     'hostKeyFingerprint' => HostKey::fingerprint($config),
                     'endpointCount'      => count($config->data['endpoints']),
+                    'connectionCount'    => count($config->connections),
                     'warnings'           => $this->warnings($config),
                     'httpSent'           => false,
                 ],
@@ -179,6 +185,7 @@ final readonly class DiagnosticsService
         } catch (PolicyException $exception) {
             return $this->failure($exception);
         }
+        $explanation = '';
         try {
             $decision = $this->evaluate($config, $url, $endpointId, $noDns);
         } catch (PolicyException $exception) {
@@ -186,12 +193,14 @@ final readonly class DiagnosticsService
             if ($reason === 'configuration_invalid') {
                 return $this->failure($exception);
             }
-            // Refused before the policy was asked: the mode decides what that means, as for every other refusal.
-            $decision = new PolicyDecision(
+            $explanation = $exception->explanation;
+            $missing     = $endpointId !== null && !isset($config->data['endpoints'][$endpointId]);
+            $decision    = new PolicyDecision(
                 $config->mode,
-                PolicyDecision::refusal($config->mode, $reason),
+                // No mode creates a client for a profile that is missing. Every other refusal means what the mode makes of it.
+                $missing ? 'deny' : PolicyDecision::refusal($config->mode, $reason),
                 $reason,
-                isset($config->data['endpoints'][$endpointId ?? '']) ? $endpointId : null,
+                $missing ? null : $endpointId,
                 $config->revision,
             );
         }
@@ -205,7 +214,7 @@ final readonly class DiagnosticsService
                 'policyRevision' => $decision->policyRevision,
                 'httpSent'       => false,
                 'diagnosticOnly' => true,
-            ],
+            ] + ($explanation === '' ? [] : ['message' => $explanation]),
             $decision->reasonCode === null ? 0 : $this->exitCode($decision->reasonCode),
         );
     }
@@ -223,14 +232,135 @@ final readonly class DiagnosticsService
         $target   = $normalizer->normalize($request);
         $registry = ($this->policyRegistry)();
         $context  = $registry->newContext($endpointId);
+        // An expired profile refuses every address, so there is nothing to look up. The decision would not name it.
+        $registry->validateContext($context);
         if ($noDns && $target->literalIp === null && !array_key_exists($target->host, $config->data['resolver']['staticHosts'])) {
-            // An expired profile refuses every address, so there is nothing to look up.
-            $registry->validateContext($context);
             throw new PolicyException('resolution_unverified');
         }
 
         // TYPO3 applies this setting to every request, and it decides which of the approved addresses are left.
         return ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily($this->httpConfiguration()));
+    }
+
+    /**
+     * Without an identifier: the inventory of the connection profiles. With one: the policy
+     * decision for that profile. Neither opens a connection.
+     */
+    public function connectionCheck(?string $connectionId = null, bool $noDns = false): DiagnosticResult
+    {
+        try {
+            $config = $this->configuration();
+            if ($connectionId === null) {
+                $connections = [];
+                foreach (array_keys($config->connections) as $id) {
+                    $connections[] = ['id' => $id] + $this->connectionSummary($config, $id);
+                }
+
+                return new DiagnosticResult(
+                    [
+                        'mode'             => $config->mode,
+                        'policyRevision'   => $config->revision,
+                        'connectionCount'  => count($connections),
+                        'connections'      => $connections,
+                        'connectionOpened' => false,
+                        'diagnosticOnly'   => true,
+                    ],
+                    0,
+                );
+            }
+            $registry = ($this->policyRegistry)();
+            $context  = $registry->newConnectionContext($connectionId);
+            $profile  = $config->connections[$connectionId];
+            $literal  = filter_var($profile['host'], FILTER_VALIDATE_IP) !== false;
+            $approved = [];
+            $summary  = $this->connectionSummary($config, $connectionId);
+            if ($noDns && !$literal && !$summary['expired'] && !array_key_exists($profile['host'], $config->data['resolver']['staticHosts'])) {
+                // Without DNS only a literal target or a static host can be verified. An expired profile is refused
+                // before its host is resolved.
+                [$verdict, $reason] = ['unverifiable', 'resolution_unverified'];
+            } else {
+                $decision           = ($this->engine)()->evaluateConnection($context, $approved);
+                [$verdict, $reason] = [$decision->decision, $decision->reasonCode];
+            }
+            if ($verdict === 'allow') {
+                // The policy allows the destination; the runtime must also be able to enforce it.
+                try {
+                    if (in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
+                        ConnectionRuntime::assertFileTransferSupported($profile['scheme'], $literal);
+                        if ($context->mode === 'enforce') {
+                            // The client connects to these addresses; an IPv6 one needs a libcurl that can use it.
+                            ConnectionRuntime::assertPinSupported($approved);
+                        }
+                    } else {
+                        ConnectionRuntime::assertSocketSupported($profile['scheme'] === 'tls');
+                    }
+                    if (ConnectionRuntime::processProxyNames() !== []) {
+                        throw new PolicyException('proxy_unsupported');
+                    }
+                } catch (PolicyException $unsupported) {
+                    $reason  = $unsupported->reasonCode();
+                    $verdict = 'unverifiable';
+                }
+            }
+
+            return new DiagnosticResult(
+                [
+                    'mode'           => $config->mode,
+                    'decision'       => $verdict,
+                    'reasonCode'     => $reason,
+                    'profileId'      => $connectionId,
+                    'policyRevision' => $config->revision,
+                ] + $summary + [
+                    'connectionOpened' => false,
+                    'diagnosticOnly'   => true,
+                ],
+                $reason === null ? 0 : $this->exitCode($reason),
+            );
+        } catch (PolicyException $exception) {
+            $failure = $this->failure($exception);
+            $payload = $failure->payload;
+            unset($payload['httpSent']);
+
+            return new DiagnosticResult($payload + ['connectionOpened' => false], $failure->exitCode);
+        }
+    }
+
+    /**
+     * Non-secret facts of one connection profile.
+     *
+     * @return array{target:string, client:'fileTransfer'|'socket'|'sshSocket', transportSecurity:'none'|'ssh'|'tls', dataPorts:array{int,int}|null, hostKeyFingerprints:list<string>, reviewOverdue:bool, expired:bool}
+     */
+    private function connectionSummary(GuardConfig $config, string $connectionId): array
+    {
+        $profile      = $config->connections[$connectionId];
+        $fingerprints = [];
+        foreach ($profile['hostPublicKeys'] as $pinned) {
+            $key = SshHostKey::parse($pinned);
+            if ($key instanceof SshHostKey) {
+                $fingerprints[] = $key->fingerprint();
+            }
+        }
+        $now = $this->clock->now();
+
+        return [
+            'target' => $profile['target'],
+            // The factory method that serves the profile: fileTransfer(), openSshSocket() or openSocket().
+            'client' => match (true) {
+                in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) => 'fileTransfer',
+                in_array($profile['scheme'], ConnectionProfile::SSH_SCHEMES, true)           => 'sshSocket',
+                default                                                                      => 'socket',
+            },
+            'transportSecurity' => match ($profile['scheme']) {
+                'ftp', 'tcp'  => 'none',
+                'sftp', 'ssh' => 'ssh',
+                default       => 'tls',
+            },
+            // Ports an FTP server may name for the data connection; null where there is none.
+            'dataPorts'           => in_array($profile['scheme'], ConnectionProfile::FILE_TRANSFER_SCHEMES, true) ? $profile['dataPorts'] ?? FtpReplyCheck::DEFAULT_DATA_PORTS : null,
+            'hostKeyFingerprints' => $fingerprints,
+            'reviewOverdue'       => $profile['reviewAfter'] !== null && $profile['reviewAfter'] < $now->format('Y-m-d'),
+            'expired'             => $profile['expiresAt'] !== null && $now >= new DateTimeImmutable($profile['expiresAt']),
+        ];
     }
 
     private function configuration(): GuardConfig

@@ -30,9 +30,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Result
     * - :literal:`config-check`
       - Schema, mode, place and revision of the policy, fingerprint of the
-        :ref:`key for hosts <configuration-logging>`, profile count and
-        :ref:`warnings <operations-warnings>`; for an invalid policy every
-        mistake.
+        :ref:`key for hosts <configuration-logging>`, number of endpoint and
+        connection profiles and :ref:`warnings <operations-warnings>`; for an
+        invalid policy every mistake.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage, the same warnings and a check of the
@@ -49,7 +49,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         request.
         :literal:`decision` is :literal:`allow`, :literal:`deny`, in observe
         mode :literal:`would_deny`, or :literal:`unverifiable` if the addresses
-        or the transport cannot be verified.
+        or the transport cannot be verified. A missing profile is
+        :literal:`deny` in every mode, because no mode creates a client for it.
 
 .. list-table:: Exit codes
     :header-rows: 1
@@ -85,24 +86,25 @@ Check a policy before a deployment
 
 For a valid policy, :literal:`config-check` and :literal:`doctor` output
 :literal:`warnings`. Each of them is a list of the entries concerned, or
-:literal:`true` or :literal:`false`:
+:literal:`true` or :literal:`false`. Endpoint profiles and
+:ref:`connection profiles <connections-configuration>` have separate lists:
 
 .. list-table:: Names of the warnings
     :header-rows: 1
 
     * - Name
       - Meaning
-    * - :literal:`expiredEndpoints`
+    * - :literal:`expiredEndpoints`, :literal:`expiredConnections`
       - Profiles whose :literal:`expiresAt` has passed. In :literal:`enforce`
-        mode all requests of their clients are refused.
-    * - :literal:`expiringEndpoints`
+        mode all requests and connections of their clients are refused.
+    * - :literal:`expiringEndpoints`, :literal:`expiringConnections`
       - Profiles that expire within the next 30 days.
-    * - :literal:`overdueEndpointReviews`
+    * - :literal:`overdueEndpointReviews`, :literal:`overdueConnectionReviews`
       - Profiles whose :literal:`reviewAfter` has passed. They stay valid.
-    * - :literal:`ineffectiveEndpoints`
+    * - :literal:`ineffectiveEndpoints`, :literal:`ineffectiveConnections`
       - Contradictions in a profile, each with the option and the reason. The
         profile can send nothing, because its networks are refused or do not
-        contain the address of its origin, or it expires before the warning
+        contain the address of its host, or it expires before the warning
         about its review. A name that only DNS resolves is not checked.
     * - :literal:`misplacedPolicies`
       - Places below :php:`$GLOBALS['TYPO3_CONF_VARS']` that HTTP Guard does not
@@ -170,9 +172,9 @@ Find the cause of configuration_invalid
 ---------------------------------------
 
 An invalid policy or registration stops TYPO3 with an exception. Its message
-names the cause and what is expected. The TYPO3 log contains it, and
-:literal:`config-check`, :literal:`doctor`, :literal:`policy-check` and
-:literal:`legacy-report` output it as :literal:`message`:
+names the cause and what is expected. The TYPO3 log contains it, and the
+commands above and :ref:`http-guard:connection-check
+<connections-operations-diagnostics>` output it as :literal:`message`:
 
 .. code-block:: text
     :caption: Message for a wrong mode, without line breaks in the output
@@ -182,8 +184,9 @@ names the cause and what is expected. The TYPO3 log contains it, and
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
     config/system/additional.php.
 
-The message names up to three mistakes of a policy. The first three of these
-commands also output :literal:`problems`, a list of all of them:
+The message names up to three mistakes of a policy. All of these commands
+except :literal:`legacy-report` also output :literal:`problems`, a list of all
+of them:
 
 .. code-block:: json
     :caption: problems for a wrong mode and two wrong profile fields
@@ -218,10 +221,10 @@ TYPO3 does not start after a policy change
 
 With an invalid policy or registration, the frontend, the backend and most
 commands end with an error. The browser shows "Oops, an error occurred!", and
-the command line shows the message of the exception. The four
-:literal:`http-guard` commands above and :literal:`cache:flush` still start,
-also under an abbreviated name such as :literal:`http-guard:doc`. There, every
-request of TYPO3's clients and of the clients of HTTP Guard is refused with
+the command line shows the message of the exception. The diagnostic commands
+of HTTP Guard and :literal:`cache:flush` still start, also under an abbreviated
+name such as :literal:`http-guard:doc`. There, every request of TYPO3's clients
+and every request and connection of the clients of HTTP Guard is refused with
 :literal:`configuration_invalid`.
 
 1. Run :literal:`http-guard:config-check`. Its :literal:`message` names the
@@ -246,8 +249,8 @@ apply, and requests to public targets remain possible and protected:
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
 
 The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
-nothing. Neither of the two contains a profile, so clients that are bound to
-one fail with :literal:`grant_invalid`. Neither helps if the message names a
+nothing. Neither of the two contains a profile, so every client that is bound to
+one fails with :literal:`grant_invalid`. Neither helps if the message names a
 handler or a class of another extension, because these stop TYPO3 in every
 mode.
 

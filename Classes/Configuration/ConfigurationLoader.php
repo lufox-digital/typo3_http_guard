@@ -97,7 +97,7 @@ final class ConfigurationLoader
 
         return (str_contains($name, 'httpguard') || levenshtein($name, 'nrhttpguard') <= 2)
             && is_array($value)
-            && array_intersect_key($value, GuardConfig::fromArray([])->data) !== [];
+            && array_intersect_key($value, GuardConfig::fromArray([])->data + ['connections' => []]) !== [];
     }
 
     /** A key that is more than a plain name could hold a value: its position stands for it, as for the options. */

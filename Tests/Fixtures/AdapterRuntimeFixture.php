@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use LogicException;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\ClockInterface;
+use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\DnsAnswer;
 use Netresearch\HttpGuard\DnsQueryInterface;
 use Netresearch\HttpGuard\GuardConfig;
@@ -57,7 +58,7 @@ final class AdapterRuntimeFixture
     private array $proxyEnvironment = [];
 
     /** @param array<string,mixed> $extension @param array<string,mixed> $http */
-    public function __construct(array $extension = [], array $http = [], bool $register = true)
+    public function __construct(array $extension = [], array $http = [], bool $register = true, DecisionReporterInterface $reporter = new NullDecisionReporter())
     {
         $this->hadGlobals          = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
         $this->originalGlobals     = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
@@ -112,7 +113,7 @@ final class AdapterRuntimeFixture
             ),
             $this->policy,
             $this->clock,
-            new NullDecisionReporter(),
+            $reporter,
         );
         $this->factory = $this->library->globalFactory($this->engine, $this->config, $this->policy);
         $guarded       = null;

@@ -79,7 +79,8 @@ was called again for each refusal, until the limit of log entries per minute
 was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
 
 All events that one request causes carry the same correlation ID in the
-decision log. Every event had an ID of its own, so nobody could tell that an
+decision log. So do the events of one file transfer operation or one socket
+call. Every event had an ID of its own, so nobody could tell that an
 :literal:`allow` and a later refusal of the redirect belong to one request. See
 :ref:`operations-logging`.
 
@@ -96,6 +97,12 @@ Fetch does not permit (:literal:`option_forbidden`). It reported such requests
 as allowed before, or an option as :literal:`unverifiable`, so they failed only
 after the switch to enforce mode. The requests are still sent. See
 :ref:`operations-logging`.
+
+With :literal:`redirects.max` from 1 to 4, observe mode reports only the
+requests beyond that maximum. Before, every request caused an additional
+:literal:`unverifiable` event with :literal:`redirect_forbidden`, although
+enforce mode lowers the default of TYPO3 and Guzzle itself and sends the
+request. See :ref:`security-redirects`.
 
 The reported reason and address class are the same for every order of the
 addresses in a DNS answer. The check stopped at the first refused address, so
@@ -223,6 +230,19 @@ refused it only after it was sent. A handle on which the option cannot be set
 is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
 
+In enforce mode the TYPO3 request factory refuses a request with
+:literal:`configuration_invalid` when the two handlers of the guard are not
+in place. An extension that replaces the whole array :literal:`HTTP.handler`
+after TYPO3 has booted also removes the handlers of the guard, for example
+when any extension is activated and every :file:`ext_localconf.php` runs
+again. Until that request or command ended, requests of the factory were
+then sent without any policy and without an error, in every release from
+0.1.0 to 0.1.5. A request of the factory before the guard is registered
+while TYPO3 boots is refused as well; it could be sent unguarded. Send such
+a request after booting. Observe and disabled mode are unchanged. Clients
+that are created without the request factory are not covered by this check.
+See :ref:`security-coverage`.
+
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
 request, so an empty request variable hid a proxy variable of the process with
@@ -261,13 +281,14 @@ rejected such hosts.
 
 The diagnostic commands start with an invalid policy although another extension
 needs the :literal:`RequestFactory`,
-:literal:`EndpointClientFactoryInterface` or
+:literal:`EndpointClientFactoryInterface`,
+:literal:`ConnectionClientFactoryInterface` or
 :literal:`PublicFetchClientInterface` while TYPO3 boots, for example in a
 listener for :literal:`BootCompletedEvent`. The container could not build the
 service of that extension, so :literal:`http-guard:doctor` and
 :literal:`http-guard:config-check` ended with exit code 1 and plain text
-instead of exit code 3 and JSON. These three services are now also built with an
-invalid policy, and they refuse every request with
+instead of exit code 3 and JSON. These services are now also built with an
+invalid policy, and they refuse every request and connection with
 :literal:`configuration_invalid`.
 
 When HTTP Guard stops TYPO3 with :literal:`configuration_invalid`, the message
@@ -275,11 +296,10 @@ of the exception says what is wrong. It names the option of the policy and
 what is expected there, and where the policy is. For an invalid registration
 it names the handler in :literal:`HTTP.handler` by its key, the class that
 replaces the request factory in :literal:`SYS.Objects`, or the service that
-another extension defines or decorates. :literal:`http-guard:config-check`,
-:literal:`http-guard:doctor` and :literal:`http-guard:policy-check` output the
-same text as :literal:`message` and every mistake of the policy as
-:literal:`problems`; :literal:`http-guard:legacy-report` outputs
-:literal:`message`. Until now every one of these causes had the same message.
+another extension defines or decorates. The diagnostic commands output the
+same text as :literal:`message` and, except for
+:literal:`http-guard:legacy-report`, every mistake of the policy as
+:literal:`problems`. Until now every one of these causes had the same message.
 Apart from names of options, profiles, handlers, classes and services, no text
 repeats anything from the configuration. See
 :ref:`operations-invalid-configuration`.
@@ -289,7 +309,7 @@ registration, so that a correction can be put into effect. It stopped after it
 had removed only a part of the caches. It now flushes all of them, refuses
 every outbound request, and still ends with exit code 1 and the reason, so
 that a deployment stops. With an invalid configuration, all other commands
-still stop, except the four diagnostic commands. See
+still stop, except the diagnostic commands. See
 :ref:`operations-recovery`.
 
 The diagnostic commands start with an invalid policy also under an abbreviated
@@ -301,20 +321,22 @@ JSON report.
 refusal: :literal:`would_deny` in observe mode and :literal:`unverifiable` for a
 host name with :literal:`--no-dns`, always with mode, profile and policy
 revision. A refusal before the evaluation, for example of the URL, was printed
-as :literal:`deny` without them.
+as :literal:`deny` without them. A missing profile stays :literal:`deny` in
+every mode, because no mode creates a client for it, and :literal:`message` says
+that it is missing.
 
 :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn about
-endpoint profiles: profiles that have expired or expire within the next 30 days,
-and contradictions, such as an address outside the networks of its profile or a
-review date after the end of the profile. With :literal:`--fail-on-warning`, for
+endpoint and connection profiles: profiles that have expired or expire within
+the next 30 days, and contradictions, such as an address outside the networks of
+its profile or a review date after the end of the profile. With :literal:`--fail-on-warning`, for
 all or for named warnings, both commands end with exit code 5 instead of 0 if
 there is a warning, so that a deployment can stop. See
 :ref:`operations-warnings`.
 
-When a client of a missing or expired endpoint profile is refused with
-:literal:`grant_invalid`, the message of the exception names the profile, and so
-does the log entry of an expired one, which had no profile ID.
-:ref:`api-endpoint` now shows how to create a bound client only for its first
+When a client of a missing or expired endpoint or connection profile is refused
+with :literal:`grant_invalid`, the message of the exception names the profile.
+The log entry of an expired endpoint profile names it as well; it had no profile
+ID. :ref:`api-endpoint` now shows how to create a bound client only for its first
 request, so that a missing or expired profile stops only the request and not
 every page that TYPO3 creates the service for.
 
@@ -350,6 +372,41 @@ message only had the reason code.
 :literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
 printed :literal:`allow` for a host without an approved address of that family,
 although its requests are refused with :literal:`resolution_unverified`.
+
+.. _changelog-unreleased-connections:
+
+Bound non-HTTP connections
+--------------------------
+
+Connection profiles under the new :literal:`connections` configuration key
+bind outbound connections that are not HTTP to the address policy.
+:php:`ConnectionClientFactoryInterface` creates a file transfer client for
+:literal:`ftp`, :literal:`ftpes` and :literal:`ftps` and guarded sockets for
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. A socket
+of an :literal:`ssh` or :literal:`sftp` profile is returned only after the
+server key reported by the caller's SSH library matched a key pinned in the
+profile. The clients reuse host normalization, controlled DNS resolution,
+address classification, operator restrictions, address pinning, the three
+modes and decision events. :literal:`http-guard:connection-check` lists the
+profiles and evaluates one without opening a connection.
+
+The data connection of an FTP transfer goes only to the address of the
+control connection and, in enforce mode, to a port inside
+:literal:`dataPorts` of the profile.
+A :literal:`tls` profile needs its host name as a DNS entry of the
+certificate; the common name does not count.
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
+connection profiles whose review is overdue, and :literal:`config-check`
+counts the profiles.
+
+Installations without connection profiles keep their behavior and policy
+revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Guard ships no SSH implementation. No automated test contacts a real FTP or
+SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
+3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,
+remove the :literal:`connections` key first: such a release rejects the
+configuration. See
+:ref:`connections` and :ref:`adr-0019`.
 
 .. _changelog-015:
 

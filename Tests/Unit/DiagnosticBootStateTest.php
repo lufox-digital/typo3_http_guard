@@ -50,6 +50,7 @@ final class DiagnosticBootStateTest extends TestCase
     {
         $eligible = [
             'http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check https://example.org/', 'http-guard:legacy-report', 'cache:flush',
+            'http-guard:connection-check erp-files --no-dns', '--quiet http-guard:connection-check erp-files', 'http-guard:conn erp-files',
             '--quiet http-guard:doctor', '-v cache:flush --group pages', 'http-guard:doctor --help', 'http-guard:config-check scheduler:run',
             // The console completes each part of a name. Several commands match the last two, and it runs none of them.
             'http-guard:doc', 'http-guard:conf', 'http-guard:pol', 'http-guard:legacy', 'http-g:doctor', 'h:d', 'HTTP-Guard:Doctor', 'cache:f', 'c:flush',

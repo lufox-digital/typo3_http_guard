@@ -18,14 +18,26 @@ use Throwable;
  * @phpstan-type ResolverConfiguration array{staticHosts:array<string,list<string>>, cacheTtlSeconds:int, cacheMaxHosts:int, maxAddresses:int, maxCnameHops:int}
  * @phpstan-type LoggingConfiguration array{allowedSampleRate:int|float, hostMode:'hash'|'plain', hostHmacKeyEnv:?string, denyRateLimitPerMinute:int}
  * @phpstan-type ValidatedConfiguration array{schemaVersion:1, mode:'enforce'|'observe'|'disabled', deniedCidrs:list<string>, endpoints:array<string,EndpointConfiguration>, resolver:ResolverConfiguration, redirects:array{max:int}, tls:array{requireVerification:bool}, logging:LoggingConfiguration}
+ * @phpstan-type ConnectionConfiguration array{scheme:'ftp'|'ftpes'|'ftps'|'sftp'|'ssh'|'tcp'|'tls', host:string, port:int, target:string, allowedCidrs:list<string>, allowLoopback:bool, hostPublicKeys:list<string>, caFile:?string, dataPorts:array{int,int}|null, purpose:string, owner:string, reviewAfter:?string, expiresAt:?string}
  */
 final readonly class GuardConfig
 {
+    /** Schemes a connection profile may bind; none of them is ever available without a profile. */
+    public const CONNECTION_SCHEMES = ['ftp', 'ftpes', 'ftps', 'sftp', 'ssh', 'tcp', 'tls'];
+
     /** @internal What an ID of a profile looks like. Text of this form can be printed, also when no profile has the ID. */
     public const PROFILE_ID = '/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D';
 
-    /** @param ValidatedConfiguration $data */
-    private function __construct(public string $mode, public string $revision, public array $data) {}
+    /**
+     * @param ValidatedConfiguration                $data
+     * @param array<string,ConnectionConfiguration> $connections Bound non-HTTP destinations, kept apart from the HTTP document
+     */
+    private function __construct(
+        public string $mode,
+        public string $revision,
+        public array $data,
+        public array $connections = [],
+    ) {}
 
     /**
      * Accepts a policy only if nothing in it is refused: a policy is never corrected, and no part of
@@ -35,13 +47,15 @@ final readonly class GuardConfig
      */
     public static function fromArray(array $data): self
     {
-        $problems = [];
-        $policy   = self::read($data, $problems);
+        $problems               = [];
+        [$policy, $connections] = self::read($data, $problems);
         if ($problems !== []) {
             throw new PolicyException('configuration_invalid', 'The policy is invalid: ' . $problems[0] . '.');
         }
+        // An installation without connection profiles keeps the revision of the HTTP-only document.
+        $revision = self::revision($connections === [] ? $policy : $policy + ['connections' => $connections]);
 
-        return new self($policy['mode'], self::revision($policy), $policy);
+        return new self($policy['mode'], $revision, $policy, $connections);
     }
 
     /**
@@ -70,7 +84,7 @@ final readonly class GuardConfig
      * @param array<array-key,mixed> $data
      * @param list<string>           $problems
      *
-     * @return ValidatedConfiguration
+     * @return array{ValidatedConfiguration,array<string,ConnectionConfiguration>}
      */
     private static function read(array $data, array &$problems): array
     {
@@ -79,6 +93,7 @@ final readonly class GuardConfig
             'mode'          => 'enforce',
             'deniedCidrs'   => [],
             'endpoints'     => [],
+            'connections'   => [],
             'resolver'      => [],
             'redirects'     => [],
             'tls'           => [],
@@ -105,8 +120,7 @@ final readonly class GuardConfig
             $problems,
         );
         $maxAddresses = self::integer($resolver['maxAddresses'], 1, 64, 'resolver.maxAddresses', $problems);
-
-        return [
+        $validated    = [
             'schemaVersion' => 1,
             'mode'          => $mode,
             'deniedCidrs'   => $denied,
@@ -127,6 +141,8 @@ final readonly class GuardConfig
                 'denyRateLimitPerMinute' => self::integer($logging['denyRateLimitPerMinute'], 1, 10000, 'logging.denyRateLimitPerMinute', $problems),
             ],
         ];
+
+        return [$validated, self::connections($policy['connections'], is_array($policy['endpoints']) ? $policy['endpoints'] : [], $problems)];
     }
 
     /**
@@ -317,29 +333,46 @@ final readonly class GuardConfig
      */
     private static function profiles(mixed $value, array &$problems): array
     {
-        if (!is_array($value) || count($value) > 128) {
-            $problems[] = 'endpoints must be an array of at most 128 profiles';
-
-            return [];
-        }
         $profiles = [];
-        $position = 0;
-        foreach ($value as $id => $profile) {
-            ++$position;
-            if (!is_string($id) || preg_match(self::PROFILE_ID, $id) !== 1) {
-                $problems[] = 'endpoints#' . $position . ' must have an ID as its key: a letter or digit, then at most 63 letters, digits, dots, hyphens or underscores, and not digits only';
-                continue;
-            }
-            // A valid profile ID is no secret: decision events and other diagnostics name it as well.
-            if (!is_array($profile)) {
-                $problems[] = 'endpoints.' . $id . ' must be an array with at least origin, allowedCidrs, methods, purpose and owner';
-                continue;
-            }
+        foreach (self::entries($value, 'endpoints', 'origin, allowedCidrs, methods, purpose and owner', $problems) as $id => $profile) {
             $profiles[$id] = self::profile($profile, 'endpoints.' . $id, $problems);
         }
         ksort($profiles, SORT_STRING);
 
         return $profiles;
+    }
+
+    /**
+     * The profiles of one kind that have a valid ID and the form of a profile.
+     *
+     * @param list<string> $problems
+     *
+     * @return array<string,array<array-key,mixed>>
+     */
+    private static function entries(mixed $value, string $section, string $required, array &$problems): array
+    {
+        if (!is_array($value) || count($value) > 128) {
+            $problems[] = $section . ' must be an array of at most 128 profiles';
+
+            return [];
+        }
+        $entries  = [];
+        $position = 0;
+        foreach ($value as $id => $entry) {
+            ++$position;
+            if (!is_string($id) || preg_match(self::PROFILE_ID, $id) !== 1) {
+                $problems[] = $section . '#' . $position . ' must have an ID as its key: a letter or digit, then at most 63 letters, digits, dots, hyphens or underscores, and not digits only';
+                continue;
+            }
+            // A valid profile ID is no secret: decision events and other diagnostics name it as well.
+            if (!is_array($entry)) {
+                $problems[] = $section . '.' . $id . ' must be an array with at least ' . $required;
+                continue;
+            }
+            $entries[$id] = $entry;
+        }
+
+        return $entries;
     }
 
     /**
@@ -356,7 +389,7 @@ final readonly class GuardConfig
             $path,
             $problems,
         );
-        $required = static fn (string $option): string => $path . '.' . $option . (array_key_exists($option, $options) ? '' : ' is missing and');
+        $required = static fn (string $option): string => self::required($options, $path, $option);
         // The configured order of the options stays: the revision depends on it.
         $profile                  = array_replace(['redirects' => 'none', 'allowLoopback' => false, 'reviewAfter' => null, 'expiresAt' => null], $options);
         $profile['redirects']     = self::choice($profile['redirects'], ['none', 'same-origin'], $path . '.redirects', $problems);
@@ -370,6 +403,190 @@ final readonly class GuardConfig
         $profile['expiresAt']     = self::date($profile['expiresAt'], true, $path . '.expiresAt', $problems);
 
         return $profile;
+    }
+
+    /**
+     * The start of a problem of an option that has no default.
+     *
+     * @param array<string,mixed> $options
+     */
+    private static function required(array $options, string $path, string $option): string
+    {
+        return $path . '.' . $option . (array_key_exists($option, $options) ? '' : ' is missing and');
+    }
+
+    /**
+     * @param array<array-key,mixed> $endpoints the configured endpoint profiles: an ID names one profile of either kind
+     * @param list<string>           $problems
+     *
+     * @return array<string,ConnectionConfiguration>
+     */
+    private static function connections(mixed $value, array $endpoints, array &$problems): array
+    {
+        $profiles = [];
+        foreach (self::entries($value, 'connections', 'target, allowedCidrs, purpose and owner', $problems) as $id => $profile) {
+            if (array_key_exists($id, $endpoints)) {
+                $problems[] = 'connections.' . $id . ' must not have the ID of an endpoint profile';
+            }
+            $profiles[$id] = self::connection($profile, 'connections.' . $id, $problems);
+        }
+        ksort($profiles, SORT_STRING);
+
+        return $profiles;
+    }
+
+    /**
+     * @param array<array-key,mixed> $value
+     * @param list<string>           $problems
+     *
+     * @return ConnectionConfiguration
+     */
+    private static function connection(array $value, string $path, array &$problems): array
+    {
+        $options = self::options(
+            $value,
+            ['target', 'allowedCidrs', 'allowLoopback', 'hostPublicKeys', 'caFile', 'dataPorts', 'purpose', 'owner', 'reviewAfter', 'expiresAt'],
+            $path,
+            $problems,
+        );
+        $required = static fn (string $option): string => self::required($options, $path, $option);
+        $profile  = array_replace(
+            ['allowLoopback' => false, 'hostPublicKeys' => [], 'caFile' => null, 'dataPorts' => null, 'reviewAfter' => null, 'expiresAt' => null],
+            $options,
+        );
+        [$scheme, $host, $port] = self::target($profile['target'] ?? null, $required('target'), $problems);
+        $loopback               = self::boolean($profile['allowLoopback'], $path . '.allowLoopback', $problems);
+
+        // The order of the options does not count here: the revision depends on this one.
+        return [
+            'scheme'         => $scheme ?? 'tls',
+            'host'           => $host,
+            'port'           => $port,
+            'target'         => $scheme . '://' . (str_contains($host, ':') ? '[' . $host . ']' : $host) . ':' . $port,
+            'allowedCidrs'   => self::networks($profile['allowedCidrs'] ?? null, true, $loopback, $required('allowedCidrs'), $problems),
+            'allowLoopback'  => $loopback,
+            'hostPublicKeys' => self::hostPublicKeys($profile['hostPublicKeys'], $scheme, $path . '.hostPublicKeys', $problems),
+            'caFile'         => self::caFile($profile['caFile'], $scheme, $path . '.caFile', $problems),
+            'dataPorts'      => self::dataPorts($profile['dataPorts'], $scheme, $path . '.dataPorts', $problems),
+            'purpose'        => self::text($profile['purpose'] ?? null, 200, $required('purpose'), $problems),
+            'owner'          => self::text($profile['owner'] ?? null, 120, $required('owner'), $problems),
+            'reviewAfter'    => self::date($profile['reviewAfter'], false, $path . '.reviewAfter', $problems),
+            'expiresAt'      => self::date($profile['expiresAt'], true, $path . '.expiresAt', $problems),
+        ];
+    }
+
+    /**
+     * Scheme, host and port. Without a scheme, nobody can tell which of the other options are possible.
+     *
+     * @param list<string> $problems
+     *
+     * @return array{'ftp'|'ftpes'|'ftps'|'sftp'|'ssh'|'tcp'|'tls'|null,string,int}
+     */
+    private static function target(mixed $value, string $path, array &$problems): array
+    {
+        if (is_string($value) && preg_match('~^([A-Za-z]{1,8})://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::([1-9][0-9]{0,4}))?$~D', $value, $parts) === 1) {
+            $scheme = strtolower($parts[1]);
+            $port   = (int) ($parts[3] ?? match ($scheme) {
+                'ftp', 'ftpes' => 21,
+                'ftps'         => 990,
+                'sftp', 'ssh'  => 22,
+                default        => 0,
+            });
+            try {
+                $host = TargetNormalizer::host($parts[2]);
+            } catch (PolicyException) {
+                $host = '';
+            }
+            if ($host !== '' && $port <= 65535 && in_array($scheme, self::CONNECTION_SCHEMES, true)) {
+                if ($port === 0) {
+                    $problems[] = $path . ' must name a port, because tcp and tls have no default one';
+                }
+
+                return [$scheme, $host, $port];
+            }
+        }
+        $problems[] = $path . ' must be a scheme (' . implode(', ', self::CONNECTION_SCHEMES) . '), a host and a port, such as sftp://files.example.com:22, without path, trailing slash or user name';
+
+        return [null, '', 0];
+    }
+
+    /**
+     * @param list<string> $problems
+     *
+     * @return list<string> Canonical "<key type> <base64>" entries, unique and sorted
+     */
+    private static function hostPublicKeys(mixed $values, ?string $scheme, string $path, array &$problems): array
+    {
+        if (!is_array($values) || !array_is_list($values) || count($values) > 8) {
+            $problems[] = $path . ' must be a list of at most 8 public keys';
+
+            return [];
+        }
+        $needed = in_array($scheme, ConnectionProfile::SSH_SCHEMES, true);
+        if ($scheme !== null && $needed === ($values === [])) {
+            $problems[] = $path . ($needed ? ' must contain at least one public key of the server, because the target is an SSH server' : ' must be empty, because only sftp and ssh have host keys');
+
+            return [];
+        }
+        $keys = [];
+        foreach ($values as $index => $value) {
+            $key = is_string($value) ? SshHostKey::parse($value) : null;
+            if (!$key instanceof SshHostKey || $key->canonical !== $value) {
+                $problems[] = $path . '#' . ($index + 1) . ' must be a public key of the server: its type and its Base64 data, such as ssh-ed25519 AAAA..., without a comment';
+                continue;
+            }
+            $keys[] = $key->canonical;
+        }
+        $keys = array_unique($keys);
+        sort($keys, SORT_STRING);
+
+        return $keys;
+    }
+
+    /** @param list<string> $problems */
+    private static function caFile(mixed $value, ?string $scheme, string $path, array &$problems): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if ($scheme !== null && !in_array($scheme, ['ftpes', 'ftps', 'tls'], true)) {
+            $problems[] = $path . ' must be null, because only ftpes, ftps and tls verify a certificate';
+
+            return null;
+        }
+        if (!is_string($value) || strlen($value) > 4096 || preg_match('//u', $value) !== 1 || preg_match('/[\x00-\x1f\x7f]/', $value) === 1 || preg_match('~^(?:/|[A-Za-z]:[\\\\/])~', $value) !== 1) {
+            $problems[] = $path . ' must be null or the absolute path of a PEM file with certificate authorities';
+
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param list<string> $problems
+     *
+     * @return array{int,int}|null First and last port
+     */
+    private static function dataPorts(mixed $value, ?string $scheme, string $path, array &$problems): ?array
+    {
+        if ($value === null) {
+            return null;
+        }
+        if ($scheme !== null && !in_array($scheme, ConnectionProfile::FILE_TRANSFER_SCHEMES, true)) {
+            $problems[] = $path . ' must be null, because only ftp, ftpes and ftps have a data connection';
+
+            return null;
+        }
+        if (is_array($value) && array_is_list($value) && count($value) === 2) {
+            [$first, $last] = $value;
+            if (is_int($first) && is_int($last) && $first >= 1 && $last <= 65535 && $first <= $last) {
+                return [$first, $last];
+            }
+        }
+        $problems[] = $path . ' must be null or a list of the first and the last port, such as [50000, 50100]';
+
+        return null;
     }
 
     /** @param list<string> $problems */

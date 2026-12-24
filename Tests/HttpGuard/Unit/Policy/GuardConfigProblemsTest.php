@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Policy;
 
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +25,22 @@ final class GuardConfigProblemsTest extends TestCase
         'owner'        => 'Team',
     ];
 
+    private const CONNECTION = [
+        'target'       => 'ftps://files.intern.example',
+        'allowedCidrs' => ['10.20.30.0/24'],
+        'purpose'      => 'Orders',
+        'owner'        => 'Team',
+    ];
+
     private const NETWORK = ' must be a network in short notation without host bits, such as 10.23.4.0/24 or fd00:1234::/64';
+
+    private const TARGET = ' must be a scheme (ftp, ftpes, ftps, sftp, ssh, tcp, tls), a host and a port, such as sftp://files.example.com:22, without path, trailing slash or user name';
+
+    private const HOST_KEY = ' must be a public key of the server: its type and its Base64 data, such as ssh-ed25519 AAAA..., without a comment';
+
+    private const OPTIONS = ' is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, connections, resolver, redirects, tls, logging)';
+
+    private const CONNECTION_OPTIONS = ' is not an option (possible here: target, allowedCidrs, allowLoopback, hostPublicKeys, caFile, dataPorts, purpose, owner, reviewAfter, expiresAt)';
 
     private const PROFILE_OPTIONS = ' is not an option (possible here: origin, allowedCidrs, methods, redirects, allowLoopback, purpose, owner, reviewAfter, expiresAt)';
 
@@ -40,6 +56,11 @@ final class GuardConfigProblemsTest extends TestCase
                 'endpoints'   => [
                     'erp'   => self::PROFILE,
                     'local' => ['origin' => 'http://127.0.0.1:8080', 'allowedCidrs' => ['127.0.0.1/32', '::1/128'], 'allowLoopback' => true] + self::PROFILE,
+                ],
+                'connections' => [
+                    'files'   => ['caFile' => '/etc/ssl/files.pem', 'dataPorts' => [50000, 50100]] + self::CONNECTION,
+                    'archive' => ['target' => 'sftp://files.intern.example', 'hostPublicKeys' => [HostKeys::ed25519()]] + self::CONNECTION,
+                    'queue'   => ['target' => 'tcp://127.0.0.1:6379', 'allowedCidrs' => ['127.0.0.1/32'], 'allowLoopback' => true] + self::CONNECTION,
                 ],
             ]),
         );
@@ -71,8 +92,8 @@ final class GuardConfigProblemsTest extends TestCase
         yield 'unknown options' => [
             ['allowPrivate' => true, 'mode' => 'observe', 'allowedHosts' => ['erp.intern.example']],
             [
-                'allowPrivate is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, resolver, redirects, tls, logging)',
-                'allowedHosts is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, resolver, redirects, tls, logging)',
+                'allowPrivate' . self::OPTIONS,
+                'allowedHosts' . self::OPTIONS,
             ],
         ];
         yield 'every refused option of a policy' => [
@@ -216,16 +237,163 @@ final class GuardConfigProblemsTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<array-key,mixed> $connections
+     * @param list<string>           $expected
+     */
+    #[DataProvider('invalidConnections')]
+    public function testEveryRefusedOptionOfAConnectionProfileIsNamed(mixed $connections, array $expected): void
+    {
+        self::assertSame($expected, GuardConfig::problems(['connections' => $connections]));
+    }
+
+    public static function invalidConnections(): iterable
+    {
+        $files = static fn (array $options): array => ['files' => $options + self::CONNECTION];
+        $ssh   = ['target' => 'ssh://files.intern.example', 'hostPublicKeys' => [HostKeys::ed25519()]];
+        yield 'connections that are no array' => ['files', ['connections must be an array of at most 128 profiles']];
+        yield 'too many profiles' => [array_fill_keys(array_keys(self::profiles(129)), self::CONNECTION), ['connections must be an array of at most 128 profiles']];
+        yield 'profiles without an ID' => [
+            [self::CONNECTION, 'files intern' => self::CONNECTION, 'files' => self::CONNECTION],
+            array_map(static fn (int $position): string => 'connections#' . $position . ' must have an ID as its key: a letter or digit, then at most 63 letters, digits, dots, hyphens or underscores, and not digits only', [1, 2]),
+        ];
+        yield 'profiles that are no array' => [['files' => 'ftps://files.intern.example'], ['connections.files must be an array with at least target, allowedCidrs, purpose and owner']];
+        yield 'missing fields' => [
+            ['files' => []],
+            [
+                'connections.files.target is missing and' . self::TARGET,
+                'connections.files.allowedCidrs is missing and must be a list with at least one network',
+                'connections.files.purpose is missing and must be a text of 1 to 200 characters in UTF-8 without line breaks or other control characters',
+                'connections.files.owner is missing and must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters',
+            ],
+        ];
+        yield 'fields that are null are not missing' => [
+            $files(['target' => null, 'owner' => null]),
+            ['connections.files.target' . self::TARGET, 'connections.files.owner must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters'],
+        ];
+        yield 'options of an endpoint profile' => [
+            $files(['origin' => 'https://files.intern.example', 'methods' => ['GET'], 'redirects' => 'none']),
+            ['connections.files.origin' . self::CONNECTION_OPTIONS, 'connections.files.methods' . self::CONNECTION_OPTIONS, 'connections.files.redirects' . self::CONNECTION_OPTIONS],
+        ];
+        foreach ([
+            'another scheme'       => 'https://files.intern.example',
+            'no scheme'            => 'files.intern.example:990',
+            'trailing slash'       => 'ftps://files.intern.example/',
+            'user name'            => 'ftps://user@files.intern.example',
+            'port above the range' => 'ftps://files.intern.example:65536',
+            'host that is none'    => 'ftps://files..intern.example',
+            'address as a number'  => 'tcp://0x7f000001:6379',
+            'list'                 => ['ftps://files.intern.example'],
+        ] as $case => $target) {
+            yield 'target: ' . $case => [$files(['target' => $target]), ['connections.files.target' . self::TARGET]];
+        }
+        foreach (['tcp', 'TLS'] as $scheme) {
+            yield 'no port for ' . $scheme => [$files(['target' => $scheme . '://files.intern.example']), ['connections.files.target must name a port, because tcp and tls have no default one']];
+        }
+        yield 'networks' => [
+            $files(['allowedCidrs' => ['10.20.30.0/24', '10.20.0.0/16', '10.20.30.40/24', '127.0.0.1/32']]),
+            [
+                'connections.files.allowedCidrs#2 must be /24 or narrower for IPv4 and /64 or narrower for IPv6',
+                'connections.files.allowedCidrs#3' . self::NETWORK,
+                'connections.files.allowedCidrs#4 must not be a loopback network, except for a single address (/32 or /128) with allowLoopback set to true',
+            ],
+        ];
+        yield 'loopback network with the consent of the profile' => [
+            $files(['allowLoopback' => true, 'allowedCidrs' => ['127.0.0.1/32', '127.0.0.0/24']]),
+            ['connections.files.allowedCidrs#2 must not be a loopback network, except for a single address (/32 or /128) with allowLoopback set to true'],
+        ];
+        yield 'consent that is no switch' => [$files(['allowLoopback' => 1]), ['connections.files.allowLoopback must be true or false']];
+        foreach (['sftp', 'ssh'] as $scheme) {
+            yield 'no host key for ' . $scheme => [
+                $files(['target' => $scheme . '://files.intern.example']),
+                ['connections.files.hostPublicKeys must contain at least one public key of the server, because the target is an SSH server'],
+            ];
+        }
+        foreach (['ftp', 'ftpes', 'ftps', 'tcp', 'tls'] as $scheme) {
+            yield 'host key for ' . $scheme => [
+                $files(['target' => $scheme . '://files.intern.example:990', 'hostPublicKeys' => [HostKeys::ed25519()]]),
+                ['connections.files.hostPublicKeys must be empty, because only sftp and ssh have host keys'],
+            ];
+        }
+        foreach (['a text' => HostKeys::ed25519(), 'null' => null, 'an array with names' => ['a' => HostKeys::ed25519()], 'nine keys' => array_map(HostKeys::ed25519(...), str_split('abcdefghi'))] as $case => $keys) {
+            yield 'host keys: ' . $case => [$files(['hostPublicKeys' => $keys] + $ssh), ['connections.files.hostPublicKeys must be a list of at most 8 public keys']];
+        }
+        yield 'host keys by position' => [
+            $files(['hostPublicKeys' => [HostKeys::ed25519(), HostKeys::ed25519('b') . ' root@files', HostKeys::rsa(3072), HostKeys::rsa(1024), 42, 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU']] + $ssh),
+            array_map(static fn (int $position): string => 'connections.files.hostPublicKeys#' . $position . self::HOST_KEY, [2, 4, 5, 6]),
+        ];
+        foreach (['relative' => 'files.pem', 'empty' => '', 'two lines' => "/etc/ssl/files.pem\n", 'not UTF-8' => "/etc/ssl/M\xfcnchen.pem", 'too long' => '/' . str_repeat('a', 4096), 'a switch' => true] as $case => $path) {
+            yield 'certificate authorities: ' . $case => [$files(['caFile' => $path]), ['connections.files.caFile must be null or the absolute path of a PEM file with certificate authorities']];
+        }
+        foreach (['ftp' => [], 'tcp' => [], 'ssh' => $ssh] as $scheme => $options) {
+            yield 'certificate authorities for ' . $scheme => [
+                $files(['target' => $scheme . '://files.intern.example:2222', 'caFile' => '/etc/ssl/files.pem'] + $options),
+                ['connections.files.caFile must be null, because only ftpes, ftps and tls verify a certificate'],
+            ];
+        }
+        foreach (['a text' => '50000-50100', 'one port' => [50000], 'three ports' => [50000, 50050, 50100], 'wrong order' => [50100, 50000], 'port 0' => [0, 50100], 'port 65536' => [50000, 65536], 'texts' => ['50000', '50100'], 'names' => ['first' => 50000, 'last' => 50100]] as $case => $ports) {
+            yield 'data ports: ' . $case => [$files(['dataPorts' => $ports]), ['connections.files.dataPorts must be null or a list of the first and the last port, such as [50000, 50100]']];
+        }
+        foreach (['tls' => [], 'tcp' => [], 'ssh' => $ssh] as $scheme => $options) {
+            yield 'data ports for ' . $scheme => [
+                $files(['target' => $scheme . '://files.intern.example:2222', 'dataPorts' => [50000, 50100]] + $options),
+                ['connections.files.dataPorts must be null, because only ftp, ftpes and ftps have a data connection'],
+            ];
+        }
+        yield 'dates' => [
+            $files(['reviewAfter' => '24.12.2026', 'expiresAt' => '2026-12-24']),
+            [
+                'connections.files.reviewAfter must be null or a date such as 2027-06-30',
+                'connections.files.expiresAt must be null or a date and time with a time zone, such as 2027-06-30T12:00:00Z',
+            ],
+        ];
+        // Without a scheme, nobody can say which of the other options belong to the profile.
+        yield 'a refused target is no second problem of the other options' => [
+            $files(['target' => 'files.intern.example', 'hostPublicKeys' => [HostKeys::ed25519()], 'caFile' => '/etc/ssl/files.pem', 'dataPorts' => [50000, 50100]]),
+            ['connections.files.target' . self::TARGET],
+        ];
+        yield 'mistakes that no scheme explains, beside a refused target' => [
+            $files(['target' => 'files.intern.example', 'hostPublicKeys' => ['key'], 'caFile' => 'files.pem', 'dataPorts' => [1]]),
+            [
+                'connections.files.target' . self::TARGET,
+                'connections.files.hostPublicKeys#1' . self::HOST_KEY,
+                'connections.files.caFile must be null or the absolute path of a PEM file with certificate authorities',
+                'connections.files.dataPorts must be null or a list of the first and the last port, such as [50000, 50100]',
+            ],
+        ];
+        yield 'several profiles' => [
+            ['queue' => ['target' => 'tls://queue.intern.example'] + self::CONNECTION, 'files' => self::CONNECTION, 'archive.eu' => ['purpose' => ' '] + self::CONNECTION],
+            [
+                'connections.queue.target must name a port, because tcp and tls have no default one',
+                'connections.archive.eu.purpose must be a text of 1 to 200 characters in UTF-8 without line breaks or other control characters',
+            ],
+        ];
+    }
+
+    /** An event names the profile by its ID only, so an ID must not stand for two of them. */
+    public function testAProfileOfEachKindMustNotShareAnId(): void
+    {
+        $problem = 'connections.erp must not have the ID of an endpoint profile';
+        self::assertSame([$problem], GuardConfig::problems(['endpoints' => ['erp' => self::PROFILE], 'connections' => ['erp' => self::CONNECTION, 'files' => self::CONNECTION]]));
+        // The ID is taken as well by an endpoint profile that has mistakes of its own.
+        self::assertSame(
+            ['endpoints.erp must be an array with at least origin, allowedCidrs, methods, purpose and owner', $problem, 'connections.erp.dataPorts must be null or a list of the first and the last port, such as [50000, 50100]'],
+            GuardConfig::problems(['connections' => ['erp' => ['dataPorts' => 21] + self::CONNECTION], 'endpoints' => ['erp' => true]]),
+        );
+        self::assertSame(['endpoints must be an array of at most 128 profiles'], GuardConfig::problems(['endpoints' => 'erp', 'connections' => ['erp' => self::CONNECTION]]));
+    }
+
     /** Someone can take a key for the place of a value. Only plain names are repeated, others are counted. */
     public function testAKeyThatCouldHoldAValueIsNamedByItsPosition(): void
     {
-        $options = ' is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, resolver, redirects, tls, logging)';
+        $options = self::OPTIONS;
         self::assertSame(['policy#2' . $options], GuardConfig::problems(['mode' => 'observe', 'https://user:secret@erp.intern.example' => true]));
         self::assertSame(['policy#1' . $options, 'policy#2' . $options], GuardConfig::problems(["mode\n" => 'observe', 4 => true]));
         // A key for hosts in hexadecimal notation has at least 32 characters.
         self::assertSame([str_repeat('a', 30) . $options, 'policy#2' . $options], GuardConfig::problems([str_repeat('a', 30) => true, str_repeat('a', 31) => true]));
         self::assertSame(['tls#1 is not an option (possible here: requireVerification)'], GuardConfig::problems(['tls' => ['erp.intern.example' => true]]));
         self::assertSame(['endpoints.erp#6' . self::PROFILE_OPTIONS], GuardConfig::problems(['endpoints' => ['erp' => self::PROFILE + ['10.20.30.40' => true]]]));
+        self::assertSame(['connections.files#5' . self::CONNECTION_OPTIONS], GuardConfig::problems(['connections' => ['files' => self::CONNECTION + ['10.20.30.40' => true]]]));
     }
 
     /** @return array<string,array<string,mixed>> */

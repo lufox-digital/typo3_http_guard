@@ -21,6 +21,8 @@ use PHPUnit\Framework\TestCase;
 /** The warnings about a valid policy. The clock of the tests stands at 2026-10-09T12:00:00Z. */
 final class PolicyReviewTest extends TestCase
 {
+    private const CONNECTION = ['target' => 'ftps://erp.test', 'allowedCidrs' => ['10.23.5.12/32'], 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers'];
+
     private const REFUSED = 'endpoints.erp.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses';
 
     private ?AdapterRuntimeFixture $fixture = null;
@@ -41,6 +43,12 @@ final class PolicyReviewTest extends TestCase
         self::assertSame($expired, $warnings['expiredEndpoints']);
         self::assertSame($expiring, $warnings['expiringEndpoints']);
         self::assertSame([], $warnings['ineffectiveEndpoints']);
+        self::assertSame([], $warnings['expiredConnections'] + $warnings['expiringConnections'] + $warnings['ineffectiveConnections']);
+        $warnings = self::review(['connections' => ['erp' => ['expiresAt' => $expiresAt] + self::CONNECTION]]);
+        self::assertSame($expired, $warnings['expiredConnections']);
+        self::assertSame($expiring, $warnings['expiringConnections']);
+        self::assertSame([], $warnings['ineffectiveConnections']);
+        self::assertSame([], $warnings['expiredEndpoints'] + $warnings['expiringEndpoints'] + $warnings['ineffectiveEndpoints']);
     }
 
     /** @return iterable<string,array{?string,list<string>,list<string>}> */
@@ -60,26 +68,42 @@ final class PolicyReviewTest extends TestCase
         $policy = ['endpoints' => ['erp' => ['reviewAfter' => '2026-10-09'] + AdapterRuntimeFixture::endpoint()]];
         self::assertSame([], self::review($policy, '2026-10-09T23:59:59Z')['overdueEndpointReviews']);
         self::assertSame(['erp'], self::review($policy, '2026-10-10T00:00:00Z')['overdueEndpointReviews']);
+        self::assertSame([], self::review($policy, '2026-10-10T00:00:00Z')['overdueConnectionReviews']);
+        $policy = ['connections' => ['erp' => ['reviewAfter' => '2026-10-09'] + self::CONNECTION]];
+        self::assertSame([], self::review($policy, '2026-10-09T23:59:59Z')['overdueConnectionReviews']);
+        self::assertSame(['erp'], self::review($policy, '2026-10-10T00:00:00Z')['overdueConnectionReviews']);
+        self::assertSame([], self::review($policy, '2026-10-10T00:00:00Z')['overdueEndpointReviews']);
     }
 
     public function testEveryProfileIsJudgedOnItsOwn(): void
     {
-        $profile  = AdapterRuntimeFixture::endpoint();
-        $warnings = self::review(['endpoints' => [
-            'b-expired'  => ['expiresAt' => '2026-10-01T00:00:00Z'] + $profile,
-            'a-expired'  => ['expiresAt' => '2026-10-02T00:00:00Z', 'reviewAfter' => '2026-09-01'] + $profile,
-            'soon'       => ['expiresAt' => '2026-10-20T00:00:00Z', 'reviewAfter' => '2026-10-10'] + $profile,
-            'unaffected' => ['expiresAt' => '2027-10-20T00:00:00Z', 'reviewAfter' => '2027-09-20'] + $profile,
-        ]]);
+        $dates = [
+            'b-expired'  => ['expiresAt' => '2026-10-01T00:00:00Z'],
+            'a-expired'  => ['expiresAt' => '2026-10-02T00:00:00Z', 'reviewAfter' => '2026-09-01'],
+            'soon'       => ['expiresAt' => '2026-10-20T00:00:00Z', 'reviewAfter' => '2026-10-10'],
+            'unaffected' => ['expiresAt' => '2027-10-20T00:00:00Z', 'reviewAfter' => '2027-09-20'],
+        ];
+        $profiles = static function (string $kind, array $profile) use ($dates): array {
+            $profiles = [];
+            foreach ($dates as $id => $options) {
+                $profiles[$kind . $id] = $options + $profile;
+            }
+
+            return $profiles;
+        };
         self::assertSame(
             [
-                'overdueEndpointReviews'           => ['a-expired'],
+                'overdueEndpointReviews'           => ['e-a-expired'],
+                'overdueConnectionReviews'         => ['c-a-expired'],
                 'tlsVerificationPolicyNotRequired' => true,
-                'expiredEndpoints'                 => ['a-expired', 'b-expired'],
-                'expiringEndpoints'                => ['soon'],
+                'expiredEndpoints'                 => ['e-a-expired', 'e-b-expired'],
+                'expiredConnections'               => ['c-a-expired', 'c-b-expired'],
+                'expiringEndpoints'                => ['e-soon'],
+                'expiringConnections'              => ['c-soon'],
                 'ineffectiveEndpoints'             => [],
+                'ineffectiveConnections'           => [],
             ],
-            $warnings,
+            self::review(['endpoints' => $profiles('e-', AdapterRuntimeFixture::endpoint()), 'connections' => $profiles('c-', self::CONNECTION)]),
         );
     }
 
@@ -91,8 +115,10 @@ final class PolicyReviewTest extends TestCase
     #[DataProvider('contradictions')]
     public function testAProfileWithoutEffectIsNamedWithTheReason(array $profile, array $policy, array $expected): void
     {
-        $data = ['endpoints' => ['erp' => $profile + AdapterRuntimeFixture::endpoint()]] + $policy;
-        self::assertSame($expected, self::review($data)['ineffectiveEndpoints']);
+        $data     = ['endpoints' => ['erp' => $profile + AdapterRuntimeFixture::endpoint()]] + $policy;
+        $warnings = self::review($data);
+        self::assertSame($expected, $warnings['ineffectiveEndpoints']);
+        self::assertSame([], $warnings['ineffectiveConnections']);
     }
 
     /** @return iterable<string,array{array<string,mixed>,array<string,mixed>,list<string>}> */
@@ -137,29 +163,70 @@ final class PolicyReviewTest extends TestCase
         ]];
     }
 
-    /** The warning and the policy must not disagree: a profile whose address is known has the warning exactly if no request passes. */
+    /**
+     * @param array<string,mixed> $profile
+     * @param array<string,mixed> $policy
+     * @param list<string>        $expected
+     */
+    #[DataProvider('contradictionsOfConnections')]
+    public function testAConnectionProfileWithoutEffectIsNamedWithTheReason(array $profile, array $policy, array $expected): void
+    {
+        $warnings = self::review(['connections' => ['files' => $profile + self::CONNECTION]] + $policy);
+        self::assertSame($expected, $warnings['ineffectiveConnections']);
+        self::assertSame([], $warnings['ineffectiveEndpoints']);
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,array<string,mixed>,list<string>}> */
+    public static function contradictionsOfConnections(): iterable
+    {
+        $static  = static fn (string ...$addresses): array => ['resolver' => ['staticHosts' => ['erp.test' => $addresses]]];
+        $refused = 'connections.files.allowedCidrs contains only networks that deniedCidrs or HTTP Guard itself refuses';
+        yield 'host that DNS resolves' => [[], [], []];
+        yield 'static host in the network' => [[], $static('10.23.5.12'), []];
+        yield 'static host outside the network' => [[], $static('10.23.5.12', '10.99.0.1'), ['connections.files.allowedCidrs does not contain every address that resolver.staticHosts names for the host in target']];
+        yield 'static host that is written in another way' => [['target' => 'FTPS://ERP.test.:990'], $static('10.99.0.1'), ['connections.files.allowedCidrs does not contain every address that resolver.staticHosts names for the host in target']];
+        yield 'address in the network' => [['target' => 'tcp://10.23.5.12:6379'], [], []];
+        yield 'address outside the network' => [['target' => 'tcp://10.23.5.13:6379'], [], ['connections.files.allowedCidrs does not contain the address in target']];
+        yield 'IPv6 address in the network' => [['target' => 'tls://[fd00:1234::5]:636', 'allowedCidrs' => ['fd00:1234::/64']], [], []];
+        yield 'IPv6 address outside the network' => [['target' => 'tls://[fd00:1235::5]:636', 'allowedCidrs' => ['fd00:1234::/64']], [], ['connections.files.allowedCidrs does not contain the address in target']];
+        yield 'denied networks cover the profile' => [[], ['deniedCidrs' => ['10.0.0.0/8']], [$refused]];
+        yield 'metadata address' => [['target' => 'tcp://169.254.169.254:80', 'allowedCidrs' => ['169.254.169.254/32']], [], [$refused]];
+        yield 'the static address is denied' => [['allowedCidrs' => ['10.23.5.0/24']], ['deniedCidrs' => ['10.23.5.12/32']] + $static('10.23.5.12'), ['connections.files.target leads to an address that deniedCidrs or HTTP Guard itself refuses']];
+        yield 'loopback' => [['target' => 'tcp://127.0.0.1:6379', 'allowedCidrs' => ['127.0.0.1/32'], 'allowLoopback' => true], [], []];
+        yield 'review after the end, beside another reason' => [['reviewAfter' => '2027-06-30', 'expiresAt' => '2027-06-30T12:00:00Z'], $static('10.99.0.1'), [
+            'connections.files.allowedCidrs does not contain every address that resolver.staticHosts names for the host in target',
+            'connections.files.reviewAfter is too late: the profile expires before the warning about the review',
+        ]];
+    }
+
+    /** The warning and the policy must not disagree: a profile whose address is known has the warning exactly if nothing passes. */
     public function testTheWarningAgreesWithThePolicyForKnownAddresses(): void
     {
         $addresses = ['10.23.5.12', '10.99.0.1', '8.8.8.8', '127.0.0.1', '127.0.0.2', '169.254.169.254', '100.100.100.200', '100.100.100.7', '168.63.129.16', '224.0.0.1', '192.0.2.1', 'fd00:1234::5', 'fd00:ec2::254', '2001:db8::1', '2606:4700:4700::1111', '::1'];
-        $networks  = [['10.23.5.12/32'], ['10.23.5.0/24', '10.99.0.0/24'], ['100.100.100.0/24', '169.254.169.254/32'], ['8.8.8.0/24', '127.0.0.1/32', '224.0.0.0/24'], ['fd00:1234::/64', 'fd00:ec2::/64', '2606:4700:4700::/64', '::1/128']];
+        $permitted = [['10.23.5.12/32'], ['10.23.5.0/24', '10.99.0.0/24'], ['100.100.100.0/24', '169.254.169.254/32'], ['8.8.8.0/24', '127.0.0.1/32', '224.0.0.0/24'], ['fd00:1234::/64', 'fd00:ec2::/64', '2606:4700:4700::/64', '::1/128']];
         $results   = [];
         foreach ($addresses as $address) {
-            foreach ($networks as $allowed) {
+            foreach ($permitted as $allowed) {
                 foreach ([[], ['10.99.0.0/16', '8.8.8.8/32', 'fd00:1234::/80']] as $denied) {
-                    $data = [
+                    $networks = ['allowedCidrs' => $allowed, 'allowLoopback' => true];
+                    $data     = [
                         'deniedCidrs' => $denied,
                         'resolver'    => ['staticHosts' => ['erp.test' => [$address]]],
-                        'endpoints'   => ['erp' => ['allowedCidrs' => $allowed, 'allowLoopback' => true] + AdapterRuntimeFixture::endpoint()],
+                        'endpoints'   => ['erp' => $networks + AdapterRuntimeFixture::endpoint()],
+                        'connections' => ['files' => $networks + self::CONNECTION],
                     ];
                     $this->fixture = new AdapterRuntimeFixture($data);
                     $refused       = $this->fixture->engine->evaluate(new Request('GET', 'https://erp.test/'), $this->fixture->policy->newContext('erp'))->decision !== 'allow';
+                    $connection    = $this->fixture->engine->evaluateConnection($this->fixture->policy->newConnectionContext('files'))->decision !== 'allow';
                     $this->fixture->restore();
-                    self::assertSame($refused, self::review($data)['ineffectiveEndpoints'] !== [], json_encode($data, JSON_THROW_ON_ERROR));
-                    $results[$refused ? 'refused' : 'allowed'] = true;
+                    $warnings = self::review($data);
+                    self::assertSame($refused, $warnings['ineffectiveEndpoints'] !== [], json_encode($data, JSON_THROW_ON_ERROR));
+                    self::assertSame($connection, $warnings['ineffectiveConnections'] !== [], json_encode($data, JSON_THROW_ON_ERROR));
+                    $results[$refused ? 'refused' : 'allowed'] = $results[$connection ? 'connection refused' : 'connection allowed'] = true;
                 }
             }
         }
-        self::assertCount(2, $results);
+        self::assertCount(4, $results);
     }
 
     /**

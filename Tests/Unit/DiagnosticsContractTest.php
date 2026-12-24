@@ -11,6 +11,7 @@ namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use Composer\InstalledVersions;
 use Netresearch\HttpGuard\AddressClassifier;
+use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\NullDecisionReporter;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Resolution;
@@ -68,10 +69,14 @@ final class DiagnosticsContractTest extends TestCase
                 'registryValid'  => true,
                 'warnings'       => [
                     'overdueEndpointReviews'           => [],
+                    'overdueConnectionReviews'         => [],
                     'tlsVerificationPolicyNotRequired' => false,
                     'expiredEndpoints'                 => [],
+                    'expiredConnections'               => [],
                     'expiringEndpoints'                => [],
+                    'expiringConnections'              => [],
                     'ineffectiveEndpoints'             => [],
+                    'ineffectiveConnections'           => [],
                     'misplacedPolicies'                => [],
                     'refusedHttpSettings'              => [],
                 ],
@@ -199,6 +204,10 @@ final class DiagnosticsContractTest extends TestCase
                     'future'      => AdapterRuntimeFixture::endpoint('2026-10-10'),
                     'unscheduled' => AdapterRuntimeFixture::endpoint(),
                 ],
+                'connections' => array_map(
+                    static fn (?string $review): array => ['target' => 'tls://erp.test:636', 'allowedCidrs' => ['10.23.5.12/32'], 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers', 'reviewAfter' => $review],
+                    ['past-connection' => '2026-10-08', 'today-connection' => '2026-10-09', 'future-connection' => '2026-10-10', 'unscheduled-connection' => null],
+                ),
             ],
         );
         $result = $this->fixture->diagnostics->configCheck();
@@ -211,12 +220,17 @@ final class DiagnosticsContractTest extends TestCase
                 'policyRevision'     => $this->fixture->config->revision,
                 'hostKeyFingerprint' => null,
                 'endpointCount'      => 4,
+                'connectionCount'    => 4,
                 'warnings'           => [
                     'overdueEndpointReviews'           => ['past'],
+                    'overdueConnectionReviews'         => ['past-connection'],
                     'tlsVerificationPolicyNotRequired' => true,
                     'expiredEndpoints'                 => [],
+                    'expiredConnections'               => [],
                     'expiringEndpoints'                => [],
+                    'expiringConnections'              => [],
                     'ineffectiveEndpoints'             => [],
+                    'ineffectiveConnections'           => [],
                     'misplacedPolicies'                => [],
                 ],
                 'httpSent' => false,
@@ -285,12 +299,28 @@ final class DiagnosticsContractTest extends TestCase
         self::assertSame(0, $this->fixture->dnsQueries);
     }
 
-    public function testAnExpiredProfileIsNamedAlthoughNobodyLooksUpTheHost(): void
+    #[DataProvider('expiredProfiles')]
+    public function testAnExpiredProfileIsNamedAndNobodyLooksUpTheHost(string $mode, string $url, bool $noDns, string $decision): void
     {
-        $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => ['expiresAt' => '2026-10-09T12:00:00Z'] + AdapterRuntimeFixture::endpoint()]]);
-        $result        = $this->fixture->diagnostics->policyCheck('https://never-resolve.invalid/', 'erp', true);
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode, 'endpoints' => ['erp' => ['expiresAt' => '2026-10-09T12:00:00Z'] + AdapterRuntimeFixture::endpoint()]]);
+        $result        = $this->fixture->diagnostics->policyCheck($url, 'erp', $noDns);
         self::assertSame(2, $result->exitCode);
-        self::assertSame(['deny', 'grant_invalid', 'erp'], [$result->payload['decision'], $result->payload['reasonCode'], $result->payload['profileId']]);
+        self::assertSame(
+            [$decision, 'grant_invalid', 'erp', 'The endpoint profile erp has expired.'],
+            [$result->payload['decision'], $result->payload['reasonCode'], $result->payload['profileId'], $result->payload['message']],
+        );
+        self::assertSame(0, $this->fixture->dnsQueries);
+    }
+
+    /** @return iterable<string,array{string,string,bool,string}> */
+    public static function expiredProfiles(): iterable
+    {
+        foreach (['enforce' => 'deny', 'observe' => 'would_deny', 'disabled' => 'deny'] as $mode => $decision) {
+            foreach (['the host of the profile' => 'https://erp.test/', 'a name for DNS' => 'https://never-resolve.invalid/', 'an address' => 'https://8.8.8.8/'] as $case => $url) {
+                yield $case . ' in mode ' . $mode => [$mode, $url, false, $decision];
+                yield $case . ' without DNS in mode ' . $mode => [$mode, $url, true, $decision];
+            }
+        }
     }
 
     /** @return iterable<string,array{string,string,?string,int,string,string}> */
@@ -301,12 +331,45 @@ final class DiagnosticsContractTest extends TestCase
             yield 'backslash in mode ' . $mode => [$mode, 'https://8.8.8.8\\path', 'erp', 2, $decision, 'invalid_target'];
             yield 'credentials in mode ' . $mode => [$mode, 'https://user:secret@8.8.8.8/', null, 2, $decision, 'invalid_target'];
             yield 'scheme in mode ' . $mode => [$mode, 'ftp://8.8.8.8/', 'erp', 2, $decision, 'scheme_forbidden'];
-            yield 'unknown profile in mode ' . $mode => [$mode, 'https://8.8.8.8/', 'missing', 2, $decision, 'grant_invalid'];
-            yield 'unknown profile and name in mode ' . $mode => [$mode, 'https://never-resolve.invalid/', 'missing', 2, $decision, 'grant_invalid'];
             yield 'name without DNS in mode ' . $mode => [$mode, 'https://never-resolve.invalid/', 'erp', 4, 'unverifiable', 'resolution_unverified'];
             // Refused by the policy.
             yield 'address in mode ' . $mode => [$mode, 'https://127.0.0.1/', null, 2, $decision, 'address_forbidden'];
             yield 'origin in mode ' . $mode => [$mode, 'https://api.example/', 'erp', 2, $decision, 'endpoint_mismatch'];
+        }
+    }
+
+    /** No mode creates a client for such a profile, so nothing would be sent in observe mode either. */
+    #[DataProvider('missingProfiles')]
+    public function testAMissingProfileIsRefusedInEveryMode(string $mode, string $url, string $endpoint, string $reason, ?string $message): void
+    {
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode, 'endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
+        $result        = $this->fixture->diagnostics->policyCheck($url, $endpoint, true);
+        self::assertSame(2, $result->exitCode);
+        self::assertSame(
+            [
+                'mode'           => $mode,
+                'decision'       => 'deny',
+                'reasonCode'     => $reason,
+                'profileId'      => null,
+                'policyRevision' => $this->fixture->config->revision,
+                'httpSent'       => false,
+                'diagnosticOnly' => true,
+            ] + ($message === null ? [] : ['message' => $message]),
+            $result->payload,
+        );
+        self::assertSame(0, $this->fixture->dnsQueries);
+        $this->expectExceptionMessage('grant_invalid');
+        (new GuardedClientFactory($this->fixture->engine, $this->fixture->config, $this->fixture->policy))->forEndpoint($endpoint);
+    }
+
+    /** @return iterable<string,array{string,string,string,string,?string}> */
+    public static function missingProfiles(): iterable
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            yield 'public address in mode ' . $mode => [$mode, 'https://8.8.8.8/', 'missing', 'grant_invalid', 'The policy has no endpoint profile missing.'];
+            yield 'name without DNS in mode ' . $mode => [$mode, 'https://never-resolve.invalid/', 'missing', 'grant_invalid', 'The policy has no endpoint profile missing.'];
+            yield 'ID that is none in mode ' . $mode => [$mode, 'https://8.8.8.8/', 'a private value', 'grant_invalid', 'The policy has no endpoint profile with the requested ID.'];
+            yield 'invalid target in mode ' . $mode => [$mode, 'https://user:secret@8.8.8.8/', 'missing', 'invalid_target', null];
         }
     }
 

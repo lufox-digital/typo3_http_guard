@@ -78,10 +78,14 @@ final class InvalidInstallationTest extends TestCase
         $expected = array_replace(
             [
                 'overdueEndpointReviews'           => [],
+                'overdueConnectionReviews'         => [],
                 'tlsVerificationPolicyNotRequired' => true,
                 'expiredEndpoints'                 => [],
+                'expiredConnections'               => [],
                 'expiringEndpoints'                => [],
+                'expiringConnections'              => [],
                 'ineffectiveEndpoints'             => [],
+                'ineffectiveConnections'           => [],
                 'misplacedPolicies'                => [],
             ],
             $warnings,
@@ -97,10 +101,10 @@ final class InvalidInstallationTest extends TestCase
     /** @return iterable<string,array{array<string,mixed>,list<string>}> */
     public static function invalidPolicies(): iterable
     {
-        yield 'unknown-top-level' => [self::policy(['endpoint' => []]), ['endpoint is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, resolver, redirects, tls, logging)']];
+        yield 'unknown-top-level' => [self::policy(['endpoint' => []]), ['endpoint is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, connections, resolver, redirects, tls, logging)']];
         yield 'unknown-nested' => [self::policy(['logging' => ['hostmode' => 'plain']]), ['logging.hostmode is not an option (possible here: allowedSampleRate, hostMode, hostHmacKeyEnv, denyRateLimitPerMinute)']];
         yield 'unknown-in-profile' => [self::profile(['allowedCidr' => ['10.23.4.12/32']]), ['endpoints.erp-orders.allowedCidr is not an option (possible here: origin, allowedCidrs, methods, redirects, allowLoopback, purpose, owner, reviewAfter, expiresAt)']];
-        yield 'statistics-key-in-policy' => [self::policy(['statisticsEnabled' => '0']), ['statisticsEnabled is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, resolver, redirects, tls, logging)']];
+        yield 'statistics-key-in-policy' => [self::policy(['statisticsEnabled' => '0']), ['statisticsEnabled is not an option (possible here: schemaVersion, mode, deniedCidrs, endpoints, connections, resolver, redirects, tls, logging)']];
         yield 'missing-in-profile' => [self::policy(['endpoints' => ['erp-orders' => array_diff_key(self::PROFILE, ['owner' => 1])]]), ['endpoints.erp-orders.owner is missing and must be a text of 1 to 120 characters in UTF-8 without line breaks or other control characters']];
         yield 'type-mode-bool' => [self::policy(['mode' => true]), ['mode must be enforce, observe or disabled']];
         yield 'type-mode-typo' => [self::policy(['mode' => 'observed']), ['mode must be enforce, observe or disabled']];

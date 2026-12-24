@@ -69,7 +69,11 @@ investigation; it does not permit an automatic replacement transport.
         :file:`ext_localconf.php` does not tolerate running twice, for
         example because it assigns the whole array :literal:`HTTP.handler`
         instead of adding a key, or changes the policy on the second run
-        with :php:`array_merge_recursive()`.
+        with :php:`array_merge_recursive()`. If it occurs right after an
+        extension was activated, either the new extension added a handler
+        behind the guard, which works from the next request on, or an active
+        extension replaces the whole array :literal:`HTTP.handler`. That
+        extension has to add its own key instead.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

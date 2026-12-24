@@ -18,12 +18,13 @@ final class DiagnosticBootState
 {
     /**
      * The commands that start although HTTP Guard cannot register: those that say why, and the one an
-     * administrator needs to put the correction into effect. Every outbound request is refused there.
+     * administrator needs to put the correction into effect. Every outbound request and connection is refused there.
      */
     private const COMMANDS = [
         'http-guard:doctor',
         'http-guard:config-check',
         'http-guard:policy-check',
+        'http-guard:connection-check',
         'http-guard:legacy-report',
         'cache:flush',
     ];

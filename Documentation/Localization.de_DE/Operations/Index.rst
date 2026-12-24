@@ -30,9 +30,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Ergebnis
     * - :literal:`config-check`
       - Schema, Modus, Stelle und Revision der Policy, Fingerabdruck des
-        :ref:`Keys für Hosts <configuration-logging>`, Profilanzahl und
-        :ref:`Warnungen <operations-warnings>`; bei einer ungültigen Policy
-        jeder Fehler.
+        :ref:`Keys für Hosts <configuration-logging>`, Anzahl der Endpunkt- und
+        Verbindungsprofile und :ref:`Warnungen <operations-warnings>`; bei einer
+        ungültigen Policy jeder Fehler.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung, dieselben Warnungen und eine Prüfung der
@@ -49,7 +49,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         Anfrage.
         :literal:`decision` ist :literal:`allow`, :literal:`deny`, im
         Beobachtungsmodus :literal:`would_deny` oder :literal:`unverifiable`,
-        wenn sich die Adressen oder der Transport nicht überprüfen lassen.
+        wenn sich die Adressen oder der Transport nicht überprüfen lassen. Ein
+        fehlendes Profil ist in jedem Modus :literal:`deny`, weil kein Modus
+        einen Client dafür erzeugt.
 
 .. list-table:: Verwendete Exitcodes
     :header-rows: 1
@@ -85,24 +87,26 @@ Eine Policy vor dem Deployment prüfen
 
 Bei einer gültigen Policy geben :literal:`config-check` und :literal:`doctor`
 :literal:`warnings` aus. Jede davon ist eine Liste der betroffenen Einträge oder
-:literal:`true` oder :literal:`false`:
+:literal:`true` oder :literal:`false`. Endpunktprofile und
+:ref:`Verbindungsprofile <connections-configuration>` haben getrennte Listen:
 
 .. list-table:: Namen der Warnungen
     :header-rows: 1
 
     * - Name
       - Bedeutung
-    * - :literal:`expiredEndpoints`
+    * - :literal:`expiredEndpoints`, :literal:`expiredConnections`
       - Profile, deren :literal:`expiresAt` vorbei ist. Im Modus
-        :literal:`enforce` werden alle Anfragen ihrer Clients abgelehnt.
-    * - :literal:`expiringEndpoints`
+        :literal:`enforce` werden alle Anfragen und Verbindungen ihrer Clients
+        abgelehnt.
+    * - :literal:`expiringEndpoints`, :literal:`expiringConnections`
       - Profile, die in den nächsten 30 Tagen ablaufen.
-    * - :literal:`overdueEndpointReviews`
+    * - :literal:`overdueEndpointReviews`, :literal:`overdueConnectionReviews`
       - Profile, deren :literal:`reviewAfter` vorbei ist. Sie bleiben gültig.
-    * - :literal:`ineffectiveEndpoints`
+    * - :literal:`ineffectiveEndpoints`, :literal:`ineffectiveConnections`
       - Widersprüche in einem Profil, jeweils mit der Option und dem Grund. Das
         Profil kann nichts senden, weil seine Netze abgelehnt werden oder die
-        Adresse seiner Origin nicht enthalten, oder es läuft vor der Warnung zu
+        Adresse seines Hosts nicht enthalten, oder es läuft vor der Warnung zu
         seiner Prüfung ab. Ein Name, den nur DNS auflöst, wird nicht geprüft.
     * - :literal:`misplacedPolicies`
       - Stellen unter :php:`$GLOBALS['TYPO3_CONF_VARS']`, die HTTP Guard nicht
@@ -172,9 +176,9 @@ Die Ursache von configuration_invalid finden
 --------------------------------------------
 
 Eine ungültige Policy oder Registrierung stoppt TYPO3 mit einer Exception. Ihre
-Meldung nennt die Ursache und was erwartet wird. Sie steht im TYPO3-Log, und
-:literal:`config-check`, :literal:`doctor`, :literal:`policy-check` und
-:literal:`legacy-report` geben sie als :literal:`message` aus:
+Meldung nennt die Ursache und was erwartet wird. Sie steht im TYPO3-Log, und die
+Befehle von oben und :ref:`http-guard:connection-check
+<connections-operations-diagnostics>` geben sie als :literal:`message` aus:
 
 .. code-block:: text
     :caption: Meldung bei falschem Modus, in der Ausgabe ohne Zeilenumbrüche
@@ -189,8 +193,9 @@ oder disabled sein. Die Policy steht in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, meist in
 :file:`config/system/additional.php`.
 
-Die Meldung nennt bis zu drei Fehler einer Policy. Die ersten drei dieser
-Befehle geben zusätzlich :literal:`problems` aus, eine Liste aller Fehler:
+Die Meldung nennt bis zu drei Fehler einer Policy. Alle diese Befehle außer
+:literal:`legacy-report` geben zusätzlich :literal:`problems` aus, eine Liste
+aller Fehler:
 
 .. code-block:: json
     :caption: problems bei falschem Modus und zwei falschen Profilfeldern
@@ -226,10 +231,10 @@ TYPO3 startet nach einer Policy-Änderung nicht
 
 Bei einer ungültigen Policy oder Registrierung enden das Frontend, das Backend
 und die meisten Befehle mit einem Fehler. Der Browser zeigt "Oops, an error
-occurred!", die Kommandozeile die Meldung der Exception. Die vier Befehle
-:literal:`http-guard` von oben und :literal:`cache:flush` starten trotzdem,
-auch unter einem abgekürzten Namen wie :literal:`http-guard:doc`. Dort wird
-jede Anfrage der Clients von TYPO3 und der Clients von HTTP Guard mit
+occurred!", die Kommandozeile die Meldung der Exception. Die Diagnosebefehle von
+HTTP Guard und :literal:`cache:flush` starten trotzdem, auch unter einem
+abgekürzten Namen wie :literal:`http-guard:doc`. Dort wird jede Anfrage der
+Clients von TYPO3 und jede Anfrage und Verbindung der Clients von HTTP Guard mit
 :literal:`configuration_invalid` abgelehnt.
 
 1. :literal:`http-guard:config-check` ausführen. Der Eintrag
@@ -256,8 +261,8 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
-aber nichts. Keine der beiden enthält ein Profil, deshalb scheitern Clients,
-die an eines gebunden sind, mit :literal:`grant_invalid`. Keine hilft, wenn die
+aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft, wenn die
 Meldung einen Handler oder eine Klasse einer anderen Extension nennt, denn
 diese stoppen TYPO3 in jedem Modus.
 
@@ -308,7 +313,7 @@ keinen Registry-/Client-Austausch.
 .. _operations-logging:
 
 Entscheidungsprotokolle
-======================
+=======================
 
 Die TYPO3-Integration schreibt über den Loggerkanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1

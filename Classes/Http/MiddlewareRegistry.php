@@ -56,7 +56,7 @@ final class MiddlewareRegistry
      */
     private function registeredInThisProcess(): ?MiddlewarePair
     {
-        $handlers = $this->httpConfiguration()['handler'] ?? null;
+        $handlers = self::httpConfiguration()['handler'] ?? null;
         $boundary = is_array($handlers) ? $handlers[self::BOUNDARY] ?? null : null;
         if (!$boundary instanceof BoundaryMiddleware) {
             return null;
@@ -73,7 +73,7 @@ final class MiddlewareRegistry
     private function renew(MiddlewarePair $pair): void
     {
         $this->rawFactory->assertValid();
-        $registry = $this->httpConfiguration()['handler'] ?? null;
+        $registry = self::httpConfiguration()['handler'] ?? null;
         if (!is_array($registry) || ($registry[self::BOUNDARY] ?? null) !== $pair->boundary || ($registry[self::TERMINAL] ?? null) !== $pair->terminal) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
@@ -82,14 +82,14 @@ final class MiddlewareRegistry
         }
         unset($registry[self::BOUNDARY], $registry[self::TERMINAL]);
         $this->assertForeignHandlers($registry);
-        $this->storeHttpConfiguration($this->defaults->apply($this->httpConfiguration(), $this->config));
+        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->config));
         $this->storeRegistry([self::BOUNDARY => $pair->boundary] + $registry + [self::TERMINAL => $pair->terminal]);
     }
 
     public function register(): void
     {
         $this->rawFactory->assertValid();
-        $registry = $this->httpConfiguration()['handler'] ?? [];
+        $registry = self::httpConfiguration()['handler'] ?? [];
         if ($this->pair instanceof MiddlewarePair || !is_array($registry) || array_key_exists(self::BOUNDARY, $registry) || array_key_exists(self::TERMINAL, $registry)) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
@@ -125,26 +125,38 @@ final class MiddlewareRegistry
     public function assertValid(): void
     {
         $this->rawFactory->assertValid();
-        $registry = $this->httpConfiguration()['handler'] ?? null;
-        if (!$this->pair instanceof MiddlewarePair || !is_array($registry) || $registry === []) {
+        [$boundary, $terminal] = self::guardLayers();
+        if (!$this->pair instanceof MiddlewarePair || $boundary !== $this->pair->boundary || $terminal !== $this->pair->terminal) {
+            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers(self::httpConfiguration()['handler'] ?? null));
+        }
+    }
+
+    /**
+     * The two registered guard layers, provided one comes first and the other one last. Whether
+     * they belong to this object is not checked here: each layer asks the object that registered it
+     * on every request, also when the request comes from another container of the process.
+     *
+     * @return array{BoundaryMiddleware, TerminalGuardMiddleware}
+     */
+    public static function guardLayers(): array
+    {
+        $registry = self::httpConfiguration()['handler'] ?? null;
+        if (!is_array($registry)) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
-        $keys = array_keys($registry);
-        if ($keys[0] !== self::BOUNDARY || $keys[array_key_last($keys)] !== self::TERMINAL || $registry[self::BOUNDARY] !== $this->pair->boundary || $registry[self::TERMINAL] !== $this->pair->terminal) {
+        $boundary = $registry[self::BOUNDARY] ?? null;
+        $terminal = $registry[self::TERMINAL] ?? null;
+        if (!$boundary instanceof BoundaryMiddleware || !$terminal instanceof TerminalGuardMiddleware || array_key_first($registry) !== self::BOUNDARY || array_key_last($registry) !== self::TERMINAL) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
-        $boundaries = 0;
-        $terminals  = 0;
-        foreach ($registry as $middleware) {
-            if (!is_callable($middleware)) {
+        foreach ($registry as $key => $middleware) {
+            $layer = $middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware;
+            if (!is_callable($middleware) || $layer && $key !== self::BOUNDARY && $key !== self::TERMINAL) {
                 throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
             }
-            $boundaries += (int) ($middleware instanceof BoundaryMiddleware);
-            $terminals += (int) ($middleware instanceof TerminalGuardMiddleware);
         }
-        if ($boundaries !== 1 || $terminals !== 1) {
-            throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
-        }
+
+        return [$boundary, $terminal];
     }
 
     public function binding(): MiddlewarePair
@@ -159,13 +171,13 @@ final class MiddlewareRegistry
 
     private function createPair(): MiddlewarePair
     {
-        $this->storeHttpConfiguration($this->defaults->apply($this->httpConfiguration(), $this->config));
+        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->config));
 
         return $this->globalFactory->middlewarePair();
     }
 
     /** @return array<string, mixed> */
-    private function httpConfiguration(): array
+    private static function httpConfiguration(): array
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         if (!is_array($configuration)) {
@@ -200,7 +212,7 @@ final class MiddlewareRegistry
     /** @param array<array-key, mixed> $registry */
     private function storeRegistry(array $registry): void
     {
-        $http            = $this->httpConfiguration();
+        $http            = self::httpConfiguration();
         $http['handler'] = $registry;
         $this->storeHttpConfiguration($http);
     }

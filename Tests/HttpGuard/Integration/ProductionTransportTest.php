@@ -709,6 +709,8 @@ final class ProductionTransportTest extends TestCase
             self::assertSame('/digest', $answer['path']);
             self::assertStringContainsString('uri="/digest"', $answer['headers']['Authorization']);
         } finally {
+            // Delete exactly the file this test created with tempnam; no response controls its path.
+            // nosemgrep: php.lang.security.unlink-use.unlink-use
             unlink($sink);
         }
     }

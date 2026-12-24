@@ -165,7 +165,7 @@ final class ConfigurationLoaderTest extends TestCase
         foreach (['nr-http-guard', 'nr_httpguard', 'NrHttpGuard', 'nr_htpt_guard', 'nr_http_gard', 'nr_https_guard', 'http_guard', 'tx_nr_http_guard', 'typo3_http_guard'] as $key) {
             yield 'key ' . $key => [['EXTCONF' => [$key => $policy]], ['EXTCONF.' . $key]];
         }
-        foreach (['schemaVersion' => 1, 'mode' => null, 'deniedCidrs' => [], 'endpoints' => [], 'resolver' => [], 'redirects' => [], 'tls' => [], 'logging' => 'x'] as $option => $value) {
+        foreach (['schemaVersion' => 1, 'mode' => null, 'deniedCidrs' => [], 'endpoints' => [], 'connections' => [], 'resolver' => [], 'redirects' => [], 'tls' => [], 'logging' => 'x'] as $option => $value) {
             yield 'option ' . $option => [['EXTENSIONS' => ['nr_http_guard' => ['other' => 1, $option => $value]]], ['EXTENSIONS.nr_http_guard']];
         }
         yield 'several, next to the policy' => [

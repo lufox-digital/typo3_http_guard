@@ -9,9 +9,12 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
+use ArrayObject;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
@@ -20,6 +23,8 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -115,17 +120,21 @@ final class CoreCallsTest extends TestCase
     #[DataProvider('fragments')]
     public function testAnAnchorIsNoPartOfTheTarget(string $url, string $sent): void
     {
-        $handler = new MockHandler([new Response(204), new Response(204), new Response(204)]);
+        /** @var ArrayObject<int,UriInterface> $seen */
+        $seen = new ArrayObject();
+        // The handler of an extension that answers by itself stands for the network.
+        $network = static fn (callable $next): callable => static function (RequestInterface $request) use ($seen): PromiseInterface {
+            $seen->append($request->getUri());
+
+            return Create::promiseFor(new Response(204));
+        };
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
             $this->fixture?->restore();
-            $fixture = $this->start(['mode' => $mode], ['handler' => HandlerStack::create($handler)]);
+            $fixture = $this->start(['mode' => $mode], ['handler' => ['network' => $network]]);
             self::assertSame(204, $fixture->guarded->request($url)->getStatusCode(), $mode);
-            $uri = $handler->getLastRequest()?->getUri();
-            self::assertSame($sent, (string) $uri?->withFragment(''), $mode);
-            if ($mode === 'enforce') {
-                self::assertSame('', $uri?->getFragment());
-            }
         }
+        self::assertSame([$sent, $sent, $sent], array_map(static fn (UriInterface $uri): string => (string) $uri->withFragment(''), $seen->getArrayCopy()));
+        self::assertSame('', $seen[0]->getFragment());
     }
 
     /** @return iterable<string,array{string,string}> */
@@ -163,7 +172,7 @@ final class CoreCallsTest extends TestCase
      */
     private function start(array $extension = [], array $http = []): AdapterRuntimeFixture
     {
-        $this->fixture = new AdapterRuntimeFixture($extension, $http, register: $http === []);
+        $this->fixture = new AdapterRuntimeFixture($extension, $http);
         $this->provide($this->fixture->guarded);
 
         return $this->fixture;
