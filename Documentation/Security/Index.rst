@@ -225,6 +225,14 @@ below. The :ref:`changelog` describes each change.
     :literal:`proxy_unsupported`. An empty parameter can hide a proxy
     variable of the PHP process from the check. See
     :ref:`admin-pitfalls-network`.
+*   **Names behind traffic managers.** These versions ask for A, AAAA and CNAME
+    records and require the answers to agree. They therefore
+    refuse names whose provider can name another server in every answer, such as
+    :literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` or
+    :literal:`www.paypal.com`, with :literal:`resolution_unverified`, often or
+    every time. They send a DNS question only once, so that one lost packet can
+    cost the request, and they refuse aliases with an underscore. No setting
+    changes this.
 *   **DNS cache of libcurl.** These versions leave the process-wide DNS cache
     on. With PHP 8.2 or 8.3 without thread safety and libcurl 7.59.x or
     7.60.x, an address from this cache can take the place of the pin. The
@@ -341,7 +349,7 @@ network retries require a new policy decision.
 DNS and static resolution
 -------------------------
 
-The default resolver queries A, AAAA and CNAME records for the exact
+The default resolver queries A and AAAA records for the exact
 absolute FQDN. It uses neither the name service switch of the operating
 system nor search domains nor :file:`/etc/hosts` as an implicit fallback.
 Static hosts are only the explicit policy entries.
@@ -354,24 +362,38 @@ such as :literal:`search`, :literal:`domain`, :literal:`options` and
 resolution. Unknown server configuration is rejected.
 
 UDP responses are checked for transaction ID, question, RCODE, types,
-lengths and compression boundaries. A set TC bit repeats the same
-query over length-prefixed TCP within the same query deadline.
-Repeatedly truncated, inconsistent, empty or incomplete responses
-are not accepted. The complete CNAME chain is followed to its
-terminal address and constrained by limits.
+lengths and compression boundaries. A query without a response is
+sent again after a quarter and after three quarters of its deadline,
+on the same socket; the first response that arrives decides. A set TC
+bit repeats the same query over length-prefixed TCP within the same
+query deadline. Repeatedly truncated, inconsistent, empty or
+incomplete responses are not accepted.
+
+Each response is evaluated on its own. Its CNAME chain is followed
+from the queried name to the addresses. If the response holds no
+address for the last alias, this alias is queried next, for the same
+record type. Traffic managers and content networks can name another
+server in every response, so the A and the AAAA response may hold
+different chains. All addresses of both are checked, and only checked
+addresses are used for the connection. The guard refuses the request
+if one address is forbidden or if a query has no valid response.
+Records outside the chain are not used. The length of a chain and the
+number of addresses are limited. Names in DNS records may contain an
+underscore, the host of a URL must not.
 
 The default deadline is one second per nameserver and query. With
 three nameservers, nine names in a maximum-length CNAME chain and
-three query types, sequential resolution can theoretically take up
-to 81 seconds plus local overhead. This is not a guaranteed total
+two record types, sequential resolution can theoretically take up
+to 54 seconds plus local overhead. This is not a guaranteed total
 deadline for the application and HTTP. The options :literal:`timeout` and
-:literal:`connect_timeout` do not limit the name resolution, and a lookup
-during a running transfer counts against its timeouts; see
-:ref:`api-concurrency`. A custom resolver is a trusted internal extension and
-must preserve the same complete, bounded and verifiable response semantics.
+:literal:`connect_timeout` do not limit the name resolution, and a signal that
+the process handles does not end the wait. A lookup during a running transfer
+counts against its timeouts; see :ref:`api-concurrency`. A custom resolver is a
+trusted internal extension and must preserve the same complete, bounded and
+verifiable response semantics.
 
 Positive entries in the DNS cache last at most five seconds and never longer
-than the smallest remaining TTL in the chain. A cache hit still passes
+than the smallest remaining TTL in the chains. A cache hit still passes
 all checks of the policy in use: the address rules, the deny list, the
 profile and its expiry.
 

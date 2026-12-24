@@ -243,6 +243,9 @@ Der Guard hat keine vollständige DNS-Antwort erhalten.
     :literal:`options` und :literal:`sortlist`.
 *   Der Name existiert nicht oder hat weder einen A- noch einen
     AAAA-Eintrag.
+*   Die installierte Version ist 0.1.5 oder älter, und der Name gehört zu einem
+    Traffic-Manager oder einem Content-Netzwerk, zum Beispiel
+    :literal:`graph.microsoft.com`. Siehe :ref:`security-versions`.
 
 .. _developer-troubleshooting-not-blocked:
 

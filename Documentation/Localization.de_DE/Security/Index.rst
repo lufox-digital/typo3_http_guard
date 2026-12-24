@@ -240,6 +240,14 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
     mit :literal:`proxy_unsupported` scheitern lassen. Ein leerer Parameter
     kann eine Proxyvariable des PHP-Prozesses vor der Prüfung verbergen.
     Siehe :ref:`admin-pitfalls-network`.
+*   **Namen hinter Traffic-Managern.** Diese Versionen fragen A-, AAAA- und
+    CNAME-Einträge ab und verlangen, dass die Antworten übereinstimmen. Sie
+    lehnen deshalb Namen, deren Anbieter in jeder Antwort einen anderen Server
+    nennen kann, mit :literal:`resolution_unverified` ab, oft oder jedes Mal,
+    zum Beispiel :literal:`login.microsoftonline.com`,
+    :literal:`graph.microsoft.com` oder :literal:`www.paypal.com`. Eine DNS-Frage
+    senden sie nur einmal, sodass ein verlorenes Paket die Anfrage kosten kann,
+    und einen Alias mit Unterstrich lehnen sie ab. Keine Einstellung ändert das.
 *   **DNS-Cache von libcurl.** Diese Versionen lassen den prozessweiten
     DNS-Cache eingeschaltet. Mit PHP 8.2 oder 8.3 ohne Thread-Sicherheit und
     libcurl 7.59.x oder 7.60.x kann eine Adresse aus diesem Cache an die
@@ -364,7 +372,7 @@ benötigen eine neue Entscheidung der Policy.
 DNS und statische Auflösung
 ---------------------------
 
-Der Standard-Resolver fragt A-, AAAA- und CNAME-Einträge für den exakten,
+Der Standard-Resolver fragt A- und AAAA-Einträge für den exakten,
 absoluten FQDN ab. Er verwendet weder den Name Service Switch des
 Betriebssystems noch Suchdomänen noch :file:`/etc/hosts` als stillen Ersatz.
 Als statische Hosts gelten nur die Einträge, die ausdrücklich in der Policy
@@ -378,25 +386,40 @@ sind erlaubt. Bekannte Zeilen wie :literal:`search`, :literal:`domain`,
 nicht auf die Namenssuche; unbekannte Serverkonfiguration wird abgelehnt.
 
 UDP-Antworten werden auf Transaktions-ID, Frage, RCODE, Typen, Längen und
-Kompressionsgrenzen geprüft. Ist das TC-Bit gesetzt, wird dieselbe Abfrage
-innerhalb derselben Frist über TCP mit Längenpräfix wiederholt. Eine erneut
-abgeschnittene, widersprüchliche, leere oder unvollständige Antwort wird
-nicht akzeptiert. Der Resolver folgt der CNAME-Kette vollständig bis zur
-letzten Adresse; ihre Länge ist begrenzt.
+Kompressionsgrenzen geprüft. Eine Abfrage ohne Antwort wird nach einem
+Viertel und nach drei Vierteln ihrer Frist über denselben Socket erneut
+gesendet; die erste Antwort, die eintrifft, entscheidet. Ist das TC-Bit
+gesetzt, wird dieselbe Abfrage innerhalb derselben Frist über TCP mit
+Längenpräfix wiederholt. Eine erneut abgeschnittene, widersprüchliche,
+leere oder unvollständige Antwort wird nicht akzeptiert.
+
+Jede Antwort wird für sich ausgewertet. Ihre CNAME-Kette wird vom
+abgefragten Namen bis zu den Adressen verfolgt. Enthält die Antwort zum
+letzten Alias keine Adresse, wird als Nächstes dieser Alias abgefragt, mit
+demselben Eintragstyp. Traffic-Manager und Content-Netzwerke können in
+jeder Antwort einen anderen Server nennen, deshalb dürfen die A- und die
+AAAA-Antwort verschiedene Ketten enthalten. Alle Adressen beider Antworten
+werden geprüft, und nur geprüfte Adressen werden für die Verbindung
+verwendet. Der Guard lehnt die Anfrage ab, wenn eine Adresse verboten ist
+oder eine Abfrage keine gültige Antwort erhält. Einträge außerhalb der
+Kette werden nicht verwendet. Die Länge einer Kette und die Zahl der
+Adressen sind begrenzt. Namen in DNS-Einträgen dürfen einen Unterstrich
+enthalten, der Host einer URL nicht.
 
 Die Standardfrist beträgt eine Sekunde je Nameserver und Abfrage. Bei drei
-Nameservern, neun Namen in einer CNAME-Kette maximaler Länge und drei
-Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 81 Sekunden
+Nameservern, neun Namen in einer CNAME-Kette maximaler Länge und zwei
+Abfragetypen kann die sequenzielle Auflösung theoretisch bis zu 54 Sekunden
 dauern, zuzüglich der lokalen Verarbeitungszeit. Das ist keine zugesicherte
 Gesamtfrist für Anwendung und HTTP. Die Optionen :literal:`timeout` und
-:literal:`connect_timeout` begrenzen die Namensauflösung nicht, und eine
-Namensauflösung während eines laufenden Transfers zählt zu dessen Timeouts;
-siehe :ref:`api-concurrency`. Ein eigener Resolver ist eine vertrauenswürdige
+:literal:`connect_timeout` begrenzen die Namensauflösung nicht, und ein Signal,
+das der Prozess behandelt, beendet das Warten nicht. Eine Namensauflösung
+während eines laufenden Transfers zählt zu dessen Timeouts; siehe
+:ref:`api-concurrency`. Ein eigener Resolver ist eine vertrauenswürdige
 interne Erweiterung und muss Antworten liefern, die ebenso vollständig,
 begrenzt und überprüfbar sind.
 
 Positive Einträge im DNS-Cache gelten höchstens fünf Sekunden und nie
-länger als die kleinste verbleibende TTL der verwendeten Kette. Auch ein
+länger als die kleinste verbleibende TTL der verwendeten Ketten. Auch ein
 Treffer im DNS-Cache durchläuft alle Prüfungen der verwendeten Policy: die
 Adressregeln, die Sperrliste, das Profil und sein Ablaufdatum.
 

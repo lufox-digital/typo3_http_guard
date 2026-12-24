@@ -29,6 +29,12 @@ final class DnsQueryEncodingTest extends TestCase
         self::assertSame($expected, (new DnsPacketCodec())->query($label . '.example.', 28, 4321));
     }
 
+    public function testAQuestionForTheAliasOfARecordMayContainAnUnderscore(): void
+    {
+        $expected = pack('nnnnnn', 4321, 0x100, 1, 0, 0, 0) . "\x05_edge\x08provider\x07example\x00" . pack('nn', 28, 1);
+        self::assertSame($expected, (new DnsPacketCodec())->query('_edge.provider.example.', 28, 4321));
+    }
+
     /** @return iterable<string, array{int, int}> */
     public static function queryParameters(): iterable
     {

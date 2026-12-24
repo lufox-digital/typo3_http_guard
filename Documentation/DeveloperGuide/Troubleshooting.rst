@@ -231,6 +231,9 @@ The guard could not obtain a complete DNS answer.
     :literal:`search`, :literal:`domain`, :literal:`options` and
     :literal:`sortlist`.
 *   The name does not exist or has neither an A nor an AAAA record.
+*   The installed version is 0.1.5 or older, and the name belongs to a traffic
+    manager or a content network, such as :literal:`graph.microsoft.com`. See
+    :ref:`security-versions`.
 
 .. _developer-troubleshooting-not-blocked:
 
