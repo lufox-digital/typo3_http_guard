@@ -115,6 +115,7 @@ Manual
     Installation/Index
     Configuration/Index
     Api/Index
+    Connections/Index
     Operations/Index
     Security/Index
     Development/Index

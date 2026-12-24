@@ -20,6 +20,11 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
      */
     private WeakMap $plans;
 
+    /**
+     * @var WeakMap<PinnedConnectionPlan,ConnectionPolicyContext>
+     */
+    private WeakMap $connectionPlans;
+
     public function __construct(
         private readonly TargetNormalizer $normalizer,
         private readonly AddressClassifier $classifier,
@@ -28,7 +33,8 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         private readonly ClockInterface $clock,
         private readonly DecisionReporterInterface $reporter,
     ) {
-        $this->plans = new WeakMap();
+        $this->plans           = new WeakMap();
+        $this->connectionPlans = new WeakMap();
     }
 
     /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
@@ -120,6 +126,89 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             return true;
         } catch (PolicyException) {
             return false;
+        }
+    }
+
+    /**
+     * Resolves the bound destination, classifies every address and returns the addresses a
+     * transport may connect to. The caller supplies no target: the profile is the target.
+     */
+    public function planConnection(ConnectionPolicyContext $context): PinnedConnectionPlan
+    {
+        $metadata = ['source' => 'none', 'class' => 'unknown'];
+        try {
+            $plan = $this->buildConnectionPlan($context, $metadata);
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+
+            return $plan;
+        } catch (PolicyException $e) {
+            $this->reportConnectionDiagnostic($context, 'deny', $e->reasonCode(), $metadata['source'], $metadata['class']);
+            throw $e;
+        }
+    }
+
+    /**
+     * @param list<string> $approved Receives the addresses a plan would pin when the decision is allow
+     *
+     * @param-out list<string> $approved
+     */
+    public function evaluateConnection(ConnectionPolicyContext $context, array &$approved = []): PolicyDecision
+    {
+        $metadata = ['source' => 'none', 'class' => 'unknown'];
+        $profile  = $this->registry->issuedConnectionProfile($context)?->id;
+        $approved = [];
+        try {
+            $approved = $this->buildConnectionPlan($context, $metadata)->addresses;
+            $this->reportConnectionDiagnostic($context, 'allow', null, $metadata['source'], $metadata['class']);
+
+            return new PolicyDecision($context->mode, 'allow', null, $profile, $context->policyRevision);
+        } catch (PolicyException $e) {
+            $decision = $context->mode === 'observe' ? 'would_deny' : 'deny';
+            if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
+                $decision = 'unverifiable';
+            }
+            $this->reportConnectionDiagnostic($context, $decision, $e->reasonCode(), $metadata['source'], $metadata['class']);
+
+            return new PolicyDecision($context->mode, $decision, $e->reasonCode(), $profile, $context->policyRevision);
+        }
+    }
+
+    public function assertCurrentConnection(PinnedConnectionPlan $plan, ConnectionPolicyContext $context): void
+    {
+        if (!isset($this->connectionPlans[$plan]) || $this->connectionPlans[$plan] !== $context || $plan->policyRevision !== $context->policyRevision) {
+            throw new PolicyException('grant_invalid');
+        }
+        // The registry refuses a context whose profile has expired since the plan was built.
+        $this->registry->validateConnectionContext($context);
+    }
+
+    public function reportConnectionDiagnostic(
+        ConnectionPolicyContext $context,
+        string $decision,
+        ?string $reasonCode = null,
+        string $resolverSource = 'none',
+        string $addressClass = 'unknown',
+    ): void {
+        $profile = $this->registry->issuedConnectionProfile($context);
+        $event   = new DecisionEvent(
+            1,
+            $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
+            $context->mode,
+            $decision,
+            $reasonCode,
+            $profile?->id,
+            $context->policyRevision,
+            $addressClass,
+            $profile?->scheme,
+            $profile?->port,
+            $resolverSource,
+            bin2hex(random_bytes(12)),
+            $profile?->host,
+        );
+        try {
+            $this->reporter->report($event);
+        } catch (Throwable) {
+            // A reporter of the caller that fails loses this event; the decision stands as it is.
         }
     }
 
@@ -219,14 +308,35 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         return $addresses;
     }
 
+    /** @param array{source:string,class:string} $metadata */
+    private function buildConnectionPlan(ConnectionPolicyContext $context, array &$metadata): PinnedConnectionPlan
+    {
+        $profile    = $this->registry->validateConnectionContext($context);
+        $literal    = $profile->literalIp();
+        $resolution = $literal !== null ? new Resolution([$literal], 'literal', null, 'literal') : $this->resolver->resolve($profile->host);
+        $metadata   = ['source' => $resolution->source, 'class' => 'unknown'];
+        $addresses  = $this->validateAddresses($resolution->addresses, $profile, $metadata);
+        $this->registry->validateConnectionContext($context);
+        $plan = new PinnedConnectionPlan(
+            $profile,
+            $addresses,
+            $context->policyRevision,
+            $resolution->generation,
+            $this->clock->now(),
+        );
+        $this->connectionPlans[$plan] = $context;
+
+        return $plan;
+    }
+
     /** @param array<array-key,mixed> $addresses
      * @param array{source:string,class:string} $metadata
      *
-     * @return list<string>
+     * @return non-empty-list<string>
      */
     private function validateAddresses(
         array $addresses,
-        ?EndpointProfile $profile,
+        EndpointProfile|ConnectionProfile|null $profile,
         array &$metadata = ['source' => 'none', 'class' => 'unknown'],
     ): array {
         if (!array_is_list($addresses) || $addresses === []) {
@@ -253,7 +363,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             if ($classification->hardDenied) {
                 throw new PolicyException('address_forbidden');
             }
-            if (!$profile instanceof EndpointProfile) {
+            if ($profile === null) {
                 if (!$classification->public) {
                     throw new PolicyException('address_forbidden');
                 }

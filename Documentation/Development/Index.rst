@@ -157,11 +157,11 @@ for fixture preparation and routing details.
 Mutation scope in CI
 ====================
 
-Pull-request verification selects production PHP files added, modified or
-renamed relative to the validated base commit. A NUL-separated Git file list
-is validated and passed as positional paths to Infection, which mutates
-the complete selected files, including unchanged functions. Direct and
-nested :file:`Classes/` files are included. MSI and Covered MSI both retain
+Verification of a pull request and of its merge-queue entry selects production
+PHP files added, modified or renamed relative to the validated base commit. A
+NUL-separated Git file list is validated and passed as positional paths to
+Infection, which mutates the complete selected files, including unchanged
+functions. Direct and nested :file:`Classes/` files are included. MSI and Covered MSI both retain
 90% thresholds, default mutators, uncovered mutants and measured failures.
 
 When no production PHP was added, modified or renamed, the workflow records
