@@ -88,31 +88,43 @@ def require_start(command, scripts):
     """Require that a command exists and accepts its arguments, without letting it do its work."""
     program, *arguments = shlex.split(command, comments=True)
     if program == 'composer':
-        if arguments[0] in COMPOSER_BUILT_IN:
-            return
-        require(arguments[0] in scripts, f'Undeclared Composer command: {arguments[0]}')
-        entries = scripts[arguments[0]]
-        for entry in [entries] if isinstance(entries, str) else entries:
-            # "@name" calls another script of composer.json.
-            follow_command('composer ' + entry[1:] if entry[1:] in scripts else entry, scripts)
-        return
-    if program == 'make':
+        follow_composer(arguments[0], scripts)
+    elif program == 'make':
         for line in run_probe(command, ['make', '--dry-run', *arguments]).splitlines():
             follow_command(line, scripts)
+    else:
+        script, options = (program, arguments) if '/' in program else (arguments[0], arguments[1:])
+        require((ROOT / script).is_file(), f'Documented script is missing: {script}')
+        if script.endswith('.sh'):
+            require(program == 'bash' or os.access(ROOT / script, os.X_OK), f'Documented script is not executable: {script}')
+            require_shell_options(command, script, options)
+        else:
+            require_python_options(command, program, script, options)
+
+
+def follow_composer(name, scripts):
+    if name in COMPOSER_BUILT_IN:
         return
-    script, options = (program, arguments) if '/' in program else (arguments[0], arguments[1:])
-    require((ROOT / script).is_file(), f'Documented script is missing: {script}')
-    source = (ROOT / script).read_text(encoding='utf-8')
-    if script.endswith('.sh'):
-        require(program == 'bash' or os.access(ROOT / script, os.X_OK), f'Documented script is not executable: {script}')
-        run_probe(command, ['bash', '-n', script])
-        if 'getopts' in source:
-            options = options[:options.index('--')] if '--' in options else options
-            usage = run_probe(command, ['bash', script, *options, '-h'])
-            require('-s' not in options or options[options.index('-s') + 1] in re.split(r'[\s|]+', usage),
-                    f'Documented suite does not exist: {command}')
+    require(name in scripts, f'Undeclared Composer command: {name}')
+    entries = scripts[name]
+    for entry in [entries] if isinstance(entries, str) else entries:
+        # "@name" calls another script of composer.json.
+        follow_command('composer ' + entry[1:] if entry[1:] in scripts else entry, scripts)
+
+
+def require_shell_options(command, script, options):
+    run_probe(command, ['bash', '-n', script])
+    if 'getopts' not in (ROOT / script).read_text(encoding='utf-8'):
         return
-    imported = {alias.name for node in ast.parse(source, script).body if isinstance(node, ast.Import) for alias in node.names}
+    options = options[:options.index('--')] if '--' in options else options
+    usage = run_probe(command, ['bash', script, *options, '-h'])
+    require('-s' not in options or options[options.index('-s') + 1] in re.split(r'[\s|]+', usage),
+            f'Documented suite does not exist: {command}')
+
+
+def require_python_options(command, program, script, options):
+    source = ast.parse((ROOT / script).read_text(encoding='utf-8'), script)
+    imported = {alias.name for node in source.body if isinstance(node, ast.Import) for alias in node.names}
     # Without a parser a script would do its work here, and this one would call itself.
     if program == 'python3' and 'argparse' in imported:
         run_probe(command, [sys.executable, '-c', PARSE_ONLY, script, *options])
