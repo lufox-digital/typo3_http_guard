@@ -150,6 +150,41 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
+.. _changelog-unreleased-connections:
+
+Bound non-HTTP connections
+--------------------------
+
+Connection profiles under the new :literal:`connections` configuration key
+bind outbound connections that are not HTTP to the address policy.
+:php:`ConnectionClientFactoryInterface` creates a file transfer client for
+:literal:`ftp`, :literal:`ftpes` and :literal:`ftps` and guarded sockets for
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. A socket
+of an :literal:`ssh` or :literal:`sftp` profile is returned only after the
+server key reported by the caller's SSH library matched a key pinned in the
+profile. The clients reuse host normalization, controlled DNS resolution,
+address classification, operator restrictions, address pinning, the three
+modes and decision events. :literal:`http-guard:connection-check` lists the
+profiles and evaluates one without opening a connection.
+
+The data connection of an FTP transfer goes only to the address of the
+control connection and, in enforce mode, to a port inside
+:literal:`dataPorts` of the profile.
+A :literal:`tls` profile needs its host name as a DNS entry of the
+certificate; the common name does not count.
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
+connection profiles whose review is overdue, and :literal:`config-check`
+counts the profiles.
+
+Installations without connection profiles keep their behavior and policy
+revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Guard ships no SSH implementation. No automated test contacts a real FTP or
+SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
+3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,
+remove the :literal:`connections` key first: such a release rejects the
+configuration. See
+:ref:`connections` and :ref:`adr-0019`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

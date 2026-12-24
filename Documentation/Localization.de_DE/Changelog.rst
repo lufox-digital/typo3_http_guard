@@ -163,6 +163,43 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+.. _changelog-unreleased-connections:
+
+Gebundene Nicht-HTTP-Verbindungen
+---------------------------------
+
+Verbindungsprofile unter dem neuen Konfigurationsschlüssel
+:literal:`connections` binden ausgehende Verbindungen, die kein HTTP sprechen,
+an die Adress-Policy. :php:`ConnectionClientFactoryInterface` erzeugt einen
+Client für Dateiübertragungen per :literal:`ftp`, :literal:`ftpes` und
+:literal:`ftps` sowie geschützte Sockets für :literal:`tcp`, :literal:`tls`,
+:literal:`ssh` und :literal:`sftp`. Ein Socket eines Profils mit
+:literal:`ssh` oder :literal:`sftp` wird erst geliefert, nachdem der von der
+SSH-Bibliothek des Aufrufers gemeldete Serverschlüssel einem im Profil
+gepinnten Schlüssel entsprach. Die Clients verwenden Host-Normalisierung,
+kontrollierte DNS-Auflösung, Adressklassifikation, Betreiber-Sperren, das
+Pinning der Adressen, die drei Modi und Entscheidungsereignisse wieder.
+:literal:`http-guard:connection-check` listet die Profile und bewertet eines,
+ohne eine Verbindung zu öffnen.
+
+Die Datenverbindung einer FTP-Übertragung geht nur an die Adresse der
+Kontrollverbindung und im Modus enforce nur an einen Port innerhalb von
+:literal:`dataPorts` des Profils. Ein :literal:`tls`-Profil braucht seinen Hostnamen als DNS-Eintrag
+des Zertifikats; der Common Name zählt nicht.
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
+Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`
+zählt die Profile.
+
+Installationen ohne Verbindungsprofile behalten Verhalten und
+Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
+geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Kein
+automatisierter Test kontaktiert einen echten FTP- oder SSH-Server; die
+Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
+OpenSSH 10.0p2. Vor der Rückkehr zu einem Release ohne Verbindungsprofile ist
+der Schlüssel :literal:`connections` zu entfernen: Ein solches Release weist
+die Konfiguration zurück. Siehe :ref:`connections` und
+:ref:`adr-0019`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

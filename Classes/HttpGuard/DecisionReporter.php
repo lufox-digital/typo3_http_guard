@@ -42,9 +42,11 @@ final class DecisionReporter implements DecisionReporterInterface
         $mode     = in_array($event->mode, ['enforce', 'observe', 'disabled'], true) ? $event->mode : 'enforce';
         $decision = in_array($event->decision, ['allow', 'deny', 'would_deny', 'unverifiable'], true) ? $event->decision : 'unverifiable';
         $reason   = $event->reasonCode === null ? null : (in_array($event->reasonCode, PolicyException::REASONS, true) ? $event->reasonCode : 'configuration_invalid');
-        $profile  = $event->profileId !== null && isset($this->config->data['endpoints'][$event->profileId]) ? $event->profileId : null;
-        $labels   = ['mode' => $mode, 'decision' => $decision, 'reasonCode' => $reason, 'profileId' => $profile];
-        $key      = json_encode($labels, JSON_THROW_ON_ERROR);
+        // Endpoint and connection identifiers are disjoint, so the label set stays bounded by the configuration.
+        $connection = $event->profileId !== null ? ($this->config->connections[$event->profileId] ?? null) : null;
+        $profile    = $event->profileId !== null && ($connection !== null || isset($this->config->data['endpoints'][$event->profileId])) ? $event->profileId : null;
+        $labels     = ['mode' => $mode, 'decision' => $decision, 'reasonCode' => $reason, 'profileId' => $profile];
+        $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
         $logging = $this->config->data['logging'];
@@ -76,7 +78,8 @@ final class DecisionReporter implements DecisionReporterInterface
             'profileId'      => $profile,
             'policyRevision' => $this->config->revision,
             'addressClass'   => $this->safe($event->addressClass),
-            'scheme'         => in_array($event->scheme, ['http', 'https'], true) ? $event->scheme : null,
+            // A non-HTTP scheme is logged only as the configured scheme of the reported connection profile.
+            'scheme'         => in_array($event->scheme, ['http', 'https'], true) || $connection !== null && $connection['scheme'] === $event->scheme ? $event->scheme : null,
             'port'           => $event->port !== null && $event->port >= 1 && $event->port <= 65535 ? $event->port : null,
             'resolverSource' => $this->safe($event->resolverSource),
             'correlationId'  => preg_match('/^[0-9a-f]{24,64}$/D', $event->correlationId) === 1 ? $event->correlationId : null,
