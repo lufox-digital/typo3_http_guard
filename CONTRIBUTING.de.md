@@ -69,8 +69,8 @@ versioniert. Kurzlebige Fixtures für die Kompatibilitätsprüfungen haben eigen
 reproduzierbare Dependency-Graphen.
 
 Die Python-Prüfungen für den Build und die Normalisierung der Coverage benötigen
-zusätzlich die Entwicklungs-Dependencies aus `Build/requirements.txt`. Sie in
-einer isolierten Umgebung installieren:
+zusätzlich die Entwicklungs-Dependencies aus `Build/requirements.txt`. Diese
+in einer isolierten Umgebung installieren:
 
 ```bash
 python3 -m venv .Build/python
@@ -189,7 +189,7 @@ verdeckten SDK-Wiederholungen und wenn die Vorbereitung des Bodys erneut
 aufgerufen wird. Kontrollen nicht abschwächen und keine Transport-Fallbacks
 hinzufügen.
 
-Kompatible Patches und Minor-Versionen innerhalb der semantischen Bereiche
+Kompatible Patches und Minor-Versionen innerhalb der erlaubten Versionsbereiche
 benötigen kein Extension-Release. Änderungen an Untergrenzen, unterstützten
 Hauptversionen, Transportverhalten, Adressdaten oder öffentlichen APIs erfordern
 einen Vergleich des Quellcodes und die zutreffenden Policy-, Wire-, Core- und

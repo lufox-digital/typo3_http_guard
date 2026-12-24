@@ -66,7 +66,8 @@ Step 2: classify
         :literal:`configuration_invalid`.
       - Reason codes :literal:`address_forbidden`,
         :literal:`invalid_target`, :literal:`scheme_forbidden`,
-        :literal:`redirect_forbidden`.
+        :literal:`redirect_forbidden`; for a connection profile also
+        :literal:`endpoint_mismatch`.
     * - The target is a known internal system.
       - Address classes :literal:`metadata_hard_deny`,
         :literal:`platform_hard_deny`, :literal:`loopback`,
@@ -93,13 +94,12 @@ the deployments before treating them as an attack.
     * - Dominant reason code
       - First measure
     * - :literal:`grant_invalid`
-      - Check :literal:`expiresAt` of the profile and the profile ID in
-        the service configuration. The message of the exception in the TYPO3
-        log names an expired or missing profile, and events name an expired
-        one in :literal:`profileId`. Renew the profile only after its review.
-        After a renewal, workers that
-        still run with the old policy keep producing this code until
-        they are restarted; find them by their
+      - Check :literal:`expiresAt` of the profile and the profile ID in the
+        service configuration. The message of the exception in the TYPO3 log
+        names an expired or missing profile, and events name an expired one in
+        :literal:`profileId`. Renew the profile only after its review. After a
+        renewal, workers that still run with the old policy keep producing
+        this code until they are restarted; find them by their
         :literal:`policyRevision`.
     * - :literal:`resolution_unverified`
       - Check the name servers from the PHP host and
@@ -121,8 +121,15 @@ the deployments before treating them as an attack.
         :literal:`configuration_invalid`. Compare the installed versions and
         the policy with the last working release; roll back the change.
     * - :literal:`endpoint_mismatch`
-      - The target system moved or the code calls another origin or
-        method. Compare with the profile.
+      - For an HTTP request: the target system moved or the code calls
+        another origin or method. Compare with the profile. For a connection
+        profile (:literal:`scheme` neither :literal:`http` nor
+        :literal:`https`) with :literal:`addressClass` :literal:`unknown`:
+        an SSH server showed a host key that is not pinned, an FTP server
+        named another address or port for the data connection, or the code
+        uses the wrong client type. In the first two cases treat the event as
+        a possible attack until the operator of the server confirms the
+        change through a second channel; do not pin the new key before.
     * - :literal:`address_forbidden`, :literal:`invalid_target`,
         :literal:`scheme_forbidden`, :literal:`redirect_forbidden`
       - Treat as a possible attack until a legitimate caller is
@@ -136,8 +143,9 @@ for an unknown profile in every mode and for an expired profile in
 service, which logs the reason code itself. Without the line
 :literal:`lazy` of that example it happens when TYPO3 creates the service:
 every page that needs the service then fails, even if it sends no request.
-Only clients created before the expiry, typically in long-running workers,
-write an event with this code. Watch the TYPO3 log for
+Only bound HTTP clients created before the expiry, typically in long-running
+workers, write an event with this code; for an expired connection profile
+every attempt writes one. Watch the TYPO3 log for
 :literal:`grant_invalid` as well, and check :literal:`expiresAt` before it
 is reached; see :ref:`admin-setup-after`.
 
@@ -146,16 +154,19 @@ is reached; see :ref:`admin-setup-after`.
 Step 3a: contain a suspected attack
 ===================================
 
-The denied requests were not sent to the denied target. Two codes need
-a closer look. With :literal:`redirect_forbidden`, either the original
-request was sent and answered and only the redirect was not followed,
+The denied requests were not sent to the denied target. Three codes need a
+closer look. With :literal:`endpoint_mismatch` for a connection profile, the
+guard may already have been connected: it compares an SSH host key after the
+key exchange and before the login, and the address and port of an FTP data
+connection after the login. With :literal:`redirect_forbidden`, either the
+original request was sent and answered and only the redirect was not followed,
 or the request was refused before it was sent because its
 :literal:`allow_redirects` option is invalid or exceeds
 :literal:`redirects.max`; the event does not show which.
 :literal:`transport_unsupported` can be raised after a response when the
-connected address does not match the checked addresses. The task is to
-find the function that accepts the attacker's input, because the same
-function may reach permitted targets or use an unguarded path.
+connected address does not match the checked addresses. The task is to find
+the function that accepts the attacker's input, because the same function may
+reach permitted targets or use an unguarded path.
 
 1.  Keep the mode :literal:`enforce`. Do not change the policy.
 2.  Secure the evidence: copy the decision log, the TYPO3 log and the
@@ -194,9 +205,11 @@ Step 3b: repair a broken integration
 3.  For a moved target, correct :literal:`origin`,
     :literal:`allowedCidrs` and :literal:`resolver.staticHosts`
     together.
-4.  Verify with :literal:`http-guard:config-check`,
-    :literal:`http-guard:policy-check` and a real request.
-5.  Restart PHP-FPM and all workers.
+4.  Run :literal:`http-guard:config-check`,
+    :literal:`http-guard:policy-check` and, for a connection profile,
+    :literal:`http-guard:connection-check`, then restart PHP-FPM and all
+    workers.
+5.  Verify with a real request.
 
 .. warning::
     :literal:`disabled` removes the evaluation and the events, and

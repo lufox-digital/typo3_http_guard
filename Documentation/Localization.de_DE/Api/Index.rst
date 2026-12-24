@@ -64,12 +64,14 @@ Gebundene Integrationsclients
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
 
-        Erzeugt einen Client mit einem konfigurierten Endpunktprofil.
-        Unbekannte, fremde oder abgelaufene Bindungen werden abgelehnt.
+        Erzeugt einen an ein konfiguriertes Endpunktprofil gebundenen Client.
+        Eine unbekannte Profil-ID wird in jedem Modus mit
+        :literal:`grant_invalid` abgelehnt, ein abgelaufenes Profil nur im
+        Modus :literal:`enforce`.
 
 Die Profil-ID gehört in den vertrauenswürdigen Servicecode oder in dessen
-Dependency-Injection-Konfiguration. Sie darf nicht aus der jeweiligen
-Benutzeranfrage stammen. Das folgende Beispiel verwendet das Profil aus
+Dependency-Injection-Konfiguration. Sie darf nicht aus dem aktuellen
+Webaufruf stammen. Das folgende Beispiel verwendet das Profil aus
 :ref:`configuration-example`:
 
 .. code-block:: php
@@ -106,12 +108,12 @@ Public Fetch
         öffentliche Anfrage ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
-SSL-Keys, benutzerdefinierten Header, Bodys oder Query-Defaults eines
-anderen Clients. Seine feste Headerliste besteht aus :literal:`Accept`,
-:literal:`Accept-Encoding` und :literal:`User-Agent`. Die Query einer
-zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
-Erlaubte öffentliche Redirects können zu einem anderen Origin führen, ohne
-dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
+SSL-Schlüssel, benutzerdefinierten Header, Bodys oder Standardwerte für
+Query-Parameter eines anderen Clients. Seine feste Headerliste besteht aus
+:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
+Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
+geloggt. Erlaubte öffentliche Redirects können zu einem anderen Origin führen,
+ohne dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
 
 .. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
@@ -159,7 +161,8 @@ Modus des Guards:
 
 Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
 HTTP-Einstellungen von TYPO3 gilt weiterhin. Der Transfer endet an der Grenze,
-und nichts darüber wird gespeichert. Andere Grenzen werden beim Aufruf übergeben:
+und nichts darüber wird gespeichert. Andere Grenzen werden beim Aufruf
+übergeben:
 
 .. code-block:: php
     :caption: Engere Grenzen für eine Linkvorschau
@@ -177,16 +180,18 @@ Exceptions eines Abrufs
 -----------------------
 
 Eine Antwort mit einem Fehlerstatus wie 404 wird zurückgegeben. Jeder andere
-Fehler ist eine Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
+Fehler ist eine Exception, die :php:`Psr\Http\Client\ClientExceptionInterface`
+implementiert:
 
-*   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
+* :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine
+  ihrer
     Adressen, einen Redirect oder die Methode ab.
 *   :php:`PublicFetchLimitException`: Die Antwort ist größer oder dauert länger,
     als die Grenzen erlauben.
 *   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
-    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder leitet
-    zu oft weiter. Ihre Meldung kann die URL enthalten und ist deshalb nicht für
-    Besucher bestimmt.
+    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder
+    leitet zu oft weiter. Ihre Meldung kann die URL enthalten und ist deshalb
+    nicht für Besucher bestimmt.
 
 Die erste vor :php:`ClientExceptionInterface` abfangen, denn sie implementiert
 auch dieses Interface.
@@ -214,11 +219,11 @@ Kann ein Link einen Anker haben, zuerst die statische Methode
 prüfen und nur dieses Ergebnis verwenden.
 
 Ein PSR-7-URI-Objekt kann Eingaben bereits kodiert haben. Ein späterer
-PSR-18-Client kann diese Information nicht rekonstruieren. Deshalb prüft die geschützte :php:`RequestFactory` rohe
-Strings, bevor Guzzle sie verarbeitet. Eigene PSR-18-Anwendungen müssen die
-ursprüngliche URL selbst prüfen, wie im Public-Fetch-Beispiel. Dasselbe gilt
-für rohe Vault-Resource-URLs, bevor daraus ein RequestInterface-Objekt
-entsteht.
+PSR-18-Client kann diese Information nicht rekonstruieren. Deshalb prüft die
+geschützte :php:`RequestFactory` rohe Strings, bevor Guzzle sie verarbeitet.
+Eigene PSR-18-Anwendungen müssen die ursprüngliche URL selbst prüfen, wie im
+Public-Fetch-Beispiel. Dasselbe gilt für rohe Vault-Resource-URLs, bevor
+daraus ein RequestInterface-Objekt entsteht.
 
 .. _api-errors:
 
@@ -229,11 +234,12 @@ Policyfehler behandeln
 Die Methode :php:`reasonCode()` liefert einen stabilen Code aus
 :ref:`operations-reasons`. Die Klasse hat für jeden Code eine Konstante, zum
 Beispiel :php:`PolicyException::ADDRESS_FORBIDDEN`. Nach dem Code kann die
-Meldung die Ursache erklären, zum Beispiel, welche Option der Policy falsch ist. Der Wortlaut kann sich ändern;
-auszuwerten ist der Code. Exception-Meldungen enthalten weder URLs noch
-Zugangsdaten noch den Body der Anfrage. Anwendungen können den Code für eine
-verständliche Fehlermeldung verwenden; Secrets oder vollständige Anfragen
-gehören nicht in ein zusätzliches Fehlerlog.
+Meldung die Ursache erklären, zum Beispiel, welche Option der Policy falsch
+ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code.
+Exception-Meldungen enthalten weder URLs noch Zugangsdaten noch den Body der
+Anfrage. Anwendungen können den Code für eine verständliche Fehlermeldung
+verwenden; Secrets oder vollständige Anfragen gehören nicht in ein
+zusätzliches Fehlerlog.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
@@ -273,7 +279,10 @@ Fetch nehmen keine Anfrageoptionen an.
         mit :literal:`authority_mismatch`.
     * - :literal:`auth`
       - Erlaubt: eine Liste aus Benutzername, Passwort und, wenn gewünscht,
-        :literal:`basic`, :literal:`digest` oder :literal:`ntlm`.
+        :literal:`basic` oder :literal:`digest`, mit Guzzle 7 auch
+        :literal:`ntlm`. Guzzle 8 ignoriert :literal:`ntlm`: Die Anfrage wird
+        ohne Zugangsdaten gesendet. Die Option :literal:`curl`, die Guzzle als
+        Ersatz nennt, wird abgelehnt; NTLM setzt daher Guzzle 7 voraus.
     * - :literal:`timeout`, :literal:`connect_timeout`
       - Erlaubt: Zahlen ab 0. Der Wert 0 bedeutet bei :literal:`timeout`
         keine Begrenzung.
@@ -321,6 +330,13 @@ Fetch nehmen keine Anfrageoptionen an.
     * - :literal:`proxy` mit einem Wert
       - :literal:`proxy_unsupported`. Eine leere Zeichenkette, ein leeres
         Array und :php:`null` sind erlaubt.
+    * - :literal:`base_uri`, :literal:`synchronous`, :literal:`protocols`,
+        :literal:`on_trailers`, :literal:`cert_type`, :literal:`ssl_key_type`,
+        :literal:`multiplex`, :literal:`retries` und die PSR-17-Factorys von
+        Guzzle 8, zum Beispiel :literal:`response_factory`
+      - Erlaubt; :literal:`protocols` nur mit :literal:`http` und
+        :literal:`https`. Die :php:`RequestFactory` verlangt auch mit
+        :literal:`base_uri` eine absolute URL.
     * - Jeder andere Name, zum Beispiel eine Option für eine Middleware des
         Projekts
       - :literal:`option_forbidden`
@@ -341,8 +357,9 @@ siehe :ref:`api-nested-requests`.
 
 Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit Guzzle 7
 ersetzt sie den Stack, und die Anfrage wird ohne den Guard gesendet; siehe
-:ref:`security-coverage`. Eine Response-Sink-Datei ist kein alternativer
-Stream-HTTP-Handler.
+:ref:`security-coverage`. Die Option :literal:`sink` legt nur fest,
+wohin der Body geschrieben wird; den Stream-Handler von Guzzle aktiviert sie
+nicht.
 
 Gebundene Clients und Public Fetch geben eine Antwort zurück, wenn sie
 vollständig ist. Einen Transfer abzubrechen oder eine Antwort zu lesen, während
@@ -355,12 +372,12 @@ Guzzle-Client weiterzugeben, reicht dafür nicht.
 Mehrere Anfragen gleichzeitig
 =============================
 
-Die Anfragen eines Clients kommen gemeinsam voran, wie bei Guzzle. Das gilt für
-:php:`requestAsync()`, :php:`GuzzleHttp\Pool` und
+Die Anfragen eines Clients kommen gemeinsam voran, wie bei Guzzle. Das gilt
+für :php:`requestAsync()`, :php:`GuzzleHttp\Pool` und
 :php:`GuzzleHttp\Promise\Utils::settle()`: Wer auf ein Promise wartet, treibt
 auch die übrigen Anfragen desselben Clients an. Jeder Client treibt nur seine
-eigenen Anfragen an, auch wenn TYPO3 mehrere Clients erzeugt. Eine Anfrage, deren
-Promise verworfen wurde, etwa weil eine Exception die Methode vor
+eigenen Anfragen an, auch wenn TYPO3 mehrere Clients erzeugt. Eine Anfrage,
+deren Promise verworfen wurde, etwa weil eine Exception die Methode vor
 :php:`wait()` verlassen hat, sendet daher kein anderer Code.
 
 Eine Namensauflösung blockiert den PHP-Prozess. Der Guard löst die Namen aller

@@ -13,9 +13,11 @@ connection only to an approved address. The other modes report or skip that
 check and connect by host name; see :ref:`connections-operations-modes`.
 
 These connections exist **only for configured connection profiles**. An
-installation without such profiles behaves exactly as before. Nothing in this
-chapter applies to connections that code opens on its own with cURL,
-:php:`fsockopen()`, the FTP extension or another library.
+installation without such profiles behaves exactly as before. Versions up to
+0.1.5 have no connection profiles and reject a policy with the key
+:literal:`connections`. Nothing in this chapter applies to connections that
+code opens on its own with cURL, :php:`fsockopen()`, the FTP extension or
+another library.
 
 .. _connections-schemes:
 
@@ -61,14 +63,16 @@ Supported connection types
 Differences from the HTTP path
 ==============================
 
-*   There is no default protection and no public mode. The registered TYPO3
-    HTTP client is guarded automatically; a non-HTTP connection is guarded
-    only when your code obtains its client from the HTTP Guard factory.
+*   There is no automatic protection and no access to arbitrary public
+    destinations. The registered TYPO3 HTTP client is guarded automatically; a
+    non-HTTP connection is guarded only when your code obtains its client from
+    the HTTP Guard factory.
 *   Calling code names a profile ID. It cannot pass a host, a port or a URL.
 *   Every resolved address must lie inside the networks of the profile, even
     when the host resolves to public addresses. In :literal:`enforce` mode a
     connection is refused otherwise; :literal:`observe` mode only reports it.
-*   The IDs of connection profiles and endpoint profiles are separate. A
+*   An ID may occur only once, as a connection profile or as an endpoint
+    profile; otherwise the configuration is invalid. A
     connection profile cannot be used through
     :php:`EndpointClientFactoryInterface::forEndpoint()`, and an endpoint
     profile yields no connection client.
@@ -112,10 +116,10 @@ Not covered
     environment of the process.
 *   Renaming, creating directories and atomic uploads on FTP servers.
 
-IPv6 literals and addresses are handled by the configuration, the option
-builder and the peer comparison and are covered by unit tests. No test in
-the development environment used IPv6 transport. See :ref:`adr-0019` for the
-decision, its alternatives and its limits.
+IPv6 addresses are handled in the configuration, in the cURL options and in
+the comparison of the connected address; unit tests cover this. No test in the
+development environment opened a connection over IPv6. See :ref:`adr-0019` for
+the decision, its alternatives and its limits.
 
 .. toctree::
     :maxdepth: 1

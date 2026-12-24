@@ -42,7 +42,7 @@ Policy options
         management, database and backup networks.
     * - :literal:`redirects.max`
       - As low as the integrations allow, for example :literal:`3`
-      - Every hop is another connection to a host that the target
+      - Every hop is another request to a URL that the target
         chose. Below 5, calls that pass :literal:`allow_redirects` as
         :literal:`true` or without :literal:`max` fail in
         :literal:`enforce` mode, for example in the TYPO3 extension

@@ -19,9 +19,9 @@
 [![Composer package](https://typo3-badges.dev/badge/nr_http_guard/composer/shields.svg)](https://packagist.org/packages/netresearch/nr-http-guard)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-2563EB?style=flat)](LICENSE.txt)
 
-HTTP Guard ist eine TYPO3-Extension, die den HTTP-Client von TYPO3 vor
-Server-Side Request Forgery (SSRF) schützt, von
-[Lufox Digital GmbH](https://www.lufox.de/).
+HTTP Guard ist eine TYPO3-Extension der [Lufox Digital
+GmbH](https://www.lufox.de/), die den HTTP-Client von TYPO3 vor Server-Side
+Request Forgery (SSRF) schützt.
 
 [English](README.md) · **Deutsch**
 
@@ -98,7 +98,7 @@ Prüfung.
 | Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
-| Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
+| Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte und für Verbindungen außerhalb von HTTP erforderlich |
 | Öffentliche PHP-API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` und `OutboundPolicyExceptionInterface` im Namespace `Netresearch\HttpGuard`; für Roh-URLs `TargetNormalizer::assertRawUri()`. Der Code kennzeichnet jeden öffentlichen Typ mit `@api`; [das Handbuch listet sie auf](Documentation/Localization.de_DE/Api/Index.rst) |
 | Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report`, `http-guard:statistics-prune` |
 | Backend-Modul | System > HTTP Guard, für Administratoren; es zeichnet erst auf, wenn das eingeschaltet wurde, siehe [Schaltzentrale](#schaltzentrale) |
@@ -376,9 +376,10 @@ enthalten.
   TYPO3 für `HTTP.timeout` bedeutet: keine Begrenzung.
 - **Eingeschränkte Redirects.** Gewöhnliche Anfragen folgen Redirects nur
   innerhalb desselben Schemas, Hosts und Ports. Gebundene Clients folgen nie
-  Redirects. Mit Guzzle 7 gilt das in Versionen bis 0.1.5 nur für die
-  Statuscodes 301, 302, 303, 307 und 308. Alle Unterschiede der
-  veröffentlichten Versionen nennt das
+  Redirects. Versionen bis 0.1.5 setzen die Grenze für gewöhnliche Anfragen mit
+  Guzzle 7 nur bei den Statuscodes 301, 302, 303, 307 und 308 durch; jeder
+  anderen 3xx-Antwort mit `Location` folgen sie auch zu einem anderen Origin.
+  Alle Unterschiede der veröffentlichten Versionen nennt das
   [Kapitel zur Sicherheit](Documentation/Localization.de_DE/Security/Index.rst).
 - **Eigene DNS-Auflösung.** Hostnamen, die nur in `/etc/hosts` stehen oder eine
   Suchdomäne benötigen, werden nicht aufgelöst. Sie gehören in

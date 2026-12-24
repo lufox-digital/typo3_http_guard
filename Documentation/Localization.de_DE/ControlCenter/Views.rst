@@ -117,10 +117,10 @@ So wird ein Zeitraum gezählt
     wurden entfernt. In der Tabelle steht dafür „nicht zählbar“.
 *   Im Durchsetzungsmodus ist die Nutzung eines Endpunktprofils nach seinem
     Ablauf „nicht zählbar“. Der Guard erzeugt dann keinen Client mehr für das
-    Profil, und ohne Client fällt keine Entscheidung, die sich zählen ließe. Ob
-    das Profil noch gebraucht wird, weiß deshalb nur die verantwortliche Stelle.
-    Im Beobachtungsmodus wird die Nutzung auch nach dem Ablauf gezählt, die eines
-    Verbindungsprofils in beiden Modi.
+    Profil, und ohne Client fällt keine Entscheidung, die sich zählen ließe.
+    Ob das Profil noch gebraucht wird, weiß deshalb nur die verantwortliche
+    Stelle. Im Beobachtungsmodus wird die Nutzung auch nach dem Ablauf
+    gezählt, die eines Verbindungsprofils in beiden Modi.
 
 .. _control-center-export:
 

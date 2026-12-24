@@ -10,14 +10,14 @@ Gepatchte Core-Graphen
 ======================
 
 Core 13.4.36 und 14.3.8 verlangen SVG-Sanitizer 1.0.0. Diese Version behebt
-die drei aufgezeichneten SVG-Befunde. Bis November 2026 waren diese Patches
+die drei aufgezeichneten SVG-Befunde. Bis Version 0.1.4 waren diese Patches
 die Core-Untergrenzen. Der Composer-Bereich lautet jetzt
 :literal:`^13.4.12 || ^14.3`. Core 13.4.12 ist das erste 13.4-Release, in dem
 :literal:`RequestFactory::request()` vier Parameter hat; die geschützte
 Factory benötigt diese Signatur. Wie bei anderen Lufox-Extensions ist der
 Betreiber der Installation dafür verantwortlich, einen gepatchten Core
-einzusetzen.
-Die Extension nutzt, ersetzt oder verändert die Sanitizer-Abhängigkeit nicht.
+einzusetzen. Die Extension nutzt, ersetzt oder verändert die
+Sanitizer-Abhängigkeit nicht.
 
 In den vier dokumentierten vollständigen Core-/SDK-Graphen ist Sanitizer
 1.0.0 installiert; das Audit meldet keine bekannten Sicherheitslücken.
@@ -31,10 +31,9 @@ oder ein nicht erreichbarer Audit-Dienst lässt die Prüfung fehlschlagen.
 Core 13 benötigt weiterhin das aufgegebene Upstream-Paket
 :literal:`doctrine/annotations`. Die explizite Option
 :literal:`--abandoned=report` zeigt diesen Wartungshinweis weiterhin an und
-unterdrückt keine Sicherheitsmeldung. Beim damaligen Stand liefert das
-Standard-Audit nur wegen dieses Hinweises den Exitcode 1; für Core 14 läuft
-das Standard-Audit mit Exitcode 0 durch. Wartungsstatus und bekannte
-Sicherheitslücken sind getrennte
+unterdrückt keine Sicherheitsmeldung. Das Standard-Audit liefert nur wegen
+dieses Hinweises den Exitcode 1; für Core 14 läuft das Standard-Audit mit
+Exitcode 0 durch. Wartungsstatus und bekannte Sicherheitslücken sind getrennte
 Aussagen.
 
 Die aktiven Fixture-Manifeste liegen unter :file:`Build/Fixtures/`. Seit

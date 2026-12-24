@@ -22,8 +22,8 @@ On 9 October 2026, TYPO3 released
 `13.4.36 <https://get.typo3.org/release-notes/13.4.36>`_ and
 `14.3.8 <https://get.typo3.org/release-notes/14.3.8>`_. Both releases require
 :literal:`enshrined/svg-sanitize` **1.0.0**, which fixes the three recorded
-SVG advisories. These patches were the minimum Core versions until
-November 2026. The Composer range is now :literal:`^13.4.12 || ^14.3`:
+SVG advisories. These patches were the minimum Core versions up to
+version 0.1.4. The Composer range is now :literal:`^13.4.12 || ^14.3`:
 Core 13.4.12 is the first 13.4 release with the four-argument
 :literal:`RequestFactory::request()` that the guarded factory requires. As in
 other Lufox extensions, keeping Core on a patched release is the

@@ -70,12 +70,12 @@ code obtains from the connection factory for a connection profile. Restrictions
 of TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
 including a flat host list for nr-vault, gives no access to internal addresses.
 
-If one of the two guard middlewares is missing or not at its position, or if
-the installed Guzzle or cURL version is not supported, HTTP requests on these
-paths are denied. If both middlewares are missing, :php:`RequestFactory`
-refuses its requests in :literal:`enforce` mode with
-:literal:`configuration_invalid`; the list below names the clients that are then
-unguarded.
+If one of the two guard middlewares is missing or not at its position, HTTP
+requests on these paths are denied. If the installed Guzzle or cURL version is
+not supported, they are denied in :literal:`enforce` mode. If both middlewares
+are missing, :php:`RequestFactory` refuses its requests in :literal:`enforce`
+mode with :literal:`configuration_invalid`; the list below names the clients
+that are then unguarded.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
@@ -120,9 +120,9 @@ The guard decides where a request may connect. Only
 :ref:`Public Fetch <api-public-fetch-limits>` limits the size of an HTTP
 response and the total duration of a request. For all other requests, set
 :literal:`timeout` and :literal:`connect_timeout`; see
-:ref:`admin-pitfalls-network`. The :ref:`control-center` records nothing until an
-administrator switches it on. It then stores counters without URL, IP address or
-content, and by default without the destination.
+:ref:`admin-pitfalls-network`. The :ref:`control-center` records nothing until
+an administrator switches it on. It then stores counters without URL, IP
+address or content, and by default without the destination.
 
 A PSR-7 URI object can differ from the original URL, for example because it
 encodes characters. Code that receives raw URLs has to check them first; see
@@ -176,8 +176,9 @@ How a request is checked
 2.  **Normalize.** Every request target is parsed strictly. Only HTTP and
     HTTPS are accepted; credentials in the URL, backslashes, control
     characters and non-canonical IPv4 notations such as :literal:`127.1` are
-    rejected. A fragment is removed, because no client sends it. Other spellings of an IPv6 address and
-    one trailing dot are normalized before the check.
+    rejected. A fragment is removed, because no client sends it. Other
+    spellings of an IPv6 address and one trailing dot are normalized before
+    the check.
 3.  **Resolve and classify.** The host name is resolved by the guard's own
     DNS resolver or from static policy entries. Every resulting address is
     classified with versioned address rules. One forbidden address rejects
@@ -442,11 +443,11 @@ caller without a further request.
 No response is judged when Guzzle follows no redirect at all: when
 :literal:`allow_redirects` is off or its maximum is 0 or null. Public Fetch
 passes :literal:`redirects.max` as its maximum. In :literal:`enforce` mode,
-clients built by the security core that set no redirects of their own pass that
-maximum as well, and follow no redirect for an endpoint whose profile
-forbids redirects; with :literal:`redirects.max` set to 0 the TYPO3 Core
-defaults switch redirects off. A redirect response then reaches the caller
-unchanged.
+clients built by the security core that do not set :literal:`allow_redirects`
+themselves pass that maximum as well, and follow no redirect for an endpoint
+whose profile forbids redirects; with :literal:`redirects.max` set to 0 the
+TYPO3 Core defaults switch redirects off. A redirect response then reaches the
+caller unchanged.
 
 In :literal:`observe` mode the boundary judges the same responses but refuses
 none: it reports each one that :literal:`enforce` mode would refuse as
@@ -459,11 +460,11 @@ Observe mode keeps the redirect defaults of Guzzle and of the TYPO3 Core,
 which follow up to five redirects. Where :literal:`enforce` mode installs a
 default that follows none, for an endpoint profile without redirects or with
 :literal:`redirects.max` set to 0, observe mode follows as before but reports
-neither these redirects nor that default; a request that sets its own
-redirects is judged. With :literal:`redirects.max` from 1 to 4,
-:literal:`enforce` mode lowers the default to that maximum. Observe mode then
-reports only the requests beyond the maximum, each as :literal:`unverifiable`
-with :literal:`redirect_forbidden`.
+neither these redirects nor that default; a request that sets
+:literal:`allow_redirects` itself is judged. With :literal:`redirects.max`
+from 1 to 4, :literal:`enforce` mode lowers the default to that maximum.
+Observe mode then reports only the requests beyond the maximum, each as
+:literal:`unverifiable` with :literal:`redirect_forbidden`.
 
 The redirect of a request is not judged when observe mode has already reported
 that :literal:`enforce` mode would not have sent the request, or when its target

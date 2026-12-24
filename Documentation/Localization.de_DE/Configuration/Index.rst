@@ -37,26 +37,27 @@ Ein zweites öffnendes Tag oder eine zweite :php:`declare`-Anweisung ist ein
 PHP-Fehler, der jede Seite und jeden Befehl von TYPO3 stoppt, auch die
 Diagnosebefehle von HTTP Guard.
 
-Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy: Es
-weist das ganze Array
+Die meisten Policy-Beispiele in diesem Handbuch sind vollständige Policys: Sie
+weisen das ganze Array
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]` zu.
-Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
-Fehlermeldung; von zwei vollständigen Beispielen in einer Datei gilt also nur
-das letzte. Von einem Beispiel ausgehen und weitere Schlüssel, zum Beispiel
-zusätzliche :literal:`endpoints` oder Einträge in
-:literal:`resolver.staticHosts`, in dieses eine Array einfügen. Zeilen, die
-einen einzelnen Schlüssel setzen, etwa
+Einige setzen nur einen einzelnen Schlüssel, etwa :ref:`das Beispiel für
+Verbindungsprofile <connections-configuration-example>`. Eine spätere
+Zuweisung des ganzen Arrays ersetzt eine frühere ohne Fehlermeldung; von zwei
+vollständigen Beispielen in einer Datei gilt also nur das letzte. Von einem
+Beispiel ausgehen und weitere Schlüssel, zum Beispiel zusätzliche
+:literal:`endpoints` oder Einträge in :literal:`resolver.staticHosts`, in
+dieses eine Array einfügen. Zeilen, die einen einzelnen Schlüssel setzen, etwa
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
 = [...]`, müssen nach der Zuweisung des ganzen Arrays stehen.
 
 .. warning::
-    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
-    dann beim Start mit :literal:`configuration_invalid`: Webanfragen und
-    alle Befehle außer den fünf Diagnosebefehlen :literal:`http-guard:*` und
-    :literal:`cache:flush` schlagen fehl, bis die Policy korrigiert ist.
-    :literal:`http-guard:config-check` in der Deployment-Pipeline
-    ausführen, bevor ein Release live geht; siehe
-    :ref:`operations-cli-config-check`.
+    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt dann
+    beim Start mit :literal:`configuration_invalid`: Webaufrufe und fast alle
+    Befehle schlagen fehl, bis die Policy korrigiert ist. Die fünf
+    Diagnosebefehle :literal:`http-guard:*` laufen weiterhin, und
+    :literal:`cache:flush` leert die Caches noch, endet aber mit Exitcode 1.
+    :literal:`http-guard:config-check` in der Deployment-Pipeline ausführen,
+    bevor ein Release live geht; siehe :ref:`operations-cli-config-check`.
 
 .. _configuration-recovery:
 .. _operations-recovery:
@@ -82,16 +83,19 @@ Clients von TYPO3 und jede Anfrage und Verbindung der Clients von HTTP Guard mit
 3.  :literal:`http-guard:config-check` ausführen. Der Eintrag
     :literal:`message` nennt die Ursache und :literal:`problems` jeden Fehler
     der Policy; siehe :ref:`operations-invalid-configuration`.
-4.  Die Einträge anhand von :ref:`configuration-options` oder
-    :ref:`configuration-endpoint-fields` korrigieren und den Befehl wiederholen,
-    bis er mit Exitcode 0 endet. :literal:`endpointCount` und
-    :literal:`connectionCount` müssen der Zahl der eigenen Profile entsprechen,
-    und :literal:`misplacedPolicies` muss leer sein.
+4.  Die Einträge anhand von :ref:`configuration-options`,
+    :ref:`configuration-endpoint-fields` oder
+    :ref:`connections-configuration-fields` korrigieren und den Befehl
+    wiederholen, bis er mit Exitcode 0 endet. :literal:`endpointCount` und
+    :literal:`connectionCount` müssen der Zahl der eigenen Endpunkt- und
+    Verbindungsprofile entsprechen, und :literal:`misplacedPolicies` muss leer
+    sein.
 
 Ohne Kommandozeile die Meldung im TYPO3-Log lesen und die Datei mit der Policy
 ersetzen, zum Beispiel per SFTP oder mit einem neuen Deployment. Das Install
 Tool zeigt und ändert die Policy nicht. Es öffnet sich, aber seine Funktionen,
-die die Extensions laden, wie das Leeren der Caches, enden mit demselben Fehler.
+die die Extensions laden, wie das Leeren der Caches, enden mit demselben
+Fehler.
 
 Lässt sich die Policy nicht sofort korrigieren, ersetzt eine leere Policy am
 Ende von :file:`config/system/additional.php` die ganze Policy. Dann gelten die
@@ -104,9 +108,9 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
 aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
-Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft, wenn die
-Meldung einen Handler oder eine Klasse einer anderen Extension nennt, denn
-diese stoppen TYPO3 in jedem Modus.
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft,
+wenn die Meldung einen Handler oder eine Klasse einer anderen Extension nennt,
+denn diese stoppen TYPO3 in jedem Modus.
 
 .. _configuration-structure:
 
@@ -132,6 +136,10 @@ Aufbau der Policy
     * - :literal:`endpoints`
       - Benannte Endpunktprofile für interne Integrationen.
       - :ref:`configuration-endpoints`
+    * - :literal:`connections`
+      - Benannte Verbindungsprofile für FTP, FTPS, SFTP, SSH, TCP und TLS.
+        Versionen bis 0.1.5 lehnen diesen Schlüssel ab.
+      - :ref:`connections-configuration`
     * - :literal:`resolver`
       - Statische Hosteinträge und DNS-Grenzen.
       - :ref:`configuration-resolver`
@@ -197,8 +205,8 @@ bindet.
 
 Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
 DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
-liegen. Enthält die Antwort eine verbotene private Adresse, wird sie
-abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
+liegen. Enthält die Antwort eine verbotene private Adresse, wird die ganze
+Antwort abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
 
 Weitere vollständige Beispiele: Eine Policy für den Beobachtungsmodus und
 eine gehärtete Policy für den Produktivbetrieb enthalten :ref:`admin-setup`
@@ -228,7 +236,7 @@ Kleinschreibung und den Standardport eines Origins, die Reihenfolge von
 Methoden, CIDRs und statischen Adressen sowie die Groß- und
 Kleinschreibung und den abschließenden Punkt eines statischen
 Hostnamens. Sie vereinheitlicht nicht die Reihenfolge der Felder innerhalb
-eines Profils und nicht die Schreibweise der Zeit in
+eines Endpunktprofils und nicht die Schreibweise der Zeit in
 :literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` und
 :literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
 ergeben aber verschiedene Revisionen. Die Policy aller Server aus
@@ -238,9 +246,9 @@ neu gestartet wird.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
 :literal:`policyRevision` in der erfolgreichen Ausgabe von
-:literal:`doctor`, :literal:`config-check` und :literal:`policy-check`
-sowie in jedem Entscheidungsereignis. So lässt sich überprüfen, dass alle
-Server und Worker dieselbe Policy verwenden; siehe
+:literal:`doctor`, :literal:`config-check`, :literal:`policy-check` und
+:literal:`connection-check` sowie in jedem Entscheidungsereignis. So lässt
+sich überprüfen, dass alle Server und Worker dieselbe Policy verwenden; siehe
 :ref:`admin-auditing-revision`.
 
 .. toctree::

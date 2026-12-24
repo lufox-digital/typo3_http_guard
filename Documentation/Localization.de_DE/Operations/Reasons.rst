@@ -4,18 +4,18 @@
 Ursachencodes
 =============
 
-Jede Ablehnung von HTTP Guard hat einen von dreizehn stabilen
-Ursachencodes. Der Code erscheint in der Meldung der Exception
+Jede Ablehnung von HTTP Guard hat einen von dreizehn stabilen Ursachencodes.
+Der Code erscheint in der Meldung der Exception
 (:literal:`Outbound HTTP policy: <code>`), wo ein Satz danach die Ursache
-erklären kann, in
-:php:`OutboundPolicyExceptionInterface::reasonCode()`, in
+erklären kann, in :php:`OutboundPolicyExceptionInterface::reasonCode()`, in
 Entscheidungsereignissen und in der Ausgabe der Diagnosebefehle. Diese
 Referenz nennt zu jedem Code die Ursache und die Abhilfe. Die Tabelle gilt für
-HTTP-Anfragen; was die Codes bei einer Verbindung über FTP, SSH oder einen Socket
-auslöst, nennt :ref:`connections-operations-reasons`.
+HTTP-Anfragen; was die Codes bei einer Verbindung über FTP, SSH oder einen
+Socket auslöst, nennt :ref:`connections-operations-reasons`.
 
 Ursachencodes sind feste technische Werte. Die Zuordnung dient der
-Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
+Untersuchung; eine abgelehnte Anfrage nie automatisch über einen anderen
+HTTP-Client senden.
 
 .. list-table:: Codes der PolicyException
     :header-rows: 1
@@ -81,8 +81,8 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
         oder Guzzle, ein Transfer, den Guzzle von sich aus wiederholt, oder
         eine Verbindung zu einer anderen als den geprüften Adressen.
-      - :literal:`doctor`, die unterstützten Bereiche, APIs und
-        PHP-Funktionen prüfen.
+      - :literal:`http-guard:doctor` ausführen und Versionen, APIs und
+        PHP-Funktionen mit :ref:`compatibility-runtime` vergleichen.
     * - :literal:`proxy_unsupported`
       - Ausdrückliche Proxyoption, TYPO3-Einstellung
         :literal:`HTTP.proxy` oder eine tatsächliche Proxyvariable des
@@ -110,24 +110,24 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Eine ungültige Policy, eine fehlende oder falsch platzierte
-        Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet
-        ist, eine andere Extension, die die :php:`RequestFactory` ersetzt,
-        oder eine Request-Factory, die Code mit einer eigenen
-        Client-Factory-Klasse erzeugt hat.
+        Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet ist,
+        eine andere Extension, die die :php:`RequestFactory` ersetzt, oder
+        eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
+        erzeugt hat.
       - Die Meldung lesen: Sie nennt die Ursache; siehe
         :ref:`operations-invalid-configuration`. Scheitert nur
-        :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst
-        die Ursache; siehe :ref:`installation-composer`. In späteren
-        Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht
-        verträgt, zweimal zu laufen, zum Beispiel weil sie das ganze Array
-        :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu
-        ergänzen, oder die Policy beim zweiten Lauf mit
-        :php:`array_merge_recursive()` verändert. Erscheint der Code direkt
-        nach dem Aktivieren einer Extension, hat entweder die neue Extension
-        einen Handler hinter dem Guard ergänzt, was ab der nächsten
-        Webanfrage oder dem nächsten Befehl funktioniert, oder eine aktive
-        Extension ersetzt das ganze Array :literal:`HTTP.handler`. Diese
-        muss stattdessen einen eigenen Schlüssel ergänzen.
+        :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst die
+        Ursache; siehe :ref:`installation-composer`. In späteren Versionen
+        prüfen, ob eine :file:`ext_localconf.php` es nicht verträgt, zweimal
+        zu laufen, zum Beispiel weil sie das ganze Array
+        :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu ergänzen,
+        oder die Policy beim zweiten Lauf mit :php:`array_merge_recursive()`
+        verändert. Erscheint der Code direkt nach dem Aktivieren einer
+        Extension, hat entweder die neue Extension einen Handler hinter dem
+        Guard ergänzt, was ab dem nächsten Webaufruf oder dem nächsten Befehl
+        funktioniert, oder eine aktive Extension ersetzt das ganze Array
+        :literal:`HTTP.handler`. Diese muss stattdessen einen eigenen
+        Schlüssel ergänzen.
 
 Guzzle prüft einen Teil der Eingaben selbst, bevor der Guard läuft. Guzzle 8
 lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,

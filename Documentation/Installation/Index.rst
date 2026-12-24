@@ -53,7 +53,7 @@ does not require an additional :literal:`netresearch/http-guard` package.
     :literal:`Outbound HTTP policy: configuration_invalid` while the
     extension is installed. The stopped run has then already written
     :file:`config/system/settings.php` and created database tables. Repeat
-    the setup without the extension. It needs an empty database, and
+    the setup without the extension. The setup needs an empty database, and
     :literal:`--force` overwrites the settings file:
 
     .. code-block:: bash
@@ -298,17 +298,20 @@ checks. Prepare the code of the project first:
           lazy: Psr\Http\Client\ClientInterface
           factory: ['@TYPO3\CMS\Core\Http\Client\GuzzleClientFactory', 'getClient']
 
-2.  Classes that use :php:`PublicFetchClientInterface` or
-    :php:`TargetNormalizer` need a replacement of their own. :php:`catch`
+2.  Classes that inject :php:`EndpointClientFactoryInterface`,
+    :php:`ConnectionClientFactoryInterface` or
+    :php:`PublicFetchClientInterface`, or that use :php:`TargetNormalizer`,
+    need a replacement of their own. An injected interface of the extension
+    also keeps TYPO3 from building its service container. :php:`catch`
     blocks for :php:`OutboundPolicyExceptionInterface` may stay.
 3.  If the :ref:`control-center` has recorded decisions, delete its counters
     with :literal:`http-guard:statistics-prune --all`. After the removal,
     :guilabel:`Analyze Database Structure` in the Maintenance module offers to
     drop the table.
-4.  Deploy step 1 together with the removal: while the extension is still
-    active, the changed client is denied with :literal:`address_forbidden`.
-    In a classic installation, deactivate the extension in the Extension
-    Manager; in a Composer project, run:
+4.  Deploy steps 1 and 2 together with the removal: while the extension is
+    still active, a changed client for an internal address is denied with
+    :literal:`address_forbidden`. In a classic installation, deactivate the
+    extension in the Extension Manager; in a Composer project, run:
 
     .. code-block:: bash
         :caption: Remove the extension from a Composer project

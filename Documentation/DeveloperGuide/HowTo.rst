@@ -17,10 +17,10 @@ versions.
 How do I keep calling a public API?
 ===================================
 
-Nothing has to change. Inject :php:`TYPO3\CMS\Core\Http\RequestFactory`
-as before. The call is guarded automatically and may reach public
-addresses only. Catch the policy exception before the Guzzle exception,
-because a denial is a :php:`GuzzleException` as well.
+Nothing has to change. Inject :php:`TYPO3\CMS\Core\Http\RequestFactory` as
+before. The call is guarded automatically and may reach public addresses only.
+Catch the policy exception before the Guzzle exception, because a denial is a
+:php:`GuzzleException` as well.
 
 .. literalinclude:: _PublicApiClient.php
     :language: php
@@ -174,7 +174,8 @@ How do I follow redirects?
         option above :literal:`redirects.max` fails the same way before
         the request is sent; :literal:`true` and an array without
         :literal:`max` count as five. With Guzzle 7, versions up to 0.1.5
-        judge only some status codes; see :ref:`security-versions`.
+        also follow redirects with status codes other than 301, 302, 303,
+        307 and 308 to another origin; see :ref:`security-versions`.
     * - Bound PSR-18 client
       - Never followed. The 3xx response is returned; the application
         decides. A target on another origin needs its own profile and
@@ -353,7 +354,7 @@ guarded; see :ref:`security-coverage`.
 How do I connect EXT:solr to an internal Solr server?
 =====================================================
 
-EXT:solr creates its class :php:`SolrConnection` itself, and this class takes
+EXT:solr creates the :php:`SolrConnection` object itself, and its class takes
 TYPO3's ordinary PSR-18 client from the container. A Solr server with an
 internal address is therefore denied with :literal:`address_forbidden`, and
 the service definition of the previous recipe has no effect.

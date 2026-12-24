@@ -35,7 +35,7 @@ Einstellungen, die die Standardwerte dem Betreiber überlassen.
             'allowedSampleRate' => 0.01,
             'hostMode' => 'hash',
             'hostHmacKeyEnv' => 'HTTP_GUARD_LOG_HMAC_KEY',
-            'denyRateLimitPerMinute' => 120,
+            'denyRateLimitPerMinute' => 60,
         ],
         'endpoints' => [
             'erp-orders' => [
@@ -85,7 +85,7 @@ Optionen der Policy
     * - :literal:`redirects.max`
       - So niedrig, wie die Integrationen es zulassen, zum Beispiel
         :literal:`3`
-      - Jeder Redirect ist eine weitere Verbindung zu einem Host, den das
+      - Jeder Redirect ist eine weitere Anfrage an eine URL, die das
         Ziel bestimmt hat. Unter 5 scheitern Aufrufe, die
         :literal:`allow_redirects` als :literal:`true` oder ohne
         :literal:`max` übergeben, im Modus :literal:`enforce`, zum
@@ -198,8 +198,9 @@ Diese Einstellungen gehören zu einer sicheren Konfiguration:
       - Nur aufrufbare Middlewares
       - Ein nicht aufrufbarer Eintrag stoppt TYPO3 mit
         :literal:`configuration_invalid`. Projekteigene Middlewares
-        laufen zwischen den beiden Guard-Middlewares. Sie unter einem
-        eigenen Schlüssel in :file:`ext_localconf.php` oder in
+        laufen zwischen den beiden Guard-Middlewares. Jede
+        projekteigene Middleware unter einem eigenen Schlüssel in
+        :file:`ext_localconf.php` oder in
         :file:`config/system/additional.php` registrieren und später nie
         ein neues Array zuweisen; siehe :ref:`admin-pitfalls-coverage`.
 
@@ -230,7 +231,7 @@ Umgebung
     weitergeben, zum Beispiel mit einer Zeile :literal:`env[…]`. Werte,
     die der Webserver mit jeder Anfrage übergibt, werden nicht gelesen;
     siehe :ref:`admin-setup-hmac`. Das Ergebnis prüfen: Ereignisse
-    aus Webanfragen müssen ein Feld :literal:`host` enthalten. Den
+    aus Webaufrufen müssen ein Feld :literal:`host` enthalten. Den
     Schlüssel nie in die Policy oder in das Repository schreiben.
 *   **Uhrzeit.** :literal:`expiresAt` und :literal:`reviewAfter`
     verwenden die Uhr des Servers. Sie muss synchronisiert sein.

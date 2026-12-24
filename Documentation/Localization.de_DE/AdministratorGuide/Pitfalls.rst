@@ -7,7 +7,7 @@ Stolperfallen und Checklisten
 Dieses Kapitel sammelt die Punkte, die im Betrieb von HTTP Guard am häufigsten
 überraschen, nach Themen geordnet, und endet mit Checklisten für die
 Inbetriebnahme, für Policyänderungen und für Updates. Jede Aussage beschreibt
-das Verhalten im Modus :literal:`enforce`, dem Standard, sofern sie keinen
+das Verhalten im Standardmodus :literal:`enforce`, sofern sie keinen
 anderen Modus nennt. Die Tabelle in :ref:`configuration-mode` zeigt, was
 :literal:`observe` und :literal:`disabled` anders machen.
 
@@ -62,7 +62,7 @@ der Anfrage-Header :literal:`Proxy` eines Clients, der PHP als
 FastCGI-Parameter :literal:`HTTP_PROXY` erreicht, deshalb ohne Wirkung.
 Unter reinem CGI ist jeder Anfrage-Header eine Variable des Prozesses;
 dort muss der Webserver den Header :literal:`Proxy` entfernen, sonst kann
-jeder Client die geschützten Anfragen seiner eigenen PHP-Anfrage scheitern
+jeder Client die geschützten Anfragen seines eigenen Webaufrufs scheitern
 lassen. Versionen bis 0.1.5 berücksichtigen diesen Parameter auch unter PHP-FPM:
 PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jedes Release ab 8.4 geben ihn
 weiter. Für diese Versionen den Parameter im Webserver auf einen leeren
@@ -86,10 +86,10 @@ eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
 Split-DNS, in denen derselbe Name interne und externe Einträge hat.
 
 **Timeouts legt TYPO3 fest.** Außer bei
-:ref:`Public Fetch <api-public-fetch-limits>` begrenzt HTTP Guard weder die Dauer
-noch die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
-:literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung.
-Einen endlichen Wert setzen.
+:ref:`Public Fetch <api-public-fetch-limits>` begrenzt HTTP Guard weder die
+Dauer noch die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
+:literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung. Einen
+endlichen Wert setzen.
 
 .. _admin-pitfalls-coverage:
 
@@ -137,8 +137,8 @@ die er nicht braucht. Siehe :ref:`security-coverage`.
 Prozesse, Server und Caches
 ===========================
 
-**Eine Policy gilt so lange, wie ihr PHP-Prozess läuft.** Webanfragen lesen die
-Policy bei jeder Anfrage. Langlebige Worker und Befehle behalten die
+**Eine Policy gilt so lange, wie ihr PHP-Prozess läuft.** Jeder Webaufruf liest
+die Policy neu. Langlebige Worker und Befehle behalten die
 Policy, mit der sie gestartet sind, und wenden sie ohne jeden Fehler
 weiter an. Ein entferntes Profil bleibt dort nutzbar, und ein neuer
 Eintrag in :literal:`deniedCidrs` wirkt nicht, bis der Prozess neu
@@ -181,13 +181,13 @@ verwendet.
 werden nicht eingeschränkt. Jeder Pfad des Dienstes auf dieser Adresse
 und diesem Port ist mit den erlaubten Methoden erreichbar.
 
-:literal:`expiresAt` **ist eine harte Grenze.** Ab diesem Zeitpunkt
-schlägt die Integration mit :literal:`grant_invalid` fehl. Im Modus
-:literal:`observe` wird die Anfrage trotzdem gesendet und ihr Ereignis
-meldet :literal:`would_deny` mit :literal:`grant_invalid`; eine
-Beobachtungsphase zeigt den Ausfall also nicht. Das Review vor dem Datum
-einplanen. :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
-warnen 30 Tage vorher; siehe :ref:`operations-warnings`.
+:literal:`expiresAt` **ist eine harte Grenze.** Ab diesem Zeitpunkt schlägt
+die Integration mit :literal:`grant_invalid` fehl. Im Modus :literal:`observe`
+wird die Anfrage trotzdem gesendet; während einer Beobachtungsphase kündigt
+nur ihr Ereignis, :literal:`would_deny` mit :literal:`grant_invalid`, den
+Ausfall an. Das Review vor dem Datum einplanen.
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen
+30 Tage vorher; siehe :ref:`operations-warnings`.
 
 :literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in der
 Ausgabe der Befehle sichtbar: unter :literal:`warnings` von
@@ -230,8 +230,8 @@ mehr möglich. :literal:`http-guard:config-check` gibt dann
 :literal:`"hostKeyFingerprint":null` aus.
 
 **Die Ratenbegrenzung gilt je Prozess.** Unter PHP-FPM bearbeitet ein
-Prozess jeweils eine Anfrage, und die Begrenzung beginnt mit jeder
-Anfrage neu. Sie begrenzt die Ereignisse einer Anfrage oder eines
+Prozess jeweils einen Webaufruf, und die Begrenzung beginnt mit jedem
+Webaufruf neu. Sie begrenzt die Ereignisse eines Webaufrufs oder eines
 Workers, nicht das gesamte Logvolumen einer stark genutzten Site. Das
 Volumen zusätzlich im Logsystem begrenzen.
 

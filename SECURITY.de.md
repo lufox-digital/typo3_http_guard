@@ -18,8 +18,8 @@ Kompatible Patch- und Minor-Versionen können ohne neues Extension-Release
 laufen, wenn alle installierten Dependencies zueinander passen und die Prüfungen
 von TYPO3, Guzzle und cURL zur Laufzeit erfolgreich sind.
 
-Der registrierte RequestFactory-Pfad von TYPO3 und vom Guard erzeugte Clients
-sind geschützt. Direkte cURL- und Socket-Aufrufe, Clients anderer SDKs und
+Geschützt sind der registrierte RequestFactory-Pfad von TYPO3 und Clients, die
+der Guard erzeugt. Direkte cURL- und Socket-Aufrufe, Clients anderer SDKs und
 frühe Bootstrap-Pfade benötigen eine eigene Integration. Siehe
 [Schutzmodell und Grenzen](Documentation/Localization.de_DE/Security/Index.rst).
 Einführung, sichere Konfiguration, Auditing und Vorfallsbehandlung beschreibt
@@ -66,8 +66,8 @@ Installationen verwendet. Siehe
 Bekannte ausnutzbare Schwachstellen blockieren ein Release. Jede begründete
 Ausnahme muss die exakte Regel oder das Advisory, den betroffenen Umfang, die
 Ausnutzbarkeit, die verantwortliche Person und ein Review-Datum nennen. Befunde
-nie pauschal ignorieren und alte Nachweise nie umschreiben, damit ein Befund als
-behoben erscheint.
+nie pauschal ignorieren und alte Nachweise nie so umschreiben, dass ein Befund
+als behoben erscheint.
 
 Für Änderungen an URI, Adressen oder DNS, an der Middleware-Reihenfolge, an der
 Lebensdauer von Ressourcen, an APIs oder an Untergrenzen und Hauptversionen von

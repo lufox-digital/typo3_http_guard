@@ -30,10 +30,10 @@ gestartet, in einer klassischen Installation in der Regel mit
 :file:`typo3/sysext/core/bin/typo3`.
 
 Die Befehle starten auch bei einer ungültigen Policy oder Registrierung, sogar
-unter einem abgekürzten Namen wie :literal:`http-guard:doc`, und nennen dann die
-Ursache; siehe :ref:`operations-invalid-configuration`. Bei einer nicht unterstützten
-Guzzle- oder cURL-Laufzeit oder einem konfigurierten Proxy registriert
-sich die Extension, und :literal:`doctor` meldet die Ursache mit
+unter einem abgekürzten Namen wie :literal:`http-guard:doc`, und nennen dann
+die Ursache; siehe :ref:`operations-invalid-configuration`. Bei einer nicht
+unterstützten Laufzeitumgebung (Guzzle, cURL) oder einem konfigurierten Proxy
+registriert sich die Extension, und :literal:`doctor` meldet die Ursache mit
 Exitcode 3. Bei einer nicht unterstützten TYPO3-Version stoppt TYPO3 schon
 früher, beim Laden der Extension; dann läuft kein Befehl.
 
@@ -100,10 +100,11 @@ Bei einer gültigen Policy geben :literal:`config-check` und :literal:`doctor`
     * - :literal:`overdueEndpointReviews`, :literal:`overdueConnectionReviews`
       - Profile, deren :literal:`reviewAfter` vorbei ist. Sie bleiben gültig.
     * - :literal:`ineffectiveEndpoints`, :literal:`ineffectiveConnections`
-      - Widersprüche in einem Profil, jeweils mit der Option und der Ursache. Das
-        Profil kann nichts senden, weil seine Netze abgelehnt werden oder die
-        Adresse seines Hosts nicht enthalten, oder es läuft vor der Warnung zu
-        seinem Review ab. Ein Name, den nur DNS auflöst, wird nicht geprüft.
+      - Widersprüche in einem Profil, jeweils mit der Option und der Ursache.
+        Das Profil kann nichts senden, weil seine Netze abgelehnt werden oder
+        die Adresse seines Hosts nicht enthalten, oder es läuft vor der
+        Warnung zu seinem Review ab. Ein Name, den nur DNS auflöst, wird nicht
+        geprüft.
     * - :literal:`misplacedPolicies`
       - Stellen unter :php:`$GLOBALS['TYPO3_CONF_VARS']`, die HTTP Guard nicht
         liest, obwohl dort Optionen einer Policy unter dem Namen der Extension
@@ -263,7 +264,7 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
         vorhanden
       - :literal:`"protected":false,"reasonCode":"proxy_unsupported"`
       - 3
-    * - Nicht unterstützte cURL- oder Guzzle-Laufzeit
+    * - Nicht unterstützte Laufzeitumgebung (cURL oder Guzzle)
       - :literal:`"protected":false,"reasonCode":"transport_unsupported"`
       - 3
     * - HTTP-Einstellung, mit der jede Anfrage scheitert, in :literal:`enforce`
@@ -324,8 +325,8 @@ http-guard:config-check
 
 Validiert die Policy und gibt Modus, Fundstelle und Revision, einen
 Fingerabdruck des :ref:`Schlüssels für Hostnamen <configuration-logging>`, die
-Anzahl der Endpunkt- und Verbindungsprofile und Warnungen aus. Die einzige Option
-ist :literal:`--fail-on-warning`; siehe :ref:`operations-warnings`.
+Anzahl der Endpunkt- und Verbindungsprofile und Warnungen aus. Die einzige
+Option ist :literal:`--fail-on-warning`; siehe :ref:`operations-warnings`.
 
 .. code-block:: bash
     :caption: Aufruf
@@ -360,15 +361,15 @@ zuständig.
 http-guard:policy-check
 =======================
 
-Bewertet eine URL anhand der aktiven Policy als :literal:`GET`-Anfrage,
-ohne eine Verbindung zum Ziel aufzubauen. Der Befehl prüft die
-URL-Syntax, das Schema, das Endpunktprofil, die Namensauflösung und die
-Adressregeln, und er wendet die Adressfamilie in
-:literal:`HTTP.force_ip_resolve` an. Proxyeinstellungen, Anfrageoptionen wie
-:literal:`verify` und Redirects prüft er nicht. Eine Anfrage an eine URL, die der Befehl
-mit :literal:`allow` meldet, kann deshalb trotzdem mit
-:literal:`proxy_unsupported`, :literal:`option_forbidden` oder
-:literal:`redirect_forbidden` abgelehnt werden.
+Bewertet eine URL anhand der aktiven Policy als :literal:`GET`-Anfrage, ohne
+eine Verbindung zum Ziel aufzubauen. Der Befehl prüft die URL-Syntax, das
+Schema, das Endpunktprofil, die Namensauflösung und die Adressregeln, und er
+wendet die Adressfamilie in :literal:`HTTP.force_ip_resolve` an.
+Proxyeinstellungen, Anfrageoptionen wie :literal:`verify` und Redirects prüft
+er nicht. Eine Anfrage an eine URL, die der Befehl mit :literal:`allow`
+meldet, kann deshalb trotzdem mit :literal:`proxy_unsupported`,
+:literal:`option_forbidden` oder :literal:`redirect_forbidden` abgelehnt
+werden.
 
 .. code-block:: bash
     :caption: Aufruf
@@ -477,7 +478,7 @@ und ob im Prozess keine Proxyvariable gesetzt ist.
 .. code-block:: json
     :caption: Ein erlaubtes Verbindungsprofil, Exitcode 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-files","policyRevision":"b2cd53cdada0f1d20d7955e1b5b5b54a3947df589c2b1c393c641942655b663b","target":"ftpes://files.erp.internal.example:21","client":"fileTransfer","transportSecurity":"tls","dataPorts":[1024,65535],"hostKeyFingerprints":[],"reviewOverdue":false,"expired":false,"connectionOpened":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-files","policyRevision":"dbcc996c50c672f0d0a4f45a89ff3ce0fb1271212d52fe1eee8947b1cca1c983","target":"ftpes://files.erp.internal.example:21","client":"fileTransfer","transportSecurity":"tls","dataPorts":[1024,65535],"hostKeyFingerprints":[],"reviewOverdue":false,"expired":false,"connectionOpened":false,"diagnosticOnly":true}
 
 :ref:`connections-operations-diagnostics` erklärt die Felder und die Exitcodes.
 

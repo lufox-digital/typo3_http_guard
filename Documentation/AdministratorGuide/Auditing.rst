@@ -97,8 +97,8 @@ Then compute the hash:
     php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY") ?: throw new RuntimeException("HTTP_GUARD_LOG_HMAC_KEY is not set")), PHP_EOL;'
 
 Both hash commands stop with an error if the variable is empty or not
-set. Without this check they would print the hash of an empty key. The
-extension never logs such a value, because without a key it writes no
+set. Without this check they would print a hash computed with an empty key.
+The extension never logs such a value, because without a key it writes no
 :literal:`host` field, so the result would match no event. The
 :literal:`openssl` variant passes the key as a command-line argument,
 which other users of the machine can see in the process list while it
@@ -144,8 +144,8 @@ extracts the JSON data of each event; the others reuse it.
     jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
         | sort | uniq -c | sort -rn | head
 
-Events about redirects, request options, a proxy and the transport carry
-no host and are missing from this list; see
+Events of HTTP requests about redirects, request options, a proxy and the
+transport carry no host and are missing from this list; see
 :ref:`operations-events-missing`.
 
 .. code-block:: bash
@@ -174,7 +174,7 @@ The query does not find every attempt:
     origin, before the target is evaluated. The event carries no host
     and the address class :literal:`unknown`.
 *   A bound client does not follow redirects: it returns the redirect
-    response to the calling code. If the code sends the redirect target
+    response to the calling code. If the code requests the redirect target
     through the same client, the request is denied with
     :literal:`endpoint_mismatch` before the target is resolved. The
     event carries the host and the address class :literal:`unknown`.
@@ -234,7 +234,9 @@ Finding the calling code
 
 An event names neither the extension nor the class that sent the request.
 While you analyze denials, TYPO3 can add the call stack to them. Append
-these lines to :file:`config/system/additional.php`:
+these lines to :file:`config/system/additional.php`; if the file already
+exists, without the lines :literal:`<?php` and
+:php:`declare(strict_types=1);`:
 
 .. literalinclude:: _CallStack.php
     :language: php
@@ -262,9 +264,9 @@ Verifying the active policy
 ===========================
 
 Every event and the successful output of :literal:`doctor`,
-:literal:`config-check` and :literal:`policy-check` carry the
-:literal:`policyRevision`. All servers and workers of one release must
-report the same value.
+:literal:`config-check`, :literal:`policy-check` and
+:literal:`connection-check` carry the :literal:`policyRevision`. All servers
+and workers of one release must report the same value.
 
 .. code-block:: bash
     :caption: Revisions seen in the events and on this server
@@ -273,15 +275,16 @@ report the same value.
 
     vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
 
-More than one revision after a deployment means that a server was not
-updated, that a long-running worker still holds the old policy, or that
-the servers do not use the same policy file. Restart a server or worker
-that reports an old revision. If two servers still report different
-revisions after a restart, compare their policy files: the order of the
-fields within a profile and the spelling of :literal:`expiresAt` change
-the revision; see :ref:`configuration-schema`. The revision changes with
-every change of the policy and with every change of the address rules
-that ship with the extension.
+Events from before the deployment still carry the old revision; compare only
+the later ones. More than one revision then means that a server was not
+updated, that a long-running worker still holds the old policy, or that the
+servers do not use the same policy file. Restart a server or worker that
+reports an old revision. If two servers still report different revisions after
+a restart, compare their policy files: the order of the fields within an
+endpoint profile and the spelling of :literal:`expiresAt` change the revision;
+see :ref:`configuration-schema`. The revision changes with every change of the
+policy and with every change of the address rules that ship with the
+extension.
 
 .. _admin-auditing-retention:
 

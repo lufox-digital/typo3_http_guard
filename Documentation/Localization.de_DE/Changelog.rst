@@ -59,10 +59,10 @@ für parallele Anfragen einen gemeinsamen Client verwenden. Siehe
 :ref:`api-concurrency`.
 
 Die Namen aller wartenden Anfragen werden aufgelöst, bevor die erste von ihnen
-gesendet wird. Bei zwei parallelen Anfragen lief die Namensauflösung der zweiten,
-während die erste schon auf ihre Antwort wartete. Ein langsamer Nameserver ließ
-die erste Anfrage dadurch an ihrem Timeout scheitern, obwohl deren Server
-geantwortet hatte.
+gesendet wird. Bei zwei parallelen Anfragen lief die Namensauflösung der
+zweiten, während die erste schon auf ihre Antwort wartete. Ein langsamer
+Nameserver ließ die erste Anfrage dadurch an ihrem Timeout scheitern, obwohl
+deren Server geantwortet hatte.
 
 Der Guard akzeptiert vier Optionen, die er bisher ablehnte. Die Retry-Middleware
 von Guzzle setzt :literal:`delay` für jeden weiteren Versuch, daher gelang keine
@@ -80,11 +80,11 @@ Das Paket lässt sich neben Paketen installieren, die noch
 :literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
-Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
-aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
-das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
-Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
-nur noch gezählt. Siehe :ref:`api-sdk-options`.
+Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet,
+nicht aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System
+sendet, das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen,
+bis die Obergrenze der Logeinträge je Minute erreicht war. Solche
+Entscheidungen werden nur noch gezählt. Siehe :ref:`api-sdk-options`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
 dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
@@ -93,26 +93,26 @@ eigene, sodass niemand erkennen konnte, dass ein :literal:`allow` und die
 spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
 :ref:`operations-logging`.
 
-:php:`PolicyEngine::hostAllowed()`,
-:php:`OutboundPolicyEvaluatorInterface` und
-:php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts verwendete sie,
-und keine Seite dieses Handbuchs nannte sie.
+:php:`PolicyEngine::hostAllowed()`, :php:`OutboundPolicyEvaluatorInterface`
+und :php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts
+verwendete sie, und keine Seite dieses Handbuchs nannte sie.
 
-Der Beobachtungsmodus meldet jede Anfrage, die der Durchsetzungsmodus wegen einer
-Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer Host,
-Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte Optionen
-oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`) und eine
-Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
+Der Beobachtungsmodus meldet jede Anfrage, die der Durchsetzungsmodus wegen
+einer Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer
+Host, Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte
+Optionen oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`)
+und eine Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
 (:literal:`option_forbidden`). Bisher meldete er solche Anfragen als erlaubt
 oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
-in den Durchsetzungsmodus scheiterten. Die Anfragen werden weiterhin gesendet. Siehe
-:ref:`operations-logging`.
+in den Durchsetzungsmodus scheiterten. Die Anfragen werden weiterhin gesendet.
+Siehe :ref:`operations-logging`.
 
-Mit :literal:`redirects.max` von 1 bis 4 meldet der Beobachtungsmodus nur noch die
-Anfragen jenseits dieses Maximums. Bisher löste jede Anfrage ein zusätzliches
-Ereignis :literal:`unverifiable` mit :literal:`redirect_forbidden` aus, obwohl
-der Durchsetzungsmodus die Vorgabe von TYPO3 und Guzzle selbst senkt und die Anfrage
-sendet. Siehe :ref:`security-redirects`.
+Mit :literal:`redirects.max` von 1 bis 4 meldet der Beobachtungsmodus nur noch
+die Anfragen jenseits dieses Maximums. Bisher löste jede Anfrage ein
+zusätzliches Ereignis :literal:`unverifiable` mit
+:literal:`redirect_forbidden` aus, obwohl der Durchsetzungsmodus die Vorgabe
+von TYPO3 und Guzzle selbst senkt und die Anfrage sendet. Siehe
+:ref:`security-redirects`.
 
 Der gemeldete Ursachencode und die Adressklasse sind für jede Reihenfolge der
 Adressen in einer DNS-Antwort gleich. Die Prüfung endete bei der ersten
@@ -132,26 +132,26 @@ sind, die Policy unverändert ist und die übrigen Handler und die
 :php:`RequestFactory` gültig sind. In jedem anderen Fall lehnt er weiterhin
 mit :literal:`configuration_invalid` ab.
 
-Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
+Die Boundary des Guards beurteilt jede Redirect-Antwort, der die installierte
 Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
-Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
-beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
-zu einem anderen Origin führen, von HTTPS auf HTTP wechseln oder ein
-Endpunktprofil ohne Redirects umgehen. Die Adresspolicy galt für die folgende
-Anfrage weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war nicht
-betroffen.
+Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Boundary
+beurteilte bisher nur 301, 302, 303, 307 und 308. Eine Antwort mit
+einem der übrigen Codes konnte zu einem anderen Origin führen, von HTTPS auf
+HTTP wechseln oder ein Endpunktprofil ohne Redirects umgehen. Die Adresspolicy
+galt für die folgende Anfrage weiterhin. Guzzle 8 folgt nur den fünf
+beurteilten Statuscodes und war nicht betroffen.
 
-Folgt Guzzle keinem Redirect, weil das Maximum 0 ist, beurteilt die Grenze die
+Folgt Guzzle keinem Redirect, weil das Maximum 0 ist, beurteilt die Boundary die
 Redirect-Antwort nicht mehr, und der Aufrufer erhält sie unverändert. Das gilt
 für Public Fetch und im Modus :literal:`enforce` für Clients, die der
 Sicherheitskern mit :literal:`redirects.max` 0 erzeugt. Bisher lehnte die
-Grenze eine solche Antwort mit dem Status 301, 302, 303, 307 oder 308 mit
+Boundary eine solche Antwort mit dem Status 301, 302, 303, 307 oder 308 mit
 :literal:`redirect_forbidden` ab, wenn das Profil Redirects verbietet oder
 wenn ihre Location keine einzelne verwendbare URL war, von HTTPS auf HTTP
 wechselte oder außerhalb von Public Fetch zu einem anderen Origin führte,
 obwohl Guzzle ihr nicht gefolgt wäre.
 
-Im Modus :literal:`observe` meldet die Grenze eine Redirect-Antwort, die der
+Im Modus :literal:`observe` meldet die Boundary eine Redirect-Antwort, die der
 Modus :literal:`enforce` ablehnt, als :literal:`would_deny` mit
 :literal:`redirect_forbidden`; ob die Anfrage dem Redirect folgt, entscheidet
 Guzzle. Bisher beurteilte der Modus :literal:`observe` keinen Redirect, sodass
@@ -162,9 +162,9 @@ ersetzt der Modus :literal:`enforce` diese Vorgabe durch eine, die keinem
 Redirect folgt. Der Modus :literal:`observe` kennzeichnet sie dort nur mit
 einem zusätzlichen Schlüssel, behält ihre Werte und folgt wie bisher; die
 Redirects, denen er mit dieser Vorgabe folgt, werden nicht gemeldet, ebenso
-wenig die Vorgabe selbst. Eine Anfrage, die eigene Redirects festlegt, wird
-beurteilt. Der Redirect einer Anfrage, deren Ziel die Policy ablehnt oder
-nicht prüfen kann, wird ebenfalls nicht beurteilt, weil der Modus
+wenig die Vorgabe selbst. Eine Anfrage, die :literal:`allow_redirects` selbst
+setzt, wird beurteilt. Der Redirect einer Anfrage, deren Ziel die Policy
+ablehnt oder nicht prüfen kann, wird dagegen nicht beurteilt, weil der Modus
 :literal:`enforce` die Anfrage nicht gesendet hätte. Siehe
 :ref:`security-redirects`.
 
@@ -172,8 +172,8 @@ Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client eine eigene geschützte Anfrage senden: ein Resolver, ein
 Decision-Reporter, ein Log-Writer oder ein Body-Stream der Anfrage, der
 während der Vorbereitung gelesen wird. Der wartende Transfer wird genau einmal
-vorbereitet und gesendet; bisher trat die verschachtelte Anfrage erneut in ihn
-ein, sodass er ein zweites Mal aufgelöst und vorbereitet wurde. Mit einem
+vorbereitet und gesendet; bisher stieß die verschachtelte Anfrage ihn erneut
+an, sodass er ein zweites Mal aufgelöst und vorbereitet wurde. Mit einem
 Resolver, Decision-Reporter oder Log-Writer konnte er dann ein zweites Mal
 gesendet werden, auch nachdem sein erster Versand beendet war; ein Body-Stream
 wurde zweimal gelesen, der Transfer aber einmal gesendet. Verschachtelte
@@ -220,12 +220,12 @@ Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
 Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
 Transfer wiederholt. Bisher scheiterte die Anfrage mit der
-:php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
+:php:`PolicyException`, gemeldet wurde aber nur ihre Entscheidung
 :literal:`allow`. Eine :php:`PolicyException`, die ein Callback des Aufrufers
 in einen laufenden Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor
-Guzzle 7.17.5 drang eine solche Exception aus :literal:`progress`, einem
-gestreamten Body der Anfrage oder einem Sink aus dem nativen Tick nach außen,
-was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten
+Guzzle 7.17.5 verließ eine solche Exception den nativen Tick, wenn sie aus
+:literal:`progress`, einem gestreamten Body der Anfrage oder einem Sink kam;
+das ergab ein :literal:`deny`. Eine Middleware zwischen den beiden Schichten
 des Guards, die synchron auf die Anfrage wartet, kann zwei Logereignisse für
 eine Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie
 bisher.
@@ -240,14 +240,14 @@ synchrone Warten auf den Transfer, auf den der Aufrufer gerade wartete. Siehe
 Die Request-Option :literal:`force_ip_resolve` wählt unter den genehmigten
 Adressen aus, bevor die Verbindung gepinnt wird. Hat der Host keine genehmigte
 Adresse der gewählten Familie, wird der Request mit
-:literal:`resolution_unverified` abgelehnt. Die Option ging an libcurl, das von
-7.86.0 bis 8.19.0 einen :literal:`CURLOPT_RESOLVE`-Pin ohne Adresse dieser
+:literal:`resolution_unverified` abgelehnt. Die Option ging an libcurl, das
+von 7.86.0 bis 8.19.0 einen :literal:`CURLOPT_RESOLVE`-Pin ohne Adresse dieser
 Familie verwirft und stattdessen den System-Resolver fragt. Enthielt die
 DNS-Antwort nur die andere Familie, konnte ein geschützter Request so an eine
 Adresse gehen, die die Policy nie genehmigt hatte; die Prüfung der verbundenen
 Adresse lehnte ihn erst nach dem Versand ab, und nur wenn das Ziel antwortete.
-Sie erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind 0.1.0 bis 0.1.5,
-sofern die Option gesetzt ist, für einen Request oder mit
+Sie erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind 0.1.0 bis
+0.1.5, sofern die Option gesetzt ist, für einen Request oder mit
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']` für alle. Der
 Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
 :ref:`security-attempt`.
@@ -266,24 +266,25 @@ betroffen. Siehe :ref:`security-attempt`.
 Im Modus :literal:`enforce` lehnt die :php:`RequestFactory` von TYPO3 eine
 Anfrage mit :literal:`configuration_invalid` ab, wenn die beiden Handler des
 Guards nicht an ihrem Platz sind. Eine Extension, die nach dem Start von TYPO3
-das ganze Array :literal:`HTTP.handler` ersetzt, entfernt damit auch die Handler
-des Guards, zum Beispiel wenn irgendeine Extension aktiviert wird und jede
-:file:`ext_localconf.php` noch einmal läuft. In jedem Release von 0.1.0 bis
-0.1.5 wurden Anfragen der Factory dann bis zum Ende dieser Webanfrage oder
-dieses Befehls ohne Policy und ohne Fehlermeldung gesendet. Eine Anfrage der
-Factory, bevor der Guard beim Start von TYPO3 registriert ist, wird ebenfalls
-abgelehnt; sie konnte ungeschützt gesendet werden. Eine solche Anfrage erst nach
-dem Start senden. Die Modi :literal:`observe` und :literal:`disabled` sind
-unverändert. Clients, die ohne die :php:`RequestFactory` entstehen, erfasst
-diese Prüfung nicht. Siehe :ref:`security-coverage`.
+das ganze Array :literal:`HTTP.handler` ersetzt, entfernt damit auch die
+Handler des Guards, zum Beispiel wenn irgendeine Extension aktiviert wird und
+jede :file:`ext_localconf.php` noch einmal läuft. In jedem Release von 0.1.0
+bis 0.1.5 wurden Anfragen der Factory dann bis zum Ende dieses Webaufrufs oder
+dieses Befehls ohne Policy und ohne Fehlermeldung gesendet. Eine Anfrage, die
+die Factory sendet, bevor der Guard beim Start von TYPO3 registriert ist, wird
+ebenfalls abgelehnt; bisher konnte sie ungeschützt gesendet werden. Eine
+solche Anfrage erst nach dem Start senden. Die Modi :literal:`observe` und
+:literal:`disabled` sind unverändert. Clients, die ohne die
+:php:`RequestFactory` entstehen, erfasst diese Prüfung nicht. Siehe
+:ref:`security-coverage`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
-enthält. Unter PHP-FPM sah die Prüfung auch die Variablen der aktuellen
-Webanfrage, sodass eine leere Variable der Webanfrage eine gleichnamige
+enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
+Webaufrufs, sodass eine leere Variable des Webaufrufs eine gleichnamige
 Proxyvariable des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und
 jede Version ab 8.4 führen dort zusätzlich einen eingehenden
 :literal:`Proxy`-Header als :literal:`HTTP_PROXY` auf. Sendete ein Client
-diesen Header, wurde jede geschützte Anfrage, die aus seiner Webanfrage
+diesen Header, wurde jede geschützte Anfrage, die aus seinem Webaufruf
 hervorging, mit :literal:`proxy_unsupported` abgelehnt, sofern der Webserver
 den Header nicht entfernte. Frühere PHP-FPM-Versionen listen eine Kopie von
 :php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt;
@@ -294,26 +295,27 @@ eine Proxyoption, die der Guard ablehnt, aber nur für einen Client, dessen
 Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen, den der
 Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine Einstellung
 :literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client, den es
-erzeugt, und die Clients dieser Extension übernehmen sie. Mit diesem Standard
-bleiben die beiden Parameter wirkungslos: Eine geschützte Anfrage, die mit
-:literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
-ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
-:literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
-liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
-Schreibweise eines Namens dieselbe Variable findet, nennt :literal:`doctor`
-jede Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
-:ref:`security-proxy`.
+erzeugt, und die Clients dieser Extension übernehmen sie. Mit diesem
+Standardwert bleiben die beiden Parameter wirkungslos: Eine geschützte
+Anfrage, die mit :literal:`proxy_unsupported` abgelehnt wurde, wenn der
+Webserver einen von ihnen setzte, wird jetzt ohne Proxy gesendet.
+:literal:`ALL_PROXY` und :literal:`http_proxy` als FastCGI-Parameter, die
+weder libcurl noch Guzzle liest, werden für keinen Client mehr abgelehnt.
+Unter Windows, wo jede Schreibweise eines Namens dieselbe Variable findet,
+nennt :literal:`doctor` jede Proxyvariable einmal statt unter bis zu drei
+Schreibweisen. Siehe :ref:`security-proxy`.
 
 Ein Transfer, auf den sein Aufrufer synchron wartet, wartet bis zu 10 ms auf
 Socket-Aktivität, statt jede Millisekunde abzufragen, sofern bei seiner
 Vorbereitung kein anderer Transfer des Clients aussteht. Jeder andere Transfer
 behält die Abfrage im Millisekundentakt. Das Intervall steht mit der
 Vorbereitung fest; ein Transfer, den ein Callback später startet, wird deshalb
-in jeder Runde bis zu 10 ms später bedient. Solange die Verbindung eines solchen
-Transfers ruht, läuft sein :literal:`progress`-Callback entsprechend seltener.
+in jeder Runde bis zu 10 ms später bedient. Solange die Verbindung eines
+Transfers ruht, auf den der Aufrufer wartet, läuft der
+:literal:`progress`-Callback dieses Transfers entsprechend seltener.
 Der Adressklassifizierer liest jedes zugewiesene IPv6-Präfix nur einmal ein,
 und der interne Marker für native Warnungen entsteht erst, wenn eine Warnung
-auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
+auftritt. Ein einzelner Backslash im Host wird bereits von der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
@@ -411,11 +413,11 @@ einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
 :literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
 solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
 
-:literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint` einen
-Fingerabdruck des Schlüssels für Hostnamen aus, nie den Schlüssel selbst. Server
-mit verschiedenen Schlüsseln protokollieren verschiedene Pseudonyme für denselben
-Host, und kein Befehl zeigte das. Alle Server einer Website brauchen denselben
-Schlüssel; siehe :ref:`configuration-logging`.
+:literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint`
+einen Fingerabdruck des Schlüssels für Hostnamen aus, nie den Schlüssel
+selbst. Server mit verschiedenen Schlüsseln protokollieren verschiedene
+Pseudonyme für denselben Host, und kein Befehl zeigte das. Alle Server einer
+Website brauchen denselben Schlüssel; siehe :ref:`configuration-logging`.
 
 :literal:`http-guard:doctor` lässt die HTTP-Einstellungen von TYPO3 dieselben
 Prüfungen durchlaufen wie eine Anfrage. Im Modus :literal:`enforce` endet der
@@ -439,30 +441,32 @@ anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
-Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der Server
-einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel er
-sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und eine
-Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
-Entpacken 10 MiB groß sein, der Abruf mit seinen Redirects darf 30 Sekunden
-dauern und der Aufbau einer Verbindung 10 Sekunden. Ein Abruf, der eine Grenze
-überschreitet, endet mit :php:`PublicFetchLimitException`. **Diese Änderung ist
-nicht abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet,
-muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse,
-die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
-den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
+Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der
+Server einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel
+er sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte,
+und eine Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body
+nach dem Entpacken 10 MiB groß sein, der Abruf mit seinen Redirects darf 30
+Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Ein Abruf, der
+eine Grenze überschreitet, endet mit :php:`PublicFetchLimitException`. **Diese
+Änderung ist nicht abwärtskompatibel:** Code, der größere Dokumente abruft
+oder länger wartet, muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben,
+und eine eigene Klasse, die :php:`PublicFetchClientInterface` implementiert,
+etwa ein Test-Double, braucht den neuen dritten Parameter. Siehe
+:ref:`api-public-fetch-limits`.
 
 Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
-anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine
-Extension verwenden darf. :php:`PolicyException` hat für jeden Ursachencode eine
-Konstante, :php:`OutboundConnectionException` für jede Fehlerkategorie. Der
-Service-Container injiziert die interne Klasse :php:`GuardedClientFactory` nicht
-mehr in andere Extensions; stattdessen :php:`EndpointClientFactoryInterface` oder
-:php:`PublicFetchClientInterface` verwenden. Siehe :ref:`api-stability`.
+anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen
+eine Extension verwenden darf. :php:`PolicyException` hat für jeden
+Ursachencode eine Konstante, :php:`OutboundConnectionException` für jede
+Fehlerkategorie. Der Service-Container injiziert die interne Klasse
+:php:`GuardedClientFactory` nicht mehr in andere Extensions; stattdessen
+:php:`EndpointClientFactoryInterface` oder :php:`PublicFetchClientInterface`
+verwenden. Siehe :ref:`api-stability`.
 
 :php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
 gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
-URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
-enthält. Siehe :ref:`api-raw-uri`.
+URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die
+URL enthält. Siehe :ref:`api-raw-uri`.
 
 Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
 neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
@@ -543,7 +547,7 @@ Client für Dateiübertragungen über :literal:`ftp`, :literal:`ftpes` und
 :literal:`ftps` sowie geschützte Sockets für :literal:`tcp`, :literal:`tls`,
 :literal:`ssh` und :literal:`sftp`. Den Socket eines Profils mit
 :literal:`ssh` oder :literal:`sftp` erhält der Aufrufer erst, nachdem der
-Serverschlüssel, den seine SSH-Bibliothek gemeldet hat, einem im Profil
+Host-Schlüssel, den seine SSH-Bibliothek gemeldet hat, einem im Profil
 gepinnten Schlüssel entsprach. Die Clients verwenden die vorhandene
 Normalisierung der Hosts, die kontrollierte DNS-Auflösung, die Einteilung in
 Adressklassen, die Sperren des Betreibers, die Bindung an die geprüften
@@ -563,10 +567,11 @@ Installationen ohne Verbindungsprofile behalten ihr Verhalten und ihre
 Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
 geschützten Socket; HTTP Guard enthält keine SSH-Implementierung. Kein
 automatisierter Test verbindet sich mit einem echten FTP- oder SSH-Server; die
-Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
-OpenSSH 10.0p2. Vor der Rückkehr zu einem Release ohne Verbindungsprofile muss
-der Schlüssel :literal:`connections` entfernt werden: Ein solches Release lehnt
-die Konfiguration ab. Siehe :ref:`connections` und :ref:`adr-0019`.
+Clients wurden von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
+OpenSSH 10.0p2 geprüft. Vor der Rückkehr zu einem Release ohne
+Verbindungsprofile muss der Schlüssel :literal:`connections` entfernt werden:
+Ein solches Release lehnt die Konfiguration ab. Siehe :ref:`connections` und
+:ref:`adr-0019`.
 
 .. _changelog-015:
 
@@ -581,8 +586,8 @@ Die Extension unterstützt jetzt jedes TYPO3-13.4-Release ab 13.4.12 und jedes
 :literal:`^13.4.12 || ^14.3`, die klassischen Metadaten deklarieren
 :literal:`13.4.12-14.3.99`. Core 13.4.0 bis 13.4.11 bleiben ausgeschlossen,
 weil ihrem :php:`RequestFactory::request()` der vierte Parameter
-:php:`?string $context` fehlt. Die Laufzeitprüfung der Core-Eltern-API
-bleibt unverändert.
+:php:`?string $context` fehlt. Die Laufzeitprüfung der Elternklasse im
+Core bleibt unverändert.
 
 Als Autorin und Firma nennen :file:`ext_emconf.php` und
 :file:`composer.json` jetzt die Lufox Digital GmbH, vormals Netresearch DTT

@@ -55,6 +55,13 @@ The following service uses the profile :literal:`erp-files` from
     :language: php
     :caption: Classes/Service/ErpFileExchange.php in a sitepackage
 
+The constructor of this example creates the client. It throws
+:literal:`option_forbidden` when the user name is empty, for example because
+the process does not have the environment variable, and
+:literal:`grant_invalid` when the profile does not exist. Every page that needs
+the service then fails, even if it transfers nothing. Where that matters,
+create the client in the methods and catch the exception there.
+
 .. php:class:: Netresearch\HttpGuard\FileTransferClientInterface
 
     .. php:method:: download(string $path, int $maxBytes)
@@ -107,19 +114,19 @@ OpenSSL, for example on Ubuntu 24.04 and Debian 12. With such a libcurl only
 the size shows that a download was cut short, as over :literal:`ftp`.
 
 Every call is one policy decision and one connection of its own with a new
-login; no connection is kept or reused. In :literal:`enforce` mode the host
-is resolved again for every call, within the resolver's short memoization.
-There is no rename, no directory creation and no atomic upload. Many
-servers empty the target file when the upload command arrives, before any
-data flows. An upload that fails or is interrupted after that point leaves
-an empty or partial file, and an existing file of that name loses its
-previous contents. This includes an upload that the client refuses for the
-certificate of the data connection: it sends no file data, but the upload
-command has reached the server before the client checks that certificate.
-Where the previous version matters, give every upload a new name, for
-example with a date or a sequence number. If readers must never see a
-partial or empty file, agree on a marker file or a server-side mechanism
-with the operator of the server.
+login; no connection is kept or reused. In :literal:`enforce` mode the host is
+resolved again for every call; for calls in quick succession the resolver uses
+the result it has cached. There is no rename, no directory creation and no
+atomic upload. Many servers empty the target file when the upload command
+arrives, before any data flows. An upload that fails or is interrupted after
+that point leaves an empty or partial file, and an existing file of that name
+loses its previous contents. This includes an upload that the client refuses
+for the certificate of the data connection: it sends no file data, but the
+upload command has reached the server before the client checks that
+certificate. Where the previous version matters, give every upload a new name,
+for example with a date or a sequence number. If readers must never see a
+partial or empty file, agree on a marker file or a server-side mechanism with
+the operator of the server.
 
 .. _connections-usage-paths:
 
@@ -173,7 +180,8 @@ when a signal handler throws. Set :literal:`zend.exception_ignore_args=On`, as
 :file:`php.ini-production` does: PHP then records no arguments at all. Without
 a :file:`php.ini` the setting is off.
 
-Values in the frames of your own code follow your own declarations. An error
+In the frames of your own code, a stack trace hides only values whose
+parameters you mark with :php:`#[\SensitiveParameter]`. An error
 thrown by your stream in :php:`downloadTo()` or :php:`uploadFrom()` is not
 passed on: the operation ends with the category :literal:`transfer_failed`.
 

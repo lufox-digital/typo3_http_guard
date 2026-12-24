@@ -243,19 +243,22 @@ When fields or events are missing
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` and to :literal:`endpoint_mismatch`
     for a wrong origin or method.
-*   Events that are raised by the guard middlewares or the transport
-    instead of the policy evaluation have neither :literal:`host` nor
-    :literal:`scheme` and :literal:`port`; :literal:`addressClass` is
-    :literal:`unknown` and :literal:`resolverSource` is :literal:`none`.
-    This applies to :literal:`redirect_forbidden` in every case, to
+*   Events of HTTP requests that are raised by the guard middlewares or the
+    transport instead of the policy evaluation have neither :literal:`host`
+    nor :literal:`scheme` and :literal:`port`; :literal:`addressClass` is
+    :literal:`unknown` and :literal:`resolverSource` is :literal:`none`. This
+    applies to :literal:`redirect_forbidden` in every case, to
     :literal:`grant_invalid`, :literal:`transport_unsupported`,
     :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
     :literal:`option_forbidden` and :literal:`authority_mismatch`, and to
-    :literal:`invalid_target` and :literal:`scheme_forbidden` from the
-    raw URL check and the middlewares. The :literal:`correlationId` leads to
-    the event of the same request that names the host, if there is one. A :literal:`grant_invalid` event for an
-    expired profile names the profile in :literal:`profileId`; versions up to
-    0.1.5 write :literal:`null` there.
+    :literal:`invalid_target` and :literal:`scheme_forbidden` from the raw URL
+    check and the middlewares. The :literal:`correlationId` leads to the event
+    of the same request that names the host, if there is one. A
+    :literal:`grant_invalid` event for an expired endpoint profile names the
+    profile in :literal:`profileId`; versions up to 0.1.5 write
+    :literal:`null` there. Events of the clients for connection profiles
+    always name the profile, its scheme and its port, also when the profile
+    has expired.
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
     :literal:`grant_invalid`, when the connection factory rejects an unknown

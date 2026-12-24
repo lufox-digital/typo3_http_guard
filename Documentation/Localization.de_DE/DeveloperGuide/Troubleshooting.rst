@@ -23,8 +23,8 @@ Erste Prüfungen
 
 :literal:`doctor` beschreibt den Prozess, in dem der Befehl läuft. Ein
 Kommandozeilenprozess und PHP-FPM können unterschiedliche
-Umgebungsvariablen haben. Tritt ein Problem nur bei Webanfragen auf, die
-Umgebung des Webserver-Prozesses mit der Kommandozeile vergleichen.
+Umgebungsvariablen haben. Tritt ein Problem nur bei Webaufrufen auf, die
+Umgebung des PHP-FPM-Prozesses mit der Kommandozeile vergleichen.
 
 .. _developer-troubleshooting-symptoms:
 
@@ -96,11 +96,11 @@ Nach dem Deployment schlägt jede ausgehende Anfrage fehl
 TYPO3 stoppt mit configuration_invalid
 --------------------------------------
 
-Bei einer ungültigen Policy oder Registrierung stoppt die Extension TYPO3, statt
-ungeschützt weiterzulaufen (fail closed). Webanfragen und Befehle enden
-dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Danach nennt die
-Meldung die Ursache; sie steht im TYPO3-Log, und die fünf Diagnosebefehle, die
-weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
+Bei einer ungültigen Policy oder Registrierung stoppt die Extension TYPO3,
+statt ungeschützt weiterzulaufen (fail closed). Webaufrufe und Befehle enden
+dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Danach nennt
+die Meldung die Ursache; sie steht im TYPO3-Log, und die fünf Diagnosebefehle,
+die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
 
 *   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
@@ -207,8 +207,9 @@ Hosts und Ports. Die endgültige URL direkt aufrufen oder für öffentliche
 Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
 gewöhnliche Anfragen und Public Fetch abgelehnt. Ein gebundener Client folgt
 keinem Redirect und gibt die 3xx-Antwort zurück. Siehe
-:ref:`developer-howto-redirects`. Mit Guzzle 7 beurteilen Versionen bis
-0.1.5 nur einige Statuscodes; siehe :ref:`security-versions`.
+:ref:`developer-howto-redirects`. Mit Guzzle 7 folgen Versionen bis 0.1.5
+Redirects mit anderen Statuscodes als 301, 302, 303, 307 und 308 auch zu einem
+anderen Origin, ohne diesen Code zu melden; siehe :ref:`security-versions`.
 
 Derselbe Code wird schon vor dem Senden gemeldet, wenn die Option
 :literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects

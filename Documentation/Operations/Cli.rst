@@ -31,10 +31,11 @@ In a Composer project the commands are started with
 
 The commands also start with an invalid policy or registration, even under an
 abbreviated name such as :literal:`http-guard:doc`, and then name the cause;
-see :ref:`operations-invalid-configuration`. With an unsupported Guzzle or cURL runtime or a configured
-proxy the extension registers, and :literal:`doctor` reports the reason
-with exit code 3. An unsupported TYPO3 version stops TYPO3 earlier, when
-the extension is loaded; no command runs then.
+see :ref:`operations-invalid-configuration`. With an unsupported Guzzle or
+cURL runtime or a configured proxy the extension registers, and
+:literal:`doctor` reports the reason with exit code 3. An unsupported TYPO3
+version stops TYPO3 earlier, when the extension is loaded; no command runs
+then.
 
 .. _operations-cli-exit-codes:
 
@@ -348,14 +349,13 @@ http-guard:policy-check
 =======================
 
 Evaluates one URL against the active policy as a :literal:`GET` request
-without opening a connection to the target. The command checks the URL
-syntax, the scheme, the endpoint profile, the name resolution and the
-address rules, and it applies the address family in
-:literal:`HTTP.force_ip_resolve`. It does not check proxy settings, request
-options such as :literal:`verify` or redirects. A request to a URL that the command
-reports as :literal:`allow` can therefore still be denied with
-:literal:`proxy_unsupported`, :literal:`option_forbidden` or
-:literal:`redirect_forbidden`.
+without opening a connection to the target. The command checks the URL syntax,
+the scheme, the endpoint profile, the name resolution and the address rules,
+and it applies the address family in :literal:`HTTP.force_ip_resolve`. It does
+not check proxy settings, request options such as :literal:`verify` or
+redirects. A request to a URL that the command reports as :literal:`allow` can
+therefore still be denied with :literal:`proxy_unsupported`,
+:literal:`option_forbidden` or :literal:`redirect_forbidden`.
 
 .. code-block:: bash
     :caption: Synopsis

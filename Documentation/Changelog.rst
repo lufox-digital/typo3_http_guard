@@ -126,10 +126,10 @@ still refuses with :literal:`configuration_invalid`.
 The guard boundary judges every redirect response that the installed Guzzle
 major follows. Guzzle 7 follows each 3xx response with a Location header,
 including 300, 304, 305 and unassigned codes, while the boundary judged only
-301, 302, 303, 307 and 308. Such a response could leave the request origin,
-downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
-address policy still applied to the following request. Guzzle 8 follows only
-those five statuses and was not affected.
+301, 302, 303, 307 and 308. A response with one of the other codes could
+leave the request origin, downgrade HTTPS to HTTP or bypass an endpoint
+profile without redirects. The address policy still applied to the following
+request. Guzzle 8 follows only the five judged statuses and was not affected.
 
 When no redirect is followed because the maximum is 0, the boundary no longer
 judges the redirect response, and the caller receives it unchanged. This
@@ -149,10 +149,10 @@ Core. For an endpoint profile without redirects, and with
 :literal:`redirects.max` 0, enforce mode replaces such a default by one that
 follows no redirect. Observe mode only marks it there with an additional key,
 keeps its values and follows as before; the redirects it follows by that
-default are not reported, nor is the default itself. A request that sets its
-own redirects is judged. The redirect of a request whose target the policy
-refuses or cannot verify is not judged either, as enforce mode would not have
-sent the request. See :ref:`security-redirects`.
+default are not reported, nor is the default itself. A request that sets
+:literal:`allow_redirects` itself is judged. The redirect of a request whose
+target the policy refuses or cannot verify is not judged, as enforce mode would
+not have sent the request. See :ref:`security-redirects`.
 
 Code that runs while a transfer is prepared may send its own guarded request
 through the same client: a resolver, a decision reporter, a log writer or a
@@ -212,18 +212,19 @@ stayed pending and the failure ended the synchronous wait for whichever
 transfer the caller awaited. See :ref:`operations-reasons`.
 
 The request option :literal:`force_ip_resolve` selects among the approved
-addresses before the connection is pinned. When the host has no approved address
-of the chosen family, the request is refused with
-:literal:`resolution_unverified`. The option went to libcurl, which from 7.86.0
-to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
-family and asks the system resolver instead. When the DNS answer held only the
-other family, a guarded request could be sent to an address the policy never
-approved; the check of the connected address refused it only after it was sent,
-and only when the target answered. It now also covers a connection without an
-answer. This affects 0.1.0 to 0.1.5 where the option is set, for a request or for every
-request with
+addresses before the connection is pinned. When the host has no approved
+address of the chosen family, the request is refused with
+:literal:`resolution_unverified`. The option went to libcurl, which from
+7.86.0 to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of
+that family and asks the system resolver instead. When the DNS answer held
+only the other family, a guarded request could be sent to an address the
+policy never approved; the check of the connected address refused it only
+after it was sent, and only when the target answered. It now also covers a
+connection without an answer. This affects 0.1.0 to 0.1.5 where the option is
+set, for a request or for every request with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
-reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
+reports such a request as :literal:`unverifiable`. See
+:ref:`security-attempt`.
 
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl

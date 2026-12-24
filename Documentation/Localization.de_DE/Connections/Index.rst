@@ -7,16 +7,19 @@ Weitere ausgehende Verbindungen: FTP, FTPS, SSH und Sockets
 HTTP Guard kann ausgehende Verbindungen, die kein HTTP sprechen, an dieselbe
 Adresspolicy binden wie HTTP-Anfragen: Dateiübertragungen per FTP und FTPS
 sowie TCP- oder TLS-Streams, die eigener Code oder eine SSH-Bibliothek für
-SFTP, entfernte Befehle oder ein anderes Protokoll nutzt. Im Modus
+SFTP, Befehle über SSH oder ein anderes Protokoll nutzt. Im Modus
 :literal:`enforce`, dem Standard, löst der Guard den Host selbst auf, prüft
 jede gefundene Adresse und öffnet die Verbindung nur zu einer freigegebenen
-Adresse. Die anderen Modi melden diese Prüfung oder lassen sie aus und
-verbinden über den Hostnamen; siehe :ref:`connections-operations-modes`.
+Adresse. Die anderen Modi melden nur das Ergebnis dieser Prüfung oder
+lassen sie aus und verbinden über den Hostnamen; siehe
+:ref:`connections-operations-modes`.
 
 Diese Verbindungen gibt es **nur für konfigurierte Verbindungsprofile**. Eine
-Installation ohne solche Profile verhält sich exakt wie zuvor. Nichts in
-diesem Kapitel gilt für Verbindungen, die Code selbst mit cURL,
-:php:`fsockopen()`, der FTP-Extension oder einer anderen Bibliothek öffnet.
+Installation ohne solche Profile verhält sich exakt wie zuvor. Versionen bis
+0.1.5 kennen keine Verbindungsprofile und lehnen eine Policy mit dem Schlüssel
+:literal:`connections` ab. Nichts in diesem Kapitel gilt für Verbindungen, die
+Code selbst mit cURL, :php:`fsockopen()`, der FTP-Extension oder einer anderen
+Bibliothek öffnet.
 
 .. _connections-schemes:
 
@@ -58,25 +61,26 @@ Unterstützte Verbindungsarten
       - Socket
       - TCP-Stream zu einer freigegebenen Adresse für eine SSH-Bibliothek,
         zusammen mit den im Profil gepinnten Host-Schlüsseln des
-        Servers. Beide Schemas verhalten sich gleich; gewählt wird das,
-        das die Nutzung benennt.
+        Servers. Beide Schemas verhalten sich gleich; das Schema
+        wählen, das die Nutzung benennt.
 
 .. _connections-differences:
 
 Unterschiede zum HTTP-Pfad
 ==========================
 
-*   Es gibt keinen Standardschutz und keinen öffentlichen Modus. Der
-    registrierte TYPO3-HTTP-Client wird automatisch geschützt; eine
-    Nicht-HTTP-Verbindung ist nur geschützt, wenn der Code seinen Client
-    von der HTTP-Guard-Factory bezieht.
+*   Es gibt keinen automatischen Schutz und keinen Zugriff auf beliebige
+    öffentliche Ziele. Der registrierte TYPO3-HTTP-Client wird automatisch
+    geschützt; eine Nicht-HTTP-Verbindung ist nur geschützt, wenn der Code
+    seinen Client von der HTTP-Guard-Factory bezieht.
 *   Aufrufender Code nennt eine Profil-ID. Er kann weder Host noch Port
     noch URL übergeben.
 *   Jede aufgelöste Adresse muss in den Netzen des Profils liegen, auch
     wenn der Host zu öffentlichen Adressen auflöst. Im Modus
     :literal:`enforce` wird eine Verbindung sonst abgelehnt; der Modus
     :literal:`observe` meldet sie nur.
-*   Die IDs von Verbindungsprofilen und Endpunktprofilen sind getrennt. Ein
+*   Eine ID darf nur einmal vorkommen, als Verbindungsprofil oder als
+    Endpunktprofil; sonst ist die Konfiguration ungültig. Ein
     Verbindungsprofil lässt sich nicht über
     :php:`EndpointClientFactoryInterface::forEndpoint()` verwenden, und ein
     Endpunktprofil liefert keinen Client für andere Verbindungen.
@@ -99,7 +103,7 @@ Erste Schritte
 3.  Entwicklung:
     :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` in einen
     Service injizieren und dort das Profil nennen, siehe
-    :ref:`connections-usage`. SFTP und entfernte Befehle beschreibt
+    :ref:`connections-usage`. SFTP und Befehle über SSH beschreibt
     :ref:`connections-ssh`.
 4.  Eine erlaubte Operation und eine Ablehnung über den echten Codepfad
     testen, wie es :ref:`admin-setup-enforce` für HTTP-Anfragen beschreibt.
@@ -123,9 +127,9 @@ Nicht abgedeckt
 *   Umbenennen, Anlegen von Verzeichnissen und atomare Uploads auf
     FTP-Servern.
 
-IPv6-Literale und -Adressen werden von Konfiguration, Optionsaufbau und
-Peer-Vergleich verarbeitet und sind durch Unit-Tests abgedeckt. Kein Test
-der Entwicklungsumgebung hat IPv6 als Transport verwendet.
+IPv6-Adressen werden in der Konfiguration, in den cURL-Optionen und beim
+Vergleich der verbundenen Adresse berücksichtigt; das prüfen Unit-Tests. Kein
+Test der Entwicklungsumgebung hat eine Verbindung über IPv6 aufgebaut.
 :ref:`adr-0019` beschreibt die Entscheidung, ihre Alternativen und ihre
 Grenzen.
 

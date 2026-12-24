@@ -177,9 +177,9 @@ Fehlersuche
           Tabelle vollständig ist. Im TYPO3-Log steht der Eintrag „The decision
           statistics could not be read.“ mit der Meldung der Datenbank.
     *   - Keine Entscheidungen, obwohl Anfragen gesendet wurden.
-        - Die Aufzeichnung ist aus, was die Vorgabe ist, die Zähler eines laufenden
-          Prozesses sind noch nicht geschrieben, der Modus ist :literal:`disabled`,
-          oder die Anfragen laufen am Guard vorbei.
+        - Die Aufzeichnung ist aus, was die Vorgabe ist, die Zähler eines
+          laufenden Prozesses sind noch nicht geschrieben, der Modus ist
+          :literal:`disabled`, oder die Anfragen laufen am Guard vorbei.
     *   - Als Ziel steht „Nicht aufgezeichnet“.
         - Das ist der Standard. Siehe :ref:`control-center-destinations`.
     *   - Als Ziel steht „Unbekannt“.

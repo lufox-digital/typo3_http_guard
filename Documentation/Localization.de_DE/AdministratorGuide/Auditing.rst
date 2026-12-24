@@ -83,7 +83,7 @@ beide in die Logdatei schreiben können, auch wenn ein Befehl oder die
 Logrotation die Datei zuerst anlegt. TYPO3 öffnet die Datei, wenn es den
 Writer erzeugt, und HTTP Guard erzeugt seinen Logger beim Start von
 TYPO3. Lässt sich die Datei nicht öffnen, stoppt TYPO3 mit der Exception
-1321804422 bei jeder Webanfrage und jedem Befehl, auch bei
+1321804422 bei jedem Webaufruf und jedem Befehl, auch bei
 :literal:`http-guard:doctor`. Fehler beim Schreiben eines Ereignisses
 stoppen TYPO3 nicht; siehe :ref:`operations-events-missing`.
 
@@ -120,8 +120,8 @@ Danach den Hash berechnen:
     php -r 'echo hash_hmac("sha256", "erp.internal.example", getenv("HTTP_GUARD_LOG_HMAC_KEY") ?: throw new RuntimeException("HTTP_GUARD_LOG_HMAC_KEY is not set")), PHP_EOL;'
 
 Beide Hashberechnungen brechen mit einem Fehler ab, wenn die Variable
-leer oder nicht gesetzt ist. Ohne diese Prüfung würden sie den Hash
-eines leeren Schlüssels ausgeben. Die Extension protokolliert einen
+leer oder nicht gesetzt ist. Ohne diese Prüfung würden sie einen mit
+leerem Schlüssel berechneten Hash ausgeben. Die Extension protokolliert einen
 solchen Wert nie, weil sie ohne Schlüssel kein Feld :literal:`host`
 schreibt; das Ergebnis würde also zu keinem Ereignis passen. Die
 Variante mit :literal:`openssl` übergibt den Schlüssel als
@@ -144,7 +144,7 @@ ist ein eigenes Feld.
     gelesen, nicht aus Werten, die der Webserver mit jeder Anfrage
     übergibt; siehe :ref:`admin-setup-hmac`. Nach jeder Änderung an
     der Konfiguration des Webservers oder von PHP-FPM ein Ereignis aus
-    einer echten Webanfrage prüfen.
+    einem echten Webaufruf prüfen.
 
 .. _admin-auditing-analysis:
 
@@ -173,7 +173,7 @@ weiter.
         | sort | uniq -c | sort -rn | head
 
 Ereignisse zu Redirects, Anfrageoptionen, einem Proxy und dem Transport
-enthalten keinen Host und fehlen in dieser Liste; siehe
+enthalten bei HTTP-Anfragen keinen Host und fehlen in dieser Liste; siehe
 :ref:`operations-events-missing`.
 
 .. code-block:: bash
@@ -202,8 +202,8 @@ Die Abfrage findet nicht jeden Versuch:
     abgelehnt, bevor das Ziel bewertet wird. Das Ereignis enthält keinen
     Host und hat die Adressklasse :literal:`unknown`.
 *   Ein gebundener Client folgt keinen Redirects: Er gibt die
-    Redirect-Antwort an den aufrufenden Code zurück. Sendet der Code das
-    Redirect-Ziel über denselben Client, wird die Anfrage mit
+    Redirect-Antwort an den aufrufenden Code zurück. Ruft der Code das
+    Redirect-Ziel über denselben Client auf, wird die Anfrage mit
     :literal:`endpoint_mismatch` abgelehnt, bevor das Ziel aufgelöst
     wird. Das Ereignis enthält den Host und hat die Adressklasse
     :literal:`unknown`.
@@ -266,7 +266,8 @@ Den aufrufenden Code finden
 Ein Ereignis nennt weder die Extension noch die Klasse, von der die Anfrage
 stammt. Für die Dauer einer Analyse kann TYPO3 den Aufrufstapel an die
 Ablehnungen anhängen. Dazu diese Zeilen an die
-:file:`config/system/additional.php` anfügen:
+:file:`config/system/additional.php` anfügen; existiert die Datei bereits,
+die Zeilen :literal:`<?php` und :php:`declare(strict_types=1);` weglassen:
 
 .. code-block:: php
     :caption: config/system/additional.php: Aufrufstapel für Ablehnungen
@@ -315,7 +316,8 @@ Die aktive Policy überprüfen
 ============================
 
 Jedes Ereignis und die erfolgreiche Ausgabe von :literal:`doctor`,
-:literal:`config-check` und :literal:`policy-check` enthalten die
+:literal:`config-check`, :literal:`policy-check` und
+:literal:`connection-check` enthalten die
 :literal:`policyRevision`. Alle Server und Worker eines Releases müssen
 denselben Wert melden.
 
@@ -326,13 +328,14 @@ denselben Wert melden.
 
     vendor/bin/typo3 http-guard:config-check | jq -r '.policyRevision'
 
-Mehr als eine Revision nach einem Deployment bedeutet, dass ein Server
+Ereignisse aus der Zeit vor dem Deployment tragen noch die alte Revision; nur
+die späteren vergleichen. Mehr als eine Revision bedeutet dann, dass ein Server
 nicht aktualisiert wurde, dass ein langlebiger Worker noch die alte
 Policy hält oder dass die Server nicht dieselbe Policydatei verwenden.
 Einen Server oder Worker, der eine alte Revision meldet, neu starten.
 Melden zwei Server nach einem Neustart weiterhin verschiedene
 Revisionen, sind ihre Policydateien zu vergleichen: Die Reihenfolge der Felder
-innerhalb eines Profils und die Schreibweise von :literal:`expiresAt`
+innerhalb eines Endpunktprofils und die Schreibweise von :literal:`expiresAt`
 ändern die Revision; siehe :ref:`configuration-schema`. Die Revision
 ändert sich mit jeder Änderung der Policy und mit jeder Änderung der
 Adressregeln, die mit der Extension ausgeliefert werden.
@@ -351,11 +354,11 @@ keine Angabe zu der Person, die die Anfrage als Besucher oder
 Backend-Benutzer ausgelöst hat.
 
 *   Der File-Writer von TYPO3 ergänzt in jeder Zeile seine eigene
-    Request-ID. Sie fasst die Ereignisse einer PHP-Anfrage zusammen, wird
+    Request-ID. Sie fasst die Ereignisse eines Webaufrufs zusammen, wird
     von HTTP Guard aber nicht mit einer Person verknüpft.
 *   Hostnamen können schutzwürdig sein, zum Beispiel Namen interner
     Systeme oder von Geschäftspartnern. Deshalb ist :literal:`hash` der
-    Standard.
+    Standardwert.
 *   Die Aufbewahrungsfrist nach der Logging-Richtlinie der Organisation
     festlegen. HTTP Guard rotiert und löscht keine Logdateien; die
     Rotation im Logsystem oder im Betriebssystem konfigurieren.

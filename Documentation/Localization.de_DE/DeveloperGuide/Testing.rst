@@ -133,8 +133,8 @@ Adresse auflöst.
                             'origin' => 'https://erp.internal.example:8443',
                             'allowedCidrs' => ['10.23.4.12/32'],
                             'methods' => ['GET', 'POST'],
-                            'purpose' => 'ERP order reconciliation',
-                            'owner' => 'Integration platform team',
+                            'purpose' => 'Auftragsabgleich mit dem ERP',
+                            'owner' => 'Team Integrationsplattform',
                         ],
                     ],
                 ],
@@ -188,12 +188,14 @@ Adresse auflöst.
 
 In :php:`$testExtensionsToLoad` den Eintrag :literal:`vendor/site-package`
 durch den Composer-Namen des eigenen Site Packages ersetzen und die weiteren
-Extensions ergänzen, die es benötigt. In der :file:`Configuration/Services.yaml`
-für :literal:`vendor.site_package.erp_client` die Einstellung
-:literal:`public: true` setzen: Ein Test kann einen privaten Service nicht aus
-dem Container holen. Das Beispiel lief mit typo3/testing-framework 9.7.0 und
-SQLite auf TYPO3 13.4.42 und 14.3.14 fehlerfrei durch, gestartet mit der
-Konfiguration des Frameworks für funktionale Tests:
+Extensions ergänzen, die es benötigt. In der
+:file:`Configuration/Services.yaml` für
+:literal:`vendor.site_package.erp_client` die Einstellung
+:literal:`public: true` setzen: Einen privaten Service kann ein Test nur
+holen, wenn ihn ein öffentlicher Service verwendet. Das Beispiel lief mit
+typo3/testing-framework 9.7.0 und SQLite auf TYPO3 13.4.42 und 14.3.14
+fehlerfrei durch, gestartet mit der Konfiguration des Frameworks für
+funktionale Tests:
 
 .. code-block:: bash
     :caption: Den funktionalen Test mit SQLite ausführen; Vendor-Pfad anpassen
@@ -315,7 +317,7 @@ Test-Doubles auf localhost
     einzelne Loopback-Adressen (/32 oder /128) aufführt; siehe
     :ref:`developer-howto-local`.
 
-Abgeschwächte Testpolicies
-    Eine Testpolicy mit dem :literal:`mode` :literal:`observe` oder
+Abgeschwächte Testpolicys
+    Eine Testpolicy im Modus :literal:`observe` oder
     :literal:`disabled` testet nicht, was die Produktion durchsetzt. Den
     Modus der Testinstanz bei :literal:`enforce` belassen.

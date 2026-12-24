@@ -199,8 +199,9 @@ Do I have to configure anything?
 
 No. Without configuration the extension works in :literal:`enforce`
 mode: requests to public targets are sent, requests to internal targets
-are denied. Configuration is needed only for internal integrations, for
-additional deny rules and for logging; see :ref:`configuration`.
+are denied. Configuration is needed for internal integrations, for
+connections over FTP, SSH or a socket, for stricter defaults or another mode
+and for logging; see :ref:`configuration`.
 
 .. _faq-internal-system:
 
@@ -325,19 +326,18 @@ Operation
 What happens when a request is denied?
 --------------------------------------
 
-The calling code receives a
-:php:`Netresearch\HttpGuard\PolicyException` with a stable reason code.
-For a request, a decision event is written to the log as well, at most
-:literal:`logging.denyRateLimitPerMinute` denials per minute and PHP
-process. Two calls throw before a request exists and write no event:
-:php:`forEndpoint()` with an unknown profile, in :literal:`enforce` mode
-also with an expired one, and Public Fetch with a method other than
-:literal:`GET` or :literal:`HEAD`; see :ref:`operations-events-missing`.
-The target is checked before a connection is opened. A forbidden
-redirect is refused when its response arrives, an
-:literal:`allow_redirects` option above :literal:`redirects.max` before
-the request is sent. See :ref:`operations-reasons` for the thirteen
-reason codes.
+The calling code receives a :php:`Netresearch\HttpGuard\PolicyException` with
+a stable reason code. For a request, a decision event is written to the log as
+well, at most :literal:`logging.denyRateLimitPerMinute` denials per minute and
+PHP process. Some calls throw before a request or a connection exists and
+write no event: :php:`forEndpoint()` with an unknown profile, in
+:literal:`enforce` mode also with an expired one, the connection factory with
+an unknown profile, and Public Fetch with a method other than :literal:`GET`
+or :literal:`HEAD`; see :ref:`operations-events-missing`. The target is
+checked before a connection is opened. A forbidden redirect is refused when
+its response arrives, an :literal:`allow_redirects` option above
+:literal:`redirects.max` before the request is sent. See
+:ref:`operations-reasons` for the thirteen reason codes.
 
 .. _faq-where-denials:
 
@@ -357,8 +357,10 @@ Can I test without blocking anything?
 Yes, with :literal:`'mode' => 'observe'`. The extension then evaluates the
 target and the options of every request, logs what it would deny and sends the
 request anyway. A redirect that enforce mode would refuse is logged as well,
-but not by versions up to 0.1.5; see :ref:`admin-setup-evaluate`. Two calls
-fail in every mode; see :ref:`configuration-mode`. This mode does not protect
+but not by versions up to 0.1.5; see :ref:`admin-setup-evaluate`. Two HTTP
+calls and some operations of the clients for connection profiles fail in
+every mode; see :ref:`configuration-mode` and
+:ref:`connections-operations-modes`. This mode does not protect
 and must be deployed together with the extension, because the default is
 :literal:`enforce`; see :ref:`admin-setup`.
 
@@ -376,8 +378,10 @@ cause of a denial; see :ref:`admin-incident`.
 an invalid policy or a conflicting registration stops TYPO3 in every mode,
 including the backend and :literal:`extension:deactivate`. Correct the
 cause, or remove the extension with
-:literal:`composer remove netresearch/nr-http-guard`, in a classic
-installation by deleting the folder :file:`typo3conf/ext/nr_http_guard/`.
+:literal:`composer remove netresearch/nr-http-guard`. In a classic
+installation, delete the folder :file:`typo3conf/ext/nr_http_guard/` and run
+:literal:`php typo3/sysext/core/bin/typo3 cache:flush`: without this command,
+web requests keep the cached list of extensions and still stop.
 
 .. _faq-personal-data:
 
@@ -456,7 +460,7 @@ What does "Outbound HTTP policy: address_forbidden" mean?
 ---------------------------------------------------------
 
 The target resolves to an address that ordinary requests must not reach,
-for example a private or loopback address, or to a network in
+for example a private or loopback address or an address in a network listed in
 :literal:`deniedCidrs`. See :ref:`developer-troubleshooting` for this and
 other messages.
 

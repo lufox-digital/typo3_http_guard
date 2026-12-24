@@ -168,7 +168,7 @@ Entscheidungen und Logstufen
         auflösbarer Hostname wird als :literal:`deny` mit
         :literal:`resolution_unverified` protokolliert.
 
-Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet wird,
+Jeder Versuch wird einzeln bewertet. Eine Anfrage, die Redirects folgt,
 erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann ein Schritt
 mehr als ein Ereignis erzeugen: ein zweites Ereignis :literal:`unverifiable`
 zu seinen Anfrageoptionen, ein Ereignis :literal:`would_deny` zu dem Redirect,
@@ -178,14 +178,14 @@ Zugangsdaten in der URL oder einem anderen Schema als HTTP oder HTTPS ist es
 dasselbe Ereignis :literal:`would_deny` noch einmal. Bei einer URL, die beim
 Parsen repariert wird, etwa mit einem Backslash, einem Leerzeichen oder einem
 Port mit führender Null, ist es die Entscheidung für die reparierte URL, zum
-Beispiel :literal:`would_deny` mit :literal:`address_forbidden`. Die Prüfung der
-Roh-URL läuft, bevor die Anfrage existiert, deshalb hat ihr Ereignis eine andere
-:literal:`correlationId`. Zählungen aus einer
-Beobachtungsphase enthalten solche Aufrufe deshalb mehrfach. Im Modus
-:literal:`enforce` kann eine Middleware des Projekts, die synchron auf die
-Anfrage wartet, zwei Ereignisse für eine Ablehnung verursachen. Ereignisse
-außer :literal:`allow` werden durch :literal:`logging.denyRateLimitPerMinute`
-je PHP-Prozess begrenzt; siehe :ref:`configuration-logging`.
+Beispiel :literal:`would_deny` mit :literal:`address_forbidden`. Die Prüfung
+der Roh-URL läuft, bevor die Anfrage existiert, deshalb hat ihr Ereignis eine
+andere :literal:`correlationId`. Zählungen aus einer Beobachtungsphase
+enthalten solche Aufrufe deshalb mehrfach. Im Modus :literal:`enforce` kann
+eine Middleware des Projekts, die synchron auf die Anfrage wartet, zwei
+Ereignisse für eine Ablehnung verursachen. Ereignisse außer :literal:`allow`
+werden durch :literal:`logging.denyRateLimitPerMinute` je PHP-Prozess
+begrenzt; siehe :ref:`configuration-logging`.
 
 Die Tabelle oben beschreibt HTTP-Anfragen. Welche Vorgänge eines Clients für
 Dateiübertragungen oder eines Sockets ein Ereignis auslösen und mit welcher
@@ -252,22 +252,23 @@ Wann Felder oder Ereignisse fehlen
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` und für :literal:`endpoint_mismatch`
     bei falschem Origin oder falscher Methode.
-*   Ereignisse, die von den Guard-Middlewares oder dem Transport und
-    nicht von der Policybewertung ausgelöst werden, haben weder
+*   Ereignisse zu einer HTTP-Anfrage, die von den Guard-Middlewares oder dem
+    Transport und nicht von der Policybewertung ausgelöst werden, haben weder
     :literal:`host` noch :literal:`scheme` und :literal:`port`;
     :literal:`addressClass` ist :literal:`unknown` und
-    :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem
-    Fall für :literal:`redirect_forbidden`, außerdem für
-    :literal:`grant_invalid`, :literal:`transport_unsupported`,
-    :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
-    :literal:`option_forbidden` und :literal:`authority_mismatch` sowie
-    für :literal:`invalid_target` und :literal:`scheme_forbidden` aus
-    der Prüfung der Roh-URL und aus den Middlewares. Die
-    :literal:`correlationId` führt zu dem Ereignis derselben Anfrage, das den
-    Host nennt, wenn es eines gibt. Ein
-    Ereignis mit :literal:`grant_invalid` für ein abgelaufenes Profil nennt das
+    :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem Fall für
+    :literal:`redirect_forbidden`, außerdem für :literal:`grant_invalid`,
+    :literal:`transport_unsupported`, :literal:`configuration_invalid`,
+    :literal:`proxy_unsupported`, :literal:`option_forbidden` und
+    :literal:`authority_mismatch` sowie für :literal:`invalid_target` und
+    :literal:`scheme_forbidden` aus der Prüfung der Roh-URL und aus den
+    Middlewares. Die :literal:`correlationId` führt zu dem Ereignis derselben
+    Anfrage, das den Host nennt, wenn es eines gibt. Ein Ereignis mit
+    :literal:`grant_invalid` für ein abgelaufenes Endpunktprofil nennt das
     Profil in :literal:`profileId`; Versionen bis 0.1.5 schreiben dort
-    :literal:`null`.
+    :literal:`null`. Ereignisse der Clients für Verbindungsprofile nennen
+    immer das Profil, dessen Schema und dessen Port, auch wenn das Profil
+    abgelaufen ist.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
     Profil mit :literal:`grant_invalid` ablehnt, wenn die
@@ -301,8 +302,8 @@ Wann Felder oder Ereignisse fehlen
     Guard erzeugt seinen Logger beim Start von TYPO3, und TYPO3 erzeugt
     dabei die konfigurierten Writer. Schlägt ein Writer dabei fehl, zum
     Beispiel ein :php:`FileWriter`, dessen Logdatei sich nicht öffnen
-    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jeder
-    Webanfrage und jedem Befehl, auch bei :literal:`http-guard:doctor`.
+    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jedem
+    Webaufruf und jedem Befehl, auch bei :literal:`http-guard:doctor`.
     Siehe :ref:`admin-auditing-routing`.
 
 .. _operations-events-counters:

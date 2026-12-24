@@ -31,7 +31,9 @@ in :literal:`enforce` mode on a staging system.
     * - 2
       - :ref:`Install in observe mode <admin-setup-observe>`
       - Decisions are logged. A denied request is sent anyway, apart
-        from two calls that fail in every mode.
+        from two calls that fail in every mode. The clients for connection
+        profiles still refuse some operations; see
+        :ref:`connections-operations-modes`.
     * - 3
       - :ref:`Evaluate the decisions <admin-setup-evaluate>`
       - List of the targets and options that enforce mode would deny.
@@ -51,7 +53,8 @@ installation reads :file:`typo3conf/system/additional.php` instead of
 :file:`typo3temp/var/log/` instead of :file:`var/log/` and usually
 starts the commands with :literal:`php typo3/sysext/core/bin/typo3`
 instead of :literal:`vendor/bin/typo3`; see :ref:`installation-classic`.
-Use these paths in the commands of the following steps.
+In such an installation, use these paths in the commands of the following
+steps.
 
 .. _admin-setup-inventory:
 
@@ -265,28 +268,29 @@ Every line needs a decision before the switch to enforce:
         :literal:`HTTP.allow_redirects` value or a request option above the
         limit fails in enforce mode before anything is sent; the option
         :literal:`true` and an array without :literal:`max` count as five.
-        With the default :literal:`redirects.max` of 5 such calls produce no
-        event; see step 5. Versions up to 0.1.5 also produce the event, with
-        every value below 5, for each RequestFactory request that keeps
-        TYPO3's default.
+        With the default :literal:`redirects.max` of 5 only values above five
+        produce the event; the option :literal:`true` and an array without
+        :literal:`max` then stay invisible; see step 5. Versions up to 0.1.5
+        also produce the event, with every value below 5, for each
+        RequestFactory request that keeps TYPO3's default.
 
 .. warning::
     Observe mode shows only the redirects that targets answered with during
     the observation. Versions up to 0.1.5 show none: check the redirects of
     the targets by hand before the switch, for example with
     :literal:`curl -sI <url>`. With :literal:`redirects.max` set to 0 it also
-    omits the redirects of requests that set no redirects of their own:
-    enforce mode returns such a redirect response to the calling code, which
-    must be able to handle it. Test integrations that follow redirects in
-    enforce mode on a staging system before the switch. See
+    omits the redirects of requests that do not set :literal:`allow_redirects`
+    themselves: enforce mode returns such a redirect response to the calling
+    code, which must be able to handle it. Test integrations that follow
+    redirects in enforce mode on a staging system before the switch. See
     :ref:`security-redirects`.
 
-Events about request options, a proxy or redirects carry no host. The file and
-line of the caller show which request they belong to. With the observation
-policy above, another event with the same :literal:`correlationId` names the
-host. After every
-change of the policy, exercise the system again: the command then shows
-only decisions under the new policy.
+Events of HTTP requests about request options, a proxy or redirects carry no
+host. The file and line of the caller show which request they belong to. With
+the observation policy above, another event with the same
+:literal:`correlationId` names the host. After every change of the policy,
+exercise the system again: the command then shows only decisions under the new
+policy.
 
 .. _admin-setup-profiles:
 

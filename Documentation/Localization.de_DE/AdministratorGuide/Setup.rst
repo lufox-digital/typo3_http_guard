@@ -33,7 +33,8 @@ Modus :literal:`enforce` beginnen.
       - :ref:`Im Beobachtungsmodus installieren <admin-setup-observe>`
       - Entscheidungen werden protokolliert. Eine abgelehnte Anfrage
         wird trotzdem gesendet, bis auf zwei Aufrufe, die in jedem Modus
-        fehlschlagen.
+        fehlschlagen. Die Clients für Verbindungsprofile lehnen einige
+        Operationen weiterhin ab; siehe :ref:`connections-operations-modes`.
     * - 3
       - :ref:`Entscheidungen auswerten <admin-setup-evaluate>`
       - Liste der Ziele und Optionen, die der Durchsetzungsmodus ablehnen
@@ -53,8 +54,9 @@ klassische Installation liest :file:`typo3conf/system/additional.php`
 statt :file:`config/system/additional.php`, schreibt ihre Logdateien
 nach :file:`typo3temp/var/log/` statt nach :file:`var/log/` und startet
 die Befehle meist mit :literal:`php typo3/sysext/core/bin/typo3` statt
-mit :literal:`vendor/bin/typo3`; siehe :ref:`installation-classic`. In
-den Befehlen der folgenden Schritte diese Pfade verwenden.
+mit :literal:`vendor/bin/typo3`; siehe :ref:`installation-classic`. Bei
+einer solchen Installation diese Pfade in den Befehlen der folgenden Schritte
+verwenden.
 
 .. _admin-setup-inventory:
 
@@ -286,8 +288,8 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
       - Der aufrufende Code erzeugt eine URL, die der Durchsetzungsmodus
         ablehnt. Den Code korrigieren. Ein RequestFactory-Aufruf
         protokolliert dieses Ereignis im Modus :literal:`observe` meist
-        zweimal. Bei einer URL, die beim Parsen repariert wird, zum Beispiel mit
-        einem Backslash oder einem Leerzeichen, ist das zweite Ereignis
+        zweimal. Bei einer URL, die beim Parsen repariert wird, zum Beispiel
+        einer mit Backslash oder Leerzeichen, ist das zweite Ereignis
         die Entscheidung für die reparierte URL, etwa
         :literal:`would_deny address_forbidden` für eine interne Adresse;
         siehe :ref:`operations-events-decisions`.
@@ -314,16 +316,17 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         Konfiguration auf die endgültige Adresse korrigieren. Versionen
         bis 0.1.5 melden dieses Ereignis nicht.
     * - :literal:`unverifiable redirect_forbidden`
-      - Die Anfrage lässt mehr Redirects zu, als
-        :literal:`redirects.max` erlaubt, oder folgt mehr Redirects. Ein
-        projekteigener Wert in :literal:`HTTP.allow_redirects` oder eine
-        Anfrageoption oberhalb des Limits scheitert im Durchsetzungsmodus,
-        bevor etwas gesendet wird; die Option :literal:`true` und ein Array
-        ohne :literal:`max` zählen als fünf. Mit dem Standardwert 5 von
-        :literal:`redirects.max` erzeugen solche Aufrufe kein Ereignis; siehe
-        Schritt 5. Versionen bis 0.1.5 erzeugen das Ereignis bei jedem Wert
-        unter 5 außerdem für jede RequestFactory-Anfrage, die den
-        TYPO3-Standard behält.
+      - Die Anfrage lässt mehr Redirects zu, als :literal:`redirects.max`
+        erlaubt, oder folgt mehr Redirects. Ein projekteigener Wert in
+        :literal:`HTTP.allow_redirects` oder eine Anfrageoption oberhalb des
+        Limits scheitert im Durchsetzungsmodus, bevor etwas gesendet wird; die
+        Option :literal:`true` und ein Array ohne :literal:`max` zählen als
+        fünf. Mit dem Standardwert 5 von :literal:`redirects.max` erzeugen nur
+        Werte über fünf dieses Ereignis; die Option :literal:`true` und ein
+        Array ohne :literal:`max` bleiben dann unsichtbar; siehe Schritt 5.
+        Versionen bis 0.1.5 erzeugen das Ereignis bei jedem Wert unter 5
+        außerdem für jede RequestFactory-Anfrage, die den TYPO3-Standard
+        behält.
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
@@ -337,11 +340,12 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
     folgen, vor der Umstellung im Durchsetzungsmodus auf einem
     Staging-System testen. Siehe :ref:`security-redirects`.
 
-Ereignisse zu Anfrageoptionen, einem Proxy oder Redirects enthalten keinen
-Host; Datei und Zeile des Aufrufers zeigen, zu welcher Anfrage sie gehören. Mit
-der Beobachtungspolicy von oben nennt ein anderes Ereignis mit derselben
-:literal:`correlationId` den Host. Nach jeder Änderung der Policy das System erneut benutzen: Der Befehl zeigt
-dann nur Entscheidungen der neuen Policy.
+Ereignisse zu Anfrageoptionen, einem Proxy oder Redirects enthalten bei
+HTTP-Anfragen keinen Host; Datei und Zeile des Aufrufers zeigen, zu welcher
+Anfrage sie gehören. Mit der Beobachtungspolicy von oben nennt ein anderes
+Ereignis mit derselben :literal:`correlationId` den Host. Nach jeder Änderung
+der Policy das System erneut benutzen: Der Befehl zeigt dann nur
+Entscheidungen der neuen Policy.
 
 .. _admin-setup-profiles:
 
@@ -417,7 +421,7 @@ liest den Schlüssel nur aus der Umgebung des PHP-Prozesses selbst:
 
 *   **PHP-FPM.** PHP-FPM entfernt die Variablen seines Dienstes aus den
     Prozessen eines Pools, wenn der Pool sie nicht weitergibt;
-    :literal:`clear_env = yes` ist die Voreinstellung. Die Zeile
+    :literal:`clear_env = yes` ist der Standardwert. Die Zeile
     :literal:`env[HTTP_GUARD_LOG_HMAC_KEY] = $HTTP_GUARD_LOG_HMAC_KEY`
     in die Poolkonfiguration aufnehmen. Sie übernimmt die Variable aus
     der Umgebung des PHP-FPM-Dienstes, zum Beispiel aus der systemd-Unit

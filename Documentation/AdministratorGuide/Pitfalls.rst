@@ -86,8 +86,9 @@ same name has internal and external records.
 
 **Timeouts are TYPO3's.** Except for
 :ref:`Public Fetch <api-public-fetch-limits>`, HTTP Guard limits neither the
-duration nor the size of an HTTP response. TYPO3's default for :literal:`HTTP.timeout` is
-:literal:`0`, which means no limit. Set a finite value.
+duration nor the size of an HTTP response. TYPO3's default for
+:literal:`HTTP.timeout` is :literal:`0`, which means no limit. Set a finite
+value.
 
 .. _admin-pitfalls-coverage:
 
@@ -174,13 +175,12 @@ target stay denied until the code uses the bound client.
 restricted. Every path of the service on that address and port is
 reachable with the permitted methods.
 
-:literal:`expiresAt` **is a hard stop.** From that moment the
-integration fails with :literal:`grant_invalid`. In :literal:`observe`
-mode the request is still sent and its event reports
-:literal:`would_deny` with :literal:`grant_invalid`, so an observation
-phase does not show the stop. Plan the review before the date.
-:literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn 30
-days before; see :ref:`operations-warnings`.
+:literal:`expiresAt` **is a hard stop.** From that moment the integration
+fails with :literal:`grant_invalid`. In :literal:`observe` mode the request is
+still sent; during an observation phase only its event, :literal:`would_deny`
+with :literal:`grant_invalid`, announces the stop. Plan the review before the
+date. :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn
+30 days before; see :ref:`operations-warnings`.
 
 :literal:`reviewAfter` **only warns.** An overdue review is visible only
 in the output of the commands: under :literal:`warnings` of
@@ -218,9 +218,9 @@ readable key, events contain no :literal:`host` field. The analysis by
 host is then impossible afterwards. :literal:`http-guard:config-check` then
 prints :literal:`"hostKeyFingerprint":null`.
 
-**The rate limit is per process.** Under PHP-FPM a process handles one
-request at a time and the limit starts anew with each request. It
-bounds the events of one request or worker, not the total log volume of
+**The rate limit is per process.** Under PHP-FPM a process handles one web
+request at a time and the limit starts anew with each web request. It
+bounds the events of one web request or worker, not the total log volume of
 a busy site. Limit the volume in the log system as well.
 
 **Sampling everything is expensive.** With

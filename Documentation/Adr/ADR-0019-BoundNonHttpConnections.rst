@@ -111,19 +111,20 @@ Two transports consume that plan:
   as :literal:`would_deny` and the transfer goes on; in disabled mode replies
   are not checked. :literal:`dataPorts` is therefore a limit in enforce mode
   only. Connections are fresh, without reuse, DNS cache or :file:`.netrc`.
-  This includes the process-wide DNS cache that PHP 8.2 and 8.3 switch on for
-  every handle: in it, libcurl 7.60.x keeps an address that an earlier handle
-  cached and ignores the pin, so the client switches it off. Both FTPS forms
+  The client also switches off the process-wide DNS cache that PHP 8.2 and 8.3
+  enable for every handle: in it, libcurl 7.60.x keeps an address that an
+  earlier handle cached and ignores the pin. Both FTPS forms
   require TLS 1.2 or newer for control and data connections with certificate
   and host-name verification and without :literal:`CCC`. Paths are absolute
   lists of literal segments; a path or credential with a control character is
   refused before a handle exists. In enforce mode the connected peer must be
   one of the approved addresses before a data connection opens and again after
   the transfer. The other modes connect without a pin and do not compare the
-  peer. libcurl does not rely on the size a server states, because it would
-  end a download there and could report success. The client asks for the size
-  itself, reads it from the opening reply otherwise, and fails a download that
-  delivers another number of bytes than a stated size above 0.
+  peer. The client makes libcurl ignore the size a server states, because
+  libcurl would otherwise end a download there and could report success. The
+  client asks for the size itself, reads it from the opening reply otherwise,
+  and fails a download that delivers another number of bytes than a stated size
+  above 0.
 * **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh` and
   :literal:`sftp` profiles. In enforce mode the connector dials approved IP
   literals only and accepts the stream only when the connected peer is the
@@ -161,10 +162,10 @@ The version rules follow one criterion. A release is refused when a stated
 protection of the client silently does not hold in it (the pin, the required
 TLS upgrade, the certificate check) and the case is recognisable from
 :php:`curl_version()`, and 7.59.0 is refused because a server reply can
-corrupt memory in its FTP code (CVE-2018-1000300). Where an option restores
-the protection, the client sets the option instead of refusing the release:
-the process-wide DNS cache of libcurl 7.60.x is switched off, as described
-above. The rules do not assert a patch level.
+corrupt memory in the FTP code of that release (CVE-2018-1000300). Where an
+option restores the protection, the client sets the option instead of refusing
+the release: the process-wide DNS cache of libcurl 7.60.x is switched off, as
+described above. The rules do not assert a patch level.
 
 In :literal:`observe` mode a connection is evaluated and reported, then opened
 by host name without a pin. In :literal:`disabled` mode it is neither
@@ -261,12 +262,12 @@ that file unless :literal:`openssl.capath` is set. For FTPS the file
 replaces the CA bundle file of libcurl, while the CA directory of the
 libcurl build stays trusted, because PHP cannot unset it.
 
-libcurl stays part of the trusted base. One known defect is documented and
-not refused: libcurl 8.10.0 to 8.22.0 can loop without end when an FTP server
-never completes a reply, and the transfer timeout does not end the loop
-(CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). It affects
-availability only, and a refusal would also hit distribution packages that
-carry the fix.
+libcurl stays part of the trusted base. For one known defect the
+affected releases are not refused: libcurl 8.10.0 to 8.22.0 can loop without
+end when an FTP server never completes a reply, and the transfer timeout does
+not end the loop (CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0).
+It affects availability only, and a refusal would also hit distribution
+packages that carry the fix.
 
 Before PHP 8.6, an exception that a signal handler throws at the start of a
 libcurl callback lets libcurl take the reply as accepted. A connection to a

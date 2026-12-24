@@ -53,7 +53,9 @@ Fields
     Exact HTTP or HTTPS origin comprising scheme, host and optional port.
     No path, trailing slash, query, fragment or credentials are allowed.
     For example: :literal:`https://erp.internal.example:8443`.
-    IPv6 literals require square brackets. Default ports are canonicalized.
+    IPv6 literals require square brackets. A stated default port makes no
+    difference: :literal:`https://erp.internal.example:443` and
+    :literal:`https://erp.internal.example` are the same origin.
 
     A request of the bound client must match the origin exactly. Another
     port, another scheme or another host name is denied with
@@ -162,18 +164,19 @@ Fields
     :default: null
 
     Actual timestamp with timezone, for example
-    :literal:`2027-04-01T00:00:00Z`. Optional fractional seconds have at
-    most six digits. A date without time or an implicit server timezone
-    is not accepted. After expiry, every new attempt is denied, including
-    redirects, retries and sends after secret or body preparation.
-    Transfers already in progress are not immediately revoked.
-    :literal:`config-check` and :literal:`doctor` warn 30 days before, see
-    :ref:`operations-warnings`.
+    :literal:`2027-04-01T00:00:00Z`. Optional fractional seconds have at most
+    six digits. A date without time or an implicit server timezone is not
+    accepted. In :literal:`enforce` mode, every new attempt after the expiry
+    is denied with :literal:`grant_invalid`, including redirects, retries and
+    sends after secret or body preparation. Transfers already in progress are
+    not immediately revoked. :php:`forEndpoint()` fails with the same reason
+    code when it is called for an expired profile. :literal:`config-check` and
+    :literal:`doctor` warn 30 days before; see :ref:`operations-warnings`.
 
-    From the stated instant on, requests of the bound client are denied
-    with :literal:`grant_invalid`. In :literal:`enforce` mode,
-    :php:`forEndpoint()` also fails with that reason code when it is
-    called for an expired profile.
+    In :literal:`observe` mode such a request is reported as
+    :literal:`would_deny` and still sent; in :literal:`disabled` mode the
+    date has no effect. To withdraw a permission in every mode, remove the
+    profile; see :ref:`operations-changes`.
 
     Example: :php:`'expiresAt' => '2027-04-01T00:00:00+02:00'`.
 
