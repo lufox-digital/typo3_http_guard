@@ -23,7 +23,7 @@ Das zuerst prüfen
     ist und wo nachzusehen ist.
 
 Offene Punkte
-    Was eine Entscheidung braucht, das Dringendste zuerst: Endpunktprofile, die
+    Was eine Entscheidung braucht, das Dringendste zuerst: Profile, die
     abgelaufen sind, innerhalb von 30 Tagen ablaufen oder ein Review brauchen,
     Proxy-Variablen des PHP-Prozesses, eine Policy, die Anfragen ohne
     TLS-Prüfung erlaubt, und Ziele, die nicht aufgezeichnet werden.
@@ -51,19 +51,20 @@ Listen
     *   - Ansicht
         - Eine Zeile für
     *   - :guilabel:`Policy-Verstöße`
-        - Jede Kombination aus Grund, Extension, Ziel und Endpunktprofil. Die
-          Details erklären die Regel, nennen den nächsten Schritt und sagen, ob
-          die Anfragen noch gesendet werden.
+        - Jede Kombination aus Grund, Extension, Ziel und Profil. Die Details
+          erklären die Regel, nennen den nächsten Schritt und sagen, ob die
+          Anfragen noch gesendet werden.
     *   - :guilabel:`Extensions`
         - Jede Extension, jedes Composer-Paket und jeden anderen Aufrufer mit
           Einstufung.
     *   - :guilabel:`Ziele`
         - Jedes Ziel mit den Extensions, die es aufgerufen haben. Die Details
-          nennen die Endpunktprofile, deren Origin dieser Host ist.
-    *   - :guilabel:`Endpunktprofile`
-        - Jedes Profil der Policy mit verantwortlicher Stelle, Zweck,
-          Review-Termin, Ablauf und Nutzung. Profile, die Entscheidungen
-          nennen, die Policy aber nicht mehr enthält, stehen ebenfalls hier.
+          nennen die Profile, deren Origin oder Ziel es ist.
+    *   - :guilabel:`Profile`
+        - Jedes Endpunktprofil und jedes Verbindungsprofil der Policy mit
+          verantwortlicher Stelle, Zweck, Review-Termin, Ablauf und Nutzung.
+          Profile, die Entscheidungen nennen, die Policy aber nicht mehr
+          enthält, stehen ebenfalls hier.
 
 Jede Liste zeigt 25 Zeilen je Seite. Ein Klick auf eine Spaltenüberschrift
 sortiert die Liste, ein zweiter kehrt die Reihenfolge um. Die Buttons in den
@@ -83,14 +84,14 @@ Details öffnen eine andere Ansicht, die nur zeigt, was zu der Zeile gehört.
           weiterhin alle Entscheidungen: Eine 0 heißt immer, dass es keine gab.
     *   - Einstufung
         - Zeilen mit dieser oder einer höheren Einstufung.
-    *   - Endpunktprofil
-        - Mit oder ohne Profil. Anfragen an öffentliche Hosts brauchen kein
-          Profil: Ein fehlendes ist kein Fehler. Interne Ziele funktionieren
-          nur mit Profil.
+    *   - Profil
+        - Mit oder ohne Profil. HTTP-Anfragen an öffentliche Hosts brauchen
+          kein Profil: Ein fehlendes ist kein Fehler. Interne Ziele
+          funktionieren nur mit Profil, ebenso FTP, SSH und andere
+          Verbindungen.
     *   - Extension
-        - Nur Entscheidungen dieser Extension. Unter
-          :guilabel:`Endpunktprofile` nur die Profile, die sie im Zeitraum
-          verwendet hat.
+        - Nur Entscheidungen dieser Extension. Unter :guilabel:`Profile` nur
+          die Profile, die sie im Zeitraum verwendet hat.
 
 Ein anderer Tab übernimmt die Filter, die er ebenfalls hat, nicht aber Suche,
 Sortierung und Seite.
@@ -115,7 +116,8 @@ So wird ein Zeitraum gezählt
 *   Nach dem Ablauf ist die Nutzung eines Endpunktprofils „nicht zählbar“. Der
     Guard lehnt die Anfragen ab, ohne das Profil zu nennen. Ob es noch gebraucht
     wird, lässt sich deshalb aus der Statistik nicht erkennen. Das weiß nur die
-    verantwortliche Stelle.
+    verantwortliche Stelle. Die Nutzung eines Verbindungsprofils wird auch nach
+    seinem Ablauf gezählt.
 
 .. _control-center-export:
 
@@ -167,4 +169,6 @@ erklärt:
         - Modus und Policyrevision zum Zeitpunkt des Exports, nicht zum
           Zeitpunkt der Entscheidungen.
 
-Eine leere Zahl bei einem Endpunktprofil bedeutet „nicht zählbar“, nicht null.
+Der Export von :guilabel:`Profile` enthält beide Arten; :literal:`profile_kind`
+ist :literal:`endpoint` oder :literal:`connection`. Eine leere Zahl bei einem
+Endpunktprofil bedeutet „nicht zählbar“, nicht null.

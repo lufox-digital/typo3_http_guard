@@ -46,8 +46,9 @@ nennen jeden Grund mit der Zahl seiner Anfragen.
           :ref:`operations-reasons`
         - Niedrig
         - Mittel
-    *   - Anfragen ohne TLS (http://)
-        - Erlaubte oder gesendete Anfragen mit dem Schema :literal:`http`
+    *   - Unverschlüsselte Anfragen (http://, ftp://, tcp://)
+        - Erlaubte oder gesendete Anfragen mit dem Schema :literal:`http`,
+          :literal:`ftp` oder :literal:`tcp`
         - –
         - Mittel
     *   - Anfragen über ein Profil mit überfälligem Review
@@ -58,8 +59,10 @@ nennen jeden Grund mit der Zahl seiner Anfragen.
         - Mindestens 20 aufgezeichnete Ziele
         - –
         - Niedrig
-    *   - Anfragen an einen anderen Port als 80 oder 443
-        - Erlaubte oder gesendete Anfragen mit einem anderen Port
+    *   - HTTP-Anfragen an einen anderen Port als 80 oder 443
+        - Erlaubte oder gesendete Anfragen mit dem Schema :literal:`http` oder
+          :literal:`https` und einem anderen Port. Der Port eines
+          Verbindungsprofils ist kein Hinweis: Die Policy nennt ihn.
         - –
         - Niedrig
 
@@ -70,13 +73,13 @@ So ist eine Einstufung zu lesen:
 *   Eine blockierte Anfrage hat den Server nicht verlassen. Eine hohe
     Einstufung mit blockierten Anfragen bedeutet, dass Code eine verbotene
     Adresse erreichen wollte: wegen eines Angriffs über eine Eingabe, einer
-    falschen URL oder eines fehlenden Endpunktprofils. Das Modul kann diese
-    Fälle nicht unterscheiden.
+    falschen URL oder eines fehlenden Profils. Das Modul kann diese Fälle nicht
+    unterscheiden.
 *   Trotzdem gesendete Anfragen sind vor dem Wechsel zum Modus enforce zu
     klären, denn dann blockiert der Guard sie. Die Schritte stehen unter
     :ref:`operations-rollout`.
-*   Eine Anfrage ohne Endpunktprofil ist kein Verstoß und erhöht die Einstufung
-    nicht. Der Filter :guilabel:`Ohne Profil` listet solche Anfragen auf.
+*   Eine Anfrage ohne Profil ist kein Verstoß und erhöht die Einstufung nicht.
+    Der Filter :guilabel:`Ohne Profil` listet solche Anfragen auf.
 *   Die Einstufungen stehen fest in
     :file:`Classes/Analysis/RiskAssessor.php`. Sie lassen sich nicht
     konfigurieren.
@@ -86,11 +89,11 @@ So ist eine Einstufung zu lesen:
 Zu welcher Extension eine Anfrage gehört
 ========================================
 
-Das Modul nennt den Code, der den HTTP-Client aufgerufen hat. Dafür liest der
-Guard den Aufrufstapel von PHP, höchstens 64 Ebenen tief, und übergeht den
-HTTP-Code selbst: diese Extension, Guzzle, die PSR-HTTP-Pakete, die
-HTTP-Klassen des TYPO3 Core und :php:`GeneralUtility::getUrl()`. Der erste
-verbleibende Aufrufer zählt:
+Das Modul nennt den Code, der den HTTP-Client aufgerufen oder ein
+Verbindungsprofil verwendet hat. Dafür liest der Guard den Aufrufstapel von PHP,
+höchstens 64 Ebenen tief, und übergeht den HTTP-Code selbst: diese Extension,
+Guzzle, die PSR-HTTP-Pakete, die HTTP-Klassen des TYPO3 Core und
+:php:`GeneralUtility::getUrl()`. Der erste verbleibende Aufrufer zählt:
 
 *   die TYPO3-Extension, die die Datei enthält;
 *   sonst das Composer-Paket unterhalb von :file:`vendor/`;

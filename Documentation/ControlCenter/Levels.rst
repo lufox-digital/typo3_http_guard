@@ -46,8 +46,9 @@ with the number of its requests.
           :ref:`operations-reasons`
         - Low
         - Medium
-    *   - Requests without TLS (http://)
-        - Allowed or sent requests with the scheme :literal:`http`
+    *   - Requests without encryption (http://, ftp://, tcp://)
+        - Allowed or sent requests with the scheme :literal:`http`,
+          :literal:`ftp` or :literal:`tcp`
         - –
         - Medium
     *   - Requests through a profile with overdue review
@@ -58,8 +59,10 @@ with the number of its requests.
         - 20 or more recorded destinations
         - –
         - Low
-    *   - Requests to a port other than 80 or 443
-        - Allowed or sent requests with another port
+    *   - HTTP requests to a port other than 80 or 443
+        - Allowed or sent requests with the scheme :literal:`http` or
+          :literal:`https` and another port. The port of a connection profile
+          is no hint: the policy names it.
         - –
         - Low
 
@@ -69,13 +72,13 @@ How to read a level:
 
 *   A blocked request did not leave the server. A high level with blocked
     requests means that code tried to reach a forbidden address: because of
-    an attack through user input, a wrong URL or a missing endpoint profile.
-    The module cannot tell these apart.
+    an attack through user input, a wrong URL or a missing profile. The module
+    cannot tell these apart.
 *   Requests that were sent anyway deserve attention before the switch to
     enforce mode: the guard then blocks them. :ref:`operations-rollout`
     describes the steps.
-*   A request without an endpoint profile is no violation and does not raise
-    the level. The filter :guilabel:`Without profile` lists such requests.
+*   A request without a profile is no violation and does not raise the level.
+    The filter :guilabel:`Without profile` lists such requests.
 *   The levels are fixed in :file:`Classes/Analysis/RiskAssessor.php`. They
     cannot be configured.
 
@@ -84,11 +87,11 @@ How to read a level:
 Which extension a request belongs to
 ====================================
 
-The module names the code that called the HTTP client. For this, the guard
-reads the PHP call stack, at most 64 frames deep, and passes over the HTTP
-code itself: this extension, Guzzle, the PSR HTTP packages, the HTTP classes
-of the TYPO3 Core and :php:`GeneralUtility::getUrl()`. The first remaining
-caller counts:
+The module names the code that called the HTTP client or used a connection
+profile. For this, the guard reads the PHP call stack, at most 64 frames deep,
+and passes over the HTTP code itself: this extension, Guzzle, the PSR HTTP
+packages, the HTTP classes of the TYPO3 Core and
+:php:`GeneralUtility::getUrl()`. The first remaining caller counts:
 
 *   the TYPO3 extension that contains the file;
 *   otherwise the Composer package below :file:`vendor/`;

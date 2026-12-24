@@ -5,8 +5,11 @@ Schaltzentrale
 ==============
 
 Das Backend-Modul :guilabel:`HTTP Guard` zeigt, wie der Guard über ausgehende
-HTTP-Anfragen entschieden hat: welche Anfragen gegen die Policy verstießen,
-welche Extension sie gesendet hat, wohin sie gingen und was zu tun ist.
+Verbindungen entschieden hat: welche Anfragen gegen die Policy verstießen,
+welche Extension sie gesendet hat, wohin sie gingen und was zu tun ist. Das
+Modul zählt HTTP-Anfragen und die Verbindungen eines
+:ref:`Verbindungsprofils <connections>` (FTP, SSH, TCP, TLS) und nennt beides
+Anfrage.
 
 Administratoren finden es im Modulmenü unter :guilabel:`System > HTTP Guard`.
 Redakteure sehen es nicht. Das Modul zeigt nur an: Es ändert weder die Policy
@@ -30,14 +33,15 @@ noch eine Anfrage.
           Ziele zeigt.
     *   - Welche Extensions nutzen einen Host?
         - :guilabel:`Ziele`, nach dem Hostnamen suchen.
-    *   - Welche Anfragen laufen ohne TLS?
-        - :guilabel:`Extensions` oder :guilabel:`Ziele`: Der Grund „Anfragen
-          ohne TLS (http://)“ steht unter der Einstufung.
-    *   - Welche Anfragen laufen ohne Endpunktprofil?
+    *   - Welche Anfragen sind unverschlüsselt?
+        - :guilabel:`Extensions` oder :guilabel:`Ziele`: Der Grund
+          „Unverschlüsselte Anfragen (http://, ftp://, tcp://)“ steht unter der
+          Einstufung.
+    *   - Welche Anfragen laufen ohne Profil?
         - :guilabel:`Extensions` oder :guilabel:`Ziele` mit dem Filter
           :guilabel:`Ohne Profil`.
-    *   - Welche Endpunktprofile laufen ab oder brauchen ein Review?
-        - :guilabel:`Offene Punkte` und :guilabel:`Endpunktprofile`.
+    *   - Welche Profile laufen ab oder brauchen ein Review?
+        - :guilabel:`Offene Punkte` und :guilabel:`Profile`.
 
 .. toctree::
     :maxdepth: 1
@@ -95,16 +99,20 @@ Was die Zahlen aussagen und was nicht
 Entscheidungen, nicht Anfragen
     Das Modul zählt jede Entscheidung des Guards über eine Anfrage, die durch
     einen geschützten Client läuft: über die registrierte
-    :php:`RequestFactory`, gebundene Endpunkt-Clients und Public Fetch. Eine
-    Anfrage kann mehrere Entscheidungen auslösen, zum Beispiel wenn einem
-    Redirect gefolgt wird.
+    :php:`RequestFactory`, gebundene Endpunkt-Clients, Public Fetch und die
+    Clients eines Verbindungsprofils. Eine Anfrage kann mehrere Entscheidungen
+    auslösen, zum Beispiel wenn einem Redirect gefolgt wird. Mit einem
+    Verbindungsprofil ist jede Dateioperation und jeder Socket eine
+    Entscheidung; ein abgelehnter SSH-Host-Schlüssel oder eine abgelehnte
+    FTP-Antwort ist eine zweite. :literal:`http-guard:policy-check` und
+    :literal:`http-guard:connection-check` werden nicht gezählt.
 
 Code am Guard vorbei bleibt unsichtbar
     Direkte cURL-Aufrufe, Sockets, Stream-Wrapper und HTTP-Clients fremder
-    SDKs werden nicht geprüft und deshalb nicht gezählt. Das Modul **kann
-    ungeschützte Verbindungen nicht erkennen**. Eine Extension, die in der
-    Liste fehlt, kann trotzdem Verbindungen aufbauen.
-    :ref:`security-coverage` nennt, was abgedeckt ist.
+    SDKs werden nicht geprüft und deshalb nicht gezählt. Dasselbe gilt für FTP
+    und SSH ohne Verbindungsprofil. Das Modul **kann ungeschützte Verbindungen
+    nicht erkennen**. Eine Extension, die in der Liste fehlt, kann trotzdem
+    Verbindungen aufbauen. :ref:`security-coverage` nennt, was abgedeckt ist.
 
 Modus observe und Modus disabled
     Im Modus :literal:`observe` wird eine Anfrage, die gegen die Policy
@@ -138,7 +146,7 @@ Keine Zahlen sind keine Null
 Kein Zähler heißt nicht: keine Anfrage
     Die Zähler sprechen nur für die Zeit, in der aufgezeichnet wurde. Ist die
     Aufzeichnung aus oder liegt mehr als ein Zehntel des Zeitraums vor seinem
-    ersten Zähler, nennt das Modul kein Endpunktprofil unbenutzt, und ein
+    ersten Zähler, nennt das Modul kein Profil unbenutzt, und ein
     Export ist als unvollständig gekennzeichnet. Ein Hinweis nennt den ersten
     Zähler. Eine spätere Pause der Aufzeichnung ist nicht erkennbar.
 

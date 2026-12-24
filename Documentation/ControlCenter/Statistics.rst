@@ -7,8 +7,8 @@ Recorded data and its settings
 The guard counts its decisions in the table
 :literal:`tx_nrhttpguard_decision_stat`. One row holds, for one hour, the
 number of decisions with the same caller, destination, scheme, port, guard
-mode, decision, reason code, endpoint profile and address class, and the exact
-time of the first and the last of them.
+mode, decision, reason code, profile and address class, and the exact time of
+the first and the last of them.
 
 .. _control-center-destinations:
 

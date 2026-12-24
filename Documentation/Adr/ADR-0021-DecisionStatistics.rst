@@ -50,8 +50,15 @@ The TYPO3 adapter counts decisions; the security core is not changed.
     installation or an update must not start to store them by itself.
 *   The store is one table of hourly counters. A counter is identified by
     caller, destination identifier, scheme, port, guard mode, decision,
-    reason code, endpoint profile and address class. URLs, paths, headers,
-    bodies, resolved addresses and correlation identifiers are not stored.
+    reason code, profile and address class. URLs, paths, headers, bodies,
+    resolved addresses and correlation identifiers are not stored.
+*   Connections of a connection profile (:ref:`adr-0019`) are counted in the
+    same table, with the scheme and the profile that the policy names. They
+    need no column of their own: the IDs of endpoint and connection profiles
+    never coincide, and their schemes tell the two apart. The evaluations of
+    :literal:`http-guard:policy-check` and
+    :literal:`http-guard:connection-check` are not counted, because nothing
+    is sent.
 *   The destination identifier follows :literal:`logging.hostMode`. In
     :literal:`hash` mode without a configured key the decision log keeps
     no destination, and neither do the statistics. The extension setting

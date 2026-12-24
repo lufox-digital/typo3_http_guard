@@ -145,18 +145,19 @@ PSR-7 URI object. The [API guide](Documentation/Api/Index.rst) provides examples
 - Classic TYPO3 installation from an extension ZIP without a Composer command
   or a separate HTTP Guard library.
 - A backend control center for administrators: policy violations with their
-  causes, and the requests per extension, destination and endpoint profile
-  (unreleased, see below).
+  causes, and the requests per extension, destination and profile (unreleased,
+  see below).
 
 ## Control center
 
 The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
 which outbound requests failed the policy and why, which extension sent them,
-where they went and what to do about it. Its lists name the figures per
-extension, destination and endpoint profile, with a risk level and its reasons,
-and can be exported as CSV. The calling extension is derived from the call
-stack, which is a heuristic, and a risk level says what to check first; it is
-not a security verdict.
+where they went and what to do about it. It covers HTTP requests and the
+connections of connection profiles. Its lists name the figures per extension,
+destination and profile, with a risk level and its reasons, and can be exported
+as CSV. The calling extension is derived from the call stack, which is a
+heuristic, and a risk level says what to check first; it is not a security
+verdict.
 
 Recording is off by default. After an administrator switched on the extension
 setting `statisticsEnabled`, policy decisions are counted in hourly, aggregated

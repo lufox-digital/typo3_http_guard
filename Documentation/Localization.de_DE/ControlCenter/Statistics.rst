@@ -7,8 +7,8 @@ Aufgezeichnete Daten und ihre Einstellungen
 Der Guard zählt seine Entscheidungen in der Tabelle
 :literal:`tx_nrhttpguard_decision_stat`. Eine Zeile enthält für eine Stunde die
 Anzahl der Entscheidungen mit gleichem Aufrufer, Ziel, Schema, Port, Modus,
-Ergebnis, Ursachencode, Endpunktprofil und gleicher Adressklasse sowie den
-genauen Zeitpunkt der ersten und der letzten.
+Ergebnis, Ursachencode, Profil und gleicher Adressklasse sowie den genauen
+Zeitpunkt der ersten und der letzten.
 
 .. _control-center-destinations:
 

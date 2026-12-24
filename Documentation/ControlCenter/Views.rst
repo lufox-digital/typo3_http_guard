@@ -23,9 +23,9 @@ Check this first
     where to look.
 
 Open points
-    What needs a decision of an administrator, the most urgent first: endpoint
-    profiles that are expired, expire within 30 days or need a review, proxy
-    variables of the PHP process, a policy that permits requests without TLS
+    What needs a decision of an administrator, the most urgent first: profiles
+    that are expired, expire within 30 days or need a review, proxy variables
+    of the PHP process, a policy that permits requests without TLS
     verification, and destinations that are not recorded.
 
 Decisions in this period
@@ -51,18 +51,18 @@ Lists
     *   - View
         - One row for
     *   - :guilabel:`Policy violations`
-        - Each combination of reason, extension, destination and endpoint
-          profile. The details explain the rule, name the next step and tell
-          whether the requests are still sent.
+        - Each combination of reason, extension, destination and profile. The
+          details explain the rule, name the next step and tell whether the
+          requests are still sent.
     *   - :guilabel:`Extensions`
         - Each extension, Composer package or other caller, with its level.
     *   - :guilabel:`Destinations`
         - Each destination, with the extensions that contacted it. The details
-          name the endpoint profiles whose origin is this host.
-    *   - :guilabel:`Endpoint profiles`
-        - Each profile of the policy with owner, purpose, review date, expiry
-          and use. Profiles that decisions name but the policy no longer
-          contains are listed as well.
+          name the profiles whose origin or target it is.
+    *   - :guilabel:`Profiles`
+        - Each endpoint profile and each connection profile of the policy with
+          owner, purpose, review date, expiry and use. Profiles that decisions
+          name but the policy no longer contains are listed as well.
 
 Every list shows 25 rows per page. A click on a column heading sorts the list,
 a second click reverses the order. The buttons in the details open another
@@ -82,13 +82,13 @@ view that shows only what belongs to the row.
           decisions, so a 0 always means that there was none.
     *   - Level
         - Rows with this level or a higher one.
-    *   - Endpoint profile
-        - With or without a profile. Requests to public hosts need no profile:
-          a missing one is no mistake. Internal targets work only with a
-          profile.
+    *   - Profile
+        - With or without a profile. HTTP requests to public hosts need no
+          profile: a missing one is no mistake. Internal targets work only
+          with a profile, and so do FTP, SSH and other connections.
     *   - Extension
-        - Only decisions of this extension. In :guilabel:`Endpoint profiles`
-          only the profiles that it used in the period.
+        - Only decisions of this extension. In :guilabel:`Profiles` only the
+          profiles that it used in the period.
 
 Another tab keeps the filters that it has as well, but not search, sorting and
 page.
@@ -112,7 +112,8 @@ How a period is counted
     counters have been removed. The table shows "not countable" for them.
 *   After its expiry the use of an endpoint profile is "not countable". The
     guard refuses the requests without naming the profile, so that nobody can
-    tell from the statistics whether it is still needed. Ask its owner.
+    tell from the statistics whether it is still needed. Ask its owner. The use
+    of a connection profile is counted after its expiry too.
 
 .. _control-center-export:
 
@@ -163,4 +164,6 @@ The last columns are the same on every row, so that a file explains itself:
         - Mode and policy revision at the time of the export, not at the time
           of the decisions.
 
-An empty figure of an endpoint profile means "not countable", not zero.
+The export of :guilabel:`Profiles` holds both kinds; :literal:`profile_kind`
+is :literal:`endpoint` or :literal:`connection`. An empty figure of an endpoint
+profile means "not countable", not zero.

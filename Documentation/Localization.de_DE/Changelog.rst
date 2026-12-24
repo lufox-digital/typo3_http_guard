@@ -15,13 +15,14 @@ Schaltzentrale
 --------------
 
 Das Backend-Modul :guilabel:`HTTP Guard` zeigt Administratoren, wie der Guard
-über ausgehende Anfragen entschieden hat: was zuerst zu prüfen ist, die
+über ausgehende HTTP-Anfragen und über die Verbindungen von
+Verbindungsprofilen entschieden hat: was zuerst zu prüfen ist, die
 Policy-Verstöße mit Ursache und Abhilfe und die Zahlen je Extension, Ziel und
-Endpunktprofil. Jede Zeile hat eine Einstufung des Risikos mit ihren Gründen.
-Listen lassen sich durchsuchen, filtern und sortieren und als CSV-Datei
-exportieren, auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3 mit den
-optionalen Paketen :literal:`typo3/cms-backend` und
-:literal:`typo3/cms-fluid`. Siehe :ref:`control-center`.
+Profil. Jede Zeile hat eine Einstufung des Risikos mit ihren Gründen. Listen
+lassen sich durchsuchen, filtern und sortieren und als CSV-Datei exportieren,
+auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3 mit den optionalen
+Paketen :literal:`typo3/cms-backend` und :literal:`typo3/cms-fluid`. Siehe
+:ref:`control-center`.
 
 Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
 Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede

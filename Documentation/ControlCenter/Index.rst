@@ -5,8 +5,10 @@ Control center
 ==============
 
 The backend module :guilabel:`HTTP Guard` shows what the guard decided about
-outbound HTTP requests: which requests violated the policy, which extension
-sent them, where they went and what to do about it.
+outbound connections: which requests violated the policy, which extension
+sent them, where they went and what to do about it. The module counts HTTP
+requests and the connections of a :ref:`connection profile <connections>`
+(FTP, SSH, TCP, TLS), and calls both a request.
 
 Administrators find it in the module menu under
 :guilabel:`System > HTTP Guard`. Editors do not see it. The module only shows:
@@ -30,14 +32,15 @@ it changes neither the policy nor a request.
           its destinations.
     *   - Which extensions use a host?
         - :guilabel:`Destinations`, search for the host name.
-    *   - Which requests run without TLS?
+    *   - Which requests are not encrypted?
         - :guilabel:`Extensions` or :guilabel:`Destinations`: the reason
-          "Requests without TLS (http://)" stands below the level.
-    *   - Which requests run without an endpoint profile?
+          "Requests without encryption (http://, ftp://, tcp://)" stands below
+          the level.
+    *   - Which requests run without a profile?
         - :guilabel:`Extensions` or :guilabel:`Destinations` with the filter
           :guilabel:`Without profile`.
-    *   - Which endpoint profiles expire or need a review?
-        - :guilabel:`Open points` and :guilabel:`Endpoint profiles`.
+    *   - Which profiles expire or need a review?
+        - :guilabel:`Open points` and :guilabel:`Profiles`.
 
 .. toctree::
     :maxdepth: 1
@@ -93,12 +96,17 @@ What the figures say and what they do not
 Decisions, not requests
     The module counts each decision of the guard about a request that passes
     through a guarded client: the registered :php:`RequestFactory` path,
-    bound endpoint clients and Public Fetch. One request can lead to several
-    decisions, for example when a redirect is followed.
+    bound endpoint clients, Public Fetch and the clients of a connection
+    profile. One request can lead to several decisions, for example when a
+    redirect is followed. With a connection profile every file operation and
+    every socket is one decision; a refused SSH host key or FTP reply is a
+    second one. :literal:`http-guard:policy-check` and
+    :literal:`http-guard:connection-check` are not counted.
 
 Code that bypasses the guard is invisible
     Direct cURL calls, sockets, stream wrappers and HTTP clients of
-    third-party SDKs are not checked and therefore not counted. The module
+    third-party SDKs are not checked and therefore not counted. The same
+    applies to FTP and SSH without a connection profile. The module
     **cannot detect unguarded connections**. An extension that is missing in
     the list may still open connections. :ref:`security-coverage` lists what
     is covered.
@@ -133,7 +141,7 @@ No figures is not a figure of zero
 No counter does not mean no request
     The counters can only speak for the time in which recording was on. When
     recording is off, or when more than a tenth of the period lies before its
-    first counter, the module does not call an endpoint profile unused and an
+    first counter, the module does not call a profile unused and an
     export is marked as incomplete. A notice names the first counter. A later
     pause of recording cannot be recognised.
 

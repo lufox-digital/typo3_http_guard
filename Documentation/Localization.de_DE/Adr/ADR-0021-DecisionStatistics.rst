@@ -59,9 +59,16 @@ geändert.
     selbst damit beginnen, sie zu speichern.
 *   Der Speicher ist eine Tabelle stündlicher Zähler. Ein Zähler ist durch
     Aufrufer, Zielkennung, Schema, Port, Modus des Guards, Entscheidung,
-    Ursachencode, Endpunktprofil und Adressklasse bestimmt. URLs, Pfade,
-    Header, Bodys, aufgelöste Adressen und Korrelationskennungen werden
-    nicht gespeichert.
+    Ursachencode, Profil und Adressklasse bestimmt. URLs, Pfade, Header,
+    Bodys, aufgelöste Adressen und Korrelationskennungen werden nicht
+    gespeichert.
+*   Verbindungen eines Verbindungsprofils (:ref:`adr-0019`) zählen in
+    derselben Tabelle, mit dem Schema und dem Profil, die die Policy nennt. Sie
+    brauchen keine eigene Spalte: Die IDs von Endpunkt- und
+    Verbindungsprofilen überschneiden sich nie, und die Schemas unterscheiden
+    beide. Die Bewertungen von :literal:`http-guard:policy-check` und
+    :literal:`http-guard:connection-check` werden nicht gezählt, weil dabei
+    nichts gesendet wird.
 *   Die Zielkennung folgt :literal:`logging.hostMode`. Im Modus
     :literal:`hash` ohne konfigurierten Schlüssel speichert das
     Entscheidungsprotokoll kein Ziel, und die Statistik speichert ebenfalls
