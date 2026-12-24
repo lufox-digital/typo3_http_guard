@@ -12,14 +12,14 @@ das keine öffentliche Internetadresse ist.
 Der Client erhält seine Bindung über
 :php:`EndpointClientFactoryInterface::forEndpoint()`, wenn der
 vertrauenswürdige Service erzeugt wird. Die Profil-ID darf nie aus
-Benutzerfeldern, URL-Parametern oder Request-Headern abgeleitet werden.
+Benutzereingaben, URL-Parametern oder Request-Headern abgeleitet werden.
 
 .. list-table:: Was ein Profil bewirkt und was nicht
     :header-rows: 1
     :widths: 50 50
 
-    * - Ein Profil bewirkt
-      - Ein Profil bewirkt nicht
+    * - Wirkung eines Profils
+      - Grenzen eines Profils
     * - Es erlaubt einen Origin, also ein Schema, einen Host und einen
         Port.
       - Es schränkt keine Pfade oder Query-Parameter unterhalb dieses
@@ -69,11 +69,12 @@ Felder
     :type: list<string>
     :default: kein Standardwert; Pflichtfeld
 
-    Nicht leere Liste. IPv4-Netze dürfen nicht weiter als /24 sein,
-    IPv6-Netze nicht weiter als /64. Einzelne Adressen werden als /32
+    Nicht leere Liste. Ein IPv4-Netz darf höchstens ein /24 umfassen, ein
+    IPv6-Netz höchstens ein /64. Einzelne Adressen werden als /32
     beziehungsweise /128 angegeben. Alle aufgelösten Adressen müssen in
-    diesen Netzen liegen, auch bei einem Endpunkt, der öffentlich
-    auflöst. Betreibersperren und harte Metadatensperren haben Vorrang.
+    diesen Netzen liegen, auch bei einem Endpunkt, dessen Host auf
+    öffentliche Adressen auflöst. Sperren des Betreibers und die festen
+    Sperren für Metadatenadressen haben Vorrang.
 
     Die Schreibweise folgt derselben kanonischen Form wie bei
     :literal:`deniedCidrs`. Eine aufgelöste Adresse außerhalb dieser
@@ -110,7 +111,7 @@ Felder
     Er folgt Redirects selbst nie und gibt eine 3xx-Antwort an den
     Aufrufer zurück, unabhängig von diesem Feld. Das Feld ist nur für
     Code von Bedeutung, der Redirects über den internen Guzzle-Client des
-    Guards folgt; dieser gehört nicht zur öffentlichen API.
+    Guards folgt; dieser Client gehört nicht zur öffentlichen API.
 
 .. confval:: allowLoopback
     :type: boolean
@@ -120,7 +121,8 @@ Felder
     die einzelne Adressen sind: /32 für IPv4 oder /128 für IPv6. Ein
     Profil darf mehrere solche Einträge nennen. Das gesamte
     Netz :literal:`127.0.0.0/8` bleibt ungültig. Diese Einstellung
-    erlaubt keine anderen besonderen Adressen oder Metadatenadressen.
+    erlaubt weder andere Adressen für besondere Zwecke noch
+    Metadatenadressen.
 
     Beispiel: :php:`'allowLoopback' => true` zusammen mit
     :php:`'allowedCidrs' => ['127.0.0.1/32']`.
@@ -129,25 +131,25 @@ Felder
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
-    Nicht leerer Zweck in UTF-8 mit höchstens 200 Zeichen und ohne
-    ASCII-Steuerzeichen (U+0000 bis U+001F, U+007F). Die tatsächliche
-    Verbindung beschreiben, zum Beispiel den Abgleich von Bestellungen mit
-    dem ERP.
+    Zweck der Integration als nicht leerer UTF-8-Text mit höchstens 200
+    Zeichen und ohne ASCII-Steuerzeichen (U+0000 bis U+001F, U+007F). Die
+    tatsächliche Verbindung beschreiben, zum Beispiel den Abgleich von
+    Bestellungen mit dem ERP.
 
 .. confval:: owner
     :type: string
     :default: kein Standardwert; Pflichtfeld
 
-    Nicht leeres verantwortliches Team oder verantwortliche Rolle,
-    höchstens 120 UTF-8-Zeichen, ohne ASCII-Steuerzeichen (U+0000 bis
-    U+001F, U+007F). Keine Zugangsdaten oder persönlichen Geheimnisse
-    eintragen.
+    Verantwortliches Team oder verantwortliche Rolle als nicht leerer
+    UTF-8-Text mit höchstens 120 Zeichen und ohne ASCII-Steuerzeichen
+    (U+0000 bis U+001F, U+007F). Keine Zugangsdaten oder persönlichen
+    Geheimnisse eintragen.
 
 .. confval:: reviewAfter
     :type: string|null
     :default: null
 
-    Tatsächliches Kalenderdatum im Format :literal:`YYYY-MM-DD`. Nach
+    Gültiges Kalenderdatum im Format :literal:`YYYY-MM-DD`. Nach
     diesem Datum melden :literal:`config-check` und :literal:`doctor` ein
     überfälliges Review; das Profil wird nicht automatisch abgeschaltet.
 
@@ -161,13 +163,13 @@ Felder
     :type: string|null
     :default: null
 
-    Tatsächlicher Zeitstempel mit Zeitzone, zum Beispiel
+    Gültiger Zeitstempel mit Zeitzone, zum Beispiel
     :literal:`2027-04-01T00:00:00Z`. Optionale Sekundenbruchteile haben
     höchstens sechs Stellen. Ein Datum ohne Uhrzeit oder eine implizite
     Serverzeitzone wird nicht akzeptiert. Nach dem Ablauf wird jeder neue
-    Versuch abgelehnt, auch Redirects, Wiederholungen und Sendevorgänge
-    nach der Vorbereitung von Geheimnissen oder Body. Bereits laufende
-    Übertragungen werden nicht sofort widerrufen.
+    Versuch abgelehnt, auch ein Redirect, eine Wiederholung oder das Senden
+    nach der Vorbereitung von Secrets oder Body. Bereits laufende
+    Übertragungen werden nicht sofort abgebrochen.
 
     Ab dem angegebenen Zeitpunkt werden Anfragen des gebundenen Clients
     mit :literal:`grant_invalid` abgelehnt. Im Modus :literal:`enforce`
@@ -183,9 +185,9 @@ Adressklassen und Widerruf
 
 Eine gebundene Freigabe kann enge RFC1918-, ULA- und CGNAT-Netze
 erlauben. Loopback-Einträge müssen zusätzlich einzelne Adressen sein.
-Link-Local, Multicast, Dokumentationsnetze, besondere reservierte
-Bereiche und bekannte Metadatenadressen erhalten keine allgemeine
-Ausnahme.
+Link-Local- und Multicast-Adressen, Dokumentationsnetze, reservierte
+Adressbereiche für besondere Zwecke und bekannte Metadatenadressen lassen
+sich nicht freigeben.
 
 .. list-table:: Welche Adressen ein Profil erlauben kann
     :header-rows: 1
@@ -206,9 +208,9 @@ Ausnahme.
       - Nur für einen gebundenen Client mit :literal:`allowLoopback` und
         erlaubten einzelnen Adressen (/32 oder /128).
     * - Link-Local, Multicast, Dokumentation, Benchmark, reservierte
-        Bereiche, Übersetzungsbereiche und andere besondere Bereiche
-        sowie IPv6-Adressen außerhalb der zugewiesenen globalen
-        Unicast-Präfixe
+        Bereiche, Übersetzungsbereiche und andere Adressbereiche für
+        besondere Zwecke sowie IPv6-Adressen außerhalb der zugewiesenen
+        globalen Unicast-Präfixe
       - Immer abgelehnt.
     * - Cloud-Metadaten- und Plattformadressen
         (:literal:`169.254.169.254`, :literal:`fd00:ec2::254`,
@@ -222,9 +224,9 @@ klassifiziert und mit IPv4-Netzen verglichen. Eine Konfiguration wie
 :literal:`::ffff:10.23.4.12/128` ist ungültig; stattdessen
 :literal:`10.23.4.12/32` verwenden.
 
-Profiländerungen erfordern den Austausch des Konfigurationsstands und
-seiner Clients. Eine andere Registry lehnt fremde oder veraltete Kontexte
-ab. Ein Client, der in einem alten Worker weiterlebt, besitzt weiterhin
-seine alte Registry: Um den Zugriff im Betrieb zu entziehen, ist dieser
-Worker neu zu starten. Ein Treffer im DNS-Cache umgeht weder die
+Damit eine Profiländerung wirkt, sind der Policy-Snapshot und seine
+Clients zu ersetzen. Eine andere Registry lehnt fremde oder veraltete
+Kontexte ab. Ein Client in einem alten Worker verwendet weiterhin seine
+alte Registry: Um ihm den Zugriff zu entziehen, diesen Worker neu
+starten. Ein Treffer im DNS-Cache umgeht weder die
 Profilprüfungen der verwendeten Registry noch :literal:`expiresAt`.

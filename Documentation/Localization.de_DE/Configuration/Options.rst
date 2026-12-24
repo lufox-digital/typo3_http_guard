@@ -7,8 +7,8 @@ Allgemeine Optionen
 Diese Referenz beschreibt jede allgemeine Policy-Option von HTTP Guard
 mit Typ, Standardwert, erlaubtem Bereich, Wirkung und einem Beispiel.
 Alle Pfade sind relativ zu :literal:`EXTCONF.nr_http_guard`. Fehlende
-Felder verwenden die unten genannten Standardwerte. Ein Wert außerhalb
-des angegebenen Typs oder Bereichs wird mit
+Felder verwenden die unten genannten Standardwerte. Ein Wert mit falschem
+Typ oder außerhalb des angegebenen Bereichs wird mit
 :literal:`configuration_invalid` abgelehnt; Werte werden nie umgewandelt
 oder auf den Bereich begrenzt. Die Optionen eines einzelnen
 Endpunktprofils beschreibt :ref:`configuration-endpoints`.
@@ -64,16 +64,16 @@ Modus und Adressen
 
     :literal:`enforce` (Durchsetzungsmodus) kontrolliert den Transport
     und blockiert abgelehnte Anfragen. :literal:`observe`
-    (Beobachtungsmodus) bewertet und meldet Entscheidungen, blockiert
-    aber keine zusätzlichen Anfragen und bietet keine geprüfte
-    Transportbindung. Eine Redirect-Antwort, die :literal:`enforce`
-    ablehnen würde, wird als :literal:`would_deny` mit
-    :literal:`redirect_forbidden` gemeldet und befolgt. Clients behalten
-    dabei die Redirect-Vorgaben von Guzzle und des TYPO3 Core; siehe
-    :ref:`security-redirects`. :literal:`disabled` schaltet den
-    zusätzlichen Schutz ab. Der Modus wechselt bei einem Fehler nie
-    automatisch. Bestehende Prüfungen von Core oder Vault bleiben in
-    ihrem jeweiligen Adapter wirksam.
+    (Beobachtungsmodus) bewertet Anfragen und meldet die Entscheidungen,
+    blockiert aber keine zusätzlichen Anfragen und bindet Verbindungen
+    nicht an geprüfte Adressen. Eine Redirect-Antwort, die
+    :literal:`enforce` ablehnen würde, wird als :literal:`would_deny` mit
+    :literal:`redirect_forbidden` gemeldet; der Client folgt dem Redirect
+    trotzdem. Clients behalten dabei die Redirect-Vorgaben von Guzzle und
+    des TYPO3 Core; siehe :ref:`security-redirects`. :literal:`disabled`
+    schaltet den zusätzlichen Schutz ab. Der Modus wechselt bei einem
+    Fehler nie automatisch. Bestehende Prüfungen von Core oder Vault
+    bleiben in ihrem jeweiligen Adapter wirksam.
 
     Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
     gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
@@ -109,8 +109,8 @@ Modus und Adressen
           - Nein
         * - Redirect, den die Regeln verbieten
           - Schlägt mit :php:`PolicyException` fehl.
-          - Wird als :literal:`would_deny` gemeldet und befolgt.
-          - Wird befolgt.
+          - Wird als :literal:`would_deny` gemeldet; der Client folgt ihm.
+          - Der Client folgt ihm.
         * - Entscheidungsereignisse
           - :literal:`allow`, :literal:`deny`. Nur
             :literal:`http-guard:policy-check` protokolliert auch
@@ -131,9 +131,9 @@ Modus und Adressen
     :type: list<string>
     :default: []
 
-    Zusätzliche Betreibersperren für IPv4 oder IPv6 (Sperrliste). Diese
-    Netze bleiben auch mit einem gültigen Endpunktprofil gesperrt. Ein
-    leerer Wert hebt die eingebauten Sperren nicht auf. IPv4-gemappte
+    Zusätzliche Sperren des Betreibers für IPv4 oder IPv6 (Sperrliste).
+    Diese Netze bleiben auch mit einem gültigen Endpunktprofil gesperrt.
+    Ein leerer Wert hebt die eingebauten Sperren nicht auf. IPv4-gemappte
     IPv6-CIDRs werden nicht akzeptiert; stattdessen das entsprechende
     IPv4-CIDR konfigurieren.
 
@@ -163,10 +163,10 @@ Resolver
     :default: []
 
     Exakte kanonische Hostnamen mit vollständigen, nicht leeren
-    IP-Listen. Wildcards, IP-Hosts als Schlüssel und Suchdomänen des
+    IP-Listen. Wildcards, IP-Adressen als Schlüssel und Suchdomänen des
     Betriebssystems sind verboten. Statische Antworten durchlaufen
     dieselben Adress- und Endpunktprüfungen wie DNS-Antworten. Ein
-    statischer Eintrag ist für sich keine Freigabe.
+    statischer Eintrag allein ist keine Freigabe.
 
     Eine Liste enthält höchstens :literal:`resolver.maxAddresses` IPv4-
     oder IPv6-Adressen. Hostnamen werden ohne Rücksicht auf Groß- und
@@ -182,14 +182,14 @@ Resolver
     :type: integer
     :default: 5
 
-    Bereich: 0 bis 5 Sekunden. Null schaltet das Zwischenspeichern von
-    DNS-Ergebnissen ab. Einträge überschreiten nie die kleinste
-    verbleibende TTL der vollständigen Antwort und CNAME-Kette. Negative
-    oder unvollständige Antworten werden nicht als positive Ergebnisse
-    gespeichert.
+    Bereich: 0 bis 5 Sekunden. Der Wert 0 schaltet das Zwischenspeichern
+    von DNS-Ergebnissen ab. Kein Eintrag bleibt länger gespeichert als die
+    kleinste verbleibende TTL der vollständigen Antwort und der CNAME-Kette.
+    Negative oder unvollständige Antworten werden nicht als positive
+    Ergebnisse gespeichert.
 
-    Der Cache lebt in der Resolver-Instanz und damit in einem
-    PHP-Prozess. Er wird nicht zwischen Webanfragen oder Servern geteilt.
+    Der Cache liegt in der Resolver-Instanz und damit in einem
+    PHP-Prozess. Webanfragen und Server verwenden ihn nicht gemeinsam.
 
     Beispiel: :php:`'cacheTtlSeconds' => 0`.
 
@@ -207,9 +207,9 @@ Resolver
     :type: integer
     :default: 64
 
-    Bereich: 1 bis 64. Größere Antworten werden vollständig abgelehnt und
-    nicht auf ihre ersten erlaubten Kandidaten gekürzt. Der Ursachencode
-    ist :literal:`resolution_limit`.
+    Bereich: 1 bis 64. Eine Antwort mit mehr Adressen wird vollständig
+    abgelehnt und nicht auf die ersten erlaubten Adressen gekürzt. Der
+    Ursachencode ist :literal:`resolution_limit`.
 
     Beispiel: :php:`'maxAddresses' => 16`.
 
@@ -217,8 +217,8 @@ Resolver
     :type: integer
     :default: 8
 
-    Bereich: 0 bis 8. Zyklen und längere Ketten werden abgelehnt. Null
-    verbietet das Folgen einer CNAME-Weiterleitung. Der Ursachencode ist
+    Bereich: 0 bis 8. Zyklen und längere Ketten werden abgelehnt. Mit dem
+    Wert 0 folgt der Resolver keinem CNAME-Eintrag. Der Ursachencode ist
     :literal:`resolution_limit`.
 
     Beispiel: :php:`'maxCnameHops' => 4`.
@@ -234,11 +234,12 @@ Redirects und TLS
 
     Bereich: 0 bis 10. Obergrenze für unterstützte Redirect-Pfade.
     Endpunktprofile können Redirects zusätzlich ganz verbieten.
-    PSR-18-:php:`sendRequest()` folgt Redirects unabhängig von diesem
-    Wert nie. Mit 0 folgen Public Fetch und im Modus :literal:`enforce`
-    vom Kernel gebaute Clients und Clients des TYPO3 Core, die keine
-    eigenen Redirects festlegen, keinem Redirect, und eine
-    Redirect-Antwort erreicht den Aufrufer unverändert.
+    PSR-18-:php:`sendRequest()` folgt Redirects nie, unabhängig von diesem
+    Wert. Mit dem Wert 0 folgt Public Fetch keinem Redirect. Im Modus
+    :literal:`enforce` gilt das auch für Clients, die der Sicherheitskern
+    erzeugt, und für Clients des TYPO3 Core, die keine eigenen Redirects
+    festlegen. Die Redirect-Antwort erreicht den Aufrufer dann
+    unverändert.
 
     Der Wert begrenzt die Anfrageoption :literal:`allow_redirects`: Ein
     größeres :literal:`max` wird mit :literal:`redirect_forbidden`
@@ -249,22 +250,23 @@ Redirects und TLS
     Aufrufe deshalb im Modus :literal:`enforce`. Im Modus
     :literal:`enforce` wird die TYPO3-Standardeinstellung
     :literal:`HTTP.allow_redirects` durch ein Limit ersetzt, das dem
-    kleineren Wert aus 5 und diesem Wert entspricht; null schaltet
+    kleineren Wert aus 5 und diesem Wert entspricht. Der Wert 0 schaltet
     Redirects für gewöhnliche RequestFactory-Aufrufe ab. Ein
     projekteigenes Array in :literal:`HTTP.allow_redirects` bleibt
     erhalten und muss das Limit einhalten. Public Fetch folgt höchstens
-    dieser Anzahl von Redirects.
+    so vielen Redirects, wie dieser Wert angibt.
 
     Im Modus :literal:`observe` folgen Anfragen weiterhin dem
-    TYPO3-Standard von fünf Redirects. Wie der Wert hier diesen Standard
-    und Aufrufe meldet, die :literal:`true` oder ein Array ohne
-    :literal:`max` übergeben:
+    TYPO3-Standard von fünf Redirects. Ob dieser Standard und Aufrufe, die
+    :literal:`true` oder ein Array ohne :literal:`max` übergeben, ein
+    Ereignis erzeugen, hängt vom Wert dieser Option ab:
 
     *   Ab 5 erzeugt beides kein Ereignis.
     *   Von 1 bis 4 erzeugt jede RequestFactory-Anfrage zusätzlich ein
         Ereignis :literal:`unverifiable` mit
-        :literal:`redirect_forbidden`. Die Beobachtungsphase deckt solche
-        Aufrufe deshalb nicht auf.
+        :literal:`redirect_forbidden`. Die Beobachtungsphase zeigt deshalb
+        nicht, welche Aufrufe selbst :literal:`true` oder ein Array ohne
+        :literal:`max` übergeben.
     *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die eigene Redirects
         festlegen.
 
@@ -303,14 +305,14 @@ Logging
     :type: integer|float
     :default: 0
 
-    Eine endliche Zahl von 0 bis 1. Anteil der erlaubten Entscheidungen,
-    die protokolliert werden; der Standard ist null Prozent.
+    Eine endliche Zahl von 0 bis 1: der Anteil der Entscheidungen mit
+    :literal:`allow`, der protokolliert wird. Der Standard ist 0 Prozent.
 
-    :literal:`1` protokolliert jede erlaubte Entscheidung,
-    :literal:`0.01` etwa eine von hundert. Erlaubte Entscheidungen werden
-    mit der Logstufe :literal:`info` geschrieben; die
-    Standard-Logkonfiguration von TYPO3 schreibt nur Warnungen und
-    höhere Stufen. Siehe :ref:`admin-auditing-routing`.
+    :literal:`1` protokolliert jede Entscheidung mit :literal:`allow`,
+    :literal:`0.01` etwa eine von hundert. Diese Ereignisse haben die
+    Logstufe :literal:`info`; die Standard-Logkonfiguration von TYPO3
+    schreibt nur Warnungen und höhere Stufen. Siehe
+    :ref:`admin-auditing-routing`.
 
     Beispiel: :php:`'allowedSampleRate' => 0.01`.
 
@@ -339,9 +341,9 @@ Logging
     darf nicht Teil eines Policy-Arrays oder einer Anfrage sein.
 
     Der Wert ist der HMAC-SHA256 des kanonischen Hostnamens. Eine nicht
-    gesetzte oder leere Variable wirkt wie kein Schlüssel: Ereignisse
-    tragen dann kein Feld :literal:`host`. Die Zuordnung gehashter Hosts
-    beschreibt :ref:`admin-auditing-hosts`.
+    gesetzte oder leere Variable wirkt wie ein fehlender Schlüssel:
+    Ereignisse enthalten dann kein Feld :literal:`host`. Die Zuordnung
+    gehashter Hosts beschreibt :ref:`admin-auditing-hosts`.
 
     HTTP Guard liest die Variable mit :php:`getenv($name, true)`, also
     nur aus der Umgebung des PHP-Prozesses. PHP-FPM gibt sie an die

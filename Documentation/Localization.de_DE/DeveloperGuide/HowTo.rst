@@ -1,8 +1,8 @@
 .. _developer-howto:
 
-==========================
-Wie mache ich ...? Rezepte
-==========================
+========================
+Wie mache ich …? Rezepte
+========================
 
 Aufgabenorientierte Rezepte für alle, die HTTP Guard in einer
 TYPO3-Extension oder einem Site Package verwenden. Jedes Rezept verwendet
@@ -20,7 +20,7 @@ Wie rufe ich weiterhin eine öffentliche API auf?
 Es muss sich nichts ändern. :php:`TYPO3\CMS\Core\Http\RequestFactory`
 wie bisher injizieren. Der Aufruf wird automatisch geschützt und darf nur
 öffentliche Adressen erreichen. Die Policy-Exception vor der
-Guzzle-Exception fangen, weil eine Ablehnung keine
+Guzzle-Exception abfangen, weil eine Ablehnung keine
 :php:`GuzzleException` ist.
 
 .. code-block:: php
@@ -51,11 +51,11 @@ Guzzle-Exception fangen, weil eine Ablehnung keine
                     ['timeout' => 10, 'connect_timeout' => 3, 'http_errors' => false],
                 );
             } catch (OutboundPolicyExceptionInterface $exception) {
-                // Die Ablehnung durch die Policy zuerst fangen: Sie ist keine GuzzleException. Ein
+                // Die Ablehnung durch die Policy zuerst abfangen: Sie ist keine GuzzleException. Ein
                 // Hostname, den der Guard nicht auflösen kann, kommt hier an ("resolution_unverified").
                 throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
             } catch (GuzzleException $exception) {
-                // Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
+                // Verbindungsfehler, TLS-Fehler oder Timeout.
                 throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
             }
 
@@ -69,7 +69,7 @@ Guzzle-Exception fangen, weil eine Ablehnung keine
 
 :literal:`timeout` und :literal:`connect_timeout` ausdrücklich setzen.
 Der Standardwert von TYPO3 für :literal:`HTTP.timeout` ist :literal:`0`
-und bedeutet: keine Begrenzung. HTTP Guard ergänzt keine.
+und bedeutet: keine Begrenzung. HTTP Guard setzt selbst kein Limit.
 
 .. _developer-howto-internal:
 
@@ -82,9 +82,9 @@ Projektkonfiguration, der Factory-Aufruf in
 :file:`Configuration/Services.yaml` und der Service, der einen
 PSR-18-Client erhält.
 
-Der gebundene Client prüft jede Anfrage gegen das Profil:
+Der gebundene Client prüft jede Anfrage anhand des Profils:
 
-.. list-table:: Was der gebundene Client des Profils erp-orders entscheidet
+.. list-table:: Ergebnisse des gebundenen Clients für das Profil erp-orders
     :header-rows: 1
     :widths: 60 40
 
@@ -94,12 +94,12 @@ Der gebundene Client prüft jede Anfrage gegen das Profil:
       - Erlaubt, wenn alle aufgelösten Adressen in
         :literal:`allowedCidrs` liegen.
     * - :literal:`DELETE https://erp.internal.example:8443/orders/1`
-      - :literal:`endpoint_mismatch`, die Methode ist nicht aufgeführt.
+      - :literal:`endpoint_mismatch`: Die Methode ist nicht aufgeführt.
     * - :literal:`GET https://erp.internal.example:9443/orders`
-      - :literal:`endpoint_mismatch`, ein anderer Port ist ein anderer
+      - :literal:`endpoint_mismatch`: Ein anderer Port ist ein anderer
         Origin.
     * - :literal:`GET https://www.example.org/`
-      - :literal:`endpoint_mismatch`, der Client ist an einen Origin
+      - :literal:`endpoint_mismatch`: Der Client ist an einen Origin
         gebunden.
 
 Der Pfad unterhalb des Origins wird nicht eingeschränkt. Eine Antwort mit
@@ -133,16 +133,16 @@ Origins abdecken.
 
 :php:`forEndpoint()` wirft eine :php:`PolicyException` mit dem
 Ursachencode :literal:`grant_invalid`, wenn kein Profil mit dieser ID
-existiert. Mit der obigen Factory-Verdrahtung geschieht das, wenn der
+existiert. Mit dieser Service-Konfiguration geschieht das, sobald der
 Container den Service erzeugt, der den Client verwendet, und nicht erst
 bei der ersten Anfrage.
 
 .. _developer-howto-untrusted:
 
-Wie rufe ich eine URL ab, die ein Benutzer geliefert hat?
-=========================================================
+Wie rufe ich eine URL aus einer Benutzereingabe ab?
+===================================================
 
-Mit Public Fetch. Es nimmt keine Endpunkt-ID an, sendet keine
+Mit Public Fetch. Dieser Client nimmt keine Profil-ID an, sendet keine
 Zugangsdaten und lehnt jede nicht öffentliche Adresse ab, auch wenn für
 denselben Host ein Profil existiert. Den unveränderten String mit der
 Methode :php:`assertRawUri()` eines :php:`TargetNormalizer`-Objekts
@@ -170,7 +170,7 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
 
         public function __construct(private PublicFetchClientInterface $publicFetch) {}
 
-        /** Ruft ein öffentliches Dokument von einer URL ab, die eine Redakteurin oder ein Import geliefert hat. */
+        /** Ruft ein öffentliches Dokument ab, dessen URL aus der Redaktion oder aus einem Import stammt. */
         public function fetch(string $untrustedUrl): string
         {
             try {
@@ -215,8 +215,8 @@ prüfen, bevor ein URI-Objekt erzeugt wird.
       - :literal:`scheme_forbidden`
 
 Public Fetch darf Redirects auf andere öffentliche Origins folgen, auch
-dem Wechsel von HTTP zu HTTPS. Einem Redirect von HTTPS zu HTTP folgt es
-nie, und jeder Schritt durchläuft die Adressprüfungen erneut. Eine andere
+dem Wechsel von HTTP zu HTTPS. Einem Redirect von HTTPS zu HTTP folgt der
+Client nie, und jeder Schritt durchläuft die Adressprüfungen erneut. Eine andere
 Methode als :literal:`GET` oder :literal:`HEAD` wird mit
 :literal:`option_forbidden` abgelehnt.
 
@@ -225,22 +225,23 @@ Methode als :literal:`GET` oder :literal:`HEAD` wird mit
 Wie behandle ich eine abgelehnte Anfrage?
 =========================================
 
-:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` fangen. Die
+:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen. Die
 Methode :php:`reasonCode()` liefert einen der stabilen Codes aus
 :ref:`operations-reasons`. Die Meldung der Exception hat die Form
 :literal:`Outbound HTTP policy: <Ursachencode>` und enthält keine URL.
 
 *   Den Ursachencode protokollieren, nicht die vollständige URL, wenn die
-    URL in Pfad oder Query Geheimnisse enthalten kann.
+    URL in Pfad oder Query Secrets enthalten kann.
 *   Benutzern eine neutrale Meldung zeigen. Der Ursachencode hilft der
     Administration und sollte nicht der einzige Inhalt einer
     Benutzermeldung sein.
 *   Die Anfrage nicht über einen anderen HTTP-Client wiederholen. Eine
     Ablehnung ist eine Entscheidung, kein Transportfehler.
 *   Die Policy-Exception vor
-    :php:`Psr\Http\Client\ClientExceptionInterface` fangen: Die
-    Policy-Exception implementiert dieses PSR-18-Interface; ein weiter
-    gefasster catch-Block, der zuerst steht, würde sie verdecken.
+    :php:`Psr\Http\Client\ClientExceptionInterface` abfangen: Die
+    Policy-Exception implementiert dieses PSR-18-Interface; ein
+    allgemeinerer catch-Block davor würde sie mit abfangen und ihren
+    Ursachencode verdecken.
 
 .. _developer-howto-redirects:
 
@@ -254,23 +255,24 @@ Wie folge ich Redirects?
     * - Client
       - Redirects
     * - :php:`RequestFactory`
-      - Werden innerhalb desselben Schemas, Hosts und Ports bis zum
-        konfigurierten Limit verfolgt. Ein Redirect auf einen anderen
-        Origin schlägt mit :literal:`redirect_forbidden` fehl. Eine
-        Option :literal:`allow_redirects` oberhalb von
-        :literal:`redirects.max` schlägt ebenso fehl, bevor die Anfrage
-        gesendet wird; :literal:`true` und ein Array ohne :literal:`max`
-        zählen als fünf.
+      - Folgt Redirects innerhalb desselben Schemas, Hosts und Ports bis
+        zum konfigurierten Limit. Ein Redirect auf einen anderen Origin
+        schlägt mit :literal:`redirect_forbidden` fehl. Übersteigt die
+        Option :literal:`allow_redirects` den Wert
+        :literal:`redirects.max`, schlägt die Anfrage ebenso fehl, noch
+        bevor sie gesendet wird; :literal:`true` und ein Array ohne
+        :literal:`max` zählen als fünf Redirects.
     * - Gebundener PSR-18-Client
-      - Werden nie verfolgt. Die 3xx-Antwort wird zurückgegeben; die
+      - Folgt Redirects nie. Die 3xx-Antwort wird zurückgegeben; die
         Anwendung entscheidet. Ein Ziel auf einem anderen Origin braucht
         ein eigenes Profil und einen eigenen Client.
     * - Public Fetch
-      - Werden zu öffentlichen Origins verfolgt, nie von HTTPS zu HTTP.
+      - Folgt Redirects zu öffentlichen Origins, nie von HTTPS zu HTTP.
 
 Leitet eine öffentliche API von :literal:`http://` auf
 :literal:`https://` oder von einer Domain ohne :literal:`www.` auf die
-Variante mit :literal:`www.` weiter, die endgültige URL direkt anfragen.
+Variante mit :literal:`www.` weiter, sollte die Anwendung die endgültige
+URL direkt aufrufen.
 
 .. _developer-howto-credentials:
 
@@ -345,7 +347,7 @@ Wie prüfe ich eine URL, ohne eine Anfrage zu senden?
 ====================================================
 
 Auf der Kommandozeile bewertet :literal:`http-guard:policy-check` eine
-URL als :literal:`GET`-Anfrage und sendet kein HTTP:
+URL als :literal:`GET`-Anfrage, ohne eine Anfrage zu senden:
 
 .. code-block:: bash
     :caption: Diagnostische Bewertung zweier URLs
@@ -357,8 +359,8 @@ In PHP validiert die Methode :php:`assertRawUri()` eines
 :php:`TargetNormalizer`-Objekts nur die Syntax eines URL-Strings. Die
 Methode löst den Host nicht auf und kann deshalb nicht feststellen, ob
 das Ziel öffentlich ist. Es gibt keine öffentliche PHP-API, die die
-vollständige Entscheidung vorhersagt; die Anfrage senden und die
-Exception behandeln.
+vollständige Entscheidung vorhersagt; stattdessen die Anfrage senden und
+die Exception behandeln.
 
 .. _developer-howto-sdk:
 

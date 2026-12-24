@@ -5,7 +5,7 @@ Betrieb
 =======
 
 Dieses Kapitel beschreibt den Betrieb von HTTP Guard: Diagnose, Einführung,
-Policyänderungen, Entscheidungsprotokolle und Rollback. Für die
+Policyänderungen, Entscheidungslog und Rollback. Für die
 Administration enthält :ref:`admin-guide` ein schrittweises Vorgehen. Drei
 Referenzseiten ergänzen das Kapitel: :ref:`operations-cli`,
 :ref:`operations-events` und :ref:`operations-reasons`.
@@ -15,9 +15,10 @@ Referenzseiten ergänzen das Kapitel: :ref:`operations-cli`,
 Diagnosebefehle
 ===============
 
-Alle Befehle schreiben JSON. :literal:`config-check`, :literal:`doctor`
-und :literal:`legacy-report` senden weder Ziel-HTTP noch DNS-Anfragen.
-:literal:`policy-check` darf DNS verwenden, sendet jedoch kein Ziel-HTTP.
+Alle Befehle geben JSON aus. :literal:`config-check`, :literal:`doctor`
+und :literal:`legacy-report` senden weder HTTP-Anfragen an ein Ziel noch
+DNS-Anfragen. :literal:`policy-check` kann DNS verwenden, sendet aber
+keine HTTP-Anfrage an das Ziel.
 Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
 
 .. code-block:: bash
@@ -37,17 +38,19 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`config-check`
       - Schema, Modus, Policyrevision, Profilanzahl und Review-/TLS-Warnungen.
     * - :literal:`doctor`
-      - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
-        deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt.
+      - Installierte Versionen, Registrierung, cURL, Namen der
+        Proxyvariablen und feste Angaben zur Abdeckung. :literal:`protected`
+        ist nur im Modus :literal:`enforce` mit unterstützter
+        Laufzeitumgebung und ohne Proxy :literal:`true`.
     * - :literal:`legacy-report`
       - Anzahl der Einträge in der TYPO3-Einstellung
         :literal:`HTTP.allowed_hosts`, getrennt nach der flachen Liste und
         nach benannten Kontexten. Gibt keine Hostnamen aus und erzeugt weder
         Profile noch automatische Freigaben.
     * - :literal:`policy-check <url>`
-      - Aktuelle diagnostische Bewertung als GET, optional mit benanntem
-        Profil. Erteilt keine übertragbare Transportberechtigung.
+      - Bewertung zum jetzigen Zeitpunkt als :literal:`GET`, auf Wunsch mit
+        einem benannten Profil. Das Ergebnis ist keine Freigabe für spätere
+        Anfragen.
 
 .. list-table:: Verwendete Exitcodes
     :header-rows: 1
@@ -55,123 +58,132 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - Code
       - Bedeutung
     * - 0
-      - Erfolgreiche Prüfung beziehungsweise erlaubte Policyentscheidung.
-        :literal:`config-check` allein sagt nichts über geschützten Versand.
+      - Erfolgreiche Prüfung oder die Entscheidung :literal:`allow`.
+        :literal:`config-check` allein sagt nichts darüber, ob Anfragen
+        geschützt gesendet werden.
     * - 2
-      - Policyablehnung, einschließlich :literal:`would_deny` im Modus
-        :literal:`observe`, oder bei :literal:`doctor` ausdrücklich
-        ungeschützter Modus.
+      - Ablehnung durch die Policy, einschließlich :literal:`would_deny` im
+        Modus :literal:`observe`, oder bei :literal:`doctor` ein
+        ausdrücklich gewählter ungeschützter Modus.
     * - 3
-      - Ungültige Konfiguration/Registry oder nicht unterstützter
-        Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.
+      - Ungültige Konfiguration oder Registrierung, nicht unterstützter
+        Transport oder ein Proxy. Die Policy wird nicht stillschweigend
+        abgeschaltet.
     * - 4
       - Auflösung nicht überprüfbar, beispielsweise ein DNS-Host ohne
         statischen Eintrag bei :literal:`policy-check --no-dns`.
 
-Die genaue JSON-Nutzlast bleibt maßgeblich: :literal:`httpSent=false`
-bedeutet, dass der Diagnosebefehl kein Ziel-HTTP gesendet hat, nicht dass
-eine Anwendung später automatisch geschützt ist.
+Maßgeblich ist die tatsächliche JSON-Ausgabe. :literal:`httpSent=false`
+bedeutet, dass der Diagnosebefehl keine HTTP-Anfrage an das Ziel gesendet
+hat. Es bedeutet nicht, dass eine Anwendung später automatisch geschützt
+ist.
 
 .. _operations-rollout:
 
-Einführung im Betreiberprojekt
-==============================
+Einführung im Projekt des Betreibers
+====================================
 
-1. Ausgehende HTTP-Pfade inventarisieren: Core RequestFactory, gebundene
-   PSR-18-Clients, Vault, fremde SDKs, direkte Guzzle-/cURL-Aufrufe und frühe
-   Bootstrap-Verbindungen. Jeden Pfad seiner tatsächlichen Integration
-   zuordnen.
-2. In Staging die Schema-, Registry-, Legacy- und Transportdiagnose
-   ausführen. Core-Kontexte und vorhandene Restriktionen prüfen.
+1. Ausgehende HTTP-Pfade erfassen: die RequestFactory des Cores, gebundene
+   PSR-18-Clients, Vault, fremde SDKs, direkte Guzzle- und cURL-Aufrufe und
+   frühe Verbindungen im Bootstrap. Jeden Pfad seiner tatsächlichen
+   Integration zuordnen.
+2. Auf dem Staging-System Schema, Registrierung, bisherige Hostlisten und
+   Transport mit den Diagnosebefehlen prüfen. Auch Core-Kontexte und
+   vorhandene Einschränkungen prüfen.
 3. Bei Bedarf ausdrücklich :literal:`observe` einsetzen. Beobachtungen
-   dienen der Untersuchung; beobachtete Anfragen werden nicht automatisch
-   zu erlaubten Profilen. Der Modus erzwingt kein Pinning.
+   helfen bei der Untersuchung; aus beobachteten Anfragen entstehen nicht
+   automatisch Profile. Der Modus bindet Verbindungen nicht an geprüfte
+   Adressen.
 4. Interne Integrationen einzeln begründen. Exakte Origins, Methoden,
    Verantwortliche, enge Netze und geeignete Ablaufzeiten setzen. Clients
    im vertrauenswürdigen Servicecode fest an Profile binden.
-5. In einem kontrollierten Pilot :literal:`enforce` aktivieren. Zulässige
-   und unzulässige Ziele, Redirects, Abbrüche, OAuth-Legs und Logredaktion
-   mit tatsächlichen Zielzählern prüfen.
+5. In einem kontrollierten Pilotbetrieb :literal:`enforce` aktivieren.
+   Erlaubte und verbotene Ziele, Redirects, Abbrüche, die einzelnen
+   OAuth-Anfragen und die Bereinigung der Logs anhand der Zähler am Ziel
+   prüfen.
 6. Policy, Paketstand, Dependency-Lock und Nachweise zusammen freigeben.
 
-Die Lieferung enthält technische Nachweise und reproduzierbare Fixtures.
-Eine unabhängige menschliche Sicherheitsprüfung und ein Pilot mit den
-tatsächlichen Betreiber-Endpunkten sind dadurch nicht ersetzt.
+Das Projekt enthält technische Nachweise und reproduzierbare Fixtures.
+Sie ersetzen weder eine unabhängige menschliche Sicherheitsprüfung noch
+einen Pilotbetrieb mit den tatsächlichen Endpunkten des Betreibers.
 
 .. _operations-changes:
 
 Policy ändern oder widerrufen
 =============================
 
-Konfiguration, Registry, Engine und Clients besitzen einen unveränderlichen
-Stand. Nach Änderungen sind TYPO3-System-/DI-Caches neu aufzubauen und
-langlebige Worker kontrolliert neu zu starten. Alte Clients übernehmen keine
-neue Policy allein durch eine Dateiänderung. Für einen sofort erforderlichen
-operativen Stopp zusätzlich den betroffenen Worker oder Netzwerkpfad
-beenden; ein bereits laufender Transfer wird nicht nachträglich als
-widerrufen dargestellt.
+Konfiguration, Registry, Engine und Clients arbeiten mit einem
+unveränderlichen Policy-Snapshot. Nach Änderungen die System- und DI-Caches
+von TYPO3 neu aufbauen und langlebige Worker kontrolliert neu starten.
+Bestehende Clients übernehmen eine neue Policy nicht allein dadurch, dass
+sich eine Datei ändert. Müssen Verbindungen sofort enden, zusätzlich den
+betroffenen Worker beenden oder den Netzwerkpfad sperren: Ein bereits
+laufender Transfer wird nicht nachträglich widerrufen.
 
 :literal:`expiresAt` wird bei jedem neuen Versuch unmittelbar vor dem
-nativen Verbindungsstart erneut geprüft. :literal:`reviewAfter` löst
-ausschließlich eine Warnung aus. Einen DNS-Memo-Cache zu leeren ersetzt
-keinen Registry-/Client-Austausch.
+Aufbau der nativen Verbindung erneut geprüft. :literal:`reviewAfter` löst
+nur eine Warnung aus. Den DNS-Cache zu leeren ersetzt nicht den Austausch
+von Registry und Clients.
 
 .. _operations-logging:
 
-Entscheidungsprotokolle
-=======================
+Entscheidungslog
+================
 
-Die TYPO3-Integration schreibt über den Loggerkanal
+Die TYPO3-Integration schreibt über den Log-Kanal
 :literal:`Netresearch.HttpGuard`. Der Reporter verwendet Ereignisversion 1
 mit Zeitpunkt, Modus, Entscheidung, festem Ursachencode, Profil-ID,
-Policyrevision, Adressklasse, Scheme, Port, Resolverquelle und einer
+Policyrevision, Adressklasse, Schema, Port, Resolverquelle und einer
 intern erzeugten Korrelations-ID. Ein Host kann gemäß
 :ref:`configuration-logging` fehlen, als HMAC erscheinen oder ausdrücklich
 im Klartext stehen. Die Felder mit ihren Typen und Werten stehen unter
 :ref:`operations-events`.
 
-Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
-Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.
-Die Korrelations-ID stammt nicht aus einem beliebigen eingehenden Header.
-Für erlaubte Entscheidungen gilt standardmäßig keine Logstichprobe.
-Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
-weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
-in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
-eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
+Bodys, Header, Cookies, Zugangsdaten, Querys, vollständige URLs, Pfade von
+Zertifikaten oder Schlüsseln sowie Request-Objekte gehören nicht zum
+Ereignisformat. Die Korrelations-ID stammt nicht aus einem beliebigen
+eingehenden Header. Entscheidungen mit :literal:`allow` werden
+standardmäßig nicht protokolliert. Die Zahl der Ereignisse zu Ablehnungen
+ist je Reporter und Zeitfenster begrenzt; die Zähler erfassen weiterhin
+jede Entscheidung mit begrenzten Labels. Diese Zähler liegen im Speicher
+der Reporter-Instanz und benötigen für eine zentrale Langzeitauswertung
+eine eigene Metrik-Anbindung. Fehler des Loggers verändern die
+Autorisierung nicht.
 Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
 Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus
 :literal:`enforce` ablehnen würde: Sie wird mit :literal:`redirect_forbidden`
-gemeldet. Ob er befolgt wird, bleibt Guzzle überlassen, das den Request
-weiterhin beenden kann, etwa bei der Höchstzahl der Redirects. Ein folgender
-Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
-TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
-Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
-kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
-Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
-dar.
+gemeldet. Ob die Anfrage dem Redirect folgt, entscheidet Guzzle; es kann
+den Request weiterhin beenden, etwa bei der Höchstzahl der Redirects. Ein
+folgender Request wird für sich bewertet. Der Modus :literal:`observe`
+behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core;
+:ref:`security-redirects` beschreibt, was er meldet, wo der Modus
+:literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable` bedeutet,
+dass sich die Bindung der Verbindung an geprüfte Adressen oder die
+Auflösung nicht überprüfen lässt. Diese Ereignisse belegen keine
+erzwungene sichere Verbindung.
 
 .. _operations-rollback:
 
 Rollback
 ========
 
-Für einen bewussten Rollback werden vorherige Policy, Extension und
-Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen,
-Worker neu starten und Funktions-/Auditprüfungen wiederholen.
-Alternativ kann ausdrücklich :literal:`observe` oder :literal:`disabled`
-deployt werden. Beide reduzieren den zusätzlichen Schutz und müssen im
-Betrieb als ungeschützt ausgewiesen werden. :literal:`doctor` meldet den
-bewusst ungeschützten Modus mit Exitcode 2, sofern keine andere ungültige
-Fähigkeit Exitcode 3 auslöst.
+Für einen Rollback die vorherige Policy, die Extension und den
+Dependency-Lock gemeinsam wiederherstellen, danach die Caches neu
+aufbauen, die Worker neu starten und die Funktions- und Auditprüfungen
+wiederholen. Alternativ ausdrücklich :literal:`observe` oder
+:literal:`disabled` ausrollen. In beiden Modi entfällt der zusätzliche
+Schutz; sie sind im Betrieb als ungeschützt auszuweisen.
+:literal:`doctor` meldet einen solchen Modus mit dem Exitcode 2, sofern
+kein anderer Fehler den Exitcode 3 auslöst.
 
-Eine hohe Ablehnungsrate löst keinen automatischen Rollback aus. Ursache,
-betroffener Pfad, Ursachencode und Profilbindung werden zuerst untersucht.
-Bestehende Vault-Kontrollen werden durch einen solchen Moduswechsel nicht
-entfernt. Die eigenen Deployment-, Cache- und Workerabläufe des
-Betreiberprojekts sind im Pilot zu überprüfen.
+Eine hohe Ablehnungsrate löst keinen automatischen Rollback aus. Zuerst
+die Ursache, den betroffenen Pfad, den Ursachencode und die Profilbindung
+untersuchen. Bestehende Vault-Kontrollen werden durch einen solchen
+Moduswechsel nicht entfernt. Die eigenen Abläufe für Deployment, Caches
+und Worker im Pilotbetrieb überprüfen.
 
 .. toctree::
     :maxdepth: 1

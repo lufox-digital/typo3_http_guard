@@ -33,11 +33,11 @@ Symptome
 
 .. _developer-troubleshooting-policy-exception:
 
-Eine Anfrage schlägt mit „Outbound HTTP policy: ...“ fehl
----------------------------------------------------------
+Eine Anfrage schlägt mit „Outbound HTTP policy: …“ fehl
+-------------------------------------------------------
 
-Der Text nach dem Doppelpunkt ist der Ursachencode. Die Anfrage wurde vor
-oder anstelle einer Verbindung abgelehnt.
+Der Text nach dem Doppelpunkt ist der Ursachencode. HTTP Guard hat die
+Anfrage abgelehnt, in der Regel bevor eine Verbindung aufgebaut wurde.
 
 .. list-table:: Häufigste Ursachencodes im Anwendungscode
     :header-rows: 1
@@ -46,8 +46,9 @@ oder anstelle einer Verbindung abgelehnt.
     * - Ursachencode
       - Typische Ursache
     * - :literal:`address_forbidden`
-      - Der Host löst auf eine interne oder besondere Adresse auf, und
-        die Anfrage wurde nicht über einen gebundenen Client gesendet.
+      - Der Host löst auf eine interne Adresse oder eine Adresse für
+        besondere Zwecke auf, und die Anfrage wurde nicht über einen
+        gebundenen Client gesendet.
     * - :literal:`endpoint_mismatch`
       - Der gebundene Client wurde für einen anderen Origin, einen
         anderen Port, eine andere Methode oder eine andere Adresse
@@ -78,18 +79,18 @@ Nach dem Deployment schlägt jede ausgehende Anfrage fehl
     Proxys.
 *   :literal:`transport_unsupported`: :literal:`ext-curl`, libcurl oder
     die installierte Version von Guzzle liegt außerhalb des unterstützten
-    Bereichs; siehe :ref:`compatibility-runtime`. Eine nicht unterstützte
-    TYPO3-Version hält TYPO3 mit diesem Ursachencode an, wenn die
-    Extension geladen wird, bevor ein Befehl läuft.
+    Bereichs; siehe :ref:`compatibility-runtime`. Bei einer nicht
+    unterstützten TYPO3-Version stoppt TYPO3 schon beim Laden der
+    Extension mit diesem Ursachencode, also bevor ein Befehl läuft.
 
 .. _developer-troubleshooting-configuration-invalid:
 
 TYPO3 stoppt mit configuration_invalid
 --------------------------------------
 
-Die Extension verhält sich ablehnend (fail closed), wenn ihre
-Registrierung nicht gültig ist. Webanfragen und Befehle enden dann mit
-:literal:`Outbound HTTP policy: configuration_invalid`. Die vier
+Bei einer ungültigen Registrierung stoppt die Extension TYPO3, statt
+ungeschützt weiterzulaufen (fail closed). Webanfragen und Befehle enden
+dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Die vier
 Diagnosebefehle laufen weiterhin und melden den Zustand.
 
 *   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
@@ -164,11 +165,11 @@ Ein Redirect endet mit redirect_forbidden
 -----------------------------------------
 
 Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas,
-Hosts und Ports. Die endgültige URL direkt anfragen oder für öffentliche
+Hosts und Ports. Die endgültige URL direkt aufrufen oder für öffentliche
 Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
 jeden Client abgelehnt. Siehe :ref:`developer-howto-redirects`.
 
-Derselbe Code entsteht vor dem Senden, wenn die Option
+Derselbe Code wird schon vor dem Senden gemeldet, wenn die Option
 :literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects
 erlaubt als :literal:`redirects.max`. :literal:`true` und ein Array ohne
 :literal:`max`, etwa :php:`['strict' => true]`, zählen als fünf
@@ -178,13 +179,14 @@ konfigurierten Wert von :literal:`redirects.max` setzen; siehe
 
 .. _developer-troubleshooting-resolution-unverified:
 
-Ein Hostname endet mit resolution_unverified
---------------------------------------------
+Die Auflösung eines Hostnamens endet mit resolution_unverified
+--------------------------------------------------------------
 
-Der Guard konnte keine vollständige DNS-Antwort erhalten.
+Der Guard hat keine vollständige DNS-Antwort erhalten.
 
 *   Der Name existiert nur in :file:`/etc/hosts` oder wird durch eine
-    Suchdomäne ergänzt. Ihn in :literal:`resolver.staticHosts` eintragen.
+    Suchdomäne ergänzt. Den Namen in :literal:`resolver.staticHosts`
+    eintragen.
 *   Der PHP-Prozess erreicht die Nameserver aus :file:`/etc/resolv.conf`
     nicht über UDP und TCP auf Port 53.
 *   :file:`/etc/resolv.conf` fehlt, ist nicht lesbar oder größer als
@@ -215,9 +217,9 @@ Anfragen werden gar nicht blockiert
 Im Log erscheinen keine Entscheidungsereignisse
 -----------------------------------------------
 
-*   Erlaubte Entscheidungen werden nur protokolliert, wenn
-    :literal:`logging.allowedSampleRate` größer als null ist, und zwar
-    mit der Stufe :literal:`info`. Die Standardkonfiguration von TYPO3
+*   Entscheidungen mit :literal:`allow` werden nur protokolliert, wenn
+    :literal:`logging.allowedSampleRate` größer als 0 ist, und zwar mit
+    der Stufe :literal:`info`. Die Standardkonfiguration von TYPO3
     schreibt Warnungen und höhere Stufen. Siehe
     :ref:`admin-auditing-routing`.
 *   Ablehnungen werden als Warnungen in das Log von TYPO3 geschrieben,
@@ -235,8 +237,9 @@ Im Log erscheinen keine Entscheidungsereignisse
 Anfragen sind langsam oder hängen
 ---------------------------------
 
-*   Jede DNS-Abfrage wartet je Nameserver bis zu einer Sekunde. Nicht
-    erreichbare Nameserver summieren sich; siehe :ref:`security-dns`.
+*   Jede DNS-Abfrage wartet je Nameserver bis zu einer Sekunde. Sind
+    mehrere Nameserver nicht erreichbar, summieren sich die Wartezeiten;
+    siehe :ref:`security-dns`.
 *   Der Standardwert von TYPO3 für :literal:`HTTP.timeout` ist
     :literal:`0` und bedeutet: keine Begrenzung. :literal:`timeout` und
     :literal:`connect_timeout` setzen.
@@ -246,9 +249,9 @@ Anfragen sind langsam oder hängen
 Ein Problem melden
 ==================
 
-Einer Meldung die Ausgabe von :literal:`http-guard:doctor`, den
-Ursachencode und das Entscheidungsereignis beifügen. Diese enthalten
-keine URLs, Zugangsdaten oder Request-Bodys. Hostnamen entfernen, wenn
+Zu einer Meldung gehören die Ausgabe von :literal:`http-guard:doctor`,
+der Ursachencode und das Entscheidungsereignis. Sie enthalten keine
+URLs, Zugangsdaten oder Request-Bodys. Hostnamen entfernen, wenn
 :literal:`logging.hostMode` :literal:`plain` ist. Vermutete
-Schwachstellen vertraulich melden, wie in der Datei :file:`SECURITY.md`
-des Repositorys beschrieben.
+Schwachstellen vertraulich melden, wie in der Datei
+:file:`SECURITY.de.md` des Repositorys beschrieben.

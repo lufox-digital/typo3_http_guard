@@ -13,9 +13,10 @@ ADR-0012: Stabile Ablehnungsgründe ohne neue Secret-Leaks
 
 .. note::
 
-    Dieser ADR gibt den vollständigen Vorschlag vom 2026-10-08 wieder. Status,
-    ausstehende Freigaben und geplante Tests beschreiben diesen Originalstand.
-    Die aktuelle Alpha-Arbeit ist vom Nutzer freigegeben. Den heutigen
+    Dieser ADR gibt den vollständigen Vorschlag vom 8. Oktober 2026 im
+    Wortlaut wieder. Status, ausstehende Freigaben und geplante Tests
+    beschreiben diesen Originalstand; für die aktuelle Alpha-Version folgt
+    daraus keine zusätzliche Freigabebedingung. Den heutigen
     Paketaufbau beschreibt :ref:`adr-0015`; für das aktuelle
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
@@ -75,8 +76,8 @@ deren Telemetrie nicht rückwirkend bereinigen.
 
 .. _adr-0012-verification-and-acceptance:
 
-Nachweis und Abnahme
-====================
+Nachweis und Abnahme im ursprünglichen Vorschlag
+================================================
 
 T062, T063, T064, T065, T067, T068. Details und erwartete Ergebnisse stehen in
 `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im Rahmen dieser

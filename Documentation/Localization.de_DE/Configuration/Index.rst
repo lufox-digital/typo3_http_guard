@@ -12,9 +12,9 @@ oder einen anderen Modus zu wählen.
 
 Die Policy wird ausschließlich in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
-konfiguriert. Sie wird als unveränderlicher Stand geladen. Änderungen an
-:literal:`HTTP.allowed_hosts` oder an den bisherigen Hostlisten von Vault
-erzeugen keine Endpunktfreigabe in HTTP Guard.
+konfiguriert. Sie wird als unveränderlicher Policy-Snapshot geladen.
+Änderungen an :literal:`HTTP.allowed_hosts` oder an den bisherigen
+Hostlisten von Vault erzeugen keine Endpunktfreigabe in HTTP Guard.
 
 Die Beispiele gehören in die Projektkonfiguration. TYPO3 liest in einem
 Composer-Projekt mit eigenem öffentlichem Verzeichnis
@@ -28,19 +28,19 @@ Befehl gibt den Modus und die Anzahl der Profile aus; siehe
 Backend-Editor für Sicherheitsfreigaben bereit.
 
 Jedes Beispiel ist eine vollständige Datei, die mit :literal:`<?php` und
-:php:`declare(strict_types=1);` beginnt. Kommen mehrere Beispiele in eine
-:file:`additional.php`, diese beiden Zeilen einmal am Anfang der Datei
-behalten und nur die folgenden Zeilen übernehmen. Ein zweites öffnendes
-Tag oder eine zweite :php:`declare`-Anweisung ist ein PHP-Fehler, der
-jede Seite und jeden Befehl von TYPO3 stoppt, auch die Diagnosebefehle
-von HTTP Guard.
+:php:`declare(strict_types=1);` beginnt. Stehen mehrere Beispiele in einer
+:file:`additional.php`, dürfen diese beiden Zeilen nur einmal am Anfang der
+Datei stehen; aus den weiteren Beispielen nur die Zeilen danach übernehmen.
+Ein zweites öffnendes Tag oder eine zweite :php:`declare`-Anweisung ist ein
+PHP-Fehler, der jede Seite und jeden Befehl von TYPO3 stoppt, auch die
+Diagnosebefehle von HTTP Guard.
 
 Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy:
 Es weist das ganze Array
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`
 zu. Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
-Fehlermeldung; zwei vollständige Beispiele in einer Datei hinterlassen
-also nur die letzte Policy. Von einem Beispiel ausgehen und weitere
+Fehlermeldung; von zwei vollständigen Beispielen in einer Datei gilt also
+nur das letzte. Von einem Beispiel ausgehen und weitere
 Schlüssel, zum Beispiel zusätzliche :literal:`endpoints` oder Einträge
 in :literal:`resolver.staticHosts`, in dieses eine Array einfügen.
 Zeilen, die einen einzelnen Schlüssel setzen, etwa
@@ -53,7 +53,7 @@ müssen nach der Zuweisung des ganzen Arrays stehen.
     alle Befehle außer den vier Diagnosebefehlen :literal:`http-guard:*`
     schlagen fehl, bis die Policy korrigiert ist.
     :literal:`http-guard:config-check` in der Deployment-Pipeline
-    ausführen, bevor ein Release Verkehr erhält; siehe
+    ausführen, bevor ein Release live geht; siehe
     :ref:`operations-cli-config-check`.
 
 .. _configuration-structure:
@@ -102,9 +102,9 @@ damit ein Tippfehler die Policy nicht unbemerkt schwächen kann.
 Beispiel für einen internen Endpunkt
 ====================================
 
-Den Beispielhost und die Beispieladresse durch die freigegebene
-Produktionsintegration ersetzen. Das Profil gilt nur für einen Client,
-den eine vertrauenswürdige Service-Verdrahtung an :literal:`erp-orders`
+Den Beispielhost und die Beispieladresse durch die Werte der freigegebenen
+produktiven Integration ersetzen. Das Profil gilt nur für einen Client,
+den eine vertrauenswürdige Service-Konfiguration an :literal:`erp-orders`
 bindet.
 
 .. code-block:: php
@@ -137,12 +137,12 @@ bindet.
 
 Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
 DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
-liegen. Ein gültiger öffentlicher Kandidat neben einem verbotenen
-privaten Kandidaten macht die Antwort nicht akzeptabel.
+liegen. Enthält die Antwort eine verbotene private Adresse, wird sie
+abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
 
-Weitere vollständige Beispiele: Eine Beobachtungspolicy und eine
-gehärtete Produktionspolicy gehören zu :ref:`admin-setup` und
-:ref:`admin-configuration`. Die passende Service-Verdrahtung für den
+Weitere vollständige Beispiele: Eine Policy für den Beobachtungsmodus und
+eine gehärtete Policy für den Produktivbetrieb enthalten :ref:`admin-setup`
+und :ref:`admin-configuration`. Die passende Service-Konfiguration für den
 Client zeigt :ref:`developer-first-integration`.
 
 .. _configuration-schema:
@@ -152,7 +152,8 @@ Schema und Validierung
 
 Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs
 führen zu :literal:`configuration_invalid`. Strings wie :literal:`"5"`
-oder :literal:`"true"` ersetzen keine Ganzzahlen oder booleschen Werte.
+oder :literal:`"true"` werden nicht als Ganzzahl oder boolescher Wert
+akzeptiert.
 :literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen
 aus höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten,
 Unterstrichen und Bindestrichen, beginnend mit einem Buchstaben oder
@@ -161,12 +162,12 @@ speichert, etwa :literal:`'42'`, wird ebenfalls abgelehnt; siehe
 :ref:`configuration-endpoints`.
 
 Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
-Adressregeln bestimmen die Revision. Die Normalisierung umfasst die
+Adressregeln bestimmen die Revision. Die Normalisierung vereinheitlicht die
 Reihenfolge der Abschnitte, Optionen und Profile, die Groß- und
 Kleinschreibung und den Standardport eines Origins, die Reihenfolge von
 Methoden, CIDRs und statischen Adressen sowie die Groß- und
 Kleinschreibung und den abschließenden Punkt eines statischen
-Hostnamens. Sie umfasst nicht die Reihenfolge der Felder innerhalb
+Hostnamens. Sie vereinheitlicht nicht die Reihenfolge der Felder innerhalb
 eines Profils und nicht die Schreibweise der Zeit in
 :literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` und
 :literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
@@ -174,7 +175,7 @@ ergeben aber verschiedene Revisionen. Die Policy aller Server aus
 derselben Datei erzeugen. Eine Änderung der Regeldatei ergibt eine
 andere Revision. Um eine neue Revision zu verwenden, sind Registry,
 Engine und Clients neu zu erzeugen. Clients in bestehenden Workern
-werden dadurch nicht automatisch widerrufen.
+verlieren dadurch nicht automatisch ihre Freigabe.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
 :literal:`policyRevision` in der erfolgreichen Ausgabe von

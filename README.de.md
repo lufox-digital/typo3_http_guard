@@ -46,7 +46,7 @@
   <a href="https://extensions.typo3.org/extension/nr_http_guard"><img src="https://typo3-badges.dev/badge/nr_http_guard/version/shields.svg" alt="Veröffentlichte TER-Version"></a>
 </p>
 
-Entwickelt von [Lufox Digital GmbH](https://www.lufox.de/).
+Entwickelt von der [Lufox Digital GmbH](https://www.lufox.de/).
 
 **HTTP Guard** (Extension-Schlüssel `nr_http_guard`, Composer-Paket
 `netresearch/nr-http-guard`) ist eine TYPO3-Extension, die ausgehende
@@ -91,14 +91,15 @@ automatisch geschützt. Für den Standardschutz sind weder Änderungen an der
 Anwendung noch eine eigene Policy-Konfiguration nötig.
 
 Ruft eine Anwendung URLs aus Benutzereingaben, Importen oder externen Daten ab,
-sperrt der Standardmodus `enforce` private Adressen, Loopback,
-Cloud-Metadatenziele und besondere Netze, bevor eine Verbindung beginnt.
+sperrt der Standardmodus `enforce` private Adressen, Loopback-Adressen,
+Cloud-Metadatenziele und Adressbereiche für besondere Zwecke, bevor eine
+Verbindung beginnt.
 DNS-Ergebnisse und Redirects werden ebenfalls geprüft; erlaubte Verbindungen
 werden an die geprüften IP-Adressen gebunden.
 
 Interne Integrationen benötigen Endpunktprofile und Clients, die ausdrücklich an
 diese Profile gebunden sind. Ein Profil gibt gewöhnlichen RequestFactory-Aufrufen
-keinen internen Zugriff; eine vom Benutzer gelieferte Endpunkt-ID erteilt diese
+keinen internen Zugriff; eine Profil-ID aus einer Benutzereingabe erteilt diese
 Berechtigung nicht.
 
 Der Extension-Schlüssel lautet `nr_http_guard`, der Name des Composer-Pakets
@@ -118,7 +119,7 @@ dieser einen Extension enthalten.
 | Konfiguration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; für öffentliche Anfragen optional, für interne Endpunkte erforderlich |
 | Öffentliche PHP-API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; für Roh-URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
 | Kommandozeile | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:legacy-report` |
-| Entscheidungsprotokoll | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
+| Entscheidungslog | Logging-Framework von TYPO3, Komponente `Netresearch.HttpGuard`, mit stabilen Ursachencodes |
 | Nicht unterstützt | HTTP-Proxys, der PHP-Stream-Handler, HTTP/3 und andere Protokolle als HTTP und HTTPS |
 | Lizenz | GPL-2.0-or-later; der eingebettete Sicherheitskern steht unter der MIT-Lizenz |
 
@@ -147,8 +148,8 @@ dieser einen Extension enthalten.
   IPv6-Adressen, einschließlich gemappter IPv6-Adressen und der Sperre von
   Metadatenadressen.
 - Kontrollierte DNS-Auflösung mit vollständiger Auswertung von CNAME-Ketten,
-  Prüfung der gesamten Adressmenge, begrenzten Abfragen und TCP-Wiederholung bei
-  abgeschnittenen Antworten.
+  Prüfung der gesamten Adressmenge, begrenzten Abfragen und Wiederholung über
+  TCP bei abgeschnittenen Antworten.
 - Bindung des cURL-Ziels an die geprüften Adressen und Policyprüfungen für
   Redirects, Wiederholungen und den Start der Übertragung; nicht unterstützte
   Handler, Proxys und Transportoptionen werden abgelehnt (fail closed).
@@ -164,8 +165,8 @@ dieser einen Extension enthalten.
 > **Wichtig:** Der Schutz beginnt im Modus `enforce`, sobald die Extension aktiv
 > ist. Bestehende Integrationen, die interne Hosts aufrufen, Redirects auf einen
 > anderen Origin folgen, einen HTTP-Proxy benötigen oder nicht unterstützte
-> Anfrageoptionen verwenden, werden dann abgelehnt. Zuerst auf einem
-> Staging-System installieren; das
+> Anfrageoptionen verwenden, funktionieren dann nicht mehr: Der Guard lehnt ihre
+> Anfragen ab. Zuerst auf einem Staging-System installieren; das
 > [Vorgehen zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 > beschreibt eine Beobachtungsphase.
 
@@ -180,8 +181,8 @@ composer require netresearch/nr-http-guard:^0.1
 ```
 
 Composer registriert die Extension automatisch. Version 0.1.5 ist eine
-Alpha-Version zur Evaluierung; die unterstützten Core- und
-Transportvoraussetzungen nennt die
+Alpha-Version zur Evaluierung; die Voraussetzungen für Core und Transport nennt
+die
 [Installationsanleitung](Documentation/Localization.de_DE/Installation/Index.rst).
 
 ### Klassisches TYPO3
@@ -221,7 +222,7 @@ unterstützte geschützte Modus aktiv ist. Der Exitcode 2 kennzeichnet einen
 ausdrücklich ungeschützten Modus, der Exitcode 3 eine ungültige Konfiguration,
 einen konfigurierten Proxy oder eine nicht unterstützte Fähigkeit.
 
-Eine URL gegen die Policy bewerten, ohne eine Anfrage zu senden:
+Eine URL anhand der Policy bewerten, ohne eine Anfrage zu senden:
 
 ```bash
 vendor/bin/typo3 http-guard:policy-check http://169.254.169.254/latest/meta-data/
@@ -244,15 +245,16 @@ folgen und sowohl ein öffentliches Ziel als auch ein abgelehntes internes Ziel
 ## Beispiel für Entwicklerinnen und Entwickler
 
 Die Beispiele stammen aus dem
-[Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst),
-dessen vollständige Klassen gegen HTTP Guard 0.1.4 ausgeführt wurden.
+[Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
+und seinen [Rezepten](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst).
+Die vollständigen Klassen wurden mit HTTP Guard 0.1.4 ausgeführt.
 
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter
 
 Ein gewöhnlicher `RequestFactory`-Aufruf wird automatisch geschützt und darf nur
 öffentliche Internetadressen erreichen. Die Ablehnung durch die Policy getrennt
-fangen: Sie implementiert das PSR-18-Interface `ClientExceptionInterface`, ist
-aber keine Guzzle-Exception.
+abfangen: Die Exception implementiert das PSR-18-Interface
+`ClientExceptionInterface`, ist aber keine Guzzle-Exception.
 
 ```php
 use GuzzleHttp\Exception\GuzzleException;
@@ -270,7 +272,7 @@ try {
     // der Guard nicht auflösen kann, kommt hier als "resolution_unverified" an.
     throw new RuntimeException('Request denied: ' . $exception->reasonCode(), 1765000021, $exception);
 } catch (GuzzleException $exception) {
-    // Verbindungs-, TLS- oder Zeitüberschreitungsfehler.
+    // Verbindungsfehler, TLS-Fehler oder Timeout.
     throw new RuntimeException('The status API could not be reached.', 1765000022, $exception);
 }
 ```
@@ -304,8 +306,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
 
 Dieses Beispiel weist das ganze Policy-Array zu. Eine spätere Zuweisung des
 ganzen Arrays ersetzt es ohne Fehlermeldung. Enthält `additional.php` bereits
-eine Policy, die Einträge für `endpoints` und `resolver.staticHosts` in dieses
-Array einfügen, statt ein zweites anzuhängen.
+eine Policy, gehören die Einträge für `endpoints` und `resolver.staticHosts` in
+dieses Array und nicht in ein zweites.
 
 In der Service-Konfiguration einen PSR-18-Client an das Profil binden. Die
 Profil-ID steht einmal in vertrauenswürdiger Konfiguration und wird nie aus
@@ -330,7 +332,7 @@ Client wird mit `address_forbidden` abgelehnt.
 
 ### Nicht vertrauenswürdige URLs: Public Fetch
 
-Für eine URL, die ein Benutzer, eine Redakteurin oder ein Import geliefert hat,
+Für eine URL aus einer Benutzereingabe, aus der Redaktion oder aus einem Import
 `Netresearch\HttpGuard\PublicFetchClientInterface` injizieren und `fetch()`
 aufrufen. Public Fetch sendet nur GET- und HEAD-Anfragen, ohne Zugangsdaten,
 Cookies oder eigene Header, und darf Redirects auf andere öffentliche Origins
@@ -388,7 +390,7 @@ die interne Adresse nie für gewöhnliche Anfragen.
 
 Nein. Eine gesetzte TYPO3-Einstellung `HTTP.proxy`, eine Anfrageoption `proxy`
 oder eine Proxyvariable in der Prozessumgebung (`HTTP_PROXY`, `HTTPS_PROXY`,
-`ALL_PROXY` oder `NO_PROXY` in beliebiger Groß- und Kleinschreibung) endet mit
+`ALL_PROXY` oder `NO_PROXY` in beliebiger Groß- und Kleinschreibung) führt zu
 `proxy_unsupported`.
 
 ### Schützt die Extension jede ausgehende Verbindung von TYPO3?
@@ -402,9 +404,10 @@ Ja. Im Modus `observe` bewertet der Guard Ziel und Optionen jeder Anfrage und
 sendet die Anfrage trotzdem. Er protokolliert `would_deny` für eine Anfrage, die
 `enforce` ablehnen würde, und `unverifiable` für einen Proxy, eine nicht
 unterstützte Anfrageoption oder Laufzeitumgebung und einen Hostnamen, der sich
-nicht auflösen lässt; beide schlagen in `enforce` fehl. Einen Redirect, den
-`enforce` verweigern würde, protokolliert er als `would_deny` mit
-`redirect_forbidden` und lässt ihn zu. Dieser Modus bietet weder Schutz noch
+nicht auflösen lässt; in beiden Fällen schlägt die Anfrage im Modus `enforce`
+fehl. Einen Redirect, den `enforce` ablehnen würde, protokolliert er als
+`would_deny` mit `redirect_forbidden` und folgt ihm. Dieser Modus bietet weder
+Schutz noch
 eine Bindung an geprüfte Adressen. Schritt 3 der
 [Anleitung zur Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst)
 erklärt, wie die Ereignisse auszuwerten sind.
@@ -417,9 +420,9 @@ entstehen aus diesen Logs. Siehe
 
 ### Ist die Extension reif für den Produktivbetrieb?
 
-HTTP Guard ist eine Alpha-Version zur Evaluierung. Weder ein menschliches
-Sicherheitsreview noch ein repräsentativer Betreiberpilot wird als abgeschlossen
-ausgewiesen. Siehe
+HTTP Guard ist eine Alpha-Version zur Evaluierung. Weder eine menschliche
+Sicherheitsprüfung noch ein repräsentativer Pilotbetrieb bei einem Betreiber ist
+abgeschlossen. Siehe
 [Sicherheit und Release-Status](#sicherheit-und-release-status).
 
 Weitere Fragen beantwortet die
@@ -432,9 +435,9 @@ Weitere Fragen beantwortet die
   `RequestFactory`-Pfad, von der Factory erzeugte Clients, gebundene Clients und
   Public Fetch ab. Mit `new \GuzzleHttp\Client()` erzeugte Clients, direkte
   cURL- oder Socket-Aufrufe, SDKs von Drittanbietern mit eigenem HTTP-Stack und
-  Anfragen im frühen Bootstrap liegen außerhalb des Guards. Mit Guzzle 7 ersetzt
-  eine Anfrage, die eine eigene Anfrageoption `handler` übergibt, die
-  Handler-Liste und ist nicht abgedeckt.
+  Anfragen im frühen Bootstrap erfasst er nicht. Übergibt eine Anfrage unter
+  Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
+  Handler-Stack und ist ebenfalls nicht geschützt.
 - **Nur HTTP und HTTPS.** Andere Protokolle wie FTP, SFTP, SSH, SMTP oder
   Datenbankverbindungen werden nicht geprüft.
 - **Keine Proxyunterstützung.** Anfragen über einen HTTP-Proxy werden abgelehnt.
@@ -454,7 +457,7 @@ Weitere Fragen beantwortet die
 - **Keine Statistikoberfläche.** Es gibt weder ein Backend-Modul noch ein
   Dashboard noch einen Metrik-Endpunkt; Zähler existieren nur im Speicher des
   PHP-Prozesses.
-- **Unveränderliche Policystände.** Nach einer Policyänderung die Caches neu
+- **Unveränderliche Policy-Snapshots.** Nach einer Policyänderung die Caches neu
   aufbauen und langlebige Worker neu starten.
 
 Die vollständige Liste steht unter
@@ -471,9 +474,9 @@ Laufzeitprüfung lehnt ältere Core-Patch-Releases ab; siehe die
 PHP muss zusätzlich die Anforderungen des gewählten Core erfüllen. Kompatible
 Updates innerhalb dieser Bereiche lassen sich ohne neue HTTP-Guard-Version
 installieren und betreiben. Die Laufzeitprüfung kontrolliert die tatsächliche
-API der Core-Elternklasse, den Middleware-Speicher und die cURL-Fähigkeiten;
-inkompatible APIs oder nicht unterstützte Transportpfade schlagen vor einem
-nativen Sendeversuch fehl.
+API der Core-Elternklasse, die Middleware-Struktur und die cURL-Fähigkeiten; bei
+inkompatiblen APIs oder nicht unterstützten Transportpfaden schlägt die Anfrage
+fehl, bevor sie gesendet wird.
 
 Der geschützte Transport unterstützt diese Dependency-Bereiche:
 
@@ -484,13 +487,13 @@ Der geschützte Transport unterstützt diese Dependency-Bereiche:
 
 Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Jede Lease kann
 nur ein natives Handle erzeugen, unabhängig von den privaten
-Wiederholungszählern von Guzzle. Composer muss einen kompatiblen vollständigen
-Graphen innerhalb der unterstützten Hauptversionen auflösen.
+Wiederholungszählern von Guzzle. Composer muss innerhalb der unterstützten
+Hauptversionen einen vollständigen, kompatiblen Satz von Dependencies finden.
 
 Der [Prüfbericht](Documentation/Localization.de_DE/Development/Verification.rst)
-trennt feste, quellgebundene Testläufe von den aktuellen
-Kompatibilitätsprüfungen. Die historische Kernabdeckung umfasst PHP 8.2–8.5;
-damit wird nicht behauptet, dass jede künftige PHP-Version oder jede Kombination
+trennt feste Testläufe mit Angabe des Quellstands von den aktuellen
+Kompatibilitätsprüfungen. Frühere Testläufe des Sicherheitskerns umfassen PHP
+8.2–8.5; das heißt nicht, dass jede künftige PHP-Version oder jede Kombination
 aus Framework und PHP bereits getestet wurde. Die klassischen
 Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99 und PHP 8.2.0–8.99.99. Ihre
 TYPO3-Obergrenze ist enger als die Caret-Bereiche von Composer. Die
@@ -499,44 +502,43 @@ nicht ausdrücken; die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die
 PHP-Anforderungen des Core und die Fähigkeitsprüfungen zur Laufzeit gelten
 weiterhin.
 
-Der aufgezeichnete Stand des semantischen Vertrags besteht fünf vollständige
-Unit-/Native-Läufe unter PHP 8.5.10 mit jeweils **201 Tests und 2.405
-Assertions**; sie decken vier unterschiedliche SDK-Versionstupel ab, darunter
-beide unterstützten SDK-Untergrenzen. Der Prüfbericht hält die tatsächlichen
+Der aufgezeichnete Stand mit semantischen Versionsbereichen hat fünf vollständige
+Unit- und Native-Läufe unter PHP 8.5.10 mit jeweils **201 Tests und 2.405
+Assertions** bestanden; sie decken vier unterschiedliche Kombinationen von
+SDK-Versionen ab, darunter beide unterstützten SDK-Untergrenzen. Der Prüfbericht
+hält die tatsächlichen
 Versionen, die Quell-Hashes und die getrennten Ergebnisse der Core-Prozesse
 fest.
 
 Der Host benötigt außerdem `ext-curl`, `curl_multi_exec`, eine unterstützte
 libcurl und Zugriff auf kontrollierte DNS-Server oder konfigurierte statische
-Hosteinträge. Proxyvariablen des Prozesses werden nicht unterstützt. Den
-vollständigen Laufzeitvertrag beschreiben die
+Hosteinträge. Proxyvariablen des Prozesses werden nicht unterstützt. Alle
+Anforderungen an die Laufzeitumgebung nennen die
 [Installationsvoraussetzungen](Documentation/Localization.de_DE/Installation/Index.rst).
 
 ## Sicherheit und Release-Status
 
-Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Entwicklung und Merges in
-der Alpha-Phase erfolgen nach unabhängigem Agenten-Review, behobenen Befunden
-und grünen anwendbaren Prüfungen; in dieser Phase gilt weder eine zusätzliche
-menschliche Freigabe noch ein Betreiberpilot als Bedingung. Weder ein
-menschliches Sicherheitsreview noch ein repräsentativer Betreiberpilot wird als
-abgeschlossen ausgewiesen. Beides bleibt eine Empfehlung für die Bewertung eines
-Produktiveinsatzes.
-Der [Abgleich der Bewertung](Documentation/Localization.de_DE/Development/Reconciliation.rst)
-nennt jeden eingefrorenen Prüfpunkt, die quellgebundenen Korrekturen und die
-Grenzen externer Veröffentlichungen. Seine gemessenen Umfänge unterscheiden
-Infection-Läufe über den gesamten Quelltext von fokussierten Vertragstests; ein
-bestandenes fokussiertes Ergebnis belegt nicht die vollständigen Mutationsziele
-von 90 %.
+Version 0.1.5 ist eine Alpha-Version zur Evaluierung. In der Alpha-Phase
+erfordern Entwicklung und Merges unabhängige Agentenreviews, behobene Befunde
+und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche Freigabe
+oder ein Pilotbetrieb bei einem Betreiber ist dafür nicht erforderlich. Weder
+eine menschliche Sicherheitsprüfung noch ein repräsentativer Pilotbetrieb ist
+abgeschlossen; beide werden für die Bewertung eines Produktivbetriebs empfohlen.
+Der [Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst)
+nennt jeden eingefrorenen Prüfpunkt, die Korrekturen mit ihrem Quellstand und
+die Grenzen externer Veröffentlichungen. Er trennt Infection-Läufe über den
+gesamten Quellcode von gezielten Vertragstests: Ein erfolgreicher gezielter Lauf
+belegt nicht, dass die Mutationsziele von 90 % insgesamt erreicht sind.
 
 Der öffentliche Codecov-Bericht für den main-Commit `27a958a` ist vollständig:
 **82,06 % Zeilenabdeckung**, mit 2.141 Treffern bei 2.609 gemessenen Zeilen in
 63 Dateien. Eine Zweigabdeckung belegt dieser Bericht nicht. Das öffentliche
-Scorecard-Ergebnis behält seine eigene Quellbindung. Die Registrierung bei
-OpenSSF Best Practices/Baseline bleibt eine externe Zugriffslücke: Die exakten
-öffentlichen Suchen liefern keine Projekt-ID, und ein authentifizierter Zugang
-zur Registrierung ist derzeit nicht verfügbar.
-Projektmetadaten und belegte Antworten sind vorbereitet; es wird keine erreichte
-Badge-Stufe behauptet.
+Scorecard-Ergebnis gilt nur für seinen eigenen Quellstand. Die Registrierung bei
+OpenSSF Best Practices/Baseline steht noch aus: Die öffentlichen Suchen nach der
+genauen Repository-URL und dem Projektnamen liefern keine Projekt-ID, und ein
+angemeldeter Zugang zur Registrierung ist derzeit nicht verfügbar.
+Projektmetadaten und belegte Antworten sind vorbereitet; eine erreichte
+Badge-Stufe wird nicht angegeben.
 
 Das [Release v0.1.1](https://github.com/lufox-digital/typo3_http_guard/releases/tag/v0.1.1)
 stellt signierte Archive, ergänzende SBOMs und Prüfsummen bereit. Sein
@@ -552,8 +554,8 @@ Bootstrap und unabhängige SDK-Clients benötigen eine eigene Integration. Die
 optionale Migration von nr-vault ist im
 [API-Kapitel](Documentation/Localization.de_DE/Api/Index.rst) mit einem
 unveränderlichen Referenzpatch dokumentiert; die Extension schützt Vault nicht
-automatisch. Policystände sind unveränderlich; Änderungen erfordern deshalb neu
-erzeugte Clients und einen Neustart langlebiger Worker.
+automatisch. Policy-Snapshots sind unveränderlich; Änderungen erfordern deshalb
+neu erzeugte Clients und einen Neustart langlebiger Worker.
 
 Schwachstellen vertraulich über das
 [Meldeformular von GitHub](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new)
@@ -572,34 +574,34 @@ Die Entwicklungswerkzeuge mit `composer install` installieren; sie liegen unter
 `.Build/vendor/`. CaptainHook installiert Prüfungen für Commit-Nachrichten sowie
 für Secrets und Qualität der vorgemerkten Änderungen. `composer check:harness`,
 `composer check:secrets` und `composer check:local` führen die entsprechenden
-Repository-Prüfungen aus. CI bleibt die maßgebliche Instanz für Merges.
+Repository-Prüfungen aus. Maßgeblich für Merges bleibt die CI.
 
-Die integrierte Offline-Unit-Suite besteht mit **1.535 Tests und 7.199
-Assertions** auf jedem echten Graphen aus Core 13/Guzzle 7 und Core 14/Guzzle 8
-unter PHP 8.5.11. Die Analyse auf Level 10 für den Kern und die tatsächlichen
-Cores 13/14, die Architekturprüfung und Rector bestehen. Der aufgezeichnete
-Probelauf der Stilprüfung schlägt in **196 Dateien** über die getrennten
-Bereiche Extension/Tests/Werkzeuge und eingebetteter Kern keine Änderungen vor.
-Diese lokalen Ergebnisse behalten ihre Quellbindungen und sind von den
+Die integrierte Offline-Unit-Suite läuft unter PHP 8.5.11 mit **1.535 Tests und
+7.199 Assertions** fehlerfrei durch, sowohl mit Core 13/Guzzle 7 als auch mit
+Core 14/Guzzle 8. Die Analyse auf Level 10 für den Kern, Core 13 und Core 14,
+die Architekturprüfung und Rector melden keine Befunde. Der aufgezeichnete
+Dry-Run der Stilprüfung schlägt in **196 Dateien** aus den getrennten Bereichen
+Extension/Tests/Werkzeuge und eingebetteter Kern keine Änderungen vor. Diese
+lokalen Ergebnisse gelten nur für ihren Quellstand und sind von den
 abschließenden Remote-Prüfungen getrennt.
-Der vollständige lokale Qualitätslauf und 118 Kontrollen der Build-Werkzeuge
-bestehen gegen 850 unveränderte Arbeitsdateien und 21.601 unveränderte
-installierte Dependency-Dateien.
-Dieser eingefrorene Stand liegt vor den generierten Berichten und Handbüchern
-sowie vor den Korrekturen an Prüfsummenwächter und Baseline; diese späteren
-Korrekturen behalten ihre eigene aktuelle Validierung.
+Der vollständige lokale Qualitätslauf und die 118 Tool-Kontrollen laufen mit 850
+unveränderten Arbeitsdateien und 21.601 unveränderten installierten
+Dependency-Dateien erfolgreich durch. Dieser eingefrorene Stand liegt vor den
+generierten Berichten und Handbüchern sowie vor den Korrekturen der
+Prüfsummenkontrolle und der Baseline; für diese späteren Korrekturen gibt es
+eigene aktuelle Prüfbelege.
 
-Der abgeschlossene native Lauf über den gesamten Quelltext erreicht die
+Der abgeschlossene native Lauf über den gesamten Quellcode erreicht die
 unveränderten Ziele von 90 %/90 %: **90,43 % MSI und 91,54 % Covered MSI** über
 3.794 Mutanten, ohne übersprungene oder ignorierte Mutanten. Alle 263 gemessenen
 Eingaben und 21.601 installierten Dependency-Dateien bleiben unverändert;
-3.424 Mutanten werden von Tests getötet. Frühere Werte behalten ihre
-historischen Quellumfänge. Die benannte GitHub-Policy-Referenz misst
-**0,604912 ms p95** gegenüber 2 ms auf ihrem getrennt aufgezeichneten Quell- und
+3.424 Mutanten werden durch Tests erkannt. Frühere Werte gelten nur für ihren
+damaligen Quellumfang. Die benannte GitHub-Policy-Referenz liegt bei
+**0,604912 ms p95** (Grenze: 2 ms) auf ihrem getrennt aufgezeichneten Quell- und
 Laufzeitstand.
-Der Bericht je ID bewahrt alle 940 ursprünglichen IDs und die historischen
+Der Bericht je ID enthält alle 940 ursprünglichen IDs und die historischen
 Ergebnisse. Siehe den
-[Abgleich](Documentation/Localization.de_DE/Development/Reconciliation.rst).
+[Abgleich der Prüfungen](Documentation/Localization.de_DE/Development/Reconciliation.rst).
 
 Der TYPO3-Adapter liegt unter `Classes/`, sein eingebetteter Sicherheitskern
 unter `Classes/HttpGuard/`. Beide Namespaces gehören zu dieser einen Extension.
@@ -610,18 +612,18 @@ Das Handbuch enthält die
 [aktuelle Verifikation](Documentation/Localization.de_DE/Development/Verification.rst)
 und die
 [ursprünglichen Anforderungs-IDs](Documentation/Localization.de_DE/Development/Requirements.rst).
-Gepflegte, quellgebundene Zusammenfassungen liegen unter
+Gepflegte Zusammenfassungen mit Angabe des Quellstands liegen unter
 `Build/Reports/Assessment/`; das Handbuch verlinkt unveränderliche historische
 Spezifikationen und Ausführungsprotokolle.
 
 [GitHub-Issues](https://github.com/lufox-digital/typo3_http_guard/issues) für
 Fehler und Funktionswünsche verwenden. Änderungen an unterstützten Versionen,
-Transportoptionen oder Policy-Berechtigungen erfordern das entsprechende
-Quellreview und Testnachweise.
+Transportoptionen oder Policy-Berechtigungen erfordern ein Review des
+betroffenen Quellcodes und Testnachweise.
 
 ## Mitwirkende
 
-Gepflegt von [Lufox Digital GmbH](https://www.lufox.de/).
+Gepflegt von der [Lufox Digital GmbH](https://www.lufox.de/).
 Die [GitHub-Contributors](https://github.com/lufox-digital/typo3_http_guard/graphs/contributors)
 zeigen die tatsächlichen Beiträge zum Projekt. Mitwirkung und Review beschreibt
 [CONTRIBUTING.de.md](CONTRIBUTING.de.md).

@@ -6,18 +6,19 @@ Installation
 
 Nach Installation und Aktivierung schützt die Extension bestehende Aufrufe
 über die registrierte :literal:`RequestFactory` von TYPO3 automatisch. Der
-Standardmodus :literal:`enforce` sperrt private Adressen, Loopback,
-Cloud-Metadatenziele und besondere Netze, auch bei URLs aus Benutzereingaben,
-Importen oder externen Daten. Dafür sind weder Änderungen an der Anwendung
-noch eine Endpunktkonfiguration erforderlich.
+Standardmodus :literal:`enforce` sperrt private Adressen, Loopback-Adressen,
+Cloud-Metadatenziele und Adressbereiche für besondere Zwecke, auch bei URLs aus
+Benutzereingaben, Importen oder externen Daten. Dafür sind weder Änderungen an
+der Anwendung noch eine Endpunktkonfiguration erforderlich.
 
 .. important::
     Der Schutz beginnt im Modus :literal:`enforce`, sobald die Extension
     aktiv ist. Bestehende Integrationen, die interne Hosts aufrufen,
     Redirects auf einen anderen Origin folgen, einen HTTP-Proxy benötigen
-    oder nicht unterstützte Anfrageoptionen verwenden, werden dann
-    abgelehnt. Zuerst auf einem Staging-System installieren und
-    :ref:`admin-setup` folgen, wenn eine Beobachtungsphase erforderlich ist.
+    oder nicht unterstützte Anfrageoptionen verwenden, funktionieren dann
+    nicht mehr: Der Guard lehnt ihre Anfragen ab. Zuerst auf einem
+    Staging-System installieren und :ref:`admin-setup` folgen, wenn eine
+    Beobachtungsphase erforderlich ist.
 
 Dieses Kapitel behandelt die Installation selbst. :ref:`compatibility` nennt
 die unterstützten Versionen, :ref:`developer-guide` erklärt die Konzepte für
@@ -43,9 +44,9 @@ installieren:
 
 Composer registriert die Extension automatisch. Nach dem Neuaufbau der
 Caches gilt für gewöhnliche RequestFactory-Aufrufe der geschützte
-Standardmodus. Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Die
-aufgelösten Dependencies sind vor dem Deployment mit
-:ref:`installation-requirements` abzugleichen. Die Extension benötigt kein
+Standardmodus. Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Vor dem
+Deployment die aufgelösten Dependencies mit
+:ref:`installation-requirements` abgleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
 
 .. _installation-classic:
@@ -60,10 +61,10 @@ Anschließend die Extension im Extension Manager aktivieren
 und die Caches neu aufbauen. Damit gilt der Standardschutz ohne eigene
 Policy.
 
-Das TER-Paket enthält die Extension-Dateien direkt auf der Archivebene.
-Die Quellarchive aus den
+Das TER-Paket enthält die Extension-Dateien direkt auf der obersten Ebene des
+Archivs. Die Quellarchive aus den
 `GitHub-Releases <https://github.com/lufox-digital/typo3_http_guard/releases>`_
-enthalten einen Ordner :file:`nr-http-guard/`. Beide Archive enthalten kein
+enthalten einen Ordner :file:`nr-http-guard/`. Keines der Archive enthält ein
 zusätzliches Vendor-Verzeichnis. Die offizielle TYPO3-Installation stellt
 Guzzle, PSR-Komponenten und Symfony bereit.
 
@@ -78,13 +79,13 @@ Guzzle, PSR-Komponenten und Symfony bereit.
    :file:`composer.json` der Extension muss direkt in diesem Zielordner
    liegen. Anschließend die Extension im Extension Manager aktivieren.
 3. System- und Dependency-Injection-Caches neu aufbauen. Die mitgelieferte
-   :file:`composer.json` bleibt dabei erhalten: TYPO3 benötigt ihre Metadaten
+   :file:`composer.json` nicht entfernen: TYPO3 benötigt ihre Metadaten
    auch ohne eine Composer-Projektinstallation und registriert beide
    enthaltenen PHP-Namespaces selbst.
 4. Die Diagnose ausführen. Für öffentliche Anfragen ist keine eigene Policy
    erforderlich; interne Integrationen benötigen Clients, die ausdrücklich
    an ein Endpunktprofil gebunden sind.
-   Für klassische Projekte lautet der CLI-Einstieg im Regelfall
+   In klassischen Projekten ist der CLI-Einstieg meist
    :file:`typo3/sysext/core/bin/typo3`. Der Pfad hängt von der Core-Verknüpfung
    des Projekts ab.
 
@@ -98,7 +99,7 @@ Guzzle, PSR-Komponenten und Symfony bereit.
 Die offiziellen Anleitungen erläutern die
 `klassische TYPO3-Installation mit Archiven
 <https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/Installation/ClassicMode/TarballZip.html>`_
-und die auch klassisch benötigte
+und die auch im klassischen Modus benötigte
 `composer.json einer Extension
 <https://docs.typo3.org/permalink/t3coreapi:ext-composer-json-classic-compatible>`_.
 
@@ -107,7 +108,8 @@ und die auch klassisch benötigte
 Voraussetzungen
 ===============
 
-Composer unterstützt TYPO3 :literal:`^13.4.12 || ^14.3` und PHP
+Die Composer-Anforderungen der Extension erlauben TYPO3
+:literal:`^13.4.12 || ^14.3` und PHP
 :literal:`^8.2`. Core 13.4.12 ist das erste 13.4-Release, dessen
 :literal:`RequestFactory::request()` das von der geschützten Factory benötigte
 Argument :literal:`$context` annimmt. Versionen bis 0.1.4 benötigen TYPO3
@@ -132,8 +134,8 @@ einem nativen Sendeversuch abgelehnt.
       - :literal:`^3.1`
 
 Diese Untergrenzen stellen die benötigten Transport-APIs bereit. Composer
-muss einen kompatiblen vollständigen Dependency-Graph innerhalb der
-unterstützten Hauptversionen auflösen. Jede Transfer-Lease darf höchstens
+muss innerhalb der unterstützten Hauptversionen einen vollständigen,
+kompatiblen Satz von Dependencies finden. Jede Transfer-Lease darf höchstens
 ein natives Handle erzeugen. Verdeckte SDK-Wiederholungen können die
 Policyprüfung pro Versuch dadurch nicht umgehen.
 
@@ -141,8 +143,8 @@ Die festen Core-/SDK-Fixtures dokumentieren reproduzierbare Prüfungen mit
 konkreten Versionen. Sie begrenzen nicht die installierbaren Dependencies.
 Die aktuellen Kompatibilitätsprüfungen stehen unter
 :ref:`verification-semantic-support`.
-Die historische Kernmatrix deckt PHP 8.2–8.5 ab; künftig kompatible
-PHP-Versionen sind erlaubt, aber damit noch nicht als geprüft ausgewiesen.
+Die historische Kernmatrix deckt PHP 8.2–8.5 ab; künftige kompatible
+PHP-Versionen sind erlaubt, aber noch nicht geprüft.
 Die klassischen Extension-Metadaten erlauben TYPO3 13.4.12–14.3.99 und PHP
 8.2.0–8.99.99. Die klassische TYPO3-Obergrenze ist enger als die
 Composer-Bereiche und bezieht sich derzeit auf die LTS-Zweige 13.4/14.3.
@@ -151,17 +153,21 @@ nicht ausdrücken: Die Laufzeitprüfung lehnt Core 14.0–14.2 ab. Die Core-Anfo
 Laufzeitprüfungen gelten auch dort.
 
 Der kontrollierte Transport benötigt :literal:`ext-curl`, die Funktion
-:literal:`curl_multi_exec` und funktional mindestens libcurl 7.59.0. Die
-libcurl-Untergrenze bestätigt keinen Sicherheitsstand. Betriebssystem- und
-PHP-Sicherheitsupdates sind nach den Hinweisen des jeweiligen Herstellers
-zu installieren. Der Prozess benötigt Zugriff auf seine kontrollierten
-DNS-Server oder ausdrücklich konfigurierte statische Hosteinträge.
+:literal:`curl_multi_exec` und mindestens libcurl 7.59.0. Diese Untergrenze
+ist nur funktional begründet und sagt nichts über den Sicherheitsstand aus.
+Sicherheitsupdates für Betriebssystem und PHP nach den Hinweisen des
+jeweiligen Herstellers installieren. Der Prozess benötigt Zugriff auf seine
+kontrollierten DNS-Server oder ausdrücklich konfigurierte statische
+Hosteinträge.
 
 .. warning::
-    Prozessvariablen für HTTP-, HTTPS-, ALL- oder NO_PROXY werden unabhängig
-    von ihrer Groß-/Kleinschreibung konservativ abgelehnt. Dies gilt auch für
-    :literal:`NO_PROXY=*`. Ein Unternehmensproxy benötigt einen gesondert
-    qualifizierten Adapter; diese Version enthält keinen Proxybetrieb.
+    Ist eine der Prozessvariablen :literal:`HTTP_PROXY`,
+    :literal:`HTTPS_PROXY`, :literal:`ALL_PROXY` oder :literal:`NO_PROXY`
+    gesetzt, lehnt der Guard im Modus :literal:`enforce` vorsorglich jede
+    geschützte Anfrage ab, unabhängig von der Groß- und Kleinschreibung des
+    Namens. Das gilt auch für :literal:`NO_PROXY=*`. Ein Unternehmensproxy
+    benötigt einen eigenen, dafür geprüften Adapter; diese Version
+    unterstützt keinen Proxybetrieb.
 
 .. _installation-check:
 
@@ -171,7 +177,7 @@ Installation prüfen
 :literal:`config-check` prüft das Schema und meldet die Policyrevision.
 :literal:`doctor` prüft den Modus, die Registry, die Versionen von Core und
 SDK, die cURL-Fähigkeiten und die Proxyeinstellungen. Beide Befehle senden
-kein HTTP an ein Ziel. Der Exitcode 0 von :literal:`doctor` bestätigt den
+keine HTTP-Anfrage an ein Ziel. Der Exitcode 0 von :literal:`doctor` bestätigt den
 unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet einen
 ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige
 Konfiguration, einen konfigurierten Proxy oder eine nicht unterstützte
@@ -202,21 +208,21 @@ Standardpolicy zu erwarten. Ist :literal:`tls.requireVerification` auf
 Wert wird :literal:`false`; siehe :ref:`configuration-redirect-tls` und
 :ref:`admin-configuration`.
 
-Nach Aktivierung ist zunächst ein kontrolliertes öffentliches Ziel zu prüfen,
-dann ein verbotenes internes Ziel mit unveränderten TCP-/HTTP-Zählern am Ziel.
-Die Projektprüfung muss den tatsächlich verwendeten RequestFactory- oder
-gebundenen Client aufrufen. Ein erfolgreicher Diagnosebefehl beweist keinen
-beliebigen SDK-Pfad.
+Nach der Aktivierung zuerst ein eigenes öffentliches Ziel aufrufen, dann ein
+verbotenes internes Ziel. Dessen TCP- und HTTP-Zähler dürfen sich dabei nicht
+ändern. Die Projektprüfung muss die tatsächlich verwendete RequestFactory oder
+den tatsächlich verwendeten gebundenen Client aufrufen. Ein erfolgreicher
+Diagnosebefehl belegt nicht, dass ein beliebiges SDK geschützt ist.
 
 .. _installation-update:
 
 Updates und Deinstallation
 ==========================
 
-Der Dependency-Lock des Projekts wird innerhalb der unterstützten Bereiche
-aktualisiert. Ein kompatibles Patch- oder Minor-Update benötigt keine neue
-Extension-Version. Änderungen an Extension und Adressregeln werden geprüft,
-wenn diese Komponenten aktualisiert werden.
+Den Dependency-Lock des Projekts innerhalb der unterstützten Bereiche
+aktualisieren. Ein kompatibles Patch- oder Minor-Update der Dependencies
+benötigt keine neue Extension-Version. Updates der Extension und der
+Adressregeln gesondert prüfen, wenn sich diese Komponenten ändern.
 
 In einem Composer-Projekt wird die Extension so aktualisiert:
 
@@ -242,13 +248,13 @@ aktivierter Option zum Überschreiben der vorhandenen Extension. Danach die
 Caches neu aufbauen und die Diagnose wie unter :ref:`installation-classic`
 ausführen.
 
-Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
-langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
-unveränderlichen Konfigurationsstand bis zum Austausch.
+Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
+Worker neu starten. Bereits erzeugte Clients verwenden ihren unveränderlichen
+Policy-Snapshot, bis sie ersetzt werden.
 
-Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
-Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche
-Kontrolle des TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter
+Vor einer Deinstallation die gebundenen Clients und Service-Aliasse im Projekt
+anpassen. Nach der Deaktivierung entfällt der zusätzliche Schutz des
+TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter
 :ref:`operations-rollout` und :ref:`operations-rollback`.
 
 .. toctree::

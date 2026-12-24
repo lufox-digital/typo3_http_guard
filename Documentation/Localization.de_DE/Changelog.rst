@@ -14,8 +14,8 @@ Unveröffentlicht
 ================
 
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
-Extension bereits enthält. Er brach mit :literal:`configuration_invalid` ab, in
-jedem Release von 0.1.0 bis 0.1.5 und unter TYPO3 13.4 und 14.3, weil er den
+Extension bereits enthält. In jedem Release von 0.1.0 bis 0.1.5 brach er unter
+TYPO3 13.4 und 14.3 mit :literal:`configuration_invalid` ab, weil er den
 Bootvorgang zweimal in einem Prozess abschließt und der Guard seine eigene
 Registrierung für eine fremde hielt. Bei einem wiederholten Boot behält der
 Guard seine Registrierung, wenn seine beiden Handler die selbst registrierten
@@ -27,30 +27,36 @@ Die Guard-Grenze beurteilt jede Redirect-Antwort, der die installierte
 Guzzle-Hauptversion folgt. Guzzle 7 folgt jeder 3xx-Antwort mit
 Location-Header, auch 300, 304, 305 und nicht zugewiesenen Codes; die Grenze
 beurteilte bisher nur 301, 302, 303, 307 und 308. Eine solche Antwort konnte
-die Origin des Requests verlassen, HTTPS auf HTTP herabstufen oder ein
-Endpoint-Profil ohne Redirects umgehen. Die Adresspolicy galt für den
+zu einem anderen Origin führen, von HTTPS auf HTTP wechseln oder ein
+Endpunktprofil ohne Redirects umgehen. Die Adresspolicy galt für den
 Folge-Request weiterhin. Guzzle 8 folgt nur diesen fünf Statuscodes und war
-nicht betroffen. Folgt kein Redirect, weil das Maximum 0 ist, wie bei Public
-Fetch und im Modus enforce bei vom Kernel gebauten Clients mit
-:literal:`redirects.max` 0, erhält der Aufrufer die Redirect-Antwort
-unbeurteilt; bisher lehnte die Grenze eine solche Antwort 301, 302, 303, 307
-oder 308 mit :literal:`redirect_forbidden` ab, wenn das Profil Redirects
-verbietet oder ihre Location keine einzelne verwendbare URL war, HTTPS auf
-HTTP herabstufte oder außerhalb von Public Fetch die Origin verließ, obwohl
-Guzzle ihr nicht gefolgt wäre. Im Modus observe meldet die Grenze eine
-Redirect-Antwort, die der Modus enforce ablehnt, als :literal:`would_deny` mit
-:literal:`redirect_forbidden` und überlässt das Folgen Guzzle; bisher
-beurteilte der Modus observe keinen Redirect, sodass ein solcher Redirect nur
-als erlaubte Requests erschien. Der Modus observe behält die
-Redirect-Vorgaben von Guzzle und des TYPO3 Core. Wo der Modus enforce eine
-Vorgabe setzt, die keinem Redirect folgt, für ein Endpoint-Profil ohne
-Redirects oder mit :literal:`redirects.max` 0, kennzeichnet der Modus observe
-diese Vorgabe mit einem zusätzlichen Schlüssel, behält ihre Werte und folgt
-wie bisher; die Redirects, denen er mit dieser Vorgabe folgt, werden nicht
-gemeldet, ebenso wenig die Vorgabe selbst. Ein Request, der eigene Redirects
-festlegt, wird beurteilt. Der Redirect eines Requests, dessen Ziel die Policy
-ablehnt oder nicht prüfen kann, wird ebenfalls nicht beurteilt, da der Modus enforce
-den Request nicht gesendet hätte. Siehe :ref:`security-redirects`.
+nicht betroffen.
+
+Folgt Guzzle keinem Redirect, weil das Maximum 0 ist, beurteilt die Grenze die
+Redirect-Antwort nicht mehr, und der Aufrufer erhält sie unverändert. Das gilt
+für Public Fetch und im Modus :literal:`enforce` für Clients, die der
+Sicherheitskern mit :literal:`redirects.max` 0 erzeugt. Bisher lehnte die
+Grenze eine solche Antwort mit dem Status 301, 302, 303, 307 oder 308 mit
+:literal:`redirect_forbidden` ab, wenn das Profil Redirects verbietet oder
+wenn ihre Location keine einzelne verwendbare URL war, von HTTPS auf HTTP
+wechselte oder außerhalb von Public Fetch zu einem anderen Origin führte,
+obwohl Guzzle ihr nicht gefolgt wäre.
+
+Im Modus :literal:`observe` meldet die Grenze eine Redirect-Antwort, die der
+Modus :literal:`enforce` ablehnt, als :literal:`would_deny` mit
+:literal:`redirect_forbidden`; ob die Anfrage dem Redirect folgt, entscheidet
+Guzzle. Bisher beurteilte der Modus :literal:`observe` keinen Redirect, sodass
+ein solcher Redirect nur als erlaubte Requests sichtbar war. Der Modus :literal:`observe`
+behält die Redirect-Vorgaben von Guzzle und des TYPO3 Core. Bei einem
+Endpunktprofil ohne Redirects und bei :literal:`redirects.max` 0 ersetzt der
+Modus :literal:`enforce` diese Vorgabe durch eine, die keinem Redirect folgt.
+Der Modus :literal:`observe` kennzeichnet sie dort nur mit einem zusätzlichen
+Schlüssel, behält ihre Werte und folgt wie bisher; die Redirects, denen er mit
+dieser Vorgabe folgt, werden nicht gemeldet, ebenso wenig die Vorgabe selbst.
+Ein Request, der eigene Redirects festlegt, wird beurteilt. Der Redirect eines
+Requests, dessen Ziel die Policy ablehnt oder nicht prüfen kann, wird
+ebenfalls nicht beurteilt, weil der Modus :literal:`enforce` den Request nicht
+gesendet hätte. Siehe :ref:`security-redirects`.
 
 Code, der während der Vorbereitung eines Transfers läuft, darf über denselben
 Client einen eigenen geschützten Request senden: ein Resolver, ein
@@ -65,19 +71,20 @@ Verschachtelte Requests aus :literal:`on_headers`, :literal:`on_trailers`,
 :literal:`progress` und :literal:`on_stats` waren nicht betroffen. Ein
 Transfer, auf den synchron gewartet wird, während einer seiner Callbacks
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` oder
-:literal:`on_stats` läuft, wird mit einer :php:`LogicException` abgewiesen und
-abgebrochen, statt ohne Fortschritt zu kreisen. Ein synchrones Warten aus
-seiner eigenen Vorbereitung scheitert nun ebenso, und der Transfer wird nie
-gesendet. **Das ist eine inkompatible Änderung:** Ein solches Warten bereitete den Transfer
+:literal:`on_stats` läuft, schlägt mit einer :php:`LogicException` fehl und
+wird abgebrochen, statt in einer Endlosschleife zu hängen. Wartet Code aus der
+Vorbereitung des Transfers synchron auf denselben Transfer, schlägt das nun
+ebenso fehl, und der Transfer wird nie gesendet. **Das ist eine inkompatible
+Änderung:** Ein solches Warten bereitete den Transfer
 ein zweites Mal vor, wodurch er zweimal gesendet werden konnte, und gab dann
 seine Antwort zurück oder scheiterte, wenn der Code bei jedem Aufruf wartete,
-mit der :php:`RejectionException` der Promise-Bibliothek. Verarbeiten Sie die
-Antwort in :php:`$promise->then()`, oder warten Sie erst, nachdem Resolver,
-Reporter, Log-Writer oder Body-Stream zurückgekehrt sind; Code an diesen
-Stellen, der selbst eine HTTP-Antwort braucht, kann einen eigenen geschützten
-Request senden. Dieser Request nutzt denselben Resolver, Reporter und
-Log-Writer; sie dürfen für ihn nicht wieder einen Request senden. Ein zweites Warten auf ein Promise, auf das bereits gewartet
-wird, liegt außerhalb dieser Prüfung: Ruft der Aufrufer
+mit der :php:`RejectionException` der Promise-Bibliothek. Die Antwort in
+:php:`$promise->then()` verarbeiten oder erst warten, wenn Resolver, Reporter,
+Log-Writer oder Body-Stream fertig sind; Code an diesen Stellen, der selbst
+eine HTTP-Antwort braucht, kann einen eigenen geschützten Request senden.
+Dieser Request nutzt denselben Resolver, Reporter und Log-Writer; sie dürfen
+für ihn keinen weiteren Request senden. Diese Prüfung erfasst kein zweites
+Warten auf ein Promise, auf das bereits gewartet wird: Ruft der Aufrufer
 :php:`$promise->wait()` auf und wartet Code innerhalb dieses Transfers auf
 dasselbe Promise, beendet die Promise-Bibliothek wie bisher jedes dieser
 Warten mit einer :php:`RejectionException`, und der Request wird unter
@@ -87,34 +94,37 @@ er läuft, wird weiterhin nicht erkannt, ebenso wenig unter Guzzle 8 ein Warten
 aus einer vom Aufrufer übergebenen PSR-17-:literal:`response_factory`; ein
 Request-Body, der während der Vorbereitung gelesen wird, fällt unter die
 Prüfung. Ein Transfer
-bleibt registriert, bis sein Abbruch zurückgekehrt ist; lief während des
+bleibt registriert, bis sein Abbruch abgeschlossen ist; lief während des
 Abbruchs einer seiner Callbacks und sendete einen geschützten Request, wurde
-das native Handle bisher innerhalb des Abbruchs freigegeben. Verlässt ein
-Fehler während eines synchronen Wartens die Promise-Warteschlange, wird der
-erwartete Transfer abgebrochen; bisher warf das Warten den Fehler, während der
-Transfer mit offenem nativem Handle bis zu einem späteren Tick registriert
-blieb. Mit :literal:`guzzlehttp/promises` vor 2.6.2 und 3.1.2, das Composer
-weiterhin zulässt, verursacht ein Promise-Callback, der sein eigenes Promise
-abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
-Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
-fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
+das native Handle bisher innerhalb des Abbruchs freigegeben. Dringt während
+eines synchronen Wartens ein Fehler aus der Promise-Warteschlange nach außen,
+wird der Transfer abgebrochen, auf den gewartet wird; bisher warf das Warten
+den Fehler, während der Transfer mit offenem nativem Handle bis zu einem
+späteren Tick registriert blieb. Mit :literal:`guzzlehttp/promises` vor 2.6.2
+und 3.1.2, das Composer weiterhin zulässt, verursacht ein Promise-Callback,
+der sein eigenes Promise abbricht oder darauf wartet, einen solchen Fehler. Er
+beendet den Transfer, der in diesem Moment läuft oder auf den gewartet wird,
+auch wenn der fehlgeschlagene Callback zu einem anderen gehört. Siehe
+:ref:`api-sdk-options`.
 
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
 Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
-Transfer wiederholt. Der Request scheiterte mit der :php:`PolicyException`,
-gemeldet wurde aber nur seine Entscheidung :literal:`allow`. Eine
-:php:`PolicyException`, die ein Callback des Aufrufers in einen laufenden
-Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor Guzzle 7.17.5
-verließ eine aus :literal:`progress`, einem gestreamten Request-Body oder einem
-Sink den nativen Tick, was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
+Transfer wiederholt. Bisher scheiterte der Request mit der
+:php:`PolicyException`, gemeldet wurde aber nur seine Entscheidung
+:literal:`allow`. Eine :php:`PolicyException`, die ein Callback des Aufrufers
+in einen laufenden Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor
+Guzzle 7.17.5 drang eine solche Exception aus :literal:`progress`, einem
+gestreamten Request-Body oder einem Sink aus dem nativen Tick nach außen, was
+ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
 Guards, die synchron auf den Request wartet, kann zwei Logereignisse für eine
 Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie bisher.
-Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
-stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die
-Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom Aufrufer
-übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete das
-synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
+
+Ein Transfer, den eine Ablehnung durch die Policy vor dem Senden stoppt, etwa
+mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die Ablehnung
+gemeldet wird. Schlug diese Meldung bisher fehl, etwa in einer Clock, die der
+Aufrufer übergeben hat, blieb der Transfer offen, und der Fehler beendete das
+synchrone Warten auf den Transfer, auf den der Aufrufer gerade wartete. Siehe
 :ref:`operations-reasons`.
 
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
@@ -131,7 +141,7 @@ betroffen. Siehe :ref:`security-attempt`.
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
 Requests, sodass eine leere Request-Variable eine gleichnamige Proxyvariable
-des Prozesses verbarg. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version ab
+des Prozesses verdeckte. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version ab
 8.4 führen dort zusätzlich einen eingehenden :literal:`Proxy`-Header als
 :literal:`HTTP_PROXY` auf. Sendete ein Client diesen Header, wurde jeder
 geschützte Request seines Web-Requests mit :literal:`proxy_unsupported`
@@ -141,16 +151,16 @@ der PHP den Header entfernt; :literal:`HTTP_PROXY` ist dort immer die Variable
 des Prozesses. FastCGI-Parameter zählen nicht mehr als Proxyvariablen. Guzzle
 macht aus :literal:`HTTPS_PROXY` und :literal:`NO_PROXY` in :php:`$_SERVER`
 weiterhin eine Proxyoption, die der Guard ablehnt, aber nur für einen Client,
-dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen vom
-Kernel ohne diese Option gebauten. TYPO3 übergibt seine Einstellung
-:literal:`HTTP.proxy`, standardmäßig null, an jeden Client, den es erzeugt,
+dessen Konfiguration keinen Schlüssel :literal:`proxy` hat, etwa einen, den
+der Sicherheitskern ohne diese Option erzeugt. TYPO3 übergibt seine Einstellung
+:literal:`HTTP.proxy`, standardmäßig :php:`null`, an jeden Client, den es erzeugt,
 und die Clients dieser Extension übernehmen sie. Mit diesem Standard bleiben
 die beiden Parameter wirkungslos: Ein geschützter Request, der mit
 :literal:`proxy_unsupported` abgelehnt wurde, wenn der Webserver einen von
-ihnen setzte, geht jetzt ohne Proxy hinaus. :literal:`ALL_PROXY` und
+ihnen setzte, wird jetzt ohne Proxy gesendet. :literal:`ALL_PROXY` und
 :literal:`http_proxy` als FastCGI-Parameter, die weder libcurl noch Guzzle
 liest, werden für keinen Client mehr abgelehnt. Unter Windows, wo jede
-Schreibweise eines Namens dieselbe Variable findet, nennt der Doctor jede
+Schreibweise eines Namens dieselbe Variable findet, nennt :literal:`doctor` jede
 Proxyvariable einmal statt unter bis zu drei Schreibweisen. Siehe
 :ref:`security-proxy`.
 
@@ -181,8 +191,8 @@ HTTP-Schutzverhalten nicht.
 Version 0.1.5 (2026-12-09)
 ==========================
 
-Diese Alpha-Wartungsversion veröffentlicht die Umfirmierung und akzeptiert
-weitere TYPO3-Patch-Releases. Das HTTP-Schutzverhalten bleibt unverändert.
+Diese Alpha-Wartungsversion enthält die Umfirmierung und unterstützt weitere
+TYPO3-Patch-Releases. Das HTTP-Schutzverhalten bleibt unverändert.
 
 Die Extension unterstützt jetzt jedes TYPO3-13.4-Release ab 13.4.12 und jedes
 14.3-Release: Composer verlangt ``typo3/cms-core`` ``^13.4.12 || ^14.3``,
@@ -198,7 +208,7 @@ typo3@lufox.de in ``ext_emconf.php`` und Links zur GitHub-Organisation
 unverändert. Das Extension-Icon und die Überschriftenlinie beider
 Handbuchsprachen folgen dem Lufox-Design.
 
-Die CI führt die Testmatrix zusätzlich mit PHP 8.6 aus und qualifiziert
+Die CI führt die Testmatrix zusätzlich mit PHP 8.6 aus und prüft
 TYPO3 13.4.40 und 14.3.12 mit den passenden Guzzle-, Promises- und
 PSR-7-Releases. Ein DNS-Wire-Test wählt den Port des Responders neu, wenn die
 TCP-Bindung kollidiert. Ein zweisprachiger Policy-Explorer erscheint über
@@ -237,9 +247,9 @@ Dieser Alpha-Patch gleicht den kanonischen Build und die Git-Quellarchive an den
 Paketumfang des TER an. Die beiden Editor-Konfigurationsdateien der Dokumentation
 bleiben im Repository und werden aus den installierbaren Archiven ausgeschlossen.
 
-Die Prüfung unveränderlicher Quellstände liest ausschließlich ihre beiden
-expliziten Entwicklungsdatei-Deklarationen als Daten. Historische Releases
-behalten ihren dokumentierten Paketinhalt.
+Die Prüfung unveränderlicher Quellstände liest deren Inhalt nicht als Code,
+sondern wertet nur die beiden ausdrücklichen Angaben zu Entwicklungsdateien als
+Daten aus. Historische Releases behalten ihren dokumentierten Paketinhalt.
 
 .. _changelog-012:
 
@@ -249,15 +259,16 @@ Version 0.1.2 (2026-10-11)
 Diese Alpha-Wartungsversion präzisiert die Behandlung ungültiger Eingaben
 und den Transfer-Lifecycle. IPv4-/DNS-Authorities in eckigen Klammern und
 ungültige Resolverdatensätze werden vor dem Verbindungsplan abgelehnt.
-Konfiguration und Transportoptionen werden validiert; Leases ohne Request
-oder unterstützte Laufzeit werden beendet und freigegeben. Meldungen bleiben
-begrenzt und enthalten keine vertraulichen Rohdaten.
+Konfiguration und Transportoptionen werden validiert; Leases, denen der
+Request oder eine unterstützte Laufzeitumgebung fehlt, werden beendet und
+freigegeben. Meldungen bleiben begrenzt und enthalten keine vertraulichen
+Rohdaten.
 
 Die Entwicklung verwendet den gemeinsamen Coding-Style, statische Analyse
 auf Level 10, Architektur-, Fuzz-, Policy-Performance- und Mutationstests
-für vollständige Dateien. Coverageberichte beziehen sich auf gemessene
-Repositorypfade; die Releaseprüfung nutzt unterstützte Provenanceoptionen.
-Symfony Console 8 ist neben 7.4 in kompatiblen Dependencygraphen zulässig.
+für vollständige Dateien. Coverage-Berichte beziehen sich auf gemessene
+Repository-Pfade; die Release-Prüfung nutzt unterstützte Provenance-Optionen.
+Symfony Console 8 ist neben 7.4 in kompatiblen Abhängigkeitsgraphen zulässig.
 
 Alle vierzehn ursprünglichen nummerierten Architekturvorschläge stehen wieder
 vollständig auf Englisch und Deutsch unter :ref:`adr-index`. ADR-0015 bis
@@ -267,7 +278,7 @@ sowie deren Bezug zu den historischen Vorschlägen. Die Wiederherstellung
 ändert kein Laufzeitverhalten und macht geplante Tests nicht zu ausgeführten.
 
 Aktuelle Anforderungen und Entscheidungen stehen im Handbuch, Tests unter
-Tests und unterstützende Werkzeuge unter Build. Originalentwürfe, alte Läufe
+:file:`Tests/` und unterstützende Werkzeuge unter :file:`Build/`. Originalentwürfe, alte Läufe
 und die externe Vault-Referenzintegration bleiben in unveränderter Git-Historie.
 Die Extension enthält weiterhin ihren Sicherheitskern und das englische und
 deutsche Handbuch in einem Paket. Der registrierte RequestFactory-Pfad erhält
@@ -284,13 +295,15 @@ Version 0.1.0 (2026-10-09)
 ==========================
 
 Erster Alpha-Quellstand mit eingebettetem Sicherheitskern, TYPO3-Integration,
-Endpoint-Clients, kontrolliertem nativem Transport und Offline-Diagnose.
-Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
-blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
+Endpunkt-Clients, kontrolliertem nativem Transport und Offline-Diagnose.
+Der Publish-Workflow des ersten Tags wurde blockiert, bevor er Artefakte
+erzeugte und die Version im TER veröffentlichte. Version 0.1.1 behielt den
+Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
 <https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
-erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
-Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
-belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine
-Zertifizierung und keine externe Freigabe des Online-Handbuchs.
+enthält weiterhin die Originaleinträge. Prüfergebnisse gelten für ihren
+dokumentierten Quellstand und nicht automatisch für spätere Versionen. Der
+Alpha-Status belegt keine menschliche Sicherheitsprüfung, keinen Pilotbetrieb
+bei einem Betreiber, keine Zertifizierung und keine externe Freigabe des
+Online-Handbuchs.

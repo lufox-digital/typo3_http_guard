@@ -8,9 +8,9 @@ HTTP Guard stellt vier Diagnosebefehle für die TYPO3-Kommandozeile
 bereit: :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
 :literal:`http-guard:policy-check` und :literal:`http-guard:legacy-report`.
 Jeder Befehl gibt eine Zeile JSON aus und meldet sein Ergebnis über den
-Exitcode. Einen Aufruf mit ungültigen Argumenten oder Optionen
-beantwortet stattdessen die Konsole, mit einem Fehlertext und dem
-Exitcode 1. Keiner der Befehle sendet eine HTTP-Anfrage an ein Ziel oder
+Exitcode. Bei ungültigen Argumenten oder Optionen antwortet stattdessen
+die Konsole mit einem Fehlertext und dem Exitcode 1. Keiner der Befehle
+sendet eine HTTP-Anfrage an ein Ziel oder
 ändert die Policy. Die Beispielausgaben auf dieser Seite sind echte
 Ausgaben von HTTP Guard 0.1.4; Versionsnummern und Revisionen
 unterscheiden sich je Installation.
@@ -24,8 +24,8 @@ ungültigen Konfiguration nicht registrieren konnte; sie melden dann die
 Ursache, statt beim Start fehlzuschlagen. Bei einer nicht unterstützten
 Guzzle- oder cURL-Laufzeit oder einem konfigurierten Proxy registriert
 sich die Extension, und :literal:`doctor` meldet die Ursache mit
-Exitcode 3. Eine nicht unterstützte TYPO3-Version hält TYPO3 früher an,
-beim Laden der Extension; dann läuft kein Befehl.
+Exitcode 3. Bei einer nicht unterstützten TYPO3-Version stoppt TYPO3 schon
+früher, beim Laden der Extension; dann läuft kein Befehl.
 
 .. _operations-cli-exit-codes:
 
@@ -176,7 +176,7 @@ deshalb das JSON auswerten. Der Exitcode 0 bestätigt eine gültige Policy.
 http-guard:policy-check
 =======================
 
-Bewertet eine URL gegen die aktive Policy als :literal:`GET`-Anfrage,
+Bewertet eine URL anhand der aktiven Policy als :literal:`GET`-Anfrage,
 ohne eine Verbindung zum Ziel aufzubauen. Der Befehl prüft die
 URL-Syntax, das Schema, das Endpunktprofil, die Namensauflösung und die
 Adressregeln. Proxyeinstellungen, Anfrageoptionen wie :literal:`verify`
@@ -203,9 +203,9 @@ mit :literal:`allow` meldet, kann deshalb trotzdem mit
       - Als gebundener Client dieses Profils bewerten. Ohne die Option
         wird die URL als gewöhnliche öffentliche Anfrage bewertet.
     * - :literal:`--no-dns`
-      - DNS nicht abfragen. Ein Hostname ohne Eintrag in
-        :literal:`resolver.staticHosts` endet dann mit
-        :literal:`resolution_unverified` und dem Exitcode 4. IP-Literale
+      - DNS nicht abfragen. Für einen Hostnamen ohne Eintrag in
+        :literal:`resolver.staticHosts` meldet der Befehl dann
+        :literal:`resolution_unverified` und den Exitcode 4. IP-Literale
         und statische Hosts werden normal bewertet.
 
 .. code-block:: bash
@@ -263,8 +263,8 @@ Zu beachten:
     Lauf, der früher scheitert, meldet keines, zum Beispiel bei einer
     ungültigen URL, einem unbekannten :literal:`--endpoint` oder
     :literal:`--no-dns` ohne statischen Eintrag.
-*   Das Ergebnis ist diagnostisch. Es reserviert oder erlaubt nichts für
-    eine spätere Anfrage.
+*   Das Ergebnis dient nur der Diagnose. Es reserviert oder erlaubt nichts
+    für eine spätere Anfrage.
 
 .. _operations-cli-legacy-report:
 
@@ -310,6 +310,6 @@ keine Endpunktprofile und ändert die Policy nicht.
       - Immer :literal:`0` und :literal:`false`. Der Bericht erzeugt nie
         Freigaben.
 
-Der Bericht nennt nur Anzahlen, keine Hostnamen. Ausgehende Verbindungen
+Der Bericht nennt nur Zahlen, keine Hostnamen. Ausgehende Verbindungen
 im Code von Extensions findet er nicht; die vollständige Bestandsaufnahme
 beschreibt :ref:`admin-setup-inventory`.

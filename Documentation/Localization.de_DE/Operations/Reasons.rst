@@ -4,7 +4,7 @@
 Ablehnungsgründe verstehen
 ==========================
 
-Jede Ablehnung von HTTP Guard trägt einen von dreizehn stabilen
+Jede Ablehnung von HTTP Guard hat einen von dreizehn stabilen
 Ursachencodes. Der Code erscheint in der Meldung der Exception
 (:literal:`Outbound HTTP policy: <code>`), in
 :php:`OutboundPolicyExceptionInterface::reasonCode()`, in
@@ -22,16 +22,16 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Auslöser
       - Nächste Prüfung
     * - :literal:`invalid_target`
-      - Ungültige URI, verbotene Rohsyntax, Userinfo oder Fragment; ein
-        Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
+      - Ungültige URI, verbotene Syntax in der Roh-URL, Userinfo oder
+        Fragment; ein Hostname mit Unterstrich oder Nicht-ASCII-Zeichen; eine nicht
         kanonische IP-Schreibweise; ein ungültiger Port oder ein
         ungültiges Methoden-Token; die Methode :literal:`CONNECT`.
-      - Den ursprünglichen String vor der PSR-7-Erzeugung prüfen.
+      - Den ursprünglichen String prüfen, aus dem das PSR-7-Objekt entsteht.
         Internationalisierte Namen in ihrer :literal:`xn--`-Form
         schreiben.
     * - :literal:`scheme_forbidden`
       - Anderes Schema als HTTP oder HTTPS.
-      - Den tatsächlichen Anwendungspfad korrigieren.
+      - Die URL im aufrufenden Code korrigieren.
     * - :literal:`authority_mismatch`
       - Der Host-Header passt nicht zur kanonischen Authority der URI,
         oder eine Middleware hat den Origin einer Anfrage nach ihrer
@@ -39,7 +39,7 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Host- oder Port-Überschreibungen aus dem aufrufenden Code
         entfernen.
     * - :literal:`address_forbidden`
-      - Verbotene Adressklasse, Betreibersperre in
+      - Verbotene Adressklasse, eine Sperre des Betreibers in
         :literal:`deniedCidrs` oder eine nicht öffentliche Adresse ohne
         gebundenen Client. Loopback ohne :literal:`allowLoopback`.
       - Die vollständige IP-Liste prüfen. Interne Ziele benötigen ein
@@ -51,7 +51,7 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         prüfen.
     * - :literal:`resolution_limit`
       - Adress- oder CNAME-Grenze überschritten oder ein Zyklus.
-      - Die DNS-Kette korrigieren; Kandidaten nicht abschneiden.
+      - Die DNS-Kette korrigieren; die Adressliste nicht einfach kürzen.
     * - :literal:`endpoint_mismatch`
       - Origin oder Methode weichen vom gebundenen Profil ab, oder eine
         aufgelöste Adresse liegt außerhalb der :literal:`allowedCidrs`
@@ -66,8 +66,8 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         meldet nach einer Verlängerung diesen Code weiter für ein Profil,
         das in seiner Policy abgelaufen ist.
     * - :literal:`transport_unsupported`
-      - cURL oder cURL-Multi fehlt, nicht unterstützte Hauptversion oder
-        Untergrenze einer Dependency, inkompatible Core- oder SDK-API,
+      - cURL oder cURL-Multi fehlt, eine Dependency mit nicht unterstützter
+        Hauptversion oder zu alter Version, inkompatible Core- oder SDK-API,
         ein zweiter nativer Versuch in einer Lease oder eine Verbindung
         zu einer anderen als den geprüften Adressen.
       - :literal:`doctor`, die unterstützten Bereiche, APIs und
@@ -89,15 +89,15 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`redirect_forbidden`
       - Verbotener Redirect-Origin, Downgrade oder ungültige
         Redirectoption; ein Redirect-Limit über :literal:`redirects.max`.
-      - Die tatsächliche Location und die Profilregeln prüfen. Bei der
-        Option :literal:`allow_redirects` weglassen oder :literal:`max`
-        höchstens auf :literal:`redirects.max` setzen; :literal:`true`
-        zählt als fünf.
+      - Den tatsächlichen Header :literal:`Location` und die Profilregeln
+        prüfen. Die Option :literal:`allow_redirects` weglassen oder ihren
+        Wert :literal:`max` höchstens auf :literal:`redirects.max` setzen;
+        :literal:`true` zählt als fünf.
     * - :literal:`configuration_invalid`
-      - Schemafehler, inkonsistente Registry oder Middleware-Position;
+      - Schemafehler, inkonsistente Registrierung oder Middleware-Position;
         eine konkurrierende Ersetzung der RequestFactory.
       - :literal:`config-check`, :literal:`doctor` und die
-        Service-Verdrahtung prüfen; die ungültige
+        Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur
         :literal:`typo3 setup`, prüfen, ob eine
         :file:`ext_localconf.php` es nicht verträgt, zweimal zu laufen,
@@ -105,10 +105,9 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         zuweist, statt einen Schlüssel zu ergänzen, oder die Policy beim
         zweiten Lauf mit :php:`array_merge_recursive()` verändert.
 
-Interne DNS-Fehler können an der Resolvergrenze zu
-:literal:`resolution_unverified` zusammengefasst werden. Ein Ursachencode
-ist kein vollständiger Netzwerkdiagnosebericht und enthält bewusst keine
-Geheimnisse.
+Der Resolver kann interne DNS-Fehler zu
+:literal:`resolution_unverified` zusammenfassen. Ein Ursachencode ist kein
+vollständiger Bericht über die Netzwerkdiagnose und enthält keine Secrets.
 
 .. _operations-reasons-exit:
 

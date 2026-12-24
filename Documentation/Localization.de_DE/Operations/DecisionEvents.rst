@@ -115,8 +115,8 @@ Entscheidungen und Logstufen
     * - :literal:`allow`
       - info
       - Die Policy hat den Versuch erlaubt. Das bedeutet nicht, dass die
-        Anfrage erfolgreich war: Ein Verbindungs-, TLS- oder
-        Zeitüberschreitungsfehler kann folgen. Wird nur gemäß
+        Anfrage erfolgreich war: Ein Verbindungsfehler, ein TLS-Fehler
+        oder ein Timeout kann folgen. Wird nur gemäß
         :literal:`logging.allowedSampleRate` protokolliert.
     * - :literal:`deny`
       - warning
@@ -135,8 +135,8 @@ Entscheidungen und Logstufen
       - Modus :literal:`observe`: Die Anfrage würde im Modus
         :literal:`enforce` abgelehnt. Sie wurde gesendet. Bei
         :literal:`redirect_forbidden` wurde eine Redirect-Antwort
-        empfangen, die der Modus :literal:`enforce` verweigern würde; ob
-        ihr gefolgt wird, bleibt Guzzle überlassen.
+        empfangen, die der Modus :literal:`enforce` ablehnen würde; ob die
+        Anfrage dem Redirect folgt, entscheidet Guzzle.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
@@ -157,8 +157,8 @@ ein Schritt mehr als ein Ereignis erzeugen: ein zweites Ereignis
 bei einem RequestFactory-Aufruf, dessen URL an der Prüfung der Roh-URL
 scheitert, eine zweite Entscheidung. Bei Zugangsdaten in der URL, einem Fragment
 oder einem anderen Schema als HTTP oder HTTPS ist es dasselbe Ereignis
-:literal:`would_deny` noch einmal. Bei einer URL, die das Parsen
-repariert, etwa mit einem Backslash, einem Leerzeichen, einem leeren
+:literal:`would_deny` noch einmal. Bei einer URL, die beim Parsen
+repariert wird, etwa mit einem Backslash, einem Leerzeichen, einem leeren
 Fragmentzeichen :literal:`#` oder einem Port mit führender Null, ist es
 die Entscheidung für die reparierte URL, zum Beispiel
 :literal:`would_deny` mit :literal:`address_forbidden`. Zählungen aus
@@ -203,7 +203,7 @@ Adressklassen
         :literal:`transition_or_translation`,
         :literal:`reserved_or_broadcast`,
         :literal:`unspecified_or_this_network`
-      - Besondere Bereiche aus den IANA-Registern.
+      - Adressbereiche für besondere Zwecke aus den IANA-Registern.
     * - :literal:`unallocated_or_non_global_ipv6`
       - IPv6-Adressen außerhalb der zugewiesenen globalen
         Unicast-Präfixe.
@@ -220,8 +220,8 @@ Die vollständige Liste der Netze ist die versionierte Regeldatei
 Wann Felder oder Ereignisse fehlen
 ==================================
 
-*   Ablehnungen, die entschieden werden, bevor das Ziel aufgelöst ist,
-    tragen :literal:`"addressClass":"unknown"` und
+*   Fällt die Ablehnung, bevor das Ziel aufgelöst ist, enthält das
+    Ereignis :literal:`"addressClass":"unknown"` und
     :literal:`"resolverSource":"none"`. Das gilt für
     :literal:`invalid_target`, :literal:`scheme_forbidden`,
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
@@ -250,9 +250,10 @@ Wann Felder oder Ereignisse fehlen
     Anfrage existiert.
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
     für :literal:`http-guard:policy-check`.
-*   Ereignisse außer :literal:`allow` über
-    :literal:`logging.denyRateLimitPerMinute` je Minute und PHP-Prozess
-    hinaus werden verworfen. Die Zähler enthalten sie trotzdem; siehe
+*   Ereignisse mit einer anderen Entscheidung als :literal:`allow` werden
+    verworfen, sobald ihre Zahl je Minute und PHP-Prozess
+    :literal:`logging.denyRateLimitPerMinute` überschreitet. Die Zähler
+    enthalten sie trotzdem; siehe
     :ref:`operations-events-counters`.
 *   Ein Log-Writer, der beim Schreiben eines Ereignisses fehlschlägt,
     ändert nie eine Entscheidung. Der Fehler wird im Reporter gezählt

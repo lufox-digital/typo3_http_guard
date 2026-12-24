@@ -27,7 +27,7 @@ Mit der Version 0.1.5 wurde der unterstützte TYPO3-Bereich größer.
 
     * - Ort
       - Versionen 0.1.0 bis 0.1.4
-      - Ab der Version 0.1.5
+      - Ab Version 0.1.5
     * - :literal:`typo3/cms-core` in :file:`composer.json`
       - :literal:`^13.4.36 || ^14.3.8`
       - :literal:`^13.4.12 || ^14.3`
@@ -137,7 +137,7 @@ stattdessen geschieht, hängt von der Anforderung ab:
       - :php:`TYPO3\CMS\Core\Http\RequestFactory` muss die erwartete
         Signatur von :php:`request()` mit den vier Parametern
         :literal:`$uri`, :literal:`$method`, :literal:`$options` und
-        :literal:`$context` besitzen.
+        :literal:`$context` haben.
       - Wie bei der TYPO3-Version.
     * - cURL
       - :literal:`ext-curl` mit :php:`curl_multi_exec()` und den Optionen
@@ -184,10 +184,10 @@ Kombinationen in der Continuous Integration
 
 Der Workflow :file:`.github/workflows/ci.yml` konfiguriert die Jobs für
 Unit-Tests, statische Analyse und Codestil für die PHP-Versionen 8.2,
-8.3, 8.4, 8.5 und 8.6 mit diesen festen Abhängigkeitssätzen. PHP 8.2 ist
+8.3, 8.4, 8.5 und 8.6 mit diesen festen Dependency-Versionen. PHP 8.2 ist
 für TYPO3 14.3.14 ausgenommen; damit bleiben 18 Kombinationen.
 
-.. list-table:: Feste Abhängigkeitssätze in ci.yml
+.. list-table:: Feste Dependency-Versionen in ci.yml
     :header-rows: 1
 
     * - TYPO3-Core
@@ -212,16 +212,16 @@ für TYPO3 14.3.14 ausgenommen; damit bleiben 18 Kombinationen.
       - 3.6.2
 
 Der Workflow :file:`.github/workflows/verification.yml` konfiguriert die
-nativen Transporttests mit PHP 8.5. Zwei Zeilen legen TYPO3 14.3.14 mit
-Guzzle 7.19.1 und 8.8.1 fest. Vier weitere Zeilen lösen
-die neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
-:literal:`^14.3` auf, jeweils mit Guzzle :literal:`^7.15.2` und
+nativen Transporttests mit PHP 8.5. Zwei Matrixeinträge legen TYPO3 14.3.14
+mit Guzzle 7.19.1 und 8.8.1 fest. Vier weitere installieren
+die jeweils neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
+:literal:`^14.3`, jeweils mit Guzzle :literal:`^7.15.2` und
 :literal:`^8.2`.
 
-Eine Workflow-Konfiguration beschreibt, was getestet wird, nicht dass ein
-bestimmter Lauf bestanden wurde. Die Ergebnisse der Pipeline stehen an
-den Pull Requests und Commits des Repositorys. Der
-:ref:`verification-report` hält datierte, quellgebundene Testläufe und
+Eine Workflow-Konfiguration beschreibt, was getestet wird, belegt aber
+nicht, dass ein bestimmter Lauf erfolgreich war. Die Ergebnisse der Pipeline
+stehen an den Pull Requests und Commits des Repositorys. Der
+:ref:`verification-report` hält datierte Testläufe, ihren Quellstand und
 ihre Grenzen fest.
 
 .. _compatibility-unsupported:

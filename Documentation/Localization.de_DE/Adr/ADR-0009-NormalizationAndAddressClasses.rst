@@ -13,9 +13,10 @@ ADR-0009: Ein kanonischer Zielparser und ein versionierter Adresskorpus
 
 .. note::
 
-    Dieser ADR gibt den vollständigen Vorschlag vom 2026-10-08 wieder. Status,
-    ausstehende Freigaben und geplante Tests beschreiben diesen Originalstand.
-    Die aktuelle Alpha-Arbeit ist vom Nutzer freigegeben. Den heutigen
+    Dieser ADR gibt den vollständigen Vorschlag vom 8. Oktober 2026 im
+    Wortlaut wieder. Status, ausstehende Freigaben und geplante Tests
+    beschreiben diesen Originalstand; für die aktuelle Alpha-Version folgt
+    daraus keine zusätzliche Freigabebedingung. Den heutigen
     Paketaufbau beschreibt :ref:`adr-0015`; für das aktuelle
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
@@ -76,8 +77,8 @@ weiterhin nicht "inhaltlich vertrauenswürdiger Server".
 
 .. _adr-0009-verification-and-acceptance:
 
-Nachweis und Abnahme
-====================
+Nachweis und Abnahme im ursprünglichen Vorschlag
+================================================
 
 T008, T009, T010, T011, T012, T013, T014, T015, T016, T017, T018, T019, T020,
 T021. Details und erwartete Ergebnisse stehen in `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests

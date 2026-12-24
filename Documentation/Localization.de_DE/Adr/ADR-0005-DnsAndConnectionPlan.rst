@@ -14,9 +14,10 @@ ADR-0005: Geprüfte Adressmenge unmittelbar an die Verbindung binden
 
 .. note::
 
-    Dieser ADR gibt den vollständigen Vorschlag vom 2026-10-08 wieder. Status,
-    ausstehende Freigaben und geplante Tests beschreiben diesen Originalstand.
-    Die aktuelle Alpha-Arbeit ist vom Nutzer freigegeben. Den heutigen
+    Dieser ADR gibt den vollständigen Vorschlag vom 8. Oktober 2026 im
+    Wortlaut wieder. Status, ausstehende Freigaben und geplante Tests
+    beschreiben diesen Originalstand; für die aktuelle Alpha-Version folgt
+    daraus keine zusätzliche Freigabebedingung. Den heutigen
     Paketaufbau beschreibt :ref:`adr-0015`; für das aktuelle
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
@@ -79,8 +80,8 @@ zertifizierten Resolveradapter.
 
 .. _adr-0005-verification-and-acceptance:
 
-Nachweis und Abnahme
-====================
+Nachweis und Abnahme im ursprünglichen Vorschlag
+================================================
 
 T022, T023, T024, T025, T026, T027, T028, T029, T030, T031, T032, T033, T078.
 Details und erwartete Ergebnisse stehen in `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind

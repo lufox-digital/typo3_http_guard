@@ -71,8 +71,9 @@ Schritt 2: Einordnen
         :literal:`platform_hard_deny`, :literal:`loopback`,
         :literal:`link_local` oder :literal:`private_ipv4`;
         :literal:`resolverSource` ist :literal:`literal`.
-    * - Die Rate folgt der normalen Nutzung einer Funktion.
-      - Die Rate folgt den Anfragen einzelner Clients im Webserver-Log.
+    * - Die Häufigkeit entspricht der normalen Nutzung einer Funktion.
+      - Die Häufigkeit deckt sich mit den Anfragen einzelner Clients im
+        Webserver-Log.
 
 Die Anzeichen sind Hinweise, keine Beweise. Auch ein neues Deployment
 kann eine neue Schwachstelle enthalten, und auch eine unterbrochene
@@ -95,7 +96,7 @@ Deployments vergleichen, bevor sie als Angriff behandelt werden.
     * - :literal:`grant_invalid`
       - :literal:`expiresAt` des Profils und die Profil-ID in der
         Service-Konfiguration prüfen. Ereignisse für ein abgelaufenes
-        Profil tragen keine :literal:`profileId`. Um das Profil zu
+        Profil enthalten keine :literal:`profileId`. Um das Profil zu
         finden, :literal:`expiresAt` jedes Profils in der Policy mit dem
         Zeitpunkt des ersten Ereignisses vergleichen oder
         :literal:`http-guard:policy-check` mit :literal:`--endpoint`
@@ -114,7 +115,7 @@ Deployments vergleichen, bevor sie als Angriff behandelt werden.
         :literal:`HTTP.proxy` oder eine Anfrageoption :literal:`proxy` im
         Code. :literal:`http-guard:doctor` nennt nur die Variablen seines
         eigenen Kommandozeilenprozesses; den PHP-FPM-Pool gesondert
-        prüfen. Unter reinem CGI und mit einer Version bis 0.1.5 auch
+        prüfen. Unter reinem CGI und mit HTTP Guard bis Version 0.1.5 auch
         unter den in :ref:`admin-pitfalls-network` genannten
         PHP-FPM-Releases führt ein Anfrage-Header :literal:`Proxy` eines
         Clients zur selben Ablehnung.
@@ -155,11 +156,11 @@ gesendet und beantwortet und nur dem Redirect nicht gefolgt, oder die
 Anfrage wurde vor dem Senden abgelehnt, weil ihre Option
 :literal:`allow_redirects` ungültig ist oder :literal:`redirects.max`
 überschreitet; das Ereignis zeigt nicht, welcher Fall vorliegt.
-:literal:`transport_unsupported` kann nach einer Antwort entstehen, wenn
-die verbundene Adresse nicht zu den geprüften Adressen passt. Die Aufgabe
-ist, die Funktion zu finden, die die Eingabe des Angreifers annimmt, denn
-dieselbe Funktion kann erlaubte Ziele erreichen oder einen ungeschützten
-Pfad verwenden.
+:literal:`transport_unsupported` kann auch nach einer Antwort gemeldet
+werden, wenn die verbundene Adresse nicht zu den geprüften Adressen passt.
+Als Nächstes die Funktion finden, die die Eingabe des Angreifers annimmt:
+Sie kann auch erlaubte Ziele erreichen oder einen ungeschützten Pfad
+verwenden.
 
 1.  Den Modus :literal:`enforce` beibehalten. Die Policy nicht ändern.
 2.  Die Spuren sichern: das Entscheidungslog, das TYPO3-Log und das
@@ -172,18 +173,18 @@ Pfad verwenden.
     aus Benutzereingaben abrufen, zum Beispiel Importe, Feeds,
     Linkprüfungen, Vorschauen oder Webhooks.
 4.  Diese Funktion abschalten oder einschränken, bis sie korrigiert ist.
-5.  Prüfen, was der Client sonst getan hat: erlaubte Entscheidungen im
-    selben Zeitraum, sofern sie in der Stichprobe liegen, und Anfragen an
-    andere Funktionen.
+5.  Prüfen, was der Client sonst getan hat: Entscheidungen mit
+    :literal:`allow` im selben Zeitraum, sofern sie in der Stichprobe
+    liegen, und Anfragen an andere Funktionen.
 6.  Die ungeschützten Pfade der betroffenen Funktion prüfen; siehe
     :ref:`admin-pitfalls-coverage`.
 7.  Den Vorfall nach den Regeln der Organisation melden. Deutet das
-    Verhalten auf eine Schwachstelle in HTTP Guard selbst hin, diese
-    über die
+    Verhalten auf eine Schwachstelle in HTTP Guard selbst hin, gehört die
+    Meldung in die
     `vertrauliche Schwachstellenmeldung von GitHub
     <https://github.com/lufox-digital/typo3_http_guard/security/advisories/new>`_
-    melden, nicht in einem öffentlichen Issue. Das Verfahren beschreibt
-    die Datei :file:`SECURITY.md` des Repositorys; was eine Meldung
+    und nicht in ein öffentliches Issue. Das Verfahren beschreibt
+    die Datei :file:`SECURITY.de.md` des Repositorys; was eine Meldung
     enthalten soll, steht unter :ref:`developer-troubleshooting-report`.
 
 .. _admin-incident-regression:
@@ -205,17 +206,18 @@ Schritt 3b: Eine unterbrochene Integration reparieren
 5.  PHP-FPM und alle Worker neu starten.
 
 .. warning::
-    :literal:`disabled` entfernt die Bewertung und die Ereignisse, und
+    Mit :literal:`disabled` entfallen die Bewertung und die Ereignisse, und
     :literal:`observe` blockiert nicht mehr. Beides lässt den Server
-    ungeschützt, solange die Ursache unbekannt ist. Vorzuziehen ist, die
-    Änderung zurückzurollen. Ist ein ungeschützter Modus unvermeidbar,
-    :literal:`observe` verwenden, damit weiterhin Ereignisse geschrieben
-    werden, den Zeitraum begrenzen und die Entscheidung festhalten.
+    ungeschützt, solange die Ursache unbekannt ist. Besser ist es, die
+    Änderung zurückzurollen. Lässt sich ein ungeschützter Modus nicht
+    vermeiden, sollte es :literal:`observe` sein, damit weiterhin Ereignisse
+    geschrieben werden. In diesem Fall den Zeitraum begrenzen und die
+    Entscheidung festhalten.
 
 .. _admin-incident-avoid:
 
-Was zu unterlassen ist
-======================
+Was zu vermeiden ist
+====================
 
 *   :literal:`allowedCidrs` nicht erweitern und kein Profil für ein Ziel
     anlegen, das niemand erklären kann.
@@ -224,8 +226,8 @@ Was zu unterlassen ist
 *   Die Logs nicht löschen oder kürzen, um Plattenplatz zu gewinnen,
     bevor sie gesichert sind.
 *   Fehlende Ereignisse nicht als Beleg dafür werten, dass nichts
-    geschehen ist: Ereignisse sind ratenbegrenzt, und ungeschützte Pfade
-    schreiben keine.
+    geschehen ist: Die Zahl der Ereignisse ist begrenzt, und ungeschützte
+    Pfade schreiben keine.
 
 .. _admin-incident-followup:
 

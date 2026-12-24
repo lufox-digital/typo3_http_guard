@@ -8,10 +8,10 @@ Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 HTTP Guard ist eine TYPO3-Extension mit einem eingebetteten Sicherheitskern. Für
 Änderungen einen isolierten Branch und einen Pull Request verwenden.
 Review-Befunde beheben, das unabhängige Review wiederholen und erst mergen, wenn
-die anwendbaren geschützten Prüfungen bestehen. Vom Benutzer freigegebene
-Alpha-Arbeiten benötigen keine zusätzliche menschliche Abnahme. Ein
-Agenten-Review wird als Agenten-Review festgehalten; es ist nie ein Nachweis für
-ein menschliches Sicherheitsreview oder einen durchgeführten Betreiberpilot.
+alle zutreffenden geschützten Prüfungen erfolgreich durchgelaufen sind. Für
+Alpha-Arbeiten ist keine zusätzliche menschliche Abnahme nötig. Ein Agentenreview
+wird als Agentenreview festgehalten; es ist nie ein Nachweis für eine
+menschliche Sicherheitsprüfung oder einen durchgeführten Pilotbetrieb.
 
 ## Wo anfangen
 
@@ -28,8 +28,8 @@ Conventional Commits und kryptografisch signierte Commits verwenden. Einen
 passenden Trailer `Signed-off-by:` gemäß dem
 [Developer Certificate of Origin](https://developercertificate.org/) anfügen,
 zum Beispiel mit `git commit -S -s`. Das Problem, das resultierende Verhalten,
-die aussagekräftige Validierung und verbleibende Einschränkungen beschreiben.
-Erfasste Originale und historische Berichte unverändert lassen.
+aussagekräftige Prüfungen und verbleibende Einschränkungen beschreiben.
+Aufgezeichnete Originale und historische Berichte unverändert lassen.
 
 Es gilt der [Verhaltenskodex von Lufox](https://github.com/lufox-digital/.github/blob/main/CODE_OF_CONDUCT.md).
 Für Fehler und Funktionswünsche
@@ -47,11 +47,11 @@ PHP und Dependencies innerhalb der
 Composer, Git, Bash und Python 3 mit Unterstützung für virtuelle Umgebungen
 verwenden. `composer install` im Entwicklungs-Checkout ausführen. Die
 Entwicklungswerkzeuge werden unter `.Build/vendor/` installiert; sie gehören
-nicht zum Extension-Paket. Das Wurzelverzeichnis der Bibliothek führt keine
-`composer.lock`. Wegwerf-Fixtures für die Qualifizierung behalten ihre eigenen
-reproduzierbaren Graphen.
+nicht zum Extension-Paket. Im Wurzelverzeichnis ist keine `composer.lock`
+versioniert. Kurzlebige Fixtures für die Kompatibilitätsprüfungen haben eigene
+reproduzierbare Dependency-Graphen.
 
-Die Python-Build-Kontrollen und die Normalisierung der Abdeckung benötigen
+Die Python-Prüfungen für den Build und die Normalisierung der Coverage benötigen
 zusätzlich die Entwicklungs-Dependencies aus `Build/requirements.txt`. Sie in
 einer isolierten Umgebung installieren:
 
@@ -62,8 +62,8 @@ source .Build/python/bin/activate
 python3 -m unittest discover -s Tests/Build -p 'test_*.py'
 ```
 
-Diese Python-Dependencies gehören nicht zum TER-Paket. CI erzeugt eine eigene
-temporäre Umgebung, bevor es dieselben Build-Kontrollen ausführt.
+Diese Python-Dependencies gehören nicht zum TER-Paket. Die CI erzeugt eine eigene
+temporäre Umgebung, bevor sie dieselben Prüfungen ausführt.
 
 Gewöhnliche Entwicklungsinstallationen aktivieren CaptainHook. Der
 Commit-Message-Hook prüft Conventional Commits und DCO; der Pre-Commit-Hook
@@ -71,8 +71,8 @@ prüft vorgemerkte Blobs auf Secrets, bevor die deterministischen lokalen
 Qualitätsprüfungen laufen. Fehlende erforderliche Werkzeuge oder eine
 fehlgeschlagene Prüfung führen zu einem Fehler. Jeder isolierte Checkout
 benötigt seine eigene Installation der Dependencies und der Hooks.
-CI-Fixture-Installationen dürfen Skripte oder Plugins für ihren Wegwerfzweck
-ausdrücklich deaktivieren; das ist kein bestandener Test der lokalen Hooks.
+Kurzlebige Fixture-Installationen in der CI dürfen Skripte oder Plugins
+ausdrücklich deaktivieren; das gilt nicht als bestandener Test der lokalen Hooks.
 
 ```bash
 composer check:harness
@@ -85,16 +85,16 @@ Git-Index, einschließlich Umbenennungen und ungewöhnlicher Dateinamen. Sie
 verwendet die installierten typisierten Token-Detektoren und eine Prüfung auf
 private PEM-Schlüssel. Sie garantiert nicht, jedes Secret-Format zu erkennen.
 Exakte Ausnahmen für synthetische Fixtures sind an Pfad und Hash gebunden; ein
-veränderter oder kopierter Schlüssel wird abgelehnt. CI führt zusätzlich den
-umfassenderen Scanner über die Historie aus.
+veränderter oder kopierter Schlüssel wird abgelehnt. Die CI durchsucht die
+Historie zusätzlich mit dem umfassenderen Scanner.
 
 ## Lokale Verifikation
 
 | Befehl | Umfang |
 | --- | --- |
-| `composer ci:test:php:cgl` | PHP-Stil, Probelauf |
-| `composer ci:test:php:rector` | PHP-Modernisierung, Probelauf |
-| `composer ci:test:php:phpstan` | Kuratierte statische Profile für den Kern und die tatsächlichen Cores |
+| `composer ci:test:php:cgl` | PHP-Stil, Dry-Run |
+| `composer ci:test:php:rector` | PHP-Modernisierung, Dry-Run |
+| `composer ci:test:php:phpstan` | Statische Analyse mit ausgewählten Profilen für den Kern und echte Core-Versionen |
 | `composer ci:test:php:unit` | Offline-Unit-Tests für Adapter und Kern |
 | `composer ci:test:php:functional` | Kontrollierte Tests des nativen Transports |
 | `composer ci:test:php:architecture` | Deklarierte Architekturgrenzen |
@@ -102,16 +102,17 @@ umfassenderen Scanner über die Historie aus.
 | `composer ci:test:php:fuzz` | Deterministische Eingabe- und Eigenschaftsprüfungen |
 | `composer ci:test:php:performance` | Aufgezeichneter Benchmark für Normalisierung, Klassifizierung und Policy |
 
-Eingaben und tatsächliche Reproduktion beschreiben das Kapitel
+Welche Eingaben nötig sind und wie sich die Ergebnisse reproduzieren lassen,
+beschreiben das Kapitel
 [Entwicklung](Documentation/Localization.de_DE/Development/Index.rst), die
-[echten Core-Fixtures](Build/Fixtures/README.md) (englisch) und die
-[quellgebundene Verifikation](Documentation/Localization.de_DE/Development/Verification.rst).
-Dass ein Befehl existiert, ist kein Ausführungsergebnis. Tests, Abdeckung,
+[echten Core-Fixtures](Build/Fixtures/README.md) (englisch) und der
+[Prüfbericht](Documentation/Localization.de_DE/Development/Verification.rst).
+Dass es einen Befehl gibt, belegt noch kein Ergebnis. Tests, Coverage,
 Architekturkontrollen, gezielte Sicherheitsmutanten, Infection-Werte und
 Performance-Messungen getrennt halten.
 
-Native Tests benötigen dedizierte Docker-Ziele und müssen seriell laufen, wenn
-sie TCP-/HTTP-Zähler teilen. Sie dürfen keine produktiven Endpunkte
+Native Tests benötigen eigene Docker-Ziele und müssen nacheinander laufen, wenn
+sie sich TCP-/HTTP-Zähler teilen. Sie dürfen keine produktiven Endpunkte
 kontaktieren. Offline-Unit-Tests benötigen keine Datenbank. Das englische und
 das deutsche Handbuch mit dem
 [dokumentierten Renderer](Documentation/Localization.de_DE/Development/Index.rst)
@@ -149,38 +150,41 @@ Die deutsche Terminologie folgt dem
 
 ## Sicherheitsrelevante Änderungen
 
-Endpunktbindung, unveränderliche Policystände, ablehnende Fähigkeitsprüfungen
-(fail closed), kontrollierte Transporte je Versuch und die Ablehnung vor dem
-nativen Senden erhalten. Eine Lease darf höchstens ein natives Handle erzeugen,
-auch bei verdeckten SDK-Wiederholungen und wiedereintretender Body-Vorbereitung.
-Kontrollen nicht abschwächen und keine Transport-Fallbacks hinzufügen.
+Folgende Eigenschaften beibehalten: die Endpunktbindung, unveränderliche
+Policy-Snapshots, Fähigkeitsprüfungen, die im Zweifel ablehnen (fail closed),
+einen eigenen kontrollierten Transport je Versuch und die Ablehnung vor dem
+nativen Senden. Eine Lease darf höchstens ein natives Handle erzeugen, auch bei
+verdeckten SDK-Wiederholungen und wenn die Vorbereitung des Bodys erneut
+aufgerufen wird. Kontrollen nicht abschwächen und keine Transport-Fallbacks
+hinzufügen.
 
 Kompatible Patches und Minor-Versionen innerhalb der semantischen Bereiche
 benötigen kein Extension-Release. Änderungen an Untergrenzen, unterstützten
 Hauptversionen, Transportverhalten, Adressdaten oder öffentlichen APIs erfordern
-einen Quellvergleich und die anwendbaren Policy-, Wire-, Core- und
-Mutationstests. Ein erfolgreicher Composer-Solver allein belegt kein natives
-Verhalten. Für neue Ergebnisse die exakten Quell- und Versionsbindungen
-festhalten.
+einen Vergleich des Quellcodes und die zutreffenden Policy-, Wire-, Core- und
+Mutationstests. Dass Composer eine Auflösung findet, belegt allein noch kein
+natives Verhalten. Zu neuen Ergebnissen den genauen Quellstand und die genauen
+Versionen festhalten.
 
 Renovate ist für Updates von Composer und Actions zuständig. Die
 Schwachstellenwarnungen von GitHub bleiben aktiviert; eine separate
 Dependabot-Konfiguration für Versionsupdates wird nicht verwendet. Historische
 Nachweise und eingefrorene Fixture-Locks sind von der Update-Erkennung
-ausgenommen. Core-/SDK- und Schwachstellen-Updates erfordern eine Freigabe im
-Dashboard und eine Qualifizierung; ihr automatischer Merge ist deaktiviert.
-Feste Fixtures behalten reproduzierbare Stände. Vier gleitende native Zeilen für
-Core 13/14 und Guzzle 7/8 laufen bei Pull Requests und nach wöchentlichem
-Zeitplan, getrennt von historischen Messungen.
+ausgenommen. Updates für Core, SDK und bekannte Schwachstellen erfordern eine
+Freigabe im Dashboard und eine Kompatibilitätsprüfung; automatisch gemergt
+werden sie nicht. Feste Fixtures sorgen für reproduzierbare Teststände. Vier
+native Matrixeinträge mit gleitenden Versionen für Core 13/14 und Guzzle 7/8
+laufen bei Pull Requests und einmal pro Woche, getrennt von historischen
+Messungen.
 
-## Veröffentlichung und Produktiveinsatz
+## Veröffentlichung und Produktivbetrieb
 
-Beiträge autorisieren weder ein neues Release noch ein Deployment.
+Ein Beitrag berechtigt weder zu einem neuen Release noch zu einem Deployment.
 Veröffentlichte Alpha-Artefakte und ihre Verifikation dokumentiert die
 [Release-Herkunft](Documentation/Localization.de_DE/Development/ReleaseProvenance.rst).
-Die Validierung von Signatur und Herkunft, die Veröffentlichung in Registries
-und das gehostete Handbuch sind getrennte Ergebnisse. Ein unabhängiges
-menschliches Review und ein repräsentativer Betreiberpilot werden für die
-Bewertung eines Produktiveinsatzes empfohlen; keines von beiden ist als
-abgeschlossen festgehalten, und keines fügt autorisierten Alpha-Arbeiten eine
-neue Freigabebedingung hinzu.
+Die Prüfung von Signatur und Herkunft, die Veröffentlichung in Registries und
+das gehostete Handbuch sind voneinander unabhängige Ergebnisse. Eine unabhängige
+menschliche Prüfung und ein repräsentativer Pilotbetrieb werden für die
+Bewertung eines Produktivbetriebs empfohlen; keines von beiden ist
+abgeschlossen, und keines ist eine zusätzliche Freigabebedingung für
+Alpha-Arbeiten.

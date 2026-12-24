@@ -40,15 +40,15 @@ Was die Extension für den Betrieb leistet
 =========================================
 
 *   Sie bewertet jede geschützte ausgehende HTTP-Anfrage und lehnt
-    Anfragen an interne Adressen, an Adressen besonderer Netze und an
+    Anfragen an interne Adressen, an Adressen für besondere Zwecke und an
     Metadatenadressen ab.
 *   Sie schreibt ein bereinigtes Entscheidungsereignis mit einem stabilen
     Ursachencode in das Logging-Framework von TYPO3.
 *   Sie stellt vier Diagnosebefehle bereit, die keine HTTP-Anfrage
     senden; siehe :ref:`operations-cli`.
-*   Sie verhält sich im Fehlerfall ablehnend (fail closed): Eine
-    ungültige Policy oder eine nicht unterstützte Laufzeitumgebung führt
-    zur Ablehnung von Anfragen und nicht zu ungeschütztem Versand.
+*   Sie lehnt im Fehlerfall ab (fail closed): Bei einer ungültigen Policy
+    oder einer nicht unterstützten Laufzeitumgebung werden Anfragen
+    abgelehnt und nicht ungeschützt gesendet.
 
 .. _admin-guide-limits:
 
@@ -59,8 +59,7 @@ Diese Grenzen gehören in das Betriebskonzept, damit sich niemand auf eine
 Funktion verlässt, die es nicht gibt:
 
 *   Sie hat kein Backend-Modul, kein Dashboard und keinen Bericht.
-    Policies sind PHP-Konfiguration; Auswertungen erfolgen anhand der
-    Logdaten.
+    Policys sind PHP-Konfiguration; ausgewertet werden die Logdaten.
 *   Sie speichert keine Statistiken. Zähler existieren nur im Speicher
     eines PHP-Prozesses; siehe :ref:`operations-events-counters`.
 *   Sie unterstützt keine HTTP-Proxys. Ein Proxy in der Umgebung lässt
@@ -70,9 +69,9 @@ Funktion verlässt, die es nicht gibt:
     :ref:`security-coverage`.
 *   Sie ersetzt weder eine Netzwerk-Firewall noch Egress-Filter noch
     eine Netzsegmentierung. Sie wird zusätzlich dazu eingesetzt.
-*   Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
+*   Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
     unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb bei
-    einem Betreiber werden behauptet; siehe :ref:`security-alpha`.
+    einem Betreiber ist abgeschlossen; siehe :ref:`security-alpha`.
 
 .. toctree::
     :maxdepth: 1

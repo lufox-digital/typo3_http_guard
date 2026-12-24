@@ -13,9 +13,10 @@ ADR-0006: Interne Zugriffe als clientgebundene Endpoint-Grants
 
 .. note::
 
-    Dieser ADR gibt den vollständigen Vorschlag vom 2026-10-08 wieder. Status,
-    ausstehende Freigaben und geplante Tests beschreiben diesen Originalstand.
-    Die aktuelle Alpha-Arbeit ist vom Nutzer freigegeben. Den heutigen
+    Dieser ADR gibt den vollständigen Vorschlag vom 8. Oktober 2026 im
+    Wortlaut wieder. Status, ausstehende Freigaben und geplante Tests
+    beschreiben diesen Originalstand; für die aktuelle Alpha-Version folgt
+    daraus keine zusätzliche Freigabebedingung. Den heutigen
     Paketaufbau beschreibt :ref:`adr-0015`; für das aktuelle
     Sicherheitsverhalten und die ausgeführten Nachweise gelten :ref:`security`
     und :ref:`verification-report`.
@@ -74,8 +75,8 @@ PHP-Prozess.
 
 .. _adr-0006-verification-and-acceptance:
 
-Nachweis und Abnahme
-====================
+Nachweis und Abnahme im ursprünglichen Vorschlag
+================================================
 
 T021, T034, T035, T036, T037, T038, T039, T068, T073. Details und erwartete
 Ergebnisse stehen in `06 Tests und Abnahme <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/06-verification.md>`_. Diese Tests sind spezifiziert, nicht im

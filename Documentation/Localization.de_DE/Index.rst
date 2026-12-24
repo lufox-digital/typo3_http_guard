@@ -21,7 +21,8 @@ ohne eigene Policy.
 
 Wenn eine Anwendung URLs aus Benutzereingaben, Importen oder externen
 Daten abruft, sperrt der Standardmodus :literal:`enforce` private
-Adressen, Loopback, Cloud-Metadatenziele und besondere Netze, bevor eine
+Adressen, Loopback-Adressen, Cloud-Metadatenziele und Adressbereiche für
+besondere Zwecke, bevor eine
 Verbindung aufgebaut wird. Auch DNS-Ergebnisse und Redirects werden
 geprüft. Erlaubte Verbindungen werden an die geprüften IP-Adressen
 gebunden. Das schließt die Lücke für DNS-Rebinding zwischen Prüfung und
@@ -43,7 +44,7 @@ Auf einen Blick
     :widths: 30 70
 
     * - Thema
-      - Fakt
+      - Angabe
     * - Zweck
       - Kontrolle ausgehender Verbindungen und SSRF-Schutz für
         ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation.
@@ -132,7 +133,7 @@ Diagnose stehen unter :ref:`installation`.
     Das betrifft auch bestehende Integrationen, die interne Hosts
     aufrufen, Redirects auf einen anderen Origin folgen, hinter einem
     HTTP-Proxy laufen oder nicht unterstützte Anfrageoptionen verwenden.
-    Die Einführung mit :ref:`admin-setup` planen.
+    Wie sich die Einführung planen lässt, beschreibt :ref:`admin-setup`.
 
 Interne Integrationen benötigen ein Endpunktprofil und einen Client, der
 ausdrücklich an dieses Profil gebunden ist. Ein Profil allein erlaubt
@@ -149,44 +150,44 @@ Weitere Schritte
     :gap: 4
     :card-height: 100
 
-    .. card:: 📦 Installation
+    .. card:: Installation
 
         Voraussetzungen prüfen und mit Composer oder aus dem TER installieren.
 
         .. card-footer:: :ref:`HTTP Guard installieren <installation>`
             :button-style: btn btn-primary stretched-link
 
-    .. card:: ⚙️ Konfiguration
+    .. card:: Konfiguration
 
         Policyfelder kennenlernen und Profile für interne Endpunkte einrichten.
 
-        .. card-footer:: :ref:`Policies konfigurieren <configuration>`
+        .. card-footer:: :ref:`Policys konfigurieren <configuration>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🧑‍💻 Entwicklerleitfaden
+    .. card:: Entwicklerleitfaden
 
         Das Modell verstehen, eine erste Integration bauen, testen und
         typische Fehler beheben.
 
-        .. card-footer:: :ref:`Als Entwickler einsteigen <developer-guide>`
+        .. card-footer:: :ref:`In die Entwicklung einsteigen <developer-guide>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🚀 Client-APIs
+    .. card:: Client-APIs
 
         Gebundene PSR-18-Clients und Public Fetch im eigenen Projekt verwenden.
 
         .. card-footer:: :ref:`APIs kennenlernen <api>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🧭 Administrationsleitfaden
+    .. card:: Administrationsleitfaden
 
-        Bis zum Durchsetzungsmodus einführen, sicher konfigurieren, die
-        Entscheidungsdaten auswerten und Vorfälle behandeln.
+        HTTP Guard bis zum Durchsetzungsmodus einführen, sicher konfigurieren,
+        die Entscheidungsdaten auswerten und Vorfälle behandeln.
 
         .. card-footer:: :ref:`HTTP Guard administrieren <admin-guide>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🛠️ Betrieb
+    .. card:: Betrieb
 
         Diagnosebefehle ausführen, Entscheidungsereignisse und
         Ursachencodes lesen.
@@ -194,28 +195,28 @@ Weitere Schritte
         .. card-footer:: :ref:`HTTP Guard betreiben <operations>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 🔒 Sicherheit
+    .. card:: Sicherheit
 
         DNS-, Transport- und Redirectprüfungen sowie die Grenzen der Abdeckung verstehen.
 
-        .. card-footer:: :ref:`Sicherheitsgrenzen nachlesen <security>`
+        .. card-footer:: :ref:`Schutzmodell und Grenzen nachlesen <security>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: ❓ FAQ
+    .. card:: FAQ
 
         Kurze Antworten auf die häufigsten Fragen finden.
 
         .. card-footer:: :ref:`Häufige Fragen lesen <faq>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 📖 Glossar
+    .. card:: Glossar
 
         Die Begriffe dieses Handbuchs nachschlagen.
 
         .. card-footer:: :ref:`Einen Begriff nachschlagen <glossary>`
             :button-style: btn btn-secondary stretched-link
 
-    .. card:: 💻 Entwicklung
+    .. card:: Entwicklung
 
         Entwicklungsumgebung einrichten und die Prüfwerkzeuge ausführen.
 
@@ -263,15 +264,14 @@ unter :ref:`api-vault`. Für Installation und Betrieb genügt dieses Handbuch.
 .. card-grid::
     :columns: 1
 
-    .. card:: [n] Eine Extension von Lufox
+    .. card:: Eine Extension von Lufox
 
         .. image:: /Images/lufox-underline.svg
             :alt:
             :width: 120px
             :class: no-border
 
-        Professionelle TYPO3-Entwicklung, Integration und Beratung
-        von der Lufox Digital GmbH.
+        Entwickelt und gepflegt von der Lufox Digital GmbH.
 
         .. card-footer:: `lufox.de <https://www.lufox.de/>`__
             :button-style: btn btn-secondary stretched-link

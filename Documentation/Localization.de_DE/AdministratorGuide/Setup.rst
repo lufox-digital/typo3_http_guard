@@ -12,7 +12,7 @@ Beobachtungsphase überspringen und auf einem Staging-System direkt im
 Modus :literal:`enforce` beginnen.
 
 .. important::
-    Die Extension setzt durch, sobald sie aktiv ist. Eine fehlende
+    Die Extension setzt die Policy durch, sobald sie aktiv ist. Eine fehlende
     Konfiguration bedeutet :literal:`enforce`, nicht :literal:`observe`.
     Eine Beobachtungsphase benötigt deshalb eine Policy mit
     :literal:`'mode' => 'observe'`, die **zusammen mit** der Extension
@@ -53,10 +53,11 @@ Schritt 1: Ausgehende Verbindungen erfassen
 ===========================================
 
 HTTP Guard kann die ausgehenden Verbindungen einer Installation nicht
-vorab auflisten. Sie werden aus drei Quellen zusammengetragen.
+vorab auflisten. Die Bestandsaufnahme stützt sich deshalb auf drei
+Quellen.
 
-**Bisherige Hostlisten.** Der Bericht zählt die Einträge der
-TYPO3-Einstellung :literal:`HTTP.allowed_hosts`. Er gibt Anzahlen aus,
+**Bisherige Hostlisten.** Der folgende Befehl zählt die Einträge der
+TYPO3-Einstellung :literal:`HTTP.allowed_hosts`. Er gibt nur Zahlen aus,
 keine Hostnamen, und erzeugt keine Freigaben:
 
 .. code-block:: bash
@@ -96,10 +97,10 @@ erfasst. Eine zweite Suche listet die gebräuchlichen auf:
         -e '(^|[^A-Za-z0-9_>:$])(get_headers|getimagesize|simplexml_load_file)[[:space:]]*\(' \
         packages/
 
-Ein Treffer zählt nur, wo das Argument eine URL sein kann. Das Muster
-nennt gebräuchliche Funktionen, nicht alle: Die PHP-Einstellung
-:literal:`allow_url_fopen`, standardmäßig eingeschaltet, lässt viele
-weitere Dateifunktionen eine URL öffnen.
+Ein Treffer ist nur dort von Bedeutung, wo das Argument eine URL sein
+kann. Das Muster nennt gebräuchliche Funktionen, nicht alle: Mit der
+PHP-Einstellung :literal:`allow_url_fopen`, die standardmäßig
+eingeschaltet ist, können viele weitere Dateifunktionen eine URL öffnen.
 
 **Wissen der Teams.** Nach Scheduler-Tasks, Importen, Webhooks sowie
 Anbindungen für Zahlung, Suche, E-Mail und Single Sign-on fragen. Für
@@ -127,7 +128,7 @@ ausrollen, das der Produktion entspricht:
         'schemaVersion' => 1,
         'mode' => 'observe',
         'logging' => [
-            // Während der Bestandsaufnahme jede erlaubte Entscheidung protokollieren; danach wieder senken.
+            // Während der Bestandsaufnahme jede Entscheidung "allow" protokollieren; danach wieder senken.
             'allowedSampleRate' => 1,
             // Hosts mit einem Schlüssel aus der Prozessumgebung pseudonymisieren.
             'hostMode' => 'hash',
@@ -135,8 +136,8 @@ ausrollen, das der Produktion entspricht:
         ],
     ];
 
-Die Ereignisse in eine eigene Logdatei leiten, damit auch erlaubte
-Entscheidungen erhalten bleiben. Die Standardkonfiguration von TYPO3
+Die Ereignisse in eine eigene Logdatei leiten, damit auch Entscheidungen
+mit :literal:`allow` erhalten bleiben. Die Standardkonfiguration von TYPO3
 schreibt nur Warnungen:
 
 .. code-block:: php
@@ -171,7 +172,7 @@ den Befehlen der folgenden Schritte diese Pfade verwenden.
 
 Den HMAC-Schlüssel für Hostnamen als Umgebungsvariable der PHP-Prozesse
 bereitstellen, zum Beispiel :literal:`HTTP_GUARD_LOG_HMAC_KEY`, mit einem
-Zufallswert von mindestens 32 Byte aus der Geheimnisverwaltung der
+Zufallswert von mindestens 32 Byte aus der Secret-Verwaltung der
 Plattform. HTTP Guard liest den Schlüssel nur aus der Umgebung des
 PHP-Prozesses selbst:
 
@@ -233,7 +234,7 @@ Schritt 3: Entscheidungen auswerten
 ===================================
 
 Das System benutzen: Scheduler-Tasks und Importe ausführen, Formulare
-absenden, Backend-Funktionen aufrufen, die entfernte Daten abrufen.
+absenden, Backend-Funktionen aufrufen, die Daten anderer Systeme abrufen.
 Danach die Ereignisse nach Entscheidung, Ursachencode und Profil
 zusammenfassen:
 
@@ -251,8 +252,8 @@ zusammenfassen:
           4 allow - -
           1 unverifiable resolution_unverified -
 
-Jede Zeile, die nicht :literal:`allow` lautet, braucht vor der Umstellung
-auf enforce eine Entscheidung:
+Jede Zeile, die nicht :literal:`allow` lautet, erfordert vor der
+Umstellung auf enforce eine Maßnahme:
 
 .. list-table:: Umgang mit beobachteten Entscheidungen
     :header-rows: 1
@@ -269,7 +270,7 @@ auf enforce eine Entscheidung:
       - Der aufrufende Code erzeugt eine URL, die der Durchsetzungsmodus
         ablehnt. Den Code korrigieren. Ein RequestFactory-Aufruf
         protokolliert dieses Ereignis im Modus :literal:`observe` meist
-        zweimal. Bei einer URL, die das Parsen repariert, zum Beispiel mit
+        zweimal. Bei einer URL, die beim Parsen repariert wird, zum Beispiel mit
         einem Backslash oder einem Leerzeichen, ist das zweite Ereignis
         die Entscheidung für die reparierte URL, etwa
         :literal:`would_deny address_forbidden` für eine interne Adresse;
@@ -285,14 +286,14 @@ auf enforce eine Entscheidung:
         schlägt sie fehl.
     * - :literal:`would_deny redirect_forbidden`
       - Das Ziel hat mit einem Redirect geantwortet, den der
-        Durchsetzungsmodus verweigert, und die Anfrage ist ihm gefolgt.
-        Eine gewöhnliche RequestFactory-Anfrage muss bei Schema, Host und
-        Port bleiben: Auch ein Redirect von :literal:`http://` auf
+        Durchsetzungsmodus ablehnt, und die Anfrage ist ihm gefolgt.
+        Eine gewöhnliche RequestFactory-Anfrage muss bei demselben Schema,
+        Host und Port bleiben: Auch ein Redirect von :literal:`http://` auf
         :literal:`https://` oder auf einen :literal:`www.`-Host wird
-        verweigert. Die URL im aufrufenden Code oder in dessen
+        abgelehnt. Die URL im aufrufenden Code oder in dessen
         Konfiguration auf die endgültige Adresse korrigieren.
     * - :literal:`unverifiable redirect_forbidden`
-      - Die Anfrage verlangt mehr Redirects, als
+      - Die Anfrage lässt mehr Redirects zu, als
         :literal:`redirects.max` erlaubt. Mit einem Wert von 1 bis 4
         erzeugt wegen des TYPO3-Standards von fünf Redirects jede
         RequestFactory-Anfrage im Beobachtungsmodus dieses Ereignis. Im
@@ -303,13 +304,14 @@ auf enforce eine Entscheidung:
         Array ohne :literal:`max` zählen als fünf. Solche Aufrufe erzeugen
         hier dasselbe Ereignis und mit dem Standardwert von
         :literal:`redirects.max` gar keines; siehe Schritt 5. Mit 0
-        erzeugen es nur Anfragen, die eigene Redirects festlegen.
+        erzeugen es nur Anfragen, die :literal:`allow_redirects` selbst
+        setzen.
 
 .. warning::
     Der Beobachtungsmodus zeigt nur die Redirects, mit denen Ziele
     während der Beobachtung geantwortet haben. Mit
     :literal:`redirects.max` 0 fehlen auch die Redirects von Anfragen, die
-    keine eigenen Redirects festlegen: Der Durchsetzungsmodus gibt eine
+    :literal:`allow_redirects` nicht selbst setzen: Der Durchsetzungsmodus gibt eine
     solche Redirect-Antwort an den aufrufenden Code zurück, der damit
     umgehen können muss. Integrationen, die Redirects folgen, vor der
     Umstellung im Durchsetzungsmodus auf einem Staging-System testen.
@@ -317,7 +319,7 @@ auf enforce eine Entscheidung:
 
 Bei Entscheidungen über ein Ziel zeigt das Log, welcher Host betroffen
 ist; zu gehashten Hostnamen siehe :ref:`admin-auditing-hosts`. Ereignisse
-zu Anfrageoptionen, einem Proxy oder Redirects tragen keinen Host; sie
+zu Anfrageoptionen, einem Proxy oder Redirects enthalten keinen Host; sie
 lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Das Log
 zeigt nicht, welche Extension eine Anfrage
 gesendet hat. Die Bestandsaufnahme aus Schritt 1 und der Zeitpunkt des
@@ -344,12 +346,12 @@ Jedes Profil prüfen, ohne das Ziel zu kontaktieren:
 
 Im Modus :literal:`observe` zeigt die Ausgabe für ein korrektes Profil
 :literal:`"mode":"observe"` und :literal:`"decision":"allow"`. Der Befehl
-bewertet die Anfrage als :literal:`GET`: Bei einem Profil, das
-:literal:`GET` nicht erlaubt, liefert auch ein korrektes Profil
-:literal:`endpoint_mismatch` und den Exitcode 2, und der Lauf
+bewertet die Anfrage als :literal:`GET`: Erlaubt ein Profil
+:literal:`GET` nicht, meldet er :literal:`endpoint_mismatch` und endet
+mit dem Exitcode 2, auch wenn das Profil korrekt ist, und der Lauf
 protokolliert dieses Ereignis. Ein solches Profil stattdessen mit einer
 echten Anfrage auf dem Staging-System prüfen und :literal:`GET` nicht nur
-deshalb in das Profil aufnehmen, damit die Prüfung besteht. Schritt 3
+deshalb in das Profil aufnehmen, damit die Prüfung durchläuft. Schritt 3
 wiederholen, bis nur noch erwartete Ablehnungen übrig sind.
 
 .. _admin-setup-enforce:
@@ -384,7 +386,7 @@ Schritt 6: Betreiben
 ====================
 
 *   :literal:`logging.allowedSampleRate` auf einen kleinen Wert oder auf
-    null senken.
+    :literal:`0` senken.
 *   Bei Ablehnungen alarmieren; siehe :ref:`admin-auditing-analysis` und
     :ref:`admin-incident`.
 *   :literal:`warnings.overdueEndpointReviews` aus
@@ -393,10 +395,11 @@ Schritt 6: Betreiben
 *   :literal:`expiresAt` jedes Profils prüfen, bevor der Zeitpunkt
     erreicht ist. :literal:`config-check` und :literal:`doctor` werten
     den Wert nicht aus, und im Modus :literal:`enforce` wirft
-    :php:`forEndpoint()` bei einem abgelaufenen Profil ohne
-    Entscheidungsereignis; siehe :ref:`admin-incident-classify`.
-    :literal:`reviewAfter` vor :literal:`expiresAt` legen, damit die
-    Review-Warnung rechtzeitig erscheint, und auf die Meldung
+    :php:`forEndpoint()` bei einem abgelaufenen Profil eine Exception,
+    ohne ein Entscheidungsereignis zu schreiben; siehe
+    :ref:`admin-incident-classify`. :literal:`reviewAfter` vor
+    :literal:`expiresAt` legen, damit die Review-Warnung rechtzeitig
+    erscheint, und bei der Meldung
     :literal:`Outbound HTTP policy: grant_invalid` im TYPO3-Log
     alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`

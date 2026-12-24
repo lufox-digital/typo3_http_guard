@@ -6,10 +6,10 @@ Glossar
 
 Die Begriffe dieses Handbuchs in alphabetischer Reihenfolge. In Klammern
 steht der Begriff des englischen Handbuchs oder, bei einer Abkürzung,
-ihre Langform. Historische Seiten wie die Architekturentscheidungen und
-die Anforderungen verwenden für das Endpunktprofil noch die
-Schreibweisen „Endpoint-Profil“ und „Endpointprofil“ und für den
-Ursachencode „Reason-Code“; gemeint ist jeweils dasselbe.
+ihre Langform. Die Architekturentscheidungen ADR-0001 bis ADR-0014 geben
+ihren ursprünglichen Wortlaut wieder und verwenden teilweise ältere
+Begriffe: „Endpointprofil“ für das Endpunktprofil, „Endpoint-Grant“ für die
+Freigabe und „Reason-Code“ für den Ursachencode.
 
 Adressklasse (address class)
     Die Kategorie, die HTTP Guard einer IP-Adresse anhand der mit der
@@ -24,8 +24,8 @@ Beobachtungsmodus (observe mode)
     Der Modus :literal:`observe`. Anfragen werden bewertet und mit den
     Entscheidungen :literal:`would_deny` oder :literal:`unverifiable`
     protokolliert, aber eine abgelehnte Anfrage wird trotzdem gesendet,
-    und ein Redirect, den die Regeln verbieten, wird befolgt. Dieser
-    Modus schützt nicht.
+    und der Client folgt auch einem Redirect, den die Regeln verbieten.
+    Dieser Modus schützt nicht.
 
 CIDR
     Die Schreibweise für ein Netz aus Adresse und Präfixlänge, zum
@@ -62,13 +62,13 @@ Entscheidungsereignis (decision event)
 
 Fail closed
     Der Grundsatz, dass ein Fehler zu einer Ablehnung führt und nicht zu
-    einer ungeschützten Anfrage. Eine ungültige Policy, eine nicht
-    unterstützte Laufzeitumgebung oder eine nicht überprüfbare
-    DNS-Antwort führen zur Ablehnung von Anfragen.
+    einer ungeschützten Anfrage. Bei einer ungültigen Policy, einer nicht
+    unterstützten Laufzeitumgebung oder einer nicht überprüfbaren
+    DNS-Antwort lehnt der Guard Anfragen ab.
 
 Freigabe (grant)
-    Die Berechtigung, die sich aus einem Endpunktprofil ergibt und die
-    ein gebundener Client trägt. Sie ist an den Client und an die Policy
+    Die Berechtigung, die ein gebundener Client durch sein Endpunktprofil
+    erhält. Sie ist an den Client und an die Policy
     gebunden, mit der der Client erzeugt wurde.
 
 Gebundener Client (bound client)
@@ -91,16 +91,16 @@ Kanonischer Host (canonical host)
 
 Kontrollierter Transport (controlled transport)
     Der auf cURL basierende Sendepfad der Extension. Er verbindet sich
-    nur mit den Adressen, die die Entscheidung geprüft hat, und verwendet
-    für jede Anfrage eine neue Verbindung.
+    nur mit den Adressen, die für die Entscheidung geprüft wurden, und
+    verwendet für jede Anfrage eine neue Verbindung.
 
 Origin
     Die Kombination aus Schema, Host und Port einer URL, zum Beispiel
     :literal:`https://erp.internal.example:8443`.
 
 Pinning
-    Die Verbindung wird zu genau den IP-Adressen aufgebaut, die bewertet
-    wurden, statt den Hostnamen für die Verbindung ein zweites Mal
+    Der Guard baut die Verbindung zu genau den IP-Adressen auf, die er
+    bewertet hat, statt den Hostnamen für die Verbindung ein zweites Mal
     aufzulösen.
 
 Policy
@@ -127,13 +127,13 @@ Sperrliste (deny list)
 SSRF (Server-Side Request Forgery)
     Ein Angriff, bei dem ein Server dazu gebracht wird, Anfragen an Ziele
     nach Wahl des Angreifers zu senden, typischerweise an interne
-    Systeme. HTTP Guard dient dazu, das für den HTTP-Client von TYPO3 zu
+    Systeme. HTTP Guard soll das für den HTTP-Client von TYPO3
     verhindern.
 
 Statischer Host (static host)
     Ein Eintrag in :literal:`resolver.staticHosts`, der einem Hostnamen
-    feste IP-Adressen zuordnet. Für diesen Namen fragt der Guard DNS dann
-    nicht ab.
+    feste IP-Adressen zuordnet. Für diesen Namen sendet der Guard dann
+    keine DNS-Abfrage.
 
 Ursachencode (reason code)
     Einer von dreizehn festen Werten, die die Ursache einer Ablehnung

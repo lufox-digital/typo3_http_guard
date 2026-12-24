@@ -7,8 +7,8 @@ Sichere Konfiguration
 Dieses Kapitel empfiehlt für jede sicherheitsrelevante Einstellung von
 HTTP Guard einen Wert und begründet ihn. Die Referenz mit allen Typen und
 Wertebereichen ist :ref:`configuration-options`. Bereits die
-Standardwerte lehnen jedes interne Ziel ab; die Empfehlungen schärfen die
-Punkte, die die Standardwerte dem Betreiber überlassen.
+Standardwerte lehnen jedes interne Ziel ab; die Empfehlungen betreffen die
+Einstellungen, die die Standardwerte dem Betreiber überlassen.
 
 .. code-block:: php
     :caption: Beispiel einer geprüften Produktionspolicy mit einem Endpunkt
@@ -76,7 +76,7 @@ Optionen der Policy
     * - :literal:`tls.requireVerification`
       - :literal:`true`
       - Verhindert, dass Anwendungscode oder die TYPO3-Einstellung
-        :literal:`HTTP.verify` die Zertifikatsprüfung abschalten.
+        :literal:`HTTP.verify` die Zertifikatsprüfung abschaltet.
     * - :literal:`deniedCidrs`
       - Netze, die TYPO3 nie erreichen darf
       - Bleibt wirksam, auch wenn später jemand ein Endpunktprofil für
@@ -85,7 +85,7 @@ Optionen der Policy
     * - :literal:`redirects.max`
       - So niedrig, wie die Integrationen es zulassen, zum Beispiel
         :literal:`3`
-      - Jeder Schritt ist eine weitere Verbindung zu einem Host, den das
+      - Jeder Redirect ist eine weitere Verbindung zu einem Host, den das
         Ziel bestimmt hat. Unter 5 scheitern Aufrufe, die
         :literal:`allow_redirects` als :literal:`true` oder ohne
         :literal:`max` übergeben, im Modus :literal:`enforce`, zum
@@ -108,8 +108,9 @@ Optionen der Policy
     * - :literal:`logging.allowedSampleRate`
       - :literal:`0` bis :literal:`0.01` in der Produktion
       - Ablehnungen werden unabhängig von diesem Wert gemeldet, bis zu
-        :literal:`logging.denyRateLimitPerMinute` je Prozess. Erlaubte
-        Entscheidungen werden nur für Nutzungsstatistiken gebraucht.
+        :literal:`logging.denyRateLimitPerMinute` je Prozess.
+        Entscheidungen mit :literal:`allow` werden nur für
+        Nutzungsstatistiken gebraucht.
     * - :literal:`logging.denyRateLimitPerMinute`
       - Standardwert
       - Begrenzt das Logvolumen, nie die Durchsetzung.
@@ -119,16 +120,16 @@ Optionen der Policy
 Endpunktprofile
 ===============
 
-Ein Profil ist eine in PHP geschriebene Firewall-Ausnahme und wird auch
-so behandelt.
+Ein Profil ist eine in PHP geschriebene Firewall-Ausnahme und sollte auch
+so behandelt werden.
 
 *   **Ein Profil je Integration.** Ein Profil nicht für einen zweiten
     Zweck wiederverwenden; :literal:`purpose` und :literal:`owner` müssen
     genau eine Verantwortung beschreiben.
 *   **Engstes Netz.** Für einen einzelnen Server :literal:`/32` oder
-    :literal:`/128` verwenden. Das Schema lehnt IPv4-Netze ab, die weiter
-    als :literal:`/24` sind, und IPv6-Netze, die weiter als
-    :literal:`/64` sind.
+    :literal:`/128` verwenden. Das Schema lehnt IPv4-Netze ab, die größer
+    als ein :literal:`/24`-Netz sind, und IPv6-Netze, die größer als ein
+    :literal:`/64`-Netz sind.
 *   **Nur die verwendeten Methoden.** Eine rein lesende Integration
     erhält :literal:`['GET']`.
 *   **HTTPS.** Wo das Ziel es unterstützt, einen Origin mit
@@ -203,7 +204,7 @@ Umgebung
     in jeder Groß- und Kleinschreibung aus der Umgebung von PHP-FPM, des
     Webservers und der Kommandozeile entfernen, auch aus
     Container-Images und systemd-Units. Läuft PHP als reines CGI oder mit
-    einer Version bis 0.1.5 unter PHP-FPM, den Anfrage-Header
+    HTTP Guard bis Version 0.1.5 unter PHP-FPM, den Anfrage-Header
     :literal:`Proxy` eines Clients im Webserver entfernen; siehe
     :ref:`admin-pitfalls-network`.
 *   **DNS.** Die PHP-Prozesse benötigen eine lesbare
@@ -211,8 +212,8 @@ Umgebung
     die sie über UDP und TCP auf Port 53 erreichen. Die Datei darf nur
     die Direktiven :literal:`nameserver`, :literal:`search`,
     :literal:`domain`, :literal:`options` und :literal:`sortlist`
-    enthalten; jede andere Direktive lässt jede Auflösung in
-    :literal:`resolution_unverified` enden. Resolver verwenden, die die
+    enthalten; bei jeder anderen Direktive endet jede Auflösung mit
+    :literal:`resolution_unverified`. Resolver verwenden, die die
     Organisation kontrolliert.
 *   **HMAC-Schlüssel.** Den in :literal:`logging.hostHmacKeyEnv`
     benannten Schlüssel als echte Umgebungsvariable jedes PHP-Prozesses
@@ -227,7 +228,7 @@ Umgebung
 *   **Konfiguration als Code.** Die Policy in der Versionsverwaltung
     führen, jede Änderung von einer zweiten Person prüfen lassen und
     :literal:`http-guard:config-check` in der Pipeline ausführen, bevor
-    ein Release Verkehr erhält. Eine ungültige Policy stoppt TYPO3.
+    ein Release live geht. Eine ungültige Policy stoppt TYPO3.
 
 .. _admin-configuration-avoid:
 

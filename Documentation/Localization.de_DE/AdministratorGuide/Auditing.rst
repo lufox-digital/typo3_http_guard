@@ -1,15 +1,15 @@
 .. _admin-auditing:
 
-========================================
-Auditierung mit Entscheidungsereignissen
-========================================
+=====================================
+Auditing mit Entscheidungsereignissen
+=====================================
 
 HTTP Guard meldet jede bewertete ausgehende Anfrage als
 Entscheidungsereignis. Dieses Kapitel zeigt, wie diese Ereignisse
 gesammelt werden, wie sich gehashte Hostnamen zuordnen lassen, wie
 typische Auditfragen mit Standardwerkzeugen beantwortet werden und was
 die Daten nicht belegen können. Die Feldreferenz ist
-:ref:`operations-events`. Alle Befehle wurden gegen Logdateien ausgeführt,
+:ref:`operations-events`. Alle Befehle wurden mit Logdateien ausgeführt,
 die HTTP Guard 0.1.4 geschrieben hat.
 
 .. _admin-auditing-routing:
@@ -19,12 +19,13 @@ Ereignisse sammeln
 
 Die Ereignisse gehen an das Logging-Framework von TYPO3 unter der
 Komponente :literal:`Netresearch.HttpGuard`. Ablehnungen haben die Stufe
-:literal:`warning`, erlaubte Entscheidungen die Stufe :literal:`info`.
+:literal:`warning`, Entscheidungen mit :literal:`allow` die Stufe
+:literal:`info`.
 
 Mit der Standard-Logkonfiguration von TYPO3 stehen Warnungen zusammen mit
 allen anderen TYPO3-Meldungen in :file:`var/log/typo3_<hash>.log`.
-Erlaubte Entscheidungen werden dort verworfen, weil der Standard-Writer
-erst ab der Stufe :literal:`warning` schreibt.
+Entscheidungen mit :literal:`allow` werden dort verworfen, weil der
+Standard-Writer erst ab der Stufe :literal:`warning` schreibt.
 
 Diese Pfade sind die eines Composer-Projekts. Eine klassische Installation
 schreibt ihre Logdateien nach :file:`typo3temp/var/log/` statt nach
@@ -36,8 +37,8 @@ anpassen.
 Die folgende Konfiguration schreibt alle Entscheidungsereignisse in eine
 eigene Datei. Sie gehört in :file:`config/system/additional.php`, in
 einer klassischen Installation in :file:`typo3conf/system/additional.php`.
-Existiert die Datei bereits, sie ohne die Zeilen :literal:`<?php` und
-:php:`declare(strict_types=1);` anfügen; siehe :ref:`configuration`.
+Existiert die Datei bereits, beim Anfügen die Zeilen :literal:`<?php` und
+:php:`declare(strict_types=1);` weglassen; siehe :ref:`configuration`.
 
 .. code-block:: php
     :caption: Entscheidungsereignisse nach var/log/typo3_http_guard_<hash>.log leiten
@@ -57,15 +58,15 @@ Existiert die Datei bereits, sie ohne die Zeilen :literal:`<?php` und
         ],
     ];
 
-Erlaubte Entscheidungen erscheinen nur, wenn
-:literal:`logging.allowedSampleRate` größer als null ist. Jeder andere
+Entscheidungen mit :literal:`allow` erscheinen nur, wenn
+:literal:`logging.allowedSampleRate` größer als 0 ist. Jeder andere
 Log-Writer von TYPO3 lässt sich auf dieselbe Weise verwenden, zum
 Beispiel ein Syslog-Writer, der ein zentrales Logsystem beliefert. Bei
 Installationen mit mehreren Servern die Ereignisse zentral sammeln: Jeder
 Server kennt nur seine eigenen Anfragen.
 
 Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
-die Logdatei beide schreiben können, auch wenn ein Befehl oder die
+beide in die Logdatei schreiben können, auch wenn ein Befehl oder die
 Logrotation die Datei zuerst anlegt. TYPO3 öffnet die Datei, wenn es den
 Writer erzeugt, und HTTP Guard erzeugt seinen Logger beim Start von
 TYPO3. Lässt sich die Datei nicht öffnen, stoppt TYPO3 mit der Exception
@@ -86,7 +87,7 @@ gruppieren lassen, ohne den Namen zu speichern.
 
 Um festzustellen, ob ein Ereignis zu einem bekannten Host gehört, den
 Wert für diesen Host mit demselben Schlüssel berechnen. Den Schlüssel
-dazu zuerst aus der Geheimnisverwaltung in die Shell laden und
+dazu zuerst aus der Secret-Verwaltung in die Shell laden und
 exportieren. :literal:`read -rs` wartet auf die Eingabe des Schlüssels,
 zeigt ihn nicht an und schreibt ihn nicht in den Befehlsverlauf der
 Shell:
@@ -121,8 +122,8 @@ abschließenden Punkt und bei IPv6 ohne eckige Klammern.
 IP-Adresse als ihr kanonischer Text. Der Port gehört nicht zum Hash; er
 ist ein eigenes Feld.
 
-*   Wer den Schlüssel kennt, kann vermutete Hostnamen gegen das Log
-    testen. Den Schlüssel wie Zugangsdaten schützen.
+*   Wer den Schlüssel kennt, kann vermutete Hostnamen mit dem Log
+    abgleichen. Den Schlüssel wie Zugangsdaten schützen.
 *   Ein neuer Schlüssel erzeugt neue Werte. Den alten Schlüssel
     aufbewahren, solange alte Ereignisse zugeordnet werden müssen.
 *   Ohne lesbaren Schlüssel enthalten die Ereignisse kein Feld
@@ -159,7 +160,7 @@ weiter.
         | sort | uniq -c | sort -rn | head
 
 Ereignisse zu Redirects, Anfrageoptionen, einem Proxy und dem Transport
-tragen keinen Host und fehlen in dieser Liste; siehe
+enthalten keinen Host und fehlen in dieser Liste; siehe
 :ref:`operations-events-missing`.
 
 .. code-block:: bash
@@ -186,24 +187,24 @@ Die Abfrage findet nicht jeden Versuch:
 *   Im Modus :literal:`enforce` wird ein Redirect, der von einer
     RequestFactory-Anfrage zu einer Metadatenadresse führt, wie jeder
     Redirect auf einen anderen Origin mit :literal:`redirect_forbidden`
-    verweigert, bevor das Ziel bewertet wird. Das Ereignis trägt keinen
-    Host und die Adressklasse :literal:`unknown`.
+    abgelehnt, bevor das Ziel bewertet wird. Das Ereignis enthält keinen
+    Host und hat die Adressklasse :literal:`unknown`.
 *   Ein gebundener Client folgt keinen Redirects: Er gibt die
     Redirect-Antwort an den aufrufenden Code zurück. Sendet der Code das
     Redirect-Ziel über denselben Client, wird die Anfrage mit
     :literal:`endpoint_mismatch` abgelehnt, bevor das Ziel aufgelöst
-    wird. Das Ereignis trägt den Host und die Adressklasse
+    wird. Das Ereignis enthält den Host und hat die Adressklasse
     :literal:`unknown`.
 
 Die folgende Abfrage listet diese Ereignisse auf. Bei
 :literal:`redirect_forbidden` zeigt das Log nicht, ob eine
 Metadatenadresse beteiligt war; bei :literal:`endpoint_mismatch` den Host
 mit den Metadatenadressen vergleichen, gehasht wie unter
-:ref:`admin-auditing-hosts` beschrieben. Die Ereignisse sind gesondert zu
+:ref:`admin-auditing-hosts` beschrieben. Diese Ereignisse gesondert
 prüfen.
 
 .. code-block:: bash
-    :caption: Ablehnungen mit gemischten Adressklassen, verweigerte Redirects und Profilabweichungen
+    :caption: Ablehnungen mit gemischten Adressklassen, abgelehnte Redirects und Profilabweichungen
 
     jq -c 'select(.addressClass == "mixed" or .reasonCode == "redirect_forbidden"
             or .reasonCode == "endpoint_mismatch")
@@ -215,7 +216,7 @@ prüfen.
     jq -r 'select(.decision == "allow" and .profileId != null) | .profileId' events.jsonl \
         | sort | uniq -c | sort -rn
 
-Ohne :literal:`jq` funktionieren einfache Zählungen direkt auf der
+Einfache Zählungen gelingen auch ohne :literal:`jq` direkt in der
 Logdatei:
 
 .. code-block:: bash
@@ -245,7 +246,7 @@ der Release-Pipeline aus
 Deployment :literal:`metadata_hard_deny`, wenn die Pipeline in das
 überwachte Log schreibt. Diese Läufe über den Zeitpunkt des Deployments
 von den Alarmen ausnehmen oder die Prüfungen dort ausführen, wo ihr Log
-keine Alarme speist.
+keine Alarme auslöst.
 
 .. _admin-auditing-revision:
 
@@ -253,7 +254,7 @@ Die aktive Policy überprüfen
 ============================
 
 Jedes Ereignis und die erfolgreiche Ausgabe von :literal:`doctor`,
-:literal:`config-check` und :literal:`policy-check` tragen die
+:literal:`config-check` und :literal:`policy-check` enthalten die
 :literal:`policyRevision`. Alle Server und Worker eines Releases müssen
 denselben Wert melden.
 
@@ -269,7 +270,7 @@ nicht aktualisiert wurde, dass ein langlebiger Worker noch die alte
 Policy hält oder dass die Server nicht dieselbe Policydatei verwenden.
 Einen Server oder Worker, der eine alte Revision meldet, neu starten.
 Melden zwei Server nach einem Neustart weiterhin verschiedene
-Revisionen, ihre Policydateien vergleichen: Die Reihenfolge der Felder
+Revisionen, sind ihre Policydateien zu vergleichen: Die Reihenfolge der Felder
 innerhalb eines Profils und die Schreibweise von :literal:`expiresAt`
 ändern die Revision; siehe :ref:`configuration-schema`. Die Revision
 ändert sich mit jeder Änderung der Policy und mit jeder Änderung der
@@ -305,10 +306,11 @@ Backend-Benutzer ausgelöst hat.
 Was die Daten nicht belegen
 ===========================
 
-*   **Nicht jede Anfrage erscheint.** Erlaubte Entscheidungen werden nur
-    als Stichprobe protokolliert, andere Ereignisse sind je PHP-Prozess
-    ratenbegrenzt, und ein Log-Writer, der beim Schreiben fehlschlägt,
-    verliert Ereignisse, ohne die Entscheidung zu beeinflussen.
+*   **Nicht jede Anfrage erscheint.** Entscheidungen mit
+    :literal:`allow` werden nur als Stichprobe protokolliert, die Zahl
+    der übrigen Ereignisse ist je PHP-Prozess begrenzt, und ein
+    Log-Writer, der beim Schreiben fehlschlägt, verliert Ereignisse, ohne
+    die Entscheidung zu beeinflussen.
 *   **Nur geschützte Pfade erscheinen.** Verbindungen, die den
     HTTP-Client von TYPO3 umgehen, hinterlassen kein Ereignis; siehe
     :ref:`security-coverage`.
@@ -320,5 +322,6 @@ Was die Daten nicht belegen
     PHP-Prozesses werden weder gespeichert noch bereitgestellt; siehe
     :ref:`operations-events-counters`.
 *   **Kein Manipulationsschutz.** Die Ereignisse sind gewöhnliche
-    Logeinträge. Verlangen Auditanforderungen mehr, sind sie an ein
-    System mit eigenem Integritätsschutz weiterzuleiten.
+    Logeinträge. Verlangen Auditanforderungen mehr, müssen die
+    Ereignisse an ein System mit eigenem Integritätsschutz weitergeleitet
+    werden.

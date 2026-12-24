@@ -9,21 +9,22 @@ ADRs halten Anlass, Alternativen und Folgen einer Architekturentscheidung
 fest. Die Nummerierung gehört zu HTTP Guard und ist unabhängig von den
 ADR-Nummern in nr-vault.
 
-ADR-0001 bis ADR-0014 bewahren die vollständigen Vorschläge vom 8. Oktober
-2026. Ihr historischer Status erzeugt keine neue Freigabeanforderung für das
-aktuelle Alpha-Projekt. Der heutige Funktions- und Nachweisstand steht unter
-:ref:`security`, :ref:`development-requirements` und :ref:`verification-report`.
+ADR-0001 bis ADR-0014 geben die Vorschläge vom 8. Oktober 2026 vollständig
+wieder. Aus ihrem historischen Status folgt keine neue Freigabebedingung für
+das aktuelle Alpha-Projekt. Das heutige Verhalten und die Nachweise dazu
+beschreiben :ref:`security`, :ref:`development-requirements` und
+:ref:`verification-report`.
 
-ADR-0015 hält die angenommene Ein-Extension-Entscheidung vom 9. Oktober 2026
-fest. Sie löst die Paket- und Veröffentlichungsvorgabe aus ADR-0002 ab.
-ADR-0016 bis ADR-0018 dokumentieren am 10. Oktober 2026 die umgesetzte
-öffentliche RequestFactory-Grenze, kontrollierte DNS-Wire-Auflösung und
-einmalige cURL-Factory. ADR-0017 löst den Vorschlag zur Standardauflösung aus
+ADR-0015 hält die angenommene Entscheidung vom 9. Oktober 2026 für eine einzige
+Extension fest. Sie löst den Paket- und Veröffentlichungsvorschlag aus ADR-0002
+ab. ADR-0016 bis ADR-0018 vom 10. Oktober 2026 dokumentieren die umgesetzte
+Prüfung der URI an der öffentlichen RequestFactory, die kontrollierte
+DNS-Auflösung und die cURL-Factory für genau einen Versuch. ADR-0017 löst den
+Vorschlag zur Standardauflösung aus
 ADR-0005 ab; dessen Prüfung der Adressmenge und Verbindungspinning bleiben
 gültig. Die anderen Vorschläge werden durch den Paketwechsel nicht pauschal
-abgelöst. Historische
-Alternativen bleiben Teil der Dokumentation und sind keine heutige
-API-Anleitung.
+abgelöst. Historische Alternativen bleiben Teil der Dokumentation, sind aber
+keine Anleitung für die heutige API.
 
 .. _adr-status:
 
@@ -82,6 +83,6 @@ und die ursprünglichen Spezifikationen. Der `ursprüngliche ADR-Index
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/adr/README.md>`_
 und das `Quellenverzeichnis S01-S23
 <https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/specs/08-evidence-and-sources.md>`_
-bewahren die Herkunft der Vorschläge. Wiederhergestellte ADRs machen aus
-damals spezifizierten Tests keine ausgeführten Prüfungen und aus
-historischen Vorschlägen keine angenommenen heutigen Entscheidungen.
+belegen die Herkunft der Vorschläge. Dass die ADRs hier wiedergegeben sind,
+macht aus damals nur spezifizierten Tests keine ausgeführten Prüfungen und aus
+historischen Vorschlägen keine angenommenen Entscheidungen.

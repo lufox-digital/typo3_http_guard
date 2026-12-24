@@ -22,9 +22,9 @@ HTTP Guard ist eine TYPO3-Extension (Extension-Schlüssel
 :literal:`netresearch/nr-http-guard`), die den HTTP-Client von TYPO3 vor
 Server-Side Request Forgery (SSRF) schützt. Sie prüft jede Anfrage, die
 über :php:`RequestFactory` gesendet wird, bevor eine Verbindung aufgebaut
-wird, und lehnt Ziele in privaten Netzen, Loopback- und
-Link-Local-Netzen, Cloud-Metadatendiensten und anderen besonderen Netzen
-ab. Siehe :ref:`http-guard-how`.
+wird, und lehnt private Adressen, Loopback- und Link-Local-Adressen, die
+Adressen von Cloud-Metadatendiensten und andere Adressbereiche für
+besondere Zwecke ab. Siehe :ref:`http-guard-how`.
 
 .. _faq-ssrf:
 
@@ -53,13 +53,13 @@ ausführt, stehen unter :ref:`compatibility`.
 
 .. _faq-production:
 
-Ist die Extension reif für die Produktion?
-------------------------------------------
+Ist die Extension reif für den Produktivbetrieb?
+------------------------------------------------
 
-Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
+Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
 unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb mit den
-echten Endpunkten eines Betreibers werden behauptet. Vor einem
-Produktionseinsatz ist sie auf einem Staging-System zu bewerten; siehe
+echten Endpunkten eines Betreibers ist abgeschlossen. Vor dem Einsatz im
+Produktivbetrieb die Extension auf einem Staging-System bewerten; siehe
 :ref:`security-alpha`.
 
 .. _faq-firewall:
@@ -79,8 +79,8 @@ Unter welcher Lizenz steht sie?
 -------------------------------
 
 Die Extension steht unter GPL-2.0-or-later. Der eingebettete
-Sicherheitskern behält seine MIT-Lizenz. Die Zuordnung beschreibt die
-Datei :file:`LICENSES.md` im Repository; siehe :ref:`licenses`.
+Sicherheitskern behält seine MIT-Lizenz. Welche Lizenz für welche Dateien
+gilt, beschreibt :file:`LICENSES.md` im Repository; siehe :ref:`licenses`.
 
 .. _faq-setup:
 
@@ -128,7 +128,7 @@ und :ref:`developer-first-integration`.
 Warum wird meine Anfrage trotz Profil weiterhin abgelehnt?
 ----------------------------------------------------------
 
-Ein Profil wirkt nur über einen Client, der an es gebunden ist.
+Ein Profil wirkt nur über einen Client, der an dieses Profil gebunden ist.
 Bestehende :php:`RequestFactory`-Aufrufe an dasselbe Ziel bleiben
 abgelehnt. Den Aufruf durch einen gebundenen Client aus
 :php:`EndpointClientFactoryInterface` ersetzen; siehe
@@ -149,8 +149,8 @@ HTTP Guard keine Freigabe; siehe :ref:`configuration`.
 Wie sperre ich zusätzliche Netze?
 ---------------------------------
 
-Sie werden in :literal:`deniedCidrs` eingetragen. Diese Netze sind für
-alle Anfragen gesperrt, auch für Anfragen über gebundene Clients; siehe
+Die Netze in :literal:`deniedCidrs` eintragen. Sie sind dann für alle
+Anfragen gesperrt, auch für Anfragen über gebundene Clients; siehe
 :ref:`configuration-options`.
 
 .. _faq-proxy:
@@ -196,10 +196,9 @@ Transport sind nicht abgedeckt; siehe :ref:`security-coverage`.
 Deckt sie FTP-, SFTP-, SSH-, E-Mail- oder Datenbankverbindungen ab?
 -------------------------------------------------------------------
 
-Nein. HTTP Guard bewertet ausschließlich HTTP- und
-HTTPS-Anfragen. Die nicht abgedeckten Pfade stehen unter
-:ref:`security-coverage`, das Schließen der Lücken unter
-:ref:`admin-pitfalls-coverage`.
+Nein. HTTP Guard bewertet ausschließlich HTTP- und HTTPS-Anfragen. Welche
+Pfade nicht abgedeckt sind, beschreibt :ref:`security-coverage`; wie sich
+die Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 .. _faq-backend-module:
 
@@ -207,8 +206,8 @@ Gibt es ein Backend-Modul oder ein Dashboard?
 ---------------------------------------------
 
 Nein. HTTP Guard hat kein Backend-Modul, kein Dashboard und keine
-gespeicherten Statistiken. Policies sind PHP-Konfiguration, und
-Auswertungen erfolgen anhand der Entscheidungsereignisse im Log; siehe
+gespeicherten Statistiken. Policys werden in PHP konfiguriert, und
+Grundlage für Auswertungen sind die Entscheidungsereignisse im Log; siehe
 :ref:`admin-auditing`.
 
 .. _faq-guzzle:
@@ -216,7 +215,7 @@ Auswertungen erfolgen anhand der Entscheidungsereignisse im Log; siehe
 Funktioniert sie mit Guzzle 7 und Guzzle 8?
 -------------------------------------------
 
-Ja, innerhalb der Bereiche unter :ref:`compatibility`. Ein Unterschied
+Ja, mit den Versionen, die :ref:`compatibility` nennt. Ein Unterschied
 ist für die Abdeckung wichtig: Mit Guzzle 7 wird eine Anfrage, die eine
 eigene Anfrageoption :literal:`handler` übergibt, ohne den Guard
 gesendet; siehe :ref:`admin-pitfalls-coverage`.
@@ -235,16 +234,16 @@ Der aufrufende Code erhält eine
 :php:`Netresearch\HttpGuard\PolicyException` mit einem stabilen
 Ursachencode. Für eine Anfrage wird außerdem ein Entscheidungsereignis in
 das Log geschrieben, höchstens :literal:`logging.denyRateLimitPerMinute`
-Ablehnungen je Minute und PHP-Prozess. Zwei Aufrufe werfen, bevor eine
-Anfrage existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
+Ablehnungen je Minute und PHP-Prozess. Zwei Aufrufe werfen die Exception,
+bevor eine Anfrage existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
 einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
 abgelaufenen, und Public Fetch mit einer anderen Methode als
 :literal:`GET` oder :literal:`HEAD`; siehe
 :ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine
-Verbindung aufgebaut wird. Ein verbotener Redirect wird verweigert, wenn
-seine Antwort eintrifft, eine Option :literal:`allow_redirects` oberhalb
-von :literal:`redirects.max`, bevor die Anfrage gesendet wird. Die
-dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
+Verbindung aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab,
+wenn die Redirect-Antwort eintrifft, eine Option :literal:`allow_redirects`
+oberhalb von :literal:`redirects.max` schon, bevor die Anfrage gesendet
+wird. Die dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 
 .. _faq-where-denials:
 
@@ -264,7 +263,7 @@ Kann ich testen, ohne etwas zu blockieren?
 Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
 und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
 sendet die Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus
-verweigern würde, protokolliert sie ebenfalls; siehe
+ablehnen würde, protokolliert sie ebenfalls; siehe
 :ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem Modus fehl;
 siehe :ref:`admin-setup-observe`. Dieser Modus schützt nicht und muss zusammen mit der Extension
 ausgerollt werden, weil der Standard :literal:`enforce` ist; siehe
@@ -278,7 +277,7 @@ Wie schalte ich den Schutz ab?
 :literal:`'mode' => 'disabled'` setzen oder die Extension deaktivieren.
 Im Modus :literal:`disabled` werden Anfragen weder bewertet noch
 protokolliert, und :literal:`http-guard:doctor` liefert den Exitcode 2.
-Vorzuziehen ist, die Ursache einer Ablehnung zu beheben; siehe
+Besser ist es, die Ursache einer Ablehnung zu beheben; siehe
 :ref:`admin-incident`.
 
 .. _faq-personal-data:
@@ -312,8 +311,8 @@ Jede geschützte Anfrage wird zuerst bewertet; für einen Hostnamen führt
 der Guard eine eigene DNS-Abfrage aus, deren Ergebnis je PHP-Prozess
 höchstens fünf Sekunden lang behalten wird. Jede Anfrage verwendet eine
 neue Verbindung; Verbindungen werden nicht wiederverwendet. Ein
-Benchmark mit realen Lasten ist nicht veröffentlicht. Integrationen,
-die viele Anfragen an denselben Host senden, sind zu messen. Siehe
+Benchmark mit realen Lasten ist nicht veröffentlicht. Bei Integrationen,
+die viele Anfragen an denselben Host senden, die Dauer messen. Siehe
 :ref:`developer-troubleshooting-slow-requests`.
 
 .. _faq-development:
@@ -328,8 +327,8 @@ Muss ich bestehenden Code ändern?
 
 Für öffentliche Ziele nicht. Bestehende :php:`RequestFactory`-Aufrufe
 werden automatisch geschützt. Code, der interne Systeme aufruft, muss
-einen gebundenen Client verwenden, und Code muss die Policy-Exception
-behandeln; siehe :ref:`developer-existing-code`.
+einen gebundenen Client verwenden, und jeder Aufruf muss die
+Policy-Exception behandeln; siehe :ref:`developer-existing-code`.
 
 .. _faq-which-api:
 
@@ -347,8 +346,8 @@ die aus nicht vertrauenswürdiger Eingabe stammt. Siehe
 Wie fange ich eine Ablehnung ab?
 --------------------------------
 
-:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` fangen und
-:php:`reasonCode()` lesen. Die Exception implementiert das
+:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen und
+:php:`reasonCode()` auslesen. Die Exception implementiert das
 PSR-18-Interface :php:`ClientExceptionInterface`, ist aber keine
 Guzzle-Exception. Siehe :ref:`developer-howto-denial`.
 
@@ -358,8 +357,8 @@ Was bedeutet „Outbound HTTP policy: address_forbidden“?
 -------------------------------------------------------
 
 Das Ziel löst auf eine Adresse auf, die gewöhnliche Anfragen nicht
-erreichen dürfen, zum Beispiel eine private Adresse oder eine
-Loopback-Adresse, oder auf ein Netz in :literal:`deniedCidrs`. Diese und
+erreichen dürfen, zum Beispiel eine private Adresse, eine Loopback-Adresse
+oder eine Adresse aus einem Netz in :literal:`deniedCidrs`. Diese und
 weitere Meldungen behandelt :ref:`developer-troubleshooting`.
 
 .. _faq-test-integration:

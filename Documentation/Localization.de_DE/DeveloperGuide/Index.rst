@@ -4,16 +4,16 @@
 Einstieg für Entwicklerinnen und Entwickler
 ===========================================
 
-Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions und
-Site Packages schreiben oder pflegen, die ausgehende HTTP-Anfragen
-senden. Er beschreibt das Denkmodell in einfachen Worten, zeigt, welche
-API zu welcher Aufgabe passt, und führt durch eine erste Integration. Die
+Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions oder
+Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er
+beschreibt das Grundprinzip in einfachen Worten, zeigt, welche API zu
+welcher Aufgabe passt, und führt durch eine erste Integration. Die
 Beispiele wurden mit HTTP Guard 0.1.4 ausgeführt.
 
 .. _developer-mental-model:
 
-Das Denkmodell
-==============
+Das Grundprinzip
+================
 
 HTTP Guard beantwortet für jede ausgehende HTTP-Anfrage einer
 TYPO3-Installation eine Frage: *Darf dieser Code eine Verbindung zu
@@ -24,10 +24,10 @@ auflöst, denn ein harmlos aussehender Hostname kann auf
 Cloud-Metadatenadresse zeigen. Dieser Angriff heißt Server-Side Request
 Forgery (SSRF).
 
-Drei Gedanken genügen, um mit der Extension zu arbeiten:
+Für die Arbeit mit der Extension genügen drei Grundideen:
 
 **Ein geschützter Pfad.**
-    TYPO3 baut seine HTTP-Clients aus der Handler-Liste in
+    TYPO3 baut den Handler-Stack seiner HTTP-Clients aus der Liste in
     :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`. HTTP Guard
     setzt eine Middleware vor diese Liste und eine dahinter. Middlewares
     des Projekts bleiben dazwischen. Die erste prüft die Anfrage und
@@ -45,8 +45,9 @@ Drei Gedanken genügen, um mit der Extension zu arbeiten:
 **Ablehnen statt ausweichen.**
     Lehnt die Policy eine Anfrage im Modus :literal:`enforce` ab, schlägt
     die Anfrage mit einer Exception fehl, die einen stabilen Ursachencode
-    trägt. HTTP Guard wiederholt nie über einen ungeschützten Transport,
-    und Anwendungscode sollte das ebenfalls nicht tun.
+    enthält. HTTP Guard wiederholt die Anfrage nie über einen
+    ungeschützten Transport, und Anwendungscode sollte das ebenfalls nicht
+    tun.
 
 .. _developer-which-api:
 
@@ -63,15 +64,15 @@ Welche API für welche Aufgabe
     * - Eine öffentliche API aufrufen oder von einer festen öffentlichen
         URL herunterladen.
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, wie bisher.
-      - Redirects werden nur innerhalb desselben Origins verfolgt.
+      - Folgt Redirects nur innerhalb desselben Origins.
     * - Ein internes System aufrufen, zum Beispiel ein ERP, einen
         Suchserver oder einen internen Microservice.
       - Einen PSR-18-Client aus
         :php:`EndpointClientFactoryInterface::forEndpoint()`.
       - Benötigt ein Endpunktprofil. Folgt nie Redirects; gibt 4xx- und
         5xx-Antworten zurück, statt eine Exception zu werfen.
-    * - Eine URL abrufen, die ein Benutzer, eine Redakteurin oder ein
-        Import geliefert hat.
+    * - Eine URL abrufen, die aus einer Benutzereingabe, aus der Redaktion
+        oder aus einem Import stammt.
       - :php:`PublicFetchClientInterface::fetch()`.
       - Nur GET und HEAD; keine Zugangsdaten, Cookies oder eigenen
         Header; darf Redirects auf andere öffentliche Origins folgen.
@@ -168,7 +169,7 @@ eine Ablehnung durch die Policy und einen Netzwerkfehler.
                 $this->logger->error('ERP request denied by outbound policy', ['reasonCode' => $exception->reasonCode()]);
                 throw new RuntimeException('The ERP request was not permitted.', 1765000001, $exception);
             } catch (ClientExceptionInterface $exception) {
-                // Verbindungs-, TLS- oder Zeitüberschreitungsfehler, nachdem die Policy den Versuch erlaubt hat.
+                // Verbindungsfehler, TLS-Fehler oder Timeout, nachdem die Policy den Versuch erlaubt hat.
                 throw new RuntimeException('The ERP system could not be reached.', 1765000002, $exception);
             }
 
@@ -182,11 +183,11 @@ eine Ablehnung durch die Policy und einen Netzwerkfehler.
     }
 
 **Schritt 4: Die Entscheidung überprüfen.** Nach dem Leeren der Caches
-bewertet der Diagnosebefehl die Policy für die URL, ohne das ERP-System
+bewertet der Diagnosebefehl die URL anhand der Policy, ohne das ERP-System
 zu kontaktieren:
 
 .. code-block:: bash
-    :caption: Den gebundenen Endpunkt bewerten, ohne HTTP zu senden
+    :caption: Den gebundenen Endpunkt bewerten, ohne eine Anfrage zu senden
 
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:policy-check https://erp.internal.example:8443/orders --endpoint erp-orders
@@ -237,7 +238,7 @@ sichtbar:
         HTTPS und ein Redirect von :literal:`example.org` zu
         :literal:`www.example.org`.
       - :literal:`redirect_forbidden`. Die endgültige URL direkt
-        anfragen oder für öffentliche Dokumente Public Fetch verwenden.
+        aufrufen oder für öffentliche Dokumente Public Fetch verwenden.
     * - Die Anfrage setzt einen :literal:`Host`-Header, der von der URL
         abweicht.
       - :literal:`authority_mismatch`
@@ -254,27 +255,28 @@ Drei weitere Punkte werden leicht übersehen:
     das PSR-18-Interface
     :php:`Psr\Http\Client\ClientExceptionInterface`, ist aber keine
     :php:`GuzzleHttp\Exception\GuzzleException`. Ein Block
-    :php:`catch (GuzzleException $e)` fängt eine Ablehnung nicht.
-*   Eine erlaubte Entscheidung bedeutet, dass die Policy den Versuch
-    zugelassen hat. Die Anfrage kann trotzdem an einem Verbindungs-,
-    TLS- oder Zeitüberschreitungsfehler scheitern. Ein DNS-Fehler ist im
-    Modus :literal:`enforce` anders gelagert: Der Guard löst den Namen
+    :php:`catch (GuzzleException $e)` fängt eine Ablehnung nicht ab.
+*   Die Entscheidung :literal:`allow` bedeutet, dass die Policy den Versuch
+    erlaubt hat. Die Anfrage kann trotzdem an einem Verbindungsfehler,
+    einem TLS-Fehler oder einem Timeout scheitern. Ein DNS-Fehler wird im
+    Modus :literal:`enforce` anders gemeldet: Der Guard löst den Namen
     selbst auf, der Fehler kommt deshalb als :php:`PolicyException` mit
     :literal:`resolution_unverified` an.
 *   HTTP Guard begrenzt weder die Größe der Antwort noch die
-    Gesamtdauer. :literal:`timeout` und :literal:`connect_timeout`
-    setzen und Größen in der Anwendung prüfen.
+    Gesamtdauer. Deshalb :literal:`timeout` und
+    :literal:`connect_timeout` setzen und die Größe in der Anwendung
+    prüfen.
 
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
-verwenden dieselbe Handler-Liste und werden ebenfalls bewertet. Die
+verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Die
 strenge Prüfung des unveränderten URL-Strings gehört zur dekorierten
 :php:`RequestFactory`; sie bleibt deshalb der empfohlene Einstiegspunkt.
 
-Ein mit :php:`new \GuzzleHttp\Client()` erzeugter Client und SDKs von
-Drittanbietern mit eigenem HTTP-Stack liegen außerhalb des Guards.
-Dasselbe gilt für eine Anfrage, die mit Guzzle 7 eine eigene
-Anfrageoption :literal:`handler` übergibt: Die Option ersetzt die gesamte
-Handler-Liste. Guzzle 8, getestet mit der Version 8.6.2, lehnt diese
+Einen mit :php:`new \GuzzleHttp\Client()` erzeugten Client und SDKs von
+Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe
+gilt für eine Anfrage, die mit Guzzle 7 eine eigene Anfrageoption
+:literal:`handler` übergibt: Die Option ersetzt den gesamten
+Handler-Stack. Guzzle 8, getestet mit der Version 8.6.2, lehnt diese
 Anfrageoption selbst ab. Die vollständige Liste steht unter
 :ref:`security-coverage`.
 

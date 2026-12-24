@@ -9,7 +9,7 @@ Unit-Tests des Service mit einem Ersatz für den PSR-18-Client,
 funktionale Tests mit einem gestarteten TYPO3, die die Policyentscheidung
 belegen, und Policy-Prüfungen in der Deployment-Pipeline. Keiner dieser
 Tests benötigt eine Verbindung zum echten Zielsystem. Die Testklassen auf
-dieser Seite wurden mit PHPUnit 11.5 gegen HTTP Guard 0.1.4 ausgeführt.
+dieser Seite wurden mit PHPUnit 11.5 und HTTP Guard 0.1.4 ausgeführt.
 
 .. _developer-testing-unit:
 
@@ -17,10 +17,10 @@ Unit-Tests mit einem Ersatz-Client
 ==================================
 
 Ein Service, der :php:`Psr\Http\Client\ClientInterface` erhält, lässt
-sich ohne HTTP Guard testen. Der Test deckt die beiden Ausgänge ab, die
+sich ohne HTTP Guard testen. Der Test deckt die beiden Fälle ab, die
 für Anwendungscode zählen: eine erfolgreiche Antwort und eine Ablehnung
 durch die Policy. Eine anonyme Klasse, die
-:php:`OutboundPolicyExceptionInterface` implementiert, vertritt die echte
+:php:`OutboundPolicyExceptionInterface` implementiert, ersetzt die echte
 Exception.
 
 .. code-block:: php
@@ -170,9 +170,9 @@ statisch auf eine private Adresse auflöst.
     }
 
 Die projekteigenen Extensions in :php:`$testExtensionsToLoad` ergänzen.
-Das Beispiel war mit typo3/testing-framework 9.7.0, TYPO3 14.3.12 und
-SQLite erfolgreich, gestartet mit der Konfiguration des Frameworks für
-funktionale Tests:
+Das Beispiel lief mit typo3/testing-framework 9.7.0, TYPO3 14.3.12 und
+SQLite fehlerfrei durch, gestartet mit der Konfiguration des Frameworks
+für funktionale Tests:
 
 .. code-block:: bash
     :caption: Den funktionalen Test mit SQLite ausführen; Vendor-Pfad anpassen
@@ -243,24 +243,25 @@ Diese Läufe aus den Alarmen heraushalten; siehe
 
 .. _developer-testing-staging:
 
-Ende-zu-Ende-Prüfung auf einem Staging-System
-=============================================
+End-to-End-Prüfung auf einem Staging-System
+===========================================
 
 Diagnosebefehle und Ersatz-Clients belegen nicht, dass der echte
 Client-Pfad geschützt ist. Vor einem Release den eigenen Codepfad der
 Anwendung auf einem Staging-System ausführen:
 
 1.  Eine Anfrage an ein erlaubtes öffentliches Ziel auslösen und
-    bestätigen, dass die Funktion arbeitet.
+    prüfen, ob die Funktion wie erwartet arbeitet.
 2.  Über dieselbe Funktion eine Anfrage an ein verbotenes internes Ziel
     auslösen, zum Beispiel durch die Eingabe von
     :literal:`http://169.254.169.254/` an einer Stelle, an der die
     Anwendung eine URL annimmt. Die Anfrage muss fehlschlagen.
-3.  Bestätigen, dass das Entscheidungsereignis mit
+3.  Prüfen, ob das Entscheidungsereignis mit
     :literal:`"decision":"deny"` im Log erscheint; siehe
     :ref:`admin-auditing-routing`.
-4.  Wo das Zielsystem Zugriffslogs oder Zähler anbietet, bestätigen, dass
-    die abgelehnte Anfrage dort nicht angekommen ist.
+4.  Anhand der Zugriffslogs oder Zähler des Zielsystems, sofern
+    vorhanden, prüfen, dass die abgelehnte Anfrage dort nicht angekommen
+    ist.
 
 .. _developer-testing-pitfalls:
 
@@ -285,8 +286,9 @@ Proxyvariablen
             vendor/bin/phpunit
 
 DNS
-    Tests sollten nicht von einem DNS-Server abhängen. Jeder Hostname
-    eines Tests erhält einen Eintrag in :literal:`resolver.staticHosts`.
+    Tests sollten nicht von einem DNS-Server abhängen. Für jeden
+    Hostnamen eines Tests einen Eintrag in
+    :literal:`resolver.staticHosts` anlegen.
 
 Test-Doubles auf localhost
     Ein HTTP-Server auf :literal:`127.0.0.1` ist ein Loopback-Ziel. Er

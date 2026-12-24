@@ -16,7 +16,7 @@ Standard, sofern sie keinen anderen Modus nennt. Die Tabelle in :ref:`configurat
 Aktivierung und Deployment
 ==========================
 
-**Die Extension setzt sofort durch.** Ohne Konfiguration gilt der Modus
+**Die Extension setzt die Policy sofort durch.** Ohne Konfiguration gilt der Modus
 :literal:`enforce`. Anfragen an interne Systeme, die bisher funktioniert
 haben, schlagen ab der ersten Anfrage nach der Aktivierung fehl. Zuerst
 auf einem Staging-System testen oder zusammen mit der Extension eine
@@ -27,17 +27,17 @@ falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
 Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Nur die
 vier :literal:`http-guard`-Befehle starten noch, damit sich die Ursache
 finden lässt. :literal:`http-guard:config-check` in der
-Deployment-Pipeline ausführen, bevor das Release Verkehr erhält.
+Deployment-Pipeline ausführen, bevor das Release live geht.
 
 **Andere Ersetzungen der RequestFactory kollidieren.** Ein XCLASS oder
 eine zweite Service-Dekoration der :php:`RequestFactory` von TYPO3 sowie
-ein nicht aufrufbarer Eintrag in :literal:`HTTP.handler` enden ebenfalls
-in :literal:`configuration_invalid`. Das ist zu prüfen, wenn eine andere
+ein nicht aufrufbarer Eintrag in :literal:`HTTP.handler` führen ebenfalls
+zu :literal:`configuration_invalid`. Das ist zu prüfen, wenn eine andere
 Extension den HTTP-Client von TYPO3 verändert.
 
 **Exitcode 2 ist kein Erfolg.** :literal:`http-guard:doctor` liefert in
 den Modi :literal:`observe` und :literal:`disabled` den Exitcode 2. Eine
-Produktionspipeline muss jeden Exitcode ungleich null als Fehler
+Produktionspipeline muss jeden Exitcode ungleich 0 als Fehler
 behandeln.
 
 .. _admin-pitfalls-network:
@@ -60,7 +60,7 @@ FastCGI-Parameter :literal:`HTTP_PROXY` erreicht, deshalb ohne Wirkung.
 Unter reinem CGI ist jeder Anfrage-Header eine Variable des Prozesses;
 dort muss der Webserver den Header :literal:`Proxy` entfernen, sonst kann
 jeder Client die geschützten Anfragen seiner eigenen PHP-Anfrage scheitern
-lassen. Versionen bis 0.1.5 zählen diesen Parameter auch unter PHP-FPM:
+lassen. Versionen bis 0.1.5 berücksichtigen diesen Parameter auch unter PHP-FPM:
 PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jedes Release ab 8.4 geben ihn
 weiter. Für diese Versionen den Parameter im Webserver auf einen leeren
 Wert setzen, zum Beispiel mit :literal:`fastcgi_param HTTP_PROXY "";` in
@@ -71,18 +71,19 @@ nginx. Siehe :ref:`security-proxy`.
 Nameserver-Einträge, die auf Port 53 über UDP und TCP antworten. Er liest
 :file:`/etc/hosts` nicht, verwendet den Name Service Switch des
 Betriebssystems nicht und wendet keine Suchdomänen an. Ein Kurzname wie
-:literal:`printer` endet deshalb in :literal:`resolution_unverified`.
-:literal:`localhost` endet ebenso oder in :literal:`address_forbidden`,
-wenn der DNS-Server den Namen mit einer Loopback-Adresse beantwortet.
+:literal:`printer` führt deshalb zu :literal:`resolution_unverified`.
+Dasselbe gilt für :literal:`localhost`, es sei denn, der DNS-Server
+beantwortet den Namen mit einer Loopback-Adresse; dann ist das Ergebnis
+:literal:`address_forbidden`.
 Vollqualifizierte Namen verwenden oder
 den Namen in :literal:`resolver.staticHosts` definieren.
 
 **Jede Adresse einer DNS-Antwort zählt.** Löst ein Name gleichzeitig auf
 eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
-:literal:`address_forbidden` abgelehnt. Das betrifft Split-DNS-Aufbauten,
-in denen derselbe Name interne und externe Einträge hat.
+:literal:`address_forbidden` abgelehnt. Das betrifft Umgebungen mit
+Split-DNS, in denen derselbe Name interne und externe Einträge hat.
 
-**Zeitlimits kommen von TYPO3.** HTTP Guard begrenzt weder die Dauer noch
+**Timeouts legt TYPO3 fest.** HTTP Guard begrenzt weder die Dauer noch
 die Größe einer Antwort. Der Standardwert von TYPO3 für
 :literal:`HTTP.timeout` ist :literal:`0` und bedeutet: keine Begrenzung.
 Einen endlichen Wert setzen.
@@ -101,24 +102,24 @@ direkte cURL-Aufrufe, PHP-Stream-Funktionen wie
 Transport umgehen den Guard ohne jedes Ereignis.
 
 **Nur HTTP und HTTPS.** Verbindungen für E-Mail, Datenbanken, FTP, SFTP,
-SSH, LDAP oder Redis liegen außerhalb des Umfangs dieser Version.
+SSH, LDAP oder Redis deckt diese Version nicht ab.
 
 **Eine Anfrageoption kann den Handler-Stack ersetzen.** Mit Guzzle 7
 sendet Code, der eine eigene Anfrageoption :literal:`handler` übergibt,
 die Anfrage ohne den Guard. Guzzle 8.6.2, mit dem die Tests für dieses
-Handbuch liefen, lehnt diese Option ab. Verwendet die Installation
-Guzzle 7, den Projektcode nach dieser Option durchsuchen.
+Handbuch liefen, lehnt diese Option ab. In
+Installationen mit Guzzle 7 den Projektcode nach dieser Option durchsuchen.
 
-Diese Lücken werden mit Netzwerkmaßnahmen geschlossen: Egress-Filter auf
-dem Host oder im Netz und keine Route vom Webserver zu Systemen, die er
-nicht braucht. Siehe :ref:`security-coverage`.
+Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
+oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,
+die er nicht braucht. Siehe :ref:`security-coverage`.
 
 .. _admin-pitfalls-processes:
 
 Prozesse, Server und Caches
 ===========================
 
-**Eine Policy lebt so lange wie ihr PHP-Prozess.** Webanfragen lesen die
+**Eine Policy gilt so lange, wie ihr PHP-Prozess läuft.** Webanfragen lesen die
 Policy bei jeder Anfrage. Langlebige Worker und Befehle behalten die
 Policy, mit der sie gestartet sind, und wenden sie ohne jeden Fehler
 weiter an. Ein entferntes Profil bleibt dort nutzbar, und ein neuer
@@ -159,11 +160,11 @@ verwendet.
 werden nicht eingeschränkt. Jeder Pfad des Dienstes auf dieser Adresse
 und diesem Port ist mit den erlaubten Methoden erreichbar.
 
-:literal:`expiresAt` **ist ein harter Stopp.** Ab diesem Zeitpunkt
+:literal:`expiresAt` **ist eine harte Grenze.** Ab diesem Zeitpunkt
 schlägt die Integration mit :literal:`grant_invalid` fehl. Im Modus
 :literal:`observe` wird die Anfrage trotzdem gesendet und ihr Ereignis
 meldet :literal:`would_deny` mit :literal:`grant_invalid`; eine
-Beobachtungsphase zeigt den Stopp also nicht. Das Review vor dem Datum
+Beobachtungsphase zeigt den Ausfall also nicht. Das Review vor dem Datum
 einplanen und eine Erinnerung außerhalb des Systems führen.
 
 :literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in
@@ -187,8 +188,8 @@ statische Adresse erreichbar ist, zeigt sich deshalb erst im Modus
 Logging
 =======
 
-**Das Standardlog verwirft erlaubte Entscheidungen.** Der Standard-Writer
-von TYPO3 schreibt ab der Stufe :literal:`warning`; erlaubte
+**Das Standardlog verwirft Entscheidungen mit** :literal:`allow`. Der
+Standard-Writer von TYPO3 schreibt ab der Stufe :literal:`warning`; diese
 Entscheidungen haben die Stufe :literal:`info`. Ohne einen Writer für die
 Komponente werden keine Nutzungsdaten aufgezeichnet, unabhängig von der
 Stichprobenrate.
@@ -209,8 +210,8 @@ Anfrage neu. Sie begrenzt die Ereignisse einer Anfrage oder eines
 Workers, nicht das gesamte Logvolumen einer stark genutzten Site. Das
 Volumen zusätzlich im Logsystem begrenzen.
 
-**Alles zu protokollieren ist teuer.** Mit
-:literal:`logging.allowedSampleRate` :literal:`1` schreibt jede
+**Alles zu protokollieren ist aufwendig.** Mit
+:literal:`logging.allowedSampleRate` :literal:`1` entsteht für jede
 ausgehende Anfrage eine Logzeile. Diesen Wert nur für die
 Beobachtungsphase verwenden.
 
@@ -240,9 +241,9 @@ Checkliste für die Inbetriebnahme
 9.  Eine öffentliche Anfrage, eine gebundene interne Anfrage und eine
     verbotene Anfrage verhalten sich über die Webanwendung wie erwartet.
 10. Entscheidungsereignisse kommen im Logsystem an, enthalten ein Feld
-    :literal:`host` und tragen auf allen Servern dieselbe
+    :literal:`host` und haben auf allen Servern dieselbe
     :literal:`policyRevision`.
-11. Ein Alarm für Ablehnungen existiert, und jemand erhält ihn.
+11. Ein Alarm für Ablehnungen ist eingerichtet, und jemand erhält ihn.
 12. Egress-Filter decken die Verbindungen ab, die HTTP Guard nicht sieht.
 13. Der Rollback ist beschrieben und wurde auf Staging erprobt; siehe
     :ref:`operations-rollback`.

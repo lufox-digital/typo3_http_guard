@@ -25,8 +25,9 @@ liefert bei 376 Einträgen 364 bestandene, sieben fehlgeschlagene und fünf
 Die 180 tatsächlichen Modellprüfungen liefern 65 bestandene Ergebnisse,
 28 Befunde, 81 Anwendbarkeits- oder Umfangsausnahmen, drei zurückgestellte
 Releasepunkte und drei Anforderungen an weitere Nachweise. Vier ausführbare
-Prüfungen sind im Katalog falsch im Modellabschnitt abgelegt; ihre separat
-ausgeführten Bedingungen bestehen. Der Definitionsfehler bleibt sichtbar.
+Prüfungen stehen im Katalog fälschlich im Abschnitt der Modellprüfungen;
+werden sie getrennt ausgeführt, sind ihre Bedingungen erfüllt. Der
+Definitionsfehler bleibt sichtbar.
 Agentenreviews werden nicht als menschliche Sicherheitsprüfung bezeichnet.
 
 Ein späterer vollständiger Conformance-/Enterprise-Lauf umfasst 135 Einträge
@@ -40,35 +41,38 @@ Die Rohdaten werden nicht durch diese Zusammenführung ersetzt.
 Aufgezeichnete Laufzeitmessungen
 ===============================
 
-Die eingefrorene Baseline besteht 145 Tests mit 2.253 Assertions. Unter PHP
+Auf der eingefrorenen Baseline laufen 145 Tests mit 2.253 Assertions
+erfolgreich durch. Unter PHP
 8.5 mit Xdebug beträgt die Zeilenabdeckung 80,80 %: 1.873 von 2.318
 ausführbaren Zeilen. Die Methodenabdeckung beträgt 48,50 %: 97 von 200
-Methoden. Die Unit-Suite allein besteht 96 Tests mit 1.173 Assertions und
-57,25 % Zeilenabdeckung. Die echten Core-Bootstrap-, CLI- und klassischen
-Prozesse tragen nicht zu diesen Coveragewerten bei.
+Methoden. Die Unit-Suite allein umfasst 96 erfolgreiche Tests mit 1.173
+Assertions und erreicht 57,25 % Zeilenabdeckung. Die getrennt ausgeführten
+Läufe mit echtem Core-Bootstrap, CLI und klassischer Installation sind in
+diesen Coverage-Werten nicht enthalten.
 
-Spätere semantische und native Prüfläufe behalten ihre eigenen Mengen,
-SDK-Tupel und Quellhashes. Sie stehen unter :ref:`verification-report`.
-Die Baseline-Coverage wird ihnen nicht zugerechnet und ist nicht der
-öffentliche Codecov-Wert.
+Spätere semantische und native Prüfläufe haben eigene Zahlen, SDK-Versionen
+und Quellhashes. Sie stehen unter :ref:`verification-report`. Die
+Baseline-Coverage gilt nicht für diese Läufe und ist nicht der öffentliche
+Codecov-Wert.
 
 Der korrigierte öffentliche Codecov-Bericht gehört zu Main
 :literal:`27a958a`: 82,06 % Zeilenabdeckung bei 2.609 gemessenen Zeilen in
 63 Dateien, davon 2.141 Treffer und 468 nicht ausgeführte Zeilen. Er belegt
-keine Zweigabdeckung. Die integrierte Offline-Unit-Suite besteht je
-**1.535 Tests mit 7.199 Assertions** auf echten Core-13-/Guzzle-7- und
-Core-14-/Guzzle-8-Graphen unter PHP 8.5.11. Der frühere lokale Stand besteht
-340 Unit-Tests mit 2.125 Assertions. Spätere Quelländerungen, Qualitätsläufe
-und Mutationsumfänge behalten eigene Bindungen unter
-:ref:`assessment-reconciliation`.
+keine Zweigabdeckung. Die integrierte Offline-Unit-Suite läuft auf echten
+Graphen aus Core 13/Guzzle 7 und Core 14/Guzzle 8 unter PHP 8.5.11 jeweils
+mit **1.535 Tests und 7.199 Assertions** fehlerfrei durch. Im früheren
+lokalen Stand liefen 340 Unit-Tests mit 2.125 Assertions erfolgreich durch.
+Spätere Quelländerungen, Qualitätsläufe und Mutationsmessungen sind unter
+:ref:`assessment-reconciliation` mit ihrem jeweils eigenen Quellstand
+dokumentiert.
 
 Abgeschlossene lokale Level-10-Prüfungen für Kern und echten Core 13/14
 sowie die Architekturprüfung melden keine Fehler; Rector schlägt keine
 Änderungen vor. Die aufgezeichnete Stilprüfung findet keine Änderungen in
 **196 Dateien**: 143 im Extension-/Test-/Tool-Bereich und 53 im eingebetteten
-MIT-Kern. Alle 173 aktuellen Unit-Eingaben bleiben bytegleich. Frühere
-Scannerkommentare behalten ihren separat bestätigten identischen
-ausführbaren AST und ihre historische Bytebindung.
+MIT-Kern. Alle 173 aktuellen Unit-Eingaben bleiben bytegleich. Für frühere
+Änderungen an Scannerkommentaren ist gesondert belegt, dass der ausführbare
+AST identisch ist; ihre historischen Hashwerte bleiben erhalten.
 
 .. _assessment-repository-corrections:
 
@@ -77,7 +81,8 @@ Projektkonventionen
 
 Das englische Handbuch liegt unter :file:`Documentation/`, die deutsche
 Fassung unter :file:`Documentation/Localization.de_DE/`. README,
-Sicherheitsrichtlinie und Beitragsanleitung sind englisch. Der frühere
+Sicherheitsrichtlinie und Beitragsanleitung liegen auf Englisch vor und
+haben deutsche Fassungen (:file:`*.de.md`). Der frühere
 :file:`docs/`-Inhalt wurde in das Handbuch übernommen. Historische Quellen,
 Spezifikationen und ADRs bleiben unverändert erhalten.
 
@@ -105,10 +110,10 @@ ursprüngliche Fehlerzahlen sichtbar, ohne bereits behobene Befunde erneut
 als aktuelle Projektfehler zu behandeln. Ein bestandener Kataloglauf ist
 keine Enterprise-Zertifizierung oder SLSA-Level-3-Freigabe.
 
-Der Nutzer hat eine unabhängige menschliche Sicherheitsprüfung und einen
-repräsentativen Betreiberpilot aus der Alpha-Abnahme herausgenommen.
-Beide bleiben unvollendet und Empfehlungen für die Produktivbewertung. Sie werden
-weder als bestanden noch als neue Alpha-Blocker behandelt.
+Eine unabhängige menschliche Sicherheitsprüfung und ein repräsentativer
+Pilotbetrieb bei einem Betreiber sind für die Alpha-Abnahme zurückgestellt.
+Beide stehen noch aus und werden für die Bewertung eines Produktivbetriebs
+empfohlen. Sie gelten weder als bestanden noch als neue Alpha-Blocker.
 
 Die erste abgeschlossene native Gesamtmessung liefert bei 3.790 Mutanten
 66,07 % MSI und 73,47 % Covered MSI. Ein späterer Stand mit 556 Eingaben
@@ -116,13 +121,14 @@ misst 86,29 %/88,65 % bei 3.794 Mutanten; er liegt vor den jüngsten
 Reporter-, DNS-, Lease- und Runner-Aufräumkorrekturen. Beide Läufe scheitern
 an den unveränderten Zielen von 90 %/90 %. Die abschließende Messung mit
 263 unveränderten Eingaben erreicht **90,43 % MSI/91,54 % Covered MSI**,
-Exit 0, keine übersprungenen/ignorierten Mutanten und 21.601 unveränderte
-Vendor-Dateien. Der frühere Lauf mit 90,46 %/91,57 % ohne vorab erfasste
-Hashes beider Einstiegspunkte bleibt begrenzte Historie. Gezielte
-Vertragstests behalten ihren eigenen Umfang. Die benannte GitHub-Policy-Referenz
-misst 0,604912 ms p95 bei einer Grenze von 2 ms. Jede Messung behält ihre
-eigene Quell- und Laufzeitbindung. Der veröffentlichte 940-ID-Abgleich bewahrt Rohbefunde
-und begründet seine Einstufungen separat. Für OpenSSF sind die
+Exitcode 0, keine übersprungenen oder ignorierten Mutanten und 21.601
+unveränderte Vendor-Dateien. Der frühere Lauf mit 90,46 %/91,57 % ohne vorab
+erfasste Hashes beider Einstiegspunkte gilt nur als eingeschränkter
+historischer Nachweis. Gezielte Vertragstests haben ihren eigenen Umfang. Die
+benannte GitHub-Policy-Referenz misst 0,604912 ms p95 bei einer Grenze von
+2 ms. Jede Messung gilt nur für ihren Quellstand und ihre Laufzeitumgebung.
+Der veröffentlichte 940-ID-Abgleich enthält die Rohbefunde und begründet
+seine Einstufungen getrennt davon. Für OpenSSF sind die
 Registrierungsangaben vorbereitet; der angemeldete Browserzugang ist
 technisch nicht verfügbar. Daraus werden keine erreichten Badge-Stufen
 oder zusätzlichen Freigabebedingungen abgeleitet.
