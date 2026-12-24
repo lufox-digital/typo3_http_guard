@@ -20,6 +20,11 @@ declare(strict_types=1);
  *                127.0.0.1. With another address the server also listens there on the same port as
  *                a decoy and records every connection the decoy receives.
  *   size         answer SIZE; otherwise the client learns the length only while it receives
+ *   sizeReply    number of bytes that SIZE claims, whatever the file holds
+ *   openingReply reply to RETR, NLST and LIST in place of "150 opening data connection"
+ *   cutAfter     RETR sends this many bytes of the file and ends the data connection
+ *   cutAbrupt    end it with a bare TCP FIN, without the TLS closure alert
+ *   endReply     reply to RETR after the data in place of "226 transfer complete"
  *   generate     path => number of bytes: files with the contents of FakeFtpProcess::generated()
  *   listEol      line ending of a listing; "\r\n" unless given
  *   stall        accept a connection, say nothing for four seconds and close it
@@ -33,6 +38,9 @@ declare(strict_types=1);
  *   foreignService  the passive reply names the port of a second listener on 127.0.0.1 that is no
  *                   part of the FTP server. It records the first bytes a client sends to it.
  *   user, password, files (path => contents), directories (list of paths)
+ *
+ * Every accepted connection on a passive listener is recorded as "data-contact" before anything
+ * else happens on it, also when the client never sends a transfer command.
  */
 
 require_once __DIR__ . '/FakeFtpProcess.php';
@@ -141,6 +149,9 @@ while (true) {
             $except = null;
             if (@stream_select($read, $write, $except, (int) $acceptTimeout, (int) (fmod($acceptTimeout, 1) * 1000000)) > 0 && in_array($listener, $read, true)) {
                 $data = @stream_socket_accept($listener, 0);
+                if (is_resource($data)) {
+                    $record(['event' => 'data-contact']);
+                }
             }
         }
         if (is_resource($foreign)) {
@@ -185,6 +196,21 @@ while (true) {
         $record(['event' => 'data-connection', 'protected' => $protected]);
 
         return $data;
+    };
+    // Contacts that no transfer command asked for: without this they would leave no trace.
+    $drain = static function () use (&$listener, &$decoy, &$foreign, $record): void {
+        foreach ([['data-contact', $listener], ['decoy-connection', $decoy], ['foreign-connection', $foreign]] as [$event, $socket]) {
+            if (!is_resource($socket)) {
+                continue;
+            }
+            $stray = @stream_socket_accept($socket, 0.1);
+            if (is_resource($stray)) {
+                $record(['event' => $event] + ($event === 'foreign-connection' ? ['received' => ''] : []));
+                fclose($stray);
+            }
+            fclose($socket);
+        }
+        $listener = $decoy = $foreign = null;
     };
     while (($line = fgets($client)) !== false) {
         $line = rtrim($line, "\r\n");
@@ -262,6 +288,7 @@ while (true) {
                     $reply('500 not understood');
                     break;
                 }
+                $drain();
                 $listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $dataContext);
                 $bound    = (string) stream_socket_get_name($listener, false);
                 $port     = (int) substr($bound, strrpos($bound, ':') + 1);
@@ -288,7 +315,7 @@ while (true) {
                     $reply('502 not implemented');
                     break;
                 }
-                $reply(isset($files[$target]) ? '213 ' . strlen((string) $files[$target]) : '550 no such file');
+                $reply(isset($files[$target]) ? '213 ' . ($config['sizeReply'] ?? strlen((string) $files[$target])) : '550 no such file');
                 break;
             case 'REST':
                 $reply('350 ok');
@@ -300,15 +327,23 @@ while (true) {
                     $reply('550 no such file');
                     break;
                 }
-                $reply('150 opening data connection');
+                $reply((string) ($config['openingReply'] ?? '150 opening data connection'));
                 $data = $accept();
                 if ($data === null) {
                     $reply('425 no data connection');
                     break;
                 }
-                fwrite($data, (string) $files[$target]);
+                fwrite($data, substr((string) $files[$target], 0, $config['cutAfter'] ?? null));
+                if (($config['cutAbrupt'] ?? false) === true) {
+                    stream_socket_shutdown($data, STREAM_SHUT_WR);
+                    $reply((string) ($config['endReply'] ?? '226 transfer complete'));
+                    while (($rest = fread($data, 4096)) !== false && $rest !== '') {
+                    }
+                    fclose($data);
+                    break;
+                }
                 fclose($data);
-                $reply('226 transfer complete');
+                $reply((string) ($config['endReply'] ?? '226 transfer complete'));
                 break;
             case 'STOR':
                 $target = $resolve($cwd, $argument);
@@ -326,7 +361,7 @@ while (true) {
                 break;
             case 'NLST':
             case 'LIST':
-                $reply('150 opening data connection');
+                $reply((string) ($config['openingReply'] ?? '150 opening data connection'));
                 $data = $accept();
                 if ($data === null) {
                     $reply('425 no data connection');
@@ -358,11 +393,7 @@ while (true) {
                 $reply('502 not implemented');
         }
     }
-    foreach ([$listener, $decoy, $foreign] as $socket) {
-        if (is_resource($socket)) {
-            fclose($socket);
-        }
-    }
+    $drain();
     fclose($client);
     $record(['event' => 'closed']);
 }

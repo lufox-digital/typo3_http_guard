@@ -165,7 +165,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server);
         self::assertSame("id;amount\r\n1;10\r\n", $client->download('/export/report.csv', 1024));
         self::assertSame(['USER transfer', 'PASS fixture pass 9', 'CWD /', 'CWD export', 'RETR report.csv'], self::essential($server));
-        self::assertSame(['connection', 'data-connection', 'closed'], array_values(array_diff($server->names(), ['command'])));
+        self::assertSame(['connection', 'data-contact', 'data-connection', 'closed'], array_values(array_diff($server->names(), ['command'])));
         $harness = $this->harness();
         self::assertSame([['allow', null]], $harness->outcomes());
         self::assertSame(
@@ -211,7 +211,7 @@ final class FileTransferWireTest extends TestCase
         }
         $names = array_column($events, 'event');
         self::assertNotContains('decoy-connection', $names);
-        self::assertNotContains('data-connection', $names);
+        self::assertNotContains('data-contact', $names);
         // The server refused EPSV, so the refusal really concerns the PASV reply.
         $commands = $server->commands();
         self::assertContains('PASV', $commands);
@@ -248,6 +248,119 @@ final class FileTransferWireTest extends TestCase
         self::assertContains('decoy-connection', array_column($events, 'event'));
         self::assertNotContains('data-connection', array_column($events, 'event'));
         self::assertNotSame("id;amount\r\n1;10\r\n", $body);
+    }
+
+    public function testAPassiveContactWithoutATransferCommandIsRecorded(): void
+    {
+        // Control experiment for every test that expects no contact: a client that connects to the
+        // passive port and leaves without RETR, STOR or NLST must not go unnoticed.
+        $server  = $this->server();
+        $control = stream_socket_client('tcp://127.0.0.1:' . $server->port, $errorNumber, $errorText, 3);
+        self::assertIsResource($control);
+        stream_set_timeout($control, 3);
+        fgets($control);
+        $reply = '';
+        foreach (['USER transfer', 'PASS fixture pass 9', 'EPSV'] as $command) {
+            fwrite($control, $command . "\r\n");
+            $reply = (string) fgets($control);
+        }
+        self::assertSame(1, preg_match('/\|\|\|(\d+)\|/', $reply, $port));
+        $data = stream_socket_client('tcp://127.0.0.1:' . $port[1], $errorNumber, $errorText, 3);
+        self::assertIsResource($data);
+        fclose($data);
+        // While this connection is open, the number of connections cannot be told.
+        try {
+            $server->connectionsSoFar();
+            self::fail('A probe that the server did not reach was counted');
+        } catch (RuntimeException $pending) {
+            self::assertStringContainsString('still serves an earlier connection', $pending->getMessage());
+        }
+        fclose($control);
+        self::assertContains('data-contact', $server->names());
+        self::assertNotContains('data-connection', $server->names());
+    }
+
+    /** @param array<string,mixed> $options */
+    #[DataProvider('statedSizes')]
+    public function testADownloadIsCompleteOrFails(array $options, ?string $contents, ?int $nativeCode): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        // Without a pin the client resolves the target itself, so the target is an address there. The
+        // certificate names the host, so TLS is covered in enforce mode.
+        foreach ([['ftp', 'none', 'enforce'], ['ftpes', 'explicit', 'enforce'], ['ftps', 'implicit', 'enforce'], ['ftp', 'none', 'observe'], ['ftp', 'none', 'disabled']] as [$scheme, $tls, $mode]) {
+            $server  = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'files' => ['/export/ten.bin' => '0123456789']]);
+            $target  = $scheme . '://' . ($mode === 'enforce' ? 'files.fixture.test' : '127.0.0.1') . ':' . $server->port;
+            $client  = $this->client($server, $scheme, ['target' => $target] + ($scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]), ['mode' => $mode]);
+            $context = $scheme . ' ' . $mode;
+            $sink    = fopen('php://temp', 'w+b');
+            self::assertIsResource($sink);
+            $received = null;
+            $outcome  = self::outcome(static function () use ($client, $sink, &$received): void {
+                $received = $client->downloadTo('/export/ten.bin', $sink, 1000);
+            });
+            if ($contents === null) {
+                self::assertSame(['transfer_failed', $nativeCode], $outcome, $context);
+            } else {
+                self::assertSame(['none', null], $outcome, $context);
+                self::assertSame([strlen($contents), $contents], [$received, stream_get_contents($sink, null, 0)], $context);
+            }
+            $server->stop();
+        }
+    }
+
+    public static function statedSizes(): iterable
+    {
+        yield 'the true size' => [[], '0123456789', null];
+        yield 'no size' => [['size' => false], '0123456789', null];
+        yield 'a size of zero, as for an unknown one' => [['sizeReply' => 0], '0123456789', null];
+        yield 'a size with text before it' => [['sizeReply' => 'about 10'], '0123456789', null];
+        yield 'a size beyond every integer' => [['sizeReply' => '99999999999999999999'], '0123456789', null];
+        yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null];
+        yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null];
+        yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE];
+        yield 'an early end that only the opening reply shows' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (10 bytes).', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
+        yield 'an early end that only the opening reply shows beside a size of zero' => [['sizeReply' => 0, 'openingReply' => '125 Data connection open (10 bytes)', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
+        yield 'a smaller size' => [['sizeReply' => 3], null, CURLE_PARTIAL_FILE];
+        yield 'a smaller size with text before it' => [['sizeReply' => 'about 3'], null, CURLE_PARTIAL_FILE];
+        yield 'a larger size' => [['sizeReply' => 11], null, CURLE_PARTIAL_FILE];
+        yield 'a transfer that ends early and is confirmed' => [['cutAfter' => 3], null, CURLE_PARTIAL_FILE];
+        yield 'an empty transfer that is confirmed' => [['cutAfter' => 0], null, CURLE_PARTIAL_FILE];
+        yield 'a transfer that ends early and is refused' => [['size' => false, 'cutAfter' => 3, 'endReply' => '426 aborted'], null, CURLE_PARTIAL_FILE];
+    }
+
+    /** @param array<string,mixed> $options */
+    #[DataProvider('openTlsEnds')]
+    public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options): void
+    {
+        $certificate          = ConnectionHarness::certificate('files.fixture.test');
+        $this->certificates[] = $certificate['directory'];
+        $server               = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'cutAbrupt' => true, 'files' => ['/export/ten.bin' => '0123456789']]);
+        $client               = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
+        self::assertSame('transfer_failed', self::outcome(static fn () => $client->download('/export/ten.bin', 1000))[0]);
+    }
+
+    public static function openTlsEnds(): iterable
+    {
+        foreach (['ftpes' => 'explicit', 'ftps' => 'implicit'] as $scheme => $tls) {
+            yield $scheme . ', cut short, size unknown' => [$scheme, $tls, ['size' => false, 'cutAfter' => 3]];
+            yield $scheme . ', complete' => [$scheme, $tls, []];
+        }
+    }
+
+    public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void
+    {
+        // What a server counts there is not always what it sends: line endings are converted.
+        $server = $this->server(['openingReply' => '150 Opening ASCII mode data connection for file list (5 bytes)']);
+        self::assertSame(['2026', 'old.csv', 'report.csv'], $this->client($server)->listDirectory('/export'));
+    }
+
+    public function testAStatedSizeBeyondTheLimitStopsBeforeTheTransfer(): void
+    {
+        $server = $this->server(['sizeReply' => 5000]);
+        $client = $this->client($server);
+        self::assertSame('size_limit_exceeded', self::outcome(static fn () => $client->download('/export/report.csv', 1024))[0]);
+        self::assertSame([], array_values(array_filter($server->commands(), static fn (string $line): bool => str_starts_with($line, 'RETR'))));
     }
 
     public function testAnUploadStoresExactlyTheGivenBytes(): void
@@ -321,7 +434,7 @@ final class FileTransferWireTest extends TestCase
         self::assertSame([], array_values(array_intersect(['EPSV', 'PASV', 'CWD /'], $server->commands())));
         $deleted = array_values(array_filter($server->events(), static fn (array $event): bool => $event['event'] === 'deleted'));
         self::assertSame([['event' => 'deleted', 'path' => '/export/old.csv']], $deleted);
-        self::assertNotContains('data-connection', $server->names());
+        self::assertNotContains('data-contact', $server->names());
         // The server refuses the second deletion of the same file.
         self::assertSame(['remote_denied', 21], self::outcome(static fn () => $client->delete('/export/old.csv')));
     }
@@ -681,7 +794,7 @@ final class FileTransferWireTest extends TestCase
             self::assertDoesNotMatchRegularExpression('/^(USER|PASS|CWD|RETR|STOR|DELE)\b/i', $line);
             self::assertStringNotContainsString('fixture pass 9', $line);
         }
-        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
+        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-contact'], $server->names())));
     }
 
     public static function untrustedTls(): iterable
@@ -712,7 +825,7 @@ final class FileTransferWireTest extends TestCase
         $verbs = array_map(static fn (string $line): string => strtoupper(explode(' ', $line)[0]), $server->commands());
         self::assertContains('PROT', $verbs);
         self::assertSame([], array_values(array_intersect(['EPSV', 'PASV', 'RETR', 'STOR', 'NLST', 'LIST', 'DELE'], $verbs)));
-        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
+        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-contact'], $server->names())));
         // The login itself was encrypted.
         foreach ($server->events() as $event) {
             if ($event['event'] === 'command' && in_array(strtoupper(explode(' ', (string) $event['line'])[0]), ['USER', 'PASS'], true)) {
@@ -740,7 +853,7 @@ final class FileTransferWireTest extends TestCase
             self::assertDoesNotMatchRegularExpression('/^(USER|PASS|CWD|RETR|STOR|DELE)\b/i', $line);
             self::assertStringNotContainsString('fixture pass 9', $line);
         }
-        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-connection'], $server->names())));
+        self::assertSame([], array_values(array_intersect(['stored', 'deleted', 'data-contact'], $server->names())));
     }
 
     /**
@@ -845,7 +958,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server);
         self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->download('/export/report.csv', 1024)));
         $events = $server->events();
-        self::assertSame([], array_values(array_intersect(['decoy-connection', 'data-connection'], array_column($events, 'event'))));
+        self::assertSame([], array_values(array_intersect(['decoy-connection', 'data-contact'], array_column($events, 'event'))));
         $verbs = array_map(static fn (string $line): string => strtoupper(explode(' ', $line)[0]), $server->commands());
         self::assertContains('EPSV', $verbs);
         self::assertNotContains('RETR', $verbs);
@@ -880,7 +993,7 @@ final class FileTransferWireTest extends TestCase
         $client = $this->client($server, $scheme, ['dataPorts' => [1, 1023]] + ($scheme === 'ftp' ? [] : ['caFile' => $certificate['authority']]));
         self::assertSame(['policy', 'endpoint_mismatch'], self::outcome(static fn () => $client->upload('/export/new.csv', "FLUSHALL\r\n")));
         self::assertSame([['allow', null], ['deny', 'endpoint_mismatch']], $this->harness()->outcomes());
-        self::assertSame([], array_values(array_intersect(['foreign-connection', 'data-connection', 'stored'], $server->names())));
+        self::assertSame([], array_values(array_intersect(['foreign-connection', 'data-contact', 'stored'], $server->names())));
         self::assertNotContains('STOR new.csv', $server->commands());
     }
 

@@ -72,6 +72,8 @@ final class ConnectionTripwireTest extends TestCase
     /** @param array<string,mixed> $extra */
     private function harness(string $target, array $extra = []): ConnectionHarness
     {
+        $this->harness?->restore();
+
         return $this->harness = new ConnectionHarness(array_replace_recursive(
             [
                 'resolver'    => ['staticHosts' => ['service.fixture.test' => ['127.0.0.1']]],

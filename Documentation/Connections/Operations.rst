@@ -271,7 +271,8 @@ fixed values. The message of the exception contains nothing else.
         reported here for every operation, and so is every failed delete,
         including that of a file that does not exist.
     * - :literal:`size_limit_exceeded`
-      - More bytes arrived than :php:`$maxBytes` allows.
+      - More bytes arrived than :php:`$maxBytes` allows, or the server
+        states a larger size.
     * - :literal:`transfer_failed`
       - Everything else: an interrupted transfer, an unexpected server
         reply, a disk of the server that filled up during an upload

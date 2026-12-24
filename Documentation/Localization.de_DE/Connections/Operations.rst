@@ -291,7 +291,8 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         existiert, wird bei jeder Operation hier gemeldet, ebenso jedes
         gescheiterte Löschen, auch das einer Datei, die nicht existiert.
     * - :literal:`size_limit_exceeded`
-      - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt.
+      - Es sind mehr Bytes eingetroffen, als :php:`$maxBytes` erlaubt, oder
+        der Server nennt eine größere Datei.
     * - :literal:`transfer_failed`
       - Alles andere: eine unterbrochene Übertragung, eine unerwartete
         Serverantwort, ein Datenträger des Servers, der während eines

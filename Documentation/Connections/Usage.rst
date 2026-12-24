@@ -59,7 +59,8 @@ The following service uses the profile :literal:`erp-files` from
         :returntype: string
 
         Returns the file. Fails with :literal:`size_limit_exceeded` as soon
-        as more than :php:`$maxBytes` arrive.
+        as more than :php:`$maxBytes` arrive or the server states a larger
+        size.
 
     .. php:method:: downloadTo(string $path, $sink, int $maxBytes)
         :returntype: int
@@ -89,6 +90,14 @@ The following service uses the profile :literal:`erp-files` from
         :returntype: void
 
         Deletes one file.
+
+A download is complete or it fails with :literal:`transfer_failed`: the client
+asks the server for the size of the file and compares it with the bytes that
+arrived. A file that changes while it is transferred can fail for this reason.
+If a server states no size, or 0, a transfer that is cut short but confirmed
+as finished cannot be told from a complete one. Over :literal:`ftps` and
+:literal:`ftpes` a download also fails when the server ends the data connection
+without the TLS closure alert, even if every byte arrived.
 
 Every call is one policy decision and one connection of its own with a new
 login; no connection is kept or reused. In :literal:`enforce` mode the host
@@ -253,7 +262,11 @@ Two kinds of exception leave these clients:
     :ref:`connections-operations-failures`; :php:`nativeCode()` returns the
     libcurl error number of a failed transfer, or 0.
 
-Neither message contains a host, a path, a server reply or a credential.
+An exception that the key exchange callback of :php:`openSshSocket()` throws
+reaches your code unchanged, after the guard has closed the connection. The guard
+does not control its message. Handle the exceptions of your SSH library as well, see :ref:`connections-ssh`.
+
+No message of the guard contains a host, a path, a server reply or a credential.
 
 .. _connections-usage-modes:
 

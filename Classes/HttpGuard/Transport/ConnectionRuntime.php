@@ -64,6 +64,8 @@ final class ConnectionRuntime
         'CURLOPT_WILDCARDMATCH',
         'CURLOPT_DIRLISTONLY',
         'CURLOPT_MAXFILESIZE',
+        'CURLOPT_IGNORE_CONTENT_LENGTH',
+        'CURLOPT_PREQUOTE',
         'CURLINFO_PRIMARY_IP',
         'CURLPROTO_FTP',
         'CURLPROTO_FTPS',

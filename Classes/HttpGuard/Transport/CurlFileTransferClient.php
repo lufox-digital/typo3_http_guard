@@ -151,8 +151,10 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 throw new PolicyException('option_forbidden');
             }
         });
-        $received = 0;
-        $exceeded = false;
+        $received  = 0;
+        $exceeded  = false;
+        $announced = 0;
+        $opening   = 0;
         try {
             $this->perform(
                 $operation,
@@ -172,9 +174,29 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                     return strlen($chunk);
                 },
                 null,
+                $operation !== 'download' ? null : static function (#[SensitiveParameter] string $reply) use (&$announced, &$opening, &$exceeded, $maxBytes): bool {
+                    // SIZE is the only command of a transfer that is answered with 213. A server without
+                    // it can still state the size in the reply that opens the transfer.
+                    if (preg_match('/^213 (?:.*\D)?(\d{1,18})\s*$/D', $reply, $size) === 1) {
+                        $announced = (int) $size[1];
+                        $exceeded  = $announced > $maxBytes;
+                    } elseif (preg_match('/^1(?:25|50) .*\((\d{1,18}) bytes\)/', $reply, $size) === 1) {
+                        $opening = (int) $size[1];
+                    }
+
+                    return !$exceeded;
+                },
             );
         } catch (OutboundConnectionException $failure) {
-            throw $exceeded ? new OutboundConnectionException('size_limit_exceeded', $failure->nativeCode()) : $failure;
+            // A stated size above the limit keeps the number libcurl has for it.
+            $native = $announced > $maxBytes ? CURLE_FILESIZE_EXCEEDED : $failure->nativeCode();
+
+            throw $exceeded ? new OutboundConnectionException('size_limit_exceeded', $native) : $failure;
+        }
+        // Servers also answer 0 for a size they do not know.
+        $stated = $announced > 0 ? $announced : $opening;
+        if ($stated > 0 && $stated !== $received) {
+            throw new OutboundConnectionException('transfer_failed', CURLE_PARTIAL_FILE);
         }
 
         return $received;
@@ -211,6 +233,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
      * @param 'download'|'upload'|'list'|'delete' $operation
      * @param Closure(string):int                 $write
      * @param Closure(int):string|null            $read
+     * @param Closure(string):bool|null           $inspect   Receives each reply line; false ends the transfer
      */
     private function perform(
         string $operation,
@@ -218,6 +241,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         ?int $size,
         #[SensitiveParameter] Closure $write,
         #[SensitiveParameter] ?Closure $read,
+        #[SensitiveParameter] ?Closure $inspect = null,
     ): void {
         $profile = $this->local(function (): ConnectionProfile {
             $profile = $this->profile();
@@ -231,7 +255,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         // The engine reports its own decision; everything around it is reported by local().
         $plan    = $this->plan();
         $replies = $this->context->mode === 'disabled' ? null : new FtpReplyCheck($plan?->addresses, $profile->dataPorts ?? FtpReplyCheck::DEFAULT_DATA_PORTS);
-        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $profile, $plan, $replies) {
+        $handle  = $this->local(function () use ($operation, $path, $size, $write, $read, $inspect, $profile, $plan, $replies) {
             $options = FileTransferOptions::build(
                 $operation,
                 $profile,
@@ -246,12 +270,18 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
             if ($read instanceof Closure) {
                 $options[CURLOPT_READFUNCTION] = static fn (mixed $handle, mixed $stream, int $length): string => $read($length);
             }
-            if ($replies instanceof FtpReplyCheck) {
+            if ($replies instanceof FtpReplyCheck || $inspect instanceof Closure) {
                 $enforced                        = $plan instanceof PinnedConnectionPlan;
-                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced): int {
+                $options[CURLOPT_HEADERFUNCTION] = static function (CurlHandle $handle, #[SensitiveParameter] string $chunk) use ($replies, $enforced, $inspect): int {
                     $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
+                    if ($replies instanceof FtpReplyCheck && !$replies->accepts($chunk, is_string($peer) ? $peer : '') && $enforced) {
+                        return -1;
+                    }
+                    if ($inspect instanceof Closure && !$inspect($chunk)) {
+                        return -1;
+                    }
 
-                    return $replies->accepts($chunk, is_string($peer) ? $peer : '') || !$enforced ? strlen($chunk) : -1;
+                    return strlen($chunk);
                 };
             }
             $handle = curl_init();

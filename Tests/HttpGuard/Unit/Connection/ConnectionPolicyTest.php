@@ -25,12 +25,36 @@ use RuntimeException;
 
 final class ConnectionPolicyTest extends TestCase
 {
-    private ?ConnectionHarness $harness = null;
+    /** @var list<ConnectionHarness> */
+    private array $harnesses = [];
+
+    /** @var array<string,string> */
+    private array $environment = [];
+
+    private string|false $noProxy = false;
+
+    protected function setUp(): void
+    {
+        // Every harness takes the proxy variables away; each test has to leave them as they were.
+        $this->noProxy = getenv('no_proxy');
+        putenv('no_proxy=before.example');
+        $this->environment = getenv();
+    }
 
     protected function tearDown(): void
     {
-        $this->harness?->restore();
-        $this->harness = null;
+        foreach (array_reverse($this->harnesses) as $harness) {
+            $harness->restore();
+        }
+        $this->harnesses = [];
+        $left            = getenv();
+        putenv($this->noProxy === false ? 'no_proxy' : 'no_proxy=' . $this->noProxy);
+        self::assertSame($this->environment, $left);
+    }
+
+    private function owned(ConnectionHarness $harness): ConnectionHarness
+    {
+        return $this->harnesses[] = $harness;
     }
 
     /**
@@ -40,7 +64,7 @@ final class ConnectionPolicyTest extends TestCase
      */
     private function harness(array $hosts = [], array $profile = [], array $extra = []): ConnectionHarness
     {
-        return $this->harness = new ConnectionHarness(array_replace_recursive(
+        return $this->owned(new ConnectionHarness(array_replace_recursive(
             [
                 'resolver'    => ['staticHosts' => $hosts],
                 'connections' => [
@@ -56,7 +80,7 @@ final class ConnectionPolicyTest extends TestCase
                 ],
             ],
             $extra,
-        ));
+        )));
     }
 
     private static function reason(callable $operation): ?string
@@ -146,13 +170,13 @@ final class ConnectionPolicyTest extends TestCase
                 return new Resolution($this->addresses, 'dns', null, 'stub');
             }
         };
-        $this->harness = $harness = new ConnectionHarness(
+        $harness = $this->owned(new ConnectionHarness(
             [
                 'resolver'    => ['maxAddresses' => 2],
                 'connections' => ['erp-files' => ['target' => 'ftps://files.erp.test', 'allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'ERP export', 'owner' => 'Integration team']],
             ],
             $resolver,
-        );
+        ));
         $context = $harness->registry->newConnectionContext('erp-files');
         self::assertSame($reason, self::reason(static fn () => $harness->engine->planConnection($context)));
         self::assertSame([['deny', $reason]], $harness->outcomes());
@@ -215,12 +239,11 @@ final class ConnectionPolicyTest extends TestCase
         $stale = new ConnectionPolicyContext('observe', $context->policyRevision, $context->clientScope, $context->connectionGrant);
         self::assertSame('grant_invalid', self::reason(static fn () => $harness->engine->planConnection($stale)));
         // A second registry with the identical configuration and revision issues its own grants.
-        $foreign = new ConnectionHarness([
+        $foreign = $this->owned(new ConnectionHarness([
             'resolver'    => ['staticHosts' => ['files.erp.test' => ['10.23.5.12']]],
             'connections' => ['erp-files' => ['target' => 'ftps://files.erp.test', 'allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'ERP export', 'owner' => 'Integration team']],
-        ]);
+        ]));
         $foreignGrant = $foreign->registry->newConnectionContext('erp-files');
-        $foreign->restore();
         self::assertSame($harness->config->revision, $foreign->config->revision);
         self::assertSame('grant_invalid', self::reason(static fn () => $harness->engine->planConnection($foreignGrant)));
         self::assertSame('grant_invalid', self::reason(static fn () => $harness->engine->assertCurrentConnection($plan, $foreignGrant)));
@@ -285,12 +308,12 @@ final class ConnectionPolicyTest extends TestCase
                 'erp-other' => ['target' => 'ftps://other.erp.test', 'allowedCidrs' => ['10.23.5.0/24'], 'purpose' => 'ERP export', 'owner' => 'Integration team'],
             ],
         ];
-        $enforcing = new ConnectionHarness($configuration, null, $reporter);
+        $enforcing = $this->owned(new ConnectionHarness($configuration, null, $reporter));
         $plan      = $enforcing->engine->planConnection($enforcing->registry->newConnectionContext('erp-files'));
         self::assertSame(['10.23.5.12'], $plan->addresses);
         // A refusal keeps its own reason; the failure of the reporter does not replace it.
         self::assertSame('endpoint_mismatch', self::reason(static fn () => $enforcing->engine->planConnection($enforcing->registry->newConnectionContext('erp-other'))));
-        $observing = new ConnectionHarness(['mode' => 'observe'] + $configuration, null, $reporter);
+        $observing = $this->owned(new ConnectionHarness(['mode' => 'observe'] + $configuration, null, $reporter));
         $decision  = $observing->engine->evaluateConnection($observing->registry->newConnectionContext('erp-other'));
         self::assertSame(['would_deny', 'endpoint_mismatch'], [$decision->decision, $decision->reasonCode]);
         $observing->engine->reportConnectionDiagnostic($observing->registry->newConnectionContext('erp-files'), 'unverifiable', 'proxy_unsupported');

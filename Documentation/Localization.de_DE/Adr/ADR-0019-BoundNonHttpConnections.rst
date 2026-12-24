@@ -109,45 +109,55 @@ Zwei Transporte verwenden diesen Plan:
   :literal:`CURLOPT_FTP_SKIP_PASV_IP`; die Datenverbindung geht damit an die
   Adresse der Kontrollverbindung, :literal:`PORT` und :literal:`EPRT` werden
   nie gesendet. libcurl übergibt jede Serverantwort seinem Header-Callback,
-  bevor es nach ihr handelt. Der Callback beendet den Transfer, wenn eine
-  PASV-Antwort eine andere Adresse nennt als die der Kontrollverbindung, wenn
-  eine EPSV-Antwort eine Adresse enthält, wenn eine der beiden einen Port
-  außerhalb von :literal:`dataPorts` des Profils nennt (ohne Angabe 1024 bis
-  65535) oder wenn sie in einer Form geschrieben ist, die die Prüfung nicht
-  genau so liest wie libcurl. Zu diesem Zeitpunkt besteht keine
-  Datenverbindung. Die Ablehnung wird als :literal:`endpoint_mismatch`
-  gemeldet. Verbindungen sind frisch, ohne Wiederverwendung, DNS-Cache
-  oder :file:`.netrc`. Das schließt den prozessweiten DNS-Cache ein, den PHP
-  8.2 und 8.3 für jedes Handle einschalten: In ihm behält libcurl 7.60.x eine
-  Adresse, die ein früheres Handle gespeichert hat, und übergeht den Pin; der
-  Client schaltet ihn deshalb ab. Beide FTPS-Formen verlangen TLS 1.2 oder
-  neuer für Kontroll- und Datenverbindung mit Zertifikats- und
-  Hostnamenprüfung und ohne :literal:`CCC`. Pfade sind absolute Listen
-  wörtlicher Segmente; ein Pfad, Benutzername oder Passwort mit Steuerzeichen
-  wird abgelehnt, bevor ein Handle existiert. Die verbundene Gegenstelle muss
-  eine der freigegebenen Adressen sein, bevor eine Datenverbindung geöffnet
-  wird, und noch einmal nach dem Transfer.
+  bevor es nach ihr handelt. Im Modus enforce beendet der Callback den
+  Transfer, wenn eine PASV-Antwort eine andere Adresse nennt als die der
+  Kontrollverbindung, wenn eine EPSV-Antwort eine Adresse enthält, wenn eine
+  der beiden einen Port außerhalb von :literal:`dataPorts` des Profils nennt
+  (ohne Angabe 1024 bis 65535) oder wenn sie in einer Form geschrieben ist,
+  die die Prüfung nicht genau so liest wie libcurl. Zu diesem Zeitpunkt
+  besteht keine Datenverbindung. Die Ablehnung wird als
+  :literal:`endpoint_mismatch` gemeldet. Im Modus observe werden dieselben
+  Antworten als :literal:`would_deny` gemeldet, und der Transfer läuft weiter;
+  im Modus disabled werden Antworten nicht geprüft. :literal:`dataPorts` ist
+  deshalb nur im Modus enforce eine Grenze. Verbindungen sind frisch, ohne
+  Wiederverwendung, DNS-Cache oder :file:`.netrc`. Das schließt den
+  prozessweiten DNS-Cache ein, den PHP 8.2 und 8.3 für jedes Handle
+  einschalten: In ihm behält libcurl 7.60.x eine Adresse, die ein früheres
+  Handle gespeichert hat, und übergeht den Pin; der Client schaltet ihn
+  deshalb ab. Beide FTPS-Formen verlangen TLS 1.2 oder neuer für Kontroll- und
+  Datenverbindung mit Zertifikats- und Hostnamenprüfung und ohne
+  :literal:`CCC`. Pfade sind absolute Listen wörtlicher Segmente; ein Pfad,
+  Benutzername oder Passwort mit Steuerzeichen wird abgelehnt, bevor ein
+  Handle existiert. Im Modus enforce muss die verbundene Gegenstelle eine der
+  freigegebenen Adressen sein, bevor eine Datenverbindung geöffnet wird, und
+  noch einmal nach dem Transfer. Die anderen Modi verbinden sich ohne Pin und
+  vergleichen die Gegenstelle nicht. libcurl verlässt sich nicht auf die
+  Größe, die ein Server nennt, weil es einen Download dort beenden würde und
+  Erfolg melden könnte. Der Client fragt die Größe selbst ab, liest sie sonst
+  aus der Antwort, die den Transfer eröffnet, und lässt einen Download
+  scheitern, der eine andere Zahl von Bytes liefert als eine genannte Größe
+  über 0.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
-  :literal:`ssh` und :literal:`sftp`. Der Connector verbindet sich
-  ausschließlich mit freigegebenen IP-Literalen, übernimmt den Stream nur,
-  wenn die verbundene Gegenstelle das angewählte Literal ist, und führt für
-  :literal:`tls` selbst einen Handshake in TLS 1.2 oder 1.3 aus und prüft das
-  Zertifikat gegen den konfigurierten Host. Zusätzlich verlangt er für einen
-  Hostnamen einen dNSName-Eintrag und für ein IP-Literal einen
+  :literal:`ssh` und :literal:`sftp`. Im Modus enforce verbindet sich der
+  Connector ausschließlich mit freigegebenen IP-Literalen und übernimmt den
+  Stream nur, wenn die verbundene Gegenstelle das angewählte Literal ist. In
+  jedem Modus führt er für :literal:`tls` selbst einen Handshake in TLS 1.2
+  oder 1.3 aus und prüft das Zertifikat gegen den konfigurierten Host. Zusätzlich verlangt er
+  für einen Hostnamen einen dNSName-Eintrag und für ein IP-Literal einen
   iPAddress-Eintrag des Zertifikats (RFC 9525), weil PHPs Namensprüfung allein
   auch den Common Name akzeptieren würde und bei einer Adresse einen
-  DNS-Namen, der sie ausschreibt. Der Aufrufer spricht sein
-  Protokoll über den zurückgegebenen Stream. Ein Profil für SSH muss
-  mindestens einen öffentlichen Serverschlüssel pinnen und wird nur von
-  :php:`openSshSocket()` bedient. Diese Methode führt den Schlüsselaustausch
-  der SSH-Bibliothek des Aufrufers in einem Callback auf dem verbundenen
-  Stream aus und liefert einen Socket nur, wenn der vom Callback gemeldete
-  Serverschlüssel einer der gepinnten Schlüssel ist. Jedes andere Ergebnis
-  schließt den Stream und führt in jedem Modus zur Fehlerkategorie
-  :literal:`host_key_rejected`; in den Modi :literal:`enforce` und
-  :literal:`observe` wird es zusätzlich als Entscheidung :literal:`deny` mit
-  dem Grund :literal:`endpoint_mismatch` gemeldet. :php:`openSocket()` lehnt
-  ein SSH-Profil ab. Ein Vertrauen beim ersten Kontakt gibt es nicht.
+  DNS-Namen, der sie ausschreibt. Der Aufrufer spricht sein Protokoll über den
+  zurückgegebenen Stream. Ein Profil für SSH muss mindestens einen
+  öffentlichen Serverschlüssel pinnen und wird nur von :php:`openSshSocket()`
+  bedient. Diese Methode führt den Schlüsselaustausch der SSH-Bibliothek des
+  Aufrufers in einem Callback auf dem verbundenen Stream aus und liefert einen
+  Socket nur, wenn der vom Callback gemeldete Serverschlüssel einer der
+  gepinnten Schlüssel ist. Jedes andere Ergebnis schließt den Stream und führt
+  in jedem Modus zur Fehlerkategorie :literal:`host_key_rejected`; in den Modi
+  :literal:`enforce` und :literal:`observe` wird es zusätzlich als
+  Entscheidung :literal:`deny` mit dem Grund :literal:`endpoint_mismatch`
+  gemeldet. :php:`openSocket()` lehnt ein SSH-Profil ab. Ein Vertrauen beim
+  ersten Kontakt gibt es nicht.
 
 Die Extension liefert keine SSH-Implementierung. SFTP und entfernte Kommandos
 nutzen über den geschützten Socket eine SSH-Bibliothek, die einen offenen

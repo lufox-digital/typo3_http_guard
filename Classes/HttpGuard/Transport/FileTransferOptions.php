@@ -93,11 +93,14 @@ final class FileTransferOptions
             CURLOPT_FTP_FILEMETHOD          => CURLFTPMETHOD_MULTICWD,
             CURLOPT_FTP_CREATE_MISSING_DIRS => 0,
             CURLOPT_TRANSFERTEXT            => false,
-            CURLOPT_WILDCARDMATCH           => false,
-            CURLOPT_UPLOAD                  => $operation === 'upload',
-            CURLOPT_NOBODY                  => $operation === 'delete',
-            CURLOPT_DIRLISTONLY             => $operation === 'list',
-            CURLOPT_USE_SSL                 => $profile->scheme === 'ftp' ? 0 : CURLUSESSL_ALL,
+            // With a size from the server libcurl stops there, and depending on its version calls that a
+            // success although the server sends more. The client compares the size instead.
+            CURLOPT_IGNORE_CONTENT_LENGTH => $operation === 'download',
+            CURLOPT_WILDCARDMATCH         => false,
+            CURLOPT_UPLOAD                => $operation === 'upload',
+            CURLOPT_NOBODY                => $operation === 'delete',
+            CURLOPT_DIRLISTONLY           => $operation === 'list',
+            CURLOPT_USE_SSL               => $profile->scheme === 'ftp' ? 0 : CURLUSESSL_ALL,
         ];
         if ($profile->scheme !== 'ftp') {
             $options[CURLOPT_FTPSSLAUTH]     = CURLFTPAUTH_TLS;
@@ -127,6 +130,10 @@ final class FileTransferOptions
         }
         if ($operation === 'download' && $size !== null && $size <= 0x7FFFFFFF) {
             $options[CURLOPT_MAXFILESIZE] = $size;
+        }
+        if ($operation === 'download') {
+            // Sent in binary mode, right before the transfer. The asterisk: a server may not know the command.
+            $options[CURLOPT_PREQUOTE] = ['*SIZE ' . $path->literal()];
         }
         if ($operation === 'delete') {
             $options[CURLOPT_QUOTE] = ['DELE ' . $path->literal()];

@@ -64,7 +64,7 @@ final class ConnectionRuntimeTest extends TestCase
             'curl_version' => ['version_number' => $version, 'protocols' => ['ftp', 'ftps'], 'features' => self::SSL] + ($backend === null ? [] : ['ssl_version' => $backend]),
         ];
         foreach (['ftps', 'ftpes'] as $scheme) {
-            yield $scheme . ' to an address on the installed runtime' => [[], $scheme, true, true];
+            yield $scheme . ' to an address, OpenSSL 8.18.0' => [$curl(0x081200, 'OpenSSL/3.5.5'), $scheme, true, true];
             // libcurl 8.5.0 and 8.6.0 with mbedTLS do not check the certificate of an address.
             yield $scheme . ' to an address, mbedTLS 8.5.0' => [$curl(0x080500, 'mbedTLS/3.5.1'), $scheme, true, false];
             yield $scheme . ' to an address, mbedTLS 8.6.0' => [$curl(0x080600, 'mbedTLS/3.5.2'), $scheme, true, false];
@@ -91,7 +91,7 @@ final class ConnectionRuntimeTest extends TestCase
             'curl_version' => ['version_number' => $version, 'protocols' => $protocols, 'features' => $features],
         ];
         foreach (['ftp', 'ftpes', 'ftps'] as $scheme) {
-            yield $scheme . ' on the installed runtime' => [[], $scheme, true];
+            yield $scheme . ' on libcurl 8.18.0' => [$curl(0x081200), $scheme, true];
             yield $scheme . ' without the curl extension' => [['extension:curl' => false], $scheme, false];
             yield $scheme . ' without curl_exec' => [['function:curl_exec' => false], $scheme, false];
             yield $scheme . ' without curl_setopt_array' => [['function:curl_setopt_array' => false], $scheme, false];
@@ -125,6 +125,8 @@ final class ConnectionRuntimeTest extends TestCase
             'CURLOPT_WILDCARDMATCH',
             'CURLOPT_DIRLISTONLY',
             'CURLOPT_MAXFILESIZE',
+            'CURLOPT_IGNORE_CONTENT_LENGTH',
+            'CURLOPT_PREQUOTE',
             'CURLINFO_PRIMARY_IP',
             'CURLPROTO_FTP',
             'CURLPROTO_FTPS',

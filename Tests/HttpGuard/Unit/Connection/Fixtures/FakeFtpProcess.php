@@ -92,8 +92,10 @@ final class FakeFtpProcess
     /**
      * Number of connections the server accepted before this call.
      *
-     * The server handles one connection after the other. The probe opened here is therefore
-     * recorded after every earlier connection, so the answer does not depend on timing.
+     * The server handles one connection after the other. Once the probe opened here is recorded,
+     * every earlier connection is as well, so the answer does not depend on timing. While an
+     * earlier connection is still open the server does not reach the probe: that is an error here,
+     * not an answer.
      */
     public function connectionsSoFar(): int
     {
@@ -102,10 +104,14 @@ final class FakeFtpProcess
             throw new RuntimeException('The fixture server is not reachable');
         }
         stream_set_timeout($probe, 2);
-        fwrite($probe, "QUIT\r\n");
+        $mark = 'probe-' . bin2hex(random_bytes(6));
+        fwrite($probe, 'QUIT ' . $mark . "\r\n");
         while (fgets($probe) !== false) {
         }
         fclose($probe);
+        if (!in_array('QUIT ' . $mark, $this->commands(), true)) {
+            throw new RuntimeException('The fixture server still serves an earlier connection');
+        }
 
         return count(array_keys($this->names(), 'connection', true)) - 1;
     }

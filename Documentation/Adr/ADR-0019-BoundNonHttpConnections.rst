@@ -100,40 +100,49 @@ Two transports consume that plan:
   rejected first. Transfers are passive only with
   :literal:`CURLOPT_FTP_SKIP_PASV_IP`, so the data connection goes to the
   address of the control connection; :literal:`PORT` and :literal:`EPRT` are
-  never sent. libcurl hands each server reply to its header callback before
-  it acts on it. The callback ends the transfer when a PASV reply names
-  another address than the control connection reached, when an EPSV reply
-  carries an address, when either names a port outside
-  :literal:`dataPorts` of the profile (1024 to 65535 unless given), or when
-  it is written in a form that the check does not read exactly as libcurl
-  does. No data connection exists at that point. The refusal is reported as
-  :literal:`endpoint_mismatch`. Connections are fresh, without reuse, DNS cache or
-  :file:`.netrc`. This includes the process-wide DNS cache that PHP 8.2 and
-  8.3 switch on for every handle: in it, libcurl 7.60.x keeps an address
-  that an earlier handle cached and ignores the pin, so the client switches
-  it off. Both FTPS forms require TLS 1.2 or newer for control and
-  data connections with certificate and host-name verification and without
-  :literal:`CCC`. Paths are absolute lists of literal segments; a path or
-  credential with a control character is refused before a handle exists.
-  The connected peer must be one of the approved addresses before a data
-  connection opens and again after the transfer.
-* **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh`
-  and :literal:`sftp` profiles. The connector dials approved IP literals
-  only, accepts the stream only when the connected peer is the literal it
-  dialled, and for :literal:`tls` performs a TLS 1.2 or 1.3 handshake itself
-  and verifies the certificate against the configured host. It also requires
-  a dNSName entry of the certificate for a host name and an iPAddress entry
-  for an IP literal (RFC 9525), because PHP's name check alone would accept
-  the common name and, for an address, a DNS name that spells it. The caller speaks its protocol over the
-  returned stream. A profile for SSH must pin at least one server public key
-  and is served by :php:`openSshSocket()` only. That method runs the key
-  exchange of the caller's SSH library in a callback on the connected stream
-  and returns a socket only when the server key the callback reports is one
-  of the pinned keys. Any other result closes the stream and raises the
-  failure category :literal:`host_key_rejected` in every mode; in
-  :literal:`enforce` and :literal:`observe` mode it is also reported as a
-  :literal:`deny` decision with the reason :literal:`endpoint_mismatch`.
-  :php:`openSocket()` refuses an SSH profile. There is no trust-on-first-use.
+  never sent. libcurl hands each server reply to its header callback before it
+  acts on it. In enforce mode the callback ends the transfer when a PASV reply
+  names another address than the control connection reached, when an EPSV
+  reply carries an address, when either names a port outside
+  :literal:`dataPorts` of the profile (1024 to 65535 unless given), or when it
+  is written in a form that the check does not read exactly as libcurl does.
+  No data connection exists at that point. The refusal is reported as
+  :literal:`endpoint_mismatch`. In observe mode the same replies are reported
+  as :literal:`would_deny` and the transfer goes on; in disabled mode replies
+  are not checked. :literal:`dataPorts` is therefore a limit in enforce mode
+  only. Connections are fresh, without reuse, DNS cache or :file:`.netrc`.
+  This includes the process-wide DNS cache that PHP 8.2 and 8.3 switch on for
+  every handle: in it, libcurl 7.60.x keeps an address that an earlier handle
+  cached and ignores the pin, so the client switches it off. Both FTPS forms
+  require TLS 1.2 or newer for control and data connections with certificate
+  and host-name verification and without :literal:`CCC`. Paths are absolute
+  lists of literal segments; a path or credential with a control character is
+  refused before a handle exists. In enforce mode the connected peer must be
+  one of the approved addresses before a data connection opens and again after
+  the transfer. The other modes connect without a pin and do not compare the
+  peer. libcurl does not rely on the size a server states, because it would
+  end a download there and could report success. The client asks for the size
+  itself, reads it from the opening reply otherwise, and fails a download that
+  delivers another number of bytes than a stated size above 0.
+* **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh` and
+  :literal:`sftp` profiles. In enforce mode the connector dials approved IP
+  literals only and accepts the stream only when the connected peer is the
+  literal it dialled. In every mode, for :literal:`tls` it performs a TLS 1.2
+  or 1.3 handshake itself and verifies the certificate against the configured
+  host.
+  It also requires a dNSName entry of the certificate for a host name and an
+  iPAddress entry for an IP literal (RFC 9525), because PHP's name check alone
+  would accept the common name and, for an address, a DNS name that spells it.
+  The caller speaks its protocol over the returned stream. A profile for SSH
+  must pin at least one server public key and is served by
+  :php:`openSshSocket()` only. That method runs the key exchange of the
+  caller's SSH library in a callback on the connected stream and returns a
+  socket only when the server key the callback reports is one of the pinned
+  keys. Any other result closes the stream and raises the failure category
+  :literal:`host_key_rejected` in every mode; in :literal:`enforce` and
+  :literal:`observe` mode it is also reported as a :literal:`deny` decision
+  with the reason :literal:`endpoint_mismatch`. :php:`openSocket()` refuses an
+  SSH profile. There is no trust-on-first-use.
 
 The extension ships no SSH implementation. SFTP and remote commands use an
 SSH library that accepts an open stream, such as phpseclib 3, over the

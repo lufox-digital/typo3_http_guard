@@ -99,14 +99,16 @@ final class FileTransferOptionsTest extends TestCase
         );
         self::assertOptions(
             self::INVARIANT + [
-                CURLOPT_URL         => 'ftp://files.erp.test:21//export/report.csv',
-                CURLOPT_PROTOCOLS   => CURLPROTO_FTP,
-                CURLOPT_USE_SSL     => 0,
-                CURLOPT_UPLOAD      => false,
-                CURLOPT_NOBODY      => false,
-                CURLOPT_DIRLISTONLY => false,
-                CURLOPT_RESOLVE     => ['files.erp.test:21:10.23.5.12,[fd00::12]'],
-                CURLOPT_MAXFILESIZE => 1024,
+                CURLOPT_URL                   => 'ftp://files.erp.test:21//export/report.csv',
+                CURLOPT_PROTOCOLS             => CURLPROTO_FTP,
+                CURLOPT_USE_SSL               => 0,
+                CURLOPT_UPLOAD                => false,
+                CURLOPT_IGNORE_CONTENT_LENGTH => true,
+                CURLOPT_NOBODY                => false,
+                CURLOPT_DIRLISTONLY           => false,
+                CURLOPT_RESOLVE               => ['files.erp.test:21:10.23.5.12,[fd00::12]'],
+                CURLOPT_MAXFILESIZE           => 1024,
+                CURLOPT_PREQUOTE              => ['*SIZE /export/report.csv'],
             ],
             $options,
         );
@@ -126,14 +128,15 @@ final class FileTransferOptionsTest extends TestCase
         );
         self::assertOptions(
             self::INVARIANT + self::TLS + [
-                CURLOPT_URL         => 'ftp://files.erp.test:21//export/annual%20report.csv',
-                CURLOPT_PROTOCOLS   => CURLPROTO_FTP,
-                CURLOPT_UPLOAD      => true,
-                CURLOPT_NOBODY      => false,
-                CURLOPT_DIRLISTONLY => false,
-                CURLOPT_CAINFO      => '/etc/ssl/erp/authority.pem',
-                CURLOPT_RESOLVE     => ['files.erp.test:21:10.23.5.12'],
-                CURLOPT_INFILESIZE  => 70000,
+                CURLOPT_URL                   => 'ftp://files.erp.test:21//export/annual%20report.csv',
+                CURLOPT_PROTOCOLS             => CURLPROTO_FTP,
+                CURLOPT_UPLOAD                => true,
+                CURLOPT_IGNORE_CONTENT_LENGTH => false,
+                CURLOPT_NOBODY                => false,
+                CURLOPT_DIRLISTONLY           => false,
+                CURLOPT_CAINFO                => '/etc/ssl/erp/authority.pem',
+                CURLOPT_RESOLVE               => ['files.erp.test:21:10.23.5.12'],
+                CURLOPT_INFILESIZE            => 70000,
             ],
             $options,
         );
@@ -153,12 +156,13 @@ final class FileTransferOptionsTest extends TestCase
         );
         self::assertOptions(
             self::INVARIANT + self::TLS + [
-                CURLOPT_URL         => 'ftps://files.erp.test:990//export/',
-                CURLOPT_PROTOCOLS   => CURLPROTO_FTPS,
-                CURLOPT_UPLOAD      => false,
-                CURLOPT_NOBODY      => false,
-                CURLOPT_DIRLISTONLY => true,
-                CURLOPT_RESOLVE     => ['files.erp.test:990:10.23.5.12'],
+                CURLOPT_URL                   => 'ftps://files.erp.test:990//export/',
+                CURLOPT_PROTOCOLS             => CURLPROTO_FTPS,
+                CURLOPT_UPLOAD                => false,
+                CURLOPT_IGNORE_CONTENT_LENGTH => false,
+                CURLOPT_NOBODY                => false,
+                CURLOPT_DIRLISTONLY           => true,
+                CURLOPT_RESOLVE               => ['files.erp.test:990:10.23.5.12'],
             ],
             $options,
         );
@@ -180,14 +184,15 @@ final class FileTransferOptionsTest extends TestCase
         );
         self::assertOptions(
             self::INVARIANT + [
-                CURLOPT_URL         => 'ftp://files.erp.test:21/',
-                CURLOPT_PROTOCOLS   => CURLPROTO_FTP,
-                CURLOPT_USE_SSL     => 0,
-                CURLOPT_UPLOAD      => false,
-                CURLOPT_NOBODY      => true,
-                CURLOPT_DIRLISTONLY => false,
-                CURLOPT_RESOLVE     => ['files.erp.test:21:10.23.5.12'],
-                CURLOPT_QUOTE       => ['DELE /export/old 100%.csv'],
+                CURLOPT_URL                   => 'ftp://files.erp.test:21/',
+                CURLOPT_PROTOCOLS             => CURLPROTO_FTP,
+                CURLOPT_USE_SSL               => 0,
+                CURLOPT_UPLOAD                => false,
+                CURLOPT_IGNORE_CONTENT_LENGTH => false,
+                CURLOPT_NOBODY                => true,
+                CURLOPT_DIRLISTONLY           => false,
+                CURLOPT_RESOLVE               => ['files.erp.test:21:10.23.5.12'],
+                CURLOPT_QUOTE                 => ['DELE /export/old 100%.csv'],
             ],
             $options,
         );

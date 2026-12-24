@@ -129,7 +129,8 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         :returntype: string
 
         Liefert die Datei. Scheitert mit :literal:`size_limit_exceeded`,
-        sobald mehr als :php:`$maxBytes` eintreffen.
+        sobald mehr als :php:`$maxBytes` eintreffen oder der Server eine
+        größere Datei nennt.
 
     .. php:method:: downloadTo(string $path, $sink, int $maxBytes)
         :returntype: int
@@ -161,6 +162,15 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         :returntype: void
 
         Löscht eine Datei.
+
+Ein Download ist vollständig, oder er scheitert mit :literal:`transfer_failed`:
+Der Client fragt den Server nach der Größe der Datei und vergleicht sie mit den
+eingetroffenen Bytes. Eine Datei, die sich während der Übertragung ändert, kann
+aus diesem Grund scheitern. Nennt ein Server keine Größe oder 0, lässt sich eine
+abgebrochene, aber als beendet bestätigte Übertragung nicht von einer
+vollständigen unterscheiden. Über :literal:`ftps` und :literal:`ftpes` scheitert
+ein Download auch, wenn der Server die Datenverbindung ohne die TLS-Meldung zum
+Verbindungsende schließt, selbst wenn alle Bytes angekommen sind.
 
 Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung mit
 neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
@@ -325,7 +335,7 @@ Zu beachten:
 Fehler
 ======
 
-Zwei Arten von Exceptions verlassen diese Clients:
+Diese Clients werfen zwei Arten von Exceptions:
 
 *   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`
     (:php:`PolicyException`): Der Guard hat abgelehnt. :php:`reasonCode()`
@@ -339,7 +349,12 @@ Zwei Arten von Exceptions verlassen diese Clients:
     liefert die libcurl-Fehlernummer einer gescheiterten Übertragung oder
     0.
 
-Keine der Meldungen enthält Host, Pfad, Serverantwort oder Zugangsdaten.
+Eine Exception, die der Callback von :php:`openSshSocket()` beim
+Schlüsselaustausch wirft, erreicht den aufrufenden Code unverändert, nachdem der
+Guard die Verbindung geschlossen hat. Auf ihre Meldung hat der Guard keinen
+Einfluss. Auch die Exceptions der SSH-Bibliothek sind zu behandeln, siehe :ref:`connections-ssh`.
+
+Keine Meldung des Guards enthält Host, Pfad, Serverantwort oder Zugangsdaten.
 
 .. _connections-usage-modes:
 
