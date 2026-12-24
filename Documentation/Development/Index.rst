@@ -105,6 +105,14 @@ passed 90.43%/91.54% with no skipped/ignored mutants; focused results retain
 separate bindings. See :ref:`verification-integrated-local` for complete 850
 quality evidence and the unchanged 90%/90% targets.
 
+Some Unit tests replace PHP functions such as :php:`fread()` or
+:php:`extension_loaded()`. Their fixtures, in the directories
+:file:`Fixtures/` below :file:`Tests/HttpGuard/Unit/`, declare a function of
+the same name in the namespace of the kernel class, and PHP prefers it to the
+global one. This works only for a call without a leading backslash. Call PHP
+functions in the kernel without one, and change these fixtures together with a
+namespace of the kernel.
+
 Wire tests require dedicated targets and counters; serialize runs that
 share them. Ordinary Unit tests remain offline. A minimal SDK installation
 can run policy tests with the separate bootstrap:

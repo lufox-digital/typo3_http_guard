@@ -119,6 +119,14 @@ Mutanten; gezielte Ergebnisse gelten jeweils nur für ihren eigenen
 Quellstand. Die vollständigen Belege zu 850 Dateien und die unveränderten
 Ziele von 90 %/90 % stehen unter :ref:`verification-integrated-local`.
 
+Einige Unit-Tests ersetzen PHP-Funktionen wie :php:`fread()` oder
+:php:`extension_loaded()`. Ihre Fixtures in den Verzeichnissen
+:file:`Fixtures/` unterhalb von :file:`Tests/HttpGuard/Unit/` deklarieren eine
+gleichnamige Funktion im Namespace der Kernklasse, und PHP zieht sie der
+globalen vor. Das gelingt nur bei einem Aufruf ohne führenden Backslash. Im
+Kern werden PHP-Funktionen deshalb ohne Backslash aufgerufen, und diese
+Fixtures sind zusammen mit einem Namespace des Kerns zu ändern.
+
 Wire-Tests benötigen eigene Ziele und TCP-/HTTP-Zähler. Läufe mit denselben
 Zählern müssen nacheinander ausgeführt werden. Die gewöhnlichen Unit-Tests
 bleiben offline und benötigen keine Datenbank. Eine minimale
