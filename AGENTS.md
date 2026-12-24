@@ -1,4 +1,4 @@
-<!-- Last Updated: 2026-10-10 | Last verified: 2026-10-10 -->
+<!-- Last Updated: 2026-12-24 | Last verified: 2026-12-24 -->
 # HTTP Guard agent guide
 
 ## Overview
@@ -18,14 +18,14 @@ Install Python build requirements in an isolated environment as described in [CO
 
 | Task | Command |
 | --- | --- |
-| Agent guidance and hook/CI consistency | `composer check:harness` |
+| Agent guidance, documented commands and hook/CI consistency | `composer check:harness` |
 | Staged secret detection | `composer check:secrets` |
 | Local deterministic quality checks | `composer check:local` |
 | PHP style, without rewriting | `composer ci:test:php:cgl` |
 | Curated static analysis | `composer ci:test:php:phpstan` |
 | Offline extension and kernel Unit tests | `composer ci:test:php:unit` |
 | Native controlled transport tests | `composer ci:test:php:functional` |
-| Deterministic extension archive | `python3 Build/Scripts/build-extension.py` |
+| Deterministic extension archive | `python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip` |
 
 ```bash
 composer check:harness
@@ -33,9 +33,9 @@ composer check:local
 ```
 
 See [development commands](Documentation/Development/Index.rst) and [real Core fixtures](Build/Fixtures/README.md).
-The [Makefile](Makefile) imports the shared extension targets. Use `make quality`,
+The [Makefile](Makefile) imports the shared extension targets; `make help` lists them all. Use `make quality`,
 `make test-unit`, `make test-functional`, `make rector`, `make architecture`,
-`make fuzz`, `make mutation` and `make performance` for the corresponding checks.
+`make fuzz`, `make mutation` and `make performance` for the corresponding checks and `make package` for the archive.
 Do not claim tests passed from command existence; retain actual results and source bindings.
 
 ## Architecture
@@ -81,6 +81,7 @@ Keep English project metadata; extend both manual languages when changing docume
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), make a focused change, and run the relevant tests.
 Use Conventional Commits, a cryptographic signature and a matching DCO sign-off.
+Every `feat` or `fix` that users of the extension can notice adds an entry under "Unreleased" to [CHANGELOG.md](CHANGELOG.md), [Documentation/Changelog.rst](Documentation/Changelog.rst) and its [German page](Documentation/Localization.de_DE/Changelog.rst) in the same pull request. Changes to the build, the tests and the website add none.
 Hooks enforce local checks; CI and protected branch gates remain authoritative.
 Resolve review findings and repeat independent review before merging with green applicable checks.
 User-approved alpha work can proceed without a separate human acceptance gate; never describe agent review as human security review.

@@ -10,7 +10,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A new commit replaces the running check of a pull request. On main every run
+  # has a group of its own: the release gate needs the run of each push.
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 jobs:
   php:
@@ -24,7 +26,6 @@ jobs:
          {"core":"13.4.42","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2","message":"2.0.0"},
          {"core":"14.3.14","guzzle":"7.19.1","promises":"2.6.2","psr7":"2.13.8","message":"2.0.0"},
          {"core":"14.3.14","guzzle":"8.8.1","promises":"3.2.0","psr7":"3.6.2","message":"2.0.0"}]
-      matrix-exclude: '[{"php":"8.2","extra":{"core":"14.3.14"}}]'
       extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
       timeout-minutes: 15
       # Static commands below are committed code, never event-supplied input.
@@ -107,11 +108,11 @@ jobs:
       CAPTAINHOOK_DISABLE: "true"
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
         with:
           egress-policy: audit
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up isolated Python build tooling
@@ -122,7 +123,7 @@ jobs:
           "$RUNNER_TEMP/http-guard-python/bin/python" -m pip install --disable-pip-version-check --requirement Build/requirements.txt
           printf '%s\n' "$RUNNER_TEMP/http-guard-python/bin" >> "$GITHUB_PATH"
       - name: Set up reference PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.5"
           extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
@@ -132,7 +133,7 @@ jobs:
         id: composer-cache
         run: echo "path=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache downloaded packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.path }}
           key: ${{ runner.os }}-quality-php85-${{ hashFiles('composer.json') }}
@@ -156,7 +157,7 @@ jobs:
         env:
           HTTP_GUARD_PERFORMANCE_REFERENCE: github-actions ubuntu-26.04 / PHP 8.5
       - name: Preserve reference measurements
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: policy-performance-reference
           path: .Build/reports/policy-performance.json

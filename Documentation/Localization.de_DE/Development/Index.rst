@@ -142,8 +142,10 @@ SDK-Installation kann die Policy-Tests mit dem separaten Bootstrap ausführen:
 
 Feste Fixtures halten exakte Quellstände fest. Vier Matrixeinträge mit
 Core 13/14 und Guzzle 7/8 lösen bei Pull Requests und wöchentlich die
-neuesten kompatiblen Versionen auf und prüfen sie. Die sechs nativen
-Einträge und die 18 festen PHP-Einträge der CI sind getrennte Matrizen.
+neuesten kompatiblen Versionen auf und prüfen sie. Sie laufen mit PHP 8.2,
+8.3, 8.4 und 8.6, die zwei festen nativen Einträge mit PHP 8.5. Die 20 festen
+PHP-Einträge der CI sind eine eigene Matrix: Jede PHP-Version von 8.2 bis 8.6
+läuft mit jeder der vier Kombinationen aus Core und SDK.
 
 Ausgeführte Versionen und historische Mengen stehen unter
 :ref:`verification-report`. Die aktuellen Maßnahmen und ihre Nachweise
@@ -205,6 +207,11 @@ unveränderter Funktionen, direkt unter :file:`Classes/` und in
 Unterverzeichnissen. Für MSI und Covered MSI gilt weiterhin die Schwelle von
 jeweils 90 %; Standardmutatoren, nicht abgedeckte Mutanten und gemessene
 Fehler bleiben im Prüfumfang.
+
+Die Zusammenfassung des Jobs nennt jeden Mutanten, den kein Test bemerkt hat,
+zuerst die auf geänderten Zeilen. Bis zu zehn geänderte Zeilen erhalten im
+Pull Request eine Anmerkung. Die Liste entscheidet nichts; ein Mutant, der
+nichts ändert, braucht keinen Test.
 
 Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien wird die
 Mutationsmessung ausdrücklich als übersprungen dokumentiert. Unit-Tests und

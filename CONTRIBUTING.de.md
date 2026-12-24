@@ -32,6 +32,15 @@ zum Beispiel mit `git commit -S -s`. Das Problem, das resultierende Verhalten,
 aussagekräftige Prüfungen und verbleibende Einschränkungen beschreiben.
 Aufgezeichnete Originale und historische Berichte unverändert lassen.
 
+Eine Änderung, die beim Einsatz der Extension bemerkbar ist, braucht im selben
+Pull Request einen Eintrag in drei Dateien: `CHANGELOG.md`,
+`Documentation/Changelog.rst` und
+`Documentation/Localization.de_DE/Changelog.rst`. Er gehört unter
+„Unveröffentlicht“ (englisch „Unreleased“), in `CHANGELOG.md` ans Ende der
+passenden Liste. Änderungen am Build, an den Tests und an der Website bekommen
+keinen Eintrag. Die drei Dateien nennen dieselben Releases mit denselben Daten;
+ein Build-Test vergleicht sie.
+
 Es gilt der [Verhaltenskodex von Lufox](https://github.com/lufox-digital/.github/blob/main/CODE_OF_CONDUCT.md).
 Für Fehler und Funktionswünsche
 [GitHub-Issues](https://github.com/lufox-digital/typo3_http_guard/issues)
@@ -79,8 +88,12 @@ prüft vorgemerkte Blobs auf Secrets, bevor die deterministischen lokalen
 Qualitätsprüfungen laufen; der Pre-Push-Hook führt die Unit-Tests aus
 (`composer ci:test:php:unit`). Fehlende erforderliche Werkzeuge oder eine
 fehlgeschlagene Prüfung führen zu einem Fehler. Jeder isolierte Checkout
-benötigt seine eigene Installation der Dependencies und der Hooks.
-Kurzlebige Fixture-Installationen in der CI dürfen Skripte oder Plugins
+benötigt seine eigene Installation der Dependencies und der Hooks: Ohne
+`.Build/vendor` lehnt er Commits und Pushes ab. `composer install` lässt
+vorhandene Hooks unverändert. Ältere Hooks übergingen fehlende Werkzeuge; sie
+lassen sich mit
+`bash Build/Scripts/captainhook.sh install --force --only-enabled --configuration=Build/captainhook.json`
+erneuern. Kurzlebige Fixture-Installationen in der CI dürfen Skripte oder Plugins
 ausdrücklich deaktivieren; das gilt nicht als bestandener Test der lokalen Hooks.
 
 ```bash
@@ -88,6 +101,12 @@ composer check:harness
 composer check:secrets
 composer check:local
 ```
+
+`composer check:harness` startet außerdem die Befehle, die diese Anleitung,
+`AGENTS.md`, das README, die Fixture-Anleitung und die Entwicklungsseite des
+Handbuchs nennen, bis ein Befehl seine Argumente angenommen hat. Die Prüfung
+schlägt fehl, wenn ein dort genanntes Skript, eine Option, ein Make-Ziel oder ein
+Composer-Skript nicht existiert.
 
 Die Secret-Prüfung der vorgemerkten Änderungen liest geänderte Blobs des
 Git-Index, einschließlich Umbenennungen und ungewöhnlicher Dateinamen. Sie
@@ -186,7 +205,36 @@ native Matrixeinträge mit gleitenden Versionen für Core 13/14 und Guzzle 7/8
 laufen bei Pull Requests und einmal pro Woche, getrennt von historischen
 Messungen.
 
+Renovate hebt auch die exakten Versionen von TYPO3, Guzzle, Promises und PSR-7 in
+`ci.yml`, `verification.yml` und `security.yml` an, nach derselben Freigabe und in
+einem Pull Request für alle drei Dateien. Composer lehnt eine solche Version ab,
+sobald eine Sicherheitsmeldung sie nennt. Dann schlägt jeder Pull Request fehl,
+bis die Versionen angehoben sind; dieses Update deshalb zuerst freigeben.
+
+Die Manifeste unter `Build/Fixtures` von Hand anheben, wie
+[das README dort](Build/Fixtures/README.md) (englisch) es beschreibt. Der
+wöchentliche Security-Lauf schlägt fehl, wenn Composer eines davon ablehnt.
+
+Derselbe Lauf vergleicht die mitgelieferten Adressregister der IANA mit den
+heutigen und schlägt fehl, wenn ein Block hinzugekommen, entfallen oder geändert
+ist. Ein neuer Block mit besonderem Zweck gilt als öffentlich, bis die
+mitgelieferte Kopie ihn enthält. Einen solchen Fehlschlag wie eine
+Sicherheitsmeldung behandeln:
+[Das README des Korpus](Resources/Private/HttpGuard/data/security-corpus/README.md)
+(englisch) beschreibt, wie die Register erneuert werden.
+
 ## Veröffentlichung und Produktivbetrieb
+
+Einen Tag bekommt nur der Commit, mit dem ein Push auf `main` geendet hat, und
+erst, wenn CI, Verification, Security und CodeQL für diesen Push erfolgreich
+waren. Packagist bietet einen Tag an, sobald er gepusht ist, und wartet auf keinen
+Workflow. `release.yml` und `ter-publish.yml` lehnen jeden anderen Commit ab;
+Läufe von Pull Requests, der Merge-Queue und des Zeitplans zählen nicht. Ist ein
+Lauf aus einem Grund außerhalb des Codes fehlgeschlagen, zuerst seine
+fehlgeschlagenen Jobs und danach den Release-Workflow erneut starten.
+
+Vor einem Release die Aussagen in `.bestpractices.json` über Einstellungen und
+Releases mit GitHub vergleichen und die Daten dieser Einträge erneuern.
 
 Ein Beitrag berechtigt weder zu einem neuen Release noch zu einem Deployment.
 Veröffentlichte Alpha-Artefakte und ihre Verifikation dokumentiert die

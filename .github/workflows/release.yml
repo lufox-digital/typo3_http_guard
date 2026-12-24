@@ -99,15 +99,16 @@ jobs:
 
   required-checks:
     needs: verify-tag
-    if: github.event_name == 'push'
-    uses: lufox-digital/typo3-ci-workflows/.github/workflows/release-gate.yml@main
+    uses: ./.github/workflows/release-gate.yml
     permissions:
       contents: read
       actions: read
     with:
-      required-workflows: ci.yml verification.yml security.yml codeql.yml
       sha: ${{ needs.verify-tag.outputs.source-sha }}
-      timeout-minutes: 30
+      # A tag may follow the merge at once. The runs on main measure mutants in
+      # all classes and also wait for free runners, which can take hours. The
+      # runs of an existing release have ended.
+      wait-minutes: ${{ github.event_name == 'push' && 330 || 5 }}
 
   release:
     needs: [verify-tag, required-checks]
@@ -142,8 +143,9 @@ jobs:
     # artifacts independently; registry failures still leave this workflow red.
     if: >-
       always() && needs.verify-tag.result == 'success' &&
+      needs.required-checks.result == 'success' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'push' && needs.required-checks.result == 'success' &&
+       (github.event_name == 'push' &&
         (needs.release.result == 'success' || needs.release.result == 'failure')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -300,6 +302,6 @@ jobs:
           {
             echo 'Two source archives passed provenance verification; all five payloads passed signatures and checksums.'
             printf 'Reusable signer commit: %s\n' "$SIGNER_SHA"
-            echo 'SPDX/CycloneDX SBOMs are supplemental repository inventories; they do not describe the resolved installed PHP/TYPO3 dependency graph.'
+            echo 'The SPDX/CycloneDX SBOMs list the GitHub Actions of the workflow files. They name neither the extension nor a resolved PHP/TYPO3 package.'
             echo 'TER, Packagist and rendered documentation publication are separate outcomes.'
           } >> "$GITHUB_STEP_SUMMARY"

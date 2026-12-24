@@ -110,8 +110,9 @@ die Prüfsummen und die Archivherkunft wurden durch den
 unabhängig geprüft. Dieser reine Verifikationslauf hat die Release-Assets weder
 erneut veröffentlicht noch ersetzt.
 
-Die Release-SBOMs sind ergänzende Inventare des Repositorys; getrennte
-Sicherheitsjobs für die Produktion erzeugen SBOMs der aufgelösten Dependencies.
+Die Release-SBOMs nennen die GitHub Actions der Workflows, aber weder die
+Extension noch ein PHP-Paket. Getrennte Sicherheitsjobs für die Produktion
+erzeugen SBOMs der aufgelösten Dependencies, die GitHub nach 14 Tagen löscht.
 Der Herkunftsnachweis der Archive gilt nicht für die Release-SBOMs. Weder eine
 Zertifizierung nach SLSA Level 3 noch eine OpenSSF-Badge-Stufe wird beansprucht. Das
 [englische Handbuch](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)

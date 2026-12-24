@@ -4,41 +4,35 @@
 
 .PHONY: style fix-style static architecture fuzz mutation performance native package
 
+# The shared recipe searches the files in this variable. For more than one file
+# grep would print the file names instead of the target names; -h prevents that.
+help: MAKEFILE_LIST := -h $(MAKEFILE_LIST)
+
 quality: architecture
 
-style:
+style: ## Check code style (same as cgl)
 	composer ci:test:php:cgl
 
-fix-style:
+fix-style: ## Fix code style (same as cgl-fix)
 	composer ci:fix:php:cgl
 
-static:
+static: ## Run PHPStan static analysis (same as phpstan)
 	composer ci:test:php:phpstan
 
-architecture:
+architecture: ## Check the architecture rules
 	composer ci:test:php:architecture
 
-fuzz:
+fuzz: ## Run the deterministic input and property checks
 	composer ci:test:php:fuzz
 
-mutation:
+mutation: ## Measure the mutation score of the unit tests
 	composer ci:test:php:mutation
 
-performance:
+performance: ## Measure the policy evaluation
 	composer ci:test:php:performance
 
-native:
+native: ## Run the native transport tests (same as test-functional)
 	composer ci:test:php:functional
 
-package:
-	python3 Build/Scripts/build-extension.py
-
-# Keep the shared entry points, while preserving the project's reviewed AST
-# workflow and its policy against suppressing diagnostics in baselines.
-rector-fix:
-	@printf '%s\n' 'Review the Rector dry-run and apply PHP edits with php-ast-edit.' >&2
-	@exit 2
-
-phpstan-baseline:
-	@printf '%s\n' 'Fix static-analysis diagnostics; this project does not generate suppressing baselines.' >&2
-	@exit 2
+package: ## Build the extension archive .Build/nr_http_guard.zip
+	python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip

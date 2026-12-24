@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+name: Release gate
+
+# release.yml and ter-publish.yml call this workflow before they publish. It
+# accepts a commit only if main contains it and the four workflows below
+# succeeded for the push that brought it to main.
+#
+# Runs of other events do not count. A pull request checks another merge result
+# and measures mutants only in changed files. A scheduled run of the same commit
+# also fails for new advisories and unreachable services. The shared
+# release-gate.yml of typo3-ci-workflows takes the newest run of any event and
+# has no input for the event or the branch, so it is not used here.
+#
+# GitHub reads this file from the tagged commit. It prevents mistakes, but it
+# does not stop anyone who may push tags and changes this file in that commit.
+# That needs a ruleset for tags and an environment for the TER token.
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit that the release tag points to
+        required: true
+        type: string
+      wait-minutes:
+        description: How long to wait for unfinished runs, at most 330
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  gate:
+    # release.yml looks for this name when it verifies an existing release.
+    name: Required workflows succeeded
+    runs-on: ubuntu-latest
+    # GitHub ends every job after 360 minutes.
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Require a commit of main with successful push runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+          WAIT_MINUTES: ${{ inputs.wait-minutes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKFLOWS=(ci.yml verification.yml security.yml codeql.yml)
+          stop() { echo "::error::$1"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || stop "Not a commit ID: '$SHA'"
+          [[ "$WAIT_MINUTES" =~ ^[1-9][0-9]*$ ]] || stop "wait-minutes is not a positive integer: '$WAIT_MINUTES'"
+
+          RELATION=$(gh api "repos/$REPO/compare/refs/heads/main...$SHA?per_page=1" --jq .status) \
+            || stop "GitHub could not compare $SHA with main."
+          case "$RELATION" in
+            behind|identical) ;;
+            *) stop "$SHA is not a commit of main (compared with main: $RELATION). Release a commit of main." ;;
+          esac
+
+          START=$(date +%s)
+          declare -A LAST_SEEN=() LINKS=()
+          for WORKFLOW in "${WORKFLOWS[@]}"; do LAST_SEEN[$WORKFLOW]=$START; done
+          while :; do
+            NOW=$(date +%s)
+            PENDING=()
+            for WORKFLOW in "${WORKFLOWS[@]}"; do
+              # The newest run comes first, and a re-run keeps its ID. A failed
+              # request says nothing about the checks: treat it as "not seen".
+              RUN=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?head_sha=$SHA&event=push&branch=main&per_page=1" \
+                --jq '.workflow_runs[0] | if . then "\(.status) \(.conclusion // "none") \(.html_url)" else "missing" end') \
+                || RUN=unreadable
+              read -r STATUS CONCLUSION LINK <<< "$RUN" || stop "Unexpected answer for $WORKFLOW."
+              case "$STATUS" in
+                completed)
+                  [[ "$CONCLUSION" == success ]] \
+                    || stop "$WORKFLOW ended with '$CONCLUSION' for the push of $SHA to main: $LINK"
+                  LAST_SEEN[$WORKFLOW]=$NOW
+                  LINKS[$WORKFLOW]=$LINK
+                  continue
+                  ;;
+                missing|unreadable)
+                  (( NOW - ${LAST_SEEN[$WORKFLOW]} < 600 )) \
+                    || stop "No run of $WORKFLOW for a push of $SHA to main was visible for 10 minutes."
+                  ;;
+                *) LAST_SEEN[$WORKFLOW]=$NOW ;;
+              esac
+              PENDING+=("$WORKFLOW:$STATUS")
+            done
+            # All four results come from the same round.
+            (( ${#PENDING[@]} > 0 )) || break
+            (( NOW - START < WAIT_MINUTES * 60 )) \
+              || stop "Not finished after $WAIT_MINUTES minutes: ${PENDING[*]}. Run this workflow again when they are."
+            echo "Waiting for ${PENDING[*]}"
+            sleep 60
+          done
+
+          {
+            printf 'Release gate: main contains %s, and its push runs succeeded:\n\n' "$SHA"
+            for WORKFLOW in "${WORKFLOWS[@]}"; do printf -- '- %s: %s\n' "$WORKFLOW" "${LINKS[$WORKFLOW]}"; done
+          } | tee -a "$GITHUB_STEP_SUMMARY"

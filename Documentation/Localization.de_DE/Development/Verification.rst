@@ -87,13 +87,13 @@ und die Grenzen der Quellstände stehen unter :ref:`assessment-reconciliation`.
 Geprüfte Stände mit gepatchtem Core
 ===================================
 
-Die festen Framework-Fixtures verwenden Core 13.4.36 und 14.3.8.
+Die festen Framework-Fixtures verwendeten damals Core 13.4.36 und 14.3.8.
 Die folgenden Zahlen gehören zum früheren Quellstand :literal:`e69ddad`
 vor der Umstellung auf semantische Versionsbereiche. Alle vier
 Composer-Fixtures haben den echten Testlauf mit Bootstrap, Modi, CLI und
 Wire-Tests bestanden: 168 Prozesse, 140 Bootstrap-Prüfungen einschließlich
 erwarteter Ablehnungen durch den Guard und 156 Offline-Nachweise ohne neue
-TCP- oder HTTP-Kontakte. Mit den beiden aktuellen klassischen Archiven liefen
+TCP- oder HTTP-Kontakte. Mit den beiden damaligen klassischen Archiven liefen
 getrennt davon 84 Prozesse, 70 Bootstrap-Prüfungen und 78 Offline-Nachweise
 erfolgreich. Die echte Aktivierung im Core trägt die Extension in
 PackageStates ein und erzeugt den Class-Loading-Cache. Die damalige
@@ -183,7 +183,7 @@ Netzwerk-I/O aus. Nach Entfernen der Sperre schlägt der gezielte Nachweis
 auf beiden aktuellen Guzzle-Hauptversionen fehl. Diese Zahlen gehören
 nicht zu den vollständigen Core- und Wire-Testläufen.
 
-Drei historische SDK-Teststände bleiben erhalten. Die CI hat 18 feste
+Drei historische SDK-Teststände bleiben erhalten. Die CI hat 20 feste
 Matrixeinträge für PHP. Die native Verifikation hat je einen festen
 Matrixeintrag pro Guzzle-Hauptversion und vier mit frei aufgelösten Versionen,
 insgesamt also sechs. Die vier Einträge für Core 13/14 und Guzzle 7/8 lösen

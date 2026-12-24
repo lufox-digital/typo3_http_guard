@@ -188,9 +188,9 @@ Kombinationen in der Continuous Integration
 
 Der Workflow :file:`.github/workflows/ci.yml` konfiguriert die Jobs für
 Unit-Tests und statische Analyse für die PHP-Versionen 8.2, 8.3, 8.4, 8.5
-und 8.6 mit diesen festen Dependency-Versionen. PHP 8.2 ist für TYPO3
-14.3.14 ausgenommen; damit bleiben 18 Kombinationen. Die Codestil-Prüfung
-läuft einmal, im Job :literal:`quality` mit PHP 8.5.
+und 8.6 mit jedem dieser Sätze fester Dependency-Versionen, insgesamt 20
+Kombinationen. Die Codestil-Prüfung läuft einmal, im Job :literal:`quality` mit
+PHP 8.5.
 
 .. list-table:: Feste Dependency-Versionen in ci.yml
     :header-rows: 1
@@ -217,10 +217,12 @@ läuft einmal, im Job :literal:`quality` mit PHP 8.5.
       - 3.6.2
 
 Der Workflow :file:`.github/workflows/verification.yml` konfiguriert die
-nativen Transporttests mit PHP 8.5. Zwei Matrixeinträge legen TYPO3 14.3.14
-mit Guzzle 7.19.1 und 8.8.1 fest. Vier weitere installieren die jeweils
-neuesten kompatiblen Versionen für TYPO3 :literal:`^13.4.12` und
-:literal:`^14.3`, jeweils mit Guzzle :literal:`^7.15.2` und :literal:`^8.2`.
+nativen Transporttests. Zwei Matrixeinträge legen TYPO3 14.3.14 mit Guzzle
+7.19.1 und 8.8.1 auf PHP 8.5 fest. Vier weitere installieren die jeweils
+neuesten kompatiblen Versionen: TYPO3 :literal:`^13.4.12` mit Guzzle
+:literal:`^7.15.2` auf PHP 8.2 und mit :literal:`^8.2` auf PHP 8.3 sowie TYPO3
+:literal:`^14.3` mit Guzzle :literal:`^7.15.2` auf PHP 8.4 und mit
+:literal:`^8.2` auf PHP 8.6.
 
 Eine Workflow-Konfiguration beschreibt, was getestet wird, belegt aber
 nicht, dass ein bestimmter Lauf erfolgreich war. Die Ergebnisse der Pipeline

@@ -28,6 +28,13 @@ with `git commit -S -s`. Describe the problem, resulting behavior, meaningful
 validation and remaining limitations. Keep captured originals and historical
 reports unchanged.
 
+A change that users of the extension can notice needs an entry in three files, in
+the same pull request: `CHANGELOG.md`, `Documentation/Changelog.rst` and
+`Documentation/Localization.de_DE/Changelog.rst`. Add it under "Unreleased" (German:
+"Unveröffentlicht"), in `CHANGELOG.md` at the end of the fitting list. Changes to
+the build, the tests and the website get no entry. The three files list the same
+releases with the same dates; a build test compares them.
+
 The [Lufox code of conduct](https://github.com/lufox-digital/.github/blob/main/CODE_OF_CONDUCT.md)
 applies. Use [GitHub issues](https://github.com/lufox-digital/typo3_http_guard/issues)
 for bugs and feature requests. Report vulnerabilities privately through
@@ -69,14 +76,23 @@ checks Conventional Commits and DCO; the pre-commit hook checks staged blobs for
 secrets before deterministic local quality checks; the pre-push hook runs the
 Unit tests (`composer ci:test:php:unit`). Missing required tools or a
 failed check produces a failure. Each isolated checkout needs its own dependency
-installation and hook setup. CI fixture installs may explicitly disable scripts
-or plugins for their disposable purpose; that is not a passing local-hook test.
+installation and hook setup: without `.Build/vendor` it refuses commits and pushes.
+`composer install` keeps existing hooks. Renew older ones, which ignored missing
+tools, with
+`bash Build/Scripts/captainhook.sh install --force --only-enabled --configuration=Build/captainhook.json`.
+CI fixture installs may explicitly disable scripts or plugins for their disposable
+purpose; that is not a passing local-hook test.
 
 ```bash
 composer check:harness
 composer check:secrets
 composer check:local
 ```
+
+`composer check:harness` also starts the commands that this guide, `AGENTS.md`, the
+README, the fixture guide and the development page of the manual name, up to the
+point where a command has accepted its arguments. It fails when a script, an option,
+a make target or a Composer script that they name does not exist.
 
 The staged secret checker reads changed Git index blobs, including renames and
 unusual filenames. It uses the installed typed token detectors and a PEM private
@@ -159,7 +175,32 @@ their automated merge is disabled. Fixed fixtures retain reproducible snapshots.
 Four floating Core 13/14 and Guzzle 7/8 native rows run on pull requests and weekly
 schedules, separately from historical measurements.
 
+Renovate also moves the exact TYPO3, Guzzle, Promises and PSR-7 versions in
+`ci.yml`, `verification.yml` and `security.yml`, after the same approval and in one
+pull request for all three files. Composer refuses such a version as soon as an
+advisory names it. Every pull request then fails until the versions have moved, so
+approve that update first.
+
+Raise the manifests in `Build/Fixtures` by hand, as [its README](Build/Fixtures/README.md)
+describes. The weekly Security run fails when Composer refuses one of them.
+
+The same run compares the bundled address registers of IANA with those of today and
+fails when a block was added, removed or changed. A new special-purpose block counts
+as public until the bundled copy contains it. Treat such a failure like an advisory:
+[the README of the corpus](Resources/Private/HttpGuard/data/security-corpus/README.md)
+describes how to renew the registers.
+
 ## Publication and production use
+
+Tag only the commit that a push to `main` ended with, and only after CI,
+Verification, Security and CodeQL have succeeded for that push. Packagist offers
+a tag as soon as it is pushed and waits for no workflow. `release.yml` and
+`ter-publish.yml` refuse every other commit; runs of pull requests, of the merge
+queue and of the schedule do not count. If a run failed for a reason outside the
+code, run its failed jobs again and then the release workflow.
+
+Before a release, compare what `.bestpractices.json` says about settings and
+releases with GitHub, and renew the dates of these entries.
 
 Contributions do not authorize a new release or deployment. Published alpha
 artifacts and their verification are documented in

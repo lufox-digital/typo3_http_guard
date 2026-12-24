@@ -62,8 +62,19 @@ jobs:
           [[ "$VERSION" == "${TAG#v}" ]]
           printf 'sha=%s\n' "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
 
-  publish-to-ter:
+  required-checks:
     needs: verify-release
+    uses: ./.github/workflows/release-gate.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      sha: ${{ needs.verify-release.outputs.sha }}
+      # The runs of an existing release have ended.
+      wait-minutes: 5
+
+  publish-to-ter:
+    needs: [verify-release, required-checks]
     uses: lufox-digital/typo3-ci-workflows/.github/workflows/publish-to-ter.yml@main
     permissions:
       contents: read

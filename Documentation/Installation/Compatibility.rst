@@ -183,9 +183,8 @@ Combinations in continuous integration
 
 The workflow :file:`.github/workflows/ci.yml` configures the Unit test and
 static analysis jobs for the PHP versions 8.2, 8.3, 8.4, 8.5 and 8.6 with
-these fixed dependency sets. PHP 8.2 is excluded for TYPO3 14.3.14, which
-leaves 18 combinations. The code style check runs once, in the job
-:literal:`quality` on PHP 8.5.
+each of these fixed dependency sets, 20 combinations in all. The code style
+check runs once, in the job :literal:`quality` on PHP 8.5.
 
 .. list-table:: Fixed dependency sets in ci.yml
     :header-rows: 1
@@ -212,10 +211,11 @@ leaves 18 combinations. The code style check runs once, in the job
       - 3.6.2
 
 The workflow :file:`.github/workflows/verification.yml` configures the native
-transport tests on PHP 8.5. Two rows pin TYPO3 14.3.14 with Guzzle 7.19.1 and
-8.8.1. Four further rows resolve the newest compatible versions for TYPO3
-:literal:`^13.4.12` and :literal:`^14.3`, each with Guzzle :literal:`^7.15.2`
-and :literal:`^8.2`.
+transport tests. Two rows pin TYPO3 14.3.14 with Guzzle 7.19.1 and 8.8.1 on
+PHP 8.5. Four further rows resolve the newest compatible versions: TYPO3
+:literal:`^13.4.12` with Guzzle :literal:`^7.15.2` on PHP 8.2 and
+:literal:`^8.2` on PHP 8.3, and TYPO3 :literal:`^14.3` with Guzzle
+:literal:`^7.15.2` on PHP 8.4 and :literal:`^8.2` on PHP 8.6.
 
 A workflow configuration describes what is tested, not that a particular
 run passed. The results of the pipeline are shown on the repository's

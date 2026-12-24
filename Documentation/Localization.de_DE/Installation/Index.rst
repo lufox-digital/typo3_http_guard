@@ -93,7 +93,8 @@ PSR-Komponenten und Symfony bereit.
    Versionsbereich in :file:`ext_emconf.php` es erlaubt: Die Aktivierung bricht
    mit demselben Code ab, und TYPO3 startet erst wieder, wenn der Eintrag
    :literal:`nr_http_guard` aus :file:`typo3conf/PackageStates.php` entfernt
-   ist.
+   ist. Getestet ist der Guard mit den offiziellen Paketen von 13.4.42 und
+   14.3.14, beide mit Guzzle 8.6.0, Promises 3.2.0 und PSR-7 3.6.0.
 2. Die Extension aus dem TER installieren oder das dort heruntergeladene
    ZIP im Extension Manager importieren. Für eine manuelle Installation
    aus einem GitHub-Release das Quellarchiv entpacken und den **Inhalt**

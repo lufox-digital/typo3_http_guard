@@ -5,9 +5,41 @@
   ],
   "enabledManagers": [
     "composer",
+    "custom.regex",
     "github-actions"
   ],
-  "dependencyDashboard": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Exact TYPO3 versions in the workflows. Composer refuses them as soon as an advisory names them.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/(ci|security|verification)\\.yml$/"
+      ],
+      "matchStrings": [
+        "\"core\":\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
+        "core: '(?<currentValue>\\d+\\.\\d+\\.\\d+)'",
+        "- (?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"
+      ],
+      "depNameTemplate": "typo3/cms-core",
+      "datasourceTemplate": "packagist"
+    },
+    {
+      "customType": "regex",
+      "description": "Exact Guzzle versions in the workflows.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/(ci|verification)\\.yml$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>guzzle|promises|psr7)\":\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
+        "(?<depName>guzzle|promises|psr7): '(?<currentValue>\\d+\\.\\d+\\.\\d+)'"
+      ],
+      "depNameTemplate": "guzzlehttp/{{{depName}}}",
+      "datasourceTemplate": "packagist"
+    }
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "ignorePaths": [
     "**/node_modules/**",
     "**/bower_components/**",
@@ -45,6 +77,16 @@
         "dependencies",
         "deps-no-automerge"
       ]
+    },
+    {
+      "description": "A row of the workflows belongs to one major version. Another major version needs a row of its own.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ]
 }

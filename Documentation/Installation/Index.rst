@@ -88,7 +88,9 @@ components and Symfony.
    14.0 to 14.2, although the version range in :file:`ext_emconf.php` permits
    it: the activation stops with the same code, and TYPO3 starts again only
    after the entry :literal:`nr_http_guard` was removed from
-   :file:`typo3conf/PackageStates.php`.
+   :file:`typo3conf/PackageStates.php`. The guard was
+   tested with the official packages of 13.4.42 and 14.3.14, both with Guzzle
+   8.6.0, Promises 3.2.0 and PSR-7 3.6.0.
 2. Install from TER or import its extension ZIP using the Extension
    Manager's upload function. For a manual installation from a GitHub
    release, extract the source archive and copy the **contents** of its
