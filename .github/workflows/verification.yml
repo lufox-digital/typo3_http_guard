@@ -12,7 +12,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: verification-${{ github.ref }}
+  # A new commit replaces the running check of a pull request. On main every run
+  # has a group of its own: the release gate needs the run of each push.
+  group: verification-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 jobs:
   package:

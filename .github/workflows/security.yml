@@ -12,6 +12,11 @@ on:
   merge_group:
 permissions:
   contents: read
+concurrency:
+  # A new commit replaces the running check of a pull request. On main every run
+  # has a group of its own: the release gate needs the run of each push.
+  group: security-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
 jobs:
   pr-quality:
     if: github.event_name == 'pull_request'
