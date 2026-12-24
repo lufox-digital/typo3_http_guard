@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 """Rules that hold for several workflow files at once."""
+import json
 from pathlib import Path
 import re
 import sys
@@ -94,6 +95,51 @@ class ActionPinsTest(unittest.TestCase):
         self.assertGreater(len(comments), 10)
         self.assertEqual({}, {action: found for action, found in comments.items() if len(found) > 1},
                          'One commit cannot be two versions')
+
+
+class PinnedVersionsTest(unittest.TestCase):
+    """The exact TYPO3 and Guzzle versions that three workflows install."""
+
+    PACKAGES = {'core': 'typo3/cms-core', 'guzzle': 'guzzlehttp/guzzle',
+                'promises': 'guzzlehttp/promises', 'psr7': 'guzzlehttp/psr7'}
+
+    @classmethod
+    def setUpClass(cls):
+        ci, verification, security = (workflow_files.text(name) for name in ('ci.yml', 'verification.yml', 'security.yml'))
+        rows = json.loads(re.search(r'^      extra-matrix: \|-\n((?: {8}.+\n)+)', ci, re.MULTILINE)[1])
+        exact = r"'(\d+\.\d+\.\d+)'\n"
+        cls.ci = [tuple(row[name] for name in cls.PACKAGES) for row in rows]
+        cls.transport = re.findall(r'\s+'.join(f'{name}: {exact}' for name in cls.PACKAGES), verification)
+        cls.audited = re.findall(r'^ +- (\d+\.\d+\.\d+)$', security, re.MULTILINE)
+
+    def test_the_three_workflows_install_the_same_versions(self):
+        cores, sdks = {row[0] for row in self.ci}, {row[1:] for row in self.ci}
+        self.assertEqual({(core, *sdk) for core in cores for sdk in sdks}, set(self.ci))
+        self.assertEqual({(max(cores), *sdk) for sdk in sdks}, set(self.transport))
+        self.assertEqual(cores, set(self.audited))
+
+    def test_renovate_finds_every_version(self):
+        managers = json.loads((workflow_files.ROOT / 'renovate.json').read_text())['customManagers']
+        transport = [version for row in self.transport for version in zip(self.PACKAGES.values(), row)]
+        expected = {'ci.yml': [version for row in self.ci for version in zip(self.PACKAGES.values(), row)],
+                    'verification.yml': transport,
+                    'security.yml': [('typo3/cms-core', version) for version in self.audited]}
+        for name, versions in expected.items():
+            found = [(manager['depNameTemplate'].replace('{{{depName}}}', match.groupdict().get('depName', '')), match['currentValue'])
+                     for manager in managers
+                     if any(re.search(pattern[1:-1], f'.github/workflows/{name}') for pattern in manager['managerFilePatterns'])
+                     for expression in manager['matchStrings']
+                     for match in re.finditer(expression.replace('(?<', '(?P<'), workflow_files.text(name))]
+            with self.subTest(workflow=name):
+                self.assertEqual(sorted(versions), sorted(found))
+
+    def test_conditions_and_artifacts_name_an_existing_row(self):
+        verification = workflow_files.text('verification.yml')
+        rows = re.findall(r'^ +coverage-id: (.+)$', verification, re.MULTILINE)
+        used = re.findall(r"matrix\.coverage-id == '(.+?)'|name: native-coverage-([\w-]+)$", verification, re.MULTILINE)
+        self.assertEqual(6, len(set(rows)))
+        self.assertEqual({'fixed-core14-g8'}, {condition or artifact for condition, artifact in used})
+        self.assertIn('fixed-core14-g8', rows)
 
 
 if __name__ == '__main__':

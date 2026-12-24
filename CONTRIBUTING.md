@@ -113,6 +113,12 @@ their automated merge is disabled. Fixed fixtures retain reproducible snapshots.
 Four floating Core 13/14 and Guzzle 7/8 native rows run on pull requests and weekly
 schedules, separately from historical measurements.
 
+Renovate also moves the exact TYPO3, Guzzle, Promises and PSR-7 versions in
+`ci.yml`, `verification.yml` and `security.yml`, after the same approval and in one
+pull request for all three files. Composer refuses such a version as soon as an
+advisory names it. Every pull request then fails until the versions have moved, so
+approve that update first.
+
 ## Publication and production use
 
 Tag only the commit that a push to `main` ended with, and only after CI,
