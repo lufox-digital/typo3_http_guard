@@ -153,21 +153,25 @@ ausgeführten Quellen und Graphen gebunden. Einzelheiten stehen unter
 Mutationsumfang in CI
 ====================
 
-Bei Pull Requests werden seit dem validierten Basiscommit hinzugefügte,
-geänderte oder umbenannte produktive PHP-Dateien ausgewählt. Die mit NUL
-getrennte Git-Dateiliste wird geprüft und als positionale Pfade an Infection
-übergeben. Die vollständigen Dateien einschließlich unveränderter Funktionen
-werden mutiert, direkt unter :file:`Classes/` und in Unterverzeichnissen.
-MSI und Covered MSI behalten jeweils 90 %; Standardmutatoren, nicht
-abgedeckte Mutanten und gemessene Fehler bleiben im Prüfumfang.
+Bei Pull Requests und in der Merge-Queue werden seit dem validierten
+Basiscommit hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien
+ausgewählt. Die mit NUL getrennte Git-Dateiliste wird geprüft und als
+positionale Pfade an Infection übergeben. Die vollständigen Dateien
+einschließlich unveränderter Funktionen werden mutiert, direkt unter
+:file:`Classes/` und in Unterverzeichnissen. MSI und Covered MSI behalten
+jeweils 90 %; Standardmutatoren, nicht abgedeckte Mutanten und gemessene
+Fehler bleiben im Prüfumfang.
 
 Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien wird die
 Mutationsmessung ausdrücklich als übersprungen dokumentiert. Unit-Tests und
 native Verhaltensprüfungen laufen weiterhin; daraus ergibt sich kein
 Mutationswert. Zeitgesteuerte Läufe, Pushes auf :literal:`main` und manuelle
-Aufrufe prüfen alle :file:`Classes/` ohne Auswahl geänderter Dateien. Die vollständige
-Alpha-Qualifikation erhält einen separaten Quellenbezug und den tatsächlich
-gemessenen Wert. Eine konfigurierte Grenze belegt keinen bestandenen Lauf.
+Aufrufe prüfen alle :file:`Classes/` ohne Auswahl geänderter Dateien. Die
+Merge-Queue misst nicht den gesamten Quellcode: Sie entfernt einen Pull
+Request nach 180 Minuten, und die Messung auf :literal:`main` folgt direkt
+nach dem Merge. Die vollständige Alpha-Qualifikation erhält einen separaten
+Quellenbezug und den tatsächlich gemessenen Wert. Eine konfigurierte Grenze
+belegt keinen bestandenen Lauf.
 
 .. _development-evidence:
 
