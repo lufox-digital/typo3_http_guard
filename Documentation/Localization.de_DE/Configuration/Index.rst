@@ -37,24 +37,25 @@ Ein zweites öffnendes Tag oder eine zweite :php:`declare`-Anweisung ist ein
 PHP-Fehler, der jede Seite und jeden Befehl von TYPO3 stoppt, auch die
 Diagnosebefehle von HTTP Guard.
 
-Jedes Policy-Beispiel in diesem Handbuch ist eine vollständige Policy: Es
-weist das ganze Array
+Die meisten Policy-Beispiele in diesem Handbuch sind vollständige Policys: Sie
+weisen das ganze Array
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]` zu.
-Eine spätere Zuweisung des ganzen Arrays ersetzt eine frühere ohne
-Fehlermeldung; von zwei vollständigen Beispielen in einer Datei gilt also nur
-das letzte. Von einem Beispiel ausgehen und weitere Schlüssel, zum Beispiel
-zusätzliche :literal:`endpoints` oder Einträge in
-:literal:`resolver.staticHosts`, in dieses eine Array einfügen. Zeilen, die
-einen einzelnen Schlüssel setzen, etwa
+Einige setzen nur einen einzelnen Schlüssel, etwa :ref:`das Beispiel für
+Verbindungsprofile <connections-configuration-example>`. Eine spätere
+Zuweisung des ganzen Arrays ersetzt eine frühere ohne Fehlermeldung; von zwei
+vollständigen Beispielen in einer Datei gilt also nur das letzte. Von einem
+Beispiel ausgehen und weitere Schlüssel, zum Beispiel zusätzliche
+:literal:`endpoints` oder Einträge in :literal:`resolver.staticHosts`, in
+dieses eine Array einfügen. Zeilen, die einen einzelnen Schlüssel setzen, etwa
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
 = [...]`, müssen nach der Zuweisung des ganzen Arrays stehen.
 
 .. warning::
-    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt
-    dann beim Start mit :literal:`configuration_invalid`: Webanfragen und
-    alle Befehle außer den fünf Diagnosebefehlen :literal:`http-guard:*`
-    schlagen fehl, bis die Policy korrigiert ist.
-    :literal:`http-guard:config-check` in der Deployment-Pipeline
+    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt dann
+    beim Start mit :literal:`configuration_invalid`: Webaufrufe und fast alle
+    Befehle, auch :literal:`cache:flush`, schlagen fehl, bis die Policy
+    korrigiert ist. Die fünf Diagnosebefehle :literal:`http-guard:*` laufen
+    weiterhin. :literal:`http-guard:config-check` in der Deployment-Pipeline
     ausführen, bevor ein Release live geht; siehe
     :ref:`operations-cli-config-check`.
 
@@ -85,12 +86,14 @@ Eine ungültige Policy reparieren
     :literal:`['resolver']`. Bleibt der Exitcode 3, wenn alle Einträge entfernt
     sind, liegt die Ursache nicht in der Policy; siehe
     :ref:`developer-troubleshooting-configuration-invalid`.
-4.  Den Eintrag anhand von :ref:`configuration-options` oder
-    :ref:`configuration-endpoint-fields` korrigieren, die Zeilen mit
+4.  Den Eintrag anhand von :ref:`configuration-options`,
+    :ref:`configuration-endpoint-fields` oder
+    :ref:`connections-configuration-fields` korrigieren, die Zeilen mit
     :php:`unset()` entfernen und :literal:`config-check` erneut ausführen.
-    :literal:`endpointCount` muss der Zahl der eigenen Profile entsprechen: Ein
-    falsch geschriebener Extension-Schlüssel in der Datei lässt ohne
-    Fehlermeldung die Standardpolicy gelten.
+    :literal:`endpointCount` und :literal:`connectionCount` müssen der Zahl der
+    eigenen Endpunkt- und Verbindungsprofile entsprechen: Ein falsch
+    geschriebener Extension-Schlüssel in der Datei lässt ohne Fehlermeldung die
+    Standardpolicy gelten.
 
 .. _configuration-structure:
 
@@ -116,6 +119,10 @@ Aufbau der Policy
     * - :literal:`endpoints`
       - Benannte Endpunktprofile für interne Integrationen.
       - :ref:`configuration-endpoints`
+    * - :literal:`connections`
+      - Benannte Verbindungsprofile für FTP, FTPS, SFTP, SSH, TCP und TLS.
+        Versionen bis 0.1.5 lehnen diesen Schlüssel ab.
+      - :ref:`connections-configuration`
     * - :literal:`resolver`
       - Statische Hosteinträge und DNS-Grenzen.
       - :ref:`configuration-resolver`
@@ -173,8 +180,8 @@ bindet.
 
 Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
 DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
-liegen. Enthält die Antwort eine verbotene private Adresse, wird sie
-abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
+liegen. Enthält die Antwort eine verbotene private Adresse, wird die ganze
+Antwort abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
 
 Weitere vollständige Beispiele: Eine Policy für den Beobachtungsmodus und
 eine gehärtete Policy für den Produktivbetrieb enthalten :ref:`admin-setup`
@@ -202,7 +209,7 @@ Kleinschreibung und den Standardport eines Origins, die Reihenfolge von
 Methoden, CIDRs und statischen Adressen sowie die Groß- und
 Kleinschreibung und den abschließenden Punkt eines statischen
 Hostnamens. Sie vereinheitlicht nicht die Reihenfolge der Felder innerhalb
-eines Profils und nicht die Schreibweise der Zeit in
+eines Endpunktprofils und nicht die Schreibweise der Zeit in
 :literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` und
 :literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
 ergeben aber verschiedene Revisionen. Die Policy aller Server aus
@@ -212,9 +219,9 @@ neu gestartet wird.
 
 Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
 :literal:`policyRevision` in der erfolgreichen Ausgabe von
-:literal:`doctor`, :literal:`config-check` und :literal:`policy-check`
-sowie in jedem Entscheidungsereignis. So lässt sich überprüfen, dass alle
-Server und Worker dieselbe Policy verwenden; siehe
+:literal:`doctor`, :literal:`config-check`, :literal:`policy-check` und
+:literal:`connection-check` sowie in jedem Entscheidungsereignis. So lässt
+sich überprüfen, dass alle Server und Worker dieselbe Policy verwenden; siehe
 :ref:`admin-auditing-revision`.
 
 .. toctree::

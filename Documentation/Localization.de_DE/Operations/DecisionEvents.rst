@@ -158,7 +158,7 @@ Entscheidungen und Logstufen
         auflösbarer Hostname wird als :literal:`deny` mit
         :literal:`resolution_unverified` protokolliert.
 
-Jeder Versuch wird einzeln bewertet. Eine Anfrage, die weitergeleitet wird,
+Jeder Versuch wird einzeln bewertet. Eine Anfrage, die Redirects folgt,
 erzeugt ein Ereignis je Schritt. Im Modus :literal:`observe` kann ein Schritt
 mehr als ein Ereignis erzeugen: ein zweites Ereignis :literal:`unverifiable`
 zu seinen Anfrageoptionen, ein Ereignis :literal:`would_deny` zu dem Redirect,
@@ -241,8 +241,8 @@ Wann Felder oder Ereignisse fehlen
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` und für :literal:`endpoint_mismatch`
     bei falschem Origin oder falscher Methode.
-*   Ereignisse, die von den Guard-Middlewares oder dem Transport und
-    nicht von der Policybewertung ausgelöst werden, haben weder
+*   Ereignisse zu einer HTTP-Anfrage, die von den Guard-Middlewares oder dem
+    Transport und nicht von der Policybewertung ausgelöst werden, haben weder
     :literal:`host` noch :literal:`scheme` und :literal:`port`;
     :literal:`addressClass` ist :literal:`unknown` und
     :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem
@@ -255,8 +255,9 @@ Wann Felder oder Ereignisse fehlen
     lassen sich über Zeitpunkt und :literal:`profileId` zuordnen. Ein
     Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
     Endpunktprofil hat in :literal:`profileId` den Wert :literal:`null`,
-    weil seine Bindung nicht mehr gültig ist. Ein abgelaufenes
-    Verbindungsprofil nennt das Ereignis.
+    weil seine Bindung nicht mehr gültig ist. Ereignisse der Clients für
+    Verbindungsprofile nennen immer das Profil, dessen Schema und dessen Port,
+    auch wenn das Profil abgelaufen ist.
 *   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
     unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
     Profil mit :literal:`grant_invalid` ablehnt, wenn die
@@ -286,8 +287,8 @@ Wann Felder oder Ereignisse fehlen
     Guard erzeugt seinen Logger beim Start von TYPO3, und TYPO3 erzeugt
     dabei die konfigurierten Writer. Schlägt ein Writer dabei fehl, zum
     Beispiel ein :php:`FileWriter`, dessen Logdatei sich nicht öffnen
-    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jeder
-    Webanfrage und jedem Befehl, auch bei :literal:`http-guard:doctor`.
+    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jedem
+    Webaufruf und jedem Befehl, auch bei :literal:`http-guard:doctor`.
     Siehe :ref:`admin-auditing-routing`.
 
 .. _operations-events-counters:

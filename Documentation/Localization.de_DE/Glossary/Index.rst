@@ -126,9 +126,10 @@ Policy
 Policyrevision (policy revision)
     Ein SHA-256-Wert über die validierte Policy und die Adressregeln. Er
     erscheint in jedem Entscheidungsereignis und in der erfolgreichen
-    Ausgabe von :literal:`doctor`, :literal:`config-check` und
-    :literal:`policy-check` und identifiziert die Policy, die ein
-    Prozess verwendet. Siehe :ref:`admin-auditing-revision`.
+    Ausgabe von :literal:`doctor`, :literal:`config-check`,
+    :literal:`policy-check` und :literal:`connection-check` und identifiziert
+    die Policy, die ein Prozess verwendet. Siehe
+    :ref:`admin-auditing-revision`.
 
 Policy-Snapshot (policy snapshot)
     Die unveränderte Kopie der Policy, mit der ein Client erzeugt wurde. Eine

@@ -74,10 +74,11 @@ Verbindungsprofil öffnet. Einschränkungen durch TYPO3 selbst gelten zusätzlic
 Ein Eintrag in :literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für
 nr-vault, gibt keinen Zugriff auf interne Adressen.
 
-Fehlt eine der beiden Guard-Middlewares, steht sie nicht an ihrer Position
-oder wird die installierte Version von Guzzle oder cURL nicht unterstützt,
-werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Fehlen beide Middlewares,
-lehnt die :php:`RequestFactory` ihre Anfragen im Modus :literal:`enforce` mit
+Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
+Position, werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Wird die
+installierte Version von Guzzle oder cURL nicht unterstützt, geschieht das im
+Modus :literal:`enforce`. Fehlen beide Middlewares, lehnt die
+:php:`RequestFactory` ihre Anfragen im Modus :literal:`enforce` mit
 :literal:`configuration_invalid` ab; welche Clients dann ungeschützt senden,
 nennt die folgende Liste.
 
@@ -86,12 +87,12 @@ verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
 nicht abgedeckt. Sie benötigen eine eigene Integration oder eine
 Netzwerkmaßnahme:
 
-* Anfragen, bevor der Guard am Ende des Starts von TYPO3 registriert ist. Nur
-  die :php:`RequestFactory` im Modus :literal:`enforce` lehnt sie ab, mit
-  :literal:`configuration_invalid`.
+* Anfragen, die gesendet werden, bevor der Guard am Ende des Starts von TYPO3
+  registriert ist. Nur die :php:`RequestFactory` im Modus :literal:`enforce`
+  lehnt sie ab, mit :literal:`configuration_invalid`.
 * Anfragen, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das Install
   Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, deshalb
-  sendet seine eigene :php:`RequestFactory`.
+  sendet seine eigene :php:`RequestFactory` diese Anfragen.
 * Unabhängige Guzzle-Clients, zum Beispiel ein mit
   :php:`new \GuzzleHttp\Client()` erzeugter Client, Bibliotheken von
   Drittanbietern mit eigenem HTTP-Stack und direkte cURL- oder Socketaufrufe.
@@ -220,10 +221,10 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
     :literal:`observe` keinen Redirect. Mit :literal:`redirects.max` 0 melden
     sie jede RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet,
     als :literal:`unverifiable` mit :literal:`redirect_forbidden`.
-*   **Proxyvariablen.** Unter PHP-FPM zählen diese Versionen auch die
-    Variablen der aktuellen Webanfrage. Ein eingehender
+*   **Proxyvariablen.** Unter PHP-FPM berücksichtigen diese
+    Versionen auch die Variablen des aktuellen Webaufrufs. Ein eingehender
     :literal:`Proxy`-Header oder ein FastCGI-Parameter :literal:`HTTPS_PROXY`
-    oder :literal:`NO_PROXY` kann jede geschützte Anfrage dieser Webanfrage
+    oder :literal:`NO_PROXY` kann jede geschützte Anfrage dieses Webaufrufs
     mit :literal:`proxy_unsupported` scheitern lassen. Ein leerer Parameter
     kann eine Proxyvariable des PHP-Prozesses vor der Prüfung verbergen.
     Siehe :ref:`admin-pitfalls-network`.
@@ -245,9 +246,9 @@ diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
 *   **Ersetzte Handler-Liste.** Ersetzt Projektcode nach dem Start von TYPO3 das
     Array :literal:`HTTP.handler`, sendet die :php:`RequestFactory` dieser
     Versionen ohne jede Policy, ohne Fehler und ohne Ereignis, auch im Modus
-    :literal:`enforce`. Dasselbe gilt für eine Anfrage, bevor der Guard
-    registriert ist. Eine Extension muss dem Array einen eigenen Schlüssel
-    hinzufügen.
+    :literal:`enforce`. Dasselbe gilt für eine Anfrage, die
+    gesendet wird, bevor der Guard registriert ist. Eine Extension muss dem
+    Array einen eigenen Schlüssel hinzufügen.
 *   **Andere Protokolle.** Diese Versionen haben keine Verbindungsprofile und
     kein :literal:`http-guard:connection-check`. Sie lehnen eine Policy mit dem
     Schlüssel :literal:`connections` mit :literal:`configuration_invalid` ab.
@@ -392,11 +393,11 @@ Folgt Guzzle gar keinem Redirect, beurteilt die Boundary keine Antwort. Das
 ist der Fall, wenn :literal:`allow_redirects` ausgeschaltet ist oder
 :literal:`max` darin den Wert :literal:`0` oder :literal:`null` hat. Public
 Fetch übergibt :literal:`redirects.max` als Maximum. Im Modus
-:literal:`enforce` übergeben Clients, die der Sicherheitskern erzeugt und
-die keine eigenen Redirects festlegen, dieses Maximum ebenfalls; verbietet
-das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
-:literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben
-von TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
+:literal:`enforce` übergeben Clients, die der Sicherheitskern erzeugt und die
+:literal:`allow_redirects` nicht selbst festlegen, dieses Maximum ebenfalls;
+verbietet das Profil ihres Endpunkts Redirects, folgen sie keinem. Hat
+:literal:`redirects.max` den Wert :literal:`0`, schalten die Core-Vorgaben von
+TYPO3 Redirects aus. Eine Redirect-Antwort erreicht den Aufrufer dann
 unverändert.
 
 Im Modus :literal:`observe` beurteilt die Boundary dieselben Antworten, lehnt
@@ -411,9 +412,9 @@ TYPO3 Core, die bis zu fünf Redirects folgen. Bei einem Endpunktprofil ohne
 Redirects und bei :literal:`redirects.max` :literal:`0` setzt der Modus
 :literal:`enforce` eine Vorgabe, die keinem Redirect folgt. Der Modus
 :literal:`observe` folgt dort wie bisher, meldet aber weder diese Redirects
-noch die Vorgabe; eine Anfrage, die eigene Redirects festlegt, wird
-beurteilt. Bei :literal:`redirects.max` von 1 bis 4 behalten manche Clients
-das Standardmaximum von fünf. Das Terminal meldet es als
+noch die Vorgabe; eine Anfrage, die :literal:`allow_redirects` selbst setzt,
+wird beurteilt. Bei :literal:`redirects.max` von 1 bis 4 behalten manche
+Clients das Standardmaximum von fünf. Das Terminal meldet es als
 :literal:`unverifiable` mit :literal:`redirect_forbidden`.
 
 Der Redirect einer Anfrage wird nicht beurteilt, wenn die Policybewertung
@@ -451,8 +452,8 @@ entfernen; das ist ein anderer Mechanismus als die eigene Prüfung der
 Prozessvariablen durch den Guard.
 
 Eine Variable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie mit
-einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen der
-aktuellen Webanfrage auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
+einem nicht leeren Wert enthält. PHP-FPM listet zusätzlich die Variablen des
+aktuellen Webaufrufs auf. PHP-FPM 8.2 ab 8.2.17, 8.3 ab 8.3.4 und jede Version
 ab 8.4 führen dort einen eingehenden :literal:`Proxy`-Header als
 :literal:`HTTP_PROXY` auf; frühere Versionen listen eine Kopie von
 :php:`$_SERVER` oder :php:`$_ENV`, aus der PHP den Header entfernt. Ein
@@ -464,15 +465,15 @@ Client, dessen Konfiguration keinen Schlüssel :literal:`proxy` hat. Diese
 Option lehnt der Guard mit :literal:`proxy_unsupported` ab. TYPO3 übergibt
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`, standardmäßig
 :php:`null`, an jeden Client, den es erzeugt, und die Clients dieser
-Extension übernehmen diese Konfiguration. Mit diesem Standard leitet Guzzle
-keine Option ab, die beiden Parameter bleiben wirkungslos, und Anfragen
+Extension übernehmen diese Konfiguration. Mit diesem Standardwert leitet
+Guzzle keine Option ab, die beiden Parameter bleiben wirkungslos, und Anfragen
 werden ohne Proxy gesendet. Erzeugt der Sicherheitskern einen Client ohne
 die Option :literal:`proxy` oder hat eine Installation die Einstellung
 entfernt, setzt Guzzle die Option, und der Guard lehnt die Anfrage ab. Public
 Fetch ist davon nicht betroffen und wird ohne Proxy gesendet. Unter
-klassischem CGI ist jeder Anfrage-Header eine Variable des PHP-Prozesses.
+reinem CGI ist jeder Anfrage-Header eine Variable des PHP-Prozesses.
 Dort muss der Webserver den :literal:`Proxy`-Header entfernen; der Guard
 kann beides nicht unterscheiden und lehnt die Anfrage ab.
 
-Versionen bis 0.1.5 zählen auch die Variablen der aktuellen Webanfrage, die
-PHP-FPM auflistet; siehe :ref:`security-versions`.
+Versionen bis 0.1.5 berücksichtigen auch die Variablen des aktuellen
+Webaufrufs, die PHP-FPM auflistet; siehe :ref:`security-versions`.

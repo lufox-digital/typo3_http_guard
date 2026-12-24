@@ -89,7 +89,7 @@ Guard stops and describes how it checks a request.
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
-| Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints |
+| Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints and for connections that are not HTTP |
 | Public PHP API | `Netresearch\HttpGuard\EndpointClientFactoryInterface`, `Netresearch\HttpGuard\PublicFetchClientInterface`, `Netresearch\HttpGuard\ConnectionClientFactoryInterface`, `Netresearch\HttpGuard\OutboundPolicyExceptionInterface`; for raw URLs `Netresearch\HttpGuard\TargetNormalizer::assertRawUri()` |
 | Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report` |
 | Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
@@ -329,10 +329,12 @@ and the extension ZIP.
   response size nor the total duration of a request. Set `timeout` and
   `connect_timeout`; TYPO3's default `HTTP.timeout` of `0` means no limit.
 - **Restricted redirects.** Ordinary requests follow redirects only within the
-  same scheme, host and port. Bound clients never follow redirects. With
-  Guzzle 7, versions up to 0.1.5 apply this only to the status codes 301, 302,
-  303, 307 and 308. The [security chapter](Documentation/Security/Index.rst)
-  lists all differences of the published versions.
+  same scheme, host and port. Bound clients never follow redirects. Versions
+  up to 0.1.5 enforce the limit for ordinary requests with Guzzle 7 only for
+  the status codes 301, 302, 303, 307 and 308; they follow any other 3xx
+  response with `Location` to another origin too. The [security
+  chapter](Documentation/Security/Index.rst) lists all differences of the
+  published versions.
 - **Own DNS resolution.** Host names that exist only in `/etc/hosts` or need a
   search domain are not resolved. Add them to `resolver.staticHosts`.
 - **New connection per request.** The controlled transport does not reuse

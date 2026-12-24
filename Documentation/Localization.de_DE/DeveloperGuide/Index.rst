@@ -39,9 +39,9 @@ Für die Arbeit mit der Extension genügen drei Grundideen:
 
 **Drei Arten von Clients.**
     Ein gewöhnlicher :php:`RequestFactory`-Aufruf darf nur öffentliche
-    Internetadressen erreichen. Ein *gebundener Client* darf zusätzlich
-    einen internen Endpunkt erreichen, den eine Administratorin oder ein
-    Administrator in einem Endpunktprofil freigegeben hat. *Public Fetch*
+    Internetadressen erreichen. Ein *gebundener Client* erreicht nur den
+    einen Endpunkt, den eine Administratorin oder ein Administrator in einem
+    Endpunktprofil freigegeben hat; dieser darf intern sein. *Public Fetch*
     ruft ein öffentliches Dokument von einer nicht vertrauenswürdigen URL
     ab, ohne Zugangsdaten zu senden.
 
@@ -68,7 +68,8 @@ Welche API für welche Aufgabe
         URL herunterladen.
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, wie bisher.
       - Folgt Redirects nur innerhalb desselben Origins. Mit Guzzle 7
-        beurteilen Versionen bis 0.1.5 nur einige Statuscodes; siehe
+        folgen Versionen bis 0.1.5 Redirects mit anderen Statuscodes als
+        301, 302, 303, 307 und 308 auch zu einem anderen Origin; siehe
         :ref:`security-versions`.
     * - Ein internes System aufrufen, zum Beispiel ein ERP, einen
         Suchserver oder einen internen Microservice.
@@ -107,7 +108,7 @@ des ERP-Systems. Das vollständige Beispiel zeigt
 :ref:`configuration-example`.
 
 In derselben Datei die Zeitlimits setzen. Ein gebundener Client übernimmt
-sie nur aus den globalen Einstellungen von TYPO3, und deren Standard für
+sie nur aus den globalen Einstellungen von TYPO3, und deren Standardwert für
 :literal:`timeout` ist: keine Begrenzung.
 
 .. code-block:: php
@@ -250,8 +251,8 @@ sichtbar:
         ist länger als 8192 Byte.
       - :literal:`invalid_target`
     * - Der Hostname enthält einen Unterstrich oder Nicht-ASCII-Zeichen,
-        oder die IP-Adresse ist dezimal, oktal oder hexadezimal
-        geschrieben.
+        oder die IP-Adresse ist als eine einzige Dezimalzahl, oktal oder
+        hexadezimal geschrieben.
       - :literal:`invalid_target`. Internationalisierte Domainnamen in
         ihrer :literal:`xn--`-Form schreiben.
     * - Das Schema ist weder :literal:`http` noch :literal:`https`.
@@ -311,8 +312,8 @@ Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
 verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Zwei
 Prüfungen gibt es nur in der dekorierten :php:`RequestFactory`: die strenge
 Prüfung des unveränderten URL-Strings und im Modus :literal:`enforce` die
-Prüfung, ob der Guard noch in der Handler-Liste steht. Sie bleibt deshalb der
-empfohlene Einstiegspunkt.
+Prüfung, ob der Guard noch in der Handler-Liste steht. Die
+:php:`RequestFactory` bleibt deshalb der empfohlene Einstiegspunkt.
 
 Einen mit :php:`new \GuzzleHttp\Client()` erzeugten Client und SDKs von
 Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe

@@ -127,8 +127,8 @@ Policy (Policy)
 Policy revision (Policyrevision)
     A SHA-256 value over the validated policy and the address rules. It
     appears in every decision event and in the successful output of
-    :literal:`doctor`, :literal:`config-check` and
-    :literal:`policy-check`, and identifies the policy that a process
+    :literal:`doctor`, :literal:`config-check`, :literal:`policy-check` and
+    :literal:`connection-check`, and identifies the policy that a process
     uses. See :ref:`admin-auditing-revision`.
 
 Policy snapshot (Policy-Snapshot)

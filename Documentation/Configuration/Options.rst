@@ -50,11 +50,12 @@ Mode and addresses
     :literal:`HTTP.allowed_hosts`, and of other extensions stay in effect in
     every mode.
 
-    Two calls fail in every mode without sending a request:
+    Two HTTP calls fail in every mode without sending a request:
     :php:`forEndpoint()` with a profile ID that the active policy does
     not contain throws :literal:`grant_invalid`, and Public Fetch with a
     method other than :literal:`GET` or :literal:`HEAD` throws
-    :literal:`option_forbidden`.
+    :literal:`option_forbidden`. The clients for FTP, SSH and sockets refuse
+    more in every mode; see :ref:`connections-operations-modes`.
 
     .. list-table:: Effect of the three modes
         :header-rows: 1
@@ -83,11 +84,14 @@ Mode and addresses
           - Is followed.
         * - Decision events
           - :literal:`allow`, :literal:`deny`. Only
-            :literal:`http-guard:policy-check` also logs
+            :literal:`http-guard:policy-check` and
+            :literal:`http-guard:connection-check` also log
             :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
-            :literal:`unverifiable`. :literal:`deny` only with
-            :literal:`configuration_invalid`.
+            :literal:`unverifiable`. For HTTP requests, :literal:`deny` only
+            with :literal:`configuration_invalid`; the clients for connection
+            profiles report what they refuse in every mode as :literal:`deny`,
+            see :ref:`connections-operations-events`.
           - None for requests, except :literal:`deny` with
             :literal:`configuration_invalid`; see
             :ref:`operations-events-missing`.
@@ -212,10 +216,11 @@ Redirects and TLS
     Range: 0 to 10. Upper limit for supported redirect paths. Endpoint
     profiles may additionally forbid redirects entirely. PSR-18
     :php:`sendRequest()` never follows redirects, regardless of this value.
-    With 0, Public Fetch and, in :literal:`enforce` mode, clients built by
-    the security core and TYPO3 Core clients that set no redirects of their own
-    follow no redirect, and a redirect response reaches the caller
-    unchanged; versions up to 0.1.5 differ, see :ref:`security-versions`.
+    With 0, Public Fetch and, in :literal:`enforce` mode, clients built by the
+    security core and TYPO3 Core clients that do not set
+    :literal:`allow_redirects` themselves follow no redirect, and a redirect
+    response reaches the caller unchanged; versions up to 0.1.5 differ, see
+    :ref:`security-versions`.
 
     The value limits the :literal:`allow_redirects` request option: a
     larger :literal:`max` is rejected with :literal:`redirect_forbidden`
@@ -241,8 +246,8 @@ Redirects and TLS
         :literal:`max`, additionally produces an :literal:`unverifiable`
         event with :literal:`redirect_forbidden`, so the observation phase
         does not reveal such calls.
-    *   With 0, only requests that set their own redirects produce that
-        event. Versions up to 0.1.5 produce it here too for every
+    *   With 0, only requests that set :literal:`allow_redirects` themselves
+        produce that event. Versions up to 0.1.5 produce it here too for every
         RequestFactory request that does not switch redirects off itself.
 
     Before lowering the value below 5, search the installed code,
@@ -315,9 +320,10 @@ Logging
     letter or underscore, and contains at most 128 characters.
     The key itself must not be part of a policy array or request.
 
-    The value is the HMAC-SHA256 of the canonical host name. An unset or
-    empty variable has the same effect as no key: events then carry no
-    :literal:`host` field. See :ref:`admin-auditing-hosts` for the
+    With :literal:`logging.hostMode` :literal:`hash`, the event field
+    :literal:`host` holds the HMAC-SHA256 of the canonical host name. An
+    unset or empty variable has the same effect as no key: events then carry
+    no :literal:`host` field. See :ref:`admin-auditing-hosts` for the
     correlation of hashed hosts.
 
     HTTP Guard reads the variable with :php:`getenv($name, true)`, that

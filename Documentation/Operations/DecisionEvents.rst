@@ -232,8 +232,8 @@ When fields or events are missing
     :literal:`proxy_unsupported`, :literal:`option_forbidden`,
     :literal:`authority_mismatch` and to :literal:`endpoint_mismatch`
     for a wrong origin or method.
-*   Events that are raised by the guard middlewares or the transport
-    instead of the policy evaluation have neither :literal:`host` nor
+*   Events of HTTP requests that are raised by the guard middlewares or the
+    transport instead of the policy evaluation have neither :literal:`host` nor
     :literal:`scheme` and :literal:`port`; :literal:`addressClass` is
     :literal:`unknown` and :literal:`resolverSource` is :literal:`none`.
     This applies to :literal:`redirect_forbidden` in every case, to
@@ -244,8 +244,9 @@ When fields or events are missing
     raw URL check and the middlewares. Correlate these events by time
     and :literal:`profileId`. A :literal:`grant_invalid` event for an
     expired endpoint profile has :literal:`profileId` set to :literal:`null`,
-    because its binding is no longer valid. An expired connection profile is
-    named.
+    because its binding is no longer valid. Events of the
+    clients for connection profiles always name the profile, its scheme and its
+    port, also when the profile has expired.
 *   No event is written when :php:`forEndpoint()` rejects an unknown
     profile, or in :literal:`enforce` mode an expired one, with
     :literal:`grant_invalid`, when the connection factory rejects an unknown

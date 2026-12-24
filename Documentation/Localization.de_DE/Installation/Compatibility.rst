@@ -100,11 +100,11 @@ Deklarierte Versionsbedingungen
       - Bedingung
     * - TYPO3
       - :literal:`13.4.12-14.3.99`. Die zusammenhängende Schreibweise kann
-        das gesonderte Minimum für TYPO3 14 nicht ausdrücken; die Laufzeit
-        lehnt TYPO3 14.0 bis 14.2 ab. Die offiziellen Pakete von TYPO3
-        13.4.12 bis 13.4.33 und 14.3.0 bis 14.3.5 enthalten Guzzle 7.14.1
-        oder älter; auch das lehnt die Laufzeit ab. Die ersten verwendbaren
-        Pakete sind 13.4.34 und 14.3.6.
+        das gesonderte Minimum für TYPO3 14 nicht ausdrücken; die Extension
+        lehnt TYPO3 14.0 bis 14.2 beim Start ab. Die offiziellen Pakete von
+        TYPO3 13.4.12 bis 13.4.33 und 14.3.0 bis 14.3.5 enthalten Guzzle
+        7.14.1 oder älter; auch das lehnt die Extension ab. Die ersten
+        verwendbaren Pakete sind 13.4.34 und 14.3.6.
     * - PHP
       - :literal:`8.2.0-8.99.99`
 
@@ -134,7 +134,7 @@ stattdessen geschieht, hängt von der Anforderung ab:
         ausschließlich 14.0.0 oder ab 14.3.0 bis ausschließlich 15.0.0.
         Entwicklungsversionen wie :literal:`14.3.x-dev` werden abgelehnt.
       - TYPO3 stoppt beim Laden der Extension mit
-        :literal:`transport_unsupported`, in jedem Modus. Keine Anfrage
+        :literal:`transport_unsupported`, in jedem Modus. Kein Webaufruf
         wird verarbeitet und kein Befehl läuft, auch nicht
         :literal:`http-guard:doctor`.
     * - RequestFactory-API

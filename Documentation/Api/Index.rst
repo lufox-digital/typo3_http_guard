@@ -49,7 +49,8 @@ Bound integration clients
         :returntype: Psr\Http\Client\ClientInterface
 
         Creates a client bound to a configured endpoint profile.
-        Unknown, foreign or expired bindings are rejected.
+        An unknown profile ID is rejected with :literal:`grant_invalid` in every
+        mode, an expired profile in :literal:`enforce` mode only.
 
 The profile ID belongs in trusted service code or dependency injection
 configuration. It is not taken from the current user request. The
@@ -164,8 +165,10 @@ request options.
       - Accepted. A :literal:`Host` header that differs from the URL ends
         with :literal:`authority_mismatch`.
     * - :literal:`auth`
-      - Accepted: basic, :literal:`digest` and :literal:`ntlm`
-        authentication.
+      - Accepted: basic and :literal:`digest` authentication, with Guzzle 7
+        also :literal:`ntlm`. Guzzle 8 ignores :literal:`ntlm`: the request is
+        sent without credentials. The :literal:`curl` option that Guzzle names
+        as a replacement is refused, so NTLM needs Guzzle 7.
     * - :literal:`timeout`, :literal:`connect_timeout`
       - Accepted: numbers from 0. The value 0 means no limit for
         :literal:`timeout`.
@@ -201,6 +204,13 @@ request options.
       - :literal:`option_forbidden`
     * - :literal:`proxy` with a value
       - :literal:`proxy_unsupported`
+    * - :literal:`base_uri`, :literal:`synchronous`, :literal:`protocols`,
+        :literal:`on_trailers`, :literal:`cert_type`, :literal:`ssl_key_type`,
+        :literal:`multiplex`, :literal:`retries` and the PSR-17 factories of
+        Guzzle 8, for example :literal:`response_factory`
+      - Accepted; :literal:`protocols` only with :literal:`http` and
+        :literal:`https`. :php:`RequestFactory` requires an absolute URL even
+        with :literal:`base_uri`.
     * - Any other name, for example an option for a middleware of the
         project
       - :literal:`option_forbidden`
@@ -218,10 +228,10 @@ Do not wait synchronously for a transfer inside one of its own callbacks; see
 Unix sockets, transport sharing and raw cURL-multi options are refused as
 well. Guzzle 8 rejects a :literal:`handler` request option itself. With
 Guzzle 7 this option replaces the stack, and the request is sent without the
-guard; see :ref:`security-coverage`. A response sink file does not provide an
-alternative stream HTTP handler. Guzzle-internal Digest and NTLM control
-options, inspected at source level for Guzzle 7, are distinguished from
-arbitrary raw cURL options.
+guard; see :ref:`security-coverage`. The option :literal:`sink` only determines
+where the body is written; it does not enable Guzzle's stream handler.
+Guzzle-internal Digest and NTLM control options, inspected at source level for
+Guzzle 7, are distinguished from arbitrary raw cURL options.
 
 Bound clients and Public Fetch return a response when it is complete.
 Cancelling a transfer or reading a response while it arrives needs an adapter

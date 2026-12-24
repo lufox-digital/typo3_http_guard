@@ -70,12 +70,12 @@ code obtains from the connection factory for a connection profile. Restrictions
 of TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
 including a flat host list for nr-vault, gives no access to internal addresses.
 
-If one of the two guard middlewares is missing or not at its position, or if
-the installed Guzzle or cURL version is not supported, HTTP requests on these
-paths are denied. If both middlewares are missing, :php:`RequestFactory`
-refuses its requests in :literal:`enforce` mode with
-:literal:`configuration_invalid`; the list below names the clients that are then
-unguarded.
+If one of the two guard middlewares is missing or not at its position, HTTP
+requests on these paths are denied. If the installed Guzzle or cURL version is
+not supported, they are denied in :literal:`enforce` mode. If both middlewares
+are missing, :php:`RequestFactory` refuses its requests in :literal:`enforce`
+mode with :literal:`configuration_invalid`; the list below names the clients
+that are then unguarded.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
@@ -367,11 +367,11 @@ caller without a further request.
 No response is judged when Guzzle follows no redirect at all: when
 :literal:`allow_redirects` is off or its maximum is 0 or null. Public Fetch
 passes :literal:`redirects.max` as its maximum. In :literal:`enforce` mode,
-clients built by the security core that set no redirects of their own pass that
-maximum as well, and follow no redirect for an endpoint whose profile
-forbids redirects; with :literal:`redirects.max` set to 0 the TYPO3 Core
-defaults switch redirects off. A redirect response then reaches the caller
-unchanged.
+clients built by the security core that do not set :literal:`allow_redirects`
+themselves pass that maximum as well, and follow no redirect for an endpoint
+whose profile forbids redirects; with :literal:`redirects.max` set to 0 the
+TYPO3 Core defaults switch redirects off. A redirect response then reaches the
+caller unchanged.
 
 In :literal:`observe` mode the boundary judges the same responses but refuses
 none: it reports each one that :literal:`enforce` mode would refuse as
@@ -384,10 +384,10 @@ Observe mode keeps the redirect defaults of Guzzle and of the TYPO3 Core,
 which follow up to five redirects. Where :literal:`enforce` mode installs a
 default that follows none, for an endpoint profile without redirects or with
 :literal:`redirects.max` set to 0, observe mode follows as before but reports
-neither these redirects nor that default; a request that sets its own
-redirects is judged. With :literal:`redirects.max` from 1 to 4, the terminal
-reports the default maximum of five of a client that keeps it as
-:literal:`unverifiable` with :literal:`redirect_forbidden`.
+neither these redirects nor that default; a request that sets
+:literal:`allow_redirects` itself is judged. With :literal:`redirects.max`
+from 1 to 4, the terminal reports the default maximum of five of a client that
+keeps it as :literal:`unverifiable` with :literal:`redirect_forbidden`.
 
 The redirect of a request is not judged when the policy evaluation of its target
 refuses the request or cannot verify it: :literal:`enforce` mode would not

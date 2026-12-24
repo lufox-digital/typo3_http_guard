@@ -34,23 +34,25 @@ and copy only the lines that follow them. A second opening tag or
 :php:`declare` statement is a PHP error that stops every page and every
 command of TYPO3, including the HTTP Guard diagnostics.
 
-Each policy example in this manual is a complete policy: it assigns the whole
-array :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]`.
-A later assignment of the whole array replaces an earlier one without an
-error, so two complete examples in one file leave only the last policy. Start
-from one example and merge further keys, for example additional
-:literal:`endpoints` or :literal:`resolver.staticHosts` entries, into that one
-array. Lines that set a single key, such as
+Most policy examples in this manual are complete policies: they assign the
+whole array :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] =
+[...]`. Some set a single key only, such as the :ref:`example for connection
+profiles <connections-configuration-example>`. A later assignment of the whole
+array replaces an earlier one without an error, so two complete examples in
+one file leave only the last policy. Start from one example and merge further
+keys, for example additional :literal:`endpoints` or
+:literal:`resolver.staticHosts` entries, into that one array. Lines that set a
+single key, such as
 :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
 = [...]`, must come after the assignment of the whole array.
 
 .. warning::
     An invalid policy fails closed. TYPO3 then stops during boot with
-    :literal:`configuration_invalid`: web requests and all commands except
-    the five :literal:`http-guard:*` diagnostic commands fail until the
-    policy is corrected. Run :literal:`http-guard:config-check` in the
-    deployment pipeline before a release receives traffic; see
-    :ref:`operations-cli-config-check`.
+    :literal:`configuration_invalid`: web requests and almost all commands,
+    :literal:`cache:flush` included, fail until the policy is corrected. The
+    five :literal:`http-guard:*` diagnostic commands still run. Run
+    :literal:`http-guard:config-check` in the deployment pipeline before a
+    release receives traffic; see :ref:`operations-cli-config-check`.
 
 .. _configuration-recovery:
 
@@ -76,10 +78,12 @@ Recovering from an invalid policy
     :literal:`['mode']` or :literal:`['resolver']`. If exit code 3 remains
     after all entries have been removed, the policy is not the cause; see
     :ref:`developer-troubleshooting-configuration-invalid`.
-4.  Correct the entry with :ref:`configuration-options` or
-    :ref:`configuration-endpoint-fields`, remove the :php:`unset()` lines and
-    run :literal:`config-check` again. :literal:`endpointCount` must equal the
-    number of your profiles: a misspelled extension key in the file leaves the
+4.  Correct the entry with :ref:`configuration-options`,
+    :ref:`configuration-endpoint-fields` or
+    :ref:`connections-configuration-fields`, remove the :php:`unset()` lines
+    and run :literal:`config-check` again. :literal:`endpointCount` and
+    :literal:`connectionCount` must equal the numbers of your endpoint and
+    connection profiles: a misspelled extension key in the file leaves the
     default policy active without an error.
 
 .. _configuration-structure:
@@ -106,6 +110,10 @@ Structure of the policy
     * - :literal:`endpoints`
       - Named endpoint profiles for internal integrations.
       - :ref:`configuration-endpoints`
+    * - :literal:`connections`
+      - Named connection profiles for FTP, FTPS, SFTP, SSH, TCP and TLS.
+        Versions up to 0.1.5 reject this key.
+      - :ref:`connections-configuration`
     * - :literal:`resolver`
       - Static host entries and DNS limits.
       - :ref:`configuration-resolver`
@@ -164,7 +172,7 @@ determine the revision. The normalization covers the order of the
 sections, options and profiles, the letter case and default port of an
 origin, the order of methods, CIDRs and static addresses, and the letter
 case and trailing dot of a static host name. It does not cover the order
-of the fields within a profile or the spelling of the time in
+of the fields within an endpoint profile or the spelling of the time in
 :literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` and
 :literal:`2027-04-01T02:00:00+02:00` are the same instant but give
 different revisions. Generate the policy of every server from the same
@@ -173,9 +181,9 @@ already running keeps the old revision until it is restarted.
 
 The revision is a 64-character hexadecimal value. It appears as
 :literal:`policyRevision` in the successful output of
-:literal:`doctor`, :literal:`config-check` and :literal:`policy-check`
-and in every decision event, which makes it possible to verify that all
-servers and workers run the same policy; see
+:literal:`doctor`, :literal:`config-check`, :literal:`policy-check` and
+:literal:`connection-check` and in every decision event, which makes it
+possible to verify that all servers and workers run the same policy; see
 :ref:`admin-auditing-revision`.
 
 .. toctree::

@@ -81,11 +81,13 @@ Modus und Adressen
     :literal:`HTTP.allowed_hosts`, und von anderen Extensions bleiben in jedem
     Modus wirksam.
 
-    Zwei Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
+    Zwei HTTP-Aufrufe schlagen in jedem Modus fehl, ohne dass eine Anfrage
     gesendet wird: :php:`forEndpoint()` mit einer Profil-ID, die die
     aktive Policy nicht enthält, wirft :literal:`grant_invalid`, und
     Public Fetch mit einer anderen Methode als :literal:`GET` oder
-    :literal:`HEAD` wirft :literal:`option_forbidden`.
+    :literal:`HEAD` wirft :literal:`option_forbidden`. Die Clients für FTP, SSH
+    und Sockets lehnen in jedem Modus mehr ab; siehe
+    :ref:`connections-operations-modes`.
 
     .. list-table:: Wirkung der drei Modi
         :header-rows: 1
@@ -116,11 +118,14 @@ Modus und Adressen
           - Der Client folgt ihm.
         * - Entscheidungsereignisse
           - :literal:`allow`, :literal:`deny`. Nur
-            :literal:`http-guard:policy-check` protokolliert auch
+            :literal:`http-guard:policy-check` und
+            :literal:`http-guard:connection-check` protokollieren auch
             :literal:`unverifiable`.
           - :literal:`allow`, :literal:`would_deny`,
-            :literal:`unverifiable`. :literal:`deny` nur mit
-            :literal:`configuration_invalid`.
+            :literal:`unverifiable`. Bei HTTP-Anfragen :literal:`deny` nur mit
+            :literal:`configuration_invalid`; die Clients für Verbindungsprofile
+            melden als :literal:`deny`, was sie in jedem Modus ablehnen, siehe
+            :ref:`connections-operations-events`.
           - Keine für Anfragen, außer :literal:`deny` mit
             :literal:`configuration_invalid`; siehe
             :ref:`operations-events-missing`.
@@ -199,7 +204,7 @@ Resolver
     Ergebnisse gespeichert.
 
     Der Cache liegt in der Resolver-Instanz und damit in einem
-    PHP-Prozess. Webanfragen und Server verwenden ihn nicht gemeinsam. Er
+    PHP-Prozess. Webaufrufe und Server verwenden ihn nicht gemeinsam. Er
     enthält Adressen, keine Entscheidungen: Eine geänderte Policy wirkt nach
     dem Neustart des Prozesses, nicht nach dem Ablauf eines Eintrags.
 
@@ -253,8 +258,8 @@ Redirects und TLS
     PSR-18-:php:`sendRequest()` folgt Redirects nie, unabhängig von diesem
     Wert. Mit dem Wert 0 folgt Public Fetch keinem Redirect. Im Modus
     :literal:`enforce` gilt das auch für Clients, die der Sicherheitskern
-    erzeugt, und für Clients des TYPO3 Core, die keine eigenen Redirects
-    festlegen. Die Redirect-Antwort erreicht den Aufrufer dann
+    erzeugt, und für Clients des TYPO3 Core, die :literal:`allow_redirects`
+    nicht selbst festlegen. Die Redirect-Antwort erreicht den Aufrufer dann
     unverändert; Versionen bis 0.1.5 weichen davon ab, siehe
     :ref:`security-versions`.
 
@@ -284,9 +289,10 @@ Redirects und TLS
         :literal:`max` übergibt, zusätzlich ein Ereignis
         :literal:`unverifiable` mit :literal:`redirect_forbidden`. Die
         Beobachtungsphase deckt solche Aufrufe deshalb nicht auf.
-    *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die eigene Redirects
-        festlegen. Versionen bis 0.1.5 erzeugen es auch hier für jede
-        RequestFactory-Anfrage, die Redirects nicht selbst ausschaltet.
+    *   Mit 0 erzeugen dieses Ereignis nur Anfragen, die
+        :literal:`allow_redirects` selbst setzen. Versionen bis 0.1.5 erzeugen
+        es auch hier für jede RequestFactory-Anfrage, die Redirects nicht
+        selbst ausschaltet.
 
     Bevor der Wert unter 5 gesenkt wird, den installierten Code
     einschließlich :file:`vendor/` nach :literal:`allow_redirects`
@@ -361,7 +367,8 @@ Logging
     Unterstrich und enthält höchstens 128 Zeichen. Der Schlüssel selbst
     darf nicht Teil eines Policy-Arrays oder einer Anfrage sein.
 
-    Der Wert ist der HMAC-SHA256 des kanonischen Hostnamens. Eine nicht
+    Mit :literal:`logging.hostMode` :literal:`hash` enthält das Ereignisfeld
+    :literal:`host` den HMAC-SHA256 des kanonischen Hostnamens. Eine nicht
     gesetzte oder leere Variable wirkt wie ein fehlender Schlüssel:
     Ereignisse enthalten dann kein Feld :literal:`host`. Die Zuordnung
     gehashter Hosts beschreibt :ref:`admin-auditing-hosts`.
@@ -385,9 +392,9 @@ Logging
     beschreibt :ref:`operations-events`.
 
     Das Limit gilt für alle Ereignisse außer :literal:`allow` innerhalb von 60
-    Sekunden in einem PHP-Prozess. Mit PHP-FPM beginnt die Zählung bei jeder
-    Webanfrage neu; das Limit begrenzt deshalb die Ereignisse einer einzelnen
-    Anfrage oder eines langlebigen Workers und nicht die des gesamten
+    Sekunden in einem PHP-Prozess. Mit PHP-FPM beginnt die Zählung bei jedem
+    Webaufruf neu; das Limit begrenzt deshalb die Ereignisse eines einzelnen
+    Webaufrufs oder eines langlebigen Workers und nicht die des gesamten
     Servers.
 
     Ereignisse, die das Limit verwirft, werden im Speicher des

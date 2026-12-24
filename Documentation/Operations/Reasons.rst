@@ -14,7 +14,8 @@ cause and the remedy for each code. The table is written for HTTP requests;
 connection over FTP, SSH or a socket.
 
 Reason codes are fixed technical values. This mapping guides
-investigation; it does not permit an automatic replacement transport.
+investigation; never send a denied request through another HTTP client
+automatically.
 
 .. list-table:: PolicyException codes
     :header-rows: 1
@@ -33,7 +34,7 @@ investigation; it does not permit an automatic replacement transport.
         internationalized names in their :literal:`xn--` form.
     * - :literal:`scheme_forbidden`
       - Scheme other than HTTP or HTTPS.
-      - Correct the actual application path.
+      - Correct the URL in the calling code.
     * - :literal:`authority_mismatch`
       - Host header does not match the canonical URI authority, or a
         middleware changed the origin of a request after its check.
@@ -54,7 +55,7 @@ investigation; it does not permit an automatic replacement transport.
       - Check DNS server configuration and static host data.
     * - :literal:`resolution_limit`
       - Address or CNAME limit exceeded, or a cycle.
-      - Fix the DNS chain; do not truncate candidates.
+      - Fix the DNS chain; do not simply shorten the list of addresses.
     * - :literal:`endpoint_mismatch`
       - Origin or method differs from the bound profile, or a resolved
         address is outside the profile's :literal:`allowedCidrs`.
@@ -71,7 +72,8 @@ investigation; it does not permit an automatic replacement transport.
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         an incompatible API of TYPO3 or Guzzle, a transfer that Guzzle repeats
         on its own, or a connection to an address other than the checked ones.
-      - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
+      - Run :literal:`http-guard:doctor` and compare versions, APIs and PHP
+        functions with :ref:`compatibility-runtime`.
     * - :literal:`proxy_unsupported`
       - Explicit proxy option, TYPO3 :literal:`HTTP.proxy` or actual
         proxy process variable.
@@ -95,19 +97,19 @@ investigation; it does not permit an automatic replacement transport.
       - An invalid policy, a missing or wrongly placed guard middleware, a
         request that is sent before TYPO3 has finished booting, or another
         extension that replaces the :php:`RequestFactory`.
-      - Check :literal:`config-check`, :literal:`doctor` and service wiring;
-        correct the invalid deployment configuration. If only
-        :literal:`typo3 setup` fails, the cause up to version 0.1.5 is
-        HTTP Guard itself; see :ref:`installation-composer`. In later
-        versions, check whether an :file:`ext_localconf.php` does not
-        tolerate running twice, for example because it assigns the whole
-        array :literal:`HTTP.handler` instead of adding a key, or changes
-        the policy on the second run with :php:`array_merge_recursive()`.
-        If the code appears right after an extension was activated, either
-        the new extension added a handler behind the guard, which works from
-        the next web request or command on, or an active extension replaces
-        the whole array :literal:`HTTP.handler`. That extension has to add
-        its own key instead.
+      - Run :literal:`config-check` and :literal:`doctor`, check the service
+        wiring; correct the invalid deployment configuration. If only
+        :literal:`typo3 setup` fails, the cause up to version 0.1.5 is HTTP
+        Guard itself; see :ref:`installation-composer`. In later versions,
+        check whether an :file:`ext_localconf.php` does not tolerate running
+        twice, for example because it assigns the whole array
+        :literal:`HTTP.handler` instead of adding a key, or changes the policy
+        on the second run with :php:`array_merge_recursive()`. If the code
+        appears right after an extension was activated, either the new
+        extension added a handler behind the guard, which works from the next
+        web request or command on, or an active extension replaces the whole
+        array :literal:`HTTP.handler`. That extension has to add its own key
+        instead.
 
 Guzzle checks some input itself before the guard runs. Guzzle 8 rejects
 options of a wrong type, for example :php:`'max' => '3'`,

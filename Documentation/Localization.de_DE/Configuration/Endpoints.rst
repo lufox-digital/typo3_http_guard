@@ -12,8 +12,8 @@ das keine öffentliche Internetadresse ist.
 Der Client erhält seine Bindung über
 :php:`EndpointClientFactoryInterface::forEndpoint()`. Der Service-Container
 ruft diese Methode mit der Profil-ID aus der Service-Konfiguration auf. Die
-Profil-ID darf nie aus Benutzereingaben, URL-Parametern oder Headern einer
-Webanfrage abgeleitet werden.
+Profil-ID darf nie aus Benutzereingaben, URL-Parametern oder Headern eines
+Webaufrufs abgeleitet werden.
 
 .. list-table:: Was ein Profil bewirkt und was nicht
     :header-rows: 1
@@ -61,7 +61,9 @@ Felder
     Pfad, abschließender Schrägstrich, Query, Fragment und Zugangsdaten
     sind nicht erlaubt. Beispiel:
     :literal:`https://erp.internal.example:8443`. IPv6-Literale benötigen
-    eckige Klammern. Standardports werden kanonisiert.
+    eckige Klammern. Ein angegebener Standardport macht keinen Unterschied:
+    :literal:`https://erp.internal.example:443` und
+    :literal:`https://erp.internal.example` sind derselbe Origin.
 
     Eine Anfrage des gebundenen Clients muss exakt zum Origin passen. Ein
     anderer Port, ein anderes Schema oder ein anderer Hostname wird mit
@@ -175,15 +177,17 @@ Felder
     Gültiger Zeitstempel mit Zeitzone, zum Beispiel
     :literal:`2027-04-01T00:00:00Z`. Optionale Sekundenbruchteile haben
     höchstens sechs Stellen. Ein Datum ohne Uhrzeit oder eine implizite
-    Serverzeitzone wird nicht akzeptiert. Nach dem Ablauf wird jeder neue
-    Versuch abgelehnt, auch ein Redirect, eine Wiederholung oder das Senden
-    nach der Vorbereitung von Secrets oder Body. Bereits laufende
-    Transfers werden nicht sofort abgebrochen.
+    Serverzeitzone wird nicht akzeptiert. Im Modus :literal:`enforce` wird ab
+    dem angegebenen Zeitpunkt jeder neue Versuch mit :literal:`grant_invalid`
+    abgelehnt, auch ein Redirect, eine Wiederholung oder das Senden nach der
+    Vorbereitung von Secrets oder Body. Bereits laufende Transfers werden
+    nicht sofort abgebrochen. :php:`forEndpoint()` schlägt mit demselben
+    Ursachencode fehl, wenn es für ein abgelaufenes Profil aufgerufen wird.
 
-    Ab dem angegebenen Zeitpunkt werden Anfragen des gebundenen Clients
-    mit :literal:`grant_invalid` abgelehnt. Im Modus :literal:`enforce`
-    schlägt auch :php:`forEndpoint()` mit diesem Ursachencode fehl, wenn
-    es für ein abgelaufenes Profil aufgerufen wird.
+    Im Modus :literal:`observe` wird eine solche Anfrage als
+    :literal:`would_deny` gemeldet und trotzdem gesendet; im Modus
+    :literal:`disabled` hat das Datum keine Wirkung. Um eine Freigabe in jedem
+    Modus zu entziehen, das Profil entfernen; siehe :ref:`operations-changes`.
 
     Beispiel: :php:`'expiresAt' => '2027-04-01T00:00:00+02:00'`.
 

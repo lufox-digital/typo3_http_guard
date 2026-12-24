@@ -54,8 +54,8 @@ zusätzliches Paket :literal:`netresearch/http-guard`.
     :literal:`Outbound HTTP policy: configuration_invalid` ab, solange die
     Extension installiert ist. Der abgebrochene Lauf hat dann schon
     :file:`config/system/settings.php` geschrieben und Datenbanktabellen
-    angelegt. Die Einrichtung ohne die Extension wiederholen. Sie braucht
-    eine leere Datenbank, und :literal:`--force` überschreibt die
+    angelegt. Die Einrichtung ohne die Extension wiederholen. Dafür muss
+    die Datenbank leer sein, und :literal:`--force` überschreibt die
     Einstellungsdatei:
 
     .. code-block:: bash
@@ -288,10 +288,9 @@ Die Extension entfernen
 Ohne die Extension sendet der HTTP-Client von TYPO3 jede Anfrage ohne diese
 Prüfungen. Zuerst den Code des Projekts vorbereiten:
 
-1.  In der :file:`Configuration/Services.yaml` die Factory jedes gebundenen
-    Clients durch die von TYPO3 ersetzen und dessen Zeile
-    :literal:`arguments` löschen. Sonst kann TYPO3 seinen Service-Container
-    nicht bauen und stoppt:
+1.  In der :file:`Configuration/Services.yaml` bei jedem gebundenen Client die
+    Factory durch die von TYPO3 ersetzen und die Zeile :literal:`arguments`
+    löschen. Sonst kann TYPO3 seinen Service-Container nicht bauen und stoppt:
 
     .. code-block:: yaml
         :caption: Der gebundene Client des Entwicklerleitfadens nach der Änderung
@@ -301,14 +300,17 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
           lazy: Psr\Http\Client\ClientInterface
           factory: ['@TYPO3\CMS\Core\Http\Client\GuzzleClientFactory', 'getClient']
 
-2.  Klassen, die :php:`PublicFetchClientInterface` oder
-    :php:`TargetNormalizer` verwenden, benötigen einen eigenen Ersatz.
+2.  Klassen, die :php:`EndpointClientFactoryInterface`,
+    :php:`ConnectionClientFactoryInterface` oder
+    :php:`PublicFetchClientInterface` injizieren oder :php:`TargetNormalizer`
+    verwenden, benötigen einen eigenen Ersatz. Auch ein injiziertes Interface
+    der Extension verhindert, dass TYPO3 seinen Service-Container baut.
     :php:`catch`-Blöcke für :php:`OutboundPolicyExceptionInterface` dürfen
     bleiben.
-3.  Schritt 1 zusammen mit dem Entfernen ausrollen: Solange die Extension
-    noch aktiv ist, wird der geänderte Client mit
-    :literal:`address_forbidden` abgelehnt. In einer klassischen Installation
-    die Extension im Extension Manager deaktivieren; in einem
+3.  Die Schritte 1 und 2 zusammen mit dem Entfernen ausrollen: Solange die
+    Extension noch aktiv ist, wird ein geänderter Client für eine interne
+    Adresse mit :literal:`address_forbidden` abgelehnt. In einer klassischen
+    Installation die Extension im Extension Manager deaktivieren; in einem
     Composer-Projekt diese Befehle ausführen:
 
     .. code-block:: bash

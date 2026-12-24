@@ -27,7 +27,7 @@ gestartet, in einer klassischen Installation in der Regel mit
 Die Befehle laufen auch dann, wenn sich die Extension wegen einer
 ungültigen Konfiguration nicht registrieren konnte; sie melden dann die
 Ursache, statt beim Start fehlzuschlagen. Bei einer nicht unterstützten
-Guzzle- oder cURL-Laufzeit oder einem konfigurierten Proxy registriert
+Laufzeitumgebung (Guzzle, cURL) oder einem konfigurierten Proxy registriert
 sich die Extension, und :literal:`doctor` meldet die Ursache mit
 Exitcode 3. Bei einer nicht unterstützten TYPO3-Version stoppt TYPO3 schon
 früher, beim Laden der Extension; dann läuft kein Befehl.
@@ -138,7 +138,7 @@ führt keine DNS-Abfrage aus.
         vorhanden
       - :literal:`"protected":false,"reasonCode":"proxy_unsupported"`
       - 3
-    * - Nicht unterstützte cURL- oder Guzzle-Laufzeit
+    * - Nicht unterstützte Laufzeitumgebung (cURL oder Guzzle)
       - :literal:`"protected":false,"reasonCode":"transport_unsupported"`
       - 3
     * - Ungültige Policy oder Registrierung
@@ -301,7 +301,7 @@ und ob im Prozess keine Proxyvariable gesetzt ist.
 .. code-block:: json
     :caption: Ein erlaubtes Verbindungsprofil, Exitcode 0
 
-    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-files","policyRevision":"b2cd53cdada0f1d20d7955e1b5b5b54a3947df589c2b1c393c641942655b663b","target":"ftpes://files.erp.internal.example:21","client":"fileTransfer","transportSecurity":"tls","dataPorts":[1024,65535],"hostKeyFingerprints":[],"reviewOverdue":false,"expired":false,"connectionOpened":false,"diagnosticOnly":true}
+    {"mode":"enforce","decision":"allow","reasonCode":null,"profileId":"erp-files","policyRevision":"dbcc996c50c672f0d0a4f45a89ff3ce0fb1271212d52fe1eee8947b1cca1c983","target":"ftpes://files.erp.internal.example:21","client":"fileTransfer","transportSecurity":"tls","dataPorts":[1024,65535],"hostKeyFingerprints":[],"reviewOverdue":false,"expired":false,"connectionOpened":false,"diagnosticOnly":true}
 
 :ref:`connections-operations-diagnostics` erklärt die Felder und die Exitcodes.
 

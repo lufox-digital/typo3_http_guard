@@ -49,12 +49,14 @@ Gebundene Integrationsclients
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
 
-        Erzeugt einen Client mit einem konfigurierten Endpunktprofil.
-        Unbekannte, fremde oder abgelaufene Bindungen werden abgelehnt.
+        Erzeugt einen an ein konfiguriertes Endpunktprofil gebundenen Client.
+        Eine unbekannte Profil-ID wird in jedem Modus mit
+        :literal:`grant_invalid` abgelehnt, ein abgelaufenes Profil nur im
+        Modus :literal:`enforce`.
 
 Die Profil-ID gehört in den vertrauenswürdigen Servicecode oder in dessen
-Dependency-Injection-Konfiguration. Sie darf nicht aus der jeweiligen
-Benutzeranfrage stammen. Das folgende Beispiel verwendet das Profil aus
+Dependency-Injection-Konfiguration. Sie darf nicht aus dem aktuellen
+Webaufruf stammen. Das folgende Beispiel verwendet das Profil aus
 :ref:`configuration-example`:
 
 .. code-block:: php
@@ -91,12 +93,12 @@ Public Fetch
         öffentliche Anfrage ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
-SSL-Keys, benutzerdefinierten Header, Bodys oder Query-Defaults eines
-anderen Clients. Seine feste Headerliste besteht aus :literal:`Accept`,
-:literal:`Accept-Encoding` und :literal:`User-Agent`. Die Query einer
-zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
-Erlaubte öffentliche Redirects können zu einem anderen Origin führen, ohne
-dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
+SSL-Schlüssel, benutzerdefinierten Header, Bodys oder Standardwerte für
+Query-Parameter eines anderen Clients. Seine feste Headerliste besteht aus
+:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
+Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
+geloggt. Erlaubte öffentliche Redirects können zu einem anderen Origin führen,
+ohne dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
 
 .. code-block:: php
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
@@ -166,8 +168,10 @@ Fetch nehmen keine Anfrageoptionen an.
       - Erlaubt. Ein :literal:`Host`-Header, der von der URL abweicht, endet
         mit :literal:`authority_mismatch`.
     * - :literal:`auth`
-      - Erlaubt: Basic-, :literal:`digest`- und
-        :literal:`ntlm`-Authentifizierung.
+      - Erlaubt: Basic- und :literal:`digest`-Authentifizierung, mit Guzzle 7
+        auch :literal:`ntlm`. Guzzle 8 ignoriert :literal:`ntlm`: Die Anfrage
+        wird ohne Zugangsdaten gesendet. Die Option :literal:`curl`, die Guzzle
+        als Ersatz nennt, wird abgelehnt; NTLM setzt daher Guzzle 7 voraus.
     * - :literal:`timeout`, :literal:`connect_timeout`
       - Erlaubt: Zahlen ab 0. Der Wert 0 bedeutet bei :literal:`timeout`
         keine Begrenzung.
@@ -204,6 +208,13 @@ Fetch nehmen keine Anfrageoptionen an.
       - :literal:`option_forbidden`
     * - :literal:`proxy` mit einem Wert
       - :literal:`proxy_unsupported`
+    * - :literal:`base_uri`, :literal:`synchronous`, :literal:`protocols`,
+        :literal:`on_trailers`, :literal:`cert_type`, :literal:`ssl_key_type`,
+        :literal:`multiplex`, :literal:`retries` und die PSR-17-Factorys von
+        Guzzle 8, zum Beispiel :literal:`response_factory`
+      - Erlaubt; :literal:`protocols` nur mit :literal:`http` und
+        :literal:`https`. Die :php:`RequestFactory` verlangt auch mit
+        :literal:`base_uri` eine absolute URL.
     * - Jeder andere Name, zum Beispiel eine Option für eine Middleware des
         Projekts
       - :literal:`option_forbidden`
@@ -222,8 +233,9 @@ siehe :ref:`api-nested-requests`.
 Unix-Sockets, Transport-Sharing und rohe cURL-multi-Optionen werden ebenfalls
 abgelehnt. Guzzle 8 lehnt die Anfrageoption :literal:`handler` selbst ab. Mit
 Guzzle 7 ersetzt sie den Stack, und die Anfrage wird ohne den Guard gesendet;
-siehe :ref:`security-coverage`. Eine Response-Sink-Datei ist kein alternativer
-Stream-HTTP-Handler. Die Optionen, mit denen Guzzle 7 intern Digest- und
+siehe :ref:`security-coverage`. Die Option :literal:`sink` legt nur fest,
+wohin der Body geschrieben wird; den Stream-Handler von Guzzle aktiviert sie
+nicht. Die Optionen, mit denen Guzzle 7 intern Digest- und
 NTLM-Authentifizierung steuert, sind am Quellcode geprüft; der Guard
 unterscheidet sie von beliebigen rohen cURL-Optionen.
 

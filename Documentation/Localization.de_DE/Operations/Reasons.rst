@@ -14,7 +14,8 @@ HTTP-Anfragen; was die Codes bei einer Verbindung über FTP, SSH oder einen Sock
 auslöst, nennt :ref:`connections-operations-reasons`.
 
 Ursachencodes sind feste technische Werte. Die Zuordnung dient der
-Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
+Untersuchung; eine abgelehnte Anfrage nie automatisch über einen anderen
+HTTP-Client senden.
 
 .. list-table:: Codes der PolicyException
     :header-rows: 1
@@ -77,8 +78,8 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
         oder Guzzle, ein Transfer, den Guzzle von sich aus wiederholt, oder
         eine Verbindung zu einer anderen als den geprüften Adressen.
-      - :literal:`doctor`, die unterstützten Bereiche, APIs und
-        PHP-Funktionen prüfen.
+      - :literal:`http-guard:doctor` ausführen und Versionen, APIs und
+        PHP-Funktionen mit :ref:`compatibility-runtime` vergleichen.
     * - :literal:`proxy_unsupported`
       - Ausdrückliche Proxyoption, TYPO3-Einstellung
         :literal:`HTTP.proxy` oder eine tatsächliche Proxyvariable des
@@ -106,7 +107,7 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet
         ist, oder eine andere Extension, die die :php:`RequestFactory`
         ersetzt.
-      - :literal:`config-check`, :literal:`doctor` und die
+      - :literal:`config-check` und :literal:`doctor` ausführen, die
         Service-Konfiguration prüfen; die ungültige
         Deployment-Konfiguration korrigieren. Scheitert nur
         :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst
@@ -117,8 +118,8 @@ Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         ergänzen, oder die Policy beim zweiten Lauf mit
         :php:`array_merge_recursive()` verändert. Erscheint der Code direkt
         nach dem Aktivieren einer Extension, hat entweder die neue Extension
-        einen Handler hinter dem Guard ergänzt, was ab der nächsten
-        Webanfrage oder dem nächsten Befehl funktioniert, oder eine aktive
+        einen Handler hinter dem Guard ergänzt, was ab dem nächsten
+        Webaufruf oder dem nächsten Befehl funktioniert, oder eine aktive
         Extension ersetzt das ganze Array :literal:`HTTP.handler`. Diese
         muss stattdessen einen eigenen Schlüssel ergänzen.
 

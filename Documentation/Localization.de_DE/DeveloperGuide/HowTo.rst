@@ -17,11 +17,11 @@ wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
 Wie rufe ich weiterhin eine öffentliche API auf?
 ================================================
 
-Es muss sich nichts ändern. :php:`TYPO3\CMS\Core\Http\RequestFactory`
-wie bisher injizieren. Der Aufruf wird automatisch geschützt und darf nur
-öffentliche Adressen erreichen. Die Policy-Exception vor der
-Guzzle-Exception abfangen, weil eine Ablehnung keine
-:php:`GuzzleException` ist.
+Es muss sich nichts ändern. :php:`TYPO3\CMS\Core\Http\RequestFactory` wie
+bisher injizieren. Der Aufruf wird automatisch geschützt und darf nur
+öffentliche Adressen erreichen. Zusätzlich zur Guzzle-Exception die
+Policy-Exception abfangen, weil eine Ablehnung keine :php:`GuzzleException`
+ist.
 
 .. code-block:: php
     :caption: Classes/Service/PublicApiClient.php
@@ -78,8 +78,8 @@ Wie rufe ich ein internes System auf?
 
 Mit einem Client, der an ein Endpunktprofil gebunden ist. Die drei Teile
 zeigt :ref:`developer-first-integration`: das Profil in der
-Projektkonfiguration, der Factory-Aufruf in
-:file:`Configuration/Services.yaml` und der Service, der einen
+Projektkonfiguration, den Factory-Aufruf in
+:file:`Configuration/Services.yaml` und den Service, der einen
 PSR-18-Client erhält.
 
 Der gebundene Client prüft jede Anfrage anhand des Profils:
@@ -270,8 +270,9 @@ Wie folge ich Redirects?
         Option :literal:`allow_redirects` den Wert
         :literal:`redirects.max`, schlägt die Anfrage ebenso fehl, noch
         bevor sie gesendet wird; :literal:`true` und ein Array ohne
-        :literal:`max` zählen als fünf Redirects. Mit Guzzle 7 beurteilen
-        Versionen bis 0.1.5 nur einige Statuscodes; siehe
+        :literal:`max` zählen als fünf Redirects. Mit Guzzle 7 folgen
+        Versionen bis 0.1.5 Redirects mit anderen Statuscodes als 301, 302,
+        303, 307 und 308 auch zu einem anderen Origin; siehe
         :ref:`security-versions`.
     * - Gebundener PSR-18-Client
       - Folgt Redirects nie. Die 3xx-Antwort wird zurückgegeben; die
@@ -456,8 +457,8 @@ funktioniert und ist nicht geschützt; siehe :ref:`security-coverage`.
 Wie verbinde ich EXT:solr mit einem internen Solr-Server?
 =========================================================
 
-EXT:solr erzeugt seine Klasse :php:`SolrConnection` selbst, und diese Klasse
-holt den gewöhnlichen PSR-18-Client von TYPO3 aus dem Container. Ein
+EXT:solr erzeugt das Objekt der Klasse :php:`SolrConnection` selbst, und diese
+Klasse holt den gewöhnlichen PSR-18-Client von TYPO3 aus dem Container. Ein
 Solr-Server mit einer internen Adresse wird deshalb mit
 :literal:`address_forbidden` abgelehnt, und die Service-Definition aus dem
 vorigen Rezept bleibt ohne Wirkung.
@@ -563,6 +564,6 @@ Wie übertrage ich Dateien per FTP oder SFTP?
 HTTP-Clients decken diese Protokolle nicht ab. Dafür
 :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` injizieren und
 ein Verbindungsprofil nennen. FTP und FTPS brauchen nichts weiter; für SFTP und
-entfernte Befehle ist eine SSH-Bibliothek nötig, die mit dem geschützten Stream
+Befehle über SSH ist eine SSH-Bibliothek nötig, die mit dem geschützten Stream
 arbeitet. Vollständige Klassen enthalten :ref:`connections-usage` und
 :ref:`connections-ssh`.

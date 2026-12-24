@@ -209,9 +209,10 @@ Muss ich etwas konfigurieren?
 
 Nein. Ohne Konfiguration arbeitet die Extension im Modus
 :literal:`enforce`: Anfragen an öffentliche Ziele werden gesendet,
-Anfragen an interne Ziele abgelehnt. Eine Konfiguration ist nur für
-interne Integrationen, für zusätzliche Sperrregeln und für das Logging
-nötig; siehe :ref:`configuration`.
+Anfragen an interne Ziele abgelehnt. Eine Konfiguration ist nötig für
+interne Integrationen, für Verbindungen über FTP, SSH oder einen Socket, für
+strengere Regeln oder einen anderen Modus und für das Logging; siehe
+:ref:`configuration`.
 
 .. _faq-internal-system:
 
@@ -340,9 +341,10 @@ Der aufrufende Code erhält eine :php:`Netresearch\HttpGuard\PolicyException`
 mit einem stabilen Ursachencode. Für eine Anfrage wird außerdem ein
 Entscheidungsereignis in das Log geschrieben, höchstens
 :literal:`logging.denyRateLimitPerMinute` Ablehnungen je Minute und
-PHP-Prozess. Zwei Aufrufe werfen die Exception, bevor eine Anfrage existiert,
-und schreiben kein Ereignis: :php:`forEndpoint()` mit einem unbekannten
-Profil, im Modus :literal:`enforce` auch mit einem abgelaufenen, und Public
+PHP-Prozess. Einige Aufrufe werfen die Exception, bevor eine Anfrage oder eine
+Verbindung existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
+einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
+abgelaufenen, die Verbindungs-Factory mit einem unbekannten Profil und Public
 Fetch mit einer anderen Methode als :literal:`GET` oder :literal:`HEAD`; siehe
 :ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine Verbindung
 aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab, wenn die
@@ -365,14 +367,15 @@ beschreibt :ref:`admin-auditing-routing`, die Felder beschreibt
 Kann ich testen, ohne etwas zu blockieren?
 ------------------------------------------
 
-Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel
-und Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und
-sendet die Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus
-ablehnen würde, protokolliert sie ebenfalls, Versionen bis 0.1.5 jedoch
-nicht; siehe :ref:`admin-setup-evaluate`. Zwei Aufrufe schlagen in jedem
-Modus fehl; siehe :ref:`configuration-mode`. Dieser Modus schützt nicht und
-muss zusammen mit der Extension ausgerollt werden, weil der Standard
-:literal:`enforce` ist; siehe :ref:`admin-setup`.
+Ja, mit :literal:`'mode' => 'observe'`. Die Extension bewertet dann Ziel und
+Optionen jeder Anfrage, protokolliert, was sie ablehnen würde, und sendet die
+Anfrage trotzdem. Einen Redirect, den der Durchsetzungsmodus ablehnen würde,
+protokolliert sie ebenfalls, Versionen bis 0.1.5 jedoch nicht; siehe
+:ref:`admin-setup-evaluate`. Zwei HTTP-Aufrufe und einige Operationen der
+Clients für Verbindungsprofile schlagen in jedem Modus fehl; siehe
+:ref:`configuration-mode` und :ref:`connections-operations-modes`. Dieser
+Modus schützt nicht und muss zusammen mit der Extension ausgerollt werden,
+weil der Standardmodus :literal:`enforce` ist; siehe :ref:`admin-setup`.
 
 .. _faq-switch-off:
 
@@ -389,9 +392,11 @@ Besser ist es, die Ursache einer Ablehnung zu beheben; siehe
 ungültige Policy oder eine kollidierende Registrierung stoppt TYPO3 in jedem
 Modus, auch das Backend und :literal:`extension:deactivate`. Die Ursache
 beheben oder die Extension mit
-:literal:`composer remove netresearch/nr-http-guard` entfernen, in einer
-klassischen Installation durch Löschen des Ordners
-:file:`typo3conf/ext/nr_http_guard/`.
+:literal:`composer remove netresearch/nr-http-guard` entfernen. In einer
+klassischen Installation den Ordner :file:`typo3conf/ext/nr_http_guard/`
+löschen und :literal:`php typo3/sysext/core/bin/typo3 cache:flush` ausführen:
+Ohne diesen Befehl verwenden Webaufrufe die zwischengespeicherte Liste der
+Extensions weiter und schlagen weiterhin fehl.
 
 .. _faq-personal-data:
 
@@ -412,7 +417,7 @@ Wie finde ich heraus, welche Extension eine Anfrage gesendet hat?
 
 Das Entscheidungsereignis nennt den Aufrufer nicht. Auch das Log von TYPO3
 nennt ihn in der Produktion nicht: Sein Eintrag zu einer nicht abgefangenen
-Ablehnung enthält die URL der Seite und eine Datei von HTTP Guard. Für die
+Ablehnung nennt nur die URL der Seite und eine Datei von HTTP Guard. Für die
 Dauer der Suche TYPO3 den Aufrufstapel an die Ablehnungen anhängen lassen;
 :ref:`admin-auditing-caller` zeigt die Einstellung und einen Befehl, der die
 Aufrufer auflistet. Bei einem Befehl gibt die Option :literal:`-v` den
@@ -444,7 +449,7 @@ Muss ich bestehenden Code ändern?
 
 Für öffentliche Ziele nicht. Bestehende :php:`RequestFactory`-Aufrufe
 werden automatisch geschützt. Code, der interne Systeme aufruft, muss
-einen gebundenen Client verwenden, und jeder Aufruf muss die
+einen gebundenen Client verwenden, und der aufrufende Code muss die
 Policy-Exception behandeln; siehe :ref:`developer-existing-code`.
 
 .. _faq-which-api:

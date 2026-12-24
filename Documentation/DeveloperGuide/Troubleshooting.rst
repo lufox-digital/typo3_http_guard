@@ -23,8 +23,8 @@ First checks
 
 :literal:`doctor` describes the process in which it runs. A command-line
 process and PHP-FPM can have different environment variables. When a
-problem appears only in web requests, compare the environment of the web
-server process with the command line.
+problem appears only in web requests, compare the environment of the
+PHP-FPM process with the command line.
 
 .. _developer-troubleshooting-symptoms:
 
@@ -187,7 +187,9 @@ port. Request the final URL directly, or use Public Fetch for public
 documents. A redirect from HTTPS to HTTP is denied for ordinary requests
 and Public Fetch. A bound client follows no redirect and returns the 3xx
 response. See :ref:`developer-howto-redirects`. With Guzzle 7, versions up
-to 0.1.5 judge only some status codes; see :ref:`security-versions`.
+to 0.1.5 follow redirects with status codes other than 301, 302, 303, 307 and
+308 to another origin without raising this code; see
+:ref:`security-versions`.
 
 The same code is raised before the request is sent when its
 :literal:`allow_redirects` option is invalid or permits more redirects

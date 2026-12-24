@@ -37,9 +37,9 @@ Three ideas are sufficient to work with the extension:
 
 **Three kinds of clients.**
     An ordinary :php:`RequestFactory` call may reach public internet
-    addresses only. A *bound client* may additionally reach one internal
-    endpoint that an administrator approved in an endpoint profile.
-    *Public Fetch* retrieves a public document from an untrusted URL
+    addresses only. A *bound client* reaches only the one endpoint that
+    an administrator approved in an endpoint profile; this endpoint may be
+    internal. *Public Fetch* retrieves a public document from an untrusted URL
     without sending any credentials.
 
 **Deny instead of fallback.**
@@ -63,7 +63,8 @@ Which API for which task
     * - Call a public API or download from a fixed public URL.
       - :php:`TYPO3\CMS\Core\Http\RequestFactory`, as before.
       - Redirects are followed within the same origin only. With Guzzle 7,
-        versions up to 0.1.5 judge only some status codes; see
+        versions up to 0.1.5 also follow redirects with status codes other
+        than 301, 302, 303, 307 and 308 to another origin; see
         :ref:`security-versions`.
     * - Call an internal system such as an ERP, a search server or an
         internal microservice.
@@ -169,7 +170,8 @@ differences to an unguarded TYPO3 are visible to application code:
         is longer than 8192 bytes.
       - :literal:`invalid_target`
     * - The host name contains an underscore or non-ASCII characters, or
-        the IP address is written in decimal, octal or hexadecimal form.
+        the IP address is written as a single decimal number, in octal or in
+        hexadecimal form.
       - :literal:`invalid_target`. Write internationalized domain names
         in their :literal:`xn--` form.
     * - The scheme is not :literal:`http` or :literal:`https`.
@@ -225,7 +227,8 @@ Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the
 same handler list and are evaluated as well. Two checks are part of the
 decorated :php:`RequestFactory` only: the strict check of the unchanged URL
 string and, in :literal:`enforce` mode, the check that the guard is still in
-the handler list. It therefore remains the recommended entry point.
+the handler list. :php:`RequestFactory` therefore remains the recommended
+entry point.
 
 A client created with :php:`new \GuzzleHttp\Client()` and third-party
 SDKs with their own HTTP stack are outside the guard. The same applies to

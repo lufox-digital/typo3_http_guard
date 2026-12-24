@@ -46,13 +46,13 @@ resolves statically to a private address.
     :language: php
     :caption: Tests/Functional/OutboundPolicyTest.php
 
-In :php:`$testExtensionsToLoad`, replace :literal:`vendor/site-package` by
-the Composer name of your site package and add the other extensions that it
-needs. In :file:`Configuration/Services.yaml`, set :literal:`public: true` for
-:literal:`vendor.site_package.erp_client`: a test cannot fetch a private
-service from the container. The example passed with typo3/testing-framework
-9.7.0 and SQLite on TYPO3 13.4.42 and 14.3.14, started with the framework's
-functional test configuration:
+In :php:`$testExtensionsToLoad`, replace :literal:`vendor/site-package` by the
+Composer name of your site package and add the other extensions that it needs.
+In :file:`Configuration/Services.yaml`, set :literal:`public: true` for
+:literal:`vendor.site_package.erp_client`: a test can fetch a private service
+only if a public service uses it. The example passed with
+typo3/testing-framework 9.7.0 and SQLite on TYPO3 13.4.42 and 14.3.14, started
+with the framework's functional test configuration:
 
 .. code-block:: bash
     :caption: Run the functional test with SQLite; adjust the vendor path
