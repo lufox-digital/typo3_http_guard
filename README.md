@@ -176,6 +176,28 @@ vendor/bin/typo3 cache:flush
 The [control center chapter](Documentation/ControlCenter/Index.rst) describes
 the views, the risk levels, the stored data and the limits.
 
+## Non-HTTP connections
+
+HTTP Guard can also bind FTP, FTPS and raw TCP or TLS connections to the address
+policy. These connections exist only for configured connection profiles; an
+installation without such profiles is unchanged.
+
+- File transfers over `ftp`, `ftpes` (explicit TLS) and `ftps` (implicit TLS)
+  through a client with validated paths, passive mode only and a data connection
+  to the address of the control connection.
+- Guarded sockets for `tcp`, `tls`, `ssh` and `sftp` profiles. For SFTP and
+  remote commands, an SSH library such as phpseclib 3 works on the guarded
+  stream. The profile pins the server's host keys, and a socket of such a
+  profile exists only after the key the library reported matched one of them.
+  HTTP Guard ships no SSH implementation.
+- `http-guard:connection-check` lists the profiles and evaluates one without
+  opening a connection.
+
+Connections that code opens directly with cURL, the FTP or SSH2 extension or
+`fsockopen()` are not covered. See
+[Other outbound connections](Documentation/Connections/Index.rst) for
+configuration, examples and limits.
+
 ## Requirements
 
 The Composer ranges are **TYPO3 `^13.4.12 || ^14.3`** and **PHP `^8.2`**.
@@ -228,6 +250,7 @@ and the extension ZIP.
 - [Installation and supported versions](Documentation/Installation/Index.rst)
 - [Policy configuration and endpoint profiles](Documentation/Configuration/Index.rst)
 - [Client APIs and raw URL handling](Documentation/Api/Index.rst)
+- [FTP, FTPS, SSH and socket connections](Documentation/Connections/Index.rst)
 - [Diagnostics, operations and rollback](Documentation/Operations/Index.rst)
 - [Control center: statistics of outbound connections](Documentation/ControlCenter/Index.rst)
 - [Security boundaries and limitations](Documentation/Security/Index.rst)

@@ -157,6 +157,19 @@ refused it only after it was sent. A handle on which the option cannot be set
 is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
 
+In enforce mode the TYPO3 request factory refuses a request with
+:literal:`configuration_invalid` when the two handlers of the guard are not
+in place. An extension that replaces the whole array :literal:`HTTP.handler`
+after TYPO3 has booted also removes the handlers of the guard, for example
+when any extension is activated and every :file:`ext_localconf.php` runs
+again. Until that request or command ended, requests of the factory were
+then sent without any policy and without an error, in every release from
+0.1.0 to 0.1.5. A request of the factory before the guard is registered
+while TYPO3 boots is refused as well; it could be sent unguarded. Send such
+a request after booting. Observe and disabled mode are unchanged. Clients
+that are created without the request factory are not covered by this check.
+See :ref:`security-coverage`.
+
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
 request, so an empty request variable hid a proxy variable of the process with
@@ -192,6 +205,41 @@ prefix once, and the internal native-warning marker is created only when a
 native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
+
+.. _changelog-unreleased-connections:
+
+Bound non-HTTP connections
+--------------------------
+
+Connection profiles under the new :literal:`connections` configuration key
+bind outbound connections that are not HTTP to the address policy.
+:php:`ConnectionClientFactoryInterface` creates a file transfer client for
+:literal:`ftp`, :literal:`ftpes` and :literal:`ftps` and guarded sockets for
+:literal:`tcp`, :literal:`tls`, :literal:`ssh` and :literal:`sftp`. A socket
+of an :literal:`ssh` or :literal:`sftp` profile is returned only after the
+server key reported by the caller's SSH library matched a key pinned in the
+profile. The clients reuse host normalization, controlled DNS resolution,
+address classification, operator restrictions, address pinning, the three
+modes and decision events. :literal:`http-guard:connection-check` lists the
+profiles and evaluates one without opening a connection.
+
+The data connection of an FTP transfer goes only to the address of the
+control connection and, in enforce mode, to a port inside
+:literal:`dataPorts` of the profile.
+A :literal:`tls` profile needs its host name as a DNS entry of the
+certificate; the common name does not count.
+:literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
+connection profiles whose review is overdue, and :literal:`config-check`
+counts the profiles.
+
+Installations without connection profiles keep their behavior and policy
+revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Guard ships no SSH implementation. No automated test contacts a real FTP or
+SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
+3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,
+remove the :literal:`connections` key first: such a release rejects the
+configuration. See
+:ref:`connections` and :ref:`adr-0019`.
 
 .. _changelog-015:
 

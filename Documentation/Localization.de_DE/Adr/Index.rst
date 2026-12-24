@@ -25,6 +25,11 @@ abgelöst. Historische
 Alternativen bleiben Teil der Dokumentation und sind keine heutige
 API-Anleitung.
 
+ADR-0019 hält die am 6. Dezember 2026 angenommenen gebundenen Clients für
+ausgehende Verbindungen außerhalb von HTTP fest. Er erweitert den
+Schutzumfang aus ADR-0001 um diese ausdrücklich integrierten Clients und
+lässt die HTTP-Entscheidungen unverändert.
+
 .. _adr-status:
 
 Status der Entscheidungen
@@ -49,6 +54,7 @@ Status der Entscheidungen
 * :ref:`adr-0016`: angenommen.
 * :ref:`adr-0017`: angenommen.
 * :ref:`adr-0018`: angenommen.
+* :ref:`adr-0019`: angenommen.
 * :ref:`adr-0021`: vorgeschlagen mit der Backend-Schaltzentrale.
 
 .. toctree::
@@ -72,6 +78,7 @@ Status der Entscheidungen
     ADR-0016-PublicRequestFactoryBoundary
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
+    ADR-0019-BoundNonHttpConnections
     ADR-0021-DecisionStatistics
 
 .. _adr-original-sources:

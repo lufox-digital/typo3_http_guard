@@ -33,7 +33,7 @@ final class DiagnosticBootState
 
         return in_array(
             $command,
-            ['http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check', 'http-guard:legacy-report'],
+            ['http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check', 'http-guard:legacy-report', 'http-guard:connection-check'],
             true,
         );
     }

@@ -118,6 +118,7 @@ Handbuch
     Installation/Index
     Configuration/Index
     Api/Index
+    Connections/Index
     Operations/Index
     ControlCenter/Index
     Security/Index
