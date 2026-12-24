@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use Composer\InstalledVersions;
+use Netresearch\HttpGuard\AddressClassifier;
 use Netresearch\HttpGuard\NullDecisionReporter;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Resolution;
@@ -222,11 +223,9 @@ final class DiagnosticsContractTest extends TestCase
         self::assertSame($reason, $result->payload['reasonCode']);
         self::assertFalse($result->payload['httpSent']);
         self::assertTrue($result->payload['diagnosticOnly']);
-        if (!in_array($reason, ['grant_invalid', 'resolution_unverified'], true)) {
-            self::assertSame($profile, $result->payload['profileId']);
-            self::assertSame('enforce', $result->payload['mode']);
-            self::assertSame($this->fixture->config->revision, $result->payload['policyRevision']);
-        }
+        self::assertSame($profile, $result->payload['profileId']);
+        self::assertSame('enforce', $result->payload['mode']);
+        self::assertSame($this->fixture->config->revision, $result->payload['policyRevision']);
         self::assertStringNotContainsString(
             'synthetic-private-query',
             json_encode($result->payload, JSON_THROW_ON_ERROR),
@@ -240,10 +239,57 @@ final class DiagnosticsContractTest extends TestCase
         yield 'public literal allowed' => ['https://8.8.8.8/?synthetic-private-query', null, 0, 'allow', null, null];
         yield 'private literal denied' => ['https://127.0.0.1/', null, 2, 'deny', 'address_forbidden', null];
         yield 'mapped public without DNS' => ['https://api.example/', null, 0, 'allow', null, null];
-        yield 'unmapped name no DNS' => ['https://never-resolve.invalid/', null, 4, 'deny', 'resolution_unverified', null];
+        yield 'mapped public with an anchor' => ['https://api.example/page#prices', null, 0, 'allow', null, null];
+        yield 'unmapped name no DNS' => ['https://never-resolve.invalid/', null, 4, 'unverifiable', 'resolution_unverified', null];
         yield 'configured endpoint allows private address' => ['https://erp.test/', 'erp', 0, 'allow', null, 'erp'];
         yield 'configured endpoint origin mismatch' => ['https://api.example/', 'erp', 2, 'deny', 'endpoint_mismatch', 'erp'];
         yield 'unknown endpoint cannot grant' => ['https://erp.test/', 'missing', 2, 'deny', 'grant_invalid', null];
+    }
+
+    #[DataProvider('refusals')]
+    public function testEveryRefusalHasTheDecisionOfItsMode(string $mode, string $url, ?string $endpoint, int $exit, string $decision, string $reason): void
+    {
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode, 'endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
+        $result        = $this->fixture->diagnostics->policyCheck($url, $endpoint, true);
+        self::assertSame($exit, $result->exitCode);
+        self::assertSame(
+            [
+                'mode'           => $mode,
+                'decision'       => $decision,
+                'reasonCode'     => $reason,
+                'profileId'      => $endpoint === 'erp' ? 'erp' : null,
+                'policyRevision' => $this->fixture->config->revision,
+                'httpSent'       => false,
+                'diagnosticOnly' => true,
+            ],
+            $result->payload,
+        );
+        self::assertSame(0, $this->fixture->dnsQueries);
+    }
+
+    public function testAnExpiredProfileIsNamedAlthoughNobodyLooksUpTheHost(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => ['expiresAt' => '2026-10-09T12:00:00Z'] + AdapterRuntimeFixture::endpoint()]]);
+        $result        = $this->fixture->diagnostics->policyCheck('https://never-resolve.invalid/', 'erp', true);
+        self::assertSame(2, $result->exitCode);
+        self::assertSame(['deny', 'grant_invalid', 'erp'], [$result->payload['decision'], $result->payload['reasonCode'], $result->payload['profileId']]);
+    }
+
+    /** @return iterable<string,array{string,string,?string,int,string,string}> */
+    public static function refusals(): iterable
+    {
+        foreach (['enforce' => 'deny', 'observe' => 'would_deny', 'disabled' => 'deny'] as $mode => $decision) {
+            // Refused before the policy is asked.
+            yield 'backslash in mode ' . $mode => [$mode, 'https://8.8.8.8\\path', 'erp', 2, $decision, 'invalid_target'];
+            yield 'credentials in mode ' . $mode => [$mode, 'https://user:secret@8.8.8.8/', null, 2, $decision, 'invalid_target'];
+            yield 'scheme in mode ' . $mode => [$mode, 'ftp://8.8.8.8/', 'erp', 2, $decision, 'scheme_forbidden'];
+            yield 'unknown profile in mode ' . $mode => [$mode, 'https://8.8.8.8/', 'missing', 2, $decision, 'grant_invalid'];
+            yield 'unknown profile and name in mode ' . $mode => [$mode, 'https://never-resolve.invalid/', 'missing', 2, $decision, 'grant_invalid'];
+            yield 'name without DNS in mode ' . $mode => [$mode, 'https://never-resolve.invalid/', 'erp', 4, 'unverifiable', 'resolution_unverified'];
+            // Refused by the policy.
+            yield 'address in mode ' . $mode => [$mode, 'https://127.0.0.1/', null, 2, $decision, 'address_forbidden'];
+            yield 'origin in mode ' . $mode => [$mode, 'https://api.example/', 'erp', 2, $decision, 'endpoint_mismatch'];
+        }
     }
 
     #[DataProvider('bootFailures')]
@@ -326,6 +372,34 @@ final class DiagnosticsContractTest extends TestCase
         self::assertNull($result->payload['profileId']);
         self::assertFalse($result->payload['httpSent']);
         self::assertTrue($result->payload['diagnosticOnly']);
+    }
+
+    /** Damaged rules for addresses only show when the policy is asked. That is an error of the installation and no refusal. */
+    public function testPolicyCheckNamesTheCauseWhenItCannotAskThePolicy(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture();
+        $diagnostics   = new DiagnosticsService(
+            $this->fixture->loader,
+            $this->fixture->boot,
+            new LegacyConfigurationInventory(),
+            fn () => $this->fixture->middleware,
+            static fn () => throw new PolicyException('configuration_invalid', AddressClassifier::RULES_DAMAGED),
+            fn () => $this->fixture->policy,
+            $this->fixture->clock,
+        );
+        $result = $diagnostics->policyCheck('https://api.example/');
+        self::assertSame(3, $result->exitCode);
+        self::assertSame(
+            [
+                'decision'       => 'deny',
+                'reasonCode'     => 'configuration_invalid',
+                'httpSent'       => false,
+                'diagnosticOnly' => true,
+                'message'        => AddressClassifier::RULES_DAMAGED,
+                'problems'       => [],
+            ],
+            $result->payload,
+        );
     }
 
     /** @return iterable<string,array{string,int,string}> */

@@ -13,6 +13,7 @@ use Closure;
 use Composer\InstalledVersions;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\GuardConfig;
+use Netresearch\HttpGuard\PolicyDecision;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
@@ -139,42 +140,61 @@ final readonly class DiagnosticsService
     public function policyCheck(string $url, ?string $endpointId = null, bool $noDns = false): DiagnosticResult
     {
         try {
-            $config     = $this->configuration();
-            $normalizer = new TargetNormalizer();
-            $url        = TargetNormalizer::withoutFragment($url);
-            $normalizer->assertRawUri($url);
-            try {
-                $request = new Request('GET', $url);
-            } catch (Throwable) {
-                throw new PolicyException('invalid_target');
-            }
-            $target = $normalizer->normalize($request);
-            if ($noDns && $target->literalIp === null && !array_key_exists($target->host, $config->data['resolver']['staticHosts'])) {
-                throw new PolicyException('resolution_unverified');
-            }
-            $context  = ($this->policyRegistry)()->newContext($endpointId);
-            $decision = ($this->engine)()->evaluate($request, $context);
-            $code     = match ($decision->reasonCode) {
-                'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
-                'resolution_unverified'                                               => 4,
-                default                                                               => $decision->decision === 'allow' ? 0 : 2,
-            };
-
-            return new DiagnosticResult(
-                [
-                    'mode'           => $decision->mode,
-                    'decision'       => $decision->decision,
-                    'reasonCode'     => $decision->reasonCode,
-                    'profileId'      => $decision->profileId,
-                    'policyRevision' => $decision->policyRevision,
-                    'httpSent'       => false,
-                    'diagnosticOnly' => true,
-                ],
-                $code,
-            );
+            $config = $this->configuration();
         } catch (PolicyException $exception) {
             return $this->failure($exception);
         }
+        try {
+            $decision = $this->evaluate($config, $url, $endpointId, $noDns);
+        } catch (PolicyException $exception) {
+            $reason = $exception->reasonCode();
+            if ($reason === 'configuration_invalid') {
+                return $this->failure($exception);
+            }
+            // Refused before the policy was asked: the mode decides what that means, as for every other refusal.
+            $decision = new PolicyDecision(
+                $config->mode,
+                PolicyDecision::refusal($config->mode, $reason),
+                $reason,
+                isset($config->data['endpoints'][$endpointId ?? '']) ? $endpointId : null,
+                $config->revision,
+            );
+        }
+
+        return new DiagnosticResult(
+            [
+                'mode'           => $decision->mode,
+                'decision'       => $decision->decision,
+                'reasonCode'     => $decision->reasonCode,
+                'profileId'      => $decision->profileId,
+                'policyRevision' => $decision->policyRevision,
+                'httpSent'       => false,
+                'diagnosticOnly' => true,
+            ],
+            $decision->reasonCode === null ? 0 : $this->exitCode($decision->reasonCode),
+        );
+    }
+
+    private function evaluate(GuardConfig $config, string $url, ?string $endpointId, bool $noDns): PolicyDecision
+    {
+        $normalizer = new TargetNormalizer();
+        $url        = TargetNormalizer::withoutFragment($url);
+        $normalizer->assertRawUri($url);
+        try {
+            $request = new Request('GET', $url);
+        } catch (Throwable) {
+            throw new PolicyException('invalid_target');
+        }
+        $target   = $normalizer->normalize($request);
+        $registry = ($this->policyRegistry)();
+        $context  = $registry->newContext($endpointId);
+        if ($noDns && $target->literalIp === null && !array_key_exists($target->host, $config->data['resolver']['staticHosts'])) {
+            // An expired profile refuses every address, so there is nothing to look up.
+            $registry->validateContext($context);
+            throw new PolicyException('resolution_unverified');
+        }
+
+        return ($this->engine)()->evaluate($request, $context);
     }
 
     private function configuration(): GuardConfig
@@ -188,12 +208,6 @@ final readonly class DiagnosticsService
 
     private function failure(PolicyException $exception): DiagnosticResult
     {
-        $code = match ($exception->reasonCode()) {
-            'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
-            'resolution_unverified'                                               => 4,
-            default                                                               => 2,
-        };
-
         return new DiagnosticResult(
             [
                 'decision'       => 'deny',
@@ -201,8 +215,17 @@ final readonly class DiagnosticsService
                 'httpSent'       => false,
                 'diagnosticOnly' => true,
             ] + $this->explanation($exception),
-            $code,
+            $this->exitCode($exception->reasonCode()),
         );
+    }
+
+    private function exitCode(string $reasonCode): int
+    {
+        return match ($reasonCode) {
+            'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
+            'resolution_unverified'                                               => 4,
+            default                                                               => 2,
+        };
     }
 
     /**

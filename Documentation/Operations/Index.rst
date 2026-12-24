@@ -41,6 +41,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - :literal:`policy-check <url>`
       - Current diagnostic evaluation as GET, optionally with a named
         profile. Does not grant a transferable transport permission.
+        :literal:`decision` is :literal:`allow`, :literal:`deny`, in observe
+        mode :literal:`would_deny`, or :literal:`unverifiable` if the addresses
+        or the transport cannot be verified.
 
 .. list-table:: Exit codes
     :header-rows: 1
@@ -51,8 +54,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Successful check or allowed policy decision.
         :literal:`config-check` alone says nothing about protected sends.
     * - 2
-      - Policy denial, unverifiable observation or, for :literal:`doctor`,
-        an explicitly unprotected mode.
+      - Refusal by the policy, also in a mode that only reports it, or, for
+        :literal:`doctor`, an explicitly unprotected mode.
     * - 3
       - Invalid configuration or registry, or unsupported transport or
         proxy. The policy is not silently disabled.

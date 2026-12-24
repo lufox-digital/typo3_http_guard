@@ -80,10 +80,7 @@ final class PolicyEngine
 
             return new PolicyDecision($context->mode, 'allow', null, $plan->profileId, $context->policyRevision);
         } catch (PolicyException $e) {
-            $decision = $context->mode === 'observe' ? 'would_deny' : 'deny';
-            if (in_array($e->reasonCode(), ['resolution_unverified', 'transport_unsupported'], true)) {
-                $decision = 'unverifiable';
-            }
+            $decision = PolicyDecision::refusal($context->mode, $e->reasonCode());
             $this->reportDiagnostic(
                 $context,
                 $decision,

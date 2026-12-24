@@ -297,6 +297,12 @@ name that the console accepts, such as :literal:`http-guard:doc`, and after
 :literal:`help`. They ended with exit code 1 and the exception instead of the
 JSON report.
 
+:literal:`http-guard:policy-check` prints the decision of the mode for every
+refusal: :literal:`would_deny` in observe mode and :literal:`unverifiable` for a
+host name with :literal:`--no-dns`, always with mode, profile and policy
+revision. A refusal before the evaluation, for example of the URL, was printed
+as :literal:`deny` without them.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)

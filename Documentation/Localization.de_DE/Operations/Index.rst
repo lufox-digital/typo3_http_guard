@@ -41,6 +41,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`policy-check <url>`
       - Aktuelle diagnostische Bewertung als GET, optional mit benanntem
         Profil. Keine übertragbare Grant-/Transportberechtigung.
+        :literal:`decision` ist :literal:`allow`, :literal:`deny`, im
+        Beobachtungsmodus :literal:`would_deny` oder :literal:`unverifiable`,
+        wenn sich die Adressen oder der Transport nicht überprüfen lassen.
 
 .. list-table:: Verwendete Exitcodes
     :header-rows: 1
@@ -51,8 +54,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Erfolgreiche Prüfung beziehungsweise erlaubte Policyentscheidung.
         :literal:`config-check` allein sagt nichts über geschützten Versand.
     * - 2
-      - Policyablehnung, nicht verifizierbare Beobachtung oder bei
-        :literal:`doctor` ausdrücklich ungeschützter Modus.
+      - Ablehnung durch die Policy, auch in einem Modus, der sie nur meldet,
+        oder bei :literal:`doctor` ausdrücklich ungeschützter Modus.
     * - 3
       - Ungültige Konfiguration/Registry oder nicht unterstützter
         Transport/Proxy. Die Policy wird nicht stillschweigend abgeschaltet.

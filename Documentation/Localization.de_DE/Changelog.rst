@@ -317,6 +317,12 @@ abgekürzten Namen, den die Konsole annimmt, wie :literal:`http-guard:doc`, und
 nach :literal:`help`. Sie endeten mit Exitcode 1 und der Exception statt mit dem
 JSON-Bericht.
 
+:literal:`http-guard:policy-check` gibt bei jeder Ablehnung die Entscheidung des
+Modus aus: :literal:`would_deny` im Beobachtungsmodus und
+:literal:`unverifiable` bei einem Hostnamen mit :literal:`--no-dns`, immer mit
+Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
+der URL, erschien ohne diese Angaben als :literal:`deny`.
+
 .. _changelog-015:
 
 Version 0.1.5 (2026-12-09)
