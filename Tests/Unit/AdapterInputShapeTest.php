@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class AdapterInputShapeTest extends TestCase
 {
@@ -138,6 +139,7 @@ final class AdapterInputShapeTest extends TestCase
             $forbidden,
             $forbidden,
             $clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

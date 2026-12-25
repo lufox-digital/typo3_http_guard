@@ -24,6 +24,9 @@ final class DecisionReporter implements DecisionReporterInterface
     private int $windowCount    = 0;
     private int $loggerFailures = 0;
 
+    /** @var array<string,true> the decisions that the logger writes at this moment */
+    private array $writing = [];
+
     /** @param (Closure(array<string,mixed>): void)|null $logger */
     public function __construct(
         private readonly GuardConfig $config,
@@ -37,8 +40,21 @@ final class DecisionReporter implements DecisionReporterInterface
         }
     }
 
-    public function report(DecisionEvent $event): void
+    /**
+     * The decisions that the logger writes at this moment. A request that starts now is one of the log writer, but the
+     * guard may decide about it only when the writer has returned. This list then belongs to its decision.
+     *
+     * @return array<string,true>
+     */
+    public function writing(): array
     {
+        return $this->writing;
+    }
+
+    /** @param array<string,true>|null $writing the list of writing() at the start of the request, null for the current one */
+    public function report(DecisionEvent $event, ?array $writing = null): void
+    {
+        $writing ??= $this->writing;
         $mode     = in_array($event->mode, ['enforce', 'observe', 'disabled'], true) ? $event->mode : 'enforce';
         $decision = in_array($event->decision, ['allow', 'deny', 'would_deny', 'unverifiable'], true) ? $event->decision : 'unverifiable';
         $reason   = $event->reasonCode === null ? null : (in_array($event->reasonCode, PolicyException::REASONS, true) ? $event->reasonCode : 'configuration_invalid');
@@ -49,6 +65,12 @@ final class DecisionReporter implements DecisionReporterInterface
         $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
+        // A log writer may send each record with a guarded request. The decision about that request is a record as well,
+        // but not once more for the request that sends this second record: they would never end.
+        $record = serialize([$key, $event->scheme, $event->host, $event->port]);
+        if (isset($writing[$record])) {
+            return;
+        }
         $logging = $this->config->data['logging'];
         if ($decision === 'allow') {
             $rate = $logging['allowedSampleRate'];
@@ -98,10 +120,13 @@ final class DecisionReporter implements DecisionReporterInterface
                 }
             }
         }
+        [$outer, $this->writing] = [$this->writing, $writing + [$record => true]];
         try {
             ($this->logger)($row);
         } catch (Throwable) {
             ++$this->loggerFailures;
+        } finally {
+            $this->writing = $outer;
         }
     }
 

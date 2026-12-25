@@ -23,7 +23,7 @@ Loopback, Cloud-Metadatenziele und besondere Netze vor dem Verbindungsaufbau.
 Auch DNS-Ergebnisse und Redirects werden geprüft. Erlaubte Verbindungen
 werden an die geprüften IP-Adressen gebunden.
 
-Die Version 0.1.5 ist eine Alpha-Version. Sie enthält den Sicherheitskern,
+Die Version 0.2.0 ist eine Alpha-Version. Sie enthält den Sicherheitskern,
 den TYPO3-Adapter, die Adressregeln und dieses Handbuch in **einer** Extension
 mit dem Schlüssel :literal:`nr_http_guard`. Für eine klassische Installation
 ist kein Composer-Aufruf und kein zusätzliches HTTP-Guard-Paket erforderlich.
@@ -33,13 +33,13 @@ ist kein Composer-Aufruf und kein zusätzliches HTTP-Guard-Paket erforderlich.
 Installieren und aktivieren
 ===========================
 
-Im Composer-Projekt die veröffentlichte 0.1-Reihe installieren und die
+Im Composer-Projekt die veröffentlichte 0.2-Reihe installieren und die
 Caches neu aufbauen:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
@@ -131,12 +131,14 @@ Handbuch
 Geltungsbereich
 ===============
 
-Die Extension ersetzt keine Netzwerk-Firewall. Sie kontrolliert den
-dokumentierten TYPO3-HTTP-Pfad nach ihrer Registrierung und die von ihren
-Factories erzeugten Clients. Eingehende PSR-15-Middleware, frühe
-Bootstrap-Anfragen, fremde SDK-Clients, direkte cURL-Aufrufe und eigene
-Socketverbindungen benötigen eine separate Integration. Die vollständige
-Abgrenzung steht unter :ref:`security-coverage`.
+Die Extension ersetzt keine Netzwerk-Firewall. Sie kontrolliert die
+RequestFactory von TYPO3, den HTTP-Client im Container von TYPO3 und die von
+ihren eigenen Factories erzeugten Clients. Während TYPO3 bootet, lehnt der Modus
+enforce die Requests der ersten beiden ab, die anderen Modi senden sie.
+Eingehende PSR-15-Middleware, andere Clients, die Code während des Boots
+erzeugt, fremde SDK-Clients, direkte cURL-Aufrufe und eigene Socketverbindungen
+benötigen eine separate Integration. Die vollständige Abgrenzung steht unter
+:ref:`security-coverage`.
 
 Die optionale nr-vault-Anpassung gehört zu einer gesonderten Migration;
 die globale Extension schützt Vault nicht automatisch. Das API-Kapitel

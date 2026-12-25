@@ -17,10 +17,12 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class GuardHealthTest extends TestCase
 {
@@ -43,7 +45,7 @@ final class GuardHealthTest extends TestCase
     protected function setUp(): void
     {
         $this->original             = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = [];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true, 'handler' => self::handlers()]];
         foreach (self::proxyVariables() as $key => $value) {
             $this->proxyEnvironment[$key] = $value;
             putenv($key);
@@ -114,6 +116,25 @@ final class GuardHealthTest extends TestCase
         self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid']), (new GuardHealth($this->service()))->report());
     }
 
+    /** The policy and the handlers are valid then, but nothing judges a request, or none can be sent. */
+    #[DataProvider('clients')]
+    public function testClientsWithoutTheGuardAreReported(array $handlers): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['mode' => $mode]], 'HTTP' => ['verify' => true, 'handler' => $handlers]];
+            $report                     = (new GuardHealth($this->service()))->report();
+            self::assertSame([false, $mode, false, 'configuration_invalid'], [$report['configurationValid'], $report['mode'], $report['protected'], $report['reasonCode']]);
+        }
+    }
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function clients(): iterable
+    {
+        // The registry of this test accepts everything, so this is what a client factory of the project leaves out.
+        yield 'the clients have no handlers' => [[]];
+        yield 'TYPO3 can create no client' => [['broken' => 'no callable']];
+    }
+
     public function testAProxyOfTheProcessIsNamedWithoutItsValue(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['tls' => ['requireVerification' => true]];
@@ -178,6 +199,10 @@ final class GuardHealthTest extends TestCase
             ],
             ['proxyVariables' => ['no_proxy', 'ALL_PROXY', '']],
         ];
+        yield 'the clients leave out the guard' => [
+            ['registryValid' => true, 'mode' => 'observe', 'reasonCode' => 'configuration_invalid'],
+            ['mode' => 'observe', 'reasonCode' => 'configuration_invalid'],
+        ];
         yield 'false stays false' => [['registryValid' => false, 'protected' => false, 'warnings' => ['tlsVerificationPolicyNotRequired' => false]], []];
     }
 
@@ -205,6 +230,14 @@ final class GuardHealthTest extends TestCase
         return $variables;
     }
 
+    /** @return array<string,callable> */
+    private static function handlers(): array
+    {
+        $layer = static fn (callable $next): callable => $next;
+
+        return [MiddlewareRegistry::BOUNDARY => $layer, MiddlewareRegistry::TERMINAL => $layer];
+    }
+
     /** @param (callable(): object)|null $registry */
     private function service(?callable $registry = null): DiagnosticsService
     {
@@ -230,6 +263,7 @@ final class GuardHealthTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

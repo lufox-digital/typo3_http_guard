@@ -21,15 +21,18 @@ use Netresearch\NrHttpGuard\Backend\View\Presenter;
 use Netresearch\NrHttpGuard\Backend\View\StatePresenter;
 use Netresearch\NrHttpGuard\Backend\View\Tables;
 use Netresearch\NrHttpGuard\Backend\View\Wording;
+use Netresearch\NrHttpGuard\DependencyInjection\ContainerClientPass;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
-return static function (ContainerConfigurator $container): void {
+return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services    = $container->services();
     $replacement = RequestFactoryCompatibility::replacementClass();
     $inner       = $replacement . '.inner';
@@ -65,4 +68,5 @@ return static function (ContainerConfigurator $container): void {
         $services->alias(LinksInterface::class, Links::class);
         $services->alias(ModuleViewInterface::class, ModuleView::class);
     }
+    $builder->addCompilerPass(new ContainerClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
 };

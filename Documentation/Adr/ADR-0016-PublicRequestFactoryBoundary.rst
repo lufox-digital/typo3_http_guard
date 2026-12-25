@@ -37,6 +37,16 @@ every request, including Disabled mode. Conflicts are neither overwritten
 nor silently accepted. The Core factory and the PSR factory alias must
 resolve to the same expected instance.
 
+While TYPO3 loads the :file:`ext_localconf.php` files, the mapping can still be
+missing for an extension that TYPO3 loads before HTTP Guard. Observe and
+Disabled mode send its request, like every other request before the guard is
+registered; Enforce mode refuses it. A factory that such an extension creates
+with an argument is the class of the Core, which sends in every mode; see
+:ref:`security-coverage`. Once the guard is registered, its handlers refuse a
+request without the mapping in every mode. When nothing leads the request
+through these handlers either, Enforce mode refuses it, Observe mode sends it and
+reports :literal:`would_deny`, and Disabled mode sends it.
+
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
 and constructor before loading the replacement class. The parent's
@@ -55,6 +65,32 @@ handlers of the first one. The replacement then delegates to the exact
 original Core factory, preserving method, options and context. Middleware
 ordering, Core context restrictions and the controlled terminal transport
 from :ref:`adr-0003` remain additional boundaries.
+
+.. _adr-0016-callers:
+
+Supplement: code that already uses the factory
+==============================================
+
+Added on 2026-12-24. The TYPO3 Core and extensions use the factory in ways that
+the first version of this boundary broke. The following decisions keep these
+calls working without opening a path around the policy.
+
+* **A refusal is a failed transfer.** :php:`PolicyException` extends Guzzle's
+  :php:`TransferException`, which the Core catches where a server can be
+  unreachable: a missing error page, a report or a language pack that cannot be
+  loaded. It is no :php:`ConnectException`, because retry middleware repeats
+  that one, and it holds no copy of the refused request. Converting the
+  exception only inside the request factory was rejected: the page error
+  handler of the Core creates a client and sends with it, without calling
+  :php:`request()`.
+* **A factory that code creates with** :php:`GeneralUtility::makeInstance()`
+  **is guarded.** The constructor of the replacement accepts the one argument of
+  the Core's class and takes the guard from the service of the container. A
+  client factory of a class that the container does not use is refused in
+  enforce mode, because nothing shows whether its clients contain the handlers
+  of the guard. TYPO3 replaces a class only in this method: a factory from
+  :php:`new RequestFactory()` or of an own subclass stays the class of the Core,
+  which only the registered handlers guard.
 
 .. _adr-0016-alternatives:
 
@@ -77,10 +113,10 @@ Consequences
 The registered Core factory gains an earlier validation boundary without
 a second HTTP stack. Incompatible APIs or conflicting registration produce
 a controlled failure. Projects with their own factory replacement need an
-explicit integration. Early bootstrap calls, independent clients and
-direct sockets remain outside this boundary. For an already constructed
-PSR-18 request, raw URI validation remains the caller's responsibility;
-see :ref:`api-raw-uri` and :ref:`security-coverage`.
+explicit integration. Independent clients, also those that code creates while
+TYPO3 boots, and direct sockets remain outside this boundary. For an already
+constructed PSR-18 request, raw URI validation remains the caller's
+responsibility; see :ref:`api-raw-uri` and :ref:`security-coverage`.
 
 .. _adr-0016-verification:
 

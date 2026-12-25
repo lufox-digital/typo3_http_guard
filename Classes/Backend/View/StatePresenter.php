@@ -61,8 +61,9 @@ final readonly class StatePresenter
         if (!$health['available']) {
             return $this->line(self::ERROR, 'unavailable', $doctor);
         }
-        if (!$health['configurationValid']) {
-            // With an invalid policy TYPO3 does not start: the handlers or the factory of the guard were changed.
+        // A guard that is switched off does nothing, whatever else is wrong. The mode is only known with a valid registration.
+        if (!$health['configurationValid'] && $health['mode'] !== 'disabled') {
+            // With an invalid policy TYPO3 does not start: the handlers or a factory were changed, or TYPO3 can create no client.
             return $this->line(self::ERROR, 'invalid', [$this->labels->get('state.invalid.text')]);
         }
         if ($health['mode'] === 'disabled') {

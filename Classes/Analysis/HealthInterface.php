@@ -18,6 +18,7 @@ interface HealthInterface
 {
     /**
      * "available" is false when the diagnostic itself failed; the other values are then empty.
+     * "configurationValid" is false when the guard is not set up correctly.
      *
      * @return Health
      */

@@ -34,6 +34,21 @@ unvertrauenswürdigen URLs ist :ref:`api-public-fetch` die engere API.
 RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpoint-Profil
 keine internen Rechte.
 
+Mancher Code erzeugt die Factory selbst und übergibt das eine Argument der
+Core-Klasse:
+
+.. code-block:: php
+    :caption: Eine Factory, die kein Service des Containers ist
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+Auch er erhält eine geschützte Factory; sie sendet mit der übergebenen
+Client-Factory. Ist diese Client-Factory eine eigene Klasse und nicht die, die
+der Container verwendet, lehnt der Modus :literal:`enforce` jede Anfrage mit
+:literal:`configuration_invalid` ab, denn eine solche Klasse kann die Handler
+des Guards weglassen. Der Modus :literal:`observe` meldet
+:literal:`would_deny` und sendet die Anfrage.
+
 .. _api-endpoint:
 
 Gebundene Integrationsclients
@@ -120,6 +135,24 @@ enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
 den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
 vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
 
+Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
+der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
+:php:`GuzzleException` fängt, behandelt eine Ablehnung deshalb genauso:
+:php:`GeneralUtility::getUrl()` gibt :php:`false` zurück, und der
+Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
+404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
+anderen Fehlern unterscheiden will, fängt
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+
+Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
+üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
+beiden fängt, fängt sie nicht. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss :php:`OutboundPolicyExceptionInterface`
+auslassen: Eine abgelehnte Anfrage zu wiederholen ändert nichts.
+:php:`getRequest()` gibt eine leere Anfrage zurück und
+:php:`getHandlerContext()` ein leeres Array, damit ein Log der Exception weder
+Adresse noch Header oder Body enthält.
+
 .. _api-sdk-options:
 
 SDK-Optionen und Streaming
@@ -137,21 +170,125 @@ Responsekopie im Guard anzulegen.
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
-Die entsprechende IP-Familienoption kann ausschließlich :literal:`v4` oder
-:literal:`v6` wählen und erweitert keine Adressfreigabe.
+Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
+:literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft. Ohne
+genehmigte Adresse der gewählten Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab; der Modus observe meldet diesen Grund als
+:literal:`unverifiable` und sendet den Request.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
-die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
-Ende. Ein Promise-Callback
-darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
-außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
-Callbacks, wie der nächste Absatz beschreibt.
+Request nutzt denselben Resolver und Decision-Reporter. Sendet einer davon bei
+jedem Aufruf einen Request, muss er die Aufrufe überspringen, die sein eigener
+Request auslöst; sonst verschachteln sich die Requests ohne Ende.
+Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
+Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
+einem seiner Callbacks, wie unten beschrieben.
+
+Ein Log-Writer von TYPO3, der jeden Eintrag mit einem solchen Client sendet,
+wird noch einmal aufgerufen, für die Entscheidung über seinen eigenen Request,
+aber nicht für die Entscheidung über den Request, mit dem er diesen zweiten
+Eintrag sendet, auch wenn er nicht auf die Antworten wartet. Ein Request, den er
+später sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests,
+zählt als Request der Anwendung, sodass jede geloggte Entscheidung darüber den
+nächsten Eintrag auslöst. Für einen solchen Writer muss die Policy den
+Log-Server erlauben, einen internen mit einem Endpoint-Profil, und
+:literal:`logging.allowedSampleRate` muss 0 bleiben.
+
+Während ein Log-Writer mit einem beliebigen Guzzle-Client einen Eintrag sendet,
+können wartende Promise-Callbacks der Anwendung laufen. Startet ein solcher
+Callback einen Request an denselben Server und Port wie den im Eintrag und lehnt
+die Policy ihn aus demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn
+der Guard erst entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner
+Request genügt; der übliche Fall ist ein Pool, der viele Requests an einen
+Server sendet. Kein Log-Writer erhält den fehlenden Eintrag, auch kein
+File-Writer daneben. Der Request wird wie üblich abgelehnt und gezählt.
+
+Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
+braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
+:ref:`api-endpoint`. Diesen Client gibt es in jedem Modus erst nach dem Boot: Er
+ist beim Schreiben eines Eintrags anzufordern, nicht im Konstruktor des Writers.
+Ein Eintrag kann auch früher kommen, zum Beispiel für eine PHP-Warnung in einer
+:file:`ext_localconf.php`; :php:`forEndpoint()` wirft dann eine Exception. TYPO3
+gibt jede Exception eines Writers an den Code weiter, der den Log-Eintrag
+schreibt, und während des Boots beendet sie TYPO3, wenn niemand sie fängt.
+Deshalb sind die Exceptions beider Aufrufe zu fangen:
+
+.. code-block:: php
+    :caption: Classes/Log/LogServerWriter.php in einem Sitepackage
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Log;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Throwable;
+    use TYPO3\CMS\Core\Log\LogRecord;
+    use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
+    use TYPO3\CMS\Core\Log\Writer\WriterInterface;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    final class LogServerWriter extends AbstractWriter
+    {
+        private ?ClientInterface $client = null;
+
+        public function writeLog(LogRecord $record): WriterInterface
+        {
+            try {
+                $this->client ??= GeneralUtility::makeInstance(
+                    EndpointClientFactoryInterface::class,
+                )->forEndpoint('log-server');
+                $this->client->sendRequest(new Request(
+                    'POST',
+                    'https://logs.internal.example/entries',
+                    [],
+                    (string) $record,
+                ));
+            } catch (Throwable) {
+                // TYPO3 bootet noch, das Profil fehlt oder ist abgelaufen,
+                // oder der Log-Server ist nicht erreichbar.
+            }
+
+            return $this;
+        }
+    }
+
+Ein solcher Writer eignet sich für wenige Einträge. Jeder Eintrag wartet auf die
+Antwort des Log-Servers, mehrere Einträge einer Seite summieren sich, und die
+wartenden PHP-Prozesse fehlen allen anderen Besuchern. Mehr Einträge sind besser
+in eine Datei zu schreiben, die ein Log-Shipper sendet.
+
+Seine Zeitlimits bezieht der Client nur aus den HTTP-Einstellungen von TYPO3,
+und der Standard von :literal:`HTTP.timeout` ist kein Limit. Ein Log-Server, der
+die Verbindung annimmt, aber nicht antwortet, kann dann die ganze Website
+anhalten. :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind auf
+ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
+TYPO3, der keine eigenen setzt.
+
+Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
+die der Guard schreibt, die aber den Log-Server nicht erreichen. Die Ursache
+nennt er nicht, wenn das Profil fehlt oder im Modus enforce abgelaufen ist:
+:php:`forEndpoint()` lehnt es ab, bevor es einen Request gibt, also gibt es
+keine Entscheidung zu loggen. Kommt beim Log-Server nichts an, ist das Profil zu
+prüfen:
+
+.. code-block:: bash
+    :caption: In einer klassischen Installation den Pfad des Befehls ersetzen
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
+Der Befehl prüft einen GET-Request, daher ist :literal:`endpoint_mismatch` die
+richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

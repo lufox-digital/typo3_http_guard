@@ -45,14 +45,16 @@ final readonly class GuardHealth implements HealthInterface
     {
         $warnings = is_array($payload['warnings'] ?? null) ? $payload['warnings'] : [];
         $proxy    = is_array($payload['proxy'] ?? null) ? $payload['proxy'] : [];
+        $reason   = self::text($payload['reasonCode'] ?? null);
 
         return [
-            'available'                  => $available,
-            'configurationValid'         => ($payload['registryValid'] ?? null) === true,
+            'available' => $available,
+            // The clients of TYPO3 can also leave out valid handlers, or TYPO3 can create no client at all.
+            'configurationValid'         => ($payload['registryValid'] ?? null) === true && $reason !== 'configuration_invalid',
             'mode'                       => self::text($payload['mode'] ?? null),
             'policyRevision'             => self::text($payload['policyRevision'] ?? null),
             'protected'                  => ($payload['protected'] ?? null) === true,
-            'reasonCode'                 => self::text($payload['reasonCode'] ?? null),
+            'reasonCode'                 => $reason,
             'tlsVerificationNotRequired' => ($warnings['tlsVerificationPolicyNotRequired'] ?? null) === true,
             'proxyVariables'             => self::texts($proxy['processVariablesPresent'] ?? null),
         ];

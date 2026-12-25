@@ -15,6 +15,13 @@ Add the examples to the project configuration, for example
 layout, :file:`typo3conf/AdditionalConfiguration.php`. HTTP Guard does
 not provide a backend editor for security permissions.
 
+The guard reads the policy once per process, as soon as something needs one of
+its services. This can happen while TYPO3 still loads the
+:file:`ext_localconf.php` files, for example when an extension sends a request
+there. A policy that the :file:`ext_localconf.php` of an extension sets, or the
+log writers for the decisions of the guard, may then come too late. Set both in
+the project configuration.
+
 .. _configuration-example:
 
 Internal endpoint example

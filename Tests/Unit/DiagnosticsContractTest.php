@@ -20,6 +20,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
 final class DiagnosticsContractTest extends TestCase
@@ -277,6 +278,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => $engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
@@ -286,6 +288,19 @@ final class DiagnosticsContractTest extends TestCase
         self::assertNull($result->payload['profileId']);
         self::assertFalse($result->payload['httpSent']);
         self::assertTrue($result->payload['diagnosticOnly']);
+    }
+
+    /** TYPO3 applies this setting to every request, so an address of the other family permits nothing. */
+    public function testPolicyCheckAppliesTheAddressFamilyOfTheHttpSettings(): void
+    {
+        foreach ([[null, 0, 'allow', null], ['v4', 0, 'allow', null], ['v6', 4, 'unverifiable', 'resolution_unverified']] as [$family, $exit, $decision, $reason]) {
+            $this->fixture?->restore();
+            $this->fixture = new AdapterRuntimeFixture([], $family === null ? [] : ['force_ip_resolve' => $family]);
+            $result        = $this->fixture->diagnostics->policyCheck('https://api.example/', null, true);
+            self::assertSame([$exit, $decision, $reason], [$result->exitCode, $result->payload['decision'], $result->payload['reasonCode']]);
+        }
+        $this->expectExceptionMessage('resolution_unverified');
+        $this->fixture->guarded->request('https://api.example/');
     }
 
     /** @return iterable<string,array{string,int,string}> */

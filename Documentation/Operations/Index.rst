@@ -34,9 +34,10 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
     * - :literal:`doctor`
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
-        mode without a proxy conflict. :literal:`statistics` tells whether
-        the :ref:`control-center` records and whether its table exists;
-        neither changes the exit code.
+        mode without a proxy conflict, and only when TYPO3's client factory
+        creates clients that contain the handlers of the guard.
+        :literal:`statistics` tells whether the :ref:`control-center` records
+        and whether its table exists; neither changes the exit code.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.
@@ -121,16 +122,18 @@ scheme, port, resolver source and an internally generated correlation
 ID. According to :ref:`configuration-logging`, the host can be omitted,
 represented by an HMAC or explicitly logged in clear text.
 
-Bodies, headers, cookies, credentials, queries, complete URLs,
-certificate or key paths and request objects are not part of the event
-format. The correlation ID is not taken from an arbitrary incoming
-header. By default, allowed decisions are not sampled for logging.
-Denial events are rate limited per reporter and time window; counters
-continue to record every decision with bounded labels. Reporter
-counters live in the instance and need a separate metrics integration
+Bodies, headers, cookies, credentials, queries, complete URLs, certificate or
+key paths and request objects are not part of the event format. The correlation
+ID is not taken from an arbitrary incoming header. By default, allowed decisions
+are not sampled for logging. Denial events are rate limited per reporter and
+time window; counters continue to record every decision with bounded labels.
+Reporter counters live in the instance and need a separate metrics integration
 for centralized long-term reporting. Logger failures do not change
-authorization. A middleware between the two guard layers that waits
-synchronously for the request can cause two events for one refusal.
+authorization. When a log writer cannot be created, for example because its log
+file belongs to another user, the guard logs none of its decisions, and no
+message names the cause: check after the setup that a refused request leaves an
+entry. A middleware between the two guard layers that waits synchronously for
+the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that
@@ -148,7 +151,7 @@ resolution. These events do not prove an enforced safe connection.
 Language packs and the scheduler
 ================================
 
-On TYPO3 13.4, a scheduler task that runs the command
+On TYPO3 13.4 and on 14.3.0 to 14.3.7, a scheduler task that runs the command
 :literal:`language:update` fails with :literal:`configuration_invalid`. The
 command then builds a second service container in the running process, and
 the guard accepts only the registration of the first one. Run the command
@@ -159,7 +162,7 @@ directly instead, for example from the cron table of the system:
 
     vendor/bin/typo3 language:update
 
-On TYPO3 14.3 the task works.
+From TYPO3 14.3.8 on, the task works.
 
 .. _operations-rollback:
 
@@ -167,8 +170,9 @@ Rollback
 ========
 
 For a deliberate rollback, restore the previous policy, extension and
-dependency lock together. Rebuild caches, restart workers and repeat
-functional and audit checks. Alternatively, explicitly deploy
+dependency lock together. Rebuild caches (without Composer as described in
+:ref:`installation-update`), restart workers and repeat functional and audit
+checks. Alternatively, explicitly deploy
 :literal:`observe` or :literal:`disabled`. Both reduce the additional
 protection and must be identified operationally as unprotected.
 :literal:`doctor` reports the deliberately unprotected mode with exit

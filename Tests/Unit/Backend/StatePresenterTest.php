@@ -35,6 +35,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class StatePresenterTest extends TestCase
 {
+    /** Another extension has changed the handlers after TYPO3 had started. */
+    private const CHANGED = ['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false];
+
     /**
      * @param Health            $health
      * @param list<string>      $texts
@@ -53,9 +56,14 @@ final class StatePresenterTest extends TestCase
     {
         yield 'the diagnosis failed' => [ModuleData::health(['available' => false, 'mode' => 'disabled']), 2, 'unavailable', ['[state.doctor]']];
 
-        yield 'changed handlers' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false]), 2, 'invalid', ['[state.invalid.text]']];
+        yield 'changed handlers' => [ModuleData::health(self::CHANGED), 2, 'invalid', ['[state.invalid.text]']];
+
+        // The clients of TYPO3 leave out the guard. Observe mode would not block them either.
+        yield 'clients without the guard' => [ModuleData::health(['mode' => 'observe'] + self::CHANGED), 2, 'invalid', ['[state.invalid.text]']];
 
         yield 'switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), 2, 'disabled', ['[state.disabled.text]']];
+
+        yield 'switched off, and clients without the guard' => [ModuleData::health(['mode' => 'disabled'] + self::CHANGED), 2, 'disabled', ['[state.disabled.text]']];
 
         yield 'a setting that stops the guard' => [
             ModuleData::health(['reasonCode' => 'proxy_unsupported', 'protected' => false]), 2, 'unsupported', ['[reason.proxy_unsupported.what]', '[reason.proxy_unsupported.next]'],

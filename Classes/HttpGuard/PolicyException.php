@@ -9,10 +9,19 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\Request;
 use InvalidArgumentException;
-use RuntimeException;
+use Psr\Http\Message\RequestInterface;
 
-final class PolicyException extends RuntimeException implements OutboundPolicyExceptionInterface
+/**
+ * A request that the policy refuses, or a configuration that the guard cannot use.
+ *
+ * It is a TransferException of Guzzle, because the TYPO3 Core and extensions catch that one when a
+ * server cannot be reached: a refused request then ends in the way they are prepared for. It is no
+ * ConnectException, because retry middleware commonly repeats that one.
+ */
+final class PolicyException extends TransferException implements OutboundPolicyExceptionInterface
 {
     public const REASONS = [
         'invalid_target',
@@ -35,11 +44,41 @@ final class PolicyException extends RuntimeException implements OutboundPolicyEx
         if (!in_array($reason, self::REASONS, true)) {
             throw new InvalidArgumentException('Unknown policy reason');
         }
-        parent::__construct('Outbound HTTP policy: ' . $reason);
+        parent::__construct('Outbound HTTP policy: ' . $reason, ...$this->request('GuzzleHttp\Exception\ResponseException'));
     }
 
     public function reasonCode(): string
     {
         return $this->reason;
+    }
+
+    /**
+     * An empty request. The refused one is not handed on: a log of the exception would then hold its address, headers
+     * and body.
+     *
+     * Code that catches every exception of Guzzle commonly calls this method and the next one. In Guzzle 7 the exceptions
+     * of a failed connection and of a failed request have both, but TransferException has neither.
+     */
+    public function getRequest(): RequestInterface
+    {
+        return new Request('GET', '');
+    }
+
+    /** @return array<string,mixed> what libcurl reported: nothing, because it had no part in the refusal */
+    public function getHandlerContext(): array
+    {
+        return [];
+    }
+
+    /**
+     * What TransferException takes after the message: a request from Guzzle 8 on, which also brought the
+     * given class, and nothing before. The version number does not decide, because a refusal also has to
+     * say that a version is not supported.
+     *
+     * @return ($sinceGuzzle8 is class-string ? array{RequestInterface} : array{})
+     */
+    private function request(string $sinceGuzzle8): array
+    {
+        return class_exists($sinceGuzzle8) ? [$this->getRequest()] : [];
     }
 }

@@ -29,8 +29,10 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Vollständige IP-Liste und exaktes Profil prüfen.
     * - :literal:`resolution_unverified`
       - DNS unvollständig, ungültig, leer, nicht erreichbar oder nicht
-        überprüfbar; bei Offline-Diagnose kein statischer Eintrag.
-      - DNS-Serverkonfiguration und statische Hostdaten prüfen.
+        überprüfbar; keine Adresse der Familie, die
+        :literal:`force_ip_resolve` wählt; bei Offline-Diagnose kein
+        statischer Eintrag.
+      - DNS-Serverkonfiguration, statische Hostdaten und diese Option prüfen.
     * - :literal:`resolution_limit`
       - Adress-/CNAME-Grenze oder Zyklus.
       - DNS-Kette beheben; keine Kandidaten abschneiden.
@@ -42,7 +44,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
-        Untergrenze, inkompatible Core-/SDK-API, zweiter nativer Versuch
+        Untergrenze, inkompatible Core-/SDK-API, ein Host nur mit IPv6-Adressen
+        bei einem libcurl ohne IPv6-Unterstützung, zweiter nativer Versuch
         derselben Lease oder Verbindung zu einer anderen als den geprüften
         Adressen.
       - :literal:`doctor`, Versionsbereiche, APIs und PHP-Funktionen prüfen.
@@ -56,7 +59,9 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
       - Tatsächliche Location und Profilregeln untersuchen.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition.
+      - Schemafehler, widersprüchliche Registry oder Middlewareposition oder ein
+        Request der RequestFactory oder des HTTP-Clients im Container, bevor
+        der Guard registriert ist.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
         prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
@@ -68,7 +73,15 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Extension einen Handler hinter dem Guard ergänzt, was ab dem
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
-        einen eigenen Schlüssel ergänzen.
+        einen eigenen Schlüssel ergänzen, und zwar nur, während TYPO3 bootet,
+        zum Beispiel in ihrer :file:`ext_localconf.php`. Ein Schlüssel,
+        der erst später an das Array angehängt wird, steht hinter dem letzten
+        Handler des Guards, und der Modus enforce lehnt dann jeden geschützten
+        HTTP-Request ab. Zwischen seinen beiden eigenen Handlern akzeptiert der
+        Guard auch einen späteren, aber bereits vorhandene Clients verwenden ihn
+        nicht. Einen Request, den Code während des Starts von TYPO3 sendet,
+        später senden; :ref:`security-coverage` nennt den Eintrag, den ein
+        Listener für das :php:`BootCompletedEvent` braucht.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

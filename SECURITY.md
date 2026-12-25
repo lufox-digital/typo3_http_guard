@@ -2,7 +2,7 @@
 
 ## Supported scope
 
-HTTP Guard 0.1.5 is an alpha for evaluation. The published 0.1 series is available from
+HTTP Guard 0.2.0 is an alpha for evaluation. The published 0.2 series is available from
 [TER](https://extensions.typo3.org/extension/nr_http_guard) and
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard). No stable
 release is advertised. Supported PHP, Core and SDK semantic ranges are listed in
@@ -10,9 +10,11 @@ release is advertised. Supported PHP, Core and SDK semantic ranges are listed in
 patches and minors can run without a new extension release when the complete
 graph and actual Core/SDK API and capability checks are compatible.
 
-The registered TYPO3 RequestFactory path and guard-created clients are protected.
-Direct cURL/socket calls, unrelated SDK clients and early bootstrap paths require
-their own integration. See [security boundaries](Documentation/Security/Index.rst).
+The registered TYPO3 RequestFactory path, the HTTP client in the TYPO3 container
+and guard-created clients are protected. While TYPO3 boots, enforce mode refuses
+the requests of the first two. Direct cURL/socket calls, unrelated SDK clients and
+other clients that code creates while TYPO3 boots require their own integration.
+See [security boundaries](Documentation/Security/Index.rst).
 
 User-approved alpha development and merging require independent agent review,
 resolved findings and green applicable checks. No additional human approval or

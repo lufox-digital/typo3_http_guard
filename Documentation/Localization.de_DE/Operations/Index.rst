@@ -34,9 +34,10 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt. :literal:`statistics` nennt, ob die
-        :ref:`control-center` aufzeichnet und ob ihre Tabelle existiert; der
-        Exitcode hängt davon nicht ab.
+        Enforce-Modus ohne Proxykonflikt und nur, wenn die Client-Factory von
+        TYPO3 Clients erzeugt, die die Handler des Guards enthalten.
+        :literal:`statistics` nennt, ob die :ref:`control-center` aufzeichnet
+        und ob ihre Tabelle existiert; der Exitcode hängt davon nicht ab.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -131,6 +132,10 @@ Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
 weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
 in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
 eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
+Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine Logdatei einem
+anderen Benutzer gehört, loggt der Guard keine seiner Entscheidungen, und keine
+Meldung nennt die Ursache: Nach der Einrichtung ist zu prüfen, ob ein
+abgelehnter Request einen Eintrag hinterlässt.
 Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
 Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
 
@@ -151,8 +156,9 @@ dar.
 Sprachpakete und der Scheduler
 ==============================
 
-Unter TYPO3 13.4 scheitert ein Scheduler-Task, der den Befehl
-:literal:`language:update` ausführt, mit :literal:`configuration_invalid`.
+Unter TYPO3 13.4 und 14.3.0 bis 14.3.7 scheitert ein Scheduler-Task, der den
+Befehl :literal:`language:update` ausführt, mit
+:literal:`configuration_invalid`.
 Der Befehl baut dann im laufenden Prozess einen zweiten Service-Container
 auf, und der Guard akzeptiert nur die Registrierung des ersten. Der Befehl
 ist stattdessen direkt auszuführen, zum Beispiel über die Cron-Tabelle des
@@ -163,7 +169,7 @@ Systems:
 
     vendor/bin/typo3 language:update
 
-Unter TYPO3 14.3 funktioniert der Task.
+Ab TYPO3 14.3.8 funktioniert der Task.
 
 .. _operations-rollback:
 
@@ -171,8 +177,9 @@ Rollback
 ========
 
 Für einen bewussten Rollback werden vorherige Policy, Extension und
-Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen,
-Worker neu starten und Funktions-/Auditprüfungen wiederholen.
+Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen (ohne
+Composer wie unter :ref:`installation-update` beschrieben), Worker neu starten
+und Funktions-/Auditprüfungen wiederholen.
 Alternativ kann ausdrücklich :literal:`observe` oder :literal:`disabled`
 deployt werden. Beide reduzieren den zusätzlichen Schutz und müssen im
 Betrieb als ungeschützt ausgewiesen werden. :literal:`doctor` meldet den

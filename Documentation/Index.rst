@@ -22,7 +22,7 @@ cloud metadata and special-purpose destinations before a connection starts.
 DNS results and redirects are checked too. Allowed connections are bound
 to verified IP addresses.
 
-Version 0.1.5 is an alpha release. It includes the security core, the TYPO3
+Version 0.2.0 is an alpha release. It includes the security core, the TYPO3
 adapter, the address rules and this manual in **one** extension with the key
 :literal:`nr_http_guard`. A classic installation requires neither a Composer
 command nor an additional HTTP Guard package.
@@ -32,12 +32,12 @@ command nor an additional HTTP Guard package.
 Install and activate
 ====================
 
-For a Composer project, install the published 0.1 series and rebuild caches:
+For a Composer project, install the published 0.2 series and rebuild caches:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
 
 Composer registers the extension automatically. For a classic installation,
@@ -129,10 +129,12 @@ Scope
 =====
 
 The extension does not replace a network firewall. It controls the
-documented TYPO3 HTTP path after registration and the clients created by its
-factories. Incoming PSR-15 middleware, early bootstrap requests, third-party
-SDK clients, direct cURL calls and custom socket connections require
-separate integration. See :ref:`security-coverage` for the complete scope.
+RequestFactory of TYPO3, the HTTP client in the container of TYPO3 and the
+clients created by its own factories. While TYPO3 boots, enforce mode refuses
+the requests of the first two, and the other modes send them. Incoming PSR-15
+middleware, other clients that code creates while TYPO3 boots, third-party SDK
+clients, direct cURL calls and custom socket connections require separate
+integration. See :ref:`security-coverage` for the complete scope.
 
 The optional nr-vault adaptation is a separate migration. The global
 extension does not protect Vault automatically. The API chapter links the

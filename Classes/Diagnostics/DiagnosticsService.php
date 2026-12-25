@@ -21,15 +21,18 @@ use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
 use Throwable;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final readonly class DiagnosticsService
 {
     /**
-     * @param Closure(): \Netresearch\NrHttpGuard\Http\MiddlewareRegistry     $registry
-     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine                  $engine
-     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry                $policyRegistry
-     * @param Closure(): \Netresearch\NrHttpGuard\Statistics\StatisticsStatus $statistics
+     * @param Closure(): MiddlewareRegistry                    $registry
+     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
+     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
+     * @param Closure(): StatisticsStatus                      $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -39,6 +42,7 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
+        private GuzzleClientFactory $clientFactory,
         private Closure $statistics,
     ) {}
 
@@ -85,7 +89,9 @@ final readonly class DiagnosticsService
             } catch (PolicyException) {
                 $supported = false;
             }
-            $code = !$supported || $hasProxy ? 3 : ($protected ? 0 : 2);
+            // The request factory and the container take their clients from this service, so nothing judges those requests.
+            $bypassed = !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
+            $code     = !$supported || $hasProxy || $bypassed ? 3 : ($protected ? 0 : 2);
 
             return new DiagnosticResult(
                 $base + [
@@ -93,8 +99,13 @@ final readonly class DiagnosticsService
                     'policyRevision' => $config->revision,
                     'registryValid'  => true,
                     'warnings'       => $this->warnings($config),
-                    'protected'      => $protected && $supported && !$hasProxy,
-                    'reasonCode'     => !$supported ? 'transport_unsupported' : ($hasProxy ? 'proxy_unsupported' : null),
+                    'protected'      => $protected && $supported && !$hasProxy && !$bypassed,
+                    'reasonCode'     => match (true) {
+                        !$supported => 'transport_unsupported',
+                        $hasProxy   => 'proxy_unsupported',
+                        $bypassed   => 'configuration_invalid',
+                        default     => null,
+                    },
                 ],
                 $code,
             );
@@ -157,8 +168,9 @@ final readonly class DiagnosticsService
             if ($noDns && $target->literalIp === null && !array_key_exists($target->host, $config->data['resolver']['staticHosts'])) {
                 throw new PolicyException('resolution_unverified');
             }
-            $context  = ($this->policyRegistry)()->newContext($endpointId);
-            $decision = ($this->engine)()->evaluate($request, $context);
+            $context = ($this->policyRegistry)()->newContext($endpointId);
+            // TYPO3 applies this setting to every request, and it decides which of the approved addresses are left.
+            $decision = ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily($this->httpConfiguration()));
             $code     = match ($decision->reasonCode) {
                 'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
                 'resolution_unverified'                                               => 4,

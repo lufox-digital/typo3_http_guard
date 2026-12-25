@@ -15,6 +15,13 @@ Die Beispiele gehören in die Projektkonfiguration, etwa
 Projektlayout in :file:`typo3conf/AdditionalConfiguration.php`.
 HTTP Guard bietet keinen Backend-Editor für Sicherheitsfreigaben.
 
+Der Guard liest die Policy einmal je Prozess, sobald etwas einen seiner Services
+braucht. Das kann geschehen, während TYPO3 noch die Dateien
+:file:`ext_localconf.php` lädt, zum Beispiel wenn eine Extension dort einen
+Request sendet. Eine Policy aus der :file:`ext_localconf.php` einer Extension
+oder die Log-Writer für die Entscheidungen des Guards können dann zu spät
+kommen. Beides gehört in die Projektkonfiguration.
+
 .. _configuration-example:
 
 Internes Endpoint-Beispiel
