@@ -70,9 +70,14 @@ investigation; it does not permit an automatic replacement transport.
         extension was activated, either the new extension added a handler
         behind the guard, which works from the next request on, or an active
         extension replaces the whole array :literal:`HTTP.handler`. That
-        extension has to add its own key instead. A request that code sends
-        while TYPO3 boots has to be sent later; :ref:`security-coverage` names
-        the entry that a listener for the :php:`BootCompletedEvent` needs.
+        extension has to add its own key instead, and only while TYPO3 boots,
+        for example in its :file:`ext_localconf.php`. A key that is appended
+        to the array later stands behind the last handler of the guard, and
+        enforce mode then refuses every guarded HTTP request. The guard accepts
+        a later handler between its own two, but clients that already exist do
+        not use it. A request that code sends while TYPO3 boots has to be sent
+        later; :ref:`security-coverage` names the entry that a listener for the
+        :php:`BootCompletedEvent` needs.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

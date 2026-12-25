@@ -4,10 +4,21 @@
 Changelog
 =========
 
-.. _changelog-unreleased:
+.. _changelog-020:
 
-Unreleased
-==========
+Version 0.2.0 (2026-12-26)
+==========================
+
+This release closes ways around the policy and binds FTP, FTPS and socket
+connections through connection profiles. It contains breaking changes, which
+are marked below. Unless a paragraph names a narrower range, the ways around the
+policy that it describes affect every release from 0.1.0 to 0.1.5. The extension
+remains an alpha for evaluation.
+
+After an update without Composer, flush all caches at once. Until then TYPO3
+keeps the service container of the former release, and the guard judges the HTTP
+client in the container only as that release did. See
+:ref:`installation-update`.
 
 A refused request now fails like an unreachable server for code that catches
 the exceptions of Guzzle, because :php:`PolicyException` extends
@@ -28,7 +39,8 @@ powermail contain such calls. When an extension that TYPO3 loads before HTTP
 Guard had already created a request factory in its :file:`ext_localconf.php`,
 such calls got the factory of the Core instead, whose URLs were not checked
 strictly and which sent without any policy when an extension had replaced the
-array :literal:`HTTP.handler`. See :ref:`api-core`.
+array :literal:`HTTP.handler` or when the passed client factory left out the
+handlers of the guard. This affects 0.1.0 to 0.1.5. See :ref:`api-core`.
 
 In observe and disabled mode the TYPO3 request factory sends a request that an
 extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
@@ -37,8 +49,10 @@ extension before HTTP Guard. It refused such a request with
 the extensions. In enforce mode the factory now refuses it in either order; up
 to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
 HTTP Guard. A request factory that code creates with an argument before TYPO3
-loads HTTP Guard is the class of the Core, which sends without the guard in
-every mode. See :ref:`security-coverage`.
+loads HTTP Guard is the class of the Core. It sends without the guard until the
+handlers of the guard are registered, and later when another extension has
+replaced the array :literal:`HTTP.handler` or when its client factory leaves
+the handlers out. See :ref:`security-coverage`.
 
 A call of :php:`forEndpoint()` or :php:`fetch()` that comes before the guard is
 registered no longer fixes the policy, for example a call from a log writer that
@@ -154,14 +168,15 @@ synchronous wait for whichever transfer the caller awaited. See
 The request option :literal:`force_ip_resolve` selects among the approved
 addresses before the connection is pinned. When the host has no approved address
 of the chosen family, the request is refused with
-:literal:`resolution_unverified`. The option went to libcurl, which from 7.86.0
-to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
+:literal:`resolution_unverified`. This also holds for an IP address in the URL.
+Depending on the libcurl version, such a request went to an approved address of
+the other family before. The option went to libcurl, which from 7.86.0 to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
 family and asks the system resolver instead. When the DNS answer held only the
 other family, a guarded request could be sent to an address the policy never
 approved; the check of the connected address refused it only after it was sent,
-and only when the target answered. It now also covers a connection without an
-answer. This affects 0.1.0 to 0.1.5 where the option is set, for a request or for every
-request with
+and only when the target answered. It now also covers a transfer without a
+response when libcurl names the address. This affects 0.1.0 to 0.1.5 where the
+option is set, for a request or for every request with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
 reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
 
@@ -171,14 +186,17 @@ IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
 then drops the pin and asks the system resolver instead. A guarded request could
 be sent to an address the policy never approved; the check of the connected
 address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
-a build of libcurl. See :ref:`security-attempt`.
+a build of libcurl; the range comes from reading the code, not from a test with
+such a build. See :ref:`security-attempt`.
 
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
-7.59.x and 7.60.x, which the guard accepts, then kept an address that other
-curl code of the same process had cached for the host and port instead of
-the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
-address the policy never approved; the check of the connected address
+7.59.x and 7.60.x, which the guard accepts, then dropped the
+:literal:`CURLOPT_RESOLVE` pin when the cache already held an entry for the
+host and port from an earlier curl request of the same process, with or
+without the guard. The connection used the address of an earlier guarded
+request, or libcurl asked the system resolver. A guarded request could be
+sent to an address the policy never approved; the check of the connected address
 refused it only after it was sent. A handle on which the option cannot be set
 is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
@@ -246,11 +264,10 @@ writer waits for the answer; up to 0.1.5 one refusal caused up to 60 entries
 when the policy refused the log server, and an endless chain when the guard also
 logged the permitted requests (:literal:`logging.allowedSampleRate` 1). A
 request that the writer sends later, such as from a promise callback or at the
-end of the web request, counts as one of the application. A request of other
-code that Guzzle starts while a writer waits for its answer, such as the next
-one of a pool, counts as one of the writer: the guard counts the same decision
-about the same server and port as in the entry that is being written, but does
-not log it. See :ref:`api-sdk-options`.
+end of the web request, counts as one of the application. While the writer sends
+an entry, the log misses a refusal when a promise callback of the application
+starts a request to the same server and the policy refuses it for the same
+reason; the request is refused and counted. See :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
@@ -301,7 +318,7 @@ malformed :literal:`base_uri`, and creates no client: every request then fails.
 printed :literal:`allow` for a host without an approved address of that family,
 although its requests are refused with :literal:`resolution_unverified`.
 
-.. _changelog-unreleased-connections:
+.. _changelog-020-connections:
 
 Bound non-HTTP connections
 --------------------------
@@ -327,8 +344,8 @@ certificate; the common name does not count.
 connection profiles whose review is overdue, and :literal:`config-check`
 counts the profiles.
 
-Installations without connection profiles keep their behavior and policy
-revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Without connection profiles this feature changes neither the behavior nor the
+policy revision of an installation. SFTP and SSH run through an SSH library on a guarded socket; HTTP
 Guard ships no SSH implementation. No automated test contacts a real FTP or
 SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,

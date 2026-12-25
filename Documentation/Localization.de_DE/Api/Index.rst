@@ -172,9 +172,10 @@ Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
 Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
 :literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
-keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft, und ohne
-genehmigte Adresse der gewählten Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt.
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft. Ohne
+genehmigte Adresse der gewählten Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab; der Modus observe meldet diesen Grund als
+:literal:`unverifiable` und sendet den Request.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
@@ -198,12 +199,14 @@ nächsten Eintrag auslöst. Für einen solchen Writer muss die Policy den
 Log-Server erlauben, einen internen mit einem Endpoint-Profil, und
 :literal:`logging.allowedSampleRate` muss 0 bleiben.
 
-Während ein Writer auf eine Antwort wartet, mit welchem Guzzle-Client auch
-immer, führt Guzzle auch die Promise-Callbacks von anderem Code aus. Ein
-Request, der darin beginnt, etwa der nächste eines Pools, zählt als Request des
-Writers. Trifft der Guard darüber dieselbe Entscheidung, für denselben Server
-und Port, wie in dem Eintrag, der gerade geschrieben wird, zählt er sie, und
-kein Log-Writer erhält einen Eintrag darüber.
+Während ein Log-Writer mit einem beliebigen Guzzle-Client einen Eintrag sendet,
+können wartende Promise-Callbacks der Anwendung laufen. Startet ein solcher
+Callback einen Request an denselben Server und Port wie den im Eintrag und lehnt
+die Policy ihn aus demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn
+der Guard erst entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner
+Request genügt; der übliche Fall ist ein Pool, der viele Requests an einen
+Server sendet. Kein Log-Writer erhält den fehlenden Eintrag, auch kein
+File-Writer daneben. Der Request wird wie üblich abgelehnt und gezählt.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
@@ -271,10 +274,11 @@ ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
 TYPO3, der keine eigenen setzt.
 
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil
-fehlt oder im Modus enforce abgelaufen ist: :php:`forEndpoint()` lehnt es ab,
-bevor es einen Request gibt, also gibt es keine Entscheidung zu loggen. Kommt
-beim Log-Server nichts an, ist das Profil zu prüfen:
+die der Guard schreibt, die aber den Log-Server nicht erreichen. Die Ursache
+nennt er nicht, wenn das Profil fehlt oder im Modus enforce abgelaufen ist:
+:php:`forEndpoint()` lehnt es ab, bevor es einen Request gibt, also gibt es
+keine Entscheidung zu loggen. Kommt beim Log-Server nichts an, ist das Profil zu
+prüfen:
 
 .. code-block:: bash
     :caption: In einer klassischen Installation den Pfad des Befehls ersetzen

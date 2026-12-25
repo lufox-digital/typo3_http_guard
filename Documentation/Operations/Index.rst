@@ -149,7 +149,7 @@ resolution. These events do not prove an enforced safe connection.
 Language packs and the scheduler
 ================================
 
-On TYPO3 13.4, a scheduler task that runs the command
+On TYPO3 13.4 and on 14.3.0 to 14.3.7, a scheduler task that runs the command
 :literal:`language:update` fails with :literal:`configuration_invalid`. The
 command then builds a second service container in the running process, and
 the guard accepts only the registration of the first one. Run the command
@@ -160,7 +160,7 @@ directly instead, for example from the cron table of the system:
 
     vendor/bin/typo3 language:update
 
-On TYPO3 14.3 the task works.
+From TYPO3 14.3.8 on, the task works.
 
 .. _operations-rollback:
 

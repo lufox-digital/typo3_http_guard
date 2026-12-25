@@ -252,7 +252,7 @@ final class TransferLease
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
             $primary = $stats->getHandlerStat('primary_ip');
-            // A transfer that fails before it connects has no address. Any other one names it, also without a response.
+            // Without a response the address is checked when libcurl names one. After a failed TLS handshake it may not.
             $connected = $stats->hasResponse() || !in_array($primary, [null, ''], true);
             if ($connected && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
                 throw $factory->refuse();

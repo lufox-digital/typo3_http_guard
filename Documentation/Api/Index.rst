@@ -171,9 +171,10 @@ and :literal:`progress` remain available; exceptions terminate the
 associated transfer. HTTP 1.0, 1.1 and 2 are qualified; HTTP/3 is not.
 The IP-family option :literal:`force_ip_resolve` accepts :literal:`v4` or
 :literal:`v6`. It selects among the approved addresses and does not expand
-address permissions: every address of the answer is still checked, and
-without an approved address of the chosen family the request is refused
-with :literal:`resolution_unverified`.
+address permissions: every address of the answer is still checked. Without
+an approved address of the chosen family, enforce mode refuses the request
+with :literal:`resolution_unverified`; observe mode reports this reason as
+:literal:`unverifiable` and sends the request.
 
 A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
@@ -195,12 +196,14 @@ decision about it causes the next entry. For such a writer, the policy has to
 permit the log server, an internal one with an endpoint profile, and
 :literal:`logging.allowedSampleRate` has to stay 0.
 
-While a writer waits for an answer, with whatever Guzzle client, Guzzle also
-runs the promise callbacks of other code. A request that starts in one of them,
-such as the next one of a pool, counts as one of the writer. When the guard
-makes the same decision about it, for the same server and port, as in the entry
-that is being written, it counts this decision, and no log writer gets an entry
-about it.
+While a log writer sends an entry with any Guzzle client, waiting promise
+callbacks of the application can run. When such a callback starts a request to
+the same server and port as the one in the entry, and the policy refuses it for
+the same reason, the log misses this refusal, also when the guard decides only
+after the writer has returned. A single request is enough, and a pool that sends
+many requests to one server is the common case. No log writer gets the missing
+entry, a file writer beside it included. The request is refused and counted as
+usual.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
@@ -227,11 +230,11 @@ connection but does not answer can then stop the whole website. Set
 seconds. These values apply to every HTTP client of TYPO3 that sets none of its
 own.
 
-Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server. It does not name the cause when the profile is missing or,
-in enforce mode, has expired: :php:`forEndpoint()` refuses it before there is a
-request, so there is no decision to log. When the log server gets nothing, check
-the profile:
+Configure a file writer of TYPO3 beside it: it keeps the entries that the guard
+writes but that do not reach the log server. It does not name the cause when the
+profile is missing or, in enforce mode, has expired: :php:`forEndpoint()`
+refuses it before there is a request, so there is no decision to log. When the
+log server gets nothing, check the profile:
 
 .. code-block:: bash
     :caption: In a classic installation, replace the path of the command

@@ -100,6 +100,29 @@ final class CoreCallsTest extends TestCase
         yield 'disabled' => ['disabled', [], 1];
     }
 
+    /**
+     * The handlers of the guard are in place here, but this client factory leaves them out.
+     *
+     * @param list<string> $events
+     */
+    #[DataProvider('modes')]
+    public function testSuchAClientFactoryIsReportedAlsoWhenTheEntryOfTheGuardIsMissing(string $mode, array $events, int $sent): void
+    {
+        $fixture  = $this->start(['mode' => $mode]);
+        $handler  = new MockHandler([new Response(204)]);
+        $reported = [];
+        $this->provide($this->guarded($fixture, new GuzzleClientFactory(), $reported));
+        $factory = GeneralUtility::makeInstance(RequestFactory::class, $this->clientFactory($handler));
+        unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+        if ($sent === 0) {
+            self::assertSame('configuration_invalid', $this->refusal($factory, 'https://api.example/'));
+        } else {
+            self::assertSame(204, $factory->request('https://api.example/')->getStatusCode());
+        }
+        self::assertCount(1 - $sent, $handler);
+        self::assertSame($events, $reported);
+    }
+
     /** TYPO3 loads extensions that do not depend on each other in the order of their keys, and it keeps the class that it found first for a name. */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
