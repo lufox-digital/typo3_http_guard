@@ -190,8 +190,13 @@ after the update, with the command :literal:`cache:flush` or with
 (:guilabel:`System > Maintenance` on TYPO3 14.3,
 :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
 header of the backend flushes the service container only in the development
-context. The way back to an earlier version needs the same flush: until then,
-each request of the HTTP client in the container can end with an error.
+context.
+
+The way back to an earlier version needs the same flush. Until then every page
+and every command that needs the HTTP client in the container, a bound client or
+Public Fetch can end with an error. If an extension needs one of them at each
+start of TYPO3, that is the complete site. The command :literal:`cache:flush`
+works in this state as well.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
