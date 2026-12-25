@@ -145,7 +145,8 @@ class BundledDataTest(unittest.TestCase):
 
     def test_the_recorded_hashes_fit_the_files(self):
         entries = json.loads((CORPUS / 'derived-hashes.json').read_text())
-        entries += json.loads((CORPUS / 'sources.json').read_text())['sources']
+        sources = json.loads((CORPUS / 'sources.json').read_text())
+        entries += sources['sources'] + sources['derived_files']
         recorded = [(entry['sha256'], entry['file']) for entry in entries]
         recorded += [line.split() for line in (CORPUS / 'checksums.sha256').read_text().splitlines()]
         self.assertGreater(len(recorded), 20)

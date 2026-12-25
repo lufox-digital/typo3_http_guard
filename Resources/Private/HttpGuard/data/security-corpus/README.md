@@ -37,7 +37,7 @@ To renew a register:
 
 1. Download its XML file from the address in `sources.json`. Enter the new dates and the new hash there, and the hash in `checksums.sha256` as well.
 2. Set a new `revision` in `sources.json` and in `scripts/derive-address-rules.jq`.
-3. Run the commands below. Renew the hashes of the derived files in `checksums.sha256` and `derived-hashes.json`.
+3. Run the commands below. Renew the hashes of the derived files in `checksums.sha256`, `derived-hashes.json` and `sources.json`.
 4. Read the changed rules. A block whose name `derive-address-rules.jq` does not know gets the class `special_purpose`, which is refused everywhere.
 5. Add an entry to the changelog: a renewed register changes which targets the guard permits.
 
