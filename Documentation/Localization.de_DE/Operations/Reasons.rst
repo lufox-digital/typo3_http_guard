@@ -58,7 +58,9 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Verbotene Redirect-Origin, Downgrade oder ungültige Redirectoption.
       - Tatsächliche Location und Profilregeln untersuchen.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition.
+      - Schemafehler, widersprüchliche Registry oder Middlewareposition oder ein
+        Request der RequestFactory oder des HTTP-Clients im Container, bevor
+        TYPO3 gestartet ist.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
         prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
@@ -70,7 +72,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Extension einen Handler hinter dem Guard ergänzt, was ab dem
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
-        einen eigenen Schlüssel ergänzen.
+        einen eigenen Schlüssel ergänzen. Einen Request, den Code während des
+        Starts von TYPO3 sendet, später senden.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

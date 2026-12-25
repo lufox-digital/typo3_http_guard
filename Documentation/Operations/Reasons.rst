@@ -56,7 +56,9 @@ investigation; it does not permit an automatic replacement transport.
       - Forbidden redirect origin, downgrade or invalid redirect option.
       - Inspect the actual Location and profile rules.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position.
+      - Schema error, inconsistent registry or middleware position, or a
+        request of the RequestFactory or of the container's HTTP client before
+        TYPO3 has booted.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, check whether an
@@ -67,7 +69,8 @@ investigation; it does not permit an automatic replacement transport.
         extension was activated, either the new extension added a handler
         behind the guard, which works from the next request on, or an active
         extension replaces the whole array :literal:`HTTP.handler`. That
-        extension has to add its own key instead.
+        extension has to add its own key instead. A request that code sends
+        while TYPO3 boots has to be sent later.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

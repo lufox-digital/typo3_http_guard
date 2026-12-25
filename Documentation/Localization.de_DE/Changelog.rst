@@ -149,9 +149,28 @@ oder Befehls gingen Requests der Factory dann ohne Policy und ohne
 Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request der
 Factory vor der Registrierung des Guards während des Boots wird ebenfalls
 abgelehnt; er konnte ungeschützt hinausgehen. Ein solcher Request ist nach
-dem Boot zu senden. Die Modi observe und disabled sind unverändert. Clients,
-die ohne die Request-Factory entstehen, erfasst diese Prüfung nicht. Siehe
+dem Boot zu senden. Die Modi observe und disabled sind unverändert. Siehe
 :ref:`security-coverage`.
+
+Der HTTP-Client, den TYPO3 in seinem Container bereithält, entsteht erst mit
+seinem ersten Request. Im Modus enforce wird dieser Request mit
+:literal:`configuration_invalid` abgelehnt, wenn die beiden Handler des Guards
+nicht an ihrem Platz sind. Alle Services, die vom Container
+:php:`Psr\Http\Client\ClientInterface` oder :php:`GuzzleHttp\ClientInterface`
+anfordern, teilen sich diesen Client, und er behält die Handler, die bei seiner
+Erzeugung registriert sind. Wurde er gebraucht, bevor der Guard registriert war,
+zum Beispiel von einem Service, den eine :file:`ext_localconf.php` verwendet,
+von einem früheren Listener für das :php:`BootCompletedEvent` oder von einem
+Log-Writer, gingen alle seine Requests bis zum Ende des Prozesses ohne Policy
+und ohne Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request
+dieses Clients vor der Registrierung wird jetzt abgelehnt; er ist nach dem Boot
+zu senden. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
+statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
+erzeugt. Die Modi observe und disabled senden einen frühen Request weiterhin,
+und der Client bleibt danach ohne den Guard. Weder diese noch die vorige Prüfung
+erfasst einen Client, den Code mit der Client-Factory des Core erzeugt, oder
+einen Client im Container, den ein Projekt mit einer eigenen Factory erzeugt.
+Siehe :ref:`security-coverage`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
