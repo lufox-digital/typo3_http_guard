@@ -281,6 +281,14 @@ Folgende Pfade benötigen eine eigene Integration:
   die Requests der RequestFactory und des Clients im Container;
   :literal:`http-guard:doctor` meldet dann :literal:`configuration_invalid`.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
+* PHP-Funktionen, die selbst eine URL öffnen, etwa :php:`file_get_contents()`.
+  :php:`GeneralUtility::getUrl()` von TYPO3 ruft diese Funktion für jede URL
+  auf, deren Schema nicht kleingeschrieben ist, zum Beispiel :literal:`HTTP://`.
+  Ein solcher Request wird weder geprüft noch geloggt. Code, der URLs von
+  anderen erhält, ruft stattdessen die RequestFactory auf, die jede Schreibweise
+  prüft. Braucht keine Extension URLs in den Dateifunktionen von PHP, in der
+  PHP-Konfiguration :literal:`allow_url_fopen = 0` setzen, was alle diese
+  Requests unterbindet.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.
 * Eingehende PSR-15-Middleware und sonstige nicht ausgehende HTTP-Verarbeitung.

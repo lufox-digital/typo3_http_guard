@@ -142,7 +142,9 @@ der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
 Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
 404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
 anderen Fehlern unterscheiden will, fängt
-:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle. Von
+:php:`getUrl()` prüft der Guard nur URLs, deren Schema kleingeschrieben ist;
+siehe :ref:`security-coverage`.
 
 Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
 üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
