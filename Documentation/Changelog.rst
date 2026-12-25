@@ -399,10 +399,17 @@ A request that an extension sends in its :file:`ext_localconf.php` with the
 :php:`RequestFactory` of TYPO3 no longer fixes the policy, nor the log writers
 for the decisions of the guard, until the process ends. Settings that a later
 file made had no effect, and nothing said so. When an extension uses a service of
-HTTP Guard that early, such as an endpoint client, and the policy changes
+HTTP Guard that early, such as a connection client, and the policy changes
 afterwards, TYPO3 stops with :literal:`configuration_invalid`. **This is a
 breaking change:** the decisions followed the policy from before the change. See
 :ref:`configuration`.
+
+Observe mode reports a request that an extension sends before the guard is
+registered, for example in its :file:`ext_localconf.php`, as
+:literal:`would_deny` with :literal:`configuration_invalid`. Enforce mode
+refuses such a request of the :php:`RequestFactory` or of the HTTP client of the
+container, and nothing in observe mode announced that. See
+:ref:`security-coverage`.
 
 The command :literal:`cache:flush` starts with an invalid policy or
 registration, so that a correction can be put into effect. It stopped after it

@@ -140,8 +140,8 @@ final class RequestFactoryRegistryTest extends TestCase
         }
     }
 
-    /** An entry would create the log writers before every extension could set its own. */
-    public function testObserveModeReportsNothingWhileTypo3IsBooting(): void
+    /** The services of the guard would keep the log writers of this moment, before every extension could set its own. */
+    public function testAReportWhileTypo3IsBootingDoesNotUseTheServicesOfTheGuard(): void
     {
         $fixture = $this->fixture = new AdapterRuntimeFixture(['mode' => 'observe'], ['handler' => ['mine' => $this->network()]], register: false, reporter: $this->reporter());
         self::assertSame(204, $fixture->guarded->request(self::FORBIDDEN)->getStatusCode());

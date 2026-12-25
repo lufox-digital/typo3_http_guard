@@ -261,9 +261,10 @@ final class ContainerClientTest extends TestCase
         if (!$guardLoaded) {
             $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = [];
         }
-        $refused = $mode === 'enforce' ? 'configuration_invalid' : null;
-        self::assertSame($refused, $this->refusal($container->get($service)));
-        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+        $reasons = $mode === 'disabled' ? [] : ['configuration_invalid'];
+        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get($service)));
+        self::assertSame($reasons, ClientLogWriter::$reasons);
+        self::assertSame($mode === 'disabled' ? [] : [7001], ClientLogWriter::$ports);
 
         $this->configurePolicy(['deniedCidrs' => ['8.8.4.4/32']]);
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']                                         = $objects;
@@ -272,7 +273,7 @@ final class ContainerClientTest extends TestCase
         $this->online = true;
         self::assertSame((new ConfigurationLoader())->load()->revision, $container->get(PolicyRegistry::class)->newContext()->policyRevision);
         self::assertSame('address_forbidden', $this->refusal($container->get($service)));
-        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+        self::assertSame($reasons, ClientLogWriter::$reasons);
     }
 
     public static function earlyRequests(): iterable
@@ -393,13 +394,18 @@ final class ContainerClientTest extends TestCase
         self::assertSame(['address_forbidden'], ClientLogWriter::$reasons);
     }
 
+    /** Enforce mode refuses each of these requests, so observe mode has to say which ones extensions send that early. */
     #[DataProvider('unprotectedModes')]
     public function testAModeWithoutProtectionSendsEarlyRequests(string $mode): void
     {
-        $client = $this->container($mode, ['network' => $this->network()])->get(ClientInterface::class);
-        self::assertSame(204, $client->sendRequest(new Request('GET', self::FORBIDDEN))->getStatusCode());
-        self::assertSame(1, $this->sent);
-        self::assertSame([], ClientLogWriter::$reasons);
+        $container = $this->container($mode, ['network' => $this->network()]);
+        foreach ([ClientInterface::class, RequestFactory::class] as $service) {
+            self::assertNull($this->refusal($container->get($service)));
+            self::assertNull($this->refusal($container->get($service), self::ALLOWED));
+        }
+        self::assertSame(4, $this->sent);
+        self::assertSame($mode === 'observe' ? array_fill(0, 4, 'configuration_invalid') : [], ClientLogWriter::$reasons);
+        self::assertSame($mode === 'observe' ? [7001, 443, 7001, 443] : [], ClientLogWriter::$ports);
     }
 
     public static function unprotectedModes(): iterable

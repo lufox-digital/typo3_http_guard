@@ -45,11 +45,6 @@ final class ActivePolicy
         private readonly Closure $policyRegistry,
     ) {}
 
-    public function isRegistered(): bool
-    {
-        return $this->boot->registered;
-    }
-
     public function load(): GuardConfig
     {
         return ($this->boot->registered ? $this->configuration : new ConfigurationLoader())->load();

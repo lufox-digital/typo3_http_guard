@@ -43,11 +43,11 @@ Core gehört. Ein anderes Paket darf diesen Alias mit einer eigenen Factory
 Solange TYPO3 die Dateien :file:`ext_localconf.php` lädt, kann die Registrierung
 für eine Extension noch fehlen, die TYPO3 vor HTTP Guard lädt. Die Modi
 :literal:`observe` und :literal:`disabled` senden deren Anfrage wie jede andere
-Anfrage vor der Registrierung des Guards; der Modus :literal:`enforce` lehnt sie
-ab. Eine Factory, die eine solche Extension mit einem Argument erzeugt, ist die
-Klasse des Core und sendet in jedem Modus; siehe :ref:`security-coverage`. Ist
-der Guard registriert, lehnen seine Handler eine Anfrage ohne die Registrierung
-in jedem Modus ab.
+Anfrage vor der Registrierung des Guards, und der Modus :literal:`observe`
+meldet sie; der Modus :literal:`enforce` lehnt sie ab. Eine Factory, die eine
+solche Extension mit einem Argument erzeugt, ist die Klasse des Core und sendet
+in jedem Modus; siehe :ref:`security-coverage`. Ist der Guard registriert,
+lehnen seine Handler eine Anfrage ohne die Registrierung in jedem Modus ab.
 
 :literal:`RequestFactoryCompatibility` prüft unterstützte Version,
 Sichtbarkeit, Vererbbarkeit, Rückgabetyp, Parameter und Konstruktor vor dem

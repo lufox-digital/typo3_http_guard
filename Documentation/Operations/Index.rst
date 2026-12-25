@@ -312,7 +312,7 @@ also there when the profile has expired.
 
 Scheme, host and port name the server of the request; for a refused redirect,
 this is the server that sent it. They are missing if the guard cannot read the
-URL, and if it refuses the HTTP client of the container before TYPO3 has booted.
+URL.
 
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event

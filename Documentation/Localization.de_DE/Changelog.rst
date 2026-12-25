@@ -427,9 +427,16 @@ Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
 Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
 Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
 darauf hin. Benutzt eine Extension so früh einen Service von HTTP Guard, etwa
-einen Endpoint-Client, und ändert sich die Policy danach, stoppt TYPO3 mit
+einen Verbindungsclient, und ändert sich die Policy danach, stoppt TYPO3 mit
 :literal:`configuration_invalid`. **Das ist eine inkompatible Änderung:** Die
 Entscheidungen folgten der Policy vor der Änderung. Siehe :ref:`configuration`.
+
+Der Modus observe meldet einen Request, den eine Extension vor der Registrierung
+des Guards sendet, etwa in ihrer :file:`ext_localconf.php`, als
+:literal:`would_deny` mit :literal:`configuration_invalid`. Der Modus enforce
+lehnt einen solchen Request der :php:`RequestFactory` oder des HTTP-Clients aus
+dem Container ab, und im Modus observe wies nichts darauf hin. Siehe
+:ref:`security-coverage`.
 
 Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
 Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem

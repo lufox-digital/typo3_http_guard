@@ -15,6 +15,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Psr\Http\Client\ClientInterface;
@@ -70,7 +71,7 @@ final readonly class ContainerClientFactory
     {
         return function (RequestInterface $request, array $options) use ($next, $position): PromiseInterface {
             try {
-                $layer = $this->layers($position)[$position] ?? null;
+                $layer = $this->layers($position, $request)[$position] ?? null;
             } catch (PolicyException $error) {
                 return Create::rejectionFor($error);
             }
@@ -101,24 +102,23 @@ final readonly class ContainerClientFactory
 
     /**
      * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it. Observe
-     * mode sends it and reports once, in the first layer, what enforce mode would refuse. While TYPO3 still boots, it
-     * sends without a report.
+     * mode sends it and reports once, in the first layer, what enforce mode would refuse.
      *
      * @param 0|1 $position
      *
      * @return array{BoundaryMiddleware, TerminalGuardMiddleware}|null
      */
-    private function layers(int $position): ?array
+    private function layers(int $position, RequestInterface $request): ?array
     {
         try {
             return MiddlewareRegistry::guardLayers();
         } catch (PolicyException $error) {
             $mode    = $this->policy->load()->mode;
             $enforce = $mode === 'enforce';
-            if (!$enforce && ($mode !== 'observe' || $position !== 0 || !$this->policy->isRegistered())) {
+            if (!$enforce && ($mode !== 'observe' || $position !== 0)) {
                 return null;
             }
-            $this->policy->report($enforce ? 'deny' : 'would_deny', $error);
+            $this->policy->report($enforce ? 'deny' : 'would_deny', $error, (new TargetNormalizer())->named($request));
 
             return $enforce ? throw $error : null;
         }

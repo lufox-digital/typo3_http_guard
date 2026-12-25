@@ -74,8 +74,13 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
-            if ($this->registration->outstanding() && $this->policy->load()->mode !== 'enforce') {
-                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse it.
+            $mode = $this->registration->outstanding() ? $this->policy->load()->mode : 'enforce';
+            if ($mode !== 'enforce') {
+                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse and report it.
+                if ($mode === 'observe' && MiddlewareRegistry::guardIsMissing()) {
+                    $this->report('would_deny', $error, $uri);
+                }
+
                 return $this->originalFactory->request($uri, $method, $options, $context);
             }
             $this->report('deny', $error, $uri);
@@ -122,8 +127,8 @@ trait RawRequestGuardTrait
             throw new PolicyException('configuration_invalid', RegistrationMessage::clientFactory($this->clientFactoryClass));
         }
         (new TargetNormalizer())->assertRawUri($uri);
-        // An extension can replace the handlers after booting, so that nothing would judge the request.
-        if ($mode === 'enforce' || $this->policy->isRegistered() && MiddlewareRegistry::guardIsMissing()) {
+        // Before the registration, or after an extension has replaced the handlers, nothing would judge the request.
+        if ($mode === 'enforce' || MiddlewareRegistry::guardIsMissing()) {
             MiddlewareRegistry::guardLayers();
         }
     }
