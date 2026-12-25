@@ -244,10 +244,12 @@ are marked below. Unless a paragraph names a narrower range, the ways around the
 policy that it describes affect every release from 0.1.0 to 0.1.5. The extension
 remains an alpha for evaluation.
 
-After an update without Composer, flush all caches at once. Until then TYPO3
-keeps the service container of the former release, and the guard judges the HTTP
-client in the container only as that release did. See
-:ref:`installation-update`.
+A Composer project with a constraint such as :literal:`^0.1` does not get this
+version, and :literal:`composer update` does not say so. Run
+:literal:`composer require netresearch/nr-http-guard:^0.2`. After an update
+without Composer, flush all caches at once. Until then TYPO3 keeps the service
+container of the former release, and the guard judges the HTTP client in the
+container only as that release did. See :ref:`installation-update`.
 
 A refused request now fails like an unreachable server for code that catches
 the exceptions of Guzzle, because :php:`PolicyException` extends
@@ -289,6 +291,15 @@ gets an entry while TYPO3 loads the :file:`ext_localconf.php` files. The guard
 refused such a call before, too, but it kept the policy and the log writers of
 that moment: what an :file:`ext_localconf.php` set afterwards had no effect
 until the process ended.
+
+TYPO3 also starts when a log writer for the decisions of the guard cannot be
+created, for example because its log file belongs to another user. Every web
+request and almost every command ended with that error, in every mode and in
+every release from 0.1.0 to 0.1.5, because the guard created the log writers
+while TYPO3 booted. They are now created for the first entry. While that fails,
+the guard judges every request as usual but logs none of its decisions, and no
+message says so: check after each change of the log configuration that a refusal
+leaves an entry.
 
 A refusal keeps its reason when a handler between the two handlers of the guard
 repeats the request, such as retry middleware. The repeated request failed with
@@ -468,15 +479,12 @@ refused as well; what the previous paragraph says about such a request applies
 here too. Observe and disabled mode send a request without the handlers of the
 guard, and once TYPO3 has booted, observe mode reports it as well. The guard now
 also gets its logger with the first event instead of during the registration,
-because TYPO3 creates the log writers together with the logger. When a log
-writer cannot be created, for example because its log file belongs to another
-user, TYPO3 therefore starts and the guard judges every request, but logs none
-of its decisions: check after the setup that a refusal leaves an entry. Neither
-this check nor the previous one covers a client that code creates with the
-client factory of the Core, a request factory from :php:`new RequestFactory()`
-or of an own subclass, one that code creates with an argument before TYPO3 loads
-HTTP Guard, a client in the container that a project creates with a factory of
-its own or with an expression, or the clients of a class that a project puts in
+because TYPO3 creates the log writers together with the logger. Neither this
+check nor the previous one covers a client that code creates with the client
+factory of the Core, a request factory from :php:`new RequestFactory()` or of an
+own subclass, one that code creates with an argument before TYPO3 loads HTTP
+Guard, a client in the container that a project creates with a factory of its
+own or with an expression, or the clients of a class that a project puts in
 place of the client factory of the Core. See :ref:`security-coverage`.
 
 The requests of a log writer that sends the log entries with the HTTP client of
@@ -533,6 +541,10 @@ prefix once, and the internal native-warning marker is created only when a
 native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
+
+Public Fetch names the current release line in its :literal:`User-Agent`,
+:literal:`HTTP-Guard-PublicFetch/0.2`. The operator of a server may have a rule
+for the former value :literal:`HTTP-Guard-PublicFetch/0.1`.
 
 :literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
 exit code 3, when a project has put a class of its own in place of the client

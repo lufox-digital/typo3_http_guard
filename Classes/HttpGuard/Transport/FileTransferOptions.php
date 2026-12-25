@@ -94,7 +94,8 @@ final class FileTransferOptions
             CURLOPT_FTP_CREATE_MISSING_DIRS => 0,
             CURLOPT_TRANSFERTEXT            => false,
             // With a size from the server libcurl stops there, and depending on its version calls that a
-            // success although the server sends more. The client compares the size instead.
+            // success although the server sends more. The client compares the size instead. Before
+            // 7.87.0 this option does not cover the size in the opening reply: libcurl stops there.
             CURLOPT_IGNORE_CONTENT_LENGTH => $operation === 'download',
             CURLOPT_WILDCARDMATCH         => false,
             CURLOPT_UPLOAD                => $operation === 'upload',

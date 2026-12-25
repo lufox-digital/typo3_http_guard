@@ -107,7 +107,10 @@ jobs:
     with:
       required-workflows: ci.yml verification.yml security.yml codeql.yml
       sha: ${{ needs.verify-tag.outputs.source-sha }}
-      timeout-minutes: 30
+      # A tag may follow the merge at once. verification.yml measures mutants in
+      # all classes on main, which takes up to 150 minutes, and its jobs also
+      # wait for free runners. A job on a hosted runner ends after 360 minutes.
+      timeout-minutes: 330
 
   release:
     needs: [verify-tag, required-checks]
