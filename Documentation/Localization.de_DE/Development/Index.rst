@@ -231,6 +231,12 @@ vollständige Prüfung der Alpha-Version wird gesondert dokumentiert, mit dem
 tatsächlich gemessenen Wert und dem zugehörigen Quellstand. Eine konfigurierte
 Schwelle belegt noch keinen erfolgreichen Lauf.
 
+Führt kein Unit- oder Transporttest eine der ausgewählten Klassen aus, endet
+Infection erfolgreich und ohne Bericht. Der Workflow schlägt dann fehl und nennt
+die Klassen. Ein Interface enthält nichts, was ein Test ausführen könnte, und
+eine Klasse nur mit Konstruktor-Properties nichts, was sich mutieren ließe:
+Beide bestehen ohne Mutationswert.
+
 Eine Klasse gehört zu keinem Umfang: :file:`Classes/Backend/View/ModuleView.php`
 übergibt eine Ansicht an die Template-Klassen von TYPO3. Diese Klassen sind
 final und lassen sich in Unit-Tests nicht ersetzen; deshalb führen nur die

@@ -201,6 +201,11 @@ complete :file:`Classes/` scope without changed-file selection. Full alpha
 qualification is recorded separately with its actual measured score and source
 binding; configuring the threshold does not establish that it passed.
 
+When no unit or transport test runs any of the selected classes, Infection ends
+successfully without a report. The workflow then fails and names the classes. An
+interface contains nothing that a test could run, and a class with nothing but
+promoted properties contains nothing to mutate: both pass without a score.
+
 One class is in no scope: :file:`Classes/Backend/View/ModuleView.php` passes a
 view to the template classes of TYPO3. These classes are final and cannot be
 doubled, so only the functional tests run it. It decides nothing; the buttons
