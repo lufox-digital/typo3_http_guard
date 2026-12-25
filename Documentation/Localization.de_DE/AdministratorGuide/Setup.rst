@@ -470,17 +470,18 @@ auszuschalten: Zuerst den Ursachencode und die betroffene Integration
 bestimmen, wie in :ref:`admin-incident` beschrieben. HTTP Guard wechselt seinen
 Modus nie von selbst.
 
-Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy,
-die Extension und den Dependency-Lock gemeinsam wiederherstellen. Danach die
-Caches neu aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die
-drei Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
+Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy, die
+Extension und den Dependency-Lock gemeinsam wiederherstellen. Eine Version vor
+0.2.0 weist eine Policy mit :literal:`connections` zurück. Danach die Caches neu
+aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die drei
+Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
 antwortet die Website mit HTTP 500, bis die Caches geleert sind; siehe
-:ref:`installation-update`. Auch der Wechsel des Modus auf
-:literal:`observe` oder :literal:`disabled` ist möglich, entfernt aber den
-Schutz: Das System bis zur nächsten Umstellung als ungeschützt behandeln.
-:literal:`http-guard:doctor` endet dann mit dem Exitcode 2 oder, wenn etwas
-anderes ungültig ist, mit 3. Der Modus ändert nicht die Kontrollen anderer
-Extensions, zum Beispiel die von nr-vault.
+:ref:`installation-update`. Auch der Wechsel des Modus auf :literal:`observe`
+oder :literal:`disabled` ist möglich, entfernt aber den Schutz: Das System bis
+zur nächsten Umstellung als ungeschützt behandeln. :literal:`http-guard:doctor`
+endet dann mit dem Exitcode 2 oder, wenn etwas anderes ungültig ist, mit 3. Der
+Modus ändert nicht die Kontrollen anderer Extensions, zum Beispiel die von
+nr-vault.
 
 .. _admin-setup-after:
 

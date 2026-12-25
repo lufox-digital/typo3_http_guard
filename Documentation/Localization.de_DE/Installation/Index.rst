@@ -312,6 +312,12 @@ die übrigen Befehle aus :ref:`installation-classic` ausführen.
 :literal:`extension:setup` ergänzt die Tabelle der :ref:`control-center` um das,
 was eine neue Version braucht.
 
+Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
+zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
+mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
+Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
+auch :literal:`cache:flush`.
+
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit HTTP 500 antwortet. Die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL`
 anlegen, in TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4

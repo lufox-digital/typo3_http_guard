@@ -25,6 +25,13 @@ class ReleaseTextsTest(unittest.TestCase):
                 self.assertIn(command, page.partition('.. _installation-composer:')[2].partition('\n.. _')[0])
                 self.assertIn(command, page.partition('.. _installation-update:')[2].partition('\n.. _')[0])
 
+    def test_the_section_about_updates_names_the_option_that_blocks_the_way_back(self):
+        """A version without connection profiles rejects the key, and then not even cache:flush works."""
+        for manual in MANUALS:
+            page = (manual / 'Installation/Index.rst').read_text()
+            with self.subTest(manual=str(manual.relative_to(ROOT))):
+                self.assertIn(':literal:`connections`', page.partition('.. _installation-update:')[2].partition('\n.. _')[0])
+
     def test_the_comment_for_the_extension_repository_names_the_breaking_changes(self):
         """The release workflow uploads the first 1900 characters of the section, and they cannot be corrected later."""
         section = (ROOT / 'CHANGELOG.md').read_text().partition(f'\n## [{self.version}] - ')[2].partition('\n## [')[0]
@@ -37,13 +44,15 @@ class ReleaseTextsTest(unittest.TestCase):
         client = (ROOT / 'Classes/HttpGuard/Client/PublicFetchClient.php').read_text()
         self.assertIn(f"'HTTP-Guard-PublicFetch/{self.line}'", client)
 
-    def test_the_edit_links_of_the_manual_lead_to_the_repository(self):
+    def test_the_links_of_the_manual_lead_to_the_repository(self):
         for manual in MANUALS:
             guides = (manual / 'guides.xml').read_text()
             with self.subTest(manual=str(manual.relative_to(ROOT))):
                 repository = re.search(r'project-repository="https://github\.com/([^"]+)"', guides)
                 self.assertIsNotNone(repository)
                 self.assertIn(f'edit-on-github="{repository.group(1)}"', guides)
+                changelog = (manual / 'Changelog.rst').read_text()
+                self.assertIn(f'<https://github.com/{repository.group(1)}/blob/main/CHANGELOG.md>', changelog)
 
 
 if __name__ == '__main__':

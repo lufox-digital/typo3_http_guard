@@ -88,7 +88,8 @@ Eintrag nennt, und die Policy sie aus demselben Grund ablehnte. Siehe
 :ref:`api-nested-requests-send`.
 
 Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
-ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
+ihr als Wert von :literal:`HTTP.version` scheiterten :php:`send()`,
+:php:`sendRequest()`, gebundene Clients und Public Fetch mit
 :literal:`option_forbidden`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
@@ -309,9 +310,11 @@ Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
 anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine
 Extension verwenden darf. :php:`PolicyException` hat für jeden Ursachencode eine
 Konstante, :php:`OutboundConnectionException` für jede Fehlerkategorie. Der
-Service-Container injiziert die interne Klasse :php:`GuardedClientFactory` nicht
-mehr in andere Extensions; stattdessen :php:`EndpointClientFactoryInterface`
-oder :php:`PublicFetchClientInterface` verwenden. Siehe :ref:`api-stability`.
+Service-Container injiziert die internen Klassen :php:`GuardedClientFactory` und
+:php:`GuardedConnectionFactory` nicht mehr in andere Extensions. Statt der
+ersten :php:`EndpointClientFactoryInterface` oder
+:php:`PublicFetchClientInterface` verwenden, statt der zweiten
+:php:`ConnectionClientFactoryInterface`. Siehe :ref:`api-stability`.
 
 :php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
 gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
@@ -886,7 +889,7 @@ Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
 blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
 Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
 belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine
