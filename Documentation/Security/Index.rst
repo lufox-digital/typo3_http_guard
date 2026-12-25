@@ -89,7 +89,7 @@ opens its own connections. The following paths are not covered. They need an
 integration of their own or a network control:
 
 * Requests before the guard is registered at the end of TYPO3's boot process. In
-  :literal:`enforce` mode, :php:`RequestFactory` and the HTTP client of the
+  :literal:`enforce` mode, the :php:`RequestFactory` and the HTTP client of the
   container refuse them with :literal:`configuration_invalid`. In
   :literal:`observe` and :literal:`disabled` mode they are sent without an
   event. The guard registers its handlers in a listener for
@@ -121,6 +121,10 @@ integration of their own or a network control:
   :literal:`observe` and :literal:`disabled`, :php:`RequestFactory` and the HTTP
   client of the container also send without the guard as long as its middlewares
   are not registered.
+* A :php:`RequestFactory` that code creates with an argument before TYPO3 loads
+  HTTP Guard, for example in an :file:`ext_localconf.php`. It is the class of
+  the Core. In every mode it sends without the guard until the middlewares are
+  registered, and with a client factory that leaves them out also afterwards.
 * Connections for e-mail, databases, LDAP or Redis, and FTP, SSH and socket
   code that does not use a client of a :ref:`connection profile <connections>`.
   In an HTTP client a URL with another scheme than HTTP or HTTPS is denied with

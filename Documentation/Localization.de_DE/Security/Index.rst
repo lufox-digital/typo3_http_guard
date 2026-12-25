@@ -130,6 +130,10 @@ Netzwerkmaßnahme:
   :literal:`disabled` senden auch die :php:`RequestFactory` und der HTTP-Client
   des Containers ohne den Guard, solange seine Middlewares nicht registriert
   sind.
+* Eine :php:`RequestFactory`, die Code mit einem Argument erzeugt, bevor TYPO3
+  HTTP Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
+  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Middlewares
+  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
 * Verbindungen für E-Mail, Datenbanken, LDAP oder Redis sowie FTP-, SSH- und
   Socketcode, der keinen Client eines
   :ref:`Verbindungsprofils <connections>` verwendet. In einem HTTP-Client wird

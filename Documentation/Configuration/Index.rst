@@ -103,9 +103,10 @@ apply, and requests to public targets remain possible and protected:
 
 The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
 nothing. Neither of the two contains a profile, so every client that is bound to
-one fails with :literal:`grant_invalid`. Neither helps if the message names a
-handler or a class of another extension, because these stop TYPO3 in every
-mode.
+one fails with :literal:`grant_invalid`. Neither helps against an option that an
+:file:`ext_localconf.php` sets, because TYPO3 loads that file later, or if the
+message names a handler or a class of another extension, because these stop
+TYPO3 in every mode.
 
 .. _configuration-structure:
 

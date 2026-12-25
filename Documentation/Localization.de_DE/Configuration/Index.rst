@@ -108,9 +108,10 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
 aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
-Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft,
-wenn die Meldung einen Handler oder eine Klasse einer anderen Extension nennt,
-denn diese stoppen TYPO3 in jedem Modus.
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft
+gegen eine Option, die eine :file:`ext_localconf.php` setzt, denn TYPO3 lädt
+diese Datei später, oder wenn die Meldung einen Handler oder eine Klasse einer
+anderen Extension nennt, denn diese stoppen TYPO3 in jedem Modus.
 
 .. _configuration-structure:
 
