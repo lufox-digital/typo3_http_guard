@@ -172,9 +172,10 @@ Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
 Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
 :literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
-keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft, und ohne
-genehmigte Adresse der gewählten Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt.
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft. Ohne
+genehmigte Adresse der gewählten Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab; der Modus observe meldet diesen Grund als
+:literal:`unverifiable` und sendet den Request.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser

@@ -74,11 +74,14 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
         einen eigenen Schlüssel ergänzen, und zwar nur, während TYPO3 bootet,
-        zum Beispiel in ihrer :file:`ext_localconf.php`. Kommt ein Schlüssel
-        erst später hinzu, lehnt der Modus enforce jeden geschützten Request
-        ab. Einen Request, den Code während des
-        Starts von TYPO3 sendet, später senden; :ref:`security-coverage` nennt
-        den Eintrag, den ein Listener für das :php:`BootCompletedEvent` braucht.
+        zum Beispiel in ihrer :file:`ext_localconf.php`. Ein Schlüssel,
+        der erst später an das Array angehängt wird, steht hinter dem letzten
+        Handler des Guards, und der Modus enforce lehnt dann jeden geschützten
+        HTTP-Request ab. Zwischen seinen beiden eigenen Handlern akzeptiert der
+        Guard auch einen späteren, aber bereits vorhandene Clients verwenden ihn
+        nicht. Einen Request, den Code während des Starts von TYPO3 sendet,
+        später senden; :ref:`security-coverage` nennt den Eintrag, den ein
+        Listener für das :php:`BootCompletedEvent` braucht.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein
