@@ -124,14 +124,17 @@ Code, deshalb nennt das Handbuch die Versionsbedingung :literal:`^0.2`.
 
 Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
 
-1.  Bevor die neuen Namen den Branch :literal:`main` erreichen,
+1.  Das letzte Release der Reihe 0.1 veröffentlichen. Es kann das neue Paket
+    schon nennen: Die Beschreibung im TER gehört zu einer hochgeladenen Version,
+    und docs.typo3.org rendert ein Handbuch unter dem Paketnamen in
+    :file:`composer.json`. Beides lässt sich später nur mit einem weiteren
+    Release ändern.
+2.  Danach, und bevor die neuen Namen den Branch :literal:`main` erreichen,
     :literal:`netresearch/nr-http-guard` auf Packagist auf ein eigenes
-    Repository zeigen lassen, das mit dem letzten Release der Reihe 0.1 endet.
-2.  Sollen der Eintrag im TER und das frühere Handbuch den neuen Schlüssel
-    nennen, ebenfalls vorher ein letztes Release der Reihe 0.1 mit diesem
-    Hinweis veröffentlichen. Die Beschreibung im TER gehört zu einer
-    hochgeladenen Version, und docs.typo3.org rendert ein Handbuch unter dem
-    Paketnamen in :file:`composer.json`.
+    Repository zeigen lassen, das mit diesem Release endet. Dort vor dem ersten
+    Push GitHub Actions abschalten, sonst starten die mitkopierten Workflows.
+    Ein späteres Release der Reihe 0.1 bietet Packagist unter dem früheren Namen
+    nur an, wenn dieses Repository dessen Tag enthält.
 3.  Zwischen Merge und Tag :literal:`lufox/lf-http-guard` bei Packagist
     einreichen, das den Namen von :literal:`main` übernimmt, und den Schlüssel
     :literal:`lf_http_guard` im TER registrieren. Sonst scheitern die Jobs für

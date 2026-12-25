@@ -120,13 +120,16 @@ names the constraint :literal:`^0.2`.
 
 The first release therefore needs these steps, which no workflow does:
 
-1.  Before the new names reach the branch :literal:`main`, let
+1.  Publish the last 0.1 release. It can already name the new package: the
+    description in TER belongs to an uploaded version, and docs.typo3.org
+    renders a manual under the package name in :file:`composer.json`. Neither
+    can change later without another release.
+2.  Then, and before the new names reach the branch :literal:`main`, let
     :literal:`netresearch/nr-http-guard` on Packagist point to a repository of
-    its own that ends with the last 0.1 release.
-2.  If the entry in TER and the former manual are to name the new key, publish a
-    last 0.1 release with this hint, also before that. The description in TER
-    belongs to an uploaded version, and docs.typo3.org renders a manual under
-    the package name in :file:`composer.json`.
+    its own that ends with this release. Switch GitHub Actions off there before
+    the first push, otherwise the copied workflows start. Packagist offers a
+    later 0.1 release under the former name only if that repository has its
+    tag.
 3.  Between the merge and the tag, submit :literal:`lufox/lf-http-guard` to
     Packagist, which takes the name from :literal:`main`, and register the key
     :literal:`lf_http_guard` in TER. Otherwise the jobs for both registries fail
