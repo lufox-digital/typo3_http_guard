@@ -10,7 +10,7 @@ the first installation to the enforce mode, explains how to configure
 every security-relevant option, shows how to audit outbound connections
 with the decision data and lists the pitfalls that matter in operation.
 All commands of the guide were last executed on 2026-12-25 with the code of
-commit :literal:`de52552`, on TYPO3 13.4.42 with Guzzle 7.19.1 and on
+commit :literal:`a62970c`, on TYPO3 13.4.42 with Guzzle 7.19.1 and on
 TYPO3 14.3.14 with Guzzle 8.8.1, with equal results.
 
 .. list-table:: Chapters of the administrator guide

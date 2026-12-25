@@ -8,7 +8,7 @@ The public interfaces use the :php:`Lufox\HttpGuard` namespace and
 are provided through TYPO3 services, like the HTTP clients in :ref:`api`.
 Inject :php:`ConnectionClientFactoryInterface`; do not construct the clients
 yourself. The examples of this chapter were last executed on 2026-12-25 with
-the code of commit :literal:`de52552`, on TYPO3 13.4.42 and 14.3.14, against
+the code of commit :literal:`a62970c`, on TYPO3 13.4.42 and 14.3.14, against
 local test servers for FTPS, SFTP and TLS.
 
 .. php:class:: Lufox\HttpGuard\ConnectionClientFactoryInterface
