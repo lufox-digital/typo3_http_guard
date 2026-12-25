@@ -33,8 +33,8 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
         $this->created = true;
         $easy          = $this->factory->create($request, $options);
         // PHP 8.2 and 8.3 without thread safety switch on the process-wide DNS cache of libcurl for each
-        // handle they create. libcurl 7.59.x and 7.60.x then keep an address that earlier curl code of the
-        // process cached for the host and port instead of the CURLOPT_RESOLVE pin. Guzzle accepts the option
+        // handle they create. libcurl 7.59.x and 7.60.x then drop the CURLOPT_RESOLVE pin when an earlier curl
+        // request of the process left an entry for the host and port there. Guzzle accepts the option
         // only on the handle, which it adds to the multi handle afterwards. From libcurl 7.62.0 and PHP 8.4
         // the option has no effect.
         if (!$easy->handle instanceof CurlHandle || !curl_setopt($easy->handle, CURLOPT_DNS_USE_GLOBAL_CACHE, false)) {

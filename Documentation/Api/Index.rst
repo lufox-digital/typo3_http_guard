@@ -194,9 +194,10 @@ and :literal:`progress` remain available; exceptions terminate the
 associated transfer. HTTP 1.0, 1.1 and 2 are qualified; HTTP/3 is not.
 The IP-family option :literal:`force_ip_resolve` accepts :literal:`v4` or
 :literal:`v6`. It selects among the approved addresses and does not expand
-address permissions: every address of the answer is still checked, and
-without an approved address of the chosen family the request is refused
-with :literal:`resolution_unverified`.
+address permissions: every address of the answer is still checked. Without
+an approved address of the chosen family, enforce mode refuses the request
+with :literal:`resolution_unverified`; observe mode reports this reason as
+:literal:`unverifiable` and sends the request.
 
 A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
@@ -265,11 +266,11 @@ connection but does not answer can then stop the whole website. Set
 seconds. These values apply to every HTTP client of TYPO3 that sets none of its
 own.
 
-Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server. It does not name the cause when the profile is missing or,
-in enforce mode, has expired: :php:`forEndpoint()` refuses it before there is a
-request, so there is no decision to log. When the log server gets nothing, check
-the profile:
+Configure a file writer of TYPO3 beside it: it keeps the entries that the guard
+writes but that do not reach the log server. It does not name the cause when the
+profile is missing or, in enforce mode, has expired: :php:`forEndpoint()`
+refuses it before there is a request, so there is no decision to log. When the
+log server gets nothing, check the profile:
 
 .. code-block:: bash
     :caption: In a classic installation, replace the path of the command

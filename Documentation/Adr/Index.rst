@@ -52,6 +52,7 @@ Record status
 * :ref:`adr-0017`: accepted.
 * :ref:`adr-0018`: accepted.
 * :ref:`adr-0019`: accepted.
+* :ref:`adr-0020`: accepted.
 
 .. toctree::
     :maxdepth: 1
@@ -75,6 +76,7 @@ Record status
     ADR-0017-ControlledDnsWireResolution
     ADR-0018-SingleUseCurlFactory
     ADR-0019-BoundNonHttpConnections
+    ADR-0020-NoNativeCodeInTheRequestPath
 
 .. _adr-original-sources:
 

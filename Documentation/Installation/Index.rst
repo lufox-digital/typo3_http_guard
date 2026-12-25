@@ -16,19 +16,19 @@ is required to enable this default protection.
 With Composer
 =============
 
-Install the published 0.1 series from
+Install the published 0.2 series from
 `Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
 Composer registers the extension automatically. After rebuilding caches,
-ordinary RequestFactory calls use the protected default. Version 0.1.5
+ordinary RequestFactory calls use the protected default. Version 0.2.0
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
