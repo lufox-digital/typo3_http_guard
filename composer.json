@@ -41,7 +41,8 @@
       }
     },
     "captainhook": {
-      "config": "Build/captainhook.json"
+      "config": "Build/captainhook.json",
+      "only-enabled": true
     }
   },
   "homepage": "https://github.com/lufox-digital/typo3_http_guard",
@@ -76,6 +77,7 @@
       "typo3/class-alias-loader": true,
       "typo3/cms-composer-installers": true
     },
+    "process-timeout": 0,
     "sort-packages": true,
     "vendor-dir": ".Build/vendor"
   },
@@ -95,6 +97,8 @@
     "check:local": "bash Build/Scripts/check-local-quality.sh",
     "test": "@ci:test:php:unit",
     "ci:cgl": "@ci:fix:php:cgl",
+    "ci:rector": "echo 'Review the Rector dry-run and apply PHP edits with php-ast-edit.' >&2; exit 2",
+    "ci:test:php:phpstan:baseline": "echo 'Fix static-analysis diagnostics; this project does not generate suppressing baselines.' >&2; exit 2",
     "ci:test:php:lint": "bash Build/Scripts/lint-php.sh"
   }
 }

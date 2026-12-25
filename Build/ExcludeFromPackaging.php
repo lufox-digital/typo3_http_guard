@@ -8,14 +8,20 @@
 declare(strict_types=1);
 
 /**
- * SPDX-License-Identifier: GPL-2.0-or-later
- * SPDX-FileCopyrightText: Lufox Digital GmbH.
+ * Names everything in the checkout that does not belong to the TER package.
  *
- * Tailor 1.x applies directory rules to relative paths and file rules to
- * basenames. Keep these package boundaries aligned with build-extension.py.
+ * Tailor 1.x inserts the entries into regular expressions, Tailor 2.1 quotes
+ * them first. List plain names only: both versions read them alike. Both
+ * compare a directory with the start of the path below the checkout and a file
+ * with the end of its name, without regard to case. Tailor 1.x needs the escaped
+ * slash, and Tailor 2.1 accepts it.
+ *
+ * Keep the four allow lists aligned with build-extension.py.
+ * Tests/Build/test_ter_package.py compares the result for both versions.
  */
-$root      = dirname(__DIR__);
-$rootFiles = [
+$root            = dirname(__DIR__);
+$rootDirectories = ['Classes', 'Configuration', 'Documentation', 'Resources'];
+$rootFiles       = [
     'composer.json',
     'ext_emconf.php',
     'ext_localconf.php',
@@ -35,23 +41,21 @@ $corpusFiles = [
     'sources.json',
 ];
 
-$excludedFiles = [];
-foreach ([[$root, $rootFiles], [$root . '/' . $corpus, $corpusFiles]] as [$directory, $allowedFiles]) {
-    $entries = scandir($directory);
+$excluded = ['directories' => [], 'files' => []];
+foreach ([['', $rootDirectories, $rootFiles], [$corpus . '/', [], $corpusFiles]] as [$path, $allowedDirectories, $allowedFiles]) {
+    $entries = scandir($root . '/' . $path);
     if ($entries === false) {
-        throw new RuntimeException('Cannot read packaging source: ' . $directory);
+        throw new RuntimeException('Cannot read packaging source: ' . $root . '/' . $path);
     }
-    foreach ($entries as $filename) {
-        if (is_file($directory . '/' . $filename) && !in_array($filename, $allowedFiles, true)) {
-            $excludedFiles[] = '^' . preg_quote($filename, '/');
+    foreach (array_diff($entries, ['.', '..']) as $name) {
+        if (is_dir($root . '/' . $path . $name)) {
+            if (!in_array($name, $allowedDirectories, true)) {
+                $excluded['directories'][] = str_replace('/', '\/', $path . $name);
+            }
+        } elseif (!in_array($name, $allowedFiles, true)) {
+            $excluded['files'][] = $name;
         }
     }
 }
 
-return [
-    'directories' => [
-        '(?!(?:Classes|Configuration|Documentation|Resources)(?:\/|$))',
-        'Resources\/Private\/HttpGuard\/data\/security-corpus\/',
-    ],
-    'files' => array_values(array_unique($excludedFiles)),
-];
+return $excluded;

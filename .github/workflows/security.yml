@@ -12,6 +12,11 @@ on:
   merge_group:
 permissions:
   contents: read
+concurrency:
+  # A new commit replaces the running check of a pull request. On main every run
+  # has a group of its own: the release gate needs the run of each push.
+  group: security-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
 jobs:
   pr-quality:
     if: github.event_name == 'pull_request'
@@ -113,6 +118,14 @@ jobs:
             ${{ runner.temp }}/runtime-sbom/composer-audit.json
           if-no-files-found: error
           retention-days: 14
+      # Renovate leaves these pins alone, and Composer refuses one as soon as an
+      # advisory names it. Weekly only: that must not stop an unrelated change.
+      - name: Resolve the pinned fixture manifests
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Build/Fixtures/prepare.py --dry-run --runtime "$RUNNER_TEMP/fixtures"
     strategy:
       fail-fast: false
       matrix:
@@ -136,6 +149,29 @@ jobs:
         run: |
           python3 Build/Scripts/check-synthetic-fixtures.py
           python3 Build/Scripts/check-research-headers.py
+  address-registers:
+    # A new special-purpose block counts as public until the bundled copy of the
+    # register contains it. Weekly only: IANA must not stop an unrelated change.
+    name: Address registers of IANA
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the bundled registers with those of today
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/http-guard-python"
+          "$RUNNER_TEMP/http-guard-python/bin/python" -m pip install --disable-pip-version-check --requirement Build/requirements.txt
+          "$RUNNER_TEMP/http-guard-python/bin/python" Build/Scripts/check-address-registers.py
   gate:
     name: Security gate
     needs:
@@ -143,6 +179,7 @@ jobs:
       - secret-scanning
       - dependency-audit-and-sbom
       - fixture-integrity
+      - address-registers
       - pr-quality
     if: always()
     runs-on: ubuntu-latest
@@ -167,9 +204,11 @@ jobs:
           # it. A skipped pr-quality on a non-draft pull request still fails.
           # Exception: the shared betterleaks workflow skips itself on
           # merge_group; the same commits were scanned on the pull request.
+          # The comparison with IANA runs weekly and by hand.
           jq -e --arg event "$EVENT_NAME" --arg draft "$IS_DRAFT" '
             length > 0 and all(to_entries[];
               .value.result == "success" or
               (.key == "pr-quality" and ($event != "pull_request" or $draft == "true") and .value.result == "skipped") or
-              (.key == "secret-scanning" and $event == "merge_group" and .value.result == "skipped")
+              (.key == "secret-scanning" and $event == "merge_group" and .value.result == "skipped") or
+              (.key == "address-registers" and $event != "schedule" and $event != "workflow_dispatch" and .value.result == "skipped")
             )' <<< "$RESULTS"

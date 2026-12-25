@@ -14,6 +14,12 @@ special = [(ipaddress.ip_network(r["cidr"]), r) for r in rules["iana_special_rul
 hard = [(ipaddress.ip_network(r["cidr"]), r) for r in rules["provider_hard_denies"]]
 allocated = [ipaddress.ip_network(r["cidr"]) for r in rules["ipv6_allocated_global_prefixes"]]
 
+def text(address):
+    """Write an IPv4-mapped address in groups. Python itself does so in some releases only, others write ::ffff:0.0.0.0."""
+    if address.version == 6 and address.ipv4_mapped is not None:
+        return "::ffff:{:x}:{:x}".format(*divmod(int(address.ipv4_mapped), 1 << 16))
+    return str(address)
+
 def classify(value):
     ip = ipaddress.ip_address(value)
     mapped = ip.ipv4_mapped if ip.version == 6 else None
@@ -39,7 +45,7 @@ for index, rule in enumerate(rules["iana_special_rules"] + rules["supplemental_r
     if int(network.broadcast_address) < (1 << network.max_prefixlen) - 1:
         positions.append(("after", int(network.broadcast_address) + 1))
     for position, integer in positions:
-        value = str(ipaddress.ip_address(integer)) if network.version == 4 else str(ipaddress.IPv6Address(integer))
+        value = text(ipaddress.IPv4Address(integer) if network.version == 4 else ipaddress.IPv6Address(integer))
         address_cases.append({"id": f"ADDR-{index:03}-{position}", "type": "address_classification", "anchor_cidr": rule["cidr"], "position": position, "input": {"address": value}, "expected": classify(value), "test_ids": ["T020"], "requirement_ids": ["HG-010", "HG-011"], "execution_status": "not_run"})
 
 extra = ["8.8.8.8", "1.1.1.1", "2001:4860:4860::8888", "2606:4700:4700::1111", "2000::1", "2001:1000::1", "3000::1", "4000::1", "fec0::1", "::ffff:8.8.8.8", "::ffff:10.23.4.12", "::ffff:127.0.0.1", "::ffff:169.254.169.254", "::ffff:100.100.100.200", "::ffff:168.63.129.16", "0:0:0:0:0:ffff:a17:40c", "::8.8.8.8", "64:ff9b::808:808", "64:ff9b:1::a00:1", "2002:a00:1::", "2001::a00:1", "192.0.0.9", "192.31.196.1", "2001:1::1", "2001:4:112::1", "fd00:ec2::254", "fd00:ec2::253", "fd00:ec2::255", "100.100.100.199", "100.100.100.201", "168.63.129.15", "168.63.129.17"]

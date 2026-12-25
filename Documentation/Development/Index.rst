@@ -112,8 +112,10 @@ can run policy tests with the separate bootstrap:
 
 Fixed fixtures preserve exact Core and SDK snapshots. Four floating native
 Core 13/14 and Guzzle 7/8 rows resolve compatible updates on pull requests
-and weekly schedules; six native rows and 18 fixed PHP CI cells remain
-separate matrices. See :ref:`verification-semantic-support` for recorded
+and weekly schedules. They run on PHP 8.2, 8.3, 8.4 and 8.6; the two fixed
+native rows run on PHP 8.5. The 20 fixed PHP CI cells are a separate matrix:
+each PHP version from 8.2 to 8.6 runs with each of the four Core/SDK sets.
+See :ref:`verification-semantic-support` for recorded
 versions and :ref:`assessment-reconciliation` for current remediation.
 
 .. _development-functional-routes:
@@ -163,6 +165,10 @@ NUL-separated Git file list is validated and passed as positional paths to
 Infection, which mutates the complete selected files, including unchanged
 functions. Direct and nested :file:`Classes/` files are included. MSI and Covered MSI both retain
 90% thresholds, default mutators, uncovered mutants and measured failures.
+
+The job summary lists every mutant that no test noticed, those on changed
+lines first. Up to ten changed lines get an annotation in the pull request.
+The list decides nothing; a mutant that changes nothing needs no test.
 
 When no production PHP was added, modified or renamed, the workflow records
 an explicit skipped mutation measurement. Unit and native behavior still

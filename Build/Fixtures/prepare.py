@@ -3,10 +3,12 @@
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--runtime', required=True, type=Path)
+parser.add_argument('--dry-run', action='store_true', help='only resolve the four manifests, install nothing')
 arguments = parser.parse_args()
 package = Path(__file__).resolve().parents[2]
 
@@ -28,11 +30,15 @@ for name in ('core13g7', 'core13g8', 'core14g7', 'core14g8'):
         raise SystemExit(f'Refusing to reuse a different configuration: {config}')
     # Resolve the active exact Core/SDK matrix. Historical lock records are never
     # installation inputs; Composer's advisory blocking remains enabled.
-    with (destination / 'production-install.log').open('w') as log:
+    log_file = destination / 'production-install.log'
+    with log_file.open('w') as log:
         result = subprocess.run(
             ['composer', 'update', '--working-dir=' + str(destination),
-             '--no-interaction', '--prefer-dist'], stdout=log, stderr=subprocess.STDOUT,
+             '--no-interaction', '--prefer-dist'] + (['--dry-run'] if arguments.dry_run else []),
+            stdout=log, stderr=subprocess.STDOUT,
         )
-    print(f'{name}: install exit {result.returncode}', flush=True)
+    print(f'{name}: {"dry run" if arguments.dry_run else "install"} exit {result.returncode}', flush=True)
     if result.returncode:
-        raise SystemExit(f'See {destination / "production-install.log"}; dependency qualification failed.')
+        # A workflow keeps no log file, and the reason is usually an advisory.
+        print(log_file.read_text(), file=sys.stderr)
+        raise SystemExit(f'See {log_file}; dependency qualification failed.')

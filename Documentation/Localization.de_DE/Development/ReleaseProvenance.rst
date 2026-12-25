@@ -86,11 +86,15 @@ Tag und Builder. Es attestiert nicht die SBOMs. Eine projektgesteuerte
 Ausführung mit signierter Provenance belegt für sich keinen isolierten
 SLSA-Level-3-Build und keine entsprechende Zertifizierung.
 
-Die Release-SBOMs in SPDX und CycloneDX sind ergänzende Repositoryinventare.
-Sie sind weder aufgelöste PHP-/TYPO3-Abhängigkeitsgraphen noch reine
-Archivdateiinventare. Die separaten Security-Jobs erstellen je Core-Major
-einen tatsächlichen Produktionsgraphen mit Lock, Audit und CycloneDX-SBOM;
-siehe :ref:`dependency-report-current`.
+Die Release-SBOMs in SPDX und CycloneDX entstehen aus einem Scan des
+Checkouts. Sie nennen die GitHub Actions und wiederverwendbaren Workflows der
+Workflow-Dateien. Weder die Extension noch TYPO3, Guzzle oder ein anderes
+PHP-Paket steht darin: Welche Versionen dieser Pakete laufen, entscheidet die
+Installation, daher kann nur eine SBOM der Installation sie nennen. Separat
+löst der Security-Workflow je Core-Major einen tatsächlichen
+Produktionsgraphen auf und prüft ihn. Lock, Audit und CycloneDX-SBOM jedes
+Graphen sind Artefakte des Laufs, die GitHub nach 14 Tagen löscht; siehe
+:ref:`dependency-report-current`.
 
 Eine gültige Signatur belegt weder TER-/Packagist-Veröffentlichung noch
 ein freigegebenes Onlinehandbuch. Die Registries sind für 0.1.1 separat

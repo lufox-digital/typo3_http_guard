@@ -84,7 +84,7 @@ Mengen, Fehler-/Timeout-Bedeutung und Quellgrenzen stehen unter
 Gepatchte Core-Prüfstände
 =======================
 
-Die festen Framework-Fixtures verwenden Core 13.4.36 und 14.3.8.
+Die festen Framework-Fixtures verwendeten damals Core 13.4.36 und 14.3.8.
 Die folgenden Zahlen gehören zum früheren Prüfstand :literal:`e69ddad`
 vor der Umstellung auf semantische Bereiche. Alle vier Composer-Zellen
 haben ihren echten Bootstrap-,
@@ -179,7 +179,7 @@ Netzwerk-I/O aus. Nach Entfernen der Sperre schlägt der gezielte Nachweis
 auf beiden aktuellen Guzzle-Hauptversionen fehl. Diese Zahlen gehören
 nicht zu den vollständigen Core- und Wire-Testläufen.
 
-Drei historische SDK-Teststände bleiben erhalten. Die CI führt 18 feste
+Drei historische SDK-Teststände bleiben erhalten. Die CI führt 20 feste
 PHP-Zellen aus. Die native Verifikation hat je eine feste Zelle pro
 Guzzle-Hauptversion und vier frei aufgelöste Zellen, insgesamt sechs native
 Zellen. Die vier Zellen
