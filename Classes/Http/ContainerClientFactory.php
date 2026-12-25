@@ -122,7 +122,7 @@ final class ContainerClientFactory
     /**
      * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it. Observe
      * mode sends it and reports once, in the first layer, what enforce mode would refuse. While TYPO3 still boots, it
-     * sends without a report.
+     * sends without a report. The registered policy decides about the mode, whatever the configuration says later.
      *
      * @param 0|1 $position
      *
@@ -133,7 +133,7 @@ final class ContainerClientFactory
         try {
             return MiddlewareRegistry::guardLayers();
         } catch (PolicyException $error) {
-            $policy  = (new ConfigurationLoader())->load();
+            $policy  = $this->boot->registered ? ($this->policyRegistry)()->configuration() : (new ConfigurationLoader())->load();
             $enforce = $policy->mode === 'enforce';
             if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !$this->boot->registered)) {
                 return null;

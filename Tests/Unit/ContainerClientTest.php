@@ -322,6 +322,50 @@ final class ContainerClientTest extends TestCase
     }
 
     /**
+     * The registered policy stands until the process ends, for the request factory and for the client.
+     *
+     * @param mixed $settings what an extension writes into the policy after booting
+     */
+    #[DataProvider('laterPolicies')]
+    public function testAPolicyThatChangesAfterTheRegistrationHasNoEffect(mixed $settings): void
+    {
+        foreach (['enforce' => 'deny', 'observe' => 'would_deny'] as $mode => $decision) {
+            $this->sent = 0;
+            $container  = $this->container($mode);
+            $client     = $container->get(ClientInterface::class);
+            $this->boot($container);
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $settings;
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']          = ['network' => $this->network()];
+            $client->getConfig('handler')->setHandler($this->network()(static fn (): null => null));
+            $senders = [
+                'request factory' => static fn (): mixed => $container->get(RequestFactory::class)->request(self::FORBIDDEN),
+                'client'          => static fn (): mixed => $client->sendRequest(new Request('GET', self::FORBIDDEN)),
+            ];
+            foreach ($senders as $sender => $send) {
+                try {
+                    $send();
+                    $reason = null;
+                } catch (PolicyException $error) {
+                    $reason = $error->reasonCode();
+                }
+                self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $reason, $mode . ', ' . $sender);
+            }
+            self::assertSame($mode === 'enforce' ? 0 : 2, $this->sent, $mode);
+            $metrics = $container->get(DecisionReporterInterface::class)->metrics();
+            self::assertSame([[$mode, $decision, 'configuration_invalid', 2]], array_map(static fn (array $metric): array => [$metric['labels']['mode'], $metric['labels']['decision'], $metric['labels']['reasonCode'], $metric['count']], $metrics));
+            $this->fixture?->restore();
+        }
+    }
+
+    public static function laterPolicies(): iterable
+    {
+        yield 'disabled' => [['mode' => 'disabled']];
+        yield 'observe' => [['mode' => 'observe']];
+        yield 'enforce' => [['mode' => 'enforce']];
+        yield 'an invalid one' => ['no array'];
+    }
+
+    /**
      * Enforce mode refuses each of these requests. Whoever prepares it with observe mode finds them in the log.
      *
      * @param Closure(array<string, callable>, callable): mixed $change what an extension does with the handlers after booting
