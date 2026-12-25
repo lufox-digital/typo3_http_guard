@@ -514,6 +514,21 @@ final class ContainerClientTest extends TestCase
         yield 'without a client' => ['failingClientFactory', 'TYPO3 cannot create an HTTP client, so every request fails in every mode.'];
     }
 
+    /** The guard adds its layers to the stack of handlers. A client without one would send past them, so nobody gets it. */
+    #[DataProvider('clientFactoriesWithoutAStack')]
+    public function testTheContainerGivesNobodyAClientWithoutAStackOfHandlers(string $method): void
+    {
+        $container = $this->container('observe', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        $container->get(ClientInterface::class);
+    }
+
+    public static function clientFactoriesWithoutAStack(): iterable
+    {
+        yield 'a client of Guzzle with a function in its place' => ['plainClientFactory'];
+        yield 'a client of another class' => ['otherClientFactory'];
+    }
+
     /** Guzzle creates no client with such a setting, so every request fails, also in the modes in which the guard stops none. */
     #[DataProvider('modes')]
     public function testTheDoctorNamesASettingWithWhichGuzzleCreatesNoClient(string $mode): void
@@ -561,6 +576,11 @@ final class ContainerClientTest extends TestCase
     public static function plainClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
+    }
+
+    public static function otherClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory(static fn (): GuzzleClientInterface => self::createStub(GuzzleClientInterface::class));
     }
 
     public static function failingClientFactory(): GuzzleClientFactory
