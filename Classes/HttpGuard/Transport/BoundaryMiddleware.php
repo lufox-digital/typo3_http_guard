@@ -55,6 +55,7 @@ final class BoundaryMiddleware
     public function __invoke(callable $next): callable
     {
         return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
+            $writing = $this->engine->writing();
             try {
                 ($this->registryAssertion ?? static function (): void {})();
                 if ($this->config->mode !== 'enforce') {
@@ -88,7 +89,7 @@ final class BoundaryMiddleware
                 }
                 $finish = fn (
                     mixed $response,
-                ): ResponseInterface => $this->validateResponse($response, $target->canonicalRequest, $options, $envelope);
+                ): ResponseInterface => $this->validateResponse($response, $target->canonicalRequest, $options, $envelope, $writing);
                 $outer = null;
                 $outer = new Promise(
                     function () use ($inner, $finish, $envelope, &$outer): void {
@@ -160,12 +161,16 @@ final class BoundaryMiddleware
         return $observed;
     }
 
-    /** @param array<array-key,mixed> $options */
+    /**
+     * @param array<array-key,mixed> $options
+     * @param array<string,true>     $writing
+     */
     private function validateResponse(
         mixed $response,
         RequestInterface $request,
         array $options,
         RequestEnvelope $envelope,
+        array $writing,
     ): ResponseInterface {
         try {
             if (!$response instanceof ResponseInterface) {
@@ -177,7 +182,7 @@ final class BoundaryMiddleware
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), writing: $writing);
             throw $error;
         }
     }
@@ -206,8 +211,9 @@ final class BoundaryMiddleware
             // runs that queue.
             return;
         }
+        $writing = $this->engine->writing();
         $observed->then(
-            function (mixed $response) use ($request, $options, $observation): void {
+            function (mixed $response) use ($request, $options, $observation, $writing): void {
                 try {
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
@@ -223,7 +229,7 @@ final class BoundaryMiddleware
                 try {
                     $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
                 } catch (PolicyException $error) {
-                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), writing: $writing);
                 }
             },
         );

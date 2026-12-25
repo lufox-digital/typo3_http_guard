@@ -37,17 +37,32 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         $this->connectionPlans = new WeakMap();
     }
 
-    /** @param 'v4'|'v6'|null $addressFamily the family that the request option "force_ip_resolve" chooses */
+    /**
+     * What a log writer records at this moment, see DecisionReporter::writing(). Whoever decides about a request later than
+     * it starts takes this list at the start.
+     *
+     * @return array<string,true>
+     */
+    public function writing(): array
+    {
+        return $this->reporter instanceof DecisionReporter ? $this->reporter->writing() : [];
+    }
+
+    /**
+     * @param 'v4'|'v6'|null          $addressFamily the family that the request option "force_ip_resolve" chooses
+     * @param array<string,true>|null $writing       the list of writing() at the start of the request
+     */
     public function plan(
         \Psr\Http\Message\RequestInterface $request,
         RequestPolicyContext $context,
         ?string $addressFamily = null,
+        ?array $writing = null,
     ): ConnectionPlan {
         $target   = null;
         $metadata = ['source' => 'none', 'class' => 'unknown'];
         try {
             $plan = $this->buildPlan($request, $context, $target, $metadata, $addressFamily);
-            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class']);
+            $this->reportDiagnostic($context, 'allow', null, $target, $metadata['source'], $metadata['class'], $writing);
 
             return $plan;
         } catch (PolicyException $e) {
@@ -58,6 +73,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
                 $target,
                 $metadata['source'],
                 $metadata['class'],
+                $writing,
             );
             throw $e;
         }
@@ -212,6 +228,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         }
     }
 
+    /** @param array<string,true>|null $writing the list of writing() at the start of the request */
     public function reportDiagnostic(
         RequestPolicyContext $context,
         string $decision,
@@ -219,6 +236,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
         ?Target $target = null,
         string $resolverSource = 'none',
         string $addressClass = 'unknown',
+        ?array $writing = null,
     ): void {
         $event = new DecisionEvent(
             1,
@@ -236,7 +254,11 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             $target?->host,
         );
         try {
-            $this->reporter->report($event);
+            if ($this->reporter instanceof DecisionReporter) {
+                $this->reporter->report($event, $writing);
+            } else {
+                $this->reporter->report($event);
+            }
         } catch (Throwable) {
             // The report only records the decision. A failing reporter must not change it, nor what the
             // caller of the decision receives: an allowed request proceeds and a refusal keeps its reason.

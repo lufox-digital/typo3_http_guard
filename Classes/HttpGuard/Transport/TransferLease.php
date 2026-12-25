@@ -47,6 +47,9 @@ final class TransferLease
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
+    /** @var array<string,true> what a log writer recorded when it sent this request, empty for a request of other code */
+    private readonly array $writing;
+
     /** @param array<string,mixed> $options */
     public function __construct(
         private readonly TransferDriver $driver,
@@ -56,6 +59,7 @@ final class TransferLease
         array $options,
     ) {
         $this->options = self::nativeOptions($options);
+        $this->writing = $this->engine->writing();
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
             $this->abandon(...),
@@ -403,7 +407,7 @@ final class TransferLease
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
         try {
-            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options));
+            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options), $this->writing);
         } catch (PolicyException $error) {
             $this->policyFailureReported = true;
             throw $error;
@@ -425,7 +429,7 @@ final class TransferLease
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), writing: $this->writing);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }
