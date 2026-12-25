@@ -26,9 +26,10 @@ The request option :literal:`force_ip_resolve` selects among these
 addresses. The guard applies it before it binds them and does not pass it
 to libcurl, which from 7.86.0 to 8.19.0 drops a pin without an address of
 the chosen family and asks the system resolver instead. Without an
-approved address of that family the request is refused with
-:literal:`resolution_unverified`, before anything is sent. This also holds for
-an IP address in the URL.
+approved address of that family, enforce mode refuses the request with
+:literal:`resolution_unverified` before anything is sent. Observe mode reports
+it as :literal:`unverifiable` and sends it. Both also hold for an IP address in
+the URL.
 
 With a libcurl that was built without IPv6 support, a request whose approved
 addresses are all IPv6 addresses is refused with
@@ -219,7 +220,11 @@ when it is created, but looks up those of the guard with each request. Without
 the handlers of the guard, enforce mode refuses a request of the factory or of
 this client with :literal:`configuration_invalid`. Observe and disabled mode
 send it; once TYPO3 has booted, observe mode reports it as
-:literal:`would_deny`. Inconsistent middleware positions or ABI and version
+:literal:`would_deny`. When the TYPO3 setting :literal:`HTTP.allow_redirects`
+changes after this client was created, for example because the guard adapts it
+to the policy, a request that passes the former value itself gets the current
+setting, :php:`sendRequest()` included; the policy still limits and judges its
+redirects. Inconsistent middleware positions or ABI and version
 conflicts explicitly reject the protected path. Existing Core context
 restrictions remain cumulative. A flat legacy Vault host list does not grant
 private access to the public Core client.

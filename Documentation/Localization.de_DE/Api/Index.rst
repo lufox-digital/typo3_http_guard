@@ -198,6 +198,15 @@ Entscheidung darüber den nächsten Eintrag auslöst. Für einen solchen Writer 
 die Policy den Log-Server erlauben, einen internen mit einem Endpoint-Profil,
 und :literal:`logging.allowedSampleRate` muss 0 bleiben.
 
+Während ein solcher Writer einen Eintrag sendet, können wartende
+Promise-Callbacks der Anwendung laufen. Startet ein solcher Callback einen
+Request an denselben Server wie den im Eintrag und lehnt die Policy ihn aus
+demselben Grund ab, fehlt diese Ablehnung im Log, auch wenn der Guard erst
+entscheidet, nachdem der Writer zurückgekehrt ist. Ein einzelner Request genügt;
+der übliche Fall ist ein Pool, der viele Requests an einen Server sendet. Kein
+Log-Writer erhält den fehlenden Eintrag, auch kein File-Writer daneben. Der
+Request wird wie üblich abgelehnt und gezählt.
+
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
 :ref:`api-endpoint`. Diesen Client gibt es in jedem Modus erst nach dem Boot: Er
@@ -251,7 +260,7 @@ Deshalb sind die Exceptions beider Aufrufe zu fangen:
     }
 
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen.
+die der Guard schreibt, die aber den Log-Server nicht erreichen.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

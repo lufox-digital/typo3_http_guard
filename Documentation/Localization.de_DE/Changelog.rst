@@ -274,7 +274,10 @@ die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu 60 Einträge aus, wen
 die Policy den Log-Server ablehnte, und eine endlose Kette, wenn der Guard auch
 die erlaubten Requests loggte (:literal:`logging.allowedSampleRate` 1). Ein
 Request, den der Writer später sendet, etwa aus einem Promise-Callback oder am
-Ende des Web-Requests, zählt als Request der Anwendung. Siehe
+Ende des Web-Requests, zählt als Request der Anwendung. Während der Writer einen
+Eintrag sendet, fehlt eine Ablehnung im Log, wenn ein Promise-Callback der
+Anwendung einen Request an denselben Server startet und die Policy ihn aus
+demselben Grund ablehnt; der Request wird abgelehnt und gezählt. Siehe
 :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie

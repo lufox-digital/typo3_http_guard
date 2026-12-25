@@ -26,9 +26,10 @@ Die Request-Option :literal:`force_ip_resolve` wählt unter diesen Adressen
 aus. Der Guard wendet sie an, bevor er die Adressen bindet, und gibt sie
 nicht an libcurl weiter, das von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
 der gewählten Familie verwirft und stattdessen den System-Resolver fragt.
-Ohne genehmigte Adresse dieser Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird. Das gilt
-auch für eine IP-Adresse in der URL.
+Ohne genehmigte Adresse dieser Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab, bevor etwas gesendet wird. Der Modus
+observe meldet ihn als :literal:`unverifiable` und sendet ihn. Beides gilt auch
+für eine IP-Adresse in der URL.
 
 Mit einem libcurl ohne IPv6-Unterstützung wird ein Request, dessen genehmigte
 Adressen alle IPv6-Adressen sind, mit :literal:`transport_unsupported`
@@ -221,7 +222,12 @@ bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
 Request nach. Fehlen die Handler des Guards, lehnt der Modus enforce einen
 Request der Factory oder dieses Clients mit :literal:`configuration_invalid` ab.
 Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
-ihn als :literal:`would_deny`.
+ihn als :literal:`would_deny`. Ändert sich die TYPO3-Einstellung
+:literal:`HTTP.allow_redirects`, nachdem dieser Client erzeugt wurde, zum
+Beispiel weil der Guard sie an die Policy anpasst, erhält ein Request, der den
+früheren Wert selbst übergibt, die aktuelle Einstellung, auch bei
+:php:`sendRequest()`. Die Policy begrenzt und beurteilt seine Redirects
+weiterhin.
 Bei widersprüchlichen Middlewarepositionen oder
 ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
 Bestehende Core-Kontextrestriktionen bleiben kumulativ.

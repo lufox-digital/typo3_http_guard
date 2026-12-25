@@ -254,7 +254,10 @@ entries when the policy refused the log server, and an endless chain when the
 guard also logged the permitted requests
 (:literal:`logging.allowedSampleRate` 1). A request that the writer sends later,
 such as from a promise callback or at the end of the web request, counts as one
-of the application. See :ref:`api-sdk-options`.
+of the application. While the writer sends an entry, the log misses a refusal
+when a promise callback of the application starts a request to the same server
+and the policy refuses it for the same reason; the request is refused and
+counted. See :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

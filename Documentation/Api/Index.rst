@@ -195,6 +195,14 @@ application, so each logged decision about it causes the next entry. For such a
 writer, the policy has to permit the log server, an internal one with an
 endpoint profile, and :literal:`logging.allowedSampleRate` has to stay 0.
 
+While such a writer sends an entry, waiting promise callbacks of the application
+can run. When such a callback starts a request to the same server as the one in
+the entry, and the policy refuses it for the same reason, the log misses this
+refusal, also when the guard decides only after the writer has returned. A
+single request is enough, and a pool that sends many requests to one server is
+the common case. No log writer gets the missing entry, a file writer beside it
+included. The request is refused and counted as usual.
+
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
 :ref:`api-endpoint`. This client exists only after TYPO3 has booted, in every
@@ -208,8 +216,8 @@ boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
     :language: php
     :caption: Classes/Log/LogServerWriter.php in a sitepackage
 
-Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server.
+Configure a file writer of TYPO3 beside it: it keeps the entries that the guard
+writes but that do not reach the log server.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
