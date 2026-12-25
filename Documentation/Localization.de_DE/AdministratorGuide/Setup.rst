@@ -108,17 +108,21 @@ klassischen Installation stattdessen :file:`typo3conf/ext/` durchsuchen:
 PHP-Bibliotheken, die eine Extension verwendet, erfasst die Suche nicht,
 zum Beispiel das SDK eines Zahlungsanbieters.
 
-Treffer für :php:`RequestFactory`, :php:`GeneralUtility::getUrl()` und
-die :php:`GuzzleClientFactory` von TYPO3 sind geschützte Pfade. Das gilt
-auch für einen Client, den der Container als
-:php:`GuzzleHttp\ClientInterface` oder
+Treffer für :php:`RequestFactory` und die :php:`GuzzleClientFactory` von
+TYPO3 sind geschützte Pfade. Das gilt auch für einen Client, den der
+Container als :php:`GuzzleHttp\ClientInterface` oder
 :php:`Psr\Http\Client\ClientInterface` injiziert, sofern die
 Service-Konfiguration des Projekts diesen Interfaces keinen anderen
-Client zuweist. Ein mit :php:`new \GuzzleHttp\Client()` erzeugter
-Client, cURL-Funktionen, Sockets, FTP- und SSH-Funktionen und
-:php:`SoapClient` öffnen Verbindungen, die HTTP Guard **nicht** erfasst.
-Code für FTP, FTPS, SFTP, SSH, TCP oder TLS lässt sich auf einen Client mit
-Verbindungsprofil umstellen; siehe :ref:`connections`.
+Client zuweist. :php:`GeneralUtility::getUrl()` ist nur geschützt, wenn die
+URL mit :literal:`http` oder :literal:`https` in Kleinbuchstaben beginnt.
+Andere Schreibweisen, etwa :literal:`HTTP://`, übergibt TYPO3 an
+:php:`file_get_contents()`; siehe :ref:`admin-pitfalls-coverage`.
+
+Ein mit :php:`new \GuzzleHttp\Client()` erzeugter Client, cURL-Funktionen,
+Sockets, FTP- und SSH-Funktionen und :php:`SoapClient` öffnen Verbindungen,
+die HTTP Guard **nicht** erfasst. Code für FTP, FTPS, SFTP, SSH, TCP oder TLS
+lässt sich auf einen Client mit Verbindungsprofil umstellen; siehe
+:ref:`connections`.
 
 PHP-Stream-Funktionen öffnen ebenfalls HTTP-URLs und werden auch nicht
 erfasst. Eine zweite Suche listet die gebräuchlichen auf:
@@ -135,6 +139,8 @@ Ein Treffer ist nur dort von Bedeutung, wo das Argument eine URL sein
 kann. Das Muster nennt gebräuchliche Funktionen, nicht alle: Mit der
 PHP-Einstellung :literal:`allow_url_fopen`, die standardmäßig
 eingeschaltet ist, können viele weitere Dateifunktionen eine URL öffnen.
+Braucht das keine Extension, die Einstellung ausschalten: Die Dateifunktionen
+von PHP öffnen dann keine HTTP- oder FTP-URL mehr.
 
 **Wissen der Teams.** Nach Scheduler-Tasks, Importen, Webhooks sowie
 Anbindungen für Zahlung, Suche, E-Mail und Single Sign-on fragen. Für

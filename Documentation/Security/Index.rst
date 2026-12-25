@@ -94,7 +94,10 @@ integration of their own or a network control:
   :php:`new \GuzzleHttp\Client()`, third-party libraries with their own HTTP
   stack and direct cURL or socket calls.
 * PHP stream functions that are given a URL, such as
-  :php:`file_get_contents()`, :php:`fopen()` or :php:`copy()`.
+  :php:`file_get_contents()`, :php:`fopen()` or :php:`copy()`. TYPO3's
+  :php:`GeneralUtility::getUrl()` calls :php:`file_get_contents()` for every
+  URL whose scheme is not written in lower-case letters, such as
+  :literal:`HTTP://`.
 * SOAP clients and other libraries with their own transport.
 * With Guzzle 7, a request that passes its own :literal:`handler` option:
   the option replaces the whole handler stack. Guzzle 8 rejects this option
@@ -194,8 +197,8 @@ How a request is checked
 Differences in versions up to 0.1.5
 ===================================
 
-The published versions up to 0.1.5 differ from this manual in the points
-below. The :ref:`changelog` describes each change.
+The points below are the most important differences between this manual and the
+published versions up to 0.1.5. The :ref:`changelog` describes every change.
 
 *   **Address family.** With :literal:`force_ip_resolve` set for a request or
     in the HTTP settings of TYPO3, and with libcurl 7.86.0 to 8.19.0, these

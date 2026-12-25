@@ -310,6 +310,12 @@ Vier weitere Punkte werden leicht übersehen:
     Ursache steht dann nur im Log. Braucht der Code sie, die Anfrage mit der
     :php:`RequestFactory` senden und die Exception abfangen.
 
+    Für eine URL, die von anderen kommt, stattdessen die
+    :php:`RequestFactory` aufrufen: :php:`getUrl()` übergibt eine URL, deren
+    Schema nicht klein geschrieben ist, etwa :literal:`HTTP://`, am Guard
+    vorbei an :php:`file_get_contents()`; siehe
+    :ref:`admin-pitfalls-coverage`.
+
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
 verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Zwei
 Prüfungen gibt es nur in der dekorierten :php:`RequestFactory`: die strenge
