@@ -19,9 +19,13 @@ final class InvocationRegistry
     /** @var WeakMap<RequestEnvelope,array{token:InvocationToken,context:RequestPolicyContext}> */
     private WeakMap $live;
 
+    /** @var WeakMap<RequestEnvelope,array{string,string}> Texts only: an exception leads back to its request, and PHP 8.2 would never free the entry. */
+    private WeakMap $refused;
+
     public function __construct()
     {
-        $this->live = new WeakMap();
+        $this->live    = new WeakMap();
+        $this->refused = new WeakMap();
     }
 
     /**
@@ -60,6 +64,20 @@ final class InvocationRegistry
     public function close(RequestEnvelope $envelope): void
     {
         unset($this->live[$envelope]);
+    }
+
+    public function refuse(RequestEnvelope $envelope, PolicyException $refusal): void
+    {
+        $this->close($envelope);
+        $this->refused[$envelope] = [$refusal->reasonCode(), $refusal->explanation];
+    }
+
+    /** The refusal of a request that the guard has refused before, null for any other request. */
+    public function refusal(mixed $envelope): ?PolicyException
+    {
+        $refused = $envelope instanceof RequestEnvelope ? $this->refused[$envelope] ?? null : null;
+
+        return $refused === null ? null : new PolicyException(...$refused);
     }
 
     public function activeCount(): int

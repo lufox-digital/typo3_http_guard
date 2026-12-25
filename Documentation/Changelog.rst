@@ -73,10 +73,27 @@ The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
 version 2.0 before, so Composer refused the installation.
 
-A log writer is not called for decisions on requests that it sends itself. A
-writer that sends its records over HTTP to a log system that the policy refuses
-was called again for each refusal, until the limit of log entries per minute
-was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
+A log writer is not called for decisions on requests that it sends itself,
+whether it waits for them or not. A writer that sends its records over HTTP to a
+log system that the policy refuses was called again for each refusal, until the
+limit of log entries per minute was reached; with
+:literal:`logging.allowedSampleRate` set to 1, a writer called itself without
+end. Such decisions are only counted. A decision reporter of your own recognizes
+them by the new property :php:`nested` of :php:`DecisionEvent`. See
+:ref:`api-sdk-options`.
+
+A refusal keeps its reason when a handler between the two handlers of the guard
+repeats the request, such as retry middleware. The repeated request failed with
+:literal:`grant_invalid` before and caused further events.
+
+The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
+:literal:`HTTP.version` set to it, every guarded request failed with
+:literal:`option_forbidden`.
+
+A request whose TYPO3 request factory is no longer the guarded one, for example
+because an extension has replaced its entry in :literal:`SYS.Objects`, is still
+refused in all three modes. The decision log now names it, as :literal:`deny`
+with :literal:`configuration_invalid`.
 
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket
@@ -220,6 +237,14 @@ request with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
 reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
 
+A request whose approved addresses are all IPv6 addresses is refused with
+:literal:`transport_unsupported` when the installed libcurl was built without
+IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
+then drops the pin and asks the system resolver instead. A guarded request could
+be sent to an address the policy never approved; the check of the connected
+address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
+a build of libcurl. See :ref:`security-attempt`.
+
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
 7.59.x and 7.60.x, which the guard accepts, then kept an address that other
@@ -239,9 +264,27 @@ again. Until that request or command ended, requests of the factory were
 then sent without any policy and without an error, in every release from
 0.1.0 to 0.1.5. A request of the factory before the guard is registered
 while TYPO3 boots is refused as well; it could be sent unguarded. Send such
-a request after booting. Observe and disabled mode are unchanged. Clients
-that are created without the request factory are not covered by this check.
-See :ref:`security-coverage`.
+a request after booting. Observe and disabled mode are unchanged. See
+:ref:`security-coverage`.
+
+The HTTP client that TYPO3 keeps in its container is created with its first
+request. In enforce mode this request is refused with
+:literal:`configuration_invalid` when the two handlers of the guard are not in
+place. All services that ask the container for
+:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
+share this client, and it keeps the handlers that are registered when it is
+created. When something needed it before the guard was registered, such as a
+service that an :file:`ext_localconf.php` uses, an earlier listener for the
+:php:`BootCompletedEvent` or a log writer, all its requests were sent without
+any policy and without an error until the process ended, in every release from
+0.1.0 to 0.1.5. A request of this client before the registration is now refused;
+send it after booting. The guard now also gets its logger with the first event
+instead of during the registration, because TYPO3 creates the log writers
+together with the logger. Observe and disabled mode still send an early request,
+and the client then stays without the guard. Neither this check nor the previous
+one covers a client that code creates with the client factory of the Core, or
+one in the container that a project creates with its own factory. See
+:ref:`security-coverage`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

@@ -231,6 +231,7 @@ final class TransferLease
         if ($this->stopCancelled()) {
             return;
         }
+        self::assertReachable($plan->addresses);
         $this->request = $plan->target->canonicalRequest;
         $factory       = new SingleUseCurlFactory(new CurlFactory(0));
         $this->factory = $factory;
@@ -351,6 +352,22 @@ final class TransferLease
         return static function () use ($callback): void {
             $callback();
         };
+    }
+
+    /**
+     * A libcurl without IPv6 support uses only the IPv4 addresses of a pin. When there is none, a release before
+     * 7.78.0 drops the pin and asks the system resolver, so the request could go to an address nobody checked.
+     *
+     * @param list<string> $approved
+     */
+    private static function assertReachable(array $approved): void
+    {
+        foreach ($approved as $address) {
+            if (!str_contains($address, ':')) {
+                return;
+            }
+        }
+        ConnectionRuntime::assertPinSupported($approved);
     }
 
     private static function pin(ConnectionPlan $plan): string

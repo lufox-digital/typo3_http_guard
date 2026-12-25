@@ -13,7 +13,6 @@ use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -71,6 +70,11 @@ final class TerminalGuardMiddleware
 
                     return $next($request, $options);
                 }
+                $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
+                if ($refused instanceof PolicyException) {
+                    // A handler of the project repeats what the guard has refused and reported. That changes nothing.
+                    return Create::rejectionFor($refused);
+                }
                 $envelope = $this->invocations->assert(
                     $options['nr_http_guard_envelope'] ?? null,
                     $options['nr_http_guard_invocation'] ?? null,
@@ -90,7 +94,7 @@ final class TerminalGuardMiddleware
                         null,
                         function ($reason) use ($envelope): PromiseInterface {
                             if ($reason instanceof PolicyException) {
-                                $this->invocations->close($envelope);
+                                $this->invocations->refuse($envelope, $reason);
                             }
 
                             return Create::rejectionFor($reason);
@@ -99,7 +103,7 @@ final class TerminalGuardMiddleware
             } catch (PolicyException $error) {
                 $correlationId = null;
                 if (($envelope ?? null) instanceof RequestEnvelope) {
-                    $this->invocations->close($envelope);
+                    $this->invocations->refuse($envelope, $error);
                     $correlationId = $envelope->correlationId;
                 }
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
@@ -119,7 +123,7 @@ final class TerminalGuardMiddleware
      */
     private function observe(RequestInterface $request, array $options, ?ObservedRequest $observation, OptionSanitizer $sanitizer): void
     {
-        $correlationId = $observation->correlationId ?? DecisionEvent::newCorrelationId();
+        $correlationId = $observation->correlationId ?? $this->engine->newCorrelationId();
         // Without an origin the boundary has already reported the request.
         if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
             try {

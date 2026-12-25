@@ -17,7 +17,6 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use LogicException;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -67,7 +66,7 @@ final class BoundaryMiddleware
                     return $next($request, $options);
                 }
                 // Every event that this request causes, here and below, carries the same identifier.
-                $correlationId = DecisionEvent::newCorrelationId();
+                $correlationId = $this->engine->newCorrelationId();
                 if ($this->config->mode === 'observe') {
                     return $this->forward($next, $request, $options, $correlationId);
                 }
@@ -212,7 +211,7 @@ final class BoundaryMiddleware
      * outcome: the caller keeps the promise of the handler below, and the judgement runs on a
      * branch of that promise before the redirect middleware follows the response. When the
      * judgement fails for a reason other than a refusal, the failure rejects only the promise that
-     * then() returns, which nothing holds: every supported release of guzzlehttp/promises catches
+     * then() returns, which nobody waits for: every supported release of guzzlehttp/promises catches
      * each Throwable of a callback and rejects that promise with it. The request that follows is
      * evaluated on its own when it reaches the terminal.
      *
@@ -225,6 +224,12 @@ final class BoundaryMiddleware
      */
     private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options, ObservedRequest $observation): void
     {
+        if (!$this->followsRedirects($options['allow_redirects'] ?? false)) {
+            // Nothing above waits on a branch of this promise either. A synchronous request returns a settled one,
+            // and its callback would stay in Guzzle's queue with the request and the response: sendRequest() never
+            // runs that queue.
+            return;
+        }
         $observed->then(
             function (mixed $response) use ($request, $options, $observation): void {
                 try {
