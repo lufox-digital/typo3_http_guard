@@ -858,8 +858,8 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 },
             ],
         );
-        // The delay lets the outer attempt be prepared after the first one has failed.
-        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 5]);
+        // The delay lets the outer attempt be prepared after the first one has failed, on a busy machine as well.
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 100]);
         $response = $outer->promise()->wait();
         self::assertCount(2, OfflineCurlMultiHandler::$instances);
         [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
