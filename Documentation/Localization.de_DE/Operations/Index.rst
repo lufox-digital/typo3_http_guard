@@ -136,9 +136,13 @@ Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
 weiterhin jede Entscheidung mit begrenzten Labels. Diese Zähler enden mit dem
 PHP-Prozess: :php:`DecisionReporter::metrics()` gibt sie an Code desselben
 Prozesses zurück, und eine Auswertung über längere Zeit braucht das Log.
-Loggerfehler verändern die Autorisierung nicht. Eine Middleware zwischen den
-beiden Schichten des Guards, die synchron auf den Request wartet, kann zwei
-Ereignisse für eine Ablehnung verursachen.
+Loggerfehler verändern die Autorisierung nicht. Lässt sich ein Log-Writer nicht
+erzeugen, zum Beispiel weil seine Logdatei einem anderen Benutzer gehört, loggt
+der Guard keine seiner Entscheidungen, und keine Meldung nennt die Ursache: Nach
+der Einrichtung ist zu prüfen, ob ein abgelehnter Request einen Eintrag
+hinterlässt. Eine Middleware zwischen den beiden Schichten des Guards, die
+synchron auf den Request wartet, kann zwei Ereignisse für eine Ablehnung
+verursachen.
 
 Bei :literal:`observe` zeigt :literal:`would_deny` eine festgestellte
 Policyverletzung. Dazu gehört eine Redirect-Antwort, die der Modus

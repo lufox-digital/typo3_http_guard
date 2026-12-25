@@ -63,7 +63,6 @@ final class DecisionReporter implements DecisionReporterInterface
             return;
         }
         $logging = $this->config->data['logging'];
-        $unclear = null;
         if ($decision === 'allow') {
             $rate = $logging['allowedSampleRate'];
             if ($rate <= 0 || $rate < 1 && random_int(0, 1000000) / 1000000 > $rate) {

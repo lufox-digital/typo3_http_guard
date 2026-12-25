@@ -216,11 +216,21 @@ HTTP client that TYPO3 offers in its container as
 :php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`,
 and the bound clients produced by guard factories. All services of a process
 share the client of the container. It keeps the handlers that are registered
-when it is created, but looks up those of the guard with each request.
-Inconsistent middleware positions or ABI and version conflicts explicitly
-reject the protected path. Existing Core context restrictions remain
-cumulative. A flat legacy Vault host list does not grant private access to the
-public Core client.
+when it is created, but looks up those of the guard with each request. Without
+the handlers of the guard, enforce mode refuses a request of the factory or of
+this client with :literal:`configuration_invalid`. Observe and disabled mode
+send it; once TYPO3 has booted, observe mode reports it as
+:literal:`would_deny`. Inconsistent middleware positions or ABI and version
+conflicts explicitly reject the protected path. Existing Core context
+restrictions remain cumulative. A flat legacy Vault host list does not grant
+private access to the public Core client.
+
+In enforce mode the last handler of the guard sends the request itself, so a
+handler behind it does not run. Code that adds a handler to the stack of a
+client with :php:`push()`, for example to sign or to log each request, puts it
+there. In observe and disabled mode such a handler runs, and it can change the
+request after the guard has judged it. Add it with
+:php:`before('nr/http-guard-terminal', ...)` or :php:`unshift()` instead.
 
 The extension cannot contain arbitrary PHP code execution. These
 paths require their own integration:

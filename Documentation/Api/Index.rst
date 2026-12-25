@@ -150,11 +150,13 @@ configured error page is refused. To tell a refusal from other failures, catch
 :php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
 
 A refusal is no :php:`ConnectException`, because retry middleware commonly
-repeats that one. A middleware that repeats after every
+repeats that one, and no :php:`RequestException`. Code that catches only these
+two does not catch it. A middleware that repeats after every
 :php:`GuzzleException` has to leave out
 :php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
-nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
-log of the exception holds no address, headers or body.
+nothing. :php:`getRequest()` returns an empty request and
+:php:`getHandlerContext()` an empty array, so that a log of the exception holds
+no address, headers or body.
 
 .. _api-sdk-options:
 
@@ -214,13 +216,23 @@ that are judged in the meantime reach the reporter after it has returned.
 
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
-callbacks at that moment, as the next paragraph describes.
+callbacks at that moment, as described below.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
-:ref:`api-endpoint`. This client exists only after booting: ask for it with the
-first entry, not in the constructor of the writer. Catch the exceptions of its
-requests, because TYPO3 passes them on to the code that writes the log entry.
+:ref:`api-endpoint`. This client exists only after TYPO3 has booted, in every
+mode: ask for it when an entry is written, not in the constructor of the writer.
+An entry can also come earlier, for example for a PHP warning in an
+:file:`ext_localconf.php`; :php:`forEndpoint()` then throws. TYPO3 passes every
+exception of a writer on to the code that writes the log entry, and while TYPO3
+boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
+
+.. literalinclude:: _LogServerWriter.php
+    :language: php
+    :caption: Classes/Log/LogServerWriter.php in a sitepackage
+
+Configure a file writer of TYPO3 beside it: it keeps the entries that do not
+reach the log server.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its

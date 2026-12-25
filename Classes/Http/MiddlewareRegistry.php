@@ -159,6 +159,19 @@ final class MiddlewareRegistry
         return [$boundary, $terminal];
     }
 
+    /** Whether another extension has replaced the whole list: nothing judges a request then. A handler of the guard that is still there refuses it. */
+    public static function guardIsMissing(): bool
+    {
+        $registry = self::httpConfiguration()['handler'] ?? null;
+        foreach (is_array($registry) ? $registry : [] as $middleware) {
+            if ($middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function binding(): MiddlewarePair
     {
         $this->assertValid();

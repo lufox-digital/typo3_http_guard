@@ -93,6 +93,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\EndpointClientFactory:
     public: true
+    arguments:
+      $factory: !service_closure '@nr_http_guard.context_factory'
 
   Netresearch\HttpGuard\EndpointClientFactoryInterface:
     alias: Netresearch\NrHttpGuard\Client\EndpointClientFactory
@@ -100,6 +102,8 @@ services:
 
   Netresearch\NrHttpGuard\Client\PublicFetchClient:
     public: true
+    arguments:
+      $factory: !service_closure '@nr_http_guard.context_factory'
 
   Netresearch\HttpGuard\PublicFetchClientInterface:
     alias: Netresearch\NrHttpGuard\Client\PublicFetchClient

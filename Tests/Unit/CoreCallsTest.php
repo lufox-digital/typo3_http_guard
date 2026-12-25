@@ -221,7 +221,7 @@ final class CoreCallsTest extends TestCase
         $engine   = new PolicyEngine(new TargetNormalizer(), new AddressClassifier(), $resolver, $fixture->policy, $fixture->clock, $reporter);
         $class    = RequestFactoryCompatibility::replacementClass();
 
-        return new $class($clients, $fixture->loader, $fixture->registration, $engine, $fixture->policy, new RequestFactory($clients));
+        return new $class($clients, $fixture->loader, $fixture->registration, $engine, $fixture->policy, $fixture->boot, new RequestFactory($clients));
     }
 
     private function clientFactory(MockHandler $handler): GuzzleClientFactory

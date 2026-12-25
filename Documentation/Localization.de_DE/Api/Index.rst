@@ -154,12 +154,13 @@ anderen Fehlern unterscheiden will, fängt
 :php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
 
 Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
-üblicherweise wiederholt. Eine Middleware, die nach jeder
-:php:`GuzzleException` wiederholt, muss
-:php:`OutboundPolicyExceptionInterface` auslassen: Eine abgelehnte Anfrage zu
-wiederholen ändert nichts. Mit Guzzle 8 gibt :php:`getRequest()` eine leere
-Anfrage zurück, damit ein Log der Exception weder Adresse noch Header oder Body
-enthält.
+üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
+beiden fängt, fängt sie nicht. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss :php:`OutboundPolicyExceptionInterface`
+auslassen: Eine abgelehnte Anfrage zu wiederholen ändert nichts.
+:php:`getRequest()` gibt eine leere Anfrage zurück und
+:php:`getHandlerContext()` ein leeres Array, damit ein Log der Exception weder
+Adresse noch Header oder Body enthält.
 
 .. _api-sdk-options:
 
@@ -225,14 +226,62 @@ Rückkehr.
 
 Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
 Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
-einem seiner Callbacks, wie der nächste Absatz beschreibt.
+einem seiner Callbacks, wie unten beschrieben.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
-:ref:`api-endpoint`. Diesen Client gibt es erst nach dem Boot: Er ist mit dem
-ersten Eintrag anzufordern, nicht im Konstruktor des Writers. Die Exceptions
-seiner Requests muss der Writer fangen, weil TYPO3 sie an den Code weitergibt,
-der den Log-Eintrag schreibt.
+:ref:`api-endpoint`. Diesen Client gibt es in jedem Modus erst nach dem Boot: Er
+ist beim Schreiben eines Eintrags anzufordern, nicht im Konstruktor des Writers.
+Ein Eintrag kann auch früher kommen, zum Beispiel für eine PHP-Warnung in einer
+:file:`ext_localconf.php`; :php:`forEndpoint()` wirft dann eine Exception. TYPO3
+gibt jede Exception eines Writers an den Code weiter, der den Log-Eintrag
+schreibt, und während des Boots beendet sie TYPO3, wenn niemand sie fängt.
+Deshalb sind die Exceptions beider Aufrufe zu fangen:
+
+.. code-block:: php
+    :caption: Classes/Log/LogServerWriter.php in einem Sitepackage
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Log;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Throwable;
+    use TYPO3\CMS\Core\Log\LogRecord;
+    use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
+    use TYPO3\CMS\Core\Log\Writer\WriterInterface;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    final class LogServerWriter extends AbstractWriter
+    {
+        private ?ClientInterface $client = null;
+
+        public function writeLog(LogRecord $record): WriterInterface
+        {
+            try {
+                $this->client ??= GeneralUtility::makeInstance(
+                    EndpointClientFactoryInterface::class,
+                )->forEndpoint('log-server');
+                $this->client->sendRequest(new Request(
+                    'POST',
+                    'https://logs.internal.example/entries',
+                    [],
+                    (string) $record,
+                ));
+            } catch (Throwable) {
+                // TYPO3 bootet noch, oder der Log-Server ist nicht erreichbar.
+            }
+
+            return $this;
+        }
+    }
+
+Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
+die den Log-Server nicht erreichen.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

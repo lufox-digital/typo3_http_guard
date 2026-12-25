@@ -27,7 +27,8 @@ class is guarded as well. Every such call ended with an
 powermail contain such calls. When an extension that TYPO3 loads before HTTP
 Guard had already created a request factory in its :file:`ext_localconf.php`,
 such calls got the factory of the Core instead, whose URLs were not checked
-strictly. See :ref:`api-core`.
+strictly and which sent without any policy when an extension had replaced the
+array :literal:`HTTP.handler`. See :ref:`api-core`.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
@@ -44,6 +45,13 @@ to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
 HTTP Guard. A request factory that code creates with an argument before TYPO3
 loads HTTP Guard is the class of the Core, which sends without the guard in
 every mode. See :ref:`security-coverage`.
+
+A call of :php:`forEndpoint()` or :php:`fetch()` that comes before the guard is
+registered no longer fixes the policy, for example a call from a log writer that
+gets an entry while TYPO3 loads the :file:`ext_localconf.php` files. The guard
+refused such a call before, too, but it kept the policy and the log writers of
+that moment: what an :file:`ext_localconf.php` set afterwards had no effect
+until the process ended.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -274,40 +282,49 @@ is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
 
 In enforce mode the TYPO3 request factory refuses a request with
-:literal:`configuration_invalid` when the two handlers of the guard are not
-in place. An extension that replaces the whole array :literal:`HTTP.handler`
-after TYPO3 has booted also removes the handlers of the guard, for example
-when any extension is activated and every :file:`ext_localconf.php` runs
-again. Until that request or command ended, requests of the factory were
-then sent without any policy and without an error, in every release from
-0.1.0 to 0.1.5. A request of the factory before the guard is registered
-while TYPO3 boots is refused as well; it could be sent unguarded. If the code
-that sends it does not catch the exceptions of Guzzle, TYPO3 does not start.
-Send such a request after booting; a listener for the
+:literal:`configuration_invalid` when the two handlers of the guard are not in
+place. An extension that replaces the whole array :literal:`HTTP.handler` after
+TYPO3 has booted also removes the handlers of the guard, for example when any
+extension is activated and every :file:`ext_localconf.php` runs again. Until
+that request or command ended, requests of the factory were then sent without
+any policy and without an error, in every release from 0.1.0 to 0.1.5. A request
+of the factory before the guard is registered while TYPO3 boots is refused as
+well; it could be sent unguarded. **This is a breaking change:** if the code
+that sends it catches neither :php:`GuzzleException` nor
+:php:`TransferException`, TYPO3 does not start. :php:`ConnectException` and
+:php:`RequestException`, which code commonly catches for an unreachable server,
+do not cover a refusal. Send such a request after booting; a listener for the
 :php:`BootCompletedEvent` that sends one needs the entry
-:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode are
-unchanged. See :ref:`security-coverage`.
+:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode send all
+these requests; once TYPO3 has booted, observe mode reports a request without
+the handlers of the guard as :literal:`would_deny` with
+:literal:`configuration_invalid`. See :ref:`security-coverage`.
 
-Every request of the HTTP client that TYPO3 keeps in its container is judged.
-In enforce mode it is refused with :literal:`configuration_invalid` while the
-two handlers of the guard are not in place. All services that ask the
-container for :php:`Psr\Http\Client\ClientInterface` or
-:php:`GuzzleHttp\ClientInterface` share this client, and it keeps the handlers
-that are registered when it is created. When something needed it before the
-guard was registered, such as a service that an :file:`ext_localconf.php`
-uses, an earlier listener for the :php:`BootCompletedEvent` or a log writer,
-all its requests were sent without any policy and without an error until the
-process ended, in every release from 0.1.0 to 0.1.5. The client now looks up
-the handlers of the guard with each request, and so does every client that a
-project defines in the container with the client factory of the Core. The other
-handlers are still those that were registered when the client was created. A
-request before the registration is refused as well; what the previous paragraph
-says about such a request applies here too. Observe and disabled mode still
-send it. The guard now also gets its logger with the first event instead of
-during the registration, because TYPO3 creates the log writers together with
-the logger. Neither this check nor the previous one covers a client that code
-creates with the client factory of the Core, or one in the container that a
-project creates with a factory of its own or with an expression. See
+Every request of the HTTP client that TYPO3 keeps in its container is judged. In
+enforce mode it is refused with :literal:`configuration_invalid` while the two
+handlers of the guard are not in place. All services that ask the container for
+:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
+share this client, and it keeps the handlers that are registered when it is
+created. When something needed it before the guard was registered, such as a
+service that an :file:`ext_localconf.php` uses, an earlier listener for the
+:php:`BootCompletedEvent` or a log writer, all its requests were sent without
+any policy and without an error until the process ended, in every release from
+0.1.0 to 0.1.5. The client now looks up the handlers of the guard with each
+request, and so does every client that a project defines in the container with
+the client factory of the Core. The other handlers are still those that were
+registered when the client was created. A request before the registration is
+refused as well; what the previous paragraph says about such a request applies
+here too. Observe and disabled mode send a request without the handlers of the
+guard, and once TYPO3 has booted, observe mode reports it as well. The guard now
+also gets its logger with the first event instead of during the registration,
+because TYPO3 creates the log writers together with the logger. When a log
+writer cannot be created, for example because its log file belongs to another
+user, TYPO3 therefore starts and the guard judges every request, but logs none
+of its decisions: check after the setup that a refusal leaves an entry. Neither
+this check nor the previous one covers a client that code creates with the
+client factory of the Core, a request factory that code creates with an argument
+before TYPO3 loads HTTP Guard, or a client in the container that a project
+creates with a factory of its own or with an expression. See
 :ref:`security-coverage`.
 
 The requests of a log writer that sends the log entries with the HTTP client of

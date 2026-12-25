@@ -16,6 +16,7 @@ use GuzzleHttp\Psr7\Response;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\TestCase;
@@ -72,7 +73,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 $registration = new RawRequestFactoryRegistration($lookup, $lookup);
                 $guzzle       = new GuzzleClientFactory();
                 $core         = new RequestFactory($guzzle);
-                $guarded      = new $replacement($guzzle, $loader, $registration, $engine, $registry, $core);
+                $guarded      = new $replacement($guzzle, $loader, $registration, $engine, $registry, new DiagnosticBootState(), $core);
                 $raw          = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {

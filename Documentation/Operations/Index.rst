@@ -134,9 +134,11 @@ are rate limited per reporter and time window; counters continue to record
 every decision with bounded labels. These counters end with the PHP
 process: :php:`DecisionReporter::metrics()` returns them to code of the
 same process, and an evaluation over a longer time needs the log. Logger
-failures do not change authorization. A middleware between the two guard
-layers that waits synchronously for the request can cause two events for
-one refusal.
+failures do not change authorization. When a log writer cannot be created, for
+example because its log file belongs to another user, the guard logs none of its
+decisions, and no message names the cause: check after the setup that a refused
+request leaves an entry. A middleware between the two guard layers that waits
+synchronously for the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that

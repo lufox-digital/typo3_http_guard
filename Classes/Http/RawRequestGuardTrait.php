@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -26,6 +27,7 @@ trait RawRequestGuardTrait
     private readonly RawRequestFactoryRegistration $registration;
     private readonly PolicyEngine $policyEngine;
     private readonly PolicyRegistry $policyRegistry;
+    private readonly DiagnosticBootState $boot;
     private readonly RequestFactory $originalFactory;
     private readonly string $clientFactoryClass;
     private readonly bool $foreignClientFactory;
@@ -42,10 +44,11 @@ trait RawRequestGuardTrait
         ?RawRequestFactoryRegistration $registration = null,
         ?PolicyEngine $policyEngine = null,
         ?PolicyRegistry $policyRegistry = null,
+        ?DiagnosticBootState $boot = null,
         ?RequestFactory $originalFactory = null,
     ) {
         $foreign = false;
-        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof PolicyEngine || !$policyRegistry instanceof PolicyRegistry || !$originalFactory instanceof RequestFactory) {
+        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof PolicyEngine || !$policyRegistry instanceof PolicyRegistry || !$boot instanceof DiagnosticBootState || !$originalFactory instanceof RequestFactory) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
                 throw new PolicyException('configuration_invalid');
@@ -54,6 +57,7 @@ trait RawRequestGuardTrait
             $registration    = $service->registration;
             $policyEngine    = $service->policyEngine;
             $policyRegistry  = $service->policyRegistry;
+            $boot            = $service->boot;
             $originalFactory = new RequestFactory($guzzleFactory);
             $foreign         = !in_array($guzzleFactory::class, [GuzzleClientFactory::class, $service->clientFactoryClass], true);
         }
@@ -64,6 +68,7 @@ trait RawRequestGuardTrait
         $this->registration         = $registration;
         $this->policyEngine         = $policyEngine;
         $this->policyRegistry       = $policyRegistry;
+        $this->boot                 = $boot;
         $this->originalFactory      = $originalFactory;
         $this->clientFactoryClass   = $guzzleFactory::class;
         $this->foreignClientFactory = $foreign;
@@ -91,15 +96,7 @@ trait RawRequestGuardTrait
         if ($mode !== 'disabled') {
             $target = TargetNormalizer::withoutFragment($uri);
             try {
-                if ($this->foreignClientFactory) {
-                    // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
-                    throw new PolicyException('configuration_invalid');
-                }
-                (new TargetNormalizer())->assertRawUri($target);
-                if ($mode === 'enforce') {
-                    // An extension can replace the handlers after booting. Without them nothing would judge the request.
-                    MiddlewareRegistry::guardLayers();
-                }
+                $this->judge($target, $mode);
             } catch (PolicyException $error) {
                 $this->policyEngine->reportDiagnostic(
                     $this->policyRegistry->newContext(),
@@ -116,5 +113,18 @@ trait RawRequestGuardTrait
         }
 
         return $this->originalFactory->request($uri, $method, $options, $context);
+    }
+
+    private function judge(string $uri, string $mode): void
+    {
+        if ($this->foreignClientFactory) {
+            // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
+            throw new PolicyException('configuration_invalid');
+        }
+        (new TargetNormalizer())->assertRawUri($uri);
+        // An extension can replace the handlers after booting, so that nothing would judge the request.
+        if ($mode === 'enforce' || $this->boot->registered && MiddlewareRegistry::guardIsMissing()) {
+            MiddlewareRegistry::guardLayers();
+        }
     }
 }

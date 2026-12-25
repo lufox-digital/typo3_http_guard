@@ -41,6 +41,17 @@ final class DiagnosticBootState
         );
     }
 
+    /**
+     * The services of the guard keep the policy and the log writers until the process ends. TYPO3 may still load a file
+     * that sets one or the other, so a call that needs the registered guard is refused before it creates them.
+     */
+    public function assertRegistered(): void
+    {
+        if (!$this->registered) {
+            throw new PolicyException($this->failureReason ?? 'configuration_invalid');
+        }
+    }
+
     public function recordAndBlock(string $reason): void
     {
         $this->failureReason = $reason;
