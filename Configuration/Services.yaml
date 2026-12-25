@@ -70,7 +70,6 @@ services:
 
   lf_http_guard.connection_factory:
     class: Lufox\HttpGuard\Client\GuardedConnectionFactory
-    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'connectionFactory']
 
   Lufox\LfHttpGuard\Http\MiddlewareRegistry:
     arguments:

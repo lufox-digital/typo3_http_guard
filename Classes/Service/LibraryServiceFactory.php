@@ -11,7 +11,6 @@ namespace Lufox\LfHttpGuard\Service;
 
 use Lufox\HttpGuard\AddressClassifier;
 use Lufox\HttpGuard\Client\GuardedClientFactory;
-use Lufox\HttpGuard\Client\GuardedConnectionFactory;
 use Lufox\HttpGuard\ClockInterface;
 use Lufox\HttpGuard\DecisionReporter;
 use Lufox\HttpGuard\DecisionReporterInterface;
@@ -82,14 +81,6 @@ final readonly class LibraryServiceFactory
         PolicyRegistry $registry,
     ): GuardedClientFactory {
         return new GuardedClientFactory($engine, $config, $registry);
-    }
-
-    public function connectionFactory(
-        PolicyEngine $engine,
-        GuardConfig $config,
-        PolicyRegistry $registry,
-    ): GuardedConnectionFactory {
-        return new GuardedConnectionFactory($engine, $config, $registry);
     }
 
     public function contextFactory(

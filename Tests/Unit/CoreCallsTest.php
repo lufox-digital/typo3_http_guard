@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\UriInterface;
+use ReflectionProperty;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -72,24 +73,41 @@ final class CoreCallsTest extends TestCase
         GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory());
     }
 
-    /** A factory that gets only a part of its arguments takes all of them from the container and is guarded like every other one. */
-    #[DataProvider('arguments')]
-    public function testAFactoryThatLacksAnArgumentIsGuardedAsWell(int $missing): void
+    /** A guard that is only partly there protects nothing. */
+    #[DataProvider('partsOfTheGuard')]
+    public function testAFactoryThatMissesOnePartOfTheGuardTakesAllOfThemFromTheService(int $missing): void
     {
         $fixture             = $this->start();
-        $clients             = new GuzzleClientFactory();
         $class               = RequestFactoryCompatibility::replacementClass();
-        $arguments           = [$fixture->activePolicy(), $fixture->registration, new RequestFactory($clients)];
+        $clients             = new GuzzleClientFactory();
+        $arguments           = [$clients, $fixture->activePolicy(), $fixture->registration, new RequestFactory($clients)];
         $arguments[$missing] = null;
-        self::assertSame('address_forbidden', $this->refusal(new $class($clients, ...$arguments), 'https://erp.test/'));
+        self::assertSame('address_forbidden', $this->refusal(new $class(...$arguments), 'https://erp.test/'));
     }
 
     /** @return iterable<string,array{int}> */
-    public static function arguments(): iterable
+    public static function partsOfTheGuard(): iterable
     {
-        foreach (['policy', 'registration', 'factory of the Core'] as $position => $name) {
-            yield $name => [$position];
+        foreach (['policy', 'registration', 'factory of the Core'] as $position => $part) {
+            yield $part => [$position + 1];
         }
+    }
+
+    public function testOnlyTheFactoryOfTheCoreMaySendForTheGuard(): void
+    {
+        $fixture = $this->start();
+        $class   = RequestFactoryCompatibility::replacementClass();
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        new $class(new GuzzleClientFactory(), $fixture->activePolicy(), $fixture->registration, $fixture->guarded);
+    }
+
+    /** The class of the Core may use its client factory in a method that the guard does not replace. */
+    public function testTheGuardedFactoryIsACompleteFactoryOfTheCore(): void
+    {
+        $this->start();
+        $clients = new GuzzleClientFactory();
+        $factory = GeneralUtility::makeInstance(RequestFactory::class, $clients);
+        self::assertSame($clients, (new ReflectionProperty(RequestFactory::class, 'guzzleFactory'))->getValue($factory));
     }
 
     /** @param list<string> $events */

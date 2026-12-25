@@ -25,10 +25,14 @@ use GuzzleHttp\Psr7\Uri;
 use LogicException;
 use Lufox\HttpGuard\PolicyException;
 use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\SystemClock;
 use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
 use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Lufox\LfHttpGuard\EventListener\RegisterGuardListener;
+use Lufox\LfHttpGuard\Http\ActivePolicy;
 use Lufox\LfHttpGuard\Http\ContainerClientFactory;
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Lufox\LfHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PhpToken;
@@ -166,6 +170,25 @@ final class ContainerClientTest extends TestCase
             static fn (ContainerBuilder $services): mixed => $services->register('own', Client::class)
                 ->setFactory([new Definition(GuzzleClientFactory::class), 'getClient'])->setPublic(true),
         ];
+    }
+
+    /** The guard has to put its layers into the handler stack of the client. */
+    #[DataProvider('clientsWithoutAStack')]
+    public function testAClientThatCannotTakeTheLayersOfTheGuardIsRefused(bool $guzzle): void
+    {
+        $client  = $guzzle ? new Client(['handler' => static fn (): never => throw new LogicException('No request is sent')]) : $this->createStub(GuzzleClientInterface::class);
+        $clients = $this->createStub(GuzzleClientFactory::class);
+        $clients->method('getClient')->willReturn($client);
+        $unused  = static fn (): never => throw new LogicException('Nothing is reported');
+        $factory = new ContainerClientFactory(new ActivePolicy(new DiagnosticBootState(), new ConfigurationLoader(), new LibraryServiceFactory(new LogManager()), new SystemClock(), $unused, $unused));
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        $factory->create($clients);
+    }
+
+    public static function clientsWithoutAStack(): iterable
+    {
+        yield 'the client of Guzzle with a handler that is no stack' => [true];
+        yield 'another client' => [false];
     }
 
     public function testTheConfiguratorOfAProjectGetsAGuardedClient(): void
@@ -515,21 +538,6 @@ final class ContainerClientTest extends TestCase
         yield 'without a client' => ['failingClientFactory', 'TYPO3 cannot create an HTTP client, so every request fails in every mode.'];
     }
 
-    /** The guard adds its layers to the stack of handlers. A client without one would send past them, so nobody gets it. */
-    #[DataProvider('clientFactoriesWithoutAStack')]
-    public function testTheContainerGivesNobodyAClientWithoutAStackOfHandlers(string $method): void
-    {
-        $container = $this->container('observe', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
-        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
-        $container->get(ClientInterface::class);
-    }
-
-    public static function clientFactoriesWithoutAStack(): iterable
-    {
-        yield 'a client of Guzzle with a function in its place' => ['plainClientFactory'];
-        yield 'a client of another class' => ['otherClientFactory'];
-    }
-
     /** Guzzle creates no client with such a setting, so every request fails, also in the modes in which the guard stops none. */
     #[DataProvider('modes')]
     public function testTheDoctorNamesASettingWithWhichGuzzleCreatesNoClient(string $mode): void
@@ -577,11 +585,6 @@ final class ContainerClientTest extends TestCase
     public static function plainClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
-    }
-
-    public static function otherClientFactory(): GuzzleClientFactory
-    {
-        return self::clientFactory(static fn (): GuzzleClientInterface => self::createStub(GuzzleClientInterface::class));
     }
 
     public static function failingClientFactory(): GuzzleClientFactory
