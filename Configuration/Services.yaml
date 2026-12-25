@@ -39,6 +39,11 @@ services:
     arguments:
       $connections: !service_closure '@TYPO3\CMS\Core\Database\ConnectionPool'
 
+  # The recorder creates its logger with the first message.
+  Netresearch\NrHttpGuard\Statistics\DecisionRecorder:
+    arguments:
+      $logs: '@TYPO3\CMS\Core\Log\LogManager'
+
   Netresearch\NrHttpGuard\Statistics\CallerResolverInterface:
     alias: Netresearch\NrHttpGuard\Statistics\CallerResolver
 

@@ -19,9 +19,11 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Stringable;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Log\LogManagerInterface;
 
 /**
  * A decision recorder on the in-memory statistics database with a controllable clock, a
@@ -43,6 +45,12 @@ final class RecorderHarness
     public array $logs      = [];
     public int $now         = 1_791_547_200;
     public bool $logFailure = false;
+
+    /** @var list<string> the loggers that the recorder asked TYPO3 for */
+    public array $loggers = [];
+
+    /** TYPO3 cannot create the writers of the logger, for example because their file cannot be opened. */
+    public bool $loggerFailure = false;
 
     /** Called for every log entry, for example to send it with a guarded request. */
     public ?Closure $onLog = null;
@@ -70,13 +78,26 @@ final class RecorderHarness
                 }
             }
         };
+        $logs = new class ($harness, $logger) implements LogManagerInterface {
+            public function __construct(private readonly RecorderHarness $harness, private readonly LoggerInterface $logger) {}
+
+            public function getLogger(string $name = ''): LoggerInterface
+            {
+                $this->harness->loggers[] = $name;
+                if ($this->harness->loggerFailure) {
+                    throw new RuntimeException('Could not open log file', 1321804422);
+                }
+
+                return $this->logger;
+            }
+        };
         $this->recorder = new DecisionRecorder(
             $configuration,
             $this->loader,
             $callers,
             $this->destinations,
             $this->repository,
-            $logger,
+            $logs,
             function (callable $flush): void {
                 $this->scheduled[] = $flush;
             },

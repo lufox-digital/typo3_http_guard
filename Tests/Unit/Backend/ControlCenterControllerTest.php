@@ -245,6 +245,13 @@ final class ControlCenterControllerTest extends TestCase
         // An emptied field takes its filter back.
         $response = $this->call($controller, $action, self::request($address, ['caller' => '', 'search' => ' solr ', 'decision' => 'deny', 'level' => 'high']));
         self::assertSame('/' . $view . '?period=30d&decision=deny&level=high&search=solr&sort=total', $response->getHeaderLine('Location'));
+
+        // The same holds for the profile and the destination that a link has selected.
+        $address = ['profile' => 'erp', 'destination' => 'https://erp.test'];
+        foreach ([[$address, '&profile=erp&destination=https%3A%2F%2Ferp.test'], [['profile' => '', 'destination' => 'https://erp.test'], '&destination=https%3A%2F%2Ferp.test'], [['profile' => '', 'destination' => ''], '']] as [$form, $kept]) {
+            $response = $this->call($controller, $action, self::request($address, $form));
+            self::assertSame('/' . $view . '?period=24h' . $kept, $response->getHeaderLine('Location'));
+        }
         self::assertSame([], $this->view->rendered);
 
         // Without form data there is nothing to submit: the address alone counts.

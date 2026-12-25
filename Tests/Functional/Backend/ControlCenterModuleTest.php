@@ -207,7 +207,8 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $pages['system_httpguard.destinations']);
         self::assertStringContainsString('&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $pages['system_httpguard.violations']);
-        self::assertStringContainsString('intranet.example', $pages['system_httpguard.destinations']);
+        // A long address may break before a dot, not inside a word.
+        self::assertStringContainsString('<code class="hg-name">http://intranet<wbr>.example:8080</code>', $pages['system_httpguard.destinations']);
         self::assertStringContainsString('Internal network address', $pages['system_httpguard.violations']);
         // Every row with details has a button that names them, and the row that it opens.
         preg_match_all('~aria-controls="(hg-violation-\d+)"~', $pages['system_httpguard.violations'], $buttons);
@@ -237,6 +238,32 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         $single = (string) $this->dispatch('system_httpguard.extensions', ['period' => '24h'])->getBody();
         self::assertStringContainsString('Rows 1 to 1 of 1', $single);
         self::assertStringNotContainsString('pagination-wrap', $single);
+    }
+
+    #[Test]
+    public function aLinkShowsOnlyWhatBelongsToItsRow(): void
+    {
+        $this->setUpBackendUser(1);
+        $hour       = time() - time() % 3600;
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        // A search for the first host finds the other two as well.
+        foreach (['api.example', 'api.example.org', 'shop-api.example'] as $index => $host) {
+            $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', (string) $index), 'caller' => 'news', 'host' => $host, 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => 'deny', 'reason_code' => 'address_forbidden', 'profile_id' => '', 'address_class' => 'private_ipv4', 'hits' => 1, 'first_seen' => $hour, 'last_seen' => $hour]);
+        }
+        $list = (string) $this->dispatch('system_httpguard.destinations', ['period' => '24h'])->getBody();
+        preg_match_all('~href="([^"]*[?;]destination=[^"]*)"~', $list, $links);
+        $selected = [];
+        foreach ($links[1] as $link) {
+            parse_str((string) parse_url(html_entity_decode($link), PHP_URL_QUERY), $query);
+            $selected[] = $query['destination'];
+            $page       = (string) $this->dispatch('system_httpguard.violations', array_diff_key($query, ['token' => '']))->getBody();
+            self::assertStringContainsString('Rows 1 to 1 of 1', $page);
+            // The form names the filter and offers to remove it.
+            self::assertMatchesRegularExpression('~<select[^>]+name="destination"[^>]*>\s*<option value="">All</option>\s*<option value="' . preg_quote((string) $query['destination'], '~') . '" selected~', $page);
+        }
+        sort($selected);
+        self::assertSame(['https://api.example', 'https://api.example.org', 'https://shop-api.example'], $selected);
+        self::assertStringNotContainsString('name="destination"', $list);
     }
 
     #[Test]

@@ -43,8 +43,9 @@ The TYPO3 adapter counts decisions; the security core is not changed.
     causes are written by up to two further writes. The recorder never throws.
     After a storage failure it pauses for 15 minutes and logs one warning. A
     worker that waits for messages takes no decision, so a listener stores its
-    counters between two messages. It logs the number of decisions it could not
-    count: the first loss with the next write, later ones when the process ends.
+    counters between two messages. The recorder logs the number of decisions it
+    could not count: the first loss with the next write, later ones when the
+    process ends.
 *   Recording is off until an administrator switches on the extension setting
     :literal:`statisticsEnabled`. The counters can relate to persons, so an
     installation or an update must not start to store them by itself.
@@ -167,7 +168,7 @@ databases and would change the connection that the application shares.
 
 Expired hours are removed by the command
 :literal:`http-guard:statistics-prune` and, at most six at a time, by the
-process that stores the first counter of an hour. A request no longer
+process that stores the first counter of an hour. A request never
 runs a :literal:`DELETE` without a bound. With :literal:`--all` the
 command removes every counter, for example host names that were recorded
 in clear text before a switch to :literal:`hash`.

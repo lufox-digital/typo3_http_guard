@@ -34,9 +34,11 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\ServiceProvider;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -192,6 +194,7 @@ final class ContainerClientTest extends TestCase
         fwrite($file, $code);
         require stream_get_meta_data($file)['uri'];
         $container = new $class();
+        $container->set(PackageManager::class, $this->createStub(PackageManager::class));
         GeneralUtility::setContainer($container);
 
         return $container;
@@ -203,11 +206,16 @@ final class ContainerClientTest extends TestCase
      */
     private function services(string $mode, array $handlers = [], ?Closure $project = null): ContainerBuilder
     {
-        $this->fixture                                                                        = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $handlers], register: false);
-        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [ClientLogWriter::class => []]];
-        // What the Core provides, as far as HTTP Guard needs it.
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $handlers], register: false);
+        // The writer of every logger, so that no service of the guard may create its logger too early.
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['writerConfiguration'] = [LogLevel::WARNING => [ClientLogWriter::class => []]];
+        // What the Core provides, as far as HTTP Guard needs it. LoggerInterface is missing on purpose:
+        // TYPO3 creates such a logger, and its writers, together with the service that asks for it.
         $services = new ContainerBuilder();
         $services->register(LogManager::class);
+        foreach ([ConnectionPool::class, PackageManager::class] as $id) {
+            $services->register($id)->setSynthetic(true)->setPublic(true);
+        }
         $services->register(GuzzleClientFactory::class)->setPublic(true);
         $services->register(RequestFactory::class)->setFactory([ServiceProvider::class, 'getRequestFactory'])->setArguments([new Reference('service_container')])->setPublic(true);
         $services->setAlias(RequestFactoryInterface::class, RequestFactory::class)->setPublic(true);

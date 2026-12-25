@@ -54,7 +54,7 @@ Nicht gespeichert werden URLs, Pfade, Query-Strings, Header, Bodys,
 Zugangsdaten, aufgelöste IP-Adressen und wer die Website besucht oder das
 Backend benutzt hat.
 
-Zwei Eigenschaften können eine Zeile dennoch auf eine Person beziehen:
+Zwei Eigenschaften können dennoch einen Personenbezug herstellen:
 
 *   **Hostnamen** können personenbezogene Daten sein, zum Beispiel eine
     Subdomain je Kunde oder die Adresse eines Webhooks, die jemand eingegeben
@@ -68,7 +68,7 @@ Auch Pseudonyme sind nicht anonym. Die Tabelle, ihre Exporte und die
 Aufbewahrungsfrist gehören in das Verzeichnis der Verarbeitungstätigkeiten,
 sobald sie personenbezogene Daten enthalten. Die Statistik nennt mehr Ziele als
 das Entscheidungsprotokoll: Sie zählt auch erlaubte Entscheidungen, und weder
-Stichprobe noch Drosselung greifen.
+Stichprobe noch Ratenbegrenzung greifen.
 
 Ein Zähler behält die Form, in der er aufgezeichnet wurde. Hostnamen im Klartext
 bleiben nach einem Wechsel zu Pseudonymen oder nach dem Ausschalten von
@@ -97,7 +97,7 @@ Einstellung hat ihren Standardwert.
     :default: false
 
     Policy-Entscheidungen aufzeichnen. Bis zum Einschalten wird nichts
-    aufgezeichnet. Wieder ausgeschaltet zeigt das Modul weiterhin, was zuvor
+    aufgezeichnet. Nach dem Ausschalten zeigt das Modul weiterhin, was zuvor
     aufgezeichnet wurde, und ein laufender Worker zeichnet bis zu seinem
     Neustart weiter auf.
 
@@ -107,7 +107,8 @@ Einstellung hat ihren Standardwert.
     :default: true
 
     Ziele in der Form aufzeichnen, die :ref:`control-center-destinations`
-    beschreibt. Ausgeschaltet wird kein Ziel aufgezeichnet, in keiner Form.
+    beschreibt. Ist die Einstellung ausgeschaltet, wird kein Ziel aufgezeichnet,
+    in keiner Form.
 
 .. confval:: statisticsDeriveDestinationKey
     :name: control-center-statistics-derive-destination-key
@@ -126,7 +127,7 @@ Einstellung hat ihren Standardwert.
 
     Tage, nach denen Zähler entfernt werden, von 1 bis 730. Eine ganze Zahl
     außerhalb dieses Bereichs wird auf ihn angehoben oder gesenkt, jeder andere
-    Wert fällt auf den Standard zurück. Das Modul zeigt höchstens 30 Tage;
+    Wert fällt auf den Standardwert zurück. Das Modul zeigt höchstens 30 Tage;
     ältere Zähler stehen nur in der Tabelle.
 
 .. confval:: statisticsMaxRowsPerHour
@@ -206,7 +207,7 @@ Anfragen können einen Verstoß deshalb nicht verdrängen.
     *   - :literal:`statisticsMaxRowsPerHour` Zeilen mit Ziel je Stunde und Art
         - Weitere werden zusammengefasst. Ab dem Doppelten werden neue Zeilen
           nicht gespeichert. Prozesse, die gleichzeitig schreiben, können die
-          Obergrenze leicht überschreiten.
+          Obergrenze geringfügig überschreiten.
     *   - 20000 Zähler je Ansicht
         - Eine Ansicht liest zuerst trotzdem gesendete, dann blockierte, dann
           erlaubte Anfragen, jeweils die größten Zähler zuerst. Gibt es mehr,
@@ -232,23 +233,23 @@ Wann Zähler geschrieben werden
 *   Ein Prozess, also ein Webaufruf oder ein Befehl, sammelt seine Zähler im
     Speicher und schreibt sie am Ende. Läuft er länger, schreibt er sie alle
     fünf Minuten mit der nächsten Entscheidung, ein Messenger-Worker auch
-    zwischen zwei Nachrichten. Andere Schleifen können
-    :php:`Netresearch\NrHttpGuard\Statistics\DecisionRecorder::flushDue()`
-    aufrufen. Ein Prozess, der abgebrochen wird oder sein Speicherlimit
-    überschreitet, verliert, was er noch nicht geschrieben hat. Kein Log-Eintrag
-    nennt diesen Verlust.
+    zwischen zwei Nachrichten. Ein Prozess, der abgebrochen wird oder sein
+    Speicherlimit überschreitet, verliert, was er noch nicht geschrieben hat.
+    Kein Log-Eintrag nennt diesen Verlust.
 *   Im Regelfall endet ein Webaufruf mit einem :literal:`UPDATE`. Ein neuer
     Zähler braucht vier Datenbankabfragen.
 *   Zähler werden nie innerhalb einer offenen Datenbanktransaktion des
     aufrufenden Codes geschrieben. Endet ein Prozess mit offener Transaktion,
     gehen sie verloren.
 *   Eine Sperre auf der Tabelle, zum Beispiel während eines Backups, verzögert
-    das Ende des Webaufrufs, bis die Datenbank die Sperre freigibt oder
-    aufgibt.
+    das Ende des Webaufrufs, bis die Sperre aufgehoben ist oder die Datenbank
+    das Warten abbricht.
 *   Schlägt das Schreiben fehl, pausiert die Aufzeichnung für 15 Minuten, bei
     einem Webaufruf also bis zu seinem Ende. Eine Warnung im TYPO3-Log nennt die
-    Klasse der Exception und die Zahl der verlorenen Entscheidungen. Eine
-    Anfrage scheitert nie an der Statistik.
+    Klasse der Exception und die Zahl der Entscheidungen, die bei diesem
+    Schreiben verloren gingen. Entscheidungen während der Pause werden nicht
+    gezählt, und kein Log-Eintrag nennt ihre Zahl. Eine Anfrage scheitert nie an
+    der Statistik.
 *   Entscheidungen, die aus einem anderen Grund nicht gezählt werden konnten,
     meldet die Warnung „HTTP Guard decision statistics are incomplete“ mit
     ihrer Zahl.

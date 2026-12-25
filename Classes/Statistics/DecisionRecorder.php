@@ -13,8 +13,8 @@ use Closure;
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Psr\Log\LoggerInterface;
 use Throwable;
+use TYPO3\CMS\Core\Log\LogManagerInterface;
 
 /**
  * Counts policy decisions in memory and stores the counters once, when the process ends.
@@ -24,7 +24,9 @@ use Throwable;
  *
  * Recording observes decisions that have already been taken. It never throws, never sends
  * HTTP and pauses for RETRY_SECONDS after a storage failure. Decisions it could not count are
- * reported to the log: the first loss at once, later ones when the process ends.
+ * reported to the log: the first loss at once, later ones when the process ends. Only the
+ * decisions taken during a pause are in no entry: the log says that recording is paused, not
+ * how many decisions it missed.
  *
  * A worker that waits for messages takes no decision that could store its counters. It calls
  * flushDue() between two messages, see FlushStatisticsListener.
@@ -99,7 +101,7 @@ final class DecisionRecorder
         private readonly CallerResolverInterface $callers,
         private readonly DestinationIdentifier $destinations,
         private readonly StatisticsRepository $repository,
-        private readonly LoggerInterface $logger,
+        private readonly LogManagerInterface $logs,
         ?Closure $scheduler = null,
         ?Closure $now = null,
     ) {
@@ -370,9 +372,11 @@ final class DecisionRecorder
     private function report(string $message, array $context): void
     {
         try {
-            $this->logger->warning($message, $context);
+            // TYPO3 creates the log writers with the logger, so the logger has to wait for the first message: the recorder
+            // exists before the guard is registered, and a writer may take an HTTP client when it is created.
+            $this->logs->getLogger(self::class)->warning($message, $context);
         } catch (Throwable) {
-            // A log writer that fails must not reach the request either.
+            // A log writer that fails or cannot be created must not reach the request either.
         }
     }
 }

@@ -16,7 +16,9 @@ use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use TYPO3\CMS\Core\Log\LogManagerInterface;
 
 // A process that records one decision and ends without writing it itself, as a web request does.
 // It prints what the table holds after the recorder's own shutdown function ran.
@@ -46,7 +48,12 @@ $recorder                   = new DecisionRecorder(
 
         return $database;
     }),
-    new NullLogger(),
+    new class implements LogManagerInterface {
+        public function getLogger(string $name = ''): LoggerInterface
+        {
+            return new NullLogger();
+        }
+    },
 );
 // Registered after the function of the recorder, so it runs after it.
 register_shutdown_function(static function () use ($database): void {

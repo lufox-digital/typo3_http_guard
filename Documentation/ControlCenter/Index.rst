@@ -14,6 +14,12 @@ Administrators find it in the module menu under
 :guilabel:`System > HTTP Guard`. Editors do not see it. The module only shows:
 it changes neither the policy nor a request.
 
+.. figure:: /Images/ControlCenter/Overview.png
+    :alt: Overview of an example site in observe mode with a notice that violations were sent anyway, the table Check this first and three open points
+    :zoom: lightbox
+
+    The upper part of the :guilabel:`Overview`, here of an example site.
+
 .. list-table:: Which view answers which question
     :header-rows: 1
 
@@ -35,7 +41,8 @@ it changes neither the policy nor a request.
     *   - Which requests are not encrypted?
         - :guilabel:`Extensions` or :guilabel:`Destinations`: the reason
           "Requests without encryption (http://, ftp://, tcp://)" stands below
-          the level.
+          the level or, if another reason weighs at least as much, in the
+          details of the row.
     *   - Which requests run without a profile?
         - :guilabel:`Extensions` or :guilabel:`Destinations` with the filter
           :guilabel:`Without profile`.
@@ -73,7 +80,8 @@ the guard and the recording work as before and only the module is absent.
     :guilabel:`Admin Tools > Maintenance` on TYPO3 13.4).
 2.  Switch on :confval:`statisticsEnabled <control-center-statistics-enabled>`
     in the extension settings (:ref:`control-center-settings`). Until then
-    nothing is recorded.
+    nothing is recorded. TYPO3 shows the modules for maintenance and settings
+    to system maintainers only.
 3.  Decide whether the module may show where requests go. By default it does
     not: :ref:`control-center-destinations`.
 4.  Run :literal:`http-guard:statistics-prune` every day
@@ -113,8 +121,12 @@ Code that bypasses the guard is invisible
 
 Observe mode and disabled mode
     In :literal:`observe` mode a request that violates the policy is sent
-    nevertheless; the module calls this "sent anyway". In
-    :literal:`disabled` mode nothing is checked and nothing is recorded.
+    nevertheless; the module calls this "sent anyway". Some checks of a
+    connection profile block in this mode as well, for example that of the SSH
+    host key. In :literal:`disabled` mode nothing is checked and nothing is
+    recorded, with one exception: if another extension has changed the request
+    handlers of the guard, the guard refuses requests in this mode too, and
+    these refusals are recorded.
 
 The extension is derived from the call stack
     The rules and the cases in which they are wrong stand in
@@ -125,16 +137,18 @@ A level is a hint
     proves no safety. See :ref:`control-center-risk`.
 
 The figures are a lower bound
-    Counters are written when a request or a command ends. A process that is
-    killed loses its counters, and :ref:`limits <control-center-limits>`
-    bound how many are kept. The TYPO3 log states how many decisions a
-    process could not count.
+    Counters are written when a web request or a command ends. A process that
+    is killed loses its counters, and :ref:`limits <control-center-limits>`
+    bound how many are kept. The TYPO3 log states how many decisions a process
+    could not count. It does not state the losses of a killed process, nor how
+    many decisions were taken while recording paused after a failed write. See
+    :ref:`control-center-writes`.
 
 No figures is not a figure of zero
     The overview leaves its charts and totals out as long as nothing was
     recorded, and when the counters cannot be read. The other pages name the
-    cause instead of an empty list, and an export ends with an error instead of
-    a file without rows.
+    cause instead of an empty list. If the counters cannot be read, an export
+    ends with an error instead of a file without rows.
 
 .. _control-center-coverage:
 
@@ -172,7 +186,8 @@ Troubleshooting
           complete. The TYPO3 log holds the entry "The decision statistics
           could not be read." with the message of the database.
     *   - No decisions although requests were sent.
-        - Recording is off, which is the default, the counters of a running
+        - Recording is off, which is the default, or it pauses after a failed
+          write, which the TYPO3 log states. Or the counters of a running
           process are not written yet, the guard mode is :literal:`disabled`, or
           the requests bypass the guard.
     *   - The destination is "Not recorded".
@@ -190,7 +205,9 @@ Troubleshooting
           :ref:`control-center-destinations`.
     *   - Host names are shown although pseudonyms are configured or
           destinations are switched off.
-        - They were recorded before the change. See
+        - They were recorded in clear text before the change. The module
+          replaces them with pseudonyms only if :literal:`logging.hostMode`
+          is :literal:`hash` and there is a key. See
           :ref:`control-center-privacy`.
     *   - An extension is listed with requests that it does not send itself.
         - See :ref:`control-center-attribution`.

@@ -16,9 +16,9 @@ Kontext
 Betreiber wollen sehen, welche Extensions ausgehende Anfragen verursachen,
 wohin die Anfragen gehen und welche an der Policy scheitern. Das
 Entscheidungsprotokoll aus :ref:`adr-0012` beantwortet das nicht: Erlaubte
-Entscheidungen werden nur als Stichprobe protokolliert, Ablehnungen
-gedrosselt, ein Ereignis nennt die aufrufende Extension nicht, und ein Log
-lässt sich aus dem Backend nicht abfragen.
+Entscheidungen werden nur als Stichprobe protokolliert, für Ablehnungen gilt
+eine Ratenbegrenzung, ein Ereignis nennt die aufrufende Extension nicht, und ein
+Log lässt sich aus dem Backend nicht abfragen.
 
 Was immer die Frage beantwortet, läuft bei jeder ausgehenden Anfrage mit. Es
 darf keine Policy-Entscheidung ändern, keine Anfrage scheitern lassen, nicht
@@ -46,13 +46,12 @@ geändert.
     fällt, wird sofort geschrieben, und Entscheidungen, die das
     abschließende Schreiben selbst auslöst, werden mit bis zu zwei
     weiteren Schreibvorgängen geschrieben. Der Recorder wirft nie eine
-    Exception. Nach einem Speicherfehler pausiert die Aufzeichnung für
-    15 Minuten, und eine Warnung wird protokolliert. Ein Worker, der auf
+    Exception. Nach einem fehlgeschlagenen Schreiben pausiert die Aufzeichnung
+    für 15 Minuten, und eine Warnung wird protokolliert. Ein Worker, der auf
     Nachrichten wartet, trifft keine Entscheidung; ein Listener speichert seine
-    Zähler deshalb zwischen zwei Nachrichten. Die Zahl
-    der Entscheidungen, die er nicht zählen konnte, protokolliert er: den
-    ersten Verlust mit dem nächsten Schreiben, spätere am Ende des
-    Prozesses.
+    Zähler deshalb zwischen zwei Nachrichten. Der Recorder protokolliert, wie
+    viele Entscheidungen er nicht zählen konnte: den ersten Verlust mit dem
+    nächsten Schreiben, spätere am Ende des Prozesses.
 *   Die Aufzeichnung ist aus, bis ein Administrator die Extension-Einstellung
     :literal:`statisticsEnabled` einschaltet. Die Zähler können sich auf
     Personen beziehen; eine Installation oder ein Update darf deshalb nicht von
@@ -78,7 +77,7 @@ geändert.
     Statistik enthält dann ein Pseudonym, das das Protokoll nicht
     enthält. Die Statistik speichert das Ziel jeder Entscheidung, auch der
     erlaubten Entscheidungen, von denen das Protokoll keine Stichprobe
-    nimmt, und der Ablehnungen jenseits seiner Drosselung. Ein Zähler
+    nimmt, und der Ablehnungen jenseits seiner Ratenbegrenzung. Ein Zähler
     behält die Form, in der er aufgezeichnet wurde: Im Klartext
     aufgezeichnete Hostnamen bleiben nach einem Wechsel zu
     :literal:`hash`, bis die Aufbewahrungsfrist sie entfernt. Das Modul
@@ -115,8 +114,8 @@ geändert.
 Betrachtete Alternativen
 ========================
 
-*   **Das Entscheidungsprotokoll auswerten:** bewusst Stichprobe und Drosselung,
-    nicht abfragbar und ohne Aufrufer.
+*   **Das Entscheidungsprotokoll auswerten:** bewusst Stichprobe und
+    Ratenbegrenzung, nicht abfragbar und ohne Aufrufer.
 *   **Eine Zeile je Entscheidung speichern:** wächst mit dem Verkehr,
     braucht einen Schreibvorgang je Entscheidung und hält mehr Details
     fest, als ein Überblick braucht.
@@ -146,8 +145,8 @@ Die Zahlen zählen Entscheidungen, nicht Anfragen, und sind eine
 Untergrenze: Ein hart beendeter Prozess verliert seine Zähler, und Zähler
 jenseits einer Grenze werden zusammengefasst oder verworfen. Das TYPO3-Log
 nennt, wie viele Entscheidungen ein Prozess verloren hat, außer für einen
-hart beendeten Prozess, für Entscheidungen nach einem Speicherfehler und
-für einen Prozess, dessen Recorder erst entsteht, nachdem PHP seine
+hart beendeten Prozess, für Entscheidungen nach einem fehlgeschlagenen Schreiben
+und für einen Prozess, dessen Recorder erst entsteht, nachdem PHP seine
 Shutdown-Funktionen ausgeführt hat. Anfragen am Guard vorbei und Anfragen
 im Modus :literal:`disabled` erscheinen nicht. Die Zuordnung kann die falsche
 Extension nennen. Das Handbuch nennt diese Grenzen unter
@@ -180,24 +179,24 @@ Ein Statement, das mehrere Zeilen ändert, kann mit einem anderen in einen
 Deadlock geraten, wenn die Datenbank die Zeilen in anderer Reihenfolge
 sperrt. Die Datenbank beendet dann eines der beiden Statements und rollt es
 zurück, und der Recorder führt es noch einmal aus. Einen zweiten Deadlock
-behandelt er wie jeden Speicherfehler: eine Warnung, und die Aufzeichnung
-pausiert. In Versuchen mit 16 Prozessen und je 6.400 Schreibvorgängen endeten
-so acht Statements in vier Versuchen auf MySQL 8.4.13, sechs in zwei
-Versuchen auf MariaDB 12.3.4 und keines in zwei Versuchen auf PostgreSQL
-17.11. Nach der Wiederholung waren alle 156.567 Entscheidungen jedes Versuchs
-gespeichert. Eine Sperre auf der Tabelle verzögert weiterhin
+behandelt er wie jedes andere fehlgeschlagene Schreiben: eine Warnung, und die
+Aufzeichnung pausiert. In Versuchen mit 16 Prozessen und je 6.400
+Schreibvorgängen endeten so acht Statements in vier Versuchen auf MySQL 8.4.13,
+sechs in zwei Versuchen auf MariaDB 12.3.4 und keines in zwei Versuchen auf
+PostgreSQL 17.11. Nach der Wiederholung waren alle 156.567 Entscheidungen jedes
+Versuchs gespeichert. Eine Sperre auf der Tabelle verzögert weiterhin
 das Schreiben und damit das Ende des Webaufrufs oder, in einem lange
 laufenden Prozess, die ausgehende Anfrage, die das Schreiben ausgelöst
 hat. Ausgabe, die PHP noch puffert, erreicht den Client erst nach dem
 Schreiben; ein Client oder Proxy mit kürzerem Timeout bricht den
 Webaufruf deshalb ab. Das Schreiben setzt kein eigenes Sperr-Timeout, weil
 diese Einstellung je Datenbank verschieden ist und die Verbindung ändern
-würde, die sich die Anwendung teilt.
+würde, die auch die Anwendung verwendet.
 
 Abgelaufene Stunden entfernt der Befehl
 :literal:`http-guard:statistics-prune` und, höchstens sechs auf einmal,
 der Prozess, der den ersten Zähler einer Stunde speichert. Ein Webaufruf
-führt kein :literal:`DELETE` ohne Grenze mehr aus. Mit :literal:`--all`
+führt nie ein :literal:`DELETE` ohne Grenze aus. Mit :literal:`--all`
 entfernt der Befehl jeden Zähler, zum Beispiel Hostnamen, die vor einem
 Wechsel zu :literal:`hash` im Klartext aufgezeichnet wurden.
 

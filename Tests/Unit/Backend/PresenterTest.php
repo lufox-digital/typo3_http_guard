@@ -195,6 +195,30 @@ final class PresenterTest extends TestCase
         self::assertSame(['value' => '123', 'label' => '123', 'selected' => true], self::at($digits, 'filter', 'selects', 0, 'options', 1));
     }
 
+    /**
+     * Links select one profile or one destination. The form shows such a filter only while it is
+     * set: it can be removed there, but no list offers it.
+     */
+    public function testAFilterThatALinkHasSetCanBeRemovedInTheForm(): void
+    {
+        $pseudonym = 'https://' . str_repeat('0a', 32) . ':8443';
+        $selects   = static fn (array $view): array => (array) self::at($view, 'filter', 'selects');
+        $select    = static fn (string $name, string $value, string $label): array => [
+            'name'    => $name,
+            'label'   => '[filter.' . $name . ']',
+            'options' => [['value' => '', 'label' => '[filter.any]', 'selected' => false], ['value' => $value, 'label' => $label, 'selected' => true]],
+        ];
+        $violations = $selects(self::presenter()->violations(new ViewQuery(profile: 'erp', destination: $pseudonym), ModuleData::storage(), self::page([]), []));
+        self::assertSame(['profile', 'destination', 'caller', 'decision', 'level', 'binding'], array_column($violations, 'name'));
+        self::assertSame($select('profile', 'erp', 'erp'), $violations[0]);
+        self::assertSame($select('destination', $pseudonym, 'https://0a0a0a0a0a0a:8443'), $violations[1]);
+        $profiles = self::presenter()->profiles(new ViewQuery(Period::Week, profile: '2026'), ModuleData::storage(), self::page([]), []);
+        self::assertSame(['profile', 'caller'], array_column($selects($profiles), 'name'));
+        self::assertSame($select('profile', '2026', '2026'), $selects($profiles)[0]);
+        self::assertSame('/profiles?period=7d', self::at($profiles, 'filter', 'resetUrl'));
+        self::assertSame([false, '[empty.filtered]'], [$profiles['steps'], $profiles['empty']]);
+    }
+
     public function testTheSearchHelpExplainsPseudonyms(): void
     {
         $help = static fn (string $source): mixed => self::at(self::presenter()->destinations(new ViewQuery(), ModuleData::storage(['destinationSource' => $source]), self::page([]), []), 'filter', 'searchHelp');
@@ -274,6 +298,9 @@ final class PresenterTest extends TestCase
             ],
             $urls(self::presenter()->violations($query, $storage, self::page([]), [])),
         );
+        // One profile stays selected where the view has that filter, one destination only on the violations.
+        $exact = $urls(self::presenter()->violations(new ViewQuery(profile: 'erp', destination: 'https://erp.test'), $storage, self::page([]), []));
+        self::assertSame(['/violations?period=24h&profile=erp&destination=https%3A%2F%2Ferp.test', '/extensions?period=24h', '/destinations?period=24h', '/profiles?period=24h&profile=erp'], array_slice($exact, 1));
         // No violation is an allowed decision: the filter would empty the list.
         $allowed = $urls(self::presenter()->extensions(new ViewQuery(decision: 'allow', level: 'low'), $storage, self::page([])));
         self::assertSame(['/violations?period=24h&level=low', '/destinations?period=24h&decision=allow&level=low'], [$allowed[1], $allowed[3]]);

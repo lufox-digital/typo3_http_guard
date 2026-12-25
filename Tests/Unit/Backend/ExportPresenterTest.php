@@ -50,6 +50,9 @@ final class ExportPresenterTest extends TestCase
             ['no', 'Städtische Bühnen – Köln', '2026-10-09T12:20:00Z', '2026-10-08T12:20:00Z', '2026-10-09T12:20:00Z', 'caller=news decision=sent_anyway search=erp', 'enforce', 'abc123'],
             array_slice($file['rows'][0], -8),
         );
+        // The selection of one destination is written in full, like the destination itself.
+        $exact = self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, new ViewQuery(profile: 'erp', destination: 'https://' . self::PSEUDONYM), self::page([$row]), self::CONTEXT);
+        self::assertSame('profile=erp destination=https://' . self::PSEUDONYM, $exact['rows'][0][count($exact['header']) - 3]);
         $complete = self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, new ViewQuery(), self::page([$row]), self::CONTEXT);
         self::assertSame(['yes', ''], [$complete['rows'][0][count($complete['header']) - 8], $complete['rows'][0][count($complete['header']) - 3]]);
         // Counters that begin late in the period make the file incomplete as well.
@@ -68,7 +71,7 @@ final class ExportPresenterTest extends TestCase
     public function testTheNameOfAFilteredFileSaysSo(): void
     {
         $name = static fn (ViewQuery $query, bool $truncated = false): string => self::presenter()->file(LinksInterface::VIEW_EXTENSIONS, $query, self::page([], $truncated), ['site' => 'Shop'] + self::CONTEXT)['name'];
-        foreach ([new ViewQuery(caller: 'news'), new ViewQuery(decision: 'deny'), new ViewQuery(level: 'high'), new ViewQuery(binding: 'with'), new ViewQuery(search: 'x')] as $query) {
+        foreach ([new ViewQuery(caller: 'news'), new ViewQuery(profile: 'erp'), new ViewQuery(destination: 'https://erp.test'), new ViewQuery(decision: 'deny'), new ViewQuery(level: 'high'), new ViewQuery(binding: 'with'), new ViewQuery(search: 'x')] as $query) {
             self::assertSame('http-guard-shop-extensions-24h-2026-10-09-filtered.csv', $name($query));
         }
         self::assertSame('http-guard-shop-extensions-24h-2026-10-09-filtered-incomplete.csv', $name(new ViewQuery(search: 'x'), true));

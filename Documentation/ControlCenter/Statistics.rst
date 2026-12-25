@@ -223,10 +223,8 @@ When counters are written
 *   A process, that is one web request or one command, collects its counters in
     memory and writes them when it ends. A process that runs longer writes
     them every five minutes, with the next decision; a Messenger worker writes
-    them between two messages as well. Other loops can call
-    :php:`Netresearch\NrHttpGuard\Statistics\DecisionRecorder::flushDue()`.
-    A process that is killed or exceeds its memory limit loses what it has not
-    written. No log entry states that loss.
+    them between two messages as well. A process that is killed or exceeds its
+    memory limit loses what it has not written. No log entry states that loss.
 *   In the usual case a web request ends with one :literal:`UPDATE`. A new
     counter takes four statements.
 *   Counters are never written inside an open database transaction of the
@@ -235,8 +233,9 @@ When counters are written
     request until the database grants the lock or gives up.
 *   If a write fails, recording pauses for 15 minutes, which for a web request
     means until its end. One warning in the TYPO3 log names the exception class
-    and the number of lost decisions. A request never fails because of the
-    statistics.
+    and the number of decisions that this write lost. Decisions taken during the
+    pause are not counted, and no log entry states their number. A request never
+    fails because of the statistics.
 *   Decisions that could not be counted for another reason are reported with
     the warning "HTTP Guard decision statistics are incomplete" and their
     number.

@@ -48,6 +48,33 @@ final class ViewQueryTest extends TestCase
         self::assertEquals($query, ViewQuery::fromInput($query->arguments()));
     }
 
+    /** @param array<string,string> $input */
+    #[DataProvider('exact')]
+    public function testALinkSelectsOneProfileAndOneDestination(array $input): void
+    {
+        $query = ViewQuery::fromInput($input);
+        self::assertSame(['period' => '24h'] + $input, $query->arguments());
+        self::assertSame([$input['profile'] ?? '', $input['destination'] ?? ''], [$query->profile, $query->destination]);
+        self::assertTrue($query->filtered());
+    }
+
+    /** @return iterable<string,array{array<string,string>}> */
+    public static function exact(): iterable
+    {
+        yield 'profile' => [['profile' => 'erp']];
+        yield 'profile with every permitted character' => [['profile' => '0Erp_v2.write-A']];
+        yield 'longest profile name' => [['profile' => str_repeat('a', 64)]];
+        yield 'profile and destination' => [['profile' => 'erp', 'destination' => 'https://erp.example']];
+        yield 'host with a port' => [['destination' => 'https://erp.example:8443']];
+        yield 'another scheme' => [['destination' => 'ftpes://files.example:21']];
+        yield 'IPv4 address' => [['destination' => 'http://192.0.2.10']];
+        yield 'IPv6 address' => [['destination' => 'https://[2001:db8::1]:8443']];
+        yield 'mapped IPv6 address' => [['destination' => 'https://[::ffff:192.0.2.10]']];
+        yield 'pseudonym' => [['destination' => 'https://' . str_repeat('0a', 32) . ':8443']];
+        yield 'host without scheme' => [['destination' => 'erp.example']];
+        yield 'longest host name' => [['destination' => 'https://' . str_repeat('a', 253)]];
+    }
+
     /** @param array<array-key,mixed> $input */
     #[DataProvider('rejected')]
     public function testAnythingElseFallsBackToTheDefault(array $input): void
@@ -65,6 +92,22 @@ final class ViewQueryTest extends TestCase
         yield 'caller with line break' => [['caller' => "news\n"]];
         yield 'caller too long' => [['caller' => str_repeat('a', 61)]];
         yield 'caller as array' => [['caller' => ['news']]];
+        yield 'profile with markup' => [['profile' => '<b>erp</b>']];
+        yield 'profile that begins with a hyphen' => [['profile' => '-erp']];
+        yield 'profile with line break' => [['profile' => "erp\n"]];
+        yield 'profile too long' => [['profile' => str_repeat('a', 65)]];
+        yield 'profile as array' => [['profile' => ['erp']]];
+        yield 'destination with a path' => [['destination' => 'https://erp.example/orders']];
+        yield 'destination with credentials' => [['destination' => 'https://user@erp.example']];
+        yield 'destination with markup' => [['destination' => 'https://<script>']];
+        yield 'destination in upper case' => [['destination' => 'https://ERP.example']];
+        yield 'destination with line break' => [['destination' => "https://erp.example\n"]];
+        yield 'destination with port zero' => [['destination' => 'https://erp.example:0']];
+        yield 'destination with too long a port' => [['destination' => 'https://erp.example:123456']];
+        yield 'IPv6 address without brackets' => [['destination' => 'https://2001:db8::1']];
+        yield 'destination that is only a scheme' => [['destination' => 'https://']];
+        yield 'host name too long' => [['destination' => 'https://' . str_repeat('a', 254)]];
+        yield 'destination as array' => [['destination' => ['https://erp.example']]];
         yield 'unknown decision' => [['decision' => 'approve']];
         yield 'decision in upper case' => [['decision' => 'DENY']];
         yield 'level of a subject without anything to check' => [['level' => 'none']];
@@ -99,7 +142,7 @@ final class ViewQueryTest extends TestCase
 
     public function testEveryFilterCountsAsOne(): void
     {
-        foreach (['caller' => 'news', 'decision' => 'sent_anyway', 'level' => 'low', 'binding' => 'with', 'search' => 'api'] as $name => $value) {
+        foreach (['caller' => 'news', 'profile' => 'erp', 'destination' => 'https://api.example', 'decision' => 'sent_anyway', 'level' => 'low', 'binding' => 'with', 'search' => 'api'] as $name => $value) {
             $query = ViewQuery::fromInput([$name => $value]);
             self::assertTrue($query->filtered(), $name);
             self::assertSame(['period' => '24h', $name => $value], $query->arguments());
@@ -129,6 +172,13 @@ final class ViewQueryTest extends TestCase
             new ViewQuery(Period::Month, 'shop', 'allow', 'low', 'without', 'erp', 'blocked', false, 9),
             $query->with(['period' => Period::Month, 'caller' => 'shop', 'decision' => 'allow', 'level' => 'low', 'binding' => 'without', 'search' => 'erp', 'sort' => 'blocked', 'descending' => false, 'page' => 9]),
         );
+        $exact = new ViewQuery(Period::Week, 'news', sort: 'total', page: 4, profile: 'erp', destination: 'https://api.example');
+        self::assertEquals($exact, $exact->with([]));
+        self::assertEquals(new ViewQuery(Period::Week, 'news', sort: 'total', page: 2, profile: 'erp', destination: 'https://api.example'), $exact->withPage(2));
+        self::assertEquals(new ViewQuery(Period::Week, 'news', sort: 'total', page: 4, profile: 'shop', destination: 'https://shop.example'), $exact->with(['profile' => 'shop', 'destination' => 'https://shop.example']));
+        self::assertEquals(new ViewQuery(Period::Week, profile: 'erp'), $exact->keep(['profile']));
+        self::assertEquals(new ViewQuery(Period::Week, 'news', destination: 'https://api.example'), $exact->keep(['caller', 'destination']));
+        self::assertEquals(new ViewQuery(Period::Week), $exact->reset());
         // The current column toggles its direction, another column starts descending, a text ascending.
         self::assertEquals(new ViewQuery(Period::Week, 'news', 'deny', 'medium', 'with', 'api', 'total', false, 1), $query->withSort('total'));
         self::assertTrue($query->withSort('total')->withSort('total')->descending);

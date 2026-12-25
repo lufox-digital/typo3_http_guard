@@ -15,15 +15,17 @@ der Zeitzone des Servers und im Datumsformat der Installation.
 
 Zustand
     Der Kasten oben nennt den Modus des Guards, ob Anfragen geschützt sind, und
-    die Verstöße der letzten 24 Stunden und 7 Tage.
+    die Verstöße der letzten 24 Stunden und 7 Tage. Im Modus observe sagt er
+    auch, weshalb der Modus enforce jede Anfrage blockieren würde, zum Beispiel
+    wegen einer Proxy-Variablen des PHP-Prozesses.
 
 Das zuerst prüfen
-    Die fünf Policy-Verstöße mit der höchsten Einstufung, davon die jüngsten
+    Die fünf Policy-Verstöße mit der höchsten Einstufung, davon die häufigsten
     zuerst. Der Pfeil öffnet eine Zeile: Sie sagt, was passiert ist, was zu tun
     ist und wo nachzusehen ist.
 
 Offene Punkte
-    Was eine Entscheidung braucht, das Dringendste zuerst: Profile, die
+    Was ein Administrator entscheiden muss, das Dringendste zuerst: Profile, die
     abgelaufen sind, innerhalb von 30 Tagen ablaufen oder ein Review brauchen,
     HTTP-Einstellungen von TYPO3, mit denen der Modus :literal:`enforce` jede
     Anfrage ablehnen würde, Proxy-Variablen des PHP-Prozesses, eine Policy, die
@@ -39,8 +41,8 @@ Entscheidungen je Zeitraum
     Dieselben Zahlen für alle drei Zeiträume nebeneinander.
 
 Guard und Aufzeichnung
-    Modus und Revision der Policy, die Größe der Tabelle, die älteste und die
-    jüngste Stunde und die Form, in der Ziele aufgezeichnet werden.
+    Modus und Revision der Policy, die Größe der Tabelle, die älteste Stunde,
+    die letzte Entscheidung und die Form, in der Ziele aufgezeichnet werden.
 
 .. _control-center-lists:
 
@@ -65,12 +67,19 @@ Listen
     *   - :guilabel:`Profile`
         - Jedes Endpunktprofil und jedes Verbindungsprofil der Policy mit
           verantwortlicher Stelle, Zweck, Review-Termin, Ablauf und Nutzung.
-          Profile, die Entscheidungen nennen, die Policy aber nicht mehr
-          enthält, stehen ebenfalls hier.
+          Profile, die in Entscheidungen vorkommen, aber nicht mehr in der
+          Policy stehen, sind ebenfalls aufgeführt.
 
-Jede Liste zeigt 25 Zeilen je Seite. Ein Klick auf eine Spaltenüberschrift
-sortiert die Liste, ein zweiter kehrt die Reihenfolge um. Die Buttons in den
-Details öffnen eine andere Ansicht, die nur zeigt, was zu der Zeile gehört.
+Jede Liste zeigt 25 Zeilen je Seite. Ein Klick auf eine Spaltenüberschrift mit
+Sortiersymbol sortiert die Liste, ein zweiter kehrt die Reihenfolge um. Die
+Buttons in den Details öffnen eine andere Ansicht, die nur zeigt, was zu der
+Zeile gehört.
+
+.. figure:: /Images/ControlCenter/PolicyViolations.png
+    :alt: Liste der Policy-Verstöße mit Filtern und fünf Zeilen, die erste davon aufgeklappt mit den Antworten auf Was ist passiert, Was ist zu tun und Wo
+    :zoom: lightbox
+
+    :guilabel:`Policy-Verstöße` mit einer aufgeklappten Zeile.
 
 .. list-table:: Filter
     :header-rows: 1
@@ -94,13 +103,17 @@ Details öffnen eine andere Ansicht, die nur zeigt, was zu der Zeile gehört.
     *   - Extension
         - Nur Entscheidungen dieser Extension. Unter :guilabel:`Profile` nur
           die Profile, die sie im Zeitraum verwendet hat.
+    *   - Profilname, Ziel
+        - Genau ein Profil oder ein Ziel. Die Buttons in den Details einer Zeile
+          setzen diese Filter; das Formular zeigt sie nur, solange sie gesetzt
+          sind. Die Auswahl :guilabel:`Alle` entfernt sie.
 
 Ein anderer Tab übernimmt die Filter, die er ebenfalls hat, nicht aber Suche,
 Sortierung und Seite.
 
 Die Adresse einer gefilterten Liste enthält die Filter und lässt sich deshalb
-als Lesezeichen speichern. Ein Hostname in der Suche steht damit auch im
-Verlauf des Browsers und im Zugriffslog des Webservers.
+als Lesezeichen speichern. Ein Hostname in der Suche oder im Filter für ein Ziel
+steht damit auch im Verlauf des Browsers und im Zugriffslog des Webservers.
 
 .. _control-center-periods:
 

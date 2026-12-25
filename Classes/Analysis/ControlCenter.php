@@ -146,11 +146,14 @@ final readonly class ControlCenter
         $counters = $this->counters($query->period);
         $entries  = array_filter(
             $this->ofCaller($counters, $query),
-            static fn (StatisticsEntry $entry): bool => $entry->violation() && match ($query->binding) {
-                ViewQuery::BINDING_WITH    => $entry->profileId !== '',
-                ViewQuery::BINDING_WITHOUT => $entry->profileId === '',
-                default                    => true,
-            },
+            static fn (StatisticsEntry $entry): bool => $entry->violation()
+                && ($query->profile === '' || $entry->profileId === $query->profile)
+                && ($query->destination === '' || Destination::of($entry)->address(true) === $query->destination)
+                && match ($query->binding) {
+                    ViewQuery::BINDING_WITH    => $entry->profileId !== '',
+                    ViewQuery::BINDING_WITHOUT => $entry->profileId === '',
+                    default                    => true,
+                },
         );
         $rows = [];
         foreach ($this->group($entries, static fn (StatisticsEntry $entry): string => implode("\n", [
@@ -274,6 +277,7 @@ final readonly class ControlCenter
             $rows,
             // With an extension selected the list holds the profiles that this extension used.
             static fn (ProfileReport $row): bool => ($query->caller === '' || $row->facts->total > 0)
+                && ($query->profile === '' || $row->id === $query->profile)
                 && ($needle === '' || self::contains([$row->id, $row->profile->address, $row->profile->owner, $row->profile->purpose], $needle)),
         );
         $value = static function (ProfileReport $row) use ($query): int|string {

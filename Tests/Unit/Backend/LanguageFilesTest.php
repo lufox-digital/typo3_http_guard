@@ -49,6 +49,25 @@ final class LanguageFilesTest extends TestCase
         }
     }
 
+    /** Whoever reads the German text must learn of every command and every setting that the English one names. */
+    #[DataProvider('files')]
+    public function testBothLanguagesNameTheSameCommandsAndSettings(string $file): void
+    {
+        $names = static function (string $text): array {
+            preg_match_all('/http-guard:[a-z-]+(?: --?[a-z-]+)?|\$GLOBALS(?:\[\'\w+\'\])+|\b(?:[a-z]+\.)?[a-z]+(?:[A-Z][a-z]+)+\b|\b[a-z]+(?:_[a-z]+)+(?:\.php)?\b/', $text, $matches);
+            $found = array_unique($matches[0]);
+            sort($found);
+
+            return $found;
+        };
+        $compared = 0;
+        foreach (self::units('de.' . $file) as $id => $unit) {
+            self::assertSame($names($unit['source']), $names($unit['target']), $id);
+            $compared += count($names($unit['source']));
+        }
+        self::assertNotSame(0, $compared);
+    }
+
     #[DataProvider('files')]
     public function testTheFilesDeclareTheirLanguages(string $file): void
     {
