@@ -282,8 +282,11 @@ final class FileTransferWireTest extends TestCase
 
     /** @param array<string,mixed> $options */
     #[DataProvider('statedSizes')]
-    public function testADownloadIsCompleteOrFails(array $options, ?string $contents, ?int $nativeCode): void
+    public function testADownloadIsCompleteOrFails(array $options, ?string $contents, ?int $nativeCode, bool $endsAtTheOpeningReply = false): void
     {
+        if ($endsAtTheOpeningReply && version_compare(self::libcurlVersion(), '7.87.0', '<')) {
+            self::markTestSkipped('libcurl before 7.87.0 ends a download at the size in the opening reply');
+        }
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
         $this->certificates[] = $certificate['directory'];
         // Without a pin the client resolves the target itself, so the target is an address there. The
@@ -316,9 +319,9 @@ final class FileTransferWireTest extends TestCase
         yield 'a size of zero, as for an unknown one' => [['sizeReply' => 0], '0123456789', null];
         yield 'a size with text before it' => [['sizeReply' => 'about 10'], '0123456789', null];
         yield 'a size with many leading zeros' => [['sizeReply' => '000000000000000000000010'], '0123456789', null];
-        yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null];
-        yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null];
-        yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE];
+        yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null, true];
+        yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null, true];
+        yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE, true];
         yield 'an early end that only the opening reply shows' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (10 bytes).', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'an early end that only the opening reply shows beside a size of zero' => [['sizeReply' => 0, 'openingReply' => '125 Data connection open (10 bytes)', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'a smaller size' => [['sizeReply' => 3], null, CURLE_PARTIAL_FILE];
@@ -334,13 +337,14 @@ final class FileTransferWireTest extends TestCase
     #[DataProvider('openTlsEnds')]
     public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options, bool $sizeShowsIt = false): void
     {
-        if (!$sizeShowsIt && !self::reportsAMissingClosureAlert()) {
-            self::markTestSkipped('libcurl 7.87.0 to 8.14.0 with OpenSSL does not report a missing TLS closure alert');
-        }
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
         $this->certificates[] = $certificate['directory'];
         $server               = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'cutAbrupt' => true, 'files' => ['/export/ten.bin' => '0123456789']]);
-        $client               = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
+        if (!$sizeShowsIt && self::libcurlAcceptsTheEnd($server, $tls, $certificate['authority'])) {
+            self::assertTrue(version_compare(self::libcurlVersion(), '8.15.0', '<'), 'The manual says that libcurl notices a missing closure alert from 8.15.0 on');
+            self::markTestSkipped('This libcurl does not notice a missing TLS closure alert');
+        }
+        $client = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->download('/export/ten.bin', 1000))[0]);
     }
 
@@ -353,15 +357,35 @@ final class FileTransferWireTest extends TestCase
         }
     }
 
-    /** libcurl 7.87.0 to 8.14.0 does not tell OpenSSL that the connection has ended, so OpenSSL reports no missing alert. */
-    private static function reportsAMissingClosureAlert(): bool
+    /**
+     * Whether libcurl alone, without the guard, reports success for this download. That depends on its
+     * version, on the version of OpenSSL and on patches of the distribution.
+     */
+    private static function libcurlAcceptsTheEnd(FakeFtpProcess $server, string $tls, string $authority): bool
+    {
+        $handle = curl_init(($tls === 'implicit' ? 'ftps' : 'ftp') . '://files.fixture.test:' . $server->port . '/export/ten.bin');
+        self::assertNotFalse($handle);
+        curl_setopt_array($handle, [
+            CURLOPT_RESOLVE               => ['files.fixture.test:' . $server->port . ':127.0.0.1'],
+            CURLOPT_PROXY                 => '',
+            CURLOPT_USERPWD               => 'transfer:fixture pass 9',
+            CURLOPT_USE_SSL               => CURLUSESSL_ALL,
+            CURLOPT_CAINFO                => $authority,
+            CURLOPT_IGNORE_CONTENT_LENGTH => true,
+            CURLOPT_RETURNTRANSFER        => true,
+            CURLOPT_TIMEOUT               => 15,
+        ]);
+        curl_exec($handle);
+
+        return curl_errno($handle) === CURLE_OK;
+    }
+
+    private static function libcurlVersion(): string
     {
         $version = curl_version();
         self::assertIsArray($version);
 
-        return !str_starts_with((string) $version['ssl_version'], 'OpenSSL/')
-            || version_compare((string) $version['version'], '7.87.0', '<')
-            || version_compare((string) $version['version'], '8.14.1', '>=');
+        return (string) $version['version'];
     }
 
     public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void
