@@ -119,16 +119,18 @@ scheme, port, resolver source and an internally generated correlation
 ID. According to :ref:`configuration-logging`, the host can be omitted,
 represented by an HMAC or explicitly logged in clear text.
 
-Bodies, headers, cookies, credentials, queries, complete URLs,
-certificate or key paths and request objects are not part of the event
-format. The correlation ID is not taken from an arbitrary incoming
-header. By default, allowed decisions are not sampled for logging.
-Denial events are rate limited per reporter and time window; counters
-continue to record every decision with bounded labels. Reporter
-counters live in the instance and need a separate metrics integration
+Bodies, headers, cookies, credentials, queries, complete URLs, certificate or
+key paths and request objects are not part of the event format. The correlation
+ID is not taken from an arbitrary incoming header. By default, allowed decisions
+are not sampled for logging. Denial events are rate limited per reporter and
+time window; counters continue to record every decision with bounded labels.
+Reporter counters live in the instance and need a separate metrics integration
 for centralized long-term reporting. Logger failures do not change
-authorization. A middleware between the two guard layers that waits
-synchronously for the request can cause two events for one refusal.
+authorization. When a log writer cannot be created, for example because its log
+file belongs to another user, the guard logs none of its decisions, and no
+message names the cause: check after the setup that a refused request leaves an
+entry. A middleware between the two guard layers that waits synchronously for
+the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that

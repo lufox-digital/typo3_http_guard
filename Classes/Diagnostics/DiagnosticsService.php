@@ -154,8 +154,9 @@ final readonly class DiagnosticsService
             if ($noDns && $target->literalIp === null && !array_key_exists($target->host, $config->data['resolver']['staticHosts'])) {
                 throw new PolicyException('resolution_unverified');
             }
-            $context  = ($this->policyRegistry)()->newContext($endpointId);
-            $decision = ($this->engine)()->evaluate($request, $context);
+            $context = ($this->policyRegistry)()->newContext($endpointId);
+            // TYPO3 applies this setting to every request, and it decides which of the approved addresses are left.
+            $decision = ($this->engine)()->evaluate($request, $context, \Netresearch\HttpGuard\Transport\OptionSanitizer::addressFamily($this->httpConfiguration()));
             $code     = match ($decision->reasonCode) {
                 'configuration_invalid', 'transport_unsupported', 'proxy_unsupported' => 3,
                 'resolution_unverified'                                               => 4,

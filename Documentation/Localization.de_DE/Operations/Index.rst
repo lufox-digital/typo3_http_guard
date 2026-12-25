@@ -129,6 +129,10 @@ Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
 weiterhin jede Entscheidung mit begrenzten Labels. Reporterzähler leben
 in der Instanz und benötigen für eine zentrale Langzeitauswertung eine
 eigene Metrik-Anbindung. Loggerfehler verändern die Autorisierung nicht.
+Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine Logdatei einem
+anderen Benutzer gehört, loggt der Guard keine seiner Entscheidungen, und keine
+Meldung nennt die Ursache: Nach der Einrichtung ist zu prüfen, ob ein
+abgelehnter Request einen Eintrag hinterlässt.
 Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf den
 Request wartet, kann zwei Ereignisse für eine Ablehnung verursachen.
 

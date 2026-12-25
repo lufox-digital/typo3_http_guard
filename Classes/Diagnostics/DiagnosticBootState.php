@@ -16,6 +16,9 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 final class DiagnosticBootState
 {
+    /** Whether the guard is registered. Its policy then stays until the process ends. */
+    public bool $registered = false;
+
     public ?string $failureReason = null;
 
     /** @param array<array-key, mixed> $argv */
@@ -36,6 +39,17 @@ final class DiagnosticBootState
             ['http-guard:doctor', 'http-guard:config-check', 'http-guard:policy-check', 'http-guard:legacy-report', 'http-guard:connection-check'],
             true,
         );
+    }
+
+    /**
+     * The services of the guard keep the policy and the log writers until the process ends. TYPO3 may still load a file
+     * that sets one or the other, so a call that needs the registered guard is refused before it creates them.
+     */
+    public function assertRegistered(): void
+    {
+        if (!$this->registered) {
+            throw new PolicyException($this->failureReason ?? 'configuration_invalid');
+        }
     }
 
     public function recordAndBlock(string $reason): void

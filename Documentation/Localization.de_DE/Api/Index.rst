@@ -34,6 +34,21 @@ unvertrauenswürdigen URLs ist :ref:`api-public-fetch` die engere API.
 RequestFactory-Anfragen übernehmen durch ein konfiguriertes Endpoint-Profil
 keine internen Rechte.
 
+Mancher Code erzeugt die Factory selbst und übergibt das eine Argument der
+Core-Klasse:
+
+.. code-block:: php
+    :caption: Eine Factory, die kein Service des Containers ist
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+Auch er erhält eine geschützte Factory; sie sendet mit der übergebenen
+Client-Factory. Ist diese Client-Factory eine eigene Klasse und nicht die, die
+der Container verwendet, lehnt der Modus :literal:`enforce` jede Anfrage mit
+:literal:`configuration_invalid` ab, denn eine solche Klasse kann die Handler
+des Guards weglassen. Der Modus :literal:`observe` meldet
+:literal:`would_deny` und sendet die Anfrage.
+
 .. _api-endpoint:
 
 Gebundene Integrationsclients
@@ -120,6 +135,24 @@ enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
 den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
 vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
 
+Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
+der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
+:php:`GuzzleException` fängt, behandelt eine Ablehnung deshalb genauso:
+:php:`GeneralUtility::getUrl()` gibt :php:`false` zurück, und der
+Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
+404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
+anderen Fehlern unterscheiden will, fängt
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+
+Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
+üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
+beiden fängt, fängt sie nicht. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss :php:`OutboundPolicyExceptionInterface`
+auslassen: Eine abgelehnte Anfrage zu wiederholen ändert nichts.
+:php:`getRequest()` gibt eine leere Anfrage zurück und
+:php:`getHandlerContext()` ein leeres Array, damit ein Log der Exception weder
+Adresse noch Header oder Body enthält.
+
 .. _api-sdk-options:
 
 SDK-Optionen und Streaming
@@ -137,21 +170,88 @@ Responsekopie im Guard anzulegen.
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
-Die entsprechende IP-Familienoption kann ausschließlich :literal:`v4` oder
-:literal:`v6` wählen und erweitert keine Adressfreigabe.
+Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
+:literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft, und ohne
+genehmigte Adresse der gewählten Familie wird der Request mit
+:literal:`resolution_unverified` abgelehnt.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
-die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
-Ende. Ein Promise-Callback
-darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
-außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
-Callbacks, wie der nächste Absatz beschreibt.
+Request nutzt denselben Resolver und Decision-Reporter. Sendet einer davon bei
+jedem Aufruf einen Request, muss er die Aufrufe überspringen, die sein eigener
+Request auslöst; sonst verschachteln sich die Requests ohne Ende.
+Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
+Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
+einem seiner Callbacks, wie unten beschrieben.
+
+Ein Log-Writer von TYPO3, der jeden Eintrag mit einem solchen Client sendet,
+wird noch einmal aufgerufen, für die Entscheidung über seinen eigenen Request,
+aber nicht für die Entscheidung über den Request, mit dem er diesen zweiten
+Eintrag sendet. Ob der Writer auf die Antworten wartet, spielt dabei keine
+Rolle. Ein Request, den er später sendet, etwa aus einem Promise-Callback oder
+am Ende des Web-Requests, zählt als Request der Anwendung, sodass jede geloggte
+Entscheidung darüber den nächsten Eintrag auslöst. Für einen solchen Writer muss
+die Policy den Log-Server erlauben, einen internen mit einem Endpoint-Profil,
+und :literal:`logging.allowedSampleRate` muss 0 bleiben.
+
+Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
+braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
+:ref:`api-endpoint`. Diesen Client gibt es in jedem Modus erst nach dem Boot: Er
+ist beim Schreiben eines Eintrags anzufordern, nicht im Konstruktor des Writers.
+Ein Eintrag kann auch früher kommen, zum Beispiel für eine PHP-Warnung in einer
+:file:`ext_localconf.php`; :php:`forEndpoint()` wirft dann eine Exception. TYPO3
+gibt jede Exception eines Writers an den Code weiter, der den Log-Eintrag
+schreibt, und während des Boots beendet sie TYPO3, wenn niemand sie fängt.
+Deshalb sind die Exceptions beider Aufrufe zu fangen:
+
+.. code-block:: php
+    :caption: Classes/Log/LogServerWriter.php in einem Sitepackage
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Log;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Throwable;
+    use TYPO3\CMS\Core\Log\LogRecord;
+    use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
+    use TYPO3\CMS\Core\Log\Writer\WriterInterface;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    final class LogServerWriter extends AbstractWriter
+    {
+        private ?ClientInterface $client = null;
+
+        public function writeLog(LogRecord $record): WriterInterface
+        {
+            try {
+                $this->client ??= GeneralUtility::makeInstance(
+                    EndpointClientFactoryInterface::class,
+                )->forEndpoint('log-server');
+                $this->client->sendRequest(new Request(
+                    'POST',
+                    'https://logs.internal.example/entries',
+                    [],
+                    (string) $record,
+                ));
+            } catch (Throwable) {
+                // TYPO3 bootet noch, oder der Log-Server ist nicht erreichbar.
+            }
+
+            return $this;
+        }
+    }
+
+Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
+die den Log-Server nicht erreichen.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

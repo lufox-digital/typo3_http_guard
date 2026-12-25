@@ -37,6 +37,15 @@ vor jedem Aufruf überprüft, auch in Disabled; ein Konflikt wird nicht
 überschrieben oder still akzeptiert. Core-Factory und PSR-Factory müssen
 dieselbe erwartete Instanz liefern.
 
+Solange TYPO3 die Dateien :file:`ext_localconf.php` lädt, kann die Registrierung
+für eine Extension noch fehlen, die TYPO3 vor HTTP Guard lädt. Die Modi
+:literal:`observe` und :literal:`disabled` senden deren Anfrage wie jede andere
+Anfrage vor der Registrierung des Guards; der Modus :literal:`enforce` lehnt sie
+ab. Eine Factory, die eine solche Extension mit einem Argument erzeugt, ist die
+Klasse des Core und sendet in jedem Modus; siehe :ref:`security-coverage`. Ist
+der Guard registriert, lehnen seine Handler eine Anfrage ohne die Registrierung
+in jedem Modus ab.
+
 :literal:`RequestFactoryCompatibility` prüft unterstützte Version,
 Sichtbarkeit, Vererbbarkeit, Rückgabetyp, Parameter und Konstruktor vor dem
 Laden der Ersatzklasse. Die Form mit :literal:`readonly` muss zum Core-Zweig
@@ -54,6 +63,31 @@ Extension nutzt, sendet über die Handler des ersten. Anschließend delegiert
 die Ersatzklasse an die ursprüngliche Core-Factory. Die Middlewareordnung,
 Core-Kontextregeln und der kontrollierte terminale Transport aus
 :ref:`adr-0003` bleiben zusätzliche Grenzen.
+
+.. _adr-0016-callers:
+
+Ergänzung: Code, der die Factory bereits verwendet
+==================================================
+
+Ergänzt am 2026-12-24. Der TYPO3 Core und Extensions verwenden die Factory auf
+Arten, die mit der ersten Fassung dieser Grenze nicht mehr funktionierten. Die
+folgenden Entscheidungen erhalten diese Aufrufe, ohne einen Weg um die Policy
+herum zu öffnen.
+
+* **Eine Ablehnung ist eine fehlgeschlagene Übertragung.**
+  :php:`PolicyException` erweitert die :php:`TransferException` von Guzzle. Der
+  Core fängt sie dort, wo ein Server nicht erreichbar sein kann: bei einer
+  Fehlerseite, einem Bericht oder einem Sprachpaket, das sich nicht laden
+  lässt. Sie ist keine :php:`ConnectException`, weil Retry-Middleware diese
+  wiederholt, und sie enthält keine Kopie der abgelehnten Anfrage. Die
+  Exception nur in der Request-Factory umzuwandeln, wurde verworfen: Der
+  Fehlerseiten-Handler des Core erzeugt einen Client und sendet damit, ohne
+  :php:`request()` aufzurufen.
+* **Eine Factory, die Code selbst erzeugt, ist geschützt.** Der Konstruktor der
+  Ersatzklasse nimmt das eine Argument der Core-Klasse an und bezieht den Guard
+  aus dem Service des Containers. Eine Client-Factory, deren Klasse der
+  Container nicht verwendet, lehnt der Modus :literal:`enforce` ab, denn nichts
+  belegt, ob ihre Clients die Handler des Guards enthalten.
 
 .. _adr-0016-alternatives:
 

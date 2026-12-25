@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Integration;
 
 use Closure;
 use DateTimeImmutable;
+use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
@@ -1209,6 +1210,26 @@ final class ProductionTransportTest extends TestCase
         }
     }
 
+    /**
+     * The system resolver knows this name as the private target. libcurl asks it when a pin holds no address
+     * of the family it is told to use, so the guard has to refuse before a native handle exists.
+     */
+    public function testAForcedFamilyWithoutAnApprovedAddressNeverReachesTheSystemResolver(): void
+    {
+        self::assertSame(['10.23.4.12'], gethostbynamel('nss-only-guard.test'), 'Execute with Docker --add-host=nss-only-guard.test:10.23.4.12');
+        $resolver                                 = new TransportResolver();
+        $resolver->answers['nss-only-guard.test'] = [['2600:7e00:6775:6172::100']];
+        [$factory]                                = $this->fixture([], $resolver);
+        foreach ([[['force_ip_resolve' => 'v4'], []], [[], ['force_ip_resolve' => 'v4']]] as [$defaults, $options]) {
+            $binding = $factory->createTransport($defaults);
+            $this->zeroContact(
+                fn () => $binding->client->request('POST', 'http://nss-only-guard.test:8090/echo', $options + ['body' => 'secret']),
+                'resolution_unverified',
+            );
+            self::assertSame(0, $binding->driver->counters()['nativeConstructed']);
+        }
+    }
+
     public function testNativeIpv6MappedAndCompleteDualStackFallbackPins(): void
     {
         foreach ([
@@ -1400,6 +1421,29 @@ final class ProductionTransportTest extends TestCase
             $provider,
         );
         $this->zeroContact(fn () => $factory->createTransport(), 'configuration_invalid');
+    }
+
+    /**
+     * TYPO3 creates its client with the handlers of the guard, and a project can add one to that client with push().
+     * It then stands behind the guard, which sends an enforced transfer itself.
+     */
+    public function testAHandlerBehindTheGuardRunsOnlyWhereNothingIsEnforced(): void
+    {
+        foreach (['enforce' => 'nobody', 'observe' => 'project', 'disabled' => 'project'] as $mode => $expected) {
+            [$factory] = $this->fixture(['mode' => $mode]);
+            $pair      = $factory->middlewarePair();
+            $ran       = 'nobody';
+            $leaf      = static fn (): PromiseInterface => Create::promiseFor(new Response(204));
+            $stack     = HandlerStack::create($leaf);
+            $stack->push($pair->boundary, 'nr/http-guard-boundary');
+            $stack->push($pair->terminal, 'nr/http-guard-terminal');
+            $stack->push(Middleware::tap(static function () use (&$ran): void {
+                $ran = 'project';
+            }), 'project');
+            $response = (new Client(['handler' => $stack]))->request('GET', 'http://guard.test:8090/echo');
+            self::assertSame($mode === 'enforce' ? 200 : 204, $response->getStatusCode(), $mode);
+            self::assertSame($expected, $ran, $mode);
+        }
     }
 
     public function testLargeResponseUsesCallerSinkWithoutGuardBodyCopy(): void

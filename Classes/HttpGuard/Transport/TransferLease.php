@@ -47,6 +47,9 @@ final class TransferLease
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
+    /** @var array<string,true> what a log writer recorded when it sent this request, empty for a request of other code */
+    private readonly array $writing;
+
     /** @param array<string,mixed> $options */
     public function __construct(
         private readonly TransferDriver $driver,
@@ -56,6 +59,7 @@ final class TransferLease
         array $options,
     ) {
         $this->options = self::nativeOptions($options);
+        $this->writing = $this->engine->writing();
         $this->outer   = new Promise(
             fn () => $this->driver->waitFor($this),
             $this->abandon(...),
@@ -207,6 +211,7 @@ final class TransferLease
         if ($this->stopCancelled()) {
             return;
         }
+        self::assertReachable($plan->addresses);
         $this->request = $plan->target->canonicalRequest;
         $factory       = new SingleUseCurlFactory(new CurlFactory(0));
         $this->factory = $factory;
@@ -229,6 +234,9 @@ final class TransferLease
         }
         $leaf['curl']  = $raw;
         $leaf['proxy'] = '';
+        // The plan holds only addresses of the chosen family. libcurl must not choose once more: it drops a
+        // pin without an address of its family and asks the system resolver.
+        unset($leaf['force_ip_resolve']);
         foreach (['on_headers', 'on_stats', 'on_trailers', 'progress'] as $name) {
             if (is_callable($leaf[$name] ?? null)) {
                 $leaf[$name] = $this->ownCallback($leaf[$name]);
@@ -244,7 +252,9 @@ final class TransferLease
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
             $primary = $stats->getHandlerStat('primary_ip');
-            if ($stats->hasResponse() && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
+            // A transfer that fails before it connects has no address. Any other one names it, also without a response.
+            $connected = $stats->hasResponse() || !in_array($primary, [null, ''], true);
+            if ($connected && (!is_string($primary) || !self::sameAddressIn($primary, $allowed))) {
                 throw $factory->refuse();
             }
             if ($userStats !== null) {
@@ -327,6 +337,22 @@ final class TransferLease
         };
     }
 
+    /**
+     * A libcurl without IPv6 support uses only the IPv4 addresses of a pin. When there is none, a release before
+     * 7.78.0 drops the pin and asks the system resolver, so the request could go to an address nobody checked.
+     *
+     * @param list<string> $approved
+     */
+    private static function assertReachable(array $approved): void
+    {
+        foreach ($approved as $address) {
+            if (!str_contains($address, ':')) {
+                return;
+            }
+        }
+        ConnectionRuntime::assertPinSupported($approved);
+    }
+
     private static function pin(ConnectionPlan $plan): string
     {
         if ($plan->addresses === []) {
@@ -381,7 +407,7 @@ final class TransferLease
     private function planRequest(RequestInterface $request): ConnectionPlan
     {
         try {
-            return $this->engine->plan($request, $this->context);
+            return $this->engine->plan($request, $this->context, OptionSanitizer::addressFamily($this->options), $this->writing);
         } catch (PolicyException $error) {
             $this->policyFailureReported = true;
             throw $error;
@@ -403,7 +429,7 @@ final class TransferLease
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), writing: $this->writing);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

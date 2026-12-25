@@ -22,6 +22,19 @@ for the Host header, TLS SNI and certificate verification. Failed
 pinning or connection establishment never falls back to an unbound
 DNS, stream or default handler.
 
+The request option :literal:`force_ip_resolve` selects among these
+addresses. The guard applies it before it binds them and does not pass it
+to libcurl, which from 7.86.0 to 8.19.0 drops a pin without an address of
+the chosen family and asks the system resolver instead. Without an
+approved address of that family the request is refused with
+:literal:`resolution_unverified`, before anything is sent.
+
+With a libcurl that was built without IPv6 support, a request whose approved
+addresses are all IPv6 addresses is refused with
+:literal:`transport_unsupported`. Such a libcurl cannot connect to them, and a
+release before 7.78.0 drops the pin and asks the system resolver instead.
+Observe mode does not foresee this refusal and reports :literal:`allow`.
+
 Each native attempt owns a cURL-multi handler and a cURL factory without
 a retained easy-handle pool. Fresh connections, forbidden reuse,
 disabled native DNS caching, fixed protocols and the absence of
@@ -196,27 +209,51 @@ request.
 Coverage and trust boundary
 ===========================
 
-Protection covers the registered Core RequestFactory path after
-activation and the bound clients produced by guard factories.
-Inconsistent middleware positions or ABI and version conflicts
-explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does
-not grant private access to the public Core client.
+Protection covers the registered Core RequestFactory path after activation, the
+HTTP client that TYPO3 offers in its container as
+:php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`,
+and the bound clients produced by guard factories. All services of a process
+share the client of the container. It keeps the handlers that are registered
+when it is created, but looks up those of the guard with each request. Without
+the handlers of the guard, enforce mode refuses a request of the factory or of
+this client with :literal:`configuration_invalid`. Observe and disabled mode
+send it; once TYPO3 has booted, observe mode reports it as
+:literal:`would_deny`. Inconsistent middleware positions or ABI and version
+conflicts explicitly reject the protected path. Existing Core context
+restrictions remain cumulative. A flat legacy Vault host list does not grant
+private access to the public Core client.
+
+In enforce mode the last handler of the guard sends the request itself, so a
+handler behind it does not run. Code that adds a handler to the stack of a
+client with :php:`push()`, for example to sign or to log each request, puts it
+there. In observe and disabled mode such a handler runs, and it can change the
+request after the guard has judged it. Add it with
+:php:`before('nr/http-guard-terminal', ...)` or :php:`unshift()` instead.
 
 The extension cannot contain arbitrary PHP code execution. These
 paths require their own integration:
 
-* Early bootstrap calls before registration. In enforce mode the guarded
-  RequestFactory refuses them with :literal:`configuration_invalid`; other
-  clients are not covered.
+* Early bootstrap calls before registration. The guard registers its handlers
+  in a listener for :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A
+  listener of another extension for the same event may run before it: give one
+  that sends requests the entry :literal:`after: 'nr-http-guard/register'`. In
+  enforce mode the guarded RequestFactory and the HTTP client of the container
+  refuse earlier calls with :literal:`configuration_invalid`. In observe and
+  disabled mode they are sent without a report.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   RequestFactory sends them.
-* Clients created without the RequestFactory, such as the PSR-18 client of the
-  container, once an extension has replaced the whole array
-  :literal:`HTTP.handler`. They take the handlers that are registered at that
-  time, while the RequestFactory refuses the request in enforce mode. An
-  extension has to add its own key to the array instead.
+* Clients that come neither from the RequestFactory nor from the container, such
+  as one that code creates with the client factory of the Core. They keep the
+  handlers that are registered at that time, so they are unguarded when they are
+  created before the registration, or after an extension has replaced the whole
+  array :literal:`HTTP.handler`. An extension has to add its own key to the
+  array instead. The same applies to a client in the container that a project
+  creates with a factory of its own or with an expression.
+* A RequestFactory that code creates with an argument before TYPO3 loads HTTP
+  Guard, for example in an :file:`ext_localconf.php`. It is the class of the
+  Core. In every mode it sends without the guard until the handlers are
+  registered, and with a client factory that leaves them out also afterwards.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.

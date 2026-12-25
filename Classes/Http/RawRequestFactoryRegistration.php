@@ -35,6 +35,12 @@ final readonly class RawRequestFactoryRegistration
         }
     }
 
+    /** Whether the entry of ext_localconf.php of HTTP Guard is missing: TYPO3 loads that file later, or something removed the entry. */
+    public function outstanding(): bool
+    {
+        return $this->objectMapping(RequestFactory::class) === null;
+    }
+
     private function objectMapping(string $class): mixed
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
