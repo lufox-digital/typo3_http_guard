@@ -43,7 +43,8 @@ investigation; it does not permit an automatic replacement transport.
       - Check profile validity and recreate the client correctly.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
-        incompatible Core/SDK API, a second native attempt in one lease, or a
+        incompatible Core/SDK API, a host with only IPv6 addresses while
+        libcurl has no IPv6 support, a second native attempt in one lease, or a
         connection to an address other than the checked ones.
       - Check :literal:`doctor`, supported ranges, APIs and PHP functions.
     * - :literal:`proxy_unsupported`
@@ -56,8 +57,10 @@ investigation; it does not permit an automatic replacement transport.
       - Forbidden redirect origin, downgrade or invalid redirect option.
       - Inspect the actual Location and profile rules.
     * - :literal:`configuration_invalid`
-      - Schema error, inconsistent registry or middleware position, or a request
-        factory that code created with a client factory class of its own.
+      - Schema error, inconsistent registry or middleware position, a request
+        factory that code created with a client factory class of its own, or a
+        request of the RequestFactory or of the container's HTTP client before
+        TYPO3 has booted.
       - Check :literal:`config-check`, :literal:`doctor` and service wiring;
         correct the invalid deployment configuration. If only
         :literal:`typo3 setup` fails, check whether an
@@ -68,7 +71,8 @@ investigation; it does not permit an automatic replacement transport.
         extension was activated, either the new extension added a handler
         behind the guard, which works from the next request on, or an active
         extension replaces the whole array :literal:`HTTP.handler`. That
-        extension has to add its own key instead.
+        extension has to add its own key instead. A request that code sends
+        while TYPO3 boots has to be sent later.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

@@ -160,7 +160,7 @@ final class ConnectionRuntime
     /**
      * A pin that names an IPv6 address needs a libcurl with IPv6 support. A release before 7.78.0
      * without it skips the entry and resolves the host name itself; the address check after the
-     * transfer would notice that only when the credentials are sent.
+     * transfer would notice that only when the credentials or the request are sent.
      *
      * @param list<string> $addresses Approved address literals
      */
