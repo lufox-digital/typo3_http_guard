@@ -28,7 +28,10 @@ Ablehnung erwartet. Siehe :ref:`api-errors`.
 Eine Request-Factory, die Code selbst mit dem einen Argument der Core-Klasse
 erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
 :php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
-powermail enthalten solche Aufrufe. Siehe :ref:`api-core`.
+powermail enthalten solche Aufrufe. Hatte eine Extension, die TYPO3 vor HTTP
+Guard lädt, schon in ihrer :file:`ext_localconf.php` eine Request-Factory
+erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core, deren URLs
+nicht streng geprüft wurden. Siehe :ref:`api-core`.
 
 Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory

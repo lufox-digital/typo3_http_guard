@@ -27,7 +27,10 @@ change is breaking for code that catches :php:`GuzzleException` or
 A request factory that code creates itself with the one argument of the Core's
 class is guarded as well. Every such call ended with an
 :php:`ArgumentCountError`, in all three modes; the extensions crawler and
-powermail contain such calls. See :ref:`api-core`.
+powermail contain such calls. When an extension that TYPO3 loads before HTTP
+Guard had already created a request factory in its :file:`ext_localconf.php`,
+such calls got the factory of the Core instead, whose URLs were not checked
+strictly. See :ref:`api-core`.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
