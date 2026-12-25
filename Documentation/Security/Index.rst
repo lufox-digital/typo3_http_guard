@@ -325,7 +325,7 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     :literal:`configuration_invalid`. Run the command directly, for example
     from the cron table of the system.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
-    installed; see :ref:`installation-composer`.
+    installed; see :ref:`developer-troubleshooting-configuration-invalid`.
 *   **Control center.** These versions contain neither the backend module nor
     :literal:`http-guard:statistics-prune`, and they store no counters.
 

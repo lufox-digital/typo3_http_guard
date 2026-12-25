@@ -109,6 +109,8 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
     seines Bereichs. Die Meldung nennt die Option; wie die Website wieder läuft,
     beschreibt :ref:`configuration-recovery`.
+*   Die Policy steht nur unter dem früheren Schlüssel :literal:`nr_http_guard`;
+    siehe :ref:`rename-lufox-refusal`.
 *   Eine andere Extension ersetzt
     :php:`TYPO3\CMS\Core\Http\RequestFactory` über
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard
@@ -134,8 +136,11 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
 *   Ein Scheduler-Task führt :literal:`language:update` mit einer Version bis
     0.1.5 aus; siehe :ref:`security-versions`.
 *   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
-    bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
-    :ref:`installation-composer`.
+    bis 0.1.5 brechen ihn ab, solange die Extension installiert ist. Er hat dann
+    schon :file:`config/system/settings.php` geschrieben und Tabellen angelegt:
+    die Extension entfernen, die Datenbank leeren,
+    :literal:`typo3 setup --force` ausführen und die Extension wieder
+    installieren.
 
 .. _developer-troubleshooting-address-forbidden:
 

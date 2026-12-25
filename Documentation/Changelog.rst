@@ -12,6 +12,16 @@ not released yet are listed under :ref:`changelog-unreleased`.
 Unreleased
 ==========
 
+The extension has a new name. The extension key :literal:`nr_http_guard` is now
+:literal:`lf_http_guard`, the Composer package
+:literal:`netresearch/nr-http-guard` is now :literal:`lufox/lf-http-guard`, and
+the namespaces begin with :php:`Lufox` instead of :php:`Netresearch`. The policy
+and the log settings move to the new names. A policy that exists only under the
+former key stops TYPO3 with a message that names the key. Commands, options,
+reason codes and policy revisions stay the same. This change is breaking for
+every installation: :ref:`rename-lufox` describes the switch and
+:ref:`adr-0022` the reasons.
+
 A refused request now fails like an unreachable server for code that catches
 the exceptions of Guzzle, because :php:`PolicyException` extends
 :php:`GuzzleHttp\Exception\TransferException`. Before, a refusal passed the

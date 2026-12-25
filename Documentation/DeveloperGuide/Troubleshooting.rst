@@ -105,6 +105,8 @@ which still run, print it. These are the possible causes:
 *   The policy in :literal:`EXTCONF.lf_http_guard` is invalid: an unknown
     key, a wrong type or a value outside its range. The message names the
     option; :ref:`configuration-recovery` describes how to restore the website.
+*   The policy exists only under the former key :literal:`nr_http_guard`; see
+    :ref:`rename-lufox-refusal`.
 *   Another extension replaces
     :php:`TYPO3\CMS\Core\Http\RequestFactory` through
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does
@@ -128,8 +130,10 @@ which still run, print it. These are the possible causes:
 *   A scheduler task runs :literal:`language:update` with a version up to 0.1.5;
     see :ref:`security-versions`.
 *   The command was :literal:`typo3 setup` in a new project. Versions up to
-    0.1.5 stop it while the extension is installed; see
-    :ref:`installation-composer`.
+    0.1.5 stop it while the extension is installed. By then the command has
+    written :file:`config/system/settings.php` and created tables: remove the
+    extension, empty the database, run :literal:`typo3 setup --force` and
+    install the extension again.
 
 .. _developer-troubleshooting-address-forbidden:
 

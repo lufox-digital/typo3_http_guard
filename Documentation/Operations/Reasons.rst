@@ -111,9 +111,10 @@ automatically.
         :ref:`operations-invalid-configuration`. Send a request that comes too
         early after TYPO3 has booted. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is HTTP
-        Guard itself; see :ref:`installation-composer`. In later versions,
-        check whether an :file:`ext_localconf.php` does not tolerate running
-        twice, for example because it assigns the whole array
+        Guard itself; see
+        :ref:`developer-troubleshooting-configuration-invalid`. In later
+        versions, check whether an :file:`ext_localconf.php` does not tolerate
+        running twice, for example because it assigns the whole array
         :literal:`HTTP.handler` instead of adding a key, or changes the policy
         on the second run with :php:`array_merge_recursive()`. If the code
         appears right after an extension was activated, either the new

@@ -351,7 +351,8 @@ jede Änderung.
     :literal:`configuration_invalid`. Den Befehl direkt ausführen, zum Beispiel
     über die Cron-Tabelle des Systems.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
-    installiert ist; siehe :ref:`installation-composer`.
+    installiert ist; siehe
+    :ref:`developer-troubleshooting-configuration-invalid`.
 *   **Schaltzentrale.** Diese Versionen enthalten weder das Backend-Modul noch
     :literal:`http-guard:statistics-prune` und speichern keine Zähler.
 

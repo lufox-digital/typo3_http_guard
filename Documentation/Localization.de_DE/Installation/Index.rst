@@ -46,27 +46,14 @@ Composer registriert die Extension automatisch. :literal:`extension:setup` legt
 die Tabelle der :ref:`control-center` an. Nach dem Neuaufbau der Caches gilt für
 gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. Version 0.1.5
 ist eine Alpha-Version zur Evaluierung. Vor dem Deployment die aufgelösten
-Dependencies mit
-:ref:`installation-requirements` abgleichen. Die Extension benötigt kein
-zusätzliches Paket :literal:`netresearch/http-guard`.
+Dependencies mit :ref:`installation-requirements` abgleichen. Die Extension
+enthält ihren Sicherheitskern und benötigt kein weiteres Paket.
 
 .. note::
-    In einem neuen Projekt zuerst :literal:`typo3 setup` ausführen und HTTP
-    Guard danach installieren. Mit Versionen bis 0.1.5 bricht der Befehl mit
-    :literal:`Outbound HTTP policy: configuration_invalid` ab, solange die
-    Extension installiert ist. Der abgebrochene Lauf hat dann schon
-    :file:`config/system/settings.php` geschrieben und Datenbanktabellen
-    angelegt. Die Einrichtung ohne die Extension wiederholen. Dafür muss
-    die Datenbank leer sein, und :literal:`--force` überschreibt die
-    Einstellungsdatei:
-
-    .. code-block:: bash
-        :caption: Eine abgebrochene Einrichtung wiederholen
-
-        composer remove lufox/lf-http-guard
-        vendor/bin/typo3 setup --force
-        composer require lufox/lf-http-guard:^0.1
-        vendor/bin/typo3 cache:flush
+    Bis Version 0.1.5 hieß die Extension :literal:`nr_http_guard`, als
+    Composer-Paket :literal:`netresearch/nr-http-guard`. Eine solche
+    Installation erhält kein Update auf den neuen Namen; siehe
+    :ref:`rename-lufox`.
 
 .. _installation-classic:
 
@@ -338,3 +325,4 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
     :maxdepth: 1
 
     Compatibility
+    Renaming

@@ -157,7 +157,9 @@ this array does not exist. A policy in another place, for example
 :literal:`EXTENSIONS.lf_http_guard`, or under a key with a typing error has no
 effect. Without a policy in the right place, HTTP Guard uses the default policy.
 :literal:`config-check` and :literal:`doctor` name the wrong place in the
-warning :literal:`misplacedPolicies`.
+warning :literal:`misplacedPolicies`. There is one exception: a policy that
+exists only under the former key :literal:`nr_http_guard` stops TYPO3; see
+:ref:`rename-lufox-refusal`.
 
 .. _configuration-example:
 

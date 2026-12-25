@@ -207,6 +207,16 @@ Repository installieren. Danach
 sie meist mit :literal:`php typo3/sysext/core/bin/typo3`. Siehe
 :ref:`installation` und :ref:`installation-classic`.
 
+.. _faq-renamed:
+
+Was wurde aus nr_http_guard?
+----------------------------
+
+Es ist dieselbe Extension unter ihrem früheren Namen. Bis Version 0.1.5 wurde
+HTTP Guard als :literal:`nr_http_guard` veröffentlicht, seitdem heißt es
+:literal:`lf_http_guard`. Eine Installation mit dem früheren Namen erhält kein
+Update mehr, bis das Projekt umsteigt; siehe :ref:`rename-lufox`.
+
 .. _faq-configure:
 
 Muss ich etwas konfigurieren?

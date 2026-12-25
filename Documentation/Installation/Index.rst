@@ -45,24 +45,12 @@ creates the table of the :ref:`control-center`. After rebuilding caches,
 ordinary RequestFactory calls use the protected default. Version 0.1.5
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
-does not require an additional :literal:`netresearch/http-guard` package.
+contains its security core and needs no further package.
 
 .. note::
-    In a new project, run :literal:`typo3 setup` before you install HTTP
-    Guard. With versions up to 0.1.5 the command stops with
-    :literal:`Outbound HTTP policy: configuration_invalid` while the
-    extension is installed. The stopped run has then already written
-    :file:`config/system/settings.php` and created database tables. Repeat
-    the setup without the extension. The setup needs an empty database, and
-    :literal:`--force` overwrites the settings file:
-
-    .. code-block:: bash
-        :caption: Repeat a stopped setup
-
-        composer remove lufox/lf-http-guard
-        vendor/bin/typo3 setup --force
-        composer require lufox/lf-http-guard:^0.1
-        vendor/bin/typo3 cache:flush
+    Up to version 0.1.5 the extension was called :literal:`nr_http_guard`, as a
+    Composer package :literal:`netresearch/nr-http-guard`. Such an installation
+    is not updated to the new name; see :ref:`rename-lufox`.
 
 .. _installation-classic:
 
@@ -325,3 +313,4 @@ checks. Prepare the code of the project first:
     :maxdepth: 1
 
     Compatibility
+    Renaming

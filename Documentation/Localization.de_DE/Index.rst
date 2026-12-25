@@ -30,7 +30,8 @@ Prüfung und Verbindungsaufbau.
 Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung; siehe
 :ref:`security-alpha`. Dieses Handbuch beschreibt den aktuellen Stand des
 Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
-Versionen abweichen.
+Versionen abweichen. Sie tragen den früheren Namen :literal:`nr_http_guard`;
+siehe :ref:`rename-lufox`.
 
 .. important::
     Der Standardmodus nach der Aktivierung ist :literal:`enforce`.

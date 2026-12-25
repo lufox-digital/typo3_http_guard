@@ -27,7 +27,8 @@ and connection.
 
 Version 0.1.5 is an alpha release for evaluation; see :ref:`security-alpha`.
 This manual describes the current state of the repository;
-:ref:`security-versions` lists where the published versions differ.
+:ref:`security-versions` lists where the published versions differ. They have
+the former name :literal:`nr_http_guard`; see :ref:`rename-lufox`.
 
 .. important::
     The default mode after activation is :literal:`enforce`. Requests that

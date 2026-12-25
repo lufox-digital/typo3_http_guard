@@ -163,7 +163,9 @@ dieses Array nicht gibt. Eine Policy an einer anderen Stelle, zum Beispiel
 :literal:`EXTENSIONS.lf_http_guard`, oder unter einem Schlüssel mit Tippfehler
 wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
 Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
-Stelle in der Warnung :literal:`misplacedPolicies`.
+Stelle in der Warnung :literal:`misplacedPolicies`. Es gibt eine Ausnahme: Eine
+Policy, die nur unter dem früheren Schlüssel :literal:`nr_http_guard` steht,
+stoppt TYPO3; siehe :ref:`rename-lufox-refusal`.
 
 .. _configuration-example:
 

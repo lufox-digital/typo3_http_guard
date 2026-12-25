@@ -94,6 +94,7 @@ Prüfung.
 | --- | --- |
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation; gebundene Clients für FTP, SSH, TCP und TLS |
 | Extension-Schlüssel und Paket | `lf_http_guard`, Composer-Paket `lufox/lf-http-guard` |
+| Früherer Name | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard`, bis Version 0.1.5; siehe [Umstieg](Documentation/Localization.de_DE/Installation/Renaming.rst) |
 | Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung. Diese Seite beschreibt den aktuellen Stand des Repositorys; [was bis 0.1.5 anders ist](Documentation/Localization.de_DE/Security/Index.rst#security-versions), steht im Handbuch |
 | Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
@@ -127,11 +128,10 @@ installieren:
 composer require lufox/lf-http-guard:^0.1
 ```
 
-Composer registriert die Extension automatisch. In einem neuen Projekt zuerst
-`typo3 setup` ausführen: Versionen bis 0.1.5 brechen diesen Befehl ab, solange
-die Extension installiert ist. Wie es nach einem solchen Abbruch weitergeht,
-beschreibt die
-[Installationsanleitung](Documentation/Localization.de_DE/Installation/Index.rst).
+Composer registriert die Extension automatisch. Eine Installation von
+`nr_http_guard`, so ihr früherer Name bis Version 0.1.5, erhält kein Update
+auf den neuen Namen: [Umstieg von nr_http_guard auf
+lf_http_guard](Documentation/Localization.de_DE/Installation/Renaming.rst).
 
 ### Klassisches TYPO3
 

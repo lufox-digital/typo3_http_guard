@@ -86,6 +86,7 @@ Guard stops and describes how it checks a request.
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
 | Extension key and package | `lf_http_guard`, Composer package `lufox/lf-http-guard` |
+| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, up to version 0.1.5; see [how to switch](Documentation/Installation/Renaming.rst) |
 | Release status | Version 0.1.5, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.1.5](Documentation/Security/Index.rst#security-versions) |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
@@ -117,10 +118,10 @@ Install the published 0.1 series from
 composer require lufox/lf-http-guard:^0.1
 ```
 
-Composer registers the extension automatically. In a new project, run
-`typo3 setup` first: versions up to 0.1.5 stop this command while the extension
-is installed. The [installation guide](Documentation/Installation/Index.rst)
-describes how to continue after such a stop.
+Composer registers the extension automatically. An installation of
+`nr_http_guard`, the former name up to version 0.1.5, is not updated to the
+new name: [Switch from nr_http_guard to
+lf_http_guard](Documentation/Installation/Renaming.rst).
 
 ### Classic TYPO3
 

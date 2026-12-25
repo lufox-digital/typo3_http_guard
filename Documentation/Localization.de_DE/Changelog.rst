@@ -13,6 +13,17 @@ Die Änderungen von HTTP Guard nach Version, die neueste zuerst.
 Unveröffentlicht
 ================
 
+Die Extension hat einen neuen Namen. Der Extension-Schlüssel
+:literal:`nr_http_guard` heißt jetzt :literal:`lf_http_guard`, das
+Composer-Paket :literal:`netresearch/nr-http-guard` heißt
+:literal:`lufox/lf-http-guard`, und die Namespaces beginnen mit :php:`Lufox`
+statt :php:`Netresearch`. Policy und Log-Einstellungen ziehen auf die neuen
+Namen um. Eine Policy, die nur unter dem früheren Schlüssel steht, stoppt TYPO3
+mit einer Meldung, die den Schlüssel nennt. Befehle, Optionen, Ursachencodes und
+Policyrevisionen bleiben gleich. Diese Änderung ist für jede Installation nicht
+abwärtskompatibel: :ref:`rename-lufox` beschreibt den Umstieg, :ref:`adr-0022`
+die Gründe.
+
 Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
 fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
 erweitert :php:`GuzzleHttp\Exception\TransferException`. Bisher ging eine

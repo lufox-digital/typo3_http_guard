@@ -7,11 +7,15 @@ Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 
 ## Unterstützter Umfang
 
-HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung. Die veröffentlichte
-0.1-Reihe ist über
-[TER](https://extensions.typo3.org/extension/lf_http_guard) und
-[Packagist](https://packagist.org/packages/lufox/lf-http-guard) verfügbar.
-Ein stabiles Release gibt es noch nicht. Die unterstützten Versionen von PHP,
+HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung; ein stabiles Release
+gibt es noch nicht. Die Releases bis 0.1.5 tragen den früheren Namen
+`nr_http_guard` (`netresearch/nr-http-guard`). Jedes spätere Release erscheint
+nur als `lf_http_guard` im
+[TER](https://extensions.typo3.org/extension/lf_http_guard) und als
+`lufox/lf-http-guard` auf
+[Packagist](https://packagist.org/packages/lufox/lf-http-guard); den
+[Umstieg](Documentation/Localization.de_DE/Installation/Renaming.rst) beschreibt
+das Handbuch. Die unterstützten Versionen von PHP,
 TYPO3 und Guzzle nennt die
 [Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
 Kompatible Patch- und Minor-Versionen können ohne neues Extension-Release

@@ -197,6 +197,16 @@ a classic installation usually starts them with
 :literal:`php typo3/sysext/core/bin/typo3`. See :ref:`installation` and
 :ref:`installation-classic`.
 
+.. _faq-renamed:
+
+What became of nr_http_guard?
+-----------------------------
+
+It is the same extension under its former name. HTTP Guard was published as
+:literal:`nr_http_guard` up to version 0.1.5 and has been called
+:literal:`lf_http_guard` since. An installation with the former name receives no
+further update until the project switches; see :ref:`rename-lufox`.
+
 .. _faq-configure:
 
 Do I have to configure anything?

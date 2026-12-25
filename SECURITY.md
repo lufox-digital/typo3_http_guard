@@ -4,13 +4,18 @@
 
 ## Supported scope
 
-HTTP Guard 0.1.5 is an alpha for evaluation. The published 0.1 series is available from
-[TER](https://extensions.typo3.org/extension/lf_http_guard) and
-[Packagist](https://packagist.org/packages/lufox/lf-http-guard). There is no
-stable release yet. The [compatibility matrix](Documentation/Installation/Compatibility.rst)
-lists the supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
-versions can run without a new extension release when all installed dependencies
-fit together and the checks of TYPO3, Guzzle and cURL at runtime succeed.
+HTTP Guard 0.1.5 is an alpha for evaluation; there is no stable release yet.
+The releases up to 0.1.5 have the former name `nr_http_guard`
+(`netresearch/nr-http-guard`). Every later release is published only as
+`lf_http_guard` on [TER](https://extensions.typo3.org/extension/lf_http_guard)
+and as `lufox/lf-http-guard` on
+[Packagist](https://packagist.org/packages/lufox/lf-http-guard); the manual
+describes [how to switch](Documentation/Installation/Renaming.rst). The
+[compatibility matrix](Documentation/Installation/Compatibility.rst) lists the
+supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
+versions can run without a new extension release when all installed
+dependencies fit together and the checks of TYPO3, Guzzle and cURL at runtime
+succeed.
 
 The registered TYPO3 RequestFactory path and guard-created clients are protected.
 Direct cURL/socket calls, clients of other SDKs and early bootstrap paths require
