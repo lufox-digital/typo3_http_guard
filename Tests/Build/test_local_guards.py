@@ -261,6 +261,11 @@ class HarnessBindingTest(unittest.TestCase):
         self.save_manifest()
         self.scan(1)
 
+    def test_time_limit_for_composer_scripts_rejected(self):
+        del self.manifest['config']['process-timeout']
+        self.save_manifest()
+        self.assertIn('Composer ends a script after 300 seconds', self.scan(1))
+
     def test_broken_pointer_rejected(self):
         (self.root / 'Configuration/Services.yaml').unlink()
         self.scan(1)

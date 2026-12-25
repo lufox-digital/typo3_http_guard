@@ -156,6 +156,8 @@ def check():
     scripts = manifest.get('scripts', {})
     for command in composer_commands(text):
         require(command in {'install'} or command in scripts, f'Undeclared Composer command: {command}')
+    require(manifest.get('config', {}).get('process-timeout') == 0,
+            'Composer ends a script after 300 seconds unless "process-timeout" is 0; the mutation measurement takes longer')
     documented = set()
     for relative in COMMAND_DOCUMENTS:
         commands = documented_commands((ROOT / relative).read_text(encoding='utf-8'))
