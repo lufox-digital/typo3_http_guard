@@ -42,9 +42,10 @@ ways to change this:
 Every PHP process needs the variable that :literal:`logging.hostHmacKeyEnv`
 names. PHP-FPM passes a variable of the server on only when the configuration of
 its pool contains a line such as
-:literal:`env[HTTP_GUARD_KEY] = $HTTP_GUARD_KEY`. A process without the variable
-counts its requests without their destination. The module checks this for the PHP
-process that shows it and lists a missing key among the open points.
+:literal:`env[HTTP_GUARD_KEY] = $HTTP_GUARD_KEY`; see :ref:`admin-setup-hmac`. A
+process without the variable counts its requests without their destination. The
+module checks this for the PHP process that shows it and lists a missing key
+among the open points.
 
 A pseudonym is a keyed HMAC-SHA256 value. It cannot be turned back into a host
 name, but whoever holds the key can test a name: the search of the module does

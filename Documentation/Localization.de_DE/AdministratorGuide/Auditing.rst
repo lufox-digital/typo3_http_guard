@@ -173,14 +173,15 @@ weiter.
         | sort | uniq -c | sort -rn
 
 .. code-block:: bash
-    :caption: Welche Hosts wurden am häufigsten abgelehnt?
+    :caption: Welche Hosts wurden am häufigsten abgelehnt, und warum?
 
-    jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
+    jq -r 'select(.decision != "allow" and .host != null) | [.host, .reasonCode] | @tsv' events.jsonl \
         | sort | uniq -c | sort -rn | head
 
-Ereignisse zu Redirects, Anfrageoptionen, einem Proxy und dem Transport
-enthalten bei HTTP-Anfragen keinen Host und fehlen in dieser Liste; siehe
-:ref:`operations-events-missing`.
+Bei einem abgelehnten Redirect ist der Host der Server, der ihn gesendet hat,
+nicht das Ziel des Redirects. In Versionen bis 0.1.5 enthalten Ereignisse zu
+Redirects, Anfrageoptionen, einem Proxy und dem Transport bei HTTP-Anfragen
+keinen Host und fehlen in dieser Liste; siehe :ref:`operations-events-missing`.
 
 .. code-block:: bash
     :caption: Wie viele Ablehnungen gab es pro Stunde?
@@ -205,8 +206,9 @@ Die Abfrage findet nicht jeden Versuch:
 *   Im Modus :literal:`enforce` wird ein Redirect, der von einer
     RequestFactory-Anfrage zu einer Metadatenadresse führt, wie jeder
     Redirect auf einen anderen Origin mit :literal:`redirect_forbidden`
-    abgelehnt, bevor das Ziel bewertet wird. Das Ereignis enthält keinen
-    Host und hat die Adressklasse :literal:`unknown`.
+    abgelehnt, bevor das Ziel bewertet wird. Das Ereignis nennt den Server,
+    der den Redirect gesendet hat, und hat die Adressklasse
+    :literal:`unknown`.
 *   Ein gebundener Client folgt keinen Redirects: Er gibt die
     Redirect-Antwort an den aufrufenden Code zurück. Ruft der Code das
     Redirect-Ziel über denselben Client auf, wird die Anfrage mit
@@ -304,7 +306,7 @@ TYPO3:
             select(.policyRevision == $rev and .decision != "allow")
             | [.decision, .reasonCode, (.host // "-"), (.port // "-"),
                ([.backtrace[]? | select(.file) | select(.file
-                   | test("/(netresearch/nr-http-guard|nr_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
+                   | test("/(netresearch/nr-http-guard|nr_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility)|cache/code/di)/") | not)
                  | "\(.file):\(.line)"] | first // "-")] | @tsv' \
         | sort | uniq -c | sort -rn
 

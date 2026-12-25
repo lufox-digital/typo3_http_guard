@@ -271,8 +271,13 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
 *   **A replaced handler list.** When project code replaces the array
     :literal:`HTTP.handler` after TYPO3 has booted, :php:`RequestFactory` in
     these versions sends without any policy, without an error and without an
-    event, in :literal:`enforce` mode too. The same applies to a request before
-    the guard is registered. An extension has to add its own key to the array.
+    event, in :literal:`enforce` mode too. An extension has to add its own key
+    to the array.
+*   **Requests while TYPO3 loads the extensions.** What happens to a request of
+    :php:`RequestFactory` in an :file:`ext_localconf.php` depends on the loading
+    order in these versions, in every mode: when TYPO3 loads the extension after
+    HTTP Guard, the request is sent without any policy; before HTTP Guard, it is
+    refused with :literal:`configuration_invalid`.
 *   **HTTP client of the container.** TYPO3 keeps one HTTP client for all
     services of a PHP process. If code takes it before the guard is registered,
     for example in an :file:`ext_localconf.php` that builds an API client, all
@@ -286,8 +291,9 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     and almost every command, :literal:`http-guard:doctor` included.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
-    such as :php:`GuzzleHttp\Psr7\HttpFactory`, every guarded request fails with
-    :literal:`configuration_invalid`, in every mode.
+    such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
+    and almost every command ends with :literal:`configuration_invalid`, in
+    every mode.
 *   **Other protocols.** These versions have no connection profiles and no
     :literal:`http-guard:connection-check`. They refuse a policy that contains
     the key :literal:`connections` with :literal:`configuration_invalid`.

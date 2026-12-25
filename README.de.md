@@ -367,9 +367,10 @@ enthalten.
   mit Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den
   Handler-Stack und ist ebenfalls nicht geschützt.
 - **Eine ersetzte Handler-Liste.** Hat Code nach dem Start von TYPO3 das ganze
-  Array `HTTP.handler` ersetzt, lehnt die `RequestFactory` ihre Anfragen im Modus
-  `enforce` ab. Ein Client, der ohne die `RequestFactory` entsteht, sendet dann
-  ohne den Guard. Versionen bis 0.1.5 senden in beiden Fällen.
+  Array `HTTP.handler` ersetzt, lehnen die `RequestFactory` und der HTTP-Client
+  des Containers ihre Anfragen im Modus `enforce` ab. Ein Client, den Code danach
+  mit der `GuzzleClientFactory` von TYPO3 erzeugt, sendet ohne den Guard. In
+  Versionen bis 0.1.5 sendet auch die `RequestFactory` ohne ihn.
 - **Andere Protokolle nur über Verbindungsprofile.** FTP-, SSH- und
   Socket-Verbindungen, die Code selbst öffnet, werden nicht geprüft, und für
   SMTP, LDAP, Datenbanken oder Redis gibt es keinen Client.

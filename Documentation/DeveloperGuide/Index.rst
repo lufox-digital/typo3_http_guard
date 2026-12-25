@@ -230,12 +230,14 @@ Four further points are easy to overlook:
     such as :literal:`HTTP://`, to :php:`file_get_contents()`, past the guard;
     see :ref:`admin-pitfalls-coverage`.
 
-Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the
-same handler list and are evaluated as well. Two checks are part of the
-decorated :php:`RequestFactory` only: the strict check of the unchanged URL
-string and, in :literal:`enforce` mode, the check that the guard is still in
-the handler list. :php:`RequestFactory` therefore remains the recommended
-entry point.
+Guzzle clients that TYPO3's :php:`GuzzleClientFactory` creates use the same
+handler list and are evaluated as well. Only the decorated :php:`RequestFactory`
+also checks the unchanged URL string strictly. If other code replaces the
+handler list after TYPO3 has booted, a client that is created afterwards with
+:php:`GuzzleClientFactory` sends unchecked, while :php:`RequestFactory` and the
+HTTP client of the container refuse their requests in :literal:`enforce` mode;
+see :ref:`admin-pitfalls-coverage`. :php:`RequestFactory` therefore remains the
+recommended entry point.
 
 A client created with :php:`new \GuzzleHttp\Client()` and third-party
 SDKs with their own HTTP stack are outside the guard. The same applies to

@@ -292,9 +292,14 @@ jede Änderung.
 *   **Ersetzte Handler-Liste.** Ersetzt Projektcode nach dem Start von TYPO3 das
     Array :literal:`HTTP.handler`, sendet die :php:`RequestFactory` dieser
     Versionen ohne jede Policy, ohne Fehler und ohne Ereignis, auch im Modus
-    :literal:`enforce`. Dasselbe gilt für eine Anfrage, die
-    gesendet wird, bevor der Guard registriert ist. Eine Extension muss dem
-    Array einen eigenen Schlüssel hinzufügen.
+    :literal:`enforce`. Eine Extension muss dem Array einen eigenen Schlüssel
+    hinzufügen.
+*   **Anfragen, während TYPO3 die Extensions lädt.** Was mit einer Anfrage der
+    :php:`RequestFactory` in einer :file:`ext_localconf.php` geschieht, hängt in
+    diesen Versionen von der Ladereihenfolge ab, und zwar in jedem Modus: Lädt
+    TYPO3 die Extension nach HTTP Guard, wird die Anfrage ohne jede Policy
+    gesendet; lädt es sie vor HTTP Guard, wird die Anfrage mit
+    :literal:`configuration_invalid` abgelehnt.
 *   **HTTP-Client des Containers.** TYPO3 hält einen einzigen HTTP-Client für
     alle Services eines PHP-Prozesses. Holt Code ihn, bevor der Guard
     registriert ist, zum Beispiel eine :file:`ext_localconf.php`, die einen
@@ -309,8 +314,9 @@ jede Änderung.
     :literal:`http-guard:doctor`.
 *   **Request-Factorys anderer Pakete.** Zeigt der Service
     :php:`Psr\Http\Message\RequestFactoryInterface` durch eine Extension auf
-    eine andere Factory, etwa :php:`GuzzleHttp\Psr7\HttpFactory`, scheitert jede
-    geschützte Anfrage mit :literal:`configuration_invalid`, in jedem Modus.
+    eine andere Factory, etwa :php:`GuzzleHttp\Psr7\HttpFactory`, startet TYPO3
+    nicht: Jede Seite und fast jeder Befehl endet mit
+    :literal:`configuration_invalid`, in jedem Modus.
 *   **Andere Protokolle.** Diese Versionen haben keine Verbindungsprofile und
     kein :literal:`http-guard:connection-check`. Sie lehnen eine Policy mit dem
     Schlüssel :literal:`connections` mit :literal:`configuration_invalid` ab.

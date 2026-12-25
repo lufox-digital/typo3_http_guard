@@ -317,11 +317,14 @@ Vier weitere Punkte werden leicht übersehen:
     :ref:`admin-pitfalls-coverage`.
 
 Guzzle-Clients, die die :php:`GuzzleClientFactory` von TYPO3 erzeugt,
-verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Zwei
-Prüfungen gibt es nur in der dekorierten :php:`RequestFactory`: die strenge
-Prüfung des unveränderten URL-Strings und im Modus :literal:`enforce` die
-Prüfung, ob der Guard noch in der Handler-Liste steht. Die
-:php:`RequestFactory` bleibt deshalb der empfohlene Einstiegspunkt.
+verwenden denselben Handler-Stack; auch ihre Anfragen werden bewertet. Nur die
+dekorierte :php:`RequestFactory` prüft zusätzlich streng den unveränderten
+URL-String. Ersetzt anderer Code die Handler-Liste, nachdem TYPO3 gestartet ist,
+sendet ein Client, der danach mit der :php:`GuzzleClientFactory` entsteht,
+ungeprüft; die :php:`RequestFactory` und der HTTP-Client des Containers lehnen
+ihre Anfragen im Modus :literal:`enforce` dagegen ab; siehe
+:ref:`admin-pitfalls-coverage`. Die :php:`RequestFactory` bleibt deshalb der
+empfohlene Einstiegspunkt.
 
 Einen mit :php:`new \GuzzleHttp\Client()` erzeugten Client und SDKs von
 Drittanbietern mit eigenem HTTP-Stack schützt der Guard nicht. Dasselbe

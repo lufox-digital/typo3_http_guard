@@ -235,6 +235,20 @@ this file as :file:`check-http-guard.php` next to :file:`composer.json`, run
     https://www.example.org/ -> HTTP 200
     http://169.254.169.254/latest/meta-data/ -> Outbound HTTP policy: address_forbidden
 
+A classic installation has no :file:`vendor/` directory beside the script. Save
+the file outside the web root there, load the libraries of the TYPO3 source and
+name the directory of the site, which contains :file:`typo3conf/`:
+
+.. code-block:: php
+    :caption: check-http-guard.php, other line for a classic installation
+
+    $classLoader = require getenv('TYPO3_PATH_ROOT') . '/typo3_src/vendor/autoload.php';
+
+.. code-block:: bash
+    :caption: Run the script for a classic installation
+
+    TYPO3_PATH_ROOT=/path/to/the/site php check-http-guard.php
+
 Without the extension the second request is sent. The script checks the
 command line; for the web server and the code of the project see
 :ref:`developer-testing-staging`. It says nothing about clients that do not

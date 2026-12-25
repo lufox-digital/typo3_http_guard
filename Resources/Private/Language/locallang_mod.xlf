@@ -1144,10 +1144,10 @@
                 <source>Guard not set up correctly</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.what" resname="reason.configuration_invalid.what">
-                <source>The guard was not completely in place when the request started: another extension has changed its request handlers or replaced its RequestFactory, or the request came before TYPO3 had finished starting.</source>
+                <source>The guard was not completely in place for this request: another extension has changed its request handlers or replaced its RequestFactory, or code uses a RequestFactory that it created with a client factory of its own.</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
-                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds only in web requests. If it reports none, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds only in web requests. If it reports none either, search the extension for a RequestFactory that it creates itself: the client factory has to be the one of TYPO3, GuzzleClientFactory.</source>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
                 <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change and restart all workers: a running worker keeps the policy that it loaded. Single requests are in the log channel Netresearch.HttpGuard.</source>

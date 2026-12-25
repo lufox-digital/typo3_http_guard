@@ -347,9 +347,10 @@ and the extension ZIP.
   Guzzle 7, a request that passes its own `handler` request option replaces the
   handler stack and is not covered.
 - **A replaced handler list.** Once code has replaced the whole `HTTP.handler`
-  array after the start of TYPO3, `RequestFactory` refuses its requests in
-  `enforce` mode. A client that is created without `RequestFactory` then sends
-  without the guard. Versions up to 0.1.5 send in both cases.
+  array after the start of TYPO3, `RequestFactory` and the HTTP client of the
+  container refuse their requests in `enforce` mode. A client that code creates
+  afterwards with TYPO3's `GuzzleClientFactory` sends without the guard. In
+  versions up to 0.1.5, `RequestFactory` sends without it too.
 - **Other protocols only through connection profiles.** FTP, SSH and socket
   connections that code opens itself are not checked, and there is no client for
   SMTP, LDAP, databases or Redis.
