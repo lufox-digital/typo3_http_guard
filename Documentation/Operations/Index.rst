@@ -361,7 +361,8 @@ Rollback
 ========
 
 For a deliberate rollback, restore the previous policy, extension and
-dependency lock together. Rebuild caches (without Composer as described in
+dependency lock together. A version before 0.2.0 rejects a policy with
+:literal:`connections`. Rebuild caches (without Composer as described in
 :ref:`installation-update`), restart workers and repeat functional and audit
 checks. Alternatively, explicitly deploy
 :literal:`observe` or :literal:`disabled`. Both reduce the additional

@@ -196,6 +196,12 @@ zu den neuen Dateien: Website und Backend antworten mit HTTP 500, bis alle
 Caches geleert sind. :literal:`cache:flush` ist direkt nach dem Austausch der
 Dateien auszuführen, auch auf dem Weg zurück zu einer früheren Version.
 
+Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
+zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
+mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
+Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
+auch :literal:`cache:flush`.
+
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit HTTP 500 antwortet. Die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL`
 anlegen, in TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
