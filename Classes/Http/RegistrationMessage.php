@@ -107,6 +107,13 @@ final class RegistrationMessage
             . GuzzleClientFactory::class . ' or of the one that the container uses: any other can leave out the handlers of HTTP Guard.';
     }
 
+    /** The service from which the request factory and the container take their clients. */
+    public static function clients(string $class): string
+    {
+        return 'The service ' . GuzzleClientFactory::class . ' is of the type ' . explode("\0", $class, 2)[0]
+            . '. Its clients do not contain the handlers of HTTP Guard, so nothing judges their requests: the project or another extension defines or decorates this service.';
+    }
+
     /** What the client factory of the TYPO3 Core returned. */
     public static function client(object $client): string
     {

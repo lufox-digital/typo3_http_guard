@@ -67,7 +67,9 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Schemafehler, widersprüchliche Registry oder Middlewareposition, eine
         Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
-        im Container, bevor der Guard registriert ist.
+        im Container, bevor der Guard registriert ist. Nur von
+        :literal:`doctor`: Die Client-Factory im Container erzeugt Clients ohne
+        die Handler des Guards oder gar keine.
       - Die Meldung lesen, sie nennt die Ursache, siehe
         :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine

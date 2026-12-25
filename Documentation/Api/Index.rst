@@ -205,11 +205,16 @@ a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
 
 The guard only counts the decisions on requests that a log writer sends while it
-writes a record, and on the requests that follow from their answers, such as a
-redirect. Otherwise each record would cause the next one. Once a minute it logs
-a refusal of such a request, so that the log shows when the policy refuses the
-log system. Check the address of the log system with
-:literal:`http-guard:policy-check` first.
+writes a decision event of the guard, and on the requests that follow from their
+answers, such as a redirect. Otherwise each event would cause the next one. Once
+a minute it logs a refusal of such a request, so that the log shows when the
+policy refuses the log system.
+
+A request with which a log writer sends an entry of other code is an ordinary
+one. The log holds each refusal of it, up to
+:literal:`logging.denyRateLimitPerMinute`. When a refused log system uses up
+this limit, further refusals of that minute are missing in the log. Check the
+address of the log system with :literal:`http-guard:policy-check` first.
 
 While the log writer waits for its request, promise callbacks of the application
 can send further requests. Their refusals are logged. The guard recognizes whose
@@ -248,8 +253,33 @@ boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
     :language: php
     :caption: Classes/Log/LogServerWriter.php in a sitepackage
 
+Such a writer suits few entries. Each entry waits for the answer of the log
+server, several entries of one page add up, and the PHP processes that wait are
+missing for all other visitors. For more entries, write a file and let a log
+shipper send it.
+
+The client takes its time limits only from the HTTP settings of TYPO3, and the
+default of :literal:`HTTP.timeout` is no limit. A log server that accepts the
+connection but does not answer can then stop the whole website. Set
+:literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout` to one or two
+seconds. These values apply to every HTTP client of TYPO3 that sets none of its
+own.
+
 Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server.
+reach the log server. It does not name the cause when the profile is missing or,
+in enforce mode, has expired: :php:`forEndpoint()` refuses it before there is a
+request, so there is no decision to log. When the log server gets nothing, check
+the profile:
+
+.. code-block:: bash
+    :caption: In a classic installation, replace the path of the command
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` means that the profile is missing or has expired. The
+command checks a GET request, so :literal:`endpoint_mismatch` is the right
+answer for a profile that permits only :literal:`POST`.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its

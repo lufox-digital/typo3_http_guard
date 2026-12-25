@@ -38,7 +38,9 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         deklarierte Abdeckung, dieselben Warnungen und eine Prüfung der
         :ref:`HTTP-Einstellungen von TYPO3 <operations-http-settings>`.
         :literal:`protected` gilt nur im unterstützten Enforce-Modus und nur,
-        wenn kein Proxy und keine Einstellung jede Anfrage scheitern lässt.
+        wenn kein Proxy und keine Einstellung jede Anfrage scheitern lässt. Die
+        Clients der Client-Factory von TYPO3 müssen außerdem die Handler des
+        Guards enthalten.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -163,7 +165,9 @@ stattdessen mit einer Exception von Guzzle.
 In den Modi :literal:`observe` und :literal:`disabled` hält HTTP Guard diese
 Anfragen nicht auf. Dort nennt nur die Warnung :literal:`refusedHttpSettings`
 die Einstellungen, damit sie korrigiert werden können, bevor der Modus zu
-:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3.
+:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3,
+ebenso eine Einstellung, mit der Guzzle gar keinen Client erzeugt, zum Beispiel
+eine fehlerhafte :literal:`base_uri`.
 
 Der Befehl liest Dateien wie die in :literal:`HTTP.verify` als Benutzer der
 Kommandozeile. PHP-FPM kann andere Rechte haben. Nennt die Umgebung des Befehls
@@ -334,9 +338,9 @@ Die Korrelations-ID ist zufällig und stammt nicht aus einem eingehenden
 Header. Alle Ereignisse, die eine Anfrage verursacht, tragen dieselbe ID, zum
 Beispiel ihr :literal:`allow` und die spätere Ablehnung ihres Redirects. Ein
 Redirect, dem gefolgt wird, ist eine eigene Anfrage mit eigener ID. Die ID hat
-24 Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, sind es 26,
-und eine ID mit 28 Ziffern gehört zu einer Anfrage, die vom Log-Writer stammen
-kann, siehe :ref:`api-sdk-options`.
+24 Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, während er
+ein solches Ereignis schreibt, sind es 26, und eine ID mit 28 Ziffern gehört zu
+einer Anfrage, die vielleicht eine von diesen ist, siehe :ref:`api-sdk-options`.
 
 Für erlaubte Entscheidungen gilt standardmäßig keine Logstichprobe.
 Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen
@@ -375,8 +379,9 @@ Rollback
 ========
 
 Für einen bewussten Rollback werden vorherige Policy, Extension und
-Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen,
-Worker neu starten und Funktions-/Auditprüfungen wiederholen.
+Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen (ohne
+Composer wie unter :ref:`installation-update` beschrieben), Worker neu starten
+und Funktions-/Auditprüfungen wiederholen.
 Alternativ kann ausdrücklich :literal:`observe` oder :literal:`disabled`
 deployt werden. Beide reduzieren den zusätzlichen Schutz und müssen im
 Betrieb als ungeschützt ausgewiesen werden. :literal:`doctor` meldet den

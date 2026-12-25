@@ -25,7 +25,9 @@ use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\HostKey;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Throwable;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final readonly class DiagnosticsService
 {
@@ -42,6 +44,7 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
+        private GuzzleClientFactory $clientFactory,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -100,8 +103,8 @@ final readonly class DiagnosticsService
     }
 
     /**
-     * What stops every request although the policy and the handlers are valid. The modes that send a request
-     * anyway only get the refused settings as a warning, except for a proxy.
+     * What stops every request, or lets it pass without the guard, although the policy and the handlers are valid. The modes that
+     * send a request anyway only get the refused settings as a warning, except for a proxy.
      *
      * @param list<string> $proxyVariables
      *
@@ -126,16 +129,22 @@ final readonly class DiagnosticsService
         $refusal  = (new HttpSettingsReview($config))->refusal(MiddlewareRegistry::httpConfiguration());
         $settings = $refusal['settings'] ?? [];
         $enforced = $config->mode === 'enforce';
-        if ($refusal === null || !$enforced && !$refusal['proxy']) {
-            return ['reasonCode' => null, 'message' => '', 'refusedHttpSettings' => $settings];
+        $named    = implode('; ', $settings) . ". They are in \$GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in config/system/settings.php or config/system/additional.php.";
+        if ($refusal !== null && ($enforced || $refusal['proxy'])) {
+            return [
+                'reasonCode'          => $enforced ? $refusal['reasonCode'] : 'proxy_unsupported',
+                'message'             => 'No request can pass ' . ($enforced ? '' : 'in enforce mode ') . 'with these HTTP settings of TYPO3: ' . $named,
+                'refusedHttpSettings' => $settings,
+            ];
+        }
+        try {
+            // The request factory and the container take their clients from this service, which a project can replace.
+            $message = MiddlewareRegistry::guards($this->clientFactory->getClient()) ? '' : RegistrationMessage::clients($this->clientFactory::class);
+        } catch (Throwable) {
+            $message = 'TYPO3 cannot create an HTTP client, so every request fails in every mode.' . ($settings === [] ? '' : ' Correct these HTTP settings of TYPO3: ' . $named);
         }
 
-        return [
-            'reasonCode' => $enforced ? $refusal['reasonCode'] : 'proxy_unsupported',
-            'message'    => 'No request can pass ' . ($enforced ? '' : 'in enforce mode ') . 'with these HTTP settings of TYPO3: ' . implode('; ', $settings)
-                . ". They are in \$GLOBALS['TYPO3_CONF_VARS']['HTTP'], usually in config/system/settings.php or config/system/additional.php.",
-            'refusedHttpSettings' => $settings,
-        ];
+        return ['reasonCode' => $message === '' ? null : 'configuration_invalid', 'message' => $message, 'refusedHttpSettings' => $settings];
     }
 
     public function configCheck(): DiagnosticResult

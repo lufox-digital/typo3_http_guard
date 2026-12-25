@@ -38,7 +38,8 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         coverage, the same warnings and a check of the
         :ref:`HTTP settings of TYPO3 <operations-http-settings>`.
         :literal:`protected` applies only in supported enforce mode, and only if
-        no proxy and no setting makes every request fail.
+        no proxy and no setting makes every request fail. The clients of TYPO3's
+        client factory must also contain the handlers of the guard.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.
@@ -159,7 +160,9 @@ exception of Guzzle instead.
 In the modes :literal:`observe` and :literal:`disabled`, HTTP Guard does not
 stop these requests. There, only the warning :literal:`refusedHttpSettings`
 names the settings, so that they can be corrected before the mode changes to
-:literal:`enforce`. A proxy leads to exit code 3 in every mode.
+:literal:`enforce`. A proxy leads to exit code 3 in every mode, and so does a
+setting with which Guzzle creates no client at all, for example a malformed
+:literal:`base_uri`.
 
 The command reads files such as the one in :literal:`HTTP.verify` as the user of
 the command line. PHP-FPM can have other permissions. If the environment of the
@@ -320,9 +323,9 @@ format. The correlation ID is random and not taken from an incoming
 header. All events that one request causes carry the same ID, for example
 its :literal:`allow` and the later refusal of its redirect. A redirect that
 is followed is a request of its own, with an ID of its own. The ID has 24
-hexadecimal digits. The ID of a request that a log writer sends has 26, and one
-of 28 digits belongs to a request that may be one of the log writer, see
-:ref:`api-sdk-options`.
+hexadecimal digits. The ID of a request that a log writer sends while it writes
+such an event has 26, and one of 28 digits belongs to a request that may be one
+of these, see :ref:`api-sdk-options`.
 
 By default, allowed decisions are not sampled for logging. Denial events
 are rate limited per reporter and time window; counters continue to record
@@ -358,8 +361,9 @@ Rollback
 ========
 
 For a deliberate rollback, restore the previous policy, extension and
-dependency lock together. Rebuild caches, restart workers and repeat
-functional and audit checks. Alternatively, explicitly deploy
+dependency lock together. Rebuild caches (without Composer as described in
+:ref:`installation-update`), restart workers and repeat functional and audit
+checks. Alternatively, explicitly deploy
 :literal:`observe` or :literal:`disabled`. Both reduce the additional
 protection and must be identified operationally as unprotected.
 :literal:`doctor` reports the deliberately unprotected mode with exit

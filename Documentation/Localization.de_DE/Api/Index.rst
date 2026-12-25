@@ -210,11 +210,17 @@ wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
 Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
 
-Entscheidungen über Anfragen, die ein Log-Writer sendet, während er einen
-Eintrag schreibt, zählt der Guard nur, ebenso Entscheidungen über Anfragen, die
-aus deren Antworten folgen, etwa durch einen Redirect. Sonst würde jeder Eintrag
-den nächsten verursachen. Einmal je Minute steht die Ablehnung einer solchen
-Anfrage im Log, damit zu erkennen ist, dass die Policy das Log-System ablehnt.
+Entscheidungen über Anfragen, die ein Log-Writer sendet, während er ein
+Entscheidungsereignis des Guards schreibt, zählt der Guard nur, ebenso
+Entscheidungen über Anfragen, die aus deren Antworten folgen, etwa durch einen
+Redirect. Sonst würde jedes Ereignis das nächste verursachen. Einmal je Minute
+steht die Ablehnung einer solchen Anfrage im Log, damit zu erkennen ist, dass
+die Policy das Log-System ablehnt.
+
+Eine Anfrage, mit der ein Log-Writer einen Eintrag von anderem Code sendet, ist
+eine gewöhnliche Anfrage. Jede ihrer Ablehnungen steht im Log, bis zur
+Obergrenze :literal:`logging.denyRateLimitPerMinute`. Verbraucht ein abgelehntes
+Log-System diese Obergrenze, fehlen weitere Ablehnungen derselben Minute im Log.
 Die Adresse des Log-Systems am besten vorher mit
 :literal:`http-guard:policy-check` prüfen.
 
@@ -291,15 +297,41 @@ Deshalb sind die Exceptions beider Aufrufe zu fangen:
                     (string) $record,
                 ));
             } catch (Throwable) {
-                // TYPO3 bootet noch, oder der Log-Server ist nicht erreichbar.
+                // TYPO3 bootet noch, das Profil fehlt oder ist abgelaufen,
+                // oder der Log-Server ist nicht erreichbar.
             }
 
             return $this;
         }
     }
 
+Ein solcher Writer eignet sich für wenige Einträge. Jeder Eintrag wartet auf die
+Antwort des Log-Servers, mehrere Einträge einer Seite summieren sich, und die
+wartenden PHP-Prozesse fehlen allen anderen Besuchern. Mehr Einträge sind besser
+in eine Datei zu schreiben, die ein Log-Shipper sendet.
+
+Seine Zeitlimits bezieht der Client nur aus den HTTP-Einstellungen von TYPO3,
+und der Standard von :literal:`HTTP.timeout` ist kein Limit. Ein Log-Server, der
+die Verbindung annimmt, aber nicht antwortet, kann dann die ganze Website
+anhalten. :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind auf
+ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
+TYPO3, der keine eigenen setzt.
+
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen.
+die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil
+fehlt oder im Modus enforce abgelaufen ist: :php:`forEndpoint()` lehnt es ab,
+bevor es einen Request gibt, also gibt es keine Entscheidung zu loggen. Kommt
+beim Log-Server nichts an, ist das Profil zu prüfen:
+
+.. code-block:: bash
+    :caption: In einer klassischen Installation den Pfad des Befehls ersetzen
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
+Der Befehl prüft einen GET-Request, daher ist :literal:`endpoint_mismatch` die
+richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

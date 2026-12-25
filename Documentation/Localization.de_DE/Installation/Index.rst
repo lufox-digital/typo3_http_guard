@@ -179,6 +179,19 @@ Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.
 
+Ohne Composer behält TYPO3 nach einem Update der Extension den bisherigen
+Service-Container, auch nach einem Update im Extension Manager. Er passt nicht
+zu den neuen Dateien: Website und Backend antworten mit HTTP 500, bis alle
+Caches geleert sind. :literal:`cache:flush` ist direkt nach dem Austausch der
+Dateien auszuführen, auch auf dem Weg zurück zu einer früheren Version.
+
+Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
+Website mit HTTP 500 antwortet. Die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL`
+anlegen, in TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
+:literal:`/typo3/install.php` öffnen, mit dem Passwort des Install Tools
+anmelden und :guilabel:`Maintenance > Flush cache` wählen. Der letzte Ausweg
+ist, den Ordner :file:`typo3temp/var/cache/` zu löschen.
+
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche
 Kontrolle des TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter
