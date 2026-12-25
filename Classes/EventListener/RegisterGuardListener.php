@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\EventListener;
 
 use Closure;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
@@ -18,13 +19,15 @@ final readonly class RegisterGuardListener
     /** @param Closure(): MiddlewareRegistry $registry */
     public function __construct(
         private Closure $registry,
-        private \Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState $boot,
+        private DiagnosticBootState $boot,
     ) {}
 
     public function __invoke(BootCompletedEvent $event): void
     {
         try {
             ($this->registry)()->bootCompleted();
+            $this->boot->registered                   = true;
+            DiagnosticBootState::$registeredInProcess = true;
         } catch (\Netresearch\HttpGuard\PolicyException $exception) {
             $argv = $_SERVER['argv'] ?? [];
             if (!is_array($argv) || !$this->boot->isDiagnosticInvocation($argv) || !in_array(

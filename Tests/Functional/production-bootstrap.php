@@ -17,6 +17,7 @@ use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 $fixture = realpath($argv[1]);
 $classic = ($argv[2] ?? null) === 'classic';
@@ -88,9 +89,16 @@ try {
     );
     $replacement = Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::replacementClass();
     record(
-        $requestFactory::class === $replacement && TYPO3\CMS\Core\Utility\GeneralUtility::makeInstance(RequestFactory::class) === $requestFactory && $container->get(Psr\Http\Message\RequestFactoryInterface::class) === $requestFactory,
+        $requestFactory::class === $replacement && GeneralUtility::makeInstance(RequestFactory::class) === $requestFactory && $container->get(Psr\Http\Message\RequestFactoryInterface::class) === $requestFactory,
         'real_core_di_makeinstance_psr17_same_validated_raw_factory',
         ['replacement' => $replacement, 'parentReadonly' => (new ReflectionClass(RequestFactory::class))->isReadOnly()],
+    );
+    $direct = GeneralUtility::makeInstance(RequestFactory::class, $container->get(GuzzleClientFactory::class));
+    record($direct::class === $replacement && $direct !== $requestFactory, 'real_core_makeinstance_with_client_factory');
+    rejected(
+        fn () => $direct->request('http://erp.test:8080/a', 'GET', ['allow_redirects' => false], 'request'),
+        'address_forbidden',
+        'directly_made_factory_is_guarded',
     );
     rejected(
         fn () => $requestFactory->request('http://guard.test:8080/a#', 'GET', ['allow_redirects' => false], 'request'),

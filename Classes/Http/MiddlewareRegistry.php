@@ -9,12 +9,16 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Http;
 
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\Client\MiddlewarePair;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Throwable;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class MiddlewareRegistry
 {
@@ -132,6 +136,40 @@ final class MiddlewareRegistry
         }
 
         return [$boundary, $terminal];
+    }
+
+    /** Whether another extension has replaced the whole list: nothing judges a request then. A handler of the guard that is still there refuses it. */
+    public static function guardIsMissing(): bool
+    {
+        $registry = self::httpConfiguration()['handler'] ?? null;
+        foreach (is_array($registry) ? $registry : [] as $middleware) {
+            if ($middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Whether the clients of this factory contain the handlers of the guard. A project can put a class of its own in its place. */
+    public static function guardsClientsOf(GuzzleClientFactory $factory): bool
+    {
+        try {
+            $client = $factory->getClient();
+            $stack  = $client instanceof Client ? $client->getConfig('handler') : null;
+            if (!$stack instanceof HandlerStack) {
+                return false;
+            }
+            $copy = clone $stack;
+            foreach ([self::BOUNDARY, self::TERMINAL] as $layer) {
+                $copy->before($layer, static fn (callable $next): callable => $next);
+            }
+        } catch (Throwable) {
+            // The stack has no such layer, or Guzzle refuses the HTTP settings of TYPO3 and there is no client at all.
+            return false;
+        }
+
+        return true;
     }
 
     public function binding(): MiddlewarePair

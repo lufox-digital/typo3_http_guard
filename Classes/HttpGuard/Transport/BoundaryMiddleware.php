@@ -55,6 +55,7 @@ final class BoundaryMiddleware
     public function __invoke(callable $next): callable
     {
         return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
+            $writing = $this->engine->writing();
             try {
                 ($this->registryAssertion ?? static function (): void {})();
                 if ($this->config->mode !== 'enforce') {
@@ -88,7 +89,7 @@ final class BoundaryMiddleware
                 }
                 $finish = fn (
                     mixed $response,
-                ): ResponseInterface => $this->validateResponse($response, $target->canonicalRequest, $options, $envelope);
+                ): ResponseInterface => $this->validateResponse($response, $target->canonicalRequest, $options, $envelope, $writing);
                 $outer = null;
                 $outer = new Promise(
                     function () use ($inner, $finish, $envelope, &$outer): void {
@@ -160,12 +161,16 @@ final class BoundaryMiddleware
         return $observed;
     }
 
-    /** @param array<array-key,mixed> $options */
+    /**
+     * @param array<array-key,mixed> $options
+     * @param array<string,true>     $writing
+     */
     private function validateResponse(
         mixed $response,
         RequestInterface $request,
         array $options,
         RequestEnvelope $envelope,
+        array $writing,
     ): ResponseInterface {
         try {
             if (!$response instanceof ResponseInterface) {
@@ -177,7 +182,7 @@ final class BoundaryMiddleware
 
             return $response;
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), writing: $writing);
             throw $error;
         }
     }
@@ -187,7 +192,7 @@ final class BoundaryMiddleware
      * outcome: the caller keeps the promise of the handler below, and the judgement runs on a
      * branch of that promise before the redirect middleware follows the response. When the
      * judgement fails for a reason other than a refusal, the failure rejects only the promise that
-     * then() returns, which nothing holds: every supported release of guzzlehttp/promises catches
+     * then() returns, which nobody waits for: every supported release of guzzlehttp/promises catches
      * each Throwable of a callback and rejects that promise with it. The request that follows is
      * evaluated on its own when it reaches the terminal.
      *
@@ -200,8 +205,15 @@ final class BoundaryMiddleware
      */
     private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options, ObservedRequest $observation): void
     {
+        if (!$this->followsRedirects($options['allow_redirects'] ?? false)) {
+            // Nothing above waits on a branch of this promise either. A synchronous request returns a settled one,
+            // and its callback would stay in Guzzle's queue with the request and the response: sendRequest() never
+            // runs that queue.
+            return;
+        }
+        $writing = $this->engine->writing();
         $observed->then(
-            function (mixed $response) use ($request, $options, $observation): void {
+            function (mixed $response) use ($request, $options, $observation, $writing): void {
                 try {
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
@@ -217,7 +229,7 @@ final class BoundaryMiddleware
                 try {
                     $this->assertRedirectTarget($response, $target->canonicalRequest, $target->scheme, $target->origin, $this->publicFetch);
                 } catch (PolicyException $error) {
-                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode());
+                    $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), writing: $writing);
                 }
             },
         );
@@ -264,15 +276,16 @@ final class BoundaryMiddleware
      * Mirrors the two settings with which the redirect middleware passes every response on
      * unfollowed: an empty one, and a maximum that is empty for it. Of the maxima the option
      * check accepts these are zero and null: null stays in place when Guzzle merges its
-     * defaults. A setting without a maximum gets Guzzle's default of five.
+     * defaults. Observe mode also sends requests with other empty values, such as "0", which
+     * Guzzle 7 accepts. A setting without a maximum gets Guzzle's default of five.
      */
     private function followsRedirects(mixed $setting): bool
     {
-        if (in_array($setting, [false, []], true)) {
+        if (!(bool) $setting) {
             return false;
         }
 
-        return !is_array($setting) || !array_key_exists('max', $setting) || !in_array($setting['max'], [0, null], true);
+        return !is_array($setting) || !array_key_exists('max', $setting) || (bool) $setting['max'];
     }
 
     /**

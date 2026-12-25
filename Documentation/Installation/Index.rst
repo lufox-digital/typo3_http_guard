@@ -16,19 +16,19 @@ is required to enable this default protection.
 With Composer
 =============
 
-Install the published 0.1 series from
+Install the published 0.2 series from
 `Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
 Composer registers the extension automatically. After rebuilding caches,
-ordinary RequestFactory calls use the protected default. Version 0.1.5
+ordinary RequestFactory calls use the protected default. Version 0.2.0
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
@@ -168,6 +168,18 @@ extension and address-rule updates separately when those components change.
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
+
+Without Composer, TYPO3 keeps its former service container after an update of
+the extension, also after one in the Extension Manager. After an update from
+0.1.5 the site keeps running with it, but the guard then judges the HTTP client
+in the container only as 0.1.5 did. Flush all caches right after the update,
+with the command :literal:`cache:flush` or with
+:guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module
+(:guilabel:`System > Maintenance` on TYPO3 14.3,
+:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
+header of the backend flushes the service container only in the development
+context. The way back to an earlier version needs the same flush: until then,
+each request of the HTTP client in the container ends with an error.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the

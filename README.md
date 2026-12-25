@@ -28,7 +28,7 @@
 
 <!-- Row 3: Supported ranges, license and release state -->
 <p align="center">
-  <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.1.5%20alpha-orange.svg" alt="Status: 0.1.5 alpha"></a>
+  <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/status-0.2.0%20alpha-orange.svg" alt="Status: 0.2.0 alpha"></a>
   <a href="Documentation/Development/Index.rst"><img src="https://img.shields.io/badge/PHP-%5E8.2-blue.svg?logo=php" alt="PHP constraint: ^8.2"></a>
   <a href="Documentation/Installation/Index.rst"><img src="https://img.shields.io/badge/TYPO3-13%20%7C%2014-orange.svg?logo=typo3" alt="Supported TYPO3 majors: 13 and 14"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg" alt="License: GPL-2.0-or-later"></a>
@@ -79,14 +79,14 @@ in this one extension.
 
 ### Composer projects
 
-Install the published 0.1 series from
+Install the published 0.2 series from
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard):
 
 ```bash
-composer require netresearch/nr-http-guard:^0.1
+composer require netresearch/nr-http-guard:^0.2
 ```
 
-Composer registers the extension automatically. Version 0.1.5 is an alpha for
+Composer registers the extension automatically. Version 0.2.0 is an alpha for
 evaluation; see [the installation guide](Documentation/Installation/Index.rst)
 for the supported Core and transport requirements.
 
@@ -226,7 +226,7 @@ and the extension ZIP.
 
 ## Security and release status
 
-Version 0.1.5 is an alpha for evaluation. Alpha development and merging
+Version 0.2.0 is an alpha for evaluation. Alpha development and merging
 proceed after independent agent review, resolved findings and green applicable
 checks; no additional human approval or operator-pilot gate applies at this
 stage. Neither a human security review nor a representative operator pilot is
@@ -253,9 +253,11 @@ verified the existing signatures and archive provenance without republishing.
 See [release provenance](Documentation/Development/ReleaseProvenance.rst) for
 verification commands and scope; this is no SLSA level 3 certification.
 
-The guard covers the documented registered TYPO3 path and factory-created
-clients. Direct cURL calls, custom sockets, early bootstrap requests and unrelated
-SDK clients require separate integration. The optional nr-vault migration is
+The guard covers the TYPO3 RequestFactory, the HTTP client in the TYPO3 container
+and the clients of its own factories. While TYPO3 boots, enforce mode refuses the
+requests of the first two, and the other modes send them. Direct cURL calls, custom
+sockets, other clients that code creates while TYPO3 boots and unrelated SDK
+clients require separate integration. The optional nr-vault migration is
 documented in the [API guide](Documentation/Api/Index.rst) with an immutable
 reference patch; the extension does not automatically protect Vault. Policy snapshots are immutable,
 so changes require rebuilding clients and restarting long-lived workers.
