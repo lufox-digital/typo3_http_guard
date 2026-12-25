@@ -207,7 +207,8 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $pages['system_httpguard.extensions']);
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $pages['system_httpguard.destinations']);
         self::assertStringContainsString('&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;', $pages['system_httpguard.violations']);
-        self::assertStringContainsString('intranet.example', $pages['system_httpguard.destinations']);
+        // A long address may break before a dot, not inside a word.
+        self::assertStringContainsString('<code class="hg-name">http://intranet<wbr>.example:8080</code>', $pages['system_httpguard.destinations']);
         self::assertStringContainsString('Internal network address', $pages['system_httpguard.violations']);
         // Every row with details has a button that names them, and the row that it opens.
         preg_match_all('~aria-controls="(hg-violation-\d+)"~', $pages['system_httpguard.violations'], $buttons);

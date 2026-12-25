@@ -1,7 +1,7 @@
 <f:switch expression="{cell.type}">
     <f:case value="name">
         <f:if condition="{cell.code}">
-            <f:then><code class="hg-name">{cell.name}</code></f:then>
+            <f:then><code class="hg-name"><f:render section="Address" arguments="{text: cell.name}" /></code></f:then>
             <f:else><span class="hg-name">{cell.name}</span></f:else>
         </f:if>
         <f:if condition="{cell.badge}"> <span class="badge badge-secondary">{cell.badge}</span></f:if>
@@ -34,3 +34,6 @@
         <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
     </f:defaultCase>
 </f:switch>
+
+<f:comment>A long address breaks before a dot, not inside a word.</f:comment>
+<f:section name="Address"><f:for each="{text -> f:split(separator: '.')}" as="part" iteration="position"><f:if condition="!{position.isFirst}"><wbr>.</f:if>{part}</f:for></f:section>
