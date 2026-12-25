@@ -159,6 +159,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(b'x' * 65536)
             self.wfile.flush()
             return
+        if self.path.startswith('/cut'):
+            # The connection ends within a header line: libcurl reports no error, and Guzzle repeats such a request itself.
+            self.wfile.write(b'HTTP/1.1 200 OK\r\nContent-Le')
+            self.connection.shutdown(socket.SHUT_RDWR)
+            self.close_connection = True
+            return
         if self.path.startswith('/timeout'):
             time.sleep(2)
         if self.path.startswith('/digest') and not self.headers.get('Authorization', '').startswith('Digest username="synthetic-user"'):

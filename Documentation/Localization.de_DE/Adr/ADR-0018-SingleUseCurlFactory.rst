@@ -56,6 +56,14 @@ oder verändert keine privaten SDK-Retryzähler. Eine echte neue Wiederholung
 des Aufrufers benötigt eine neue Policyprüfung und eine neue Lease;
 Policyfehler legitimieren keinen automatischen Retry.
 
+Guzzle wiederholt manche gescheiterten Requests selbst, zum Beispiel wenn ein
+Server seine Antwort innerhalb der Header abbricht. Die Schranke würde den
+zweiten Versuch ablehnen und den Fehler des Servers verdecken. Die Lease setzt
+deshalb die private Option :literal:`_curl_retries`, in der Guzzle seine
+Versuche zählt; Guzzle gibt dann auf und meldet diesen Fehler. Die Schranke
+hängt nicht von dieser Option ab: Ignoriert eine Version von Guzzle sie, wird
+das zweite Handle wie beschrieben abgelehnt.
+
 :literal:`RuntimeSupport::assertTransportContracts()` prüft zusätzlich die
 Form der privaten :literal:`HandlerStack.stack`-Inventarliste mit einem
 einzelnen bekannten Middlewareeintrag. :literal:`GuardedClientFactory` liest
@@ -68,7 +76,8 @@ die Kopplung bleibt ausdrücklich Teil der SDK-Kompatibilitätsgrenze.
 Verworfene Alternativen
 =======================
 
-* **Privaten SDK-Retryzähler setzen:** hängt von internen SDK-Details ab.
+* **Allein auf den privaten SDK-Retryzähler setzen:** hängt von internen
+  SDK-Details ab.
 * **Nur Middleware vor dem ersten Send:** begrenzt versteckte weitere
   Handle-Erzeugungen innerhalb desselben terminalen Versuchs nicht.
 * **Factory nach Release oder Vorbereitungsausfall wieder freigeben:** öffnet

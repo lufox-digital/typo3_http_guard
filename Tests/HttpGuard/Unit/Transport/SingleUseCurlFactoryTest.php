@@ -11,10 +11,12 @@ namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use CurlHandle;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlFactoryInterface;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\EasyHandle;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\CurlOptionProbe;
@@ -189,6 +191,33 @@ final class SingleUseCurlFactoryTest extends TestCase
     public function testRealNativeHiddenRetryIsRejectedBeforeAnotherHandleWithoutPrivateCounters(): void
     {
         $this->nativeHiddenRetry(true);
+    }
+
+    /** With this option of its own, which the lease sets, Guzzle reports the failure of the server instead of asking for a second handle. */
+    public function testGuzzleGivesUpAtTheNumberThatTheLeaseSets(): void
+    {
+        $delegate = new CountingCurlFactory(new CurlFactory(0));
+        $asked    = 0;
+        $handler  = static function () use (&$asked): never {
+            ++$asked;
+
+            throw new RuntimeException('Guzzle repeats the request');
+        };
+        // Without an error and without a response, as after an answer that ended within a header line. 65: libcurl cannot send the body again.
+        foreach ([0, 65] as $number => $errno) {
+            $factory     = new SingleUseCurlFactory($delegate);
+            $easy        = $factory->create(new Request('POST', 'http://127.0.0.1:1/', [], 'order'), ['proxy' => '', '_curl_retries' => 2]);
+            $easy->errno = $errno;
+            $failure     = CurlFactory::finish($handler, $easy, $factory);
+            self::assertSame(PromiseInterface::REJECTED, $failure->getState());
+            try {
+                $failure->wait();
+                self::fail('The failure was lost');
+            } catch (GuzzleException $error) {
+                self::assertNotInstanceOf(PolicyException::class, $error);
+            }
+            self::assertSame([0, $number + 1, $number + 1], [$asked, $delegate->creates, $delegate->releases]);
+        }
     }
 
     private function nativeHiddenRetry(bool $guarded): void

@@ -232,22 +232,27 @@ causes such a failure, and it ends the transfer that is driven or awaited at
 that moment, which need not be the one whose callback failed. See
 :ref:`api-sdk-options`.
 
+When a server breaks off its answer within the headers, this no longer counts as
+a refusal. Guzzle before 7.17.3 and 8.6.3 repeats such a request itself. The
+guard permits one attempt for each decision, so in enforce mode it failed with
+:literal:`transport_unsupported`, although the policy allows the server. It now
+fails with an exception of Guzzle, as it does with a newer Guzzle, and is still
+sent once. In observe and disabled mode, Guzzle repeats it as before.
+
 A refusal that the guard raises inside the native handler is reported as
-:literal:`deny`: the check of the connected address after a response, and the
-refusal of a second native handle when Guzzle repeats a transfer. The request
-failed with the :php:`PolicyException`, but only its :literal:`allow` decision
-was reported. A :php:`PolicyException` that a callback of the caller throws
-into a running transfer adds no event of that transfer. Before Guzzle 7.17.5
-one from :literal:`progress`, a streamed request body or a sink left the native
-tick, which gave a :literal:`deny`. A middleware between the two guard layers that waits
-synchronously for the request can cause two log events for one refusal, for
-the check of the resolved address as before.
-A transfer that a policy refusal stops before it is sent,
-such as one refused with :literal:`proxy_unsupported`, is settled before the
-refusal is reported. When that report failed, for example in a
-caller-supplied clock, the transfer stayed pending and the failure ended the
-synchronous wait for whichever transfer the caller awaited. See
-:ref:`operations-reasons`.
+:literal:`deny`, such as the check of the connected address after a response.
+The request failed with the :php:`PolicyException`, but only its
+:literal:`allow` decision was reported. A :php:`PolicyException` that a callback
+of the caller throws into a running transfer adds no event of that transfer.
+Before Guzzle 7.17.5 one from :literal:`progress`, a streamed request body or a
+sink left the native tick, which gave a :literal:`deny`. A middleware between
+the two guard layers that waits synchronously for the request can cause two log
+events for one refusal, for the check of the resolved address as before. A
+transfer that a policy refusal stops before it is sent, such as one refused with
+:literal:`proxy_unsupported`, is settled before the refusal is reported. When
+that report failed, for example in a caller-supplied clock, the transfer stayed
+pending and the failure ended the synchronous wait for whichever transfer the
+caller awaited. See :ref:`operations-reasons`.
 
 The request option :literal:`force_ip_resolve` selects among the approved
 addresses before the connection is pinned. When the host has no approved address
