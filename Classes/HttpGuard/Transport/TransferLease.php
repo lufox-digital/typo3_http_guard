@@ -258,6 +258,9 @@ final class TransferLease
         }
         $leaf['curl']  = $raw;
         $leaf['proxy'] = '';
+        // Guzzle repeats some failed requests itself, for example when a server broke off its answer, and counts in this
+        // option. A lease has one native attempt, so Guzzle has to report the failure instead of asking for another one.
+        $leaf['_curl_retries'] = 2;
         // The plan holds only addresses of the chosen family. libcurl must not choose once more: it drops a
         // pin without an address of its family and asks the system resolver.
         unset($leaf['force_ip_resolve']);
