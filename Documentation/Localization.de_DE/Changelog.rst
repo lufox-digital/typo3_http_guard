@@ -215,7 +215,9 @@ nicht. Ein solcher Request ist nach dem Boot zu senden; ein Listener für das
 :literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled senden
 alle diese Requests; nach dem Boot meldet der Modus observe einen Request ohne
 die Handler des Guards als :literal:`would_deny` mit
-:literal:`configuration_invalid`. Siehe :ref:`security-coverage`.
+:literal:`configuration_invalid`. Wie bisher lehnt die Factory ihre Requests in
+jedem Modus ab, wenn eine Extension nach dem Boot einen Handler vor oder hinter
+denen des Guards hinzufügt. Siehe :ref:`security-coverage`.
 
 Jeder Request des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus enforce wird er mit :literal:`configuration_invalid`
@@ -241,10 +243,12 @@ Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
 prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
 Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
 diese noch die vorige Prüfung erfasst einen Client, den Code mit der
-Client-Factory des Core erzeugt, eine Request-Factory, die Code mit einem
-Argument erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container,
-den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt.
-Siehe :ref:`security-coverage`.
+Client-Factory des Core erzeugt, eine Request-Factory aus
+:php:`new RequestFactory()` oder einer eigenen Unterklasse, eine, die Code mit
+einem Argument erzeugt, bevor TYPO3 HTTP Guard lädt, einen Client im Container,
+den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt,
+oder die Clients einer Klasse, die ein Projekt an die Stelle der Client-Factory
+des Core setzt. Siehe :ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
@@ -258,8 +262,11 @@ die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu 60 Einträge aus, wen
 die Policy den Log-Server ablehnte, und eine endlose Kette, wenn der Guard auch
 die erlaubten Requests loggte (:literal:`logging.allowedSampleRate` 1). Ein
 Request, den der Writer später sendet, etwa aus einem Promise-Callback oder am
-Ende des Web-Requests, zählt als Request der Anwendung. Siehe
-:ref:`api-sdk-options`.
+Ende des Web-Requests, zählt als Request der Anwendung. Ein Request von anderem
+Code, den Guzzle startet, während ein Writer auf seine Antwort wartet, etwa der
+nächste eines Pools, zählt als Request des Writers: Dieselbe Entscheidung für
+denselben Server und Port wie in dem Eintrag, der gerade geschrieben wird, zählt
+der Guard, loggt sie aber nicht. Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen

@@ -357,6 +357,28 @@ final class ContainerClientTest extends TestCase
         yield 'no list' => [static fn (): null => null];
     }
 
+    /** A handler of the guard that is still in the list refuses what the request factory sends, in every mode. */
+    #[DataProvider('laterHandlers')]
+    public function testAHandlerThatComesAfterBootingChangesWhatIsSent(Closure $change, bool $factorySends): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $container = $this->container($mode, ['network' => $this->network()]);
+            $this->boot($container);
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = $change($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'], static fn (callable $next): callable => $next);
+            $sends                                         = $mode !== 'enforce';
+            self::assertSame($sends ? null : 'configuration_invalid', $this->refusal($container->get(ClientInterface::class)), $mode);
+            self::assertSame($sends && $factorySends ? null : 'configuration_invalid', $this->refusal($container->get(RequestFactory::class)), $mode);
+            $this->fixture?->restore();
+        }
+    }
+
+    public static function laterHandlers(): iterable
+    {
+        yield 'behind those of the guard' => [static fn (array $handlers, callable $own): array => $handlers + ['own' => $own], false];
+        yield 'before those of the guard' => [static fn (array $handlers, callable $own): array => ['own' => $own] + $handlers, false];
+        yield 'instead of those of the guard' => [static fn (array $handlers, callable $own): array => ['own' => $own, 'network' => $handlers['network']], true];
+    }
+
     /** TYPO3 sets up an activated extension with a second container, which never completes booting. */
     #[DataProvider('modes')]
     public function testASecondContainerTreatsARequestWithoutTheHandlersLikeTheFirstOne(string $mode): void
@@ -526,15 +548,19 @@ final class ContainerClientTest extends TestCase
         require_once self::MANUAL . '/Api/_LogServerWriter.php';
         $entry    = new LogRecord('Vendor.SitePackage', LogLevel::WARNING, 'An entry');
         $received = new ArrayObject();
-        $server   = static fn (callable $next): Closure => static function (RequestInterface $request) use ($next, $received): PromiseInterface {
+        $limits   = new ArrayObject();
+        $server   = static fn (callable $next): Closure => static function (RequestInterface $request, array $options) use ($next, $received, $limits): PromiseInterface {
             unset($next);
             $received->append($request->getMethod() . ' ' . $request->getUri() . ' ' . $request->getBody());
+            $limits->append([$options['timeout'], $options['connect_timeout']]);
 
             return count($received) === 1 ? Create::promiseFor(new Response(204)) : Create::rejectionFor(new ConnectException('The log server does not answer.', $request));
         };
         $writer = new LogServerWriter();
         self::assertSame($writer, $writer->writeLog($entry));
-        $container = $this->container($mode, ['server' => $server]);
+        $container                                             = $this->container($mode, ['server' => $server]);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['timeout']         = 3;
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['connect_timeout'] = 1;
         $this->configurePolicy([
             'mode'      => $mode,
             'endpoints' => ['log-server' => ['origin' => 'https://logs.internal.example', 'allowedCidrs' => ['10.23.8.20/32'], 'methods' => ['POST'], 'purpose' => 'Central log', 'owner' => 'Operations']],
@@ -547,7 +573,38 @@ final class ContainerClientTest extends TestCase
         self::assertSame(['POST https://logs.internal.example/entries ' . $entry], $received->getArrayCopy());
         self::assertSame($writer, $writer->writeLog($entry));
         self::assertCount(2, $received);
+        // The manual says where the time limits come from.
+        self::assertSame([[3, 1], [3, 1]], $limits->getArrayCopy());
         self::assertSame([], ClientLogWriter::$reasons);
+    }
+
+    /**
+     * Without a client there is no request and no decision, so the manual names the command that shows the cause.
+     *
+     * @param array<string, mixed> $endpoints
+     */
+    #[DataProvider('profilesOfTheLogServer')]
+    public function testTheLogWriterOfTheManualLeavesNoTraceOfAProfileThatIsNotInForce(string $mode, array $endpoints, int $sent, string $reason): void
+    {
+        require_once self::MANUAL . '/Api/_LogServerWriter.php';
+        $container = $this->container($mode, ['network' => $this->network()]);
+        $this->configurePolicy(['mode' => $mode, 'endpoints' => $endpoints, 'resolver' => ['staticHosts' => ['logs.internal.example' => ['10.23.8.20']]]]);
+        $this->boot($container);
+        $writer = new LogServerWriter();
+        self::assertSame($writer, $writer->writeLog(new LogRecord('Vendor.SitePackage', LogLevel::WARNING, 'An entry')));
+        self::assertSame([$sent, []], [$this->sent, ClientLogWriter::$reasons]);
+        // The command checks a GET request, and the profile permits only POST.
+        $check = $container->get(DiagnosticsService::class)->policyCheck('https://logs.internal.example/entries', 'log-server');
+        self::assertSame([$reason, 2], [$check->payload['reasonCode'], $check->exitCode]);
+    }
+
+    public static function profilesOfTheLogServer(): iterable
+    {
+        $profile = ['origin' => 'https://logs.internal.example', 'allowedCidrs' => ['10.23.8.20/32'], 'methods' => ['POST'], 'purpose' => 'Central log', 'owner' => 'Operations'];
+        yield 'in force' => ['enforce', ['log-server' => $profile], 1, 'endpoint_mismatch'];
+        yield 'expired' => ['enforce', ['log-server' => $profile + ['expiresAt' => '2026-01-01T00:00:00Z']], 0, 'grant_invalid'];
+        yield 'missing' => ['enforce', [], 0, 'grant_invalid'];
+        yield 'missing in observe mode' => ['observe', [], 0, 'grant_invalid'];
     }
 
     /** The German manual prints the class with a translated comment. */

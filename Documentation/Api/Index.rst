@@ -188,12 +188,18 @@ callbacks at that moment, as described below.
 
 A log writer of TYPO3 that sends each entry with such a client is called once
 more, for the decision about its own request, but not for the decision about the
-request with which it sends this second entry. It makes no difference whether
-the writer waits for the answers. A request that it sends later, such as from a
-promise callback or at the end of the web request, counts as one of the
-application, so each logged decision about it causes the next entry. For such a
-writer, the policy has to permit the log server, an internal one with an
-endpoint profile, and :literal:`logging.allowedSampleRate` has to stay 0.
+request with which it sends this second entry, whether or not it waits for the
+answers. A request that it sends later, such as from a promise callback or at
+the end of the web request, counts as one of the application, so each logged
+decision about it causes the next entry. For such a writer, the policy has to
+permit the log server, an internal one with an endpoint profile, and
+:literal:`logging.allowedSampleRate` has to stay 0.
+
+While a writer waits for an answer, with whatever Guzzle client, Guzzle also
+runs the promise callbacks of other code. A request that starts in one of them,
+such as the next one of a pool, counts as one of the writer. When the guard
+makes the same decision about it, for the same server and port, as in the entry
+that is being written, it counts this decision but does not log it.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
@@ -208,8 +214,29 @@ boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
     :language: php
     :caption: Classes/Log/LogServerWriter.php in a sitepackage
 
+Every entry waits for the answer of the log server. This client takes its time
+limits only from the HTTP settings of TYPO3, and the default of
+:literal:`HTTP.timeout` is no limit: a log server that accepts the connection
+but does not answer stops every page that writes an entry. Set short values for
+:literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. They apply to all
+HTTP clients of TYPO3. If that is not possible, write the entries to a file and
+let a log shipper send them.
+
 Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server.
+reach the log server. It does not name the cause when the profile is missing or,
+in enforce mode, has expired: :php:`forEndpoint()` refuses it before there is a
+request, so there is no decision to log. When the log server gets nothing, check
+the profile:
+
+.. code-block:: bash
+    :caption: In a classic installation, replace the path of the command
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` means that the profile is missing or has expired. The
+command checks a GET request, so :literal:`endpoint_mismatch` is the right
+answer for a profile that permits only :literal:`POST`.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its

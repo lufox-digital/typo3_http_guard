@@ -83,11 +83,14 @@ herum zu öffnen.
   Exception nur in der Request-Factory umzuwandeln, wurde verworfen: Der
   Fehlerseiten-Handler des Core erzeugt einen Client und sendet damit, ohne
   :php:`request()` aufzurufen.
-* **Eine Factory, die Code selbst erzeugt, ist geschützt.** Der Konstruktor der
-  Ersatzklasse nimmt das eine Argument der Core-Klasse an und bezieht den Guard
-  aus dem Service des Containers. Eine Client-Factory, deren Klasse der
-  Container nicht verwendet, lehnt der Modus :literal:`enforce` ab, denn nichts
-  belegt, ob ihre Clients die Handler des Guards enthalten.
+* **Eine Factory, die Code mit** :php:`GeneralUtility::makeInstance()`
+  **erzeugt, ist geschützt.** Der Konstruktor der Ersatzklasse nimmt das eine
+  Argument der Core-Klasse an und bezieht den Guard aus dem Service des
+  Containers. Eine Client-Factory, deren Klasse der Container nicht verwendet,
+  lehnt der Modus :literal:`enforce` ab, denn nichts belegt, ob ihre Clients die
+  Handler des Guards enthalten. TYPO3 ersetzt eine Klasse nur in dieser Methode:
+  Eine Factory aus :php:`new RequestFactory()` oder einer eigenen Unterklasse
+  bleibt die Klasse des Core, die nur die registrierten Handler schützen.
 
 .. _adr-0016-alternatives:
 
@@ -110,8 +113,9 @@ Konsequenzen
 Die registrierte Core-Factory erhält eine frühere Validierungsgrenze ohne
 einen zweiten HTTP-Stack. Inkompatible ABI oder widersprüchliche Registrierung
 führen zum kontrollierten Fehler. Projekte mit eigener Factory-Ersetzung
-brauchen eine ausdrückliche Integration; frühe Bootstrap-Aufrufe,
-unabhängige Clients und direkte Sockets bleiben außerhalb dieser Grenze.
+brauchen eine ausdrückliche Integration; unabhängige Clients, auch solche, die
+Code während des Boots erzeugt, und direkte Sockets bleiben außerhalb dieser
+Grenze.
 Bei bereits erzeugten PSR-18-Requests bleibt die Verantwortung für die rohe
 URI beim Aufrufer, siehe :ref:`api-raw-uri` und :ref:`security-coverage`.
 

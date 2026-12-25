@@ -200,7 +200,9 @@ do not cover a refusal. Send such a request after booting; a listener for the
 :literal:`after: 'nr-http-guard/register'`. Observe and disabled mode send all
 these requests; once TYPO3 has booted, observe mode reports a request without
 the handlers of the guard as :literal:`would_deny` with
-:literal:`configuration_invalid`. See :ref:`security-coverage`.
+:literal:`configuration_invalid`. As before, the factory refuses its requests in
+every mode when an extension adds a handler before or behind those of the guard
+after booting. See :ref:`security-coverage`.
 
 Every request of the HTTP client that TYPO3 keeps in its container is judged. In
 enforce mode it is refused with :literal:`configuration_invalid` while the two
@@ -224,10 +226,11 @@ writer cannot be created, for example because its log file belongs to another
 user, TYPO3 therefore starts and the guard judges every request, but logs none
 of its decisions: check after the setup that a refusal leaves an entry. Neither
 this check nor the previous one covers a client that code creates with the
-client factory of the Core, a request factory that code creates with an argument
-before TYPO3 loads HTTP Guard, or a client in the container that a project
-creates with a factory of its own or with an expression. See
-:ref:`security-coverage`.
+client factory of the Core, a request factory from :php:`new RequestFactory()`
+or of an own subclass, one that code creates with an argument before TYPO3 loads
+HTTP Guard, a client in the container that a project creates with a factory of
+its own or with an expression, or the clients of a class that a project puts in
+place of the client factory of the Core. See :ref:`security-coverage`.
 
 The requests of a log writer that sends the log entries with the HTTP client of
 the container are judged as well. **This is a breaking change:** such a writer
@@ -241,7 +244,11 @@ entries when the policy refused the log server, and an endless chain when the
 guard also logged the permitted requests
 (:literal:`logging.allowedSampleRate` 1). A request that the writer sends later,
 such as from a promise callback or at the end of the web request, counts as one
-of the application. See :ref:`api-sdk-options`.
+of the application. A request of other code that Guzzle starts while a writer
+waits for its answer, such as the next one of a pool, counts as one of the
+writer: the guard counts the same decision about the same server and port as in
+the entry that is being written, but does not log it. See
+:ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

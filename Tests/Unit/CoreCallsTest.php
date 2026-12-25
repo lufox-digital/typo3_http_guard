@@ -12,6 +12,8 @@ namespace Netresearch\NrHttpGuard\Tests\Unit;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
@@ -138,6 +140,17 @@ final class CoreCallsTest extends TestCase
                 self::assertSame($reason, $refused->reasonCode());
             }
         }
+    }
+
+    /** The manual names this limit: "new" always creates the class of the Core, which only the registered handlers guard. */
+    public function testAFactoryFromNewIsGuardedOnlyByTheHandlers(): void
+    {
+        $this->start();
+        $factory = new RequestFactory(new GuzzleClientFactory());
+        self::assertSame('address_forbidden', $this->refusal($factory, 'https://erp.test/'));
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['network' => static fn (callable $next): callable => static fn (): PromiseInterface => Create::promiseFor(new Response(204))];
+        self::assertSame(204, $factory->request('https://erp.test/')->getStatusCode());
+        self::assertSame('configuration_invalid', $this->refusal(GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory()), 'https://erp.test/'));
     }
 
     public function testTheClientFactoryClassOfTheContainerIsNoForeignOne(): void
