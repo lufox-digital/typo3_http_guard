@@ -24,6 +24,9 @@ final class DecisionReporter implements DecisionReporterInterface
     private int $windowCount    = 0;
     private int $loggerFailures = 0;
 
+    /** @var array<string,true> the decisions that the logger writes at this moment */
+    private array $writing = [];
+
     /** @param (Closure(array<string,mixed>): void)|null $logger */
     public function __construct(
         private readonly GuardConfig $config,
@@ -49,6 +52,12 @@ final class DecisionReporter implements DecisionReporterInterface
         $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
+        // A log writer may send each record with a guarded request. The decision about that request is a record as well,
+        // but not once more for the request that sends this second record: they would never end.
+        $record = serialize([$key, $event->scheme, $event->host, $event->port]);
+        if (isset($this->writing[$record])) {
+            return;
+        }
         $logging = $this->config->data['logging'];
         if ($decision === 'allow') {
             $rate = $logging['allowedSampleRate'];
@@ -98,10 +107,13 @@ final class DecisionReporter implements DecisionReporterInterface
                 }
             }
         }
+        $this->writing[$record] = true;
         try {
             ($this->logger)($row);
         } catch (Throwable) {
             ++$this->loggerFailures;
+        } finally {
+            unset($this->writing[$record]);
         }
     }
 

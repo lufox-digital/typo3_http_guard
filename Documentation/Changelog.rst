@@ -193,7 +193,9 @@ that profile. The guard logs its decisions about the requests of a writer too.
 It calls the log writers of TYPO3 only once more for such a request; up to
 0.1.5 one refusal caused up to 60 entries when the policy refused the log
 server, and an endless chain when the guard also logged the permitted requests
-(:literal:`logging.allowedSampleRate` 1). See :ref:`api-sdk-options`.
+(:literal:`logging.allowedSampleRate` 1). Until a writer has sent an entry, the
+guard does not log the same decision about the same server again. See
+:ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

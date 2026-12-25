@@ -208,7 +208,9 @@ Entscheidungen über die Requests eines Writers. Für einen solchen Request ruft
 er die Log-Writer von TYPO3 nur noch einmal auf; bis 0.1.5 löste eine Ablehnung
 bis zu 60 Einträge aus, wenn die Policy den Log-Server ablehnte, und eine
 endlose Kette, wenn der Guard auch die erlaubten Requests loggte
-(:literal:`logging.allowedSampleRate` 1). Siehe :ref:`api-sdk-options`.
+(:literal:`logging.allowedSampleRate` 1). Bis ein Writer einen Eintrag gesendet
+hat, loggt der Guard dieselbe Entscheidung über denselben Server nicht noch
+einmal. Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen

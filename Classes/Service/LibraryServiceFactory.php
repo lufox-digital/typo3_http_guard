@@ -40,30 +40,18 @@ final readonly class LibraryServiceFactory
         $logs = $this->logManager;
         $env  = $config->data['logging']['hostHmacKeyEnv'];
         $key  = $env === null ? false : getenv($env, true);
-        /** @var int $depth */
-        $depth = 0;
 
         return new DecisionReporter(
             $config,
             $clock,
-            static function (array $event) use ($logs, &$depth): void {
-                // A log writer may send each entry with a guarded request. The decision about that request is an entry
-                // as well, but not the decision about the request for this second entry: they would never end.
-                if ($depth === 2) {
-                    return;
-                }
-                ++$depth;
-                try {
-                    // TYPO3 creates the log writers with the logger, so the logger has to wait for the first event: the
-                    // guard is not registered yet now, and a writer may take an HTTP client when it is created.
-                    $logs->getLogger('Netresearch.HttpGuard')->log(
-                        ($event['decision'] ?? null) === 'allow' ? 'info' : 'warning',
-                        'Outbound HTTP policy decision',
-                        $event,
-                    );
-                } finally {
-                    --$depth;
-                }
+            static function (array $event) use ($logs): void {
+                // TYPO3 creates the log writers with the logger, so the logger has to wait for the first event: the
+                // guard is not registered yet now, and a writer may take an HTTP client when it is created.
+                $logs->getLogger('Netresearch.HttpGuard')->log(
+                    ($event['decision'] ?? null) === 'allow' ? 'info' : 'warning',
+                    'Outbound HTTP policy decision',
+                    $event,
+                );
             },
             is_string($key) && $key !== '' ? $key : null,
         );
