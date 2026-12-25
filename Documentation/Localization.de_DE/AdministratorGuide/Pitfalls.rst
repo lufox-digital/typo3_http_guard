@@ -369,7 +369,7 @@ Checkliste für Updates der Extension
     Hochladen des neuen Archivs mit aktivierter Option
     :guilabel:`Overwrite` (vorhandene Extension überschreiben). In einer
     klassischen Installation direkt nach dem Austausch der Dateien alle Caches
-    leeren: Bis dahin antwortet die Website mit HTTP 500.
+    leeren: Bis dahin kann die Website mit HTTP 500 antworten.
     :literal:`extension:setup` ausführen, die Caches neu aufbauen und
     :literal:`http-guard:config-check` sowie
     :literal:`http-guard:doctor` ausführen. Die Versionsbedingung

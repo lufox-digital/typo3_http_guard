@@ -346,7 +346,7 @@ Checklist for extension updates
     installation in the Extension Manager, from the TER or by uploading
     the new archive with the option :guilabel:`Overwrite`. In a classic
     installation, flush all caches right after the files have changed: until
-    then the website answers with HTTP 500. Run
+    then the website can answer with HTTP 500. Run
     :literal:`extension:setup`, rebuild the caches and run
     :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor`. The constraint :literal:`^0.2` permits

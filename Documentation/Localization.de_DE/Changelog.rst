@@ -645,12 +645,6 @@ gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
 URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die
 URL enthält. Siehe :ref:`api-raw-uri`.
 
-Nach einem Update ohne Composer, zum Beispiel im Extension Manager, sind sofort
-alle Caches zu leeren. TYPO3 behält den bisherigen Service-Container, der nicht
-zu den neuen Dateien passt; Website und Backend antworten bis dahin mit HTTP
-500. Der Befehl :literal:`cache:flush` und das Install Tool funktionieren
-weiterhin. Siehe :ref:`installation-update`.
-
 Das Handbuch und die Dokumente des Repositorys wurden auf Englisch und Deutsch
 neu gegliedert und erweitert. Neu sind ein Entwicklerleitfaden mit Rezepten,
 Tests und Fehlersuche, ein Administrationsleitfaden mit Einführung, sicherer

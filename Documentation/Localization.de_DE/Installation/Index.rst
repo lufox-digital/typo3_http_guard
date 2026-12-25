@@ -286,9 +286,9 @@ aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
 aktivierter Option :guilabel:`Overwrite` (vorhandene Extension
 überschreiben). Direkt nach dem Austausch der Dateien :literal:`cache:flush`
 ausführen, auch auf dem Weg zurück zu einer früheren Version: TYPO3 behält den
-bisherigen Service-Container, der nicht zu den neuen Dateien passt, deshalb
-antworten Website und Backend mit HTTP 500, bis alle Caches geleert sind. Danach
-die übrigen Befehle aus :ref:`installation-classic` ausführen.
+bisherigen Service-Container. Passt er nicht zu den neuen Dateien, antworten
+Website und Backend mit HTTP 500, bis alle Caches geleert sind. Danach die
+übrigen Befehle aus :ref:`installation-classic` ausführen.
 :literal:`extension:setup` ergänzt die Tabelle der :ref:`control-center` um das,
 was eine neue Version braucht.
 

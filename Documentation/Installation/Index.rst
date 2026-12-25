@@ -275,7 +275,7 @@ In a classic installation, update the extension in the Extension Manager,
 from the TER or by uploading the new archive with the option
 :guilabel:`Overwrite`. Run :literal:`cache:flush` right after the files have
 changed, also on the way back to an earlier version: TYPO3 keeps its former
-service container, which does not fit the new files, so the website and the
+service container. If this does not fit the new files, the website and the
 backend answer with HTTP 500 until all caches are flushed. Then run the other
 commands shown in :ref:`installation-classic`. :literal:`extension:setup` adds
 to the table of the :ref:`control-center` what a new version needs.
