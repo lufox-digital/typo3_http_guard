@@ -259,11 +259,12 @@ These points apply to every published version:
 *   **Observe mode.** These versions do not announce everything that enforce mode
     refuses. A request that an extension sends before the guard is registered,
     for example in its :file:`ext_localconf.php`, causes no event. Neither does
-    a request that a middleware between the two guard handlers changes in a way
-    that enforce mode refuses. With :literal:`redirects.max` from 1 to 4 they
-    also report every RequestFactory request that keeps TYPO3's default as
-    :literal:`unverifiable` with :literal:`redirect_forbidden`, although enforce
-    mode sends it.
+    a request that a middleware between the two guard handlers sends to another
+    permitted server. If such a middleware changes an option, the event only
+    says :literal:`unverifiable`. With :literal:`redirects.max` from 1 to 4
+    these versions also report every RequestFactory request that keeps TYPO3's
+    default as :literal:`unverifiable` with :literal:`redirect_forbidden`,
+    although enforce mode sends it.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
     such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page

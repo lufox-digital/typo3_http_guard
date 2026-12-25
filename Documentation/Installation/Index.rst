@@ -285,6 +285,12 @@ backend answer with HTTP 500 until all caches are flushed. Then run the other
 commands shown in :ref:`installation-classic`. :literal:`extension:setup` adds
 to the table of the :ref:`control-center` what a new version needs.
 
+If the policy has :ref:`connection profiles <connections>`, remove the key
+:literal:`connections` before you return to a version before 0.2.0, with and
+without Composer. Such a version rejects the key: every page and almost every
+command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
+included.
+
 Without a command line, use the Install Tool. It also opens while the website
 answers with HTTP 500. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
 open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
@@ -330,7 +336,9 @@ checks. Prepare the code of the project first:
 3.  If the :ref:`control-center` has recorded decisions, delete its counters
     with :literal:`http-guard:statistics-prune --all`. After the removal,
     :guilabel:`Analyze Database Structure` in the Maintenance module offers to
-    drop the table.
+    drop the table. Also delete the scheduler tasks that run a
+    :literal:`http-guard:*` command: without the extension they fail, or TYPO3
+    switches them off.
 4.  Deploy steps 1 and 2 together with the removal: while the extension is
     still active, a changed client for an internal address is denied with
     :literal:`address_forbidden`. In a classic installation, deactivate the

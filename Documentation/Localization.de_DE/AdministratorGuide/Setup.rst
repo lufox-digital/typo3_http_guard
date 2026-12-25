@@ -470,10 +470,11 @@ auszuschalten: Zuerst den Ursachencode und die betroffene Integration
 bestimmen, wie in :ref:`admin-incident` beschrieben. HTTP Guard wechselt seinen
 Modus nie von selbst.
 
-Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy,
-die Extension und den Dependency-Lock gemeinsam wiederherstellen. Danach die
-Caches neu aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die
-drei Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
+Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy, die
+Extension und den Dependency-Lock gemeinsam wiederherstellen. Eine Version vor
+0.2.0 weist eine Policy mit :literal:`connections` zurück. Danach die Caches neu
+aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die drei
+Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
 kann die Website mit HTTP 500 antworten, bis die Caches geleert sind; siehe
 :ref:`installation-update`. Der Weg zurück zum früheren Namen der Extension hat
 eine eigene Reihenfolge; siehe :ref:`rename-lufox-steps`.

@@ -279,11 +279,13 @@ Diese Punkte gelten für jede veröffentlichte Version:
     Durchsetzungsmodus ablehnt. Eine Anfrage, die eine Extension sendet, bevor
     der Guard registriert ist, zum Beispiel in ihrer
     :file:`ext_localconf.php`, hinterlässt kein Ereignis, ebenso wenig eine
-    Anfrage, die eine Middleware zwischen den beiden Guard-Handlern so ändert,
-    dass der Durchsetzungsmodus sie ablehnt. Mit :literal:`redirects.max` von 1
-    bis 4 melden sie außerdem jede RequestFactory-Anfrage, die den
-    TYPO3-Standard behält, als :literal:`unverifiable` mit
-    :literal:`redirect_forbidden`, obwohl der Durchsetzungsmodus sie sendet.
+    Anfrage, die eine Middleware zwischen den beiden Guard-Handlern zu einem
+    anderen erlaubten Server schickt. Ändert eine solche Middleware eine Option,
+    meldet das Ereignis nur :literal:`unverifiable`. Mit
+    :literal:`redirects.max` von 1 bis 4 melden diese Versionen außerdem jede
+    RequestFactory-Anfrage, die den TYPO3-Standard behält, als
+    :literal:`unverifiable` mit :literal:`redirect_forbidden`, obwohl der
+    Durchsetzungsmodus sie sendet.
 *   **Request-Factorys anderer Pakete.** Zeigt der Service
     :php:`Psr\Http\Message\RequestFactoryInterface` durch eine Extension auf
     eine andere Factory, etwa :php:`GuzzleHttp\Psr7\HttpFactory`, startet TYPO3

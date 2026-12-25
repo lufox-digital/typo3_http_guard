@@ -84,8 +84,8 @@ started the request to the server named in that entry and the policy refused it
 for the same reason. See :ref:`api-nested-requests-send`.
 
 The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
-:literal:`HTTP.version` set to it, every guarded request failed with
-:literal:`option_forbidden`.
+:literal:`HTTP.version` set to it, :php:`send()`, :php:`sendRequest()`, bound
+clients and Public Fetch failed with :literal:`option_forbidden`.
 
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket
@@ -295,9 +295,11 @@ The code marks the types of the public API with :php:`@api` and all other
 classes with :php:`@internal`. Nothing said which classes an extension may use.
 :php:`PolicyException` has a constant for each reason code, and
 :php:`OutboundConnectionException` one for each category. The service
-container no longer injects the internal class :php:`GuardedClientFactory` into
-other extensions; ask for :php:`EndpointClientFactoryInterface` or
-:php:`PublicFetchClientInterface` instead. See :ref:`api-stability`.
+container no longer injects the internal classes :php:`GuardedClientFactory` and
+:php:`GuardedConnectionFactory` into other extensions. Instead of the first, ask
+for :php:`EndpointClientFactoryInterface` or
+:php:`PublicFetchClientInterface`, and instead of the second for
+:php:`ConnectionClientFactoryInterface`. See :ref:`api-stability`.
 
 :php:`TargetNormalizer::assertRawUri()` refuses a URL with bytes that are not
 valid UTF-8. It accepted such a URL, and creating the URI object from it then
@@ -829,7 +831,7 @@ The first tag's publisher was blocked before artifacts and TER publication;
 version 0.1.1 retained the protection behavior and corrected that workflow.
 
 The repository's `complete changelog
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 keeps the original entries. Verification counts apply to their recorded source,
 not automatically to a later version. Alpha status does not establish human
 security review, an operator pilot, certification or external manual approval.

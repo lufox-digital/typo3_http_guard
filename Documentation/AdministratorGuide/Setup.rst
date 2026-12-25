@@ -409,13 +409,13 @@ protection: find the reason code and the affected integration first, as
 described in :ref:`admin-incident`. HTTP Guard never changes its mode by
 itself.
 
-To return to the last working state, restore the previous policy, the
-extension and the dependency lock together. Rebuild the caches, restart
-PHP-FPM and all long-running workers and repeat the three test requests from
-step 5. In an installation without Composer, the website can answer with HTTP
-500 until the caches are flushed; see :ref:`installation-update`. The way back
-to the former name of the extension has an order of its own; see
-:ref:`rename-lufox-steps`.
+To return to the last working state, restore the previous policy, the extension
+and the dependency lock together. A version before 0.2.0 rejects a policy with
+:literal:`connections`. Rebuild the caches, restart PHP-FPM and all long-running
+workers and repeat the three test requests from step 5. In an installation
+without Composer, the website can answer with HTTP 500 until the caches are
+flushed; see :ref:`installation-update`. The way back to the former name of the
+extension has an order of its own; see :ref:`rename-lufox-steps`.
 
 Changing only the mode to :literal:`observe` or :literal:`disabled` is possible
 as well, but removes the protection: treat the system as unprotected until the

@@ -297,6 +297,12 @@ Website und Backend mit HTTP 500, bis alle Caches geleert sind. Danach die
 :literal:`extension:setup` ergänzt die Tabelle der :ref:`control-center` um das,
 was eine neue Version braucht.
 
+Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
+zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
+mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
+Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
+auch :literal:`cache:flush`.
+
 Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
 Website mit HTTP 500 antwortet. Die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL`
 anlegen, in TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
@@ -343,7 +349,9 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
 3.  Hat die :ref:`control-center` Entscheidungen aufgezeichnet, ihre Zähler
     mit :literal:`http-guard:statistics-prune --all` löschen. Nach dem
     Entfernen bietet :guilabel:`Analyze Database Structure` im Wartungsmodul
-    an, die Tabelle zu löschen.
+    an, die Tabelle zu löschen. Auch die Scheduler-Tasks löschen, die einen
+    Befehl :literal:`http-guard:*` ausführen: Ohne die Extension scheitern sie,
+    oder TYPO3 schaltet sie ab.
 4.  Die Schritte 1 und 2 zusammen mit dem Entfernen ausrollen: Solange die
     Extension noch aktiv ist, wird ein geänderter Client für eine interne
     Adresse mit :literal:`address_forbidden` abgelehnt. In einer klassischen
