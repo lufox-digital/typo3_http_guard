@@ -26,8 +26,10 @@ The request option :literal:`force_ip_resolve` selects among these
 addresses. The guard applies it before it binds them and does not pass it
 to libcurl, which from 7.86.0 to 8.19.0 drops a pin without an address of
 the chosen family and asks the system resolver instead. Without an
-approved address of that family the request is refused with
-:literal:`resolution_unverified`, before anything is sent.
+approved address of that family, enforce mode refuses the request with
+:literal:`resolution_unverified` before anything is sent. Observe mode reports
+it as :literal:`unverifiable` and sends it. Both also hold for an IP address in
+the URL.
 
 With a libcurl that was built without IPv6 support, a request whose approved
 addresses are all IPv6 addresses is refused with
@@ -43,9 +45,9 @@ connection state. A hidden SDK rewind retry cannot bypass the terminal.
 
 Each native handle also leaves the process-wide DNS cache of libcurl,
 which PHP 8.2 and 8.3 without thread safety switch on for every handle.
-With libcurl 7.59.x and 7.60.x, which the guard accepts, an address that
-other curl code of the same process had cached for the host and port
-took the place of the pin. A handle on which the option cannot be set is
+With libcurl 7.59.x and 7.60.x, which the guard accepts, an entry that an
+earlier curl request of the same process left there for the host and port
+would displace the pin. A handle on which the option cannot be set is
 refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
 such an entry with the pin, from 7.62.0 the option no longer enables a
 shared cache, and PHP 8.4 ignores it.
@@ -220,13 +222,19 @@ share the client of the container. It keeps the handlers that are registered
 when it is created, but looks up those of the guard with each request. Without
 the handlers of the guard, enforce mode refuses a request of the factory or of
 this client with :literal:`configuration_invalid`. Observe and disabled mode
-send it, and observe mode reports it as :literal:`would_deny`. When another
-extension adds a handler before or behind those of the guard after TYPO3 has
-booted, the factory refuses each request in every mode; for the client of the
-container, this is the same as missing handlers. ABI and version conflicts
-explicitly reject the protected path. Existing Core context restrictions remain
-cumulative. A flat legacy Vault host list does not grant private access to the
-public Core client.
+send it, and observe mode reports it as :literal:`would_deny`. When the TYPO3
+setting :literal:`HTTP.allow_redirects` changes after this client was created,
+for example because the guard adapts it to the policy, a request that passes the
+former value itself gets the current setting; the policy still limits and judges
+its redirects. The value :literal:`false`, which :php:`sendRequest()` passes
+too, is never replaced: such a request follows no redirect. A client that was
+created while the setting was :literal:`false` therefore keeps following none.
+When another extension adds a handler before or behind those of the guard after
+TYPO3 has booted, the factory refuses each request in every mode; for the client
+of the container, this is the same as missing handlers. ABI and version
+conflicts explicitly reject the protected path. Existing Core context
+restrictions remain cumulative. A flat legacy Vault host list does not grant
+private access to the public Core client.
 
 In enforce mode the last handler of the guard sends the request itself, so a
 handler behind it does not run. Code that adds a handler to the stack of a
@@ -291,7 +299,7 @@ agent review do not substitute for enforcement at the actual transport.
 Alpha acceptance
 ================
 
-Version 0.1.5 is an alpha for evaluation. The user-authorized alpha
+Version 0.2.0 is an alpha for evaluation. The user-authorized alpha
 scope requires independent agent review, resolved findings and green
 applicable checks; it adds no separate human approval or operator-pilot gate.
 Neither activity is claimed completed. Both remain recommendations when

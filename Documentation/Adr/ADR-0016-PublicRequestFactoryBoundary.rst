@@ -46,7 +46,9 @@ Disabled mode send its request, like every other request before the guard is
 registered, and Observe mode reports it; Enforce mode refuses it. A factory that
 such an extension creates with an argument is the class of the Core, which sends
 in every mode; see :ref:`security-coverage`. Once the guard is registered, its
-handlers refuse a request without the mapping in every mode.
+handlers refuse a request without the mapping in every mode. When nothing leads
+the request through these handlers either, Enforce mode refuses it, Observe mode
+sends it and reports :literal:`would_deny`, and Disabled mode sends it.
 
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,

@@ -48,6 +48,9 @@ meldet sie; der Modus :literal:`enforce` lehnt sie ab. Eine Factory, die eine
 solche Extension mit einem Argument erzeugt, ist die Klasse des Core und sendet
 in jedem Modus; siehe :ref:`security-coverage`. Ist der Guard registriert,
 lehnen seine Handler eine Anfrage ohne die Registrierung in jedem Modus ab.
+Führt auch kein Weg mehr durch diese Handler, lehnt der Modus :literal:`enforce`
+die Anfrage ab, :literal:`observe` sendet sie und meldet :literal:`would_deny`,
+und :literal:`disabled` sendet sie.
 
 :literal:`RequestFactoryCompatibility` prüft unterstützte Version,
 Sichtbarkeit, Vererbbarkeit, Rückgabetyp, Parameter und Konstruktor vor dem

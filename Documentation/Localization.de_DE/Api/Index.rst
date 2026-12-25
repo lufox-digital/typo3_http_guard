@@ -311,9 +311,10 @@ Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 zugehörigen Transfer. HTTP 1.0, 1.1 und 2 sind qualifiziert, HTTP/3 nicht.
 Die IP-Familienoption :literal:`force_ip_resolve` nimmt :literal:`v4` oder
 :literal:`v6` an. Sie wählt unter den genehmigten Adressen aus und erweitert
-keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft, und ohne
-genehmigte Adresse der gewählten Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt.
+keine Adressfreigabe: Jede Adresse der Antwort wird weiterhin geprüft. Ohne
+genehmigte Adresse der gewählten Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab; der Modus observe meldet diesen Grund als
+:literal:`unverifiable` und sendet den Request.
 
 Ein Callback, Resolver, Decision-Reporter oder Log-Writer darf über
 denselben Client einen weiteren geschützten Request senden. Dieser
@@ -430,10 +431,11 @@ ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
 TYPO3, der keine eigenen setzt.
 
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil
-fehlt oder im Modus enforce abgelaufen ist: :php:`forEndpoint()` lehnt es ab,
-bevor es einen Request gibt, also gibt es keine Entscheidung zu loggen. Kommt
-beim Log-Server nichts an, ist das Profil zu prüfen:
+die der Guard schreibt, die aber den Log-Server nicht erreichen. Die Ursache
+nennt er nicht, wenn das Profil fehlt oder im Modus enforce abgelaufen ist:
+:php:`forEndpoint()` lehnt es ab, bevor es einen Request gibt, also gibt es
+keine Entscheidung zu loggen. Kommt beim Log-Server nichts an, ist das Profil zu
+prüfen:
 
 .. code-block:: bash
     :caption: In einer klassischen Installation den Pfad des Befehls ersetzen
