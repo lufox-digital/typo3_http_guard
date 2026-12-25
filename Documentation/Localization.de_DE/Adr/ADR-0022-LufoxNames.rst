@@ -21,9 +21,9 @@ den früheren Namen.
 Composer, Packagist und das TYPO3 Extension Repository (TER) erkennen eine
 Extension an ihrem Namen. Eine umbenannte Extension ist für sie eine andere, und
 jede Installation muss Konfiguration und Code einmal ändern. Der Aufwand wächst
-mit der Zahl der Installationen. HTTP Guard ist ein Alpha-Release; am
-24. Dezember 2026 zählte Packagist sieben Downloads und kein Paket, das die
-Extension benötigt.
+mit der Zahl der Installationen. HTTP Guard ist ein Alpha-Release. Packagist
+zählte am 24. Dezember 2026 sieben Downloads und kein Paket, das die Extension
+benötigt, das TER am Tag darauf 107 Downloads.
 
 .. _adr-0022-decision:
 
@@ -59,12 +59,16 @@ wählt:
       - :literal:`nr/http-guard-…`
       - :literal:`lf/http-guard-…`
 
+*   Das erste Release mit diesen Namen ist Version 0.2.0. Die Releases der Reihe
+    0.1 behalten die früheren Namen, damit eine Versionsnummer immer für einen
+    Namen steht.
 *   Befehle, Optionen der Policy, Ursachencodes und die Felder eines
     Entscheidungsereignisses bleiben gleich. Sie enthalten keinen Firmennamen.
-*   Eine Policy, die nur unter dem früheren Schlüssel steht, wird mit
-    :literal:`configuration_invalid` abgelehnt. Der Guard verwendet nicht
-    stattdessen seine Standardpolicy, denn dann gingen die Regeln des Projekts
-    verloren, und niemand würde es bemerken.
+*   Der Guard lehnt mit :literal:`configuration_invalid` ab, solange der frühere
+    Schlüssel eine Option enthält, die in der Policy fehlt oder dort einen
+    anderen Wert hat, und wenn der neue Schlüssel keinen Wert hat. Er verwendet
+    stattdessen weder den Rest der Policy noch seine Standardpolicy, denn dann
+    gingen Regeln des Projekts verloren, und niemand würde es bemerken.
 *   :file:`composer.json` und :file:`ext_emconf.php` erklären einen Konflikt mit
     dem früheren Paket, weil sich zwei Guards in einer Installation für
     dieselben Anfragen registrieren und TYPO3 dann nicht mehr startet.
@@ -73,8 +77,9 @@ wählt:
 *   Das Paket enthält keine Klassen-Aliase und erklärt nicht, das frühere Paket
     zu ersetzen.
 *   Aufzeichnungen behalten die Namen ihrer Zeit: ADR-0001 bis ADR-0018, die
-    datierten Nachweise in diesem Handbuch und unter :file:`Build/Reports/` und
-    das Changelog der veröffentlichten Releases.
+    datierten Nachweise in diesem Handbuch, unter :file:`Build/Reports/` und im
+    Ordner :file:`evidence` des Sicherheitskorpus sowie das Changelog der
+    veröffentlichten Releases.
 
 :ref:`rename-lufox` beschreibt den Umstieg einer bestehenden Installation.
 
@@ -104,11 +109,37 @@ Geprüfte Alternativen
 Folgen
 ======
 
-Das erste Release mit dem neuen Namen ist eine inkompatible Änderung. Weder
+Das erste Release mit den neuen Namen ist eine inkompatible Änderung. Weder
 Composer noch das TER kündigen es einer Installation von
-:literal:`nr_http_guard` an. Deshalb muss das frühere Paket auf Packagist als
-aufgegeben gekennzeichnet werden, und sein TER-Eintrag muss den neuen Schlüssel
-nennen.
+:literal:`nr_http_guard` an. Einstellungen, die nichts prüft, etwa ein
+Log-Writer für die frühere Komponente, verlieren ihre Wirkung ohne Meldung. Die
+Seite über den Umstieg nennt sie.
 
-Einstellungen, die nichts prüft, etwa ein Log-Writer für die frühere Komponente,
-verlieren ihre Wirkung ohne Meldung. Die Seite über den Umstieg nennt sie.
+Packagist führt jeden Tag und jeden Branch eines Repositorys unter jedem Paket,
+das auf das Repository zeigt, gleich welcher Name in :file:`composer.json`
+steht. Deshalb dürfen nicht beide Pakete auf dieses Repository zeigen: Sonst
+böte :literal:`netresearch/nr-http-guard` den neuen Code unter dem früheren
+Namen an. Das neue Paket führt auch die Releases der Reihe 0.1 mit dem früheren
+Code, deshalb nennt das Handbuch die Versionsbedingung :literal:`^0.2`.
+
+Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
+
+1.  Bevor die neuen Namen den Branch :literal:`main` erreichen,
+    :literal:`netresearch/nr-http-guard` auf Packagist auf ein eigenes
+    Repository zeigen lassen, das mit dem letzten Release der Reihe 0.1 endet.
+2.  Sollen der Eintrag im TER und das frühere Handbuch den neuen Schlüssel
+    nennen, ebenfalls vorher ein letztes Release der Reihe 0.1 mit diesem
+    Hinweis veröffentlichen. Die Beschreibung im TER gehört zu einer
+    hochgeladenen Version, und docs.typo3.org rendert ein Handbuch unter dem
+    Paketnamen in :file:`composer.json`.
+3.  Zwischen Merge und Tag :literal:`lufox/lf-http-guard` bei Packagist
+    einreichen, das den Namen von :literal:`main` übernimmt, und den Schlüssel
+    :literal:`lf_http_guard` im TER registrieren. Sonst scheitern die Jobs für
+    beide Registries, nachdem das Release auf GitHub öffentlich ist.
+4.  Nach dem Upload ins TER die Freigabe des Handbuchs auf docs.typo3.org
+    anfordern. Bis dahin verweist die Schaltzentrale auf Seiten, die es nicht
+    gibt.
+5.  Danach :literal:`netresearch/nr-http-guard` auf Packagist als aufgegeben
+    kennzeichnen, mit :literal:`lufox/lf-http-guard` als Ersatz, und die Links
+    auf Paket und Handbuch in :file:`.bestpractices.json` ändern, die zum
+    veröffentlichten Release führen.

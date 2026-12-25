@@ -329,8 +329,8 @@ Checklist for extension updates
     the new archive with the option :guilabel:`Overwrite`. Run
     :literal:`extension:setup`, rebuild the caches and run
     :literal:`http-guard:config-check` and
-    :literal:`http-guard:doctor`. The constraint :literal:`^0.1` permits
-    0.1.x releases only; see :ref:`installation-update`.
+    :literal:`http-guard:doctor`. The constraint :literal:`^0.2` permits
+    0.2.x releases only; see :ref:`installation-update`.
 3.  Expect a new :literal:`policyRevision` when the address rules
     changed, even with an unchanged policy.
 4.  Repeat the three test requests of the go-live checklist.

@@ -9,7 +9,7 @@ Die öffentlichen Schnittstellen liegen im Namespace
 wie die HTTP-Clients in :ref:`api`. In eigenen Services
 :php:`ConnectionClientFactoryInterface` injizieren; die Clients nicht selbst
 erzeugen. Die Beispiele dieses Kapitels wurden zuletzt am 25. Dezember 2026
-mit dem Code des Commits :literal:`a62970c` ausgeführt, unter TYPO3 13.4.42
+mit dem Code des Commits :literal:`d2636eb` ausgeführt, unter TYPO3 13.4.42
 und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
 
 .. php:class:: Lufox\HttpGuard\ConnectionClientFactoryInterface

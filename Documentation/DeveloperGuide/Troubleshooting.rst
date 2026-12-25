@@ -105,8 +105,8 @@ which still run, print it. These are the possible causes:
 *   The policy in :literal:`EXTCONF.lf_http_guard` is invalid: an unknown
     key, a wrong type or a value outside its range. The message names the
     option; :ref:`configuration-recovery` describes how to restore the website.
-*   The policy exists only under the former key :literal:`nr_http_guard`; see
-    :ref:`rename-lufox-refusal`.
+*   The former key :literal:`nr_http_guard` holds options that the policy lacks
+    or sets differently; see :ref:`rename-lufox-refusal`.
 *   Another extension replaces
     :php:`TYPO3\CMS\Core\Http\RequestFactory` through
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does

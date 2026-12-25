@@ -5,8 +5,8 @@
 ## Supported scope
 
 HTTP Guard 0.1.5 is an alpha for evaluation; there is no stable release yet.
-The releases up to 0.1.5 have the former name `nr_http_guard`
-(`netresearch/nr-http-guard`). Every later release is published only as
+The 0.1 releases have the former name `nr_http_guard`
+(`netresearch/nr-http-guard`). From 0.2.0 on, releases are published only as
 `lf_http_guard` on [TER](https://extensions.typo3.org/extension/lf_http_guard)
 and as `lufox/lf-http-guard` on
 [Packagist](https://packagist.org/packages/lufox/lf-http-guard); the manual

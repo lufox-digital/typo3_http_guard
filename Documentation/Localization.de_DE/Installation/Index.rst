@@ -30,13 +30,13 @@ sichere Konfiguration und Auditing.
 Mit Composer
 ============
 
-Die veröffentlichte 0.1-Reihe aus `Packagist
+Die Extension von `Packagist
 <https://packagist.org/packages/lufox/lf-http-guard>`_ installieren:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require lufox/lf-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -44,13 +44,14 @@ Die veröffentlichte 0.1-Reihe aus `Packagist
 
 Composer registriert die Extension automatisch. :literal:`extension:setup` legt
 die Tabelle der :ref:`control-center` an. Nach dem Neuaufbau der Caches gilt für
-gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. Version 0.1.5
-ist eine Alpha-Version zur Evaluierung. Vor dem Deployment die aufgelösten
-Dependencies mit :ref:`installation-requirements` abgleichen. Die Extension
-enthält ihren Sicherheitskern und benötigt kein weiteres Paket.
+gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. HTTP Guard ist
+eine Alpha-Version zur Evaluierung; siehe :ref:`security-alpha`. Vor dem
+Deployment die aufgelösten Dependencies mit :ref:`installation-requirements`
+abgleichen. Die Extension enthält ihren Sicherheitskern und benötigt kein
+weiteres Paket.
 
 .. note::
-    Bis Version 0.1.5 hieß die Extension :literal:`nr_http_guard`, als
+    Die Releases der Reihe 0.1 heißen :literal:`nr_http_guard`, als
     Composer-Paket :literal:`netresearch/nr-http-guard`. Eine solche
     Installation erhält kein Update auf den neuen Namen; siehe
     :ref:`rename-lufox`.
@@ -257,9 +258,9 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Die Versionsbedingung :literal:`^0.1` aus :ref:`installation-composer`
-erlaubt nur Releases der Reihe 0.1.x: Composer installiert damit weder
-0.2.0 noch eine spätere Version und meldet eine solche beim Update nicht.
+Die Versionsbedingung :literal:`^0.2` aus :ref:`installation-composer`
+erlaubt nur Releases der Reihe 0.2.x: Composer installiert damit weder
+0.3.0 noch eine spätere Version und meldet eine solche beim Update nicht.
 :literal:`composer outdated lufox/lf-http-guard` zeigt, ob es eine
 spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
 zuerst deren Changelog lesen und dann die Versionsbedingung mit

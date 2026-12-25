@@ -86,7 +86,7 @@ Guard stops and describes how it checks a request.
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
 | Extension key and package | `lf_http_guard`, Composer package `lufox/lf-http-guard` |
-| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, up to version 0.1.5; see [how to switch](Documentation/Installation/Renaming.rst) |
+| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, for the 0.1 releases; see [how to switch](Documentation/Installation/Renaming.rst) |
 | Release status | Version 0.1.5, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.1.5](Documentation/Security/Index.rst#security-versions) |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
@@ -111,15 +111,15 @@ Guard stops and describes how it checks a request.
 
 ### Composer projects
 
-Install the published 0.1 series from
+Install the extension from
 [Packagist](https://packagist.org/packages/lufox/lf-http-guard):
 
 ```bash
-composer require lufox/lf-http-guard:^0.1
+composer require lufox/lf-http-guard:^0.2
 ```
 
 Composer registers the extension automatically. An installation of
-`nr_http_guard`, the former name up to version 0.1.5, is not updated to the
+`nr_http_guard`, the former name of the 0.1 releases, is not updated to the
 new name: [Switch from nr_http_guard to
 lf_http_guard](Documentation/Installation/Renaming.rst).
 
@@ -200,7 +200,7 @@ the setup, the views, the risk levels, the stored data and the limits.
 
 The [developer guide](Documentation/DeveloperGuide/Index.rst) and its
 [how-to recipes](Documentation/DeveloperGuide/HowTo.rst) explain these examples
-in full. They were last run on 2026-12-25 with the code of commit `a62970c`, on
+in full. They were last run on 2026-12-25 with the code of commit `d2636eb`, on
 TYPO3 13.4 with Guzzle 7 and on TYPO3 14.3 with Guzzle 8. GitHub's preview of
 the manual shows only the file names of the complete classes:
 [`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),

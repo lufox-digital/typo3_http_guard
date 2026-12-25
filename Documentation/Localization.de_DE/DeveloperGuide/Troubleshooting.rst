@@ -109,8 +109,9 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
     seines Bereichs. Die Meldung nennt die Option; wie die Website wieder läuft,
     beschreibt :ref:`configuration-recovery`.
-*   Die Policy steht nur unter dem früheren Schlüssel :literal:`nr_http_guard`;
-    siehe :ref:`rename-lufox-refusal`.
+*   Der frühere Schlüssel :literal:`nr_http_guard` enthält Optionen, die in der
+    Policy fehlen oder dort einen anderen Wert haben; siehe
+    :ref:`rename-lufox-refusal`.
 *   Eine andere Extension ersetzt
     :php:`TYPO3\CMS\Core\Http\RequestFactory` über
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard

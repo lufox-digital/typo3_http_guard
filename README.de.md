@@ -94,7 +94,7 @@ Prüfung.
 | --- | --- |
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation; gebundene Clients für FTP, SSH, TCP und TLS |
 | Extension-Schlüssel und Paket | `lf_http_guard`, Composer-Paket `lufox/lf-http-guard` |
-| Früherer Name | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard`, bis Version 0.1.5; siehe [Umstieg](Documentation/Localization.de_DE/Installation/Renaming.rst) |
+| Früherer Name | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard`, für die Releases der Reihe 0.1; siehe [Umstieg](Documentation/Localization.de_DE/Installation/Renaming.rst) |
 | Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung. Diese Seite beschreibt den aktuellen Stand des Repositorys; [was bis 0.1.5 anders ist](Documentation/Localization.de_DE/Security/Index.rst#security-versions), steht im Handbuch |
 | Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
@@ -120,17 +120,17 @@ Prüfung.
 
 ### Composer-Projekte
 
-Die veröffentlichte 0.1-Reihe von
+Die Extension von
 [Packagist](https://packagist.org/packages/lufox/lf-http-guard)
 installieren:
 
 ```bash
-composer require lufox/lf-http-guard:^0.1
+composer require lufox/lf-http-guard:^0.2
 ```
 
 Composer registriert die Extension automatisch. Eine Installation von
-`nr_http_guard`, so ihr früherer Name bis Version 0.1.5, erhält kein Update
-auf den neuen Namen: [Umstieg von nr_http_guard auf
+`nr_http_guard`, so der frühere Name der Reihe 0.1, erhält kein Update auf
+den neuen Namen: [Umstieg von nr_http_guard auf
 lf_http_guard](Documentation/Localization.de_DE/Installation/Renaming.rst).
 
 ### Klassisches TYPO3
@@ -218,7 +218,7 @@ Schaltzentrale](Documentation/Localization.de_DE/ControlCenter/Index.rst).
 Der [Entwicklerleitfaden](Documentation/Localization.de_DE/DeveloperGuide/Index.rst)
 und seine [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
 erklären diese Beispiele ausführlich. Sie wurden zuletzt am 25. Dezember 2026
-mit dem Code des Commits `a62970c` ausgeführt, mit TYPO3 13.4 und Guzzle 7 und
+mit dem Code des Commits `d2636eb` ausgeführt, mit TYPO3 13.4 und Guzzle 7 und
 mit TYPO3 14.3 und Guzzle 8.
 
 ### Öffentliche Ziele: Bestehender Code funktioniert weiter

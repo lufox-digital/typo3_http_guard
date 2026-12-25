@@ -153,12 +153,12 @@ one of them cannot silently weaken the policy.
 
 :literal:`http-guard:config-check` names in :literal:`policySource` where the
 policy comes from: :literal:`EXTCONF.lf_http_guard`, or :literal:`default` if
-this array does not exist. A policy in another place, for example
+this key does not exist. A policy in another place, for example
 :literal:`EXTENSIONS.lf_http_guard`, or under a key with a typing error has no
 effect. Without a policy in the right place, HTTP Guard uses the default policy.
 :literal:`config-check` and :literal:`doctor` name the wrong place in the
-warning :literal:`misplacedPolicies`. There is one exception: a policy that
-exists only under the former key :literal:`nr_http_guard` stops TYPO3; see
+warning :literal:`misplacedPolicies`. There is one exception: options that only
+the former key :literal:`nr_http_guard` holds stop TYPO3; see
 :ref:`rename-lufox-refusal`.
 
 .. _configuration-example:

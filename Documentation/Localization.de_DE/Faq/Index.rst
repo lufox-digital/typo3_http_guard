@@ -198,7 +198,7 @@ Wie installiere ich HTTP Guard?
 -------------------------------
 
 In einem Composer-Projekt
-:literal:`composer require lufox/lf-http-guard:^0.1` ausführen, in einer
+:literal:`composer require lufox/lf-http-guard:^0.2` ausführen, in einer
 klassischen Installation :literal:`lf_http_guard` aus dem TYPO3 Extension
 Repository installieren. Danach
 :literal:`vendor/bin/typo3 extension:setup`, das die Tabelle der
@@ -212,10 +212,10 @@ sie meist mit :literal:`php typo3/sysext/core/bin/typo3`. Siehe
 Was wurde aus nr_http_guard?
 ----------------------------
 
-Es ist dieselbe Extension unter ihrem früheren Namen. Bis Version 0.1.5 wurde
-HTTP Guard als :literal:`nr_http_guard` veröffentlicht, seitdem heißt es
-:literal:`lf_http_guard`. Eine Installation mit dem früheren Namen erhält kein
-Update mehr, bis das Projekt umsteigt; siehe :ref:`rename-lufox`.
+Es ist dieselbe Extension unter ihrem früheren Namen. Die Releases der Reihe 0.1
+heißen :literal:`nr_http_guard`, ab Version 0.2.0 heißt die Extension
+:literal:`lf_http_guard`. Eine Installation mit dem früheren Namen erhält keine
+Version ab 0.2.0, bis das Projekt umsteigt; siehe :ref:`rename-lufox`.
 
 .. _faq-configure:
 

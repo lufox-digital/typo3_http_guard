@@ -46,13 +46,13 @@ siehe :ref:`rename-lufox`.
 Installieren und aktivieren
 ===========================
 
-Im Composer-Projekt die veröffentlichte 0.1-Reihe installieren und die
-Caches neu aufbauen:
+Im Composer-Projekt die Extension installieren und die Caches neu
+aufbauen:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require lufox/lf-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 

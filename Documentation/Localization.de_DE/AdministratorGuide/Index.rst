@@ -11,7 +11,7 @@ zum Durchsetzungsmodus, erklärt die Konfiguration aller
 sicherheitsrelevanten Optionen, zeigt die Auswertung ausgehender
 Verbindungen anhand der Entscheidungsdaten und nennt die Stolperfallen,
 die im Betrieb wichtig sind. Alle Befehle des Leitfadens wurden zuletzt
-am 25. Dezember 2026 mit dem Code des Commits :literal:`a62970c`
+am 25. Dezember 2026 mit dem Code des Commits :literal:`d2636eb`
 ausgeführt, unter TYPO3 13.4.42 mit Guzzle 7.19.1 und unter TYPO3 14.3.14
 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 

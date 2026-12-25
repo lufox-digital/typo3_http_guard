@@ -174,7 +174,7 @@ extension starts in :literal:`enforce` mode:
 .. code-block:: bash
     :caption: Install the extension after the policy
 
-    composer require lufox/lf-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check

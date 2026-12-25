@@ -8,9 +8,9 @@ Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 ## Unterstützter Umfang
 
 HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung; ein stabiles Release
-gibt es noch nicht. Die Releases bis 0.1.5 tragen den früheren Namen
-`nr_http_guard` (`netresearch/nr-http-guard`). Jedes spätere Release erscheint
-nur als `lf_http_guard` im
+gibt es noch nicht. Die Releases der Reihe 0.1 tragen den früheren Namen
+`nr_http_guard` (`netresearch/nr-http-guard`). Ab 0.2.0 erscheinen Releases nur
+als `lf_http_guard` im
 [TER](https://extensions.typo3.org/extension/lf_http_guard) und als
 `lufox/lf-http-guard` auf
 [Packagist](https://packagist.org/packages/lufox/lf-http-guard); den

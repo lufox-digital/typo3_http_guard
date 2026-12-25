@@ -20,8 +20,9 @@ the former name.
 Composer, Packagist and the TYPO3 Extension Repository (TER) identify an
 extension by its name. For them a renamed extension is another one, and every
 installation has to change its configuration and code once. The effort grows
-with the number of installations. HTTP Guard is an alpha release; on 24 December
-2026 Packagist counted seven downloads and no package that requires it.
+with the number of installations. HTTP Guard is an alpha release. On 24 December
+2026 Packagist counted seven downloads and no package that requires it, and on
+the next day TER counted 107 downloads.
 
 .. _adr-0022-decision:
 
@@ -56,11 +57,14 @@ The extension has the names of Lufox in every place where it chooses the name:
       - :literal:`nr/http-guard-…`
       - :literal:`lf/http-guard-…`
 
+*   The first release with these names is version 0.2.0. The 0.1 releases keep
+    the former ones, so a version number always stands for one name.
 *   Commands, options of the policy, reason codes and the fields of a decision
     event stay the same. They contain no company name.
-*   A policy that exists only under the former key is refused with
-    :literal:`configuration_invalid`. The guard does not use its default policy
-    instead, because the rules of the project would then be lost, and nobody
+*   The guard refuses with :literal:`configuration_invalid` while the former key
+    holds an option that the policy lacks or sets differently, and when the new
+    key has no value. It uses neither the rest of the policy nor its default
+    policy instead, because rules of the project would then be lost, and nobody
     would notice.
 *   :file:`composer.json` and :file:`ext_emconf.php` declare a conflict with
     the former package, because two guards in one installation register
@@ -70,8 +74,9 @@ The extension has the names of Lufox in every place where it chooses the name:
 *   The package has no class aliases and does not declare that it replaces the
     former package.
 *   Records keep the names of their time: ADR-0001 to ADR-0018, the dated
-    evidence in this manual and below :file:`Build/Reports/`, and the changelog
-    of the published releases.
+    evidence in this manual, below :file:`Build/Reports/` and in the folder
+    :file:`evidence` of the security corpus, and the changelog of the published
+    releases.
 
 :ref:`rename-lufox` describes the switch for an existing installation.
 
@@ -101,10 +106,35 @@ Alternatives considered
 Consequences
 ============
 
-The first release with the new name is a breaking change. Neither Composer nor
-TER announces it to an installation of :literal:`nr_http_guard`. The former
-package therefore has to be marked as abandoned on Packagist, and its TER entry
-has to name the new key.
+The first release with the new names is a breaking change. Neither Composer nor
+TER announces it to an installation of :literal:`nr_http_guard`. Settings that
+nothing checks, such as a log writer for the former component, lose their effect
+without a message. The page about the switch names them.
 
-Settings that nothing checks, such as a log writer for the former component,
-lose their effect without a message. The page about the switch names them.
+Packagist lists every tag and branch of a repository under each package that
+points to it, whatever name :file:`composer.json` contains. The two packages
+must therefore not both point to this repository: otherwise
+:literal:`netresearch/nr-http-guard` would offer the new code under the former
+name. The new package lists the 0.1 releases with the former code, so the manual
+names the constraint :literal:`^0.2`.
+
+The first release therefore needs these steps, which no workflow does:
+
+1.  Before the new names reach the branch :literal:`main`, let
+    :literal:`netresearch/nr-http-guard` on Packagist point to a repository of
+    its own that ends with the last 0.1 release.
+2.  If the entry in TER and the former manual are to name the new key, publish a
+    last 0.1 release with this hint, also before that. The description in TER
+    belongs to an uploaded version, and docs.typo3.org renders a manual under
+    the package name in :file:`composer.json`.
+3.  Between the merge and the tag, submit :literal:`lufox/lf-http-guard` to
+    Packagist, which takes the name from :literal:`main`, and register the key
+    :literal:`lf_http_guard` in TER. Otherwise the jobs for both registries fail
+    after the release on GitHub is public.
+4.  After the upload to TER, request the approval of the manual on
+    docs.typo3.org. Until then the control center links to pages that do not
+    exist.
+5.  Then mark :literal:`netresearch/nr-http-guard` on Packagist as abandoned
+    with the replacement :literal:`lufox/lf-http-guard`, and change the links to
+    package and manual in :file:`.bestpractices.json`, which lead to the
+    published release.

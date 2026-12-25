@@ -42,12 +42,12 @@ the former name :literal:`nr_http_guard`; see :ref:`rename-lufox`.
 Install and activate
 ====================
 
-For a Composer project, install the published 0.1 series and rebuild caches:
+For a Composer project, install the extension and rebuild caches:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require lufox/lf-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 
