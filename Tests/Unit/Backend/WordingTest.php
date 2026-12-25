@@ -172,6 +172,15 @@ final class WordingTest extends TestCase
         yield 'configuration: handlers, factory or too early' => ['configuration_invalid', false, ['RequestFactory', 'TYPO3'], ['http-guard:doctor', $handlers, 'ext_localconf.php'], [['request handlers', 'HTTP-Handler']], [['in requests of the backend', 'in Aufrufen des Backends'], ['only in the frontend', 'nur im Frontend'], ['overview', 'Übersicht']]];
     }
 
+    /** The violations list the other redirects, so the notice has to say which ones it means. */
+    #[DataProvider('languages')]
+    public function testTheNoticeOfObserveModeNamesTheRedirectsThatAreNotListed(string $language): void
+    {
+        $text = (new FileLabels($language))->get('violations.observe.text');
+        self::assertStringContainsString('redirects.max 0', $text);
+        self::assertStringContainsString($language === 'de' ? 'Profil ohne Redirects' : 'profile without redirects', $text);
+    }
+
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void
     {
         $wording = new Wording(new FileLabels());

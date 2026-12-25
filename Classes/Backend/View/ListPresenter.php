@@ -301,11 +301,7 @@ final readonly class ListPresenter
     private function profile(ProfileReport $row, ViewQuery $query, PeriodFacts $period): array
     {
         $connection = $row->profile->kind === Profile::KIND_CONNECTION;
-        $blocks     = [$this->tables->block('details.next', array_map(
-            // Only the use of a connection profile is still counted after its expiry.
-            fn (string $status): string => $this->labels->get('status.' . $status . ($connection && $status === ProfileReport::STATUS_EXPIRED ? '.connection' : '') . '.next'),
-            $row->statuses,
-        ))];
+        $blocks     = [$this->tables->block('details.next', array_map(fn (string $status): string => $this->nextStep($row, $status), $row->statuses))];
         if ($row->configured) {
             $blocks[] = $this->tables->block('details.profile', $connection ? [$this->labels->format('profile.test', [$row->id])] : [], $this->permissions($row->profile));
         }
@@ -320,6 +316,19 @@ final readonly class ListPresenter
         $links[] = $connection ? $this->tables->manual('link.connections', Manual::Connections) : $this->tables->manual('link.endpoints', Manual::Endpoints);
 
         return ['blocks' => $blocks, 'links' => $links];
+    }
+
+    private function nextStep(ProfileReport $row, string $status): string
+    {
+        $variant = match (true) {
+            // Only the use of a connection profile is still counted after its expiry.
+            $status === ProfileReport::STATUS_EXPIRED && $row->profile->kind === Profile::KIND_CONNECTION => '.connection',
+            // The status only tells that no date is due.
+            $status === ProfileReport::STATUS_OK && $row->facts->violations() > 0 => '.violations',
+            default                                                               => '',
+        };
+
+        return $this->labels->get('status.' . $status . $variant . '.next');
     }
 
     /** @return list<string> the kind of a profile and what it permits */
