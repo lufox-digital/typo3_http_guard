@@ -220,10 +220,11 @@ final class SingleUseCurlFactoryTest extends TestCase
         self::assertIsResource($peer);
         $first = "HTTP/1.1 200 OK\r\nX-Filler: " . str_repeat('x', 1000) . "\r\n";
         $last  = "Content-Length: 4\r\n\r\n";
-        fwrite($peer, $first);
-        $drive(static fn (): bool => $factory->headerBytes() > 0);
+        // From libcurl 8.18.0 a line counts when the next one has begun: until then it could still continue.
+        fwrite($peer, $first . $last[0]);
+        $drive(static fn (): bool => $factory->headerBytes() >= strlen($first));
         self::assertSame(strlen($first), $factory->headerBytes());
-        fwrite($peer, $last . 'body');
+        fwrite($peer, substr($last, 1) . 'body');
         $drive(static fn (): bool => $promise->getState() !== PromiseInterface::PENDING);
         self::assertSame(PromiseInterface::FULFILLED, $promise->getState());
         self::assertSame(strlen($first . $last), $factory->headerBytes(), 'The body is no header');
