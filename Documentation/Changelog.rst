@@ -182,7 +182,8 @@ send it. The guard now also gets its logger with the first event instead of
 during the registration, because TYPO3 creates the log writers together with
 the logger. Neither this check nor the previous one covers a client that code
 creates with the client factory of the Core, or one in the container that a
-project creates with a factory of its own. See :ref:`security-coverage`.
+project creates with a factory of its own or with an expression. See
+:ref:`security-coverage`.
 
 The requests of a log writer that sends the log entries with the HTTP client of
 the container are judged as well. **This is a breaking change:** such a writer

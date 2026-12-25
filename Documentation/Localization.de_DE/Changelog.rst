@@ -196,7 +196,8 @@ weiterhin. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
 statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
 erzeugt. Weder diese noch die vorige Prüfung erfasst einen Client, den Code mit
 der Client-Factory des Core erzeugt, oder einen Client im Container, den ein
-Projekt mit einer eigenen Factory erzeugt. Siehe :ref:`security-coverage`.
+Projekt mit einer eigenen Factory oder mit einer Expression erzeugt. Siehe
+:ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
