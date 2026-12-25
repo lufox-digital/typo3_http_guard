@@ -185,6 +185,10 @@ final class TransferLease
 
     private function advance(): void
     {
+        // A cancellation that failed in the native layer left the attempt open.
+        if ($this->stopCancelled()) {
+            return;
+        }
         if (!$this->startedNetwork) {
             if (!$this->plan instanceof ConnectionPlan) {
                 throw new PolicyException('transport_unsupported');
@@ -243,12 +247,9 @@ final class TransferLease
         if (!$request instanceof RequestInterface) {
             throw new PolicyException('transport_unsupported');
         }
-        if ($this->stopCancelled()) {
-            return;
-        }
         $plan          = $this->planRequest($request);
         $this->plan    = $plan;
-        $this->options = $this->limited()?->shorten($this->options) ?? $this->options;
+        $this->options = self::nativeOptions($this->limited()?->shorten($this->options) ?? $this->options);
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
             return;
@@ -267,7 +268,7 @@ final class TransferLease
         $this->handler = $handler;
         $this->driver->nativeConstructed();
         $leaf                           = $this->options;
-        $raw                            = $leaf['curl'] ?? [];
+        $raw                            = $leaf['curl'];
         $raw[CURLOPT_FRESH_CONNECT]     = true;
         $raw[CURLOPT_FORBID_REUSE]      = true;
         $raw[CURLOPT_DNS_CACHE_TIMEOUT] = 0;
@@ -287,7 +288,7 @@ final class TransferLease
                 $leaf[$name] = $this->ownCallback($leaf[$name]);
             }
         }
-        $userStats        = $leaf['on_stats'] ?? null;
+        $userStats        = $leaf['on_stats'];
         $allowed          = $plan->addresses;
         $leaf['on_stats'] = static function (TransferStats $stats) use ($userStats, $allowed, $factory): void {
             $primary = $stats->getHandlerStat('primary_ip');
@@ -369,9 +370,6 @@ final class TransferLease
 
     private function releaseNow(): void
     {
-        if ($this->done) {
-            return;
-        }
         $this->done = true;
         if ($this->handler instanceof CurlMultiHandler) {
             $method = RuntimeSupport::major() === 8 ? 'close' : '__destruct';
@@ -382,7 +380,7 @@ final class TransferLease
         $this->inner   = null;
         $this->plan    = null;
         $this->request = null;
-        $this->options = [];
+        $this->options = self::nativeOptions([]);
         $this->driver->release($this);
     }
 
@@ -491,11 +489,11 @@ final class TransferLease
             // The refusal already settled the attempt; see above.
         }
     }
-    /** @var NativeOptions|array{} */
+    /** @var NativeOptions */
     private array $options;
 
     /**
-     * @param array<string,mixed> $options
+     * @param array<array-key,mixed> $options
      *
      * @return NativeOptions
      */
