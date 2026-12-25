@@ -305,6 +305,10 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
+Public Fetch names the current release line in its :literal:`User-Agent`,
+:literal:`HTTP-Guard-PublicFetch/0.2`. The operator of a server may have a rule
+for the former value :literal:`HTTP-Guard-PublicFetch/0.1`.
+
 :literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
 exit code 3, when a project has put a class of its own in place of the client
 factory of the Core and its clients leave out the handlers of the guard. Nothing

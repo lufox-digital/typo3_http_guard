@@ -330,6 +330,10 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+Public Fetch nennt im Header :literal:`User-Agent` die aktuelle Release-Reihe,
+:literal:`HTTP-Guard-PublicFetch/0.2`. Der Betreiber eines Servers kann eine
+Regel für den bisherigen Wert :literal:`HTTP-Guard-PublicFetch/0.1` haben.
+
 :literal:`http-guard:doctor` meldet :literal:`configuration_invalid` mit
 Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory
 des Core gesetzt hat und deren Clients die Handler des Guards auslassen. Dann
