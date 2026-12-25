@@ -38,9 +38,12 @@ factory only creates request objects. See :ref:`adr-0016-callers`.
 In observe and disabled mode the TYPO3 request factory sends a request that an
 extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
 extension before HTTP Guard. It refused such a request with
-:literal:`configuration_invalid`, depending on the order in which TYPO3 loads the
-extensions. Enforce mode still refuses every request before the guard is
-registered. See :ref:`security-coverage`.
+:literal:`configuration_invalid`, depending on the order in which TYPO3 loads
+the extensions. In enforce mode the factory now refuses it in either order; up
+to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
+HTTP Guard. A request factory that code creates with an argument before TYPO3
+loads HTTP Guard is the class of the Core, which sends without the guard in
+every mode. See :ref:`security-coverage`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,

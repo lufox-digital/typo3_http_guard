@@ -242,6 +242,10 @@ paths require their own integration:
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
   creates with a factory of its own or with an expression.
+* A RequestFactory that code creates with an argument before TYPO3 loads HTTP
+  Guard, for example in an :file:`ext_localconf.php`. It is the class of the
+  Core. In every mode it sends without the guard until the handlers are
+  registered, and with a client factory that leaves them out also afterwards.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.

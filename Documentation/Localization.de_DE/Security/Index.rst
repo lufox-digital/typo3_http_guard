@@ -247,6 +247,10 @@ Folgende Pfade benötigen eine eigene Integration:
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
   Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
   erzeugt.
+* Eine RequestFactory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
+  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
+  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Handler
+  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

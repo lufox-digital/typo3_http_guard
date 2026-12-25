@@ -36,11 +36,14 @@ endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
 solche Factory nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
 
 In den Modi observe und disabled sendet die Request-Factory von TYPO3 einen
-Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch dann,
-wenn TYPO3 diese Extension vor HTTP Guard lädt. Bisher lehnte sie ihn je nach
-Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im Modus
-enforce lehnt sie weiterhin jeden Request vor der Registrierung des Guards ab.
-Siehe :ref:`security-coverage`.
+Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch
+dann, wenn TYPO3 diese Extension vor HTTP Guard lädt. Bisher lehnte sie ihn je
+nach Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im
+Modus enforce lehnt die Factory ihn jetzt in jeder Reihenfolge ab; bis 0.1.5
+sendete sie ihn ohne Policy, wenn TYPO3 die Extension nach HTTP Guard lud. Eine
+Request-Factory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP Guard
+lädt, ist die Klasse des Core und sendet in jedem Modus ohne den Guard. Siehe
+:ref:`security-coverage`.
 
 Das Kommando :literal:`language:update` läuft als Scheduler-Aufgabe. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach es mit :literal:`configuration_invalid`

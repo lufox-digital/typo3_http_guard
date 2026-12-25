@@ -44,8 +44,10 @@ Solange TYPO3 die Dateien :file:`ext_localconf.php` lädt, kann die Registrierun
 für eine Extension noch fehlen, die TYPO3 vor HTTP Guard lädt. Die Modi
 :literal:`observe` und :literal:`disabled` senden deren Anfrage wie jede andere
 Anfrage vor der Registrierung des Guards; der Modus :literal:`enforce` lehnt sie
-ab. Ist der Guard registriert, lehnen seine Handler eine Anfrage ohne die
-Registrierung in jedem Modus ab.
+ab. Eine Factory, die eine solche Extension mit einem Argument erzeugt, ist die
+Klasse des Core und sendet in jedem Modus; siehe :ref:`security-coverage`. Ist
+der Guard registriert, lehnen seine Handler eine Anfrage ohne die Registrierung
+in jedem Modus ab.
 
 :literal:`RequestFactoryCompatibility` prüft unterstützte Version,
 Sichtbarkeit, Vererbbarkeit, Rückgabetyp, Parameter und Konstruktor vor dem
