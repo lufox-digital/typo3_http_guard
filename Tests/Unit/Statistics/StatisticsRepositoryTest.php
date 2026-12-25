@@ -24,6 +24,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
 use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use PDO;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -405,9 +406,26 @@ final class StatisticsRepositoryTest extends TestCase
             self::assertSame(0, $this->repository->add($entries, 1000));
             self::assertSame($expected, (int) $connection->executeQuery('SELECT SUM(hits) FROM ' . StatisticsRepository::TABLE)->fetchOne());
         }
-        $connection->deadlocks = 2;
-        $this->expectException(DeadlockException::class);
-        $this->repository->add($entries, 1000);
+        // The statements that remove counters: expired hours, hours ahead of the clock, everything.
+        $removals = [
+            fn (): int => $this->repository->prune(3600),
+            fn (): int => $this->repository->pruneAhead(-StatisticsRepository::AHEAD_SECONDS - 3600),
+            $this->repository->removeAll(...),
+        ];
+        foreach ($removals as $removal) {
+            $connection->deadlocks = 1;
+            self::assertSame(2, $removal());
+            $this->repository->add($entries, 1000);
+        }
+        foreach ([fn (): int => $this->repository->add($entries, 1000), ...$removals] as $statement) {
+            $connection->deadlocks = 2;
+            try {
+                $statement();
+                self::fail('The second deadlock must not be hidden by the repository');
+            } catch (DeadlockException) {
+                self::assertSame([2, 3], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
+            }
+        }
     }
 
     /**
@@ -424,17 +442,28 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertSame(['SELECT', 'UPDATE'], $this->sent(fn (): int => $this->repository->add($entries, 1000)));
 
         $connection->claimed = new PostgreSQLPlatform();
-        $before              = count($connection->statements);
-        self::assertSame(0, $this->repository->add($entries, 1000));
-        [, $begin, $lock, $update, $commit] = array_slice($connection->statements, $before);
-        self::assertCount($before + 5, $connection->statements);
-        self::assertSame(['BEGIN', 'COMMIT'], [$begin, $commit]);
-        self::assertStringStartsWith('UPDATE ', $update);
-        self::assertSame(
-            'SELECT "key_hash" FROM "' . StatisticsRepository::TABLE . '" WHERE ("bucket" = ?) AND ("key_hash" IN (?)) ORDER BY "key_hash" FOR UPDATE',
-            preg_replace('/:dcValue[0-9]+/', '?', $lock),
-        );
+        // One statement, because a transaction could get into the way of one of the calling code.
+        self::assertSame(['SELECT', 'WITH'], $this->sent(fn (): int => $this->repository->add($entries, 1000)));
+        $this->assertLocksByKey('("bucket" = ?) AND ("key_hash" IN (?))', 'UPDATE');
         self::assertSame([[0, 6], [0, 9], [3600, 7]], array_map(static fn (array $row): array => [(int) $row['bucket'], (int) $row['hits']], $this->database->rows()));
+    }
+
+    /** While they add to counters, the command removes all of them, or a process the expired ones. */
+    public function testOnPostgreSqlARemovalLocksTheCountersInTheSameOrder(): void
+    {
+        $connection          = $this->connection();
+        $connection->claimed = new PostgreSQLPlatform();
+        foreach ([0, 3600, 7200] as $hour) {
+            $this->repository->add([Entries::entry(['bucket' => $hour, 'host' => 'a.example']), Entries::entry(['bucket' => $hour, 'host' => 'b.example'])], 1000);
+        }
+        self::assertSame(['WITH'], $this->sent(fn (): int => $this->repository->prune(3600)));
+        $this->assertLocksByKey('"bucket" < ?', 'DELETE FROM');
+        self::assertSame(['WITH'], $this->sent(fn (): int => $this->repository->pruneAhead(3600 - StatisticsRepository::AHEAD_SECONDS)));
+        $this->assertLocksByKey('"bucket" > ?', 'DELETE FROM');
+        self::assertSame([3600, 3600], array_map(static fn (array $row): int => (int) $row['bucket'], $this->database->rows()));
+        self::assertSame(['WITH'], $this->sent(fn (): int => $this->repository->removeAll()));
+        $this->assertLocksByKey(null, 'DELETE FROM');
+        self::assertSame([], $this->database->rows());
     }
 
     public function testOnPostgreSqlASingleCounterNeedsNoLockOfItsOwn(): void
@@ -445,30 +474,6 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertSame([5], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
     }
 
-    public function testOnPostgreSqlTheLockIsTakenAgainAfterADeadlock(): void
-    {
-        $connection = $this->connection();
-        $entries    = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
-        $this->repository->add($entries, 1000);
-        $connection->claimed   = new PostgreSQLPlatform();
-        $connection->deadlocks = 1;
-        self::assertSame(
-            ['SELECT', 'BEGIN', 'SELECT', 'UPDATE', 'ROLLBACK', 'BEGIN', 'SELECT', 'UPDATE', 'COMMIT'],
-            $this->sent(fn (): int => $this->repository->add($entries, 1000)),
-        );
-        self::assertSame([4, 6], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
-
-        // The second deadlock reaches the calling code, and no transaction stays open.
-        $connection->deadlocks = 2;
-        try {
-            $this->repository->add($entries, 1000);
-            self::fail('The second deadlock must not be hidden by the repository');
-        } catch (DeadlockException) {
-            self::assertFalse($connection->isTransactionActive());
-        }
-        self::assertSame([4, 6], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
-    }
-
     public function testAnOpenTransactionOfTheCallingCodeIsReported(): void
     {
         $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
@@ -477,6 +482,23 @@ final class StatisticsRepositoryTest extends TestCase
         self::assertTrue($this->repository->inTransaction());
         $connection->commit();
         self::assertFalse($this->repository->inTransaction());
+
+        // Doctrine does not know of this one.
+        $native = $connection->getNativeConnection();
+        self::assertInstanceOf(PDO::class, $native);
+        $native->beginTransaction();
+        self::assertFalse($connection->isTransactionActive());
+        self::assertTrue($this->repository->inTransaction());
+        $native->commit();
+        self::assertFalse($this->repository->inTransaction());
+    }
+
+    public function testAskingForATransactionOpensNoConnection(): void
+    {
+        $connection = $this->connection();
+        $connection->close();
+        self::assertFalse($this->repository->inTransaction());
+        self::assertFalse($connection->isConnected());
     }
 
     public function testWithoutAConnectionThereIsNoTransactionToRespect(): void
@@ -751,6 +773,20 @@ final class StatisticsRepositoryTest extends TestCase
         $work();
 
         return array_map(static fn (string $sql): string => explode(' ', $sql, 2)[0], array_slice($this->database->statements(), $before));
+    }
+
+    /** The last statement locked the counters that meet the condition by key and changed just these. */
+    private function assertLocksByKey(?string $condition, string $change): void
+    {
+        $statements = $this->database->statements();
+        $sql        = (string) preg_replace('/:dcValue[0-9]+/', '?', $statements[array_key_last($statements)]);
+        $table      = '"' . StatisticsRepository::TABLE . '"';
+        self::assertStringStartsWith(
+            'WITH locked AS (SELECT "bucket", "key_hash" FROM ' . $table . ($condition === null ? '' : ' WHERE ' . $condition)
+            . ' ORDER BY "bucket", "key_hash" FOR UPDATE) ' . $change . ' ' . $table,
+            $sql,
+        );
+        self::assertStringEndsWith(' WHERE ("bucket", "key_hash") IN (SELECT "bucket", "key_hash" FROM locked)', $sql);
     }
 
     /** @param array<string,int|string> $overrides */

@@ -16,6 +16,7 @@ use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use PDO;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -103,12 +104,16 @@ final readonly class StatisticsRepository
     /**
      * True while the calling code has a transaction open on the connection of the statistics
      * table. Counters written now would become part of it: their rows stay locked until it
-     * ends, they disappear with a rollback, and a statement that fails can abort it.
+     * ends, they disappear with a rollback, and a statement that fails can abort it. Doctrine
+     * knows only the transactions begun through it; PDO also knows one begun with plain SQL.
      */
     public function inTransaction(): bool
     {
         try {
-            return ($this->connections)()->getConnectionForTable(self::TABLE)->isTransactionActive();
+            $connection = ($this->connections)()->getConnectionForTable(self::TABLE);
+            $native     = $connection->isConnected() ? $connection->getNativeConnection() : null;
+
+            return $connection->isTransactionActive() || ($native instanceof PDO && $native->inTransaction());
         } catch (Throwable) {
             // Without a connection there is no transaction; storing then fails for the same reason.
             return false;
@@ -129,12 +134,9 @@ final readonly class StatisticsRepository
             }
             $limit = min($limit, $oldest + $maxHours * 3600);
         }
-        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
+        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE);
 
-        return $query
-            ->delete(self::TABLE)
-            ->where($query->expr()->lt('bucket', $query->createNamedParameter($limit, Connection::PARAM_INT)))
-            ->executeStatement();
+        return $this->change($query, [$query->expr()->lt('bucket', $query->createNamedParameter($limit, Connection::PARAM_INT))]);
     }
 
     /**
@@ -144,18 +146,16 @@ final readonly class StatisticsRepository
      */
     public function pruneAhead(int $now): int
     {
-        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE);
+        $query = ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE);
+        $limit = StatisticsEntry::hour($now) + self::AHEAD_SECONDS;
 
-        return $query
-            ->delete(self::TABLE)
-            ->where($query->expr()->gt('bucket', $query->createNamedParameter(StatisticsEntry::hour($now) + self::AHEAD_SECONDS, Connection::PARAM_INT)))
-            ->executeStatement();
+        return $this->change($query, [$query->expr()->gt('bucket', $query->createNamedParameter($limit, Connection::PARAM_INT))]);
     }
 
     /** Removes every counter, the current hour included. */
     public function removeAll(): int
     {
-        return ($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE)->executeStatement();
+        return $this->change(($this->connections)()->getQueryBuilderForTable(self::TABLE)->delete(self::TABLE), []);
     }
 
     /**
@@ -505,47 +505,49 @@ final readonly class StatisticsRepository
             ->update(self::TABLE)
             ->set('hits', $query->quoteIdentifier('hits') . ' + ' . $this->perCounter($key, $hits, '0'), false)
             ->set('first_seen', $this->perCounter($key, $firsts, $first), false)
-            ->set('last_seen', $this->perCounter($key, $lasts, $last), false)
-            ->where(
+            ->set('last_seen', $this->perCounter($key, $lasts, $last), false);
+
+        return $this->change(
+            $query,
+            [
                 $query->expr()->eq('bucket', $number($bucket)),
                 $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
-            );
-
-        return $this->afterDeadlock(fn (): int => $this->inKeyOrder($bucket, $keys, static fn (): int => $query->executeStatement()));
+            ],
+            count($keys) > 1,
+        );
     }
 
     /**
-     * Runs an UPDATE of counters so that two processes lock their rows in the same order. If each
-     * held a counter that the other one needs, the database would have to end one of them.
+     * Runs an UPDATE or DELETE of the counters that meet all conditions, so that two processes
+     * lock their rows in the same order. If each held a row that the other one needs, the
+     * database would have to end one of them.
      *
      * MySQL, MariaDB and SQLite walk along the primary key. PostgreSQL takes the rows as it finds
-     * them, and every UPDATE moves them, so there the rows are locked by key first. That takes a
-     * transaction; add() is not called while the calling code has one open.
+     * them, and every UPDATE moves them, so there the statement locks several rows by key before
+     * it changes them. This is one statement, because a transaction of its own could get in the
+     * way of one of the calling code.
      *
-     * @param non-empty-list<string> $keys
-     * @param Closure(): int         $update
+     * @param list<string> $conditions
      */
-    private function inKeyOrder(int $bucket, array $keys, Closure $update): int
+    private function change(QueryBuilder $query, array $conditions, bool $several = true): int
     {
-        $connection = ($this->connections)()->getConnectionForTable(self::TABLE);
-        if (count($keys) === 1 || !$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
-            return $update();
+        $connection = $query->getConnection();
+        if (!$several || !$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            $query->where(...$conditions);
+
+            return $this->afterDeadlock(static fn (): int => $query->executeStatement());
         }
-        $query = $this->select();
-        $query
-            ->select('key_hash')
+        $lock = $this->select()
+            ->select('bucket', 'key_hash')
             ->from(self::TABLE)
-            ->where(
-                $query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)),
-                $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
-            )
-            ->orderBy('key_hash');
+            ->where(...$conditions)
+            ->orderBy('bucket')
+            ->addOrderBy('key_hash');
+        $key = $query->quoteIdentifier('bucket') . ', ' . $query->quoteIdentifier('key_hash');
+        $query->where('(' . $key . ') IN (SELECT ' . $key . ' FROM locked)');
+        $sql = 'WITH locked AS (' . $lock->getSQL() . ' FOR UPDATE) ' . $query->getSQL();
 
-        return $connection->transactional(static function () use ($connection, $query, $update): int {
-            $connection->executeQuery($query->getSQL() . ' FOR UPDATE', $query->getParameters(), $query->getParameterTypes())->fetchFirstColumn();
-
-            return $update();
-        });
+        return $this->afterDeadlock(static fn (): int => (int) $connection->executeStatement($sql, $query->getParameters(), $query->getParameterTypes()));
     }
 
     /**
