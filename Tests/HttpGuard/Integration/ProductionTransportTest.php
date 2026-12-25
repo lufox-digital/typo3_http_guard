@@ -23,7 +23,7 @@ use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, OutboundPolicyExceptionInterface, PolicyEngine, PolicyException, PolicyRegistry, PublicFetchLimitException, PublicFetchLimits, Resolution, ResolverInterface, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, NullDecisionReporter, OutboundPolicyExceptionInterface, PolicyEngine, PolicyException, PolicyRegistry, PublicFetchLimitException, PublicFetchLimits, Resolution, ResolverInterface, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory, Psr18Client};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunInSeparateProcess};
@@ -141,6 +141,7 @@ final class ProductionTransportTest extends TestCase
         ?TransportResolver $resolver = null,
         ?TransportStackProvider $provider = null,
         ?TransportClock $clock = null,
+        ?DecisionReporterInterface $reporter = null,
     ): array {
         $config = GuardConfig::fromArray($input);
         $clock ??= new TransportClock();
@@ -152,7 +153,7 @@ final class ProductionTransportTest extends TestCase
             $resolver,
             $registry,
             $clock,
-            new NullDecisionReporter(),
+            $reporter ?? new NullDecisionReporter(),
         );
 
         return [new GuardedClientFactory($engine, $config, $registry, $provider), $resolver, $clock, $registry];
@@ -717,6 +718,34 @@ final class ProductionTransportTest extends TestCase
         }
         self::assertSame(0, $binding->driver->counters()['active']);
         $this->assertConnectionClosed($this->connectionForPath($path), $path);
+    }
+
+    /** Guzzle repeats such a request itself, which one decision does not permit. The policy allows the server, so it is no refusal. */
+    public function testAnAnswerThatBreaksOffIsAFailureOfTheServer(): void
+    {
+        $reporter = new class implements DecisionReporterInterface {
+            /** @var list<string> */
+            public array $decisions = [];
+
+            public function report(DecisionEvent $event): void
+            {
+                $this->decisions[] = $event->decision;
+            }
+        };
+        [$factory] = $this->fixture(reporter: $reporter);
+        $client    = $factory->createTransport()->client;
+        $requests  = fn (): int => $this->counters()['public-a']['paths']['/cut'] ?? 0;
+        foreach (['GET' => null, 'POST' => 'order'] as $method => $body) {
+            $before = $requests();
+            try {
+                $client->request($method, 'http://guard.test:8090/cut', ['body' => $body]);
+                self::fail('An answer without its headers was accepted');
+            } catch (GuzzleException $failure) {
+                self::assertNotInstanceOf(PolicyException::class, $failure);
+            }
+            self::assertSame(1, $requests() - $before, $method);
+        }
+        self::assertSame(['allow', 'allow'], $reporter->decisions);
     }
 
     public function testParallelSameAuthorityPlansCannotContaminate(): void
@@ -1663,10 +1692,10 @@ final class ProductionTransportTest extends TestCase
         $config   = GuardConfig::fromArray(['mode' => 'observe']);
         $clock    = new TransportClock();
         $registry = new PolicyRegistry($config, $clock);
-        $reporter = new class implements \Netresearch\HttpGuard\DecisionReporterInterface {
+        $reporter = new class implements DecisionReporterInterface {
             public array $events = [];
 
-            public function report(\Netresearch\HttpGuard\DecisionEvent $event): void
+            public function report(DecisionEvent $event): void
             {
                 $this->events[] = $event;
             }

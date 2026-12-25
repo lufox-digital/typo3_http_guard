@@ -250,22 +250,29 @@ abbricht oder auf es wartet, einen solchen Fehler, und er beendet den
 Transfer, der in diesem Moment angetrieben oder erwartet wird, auch wenn der
 fehlgeschlagene Callback zu einem anderen gehört. Siehe :ref:`api-sdk-options`.
 
+Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
+Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
+Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
+im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
+Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, wie mit einem
+neueren Guzzle, und wird weiterhin einmal gesendet. In den Modi observe und
+disabled wiederholt Guzzle ihn wie bisher.
+
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
-:literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
-Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
-Transfer wiederholt. Der Request scheiterte mit der :php:`PolicyException`,
-gemeldet wurde aber nur seine Entscheidung :literal:`allow`. Eine
-:php:`PolicyException`, die ein Callback des Aufrufers in einen laufenden
-Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor Guzzle 7.17.5
-verließ eine aus :literal:`progress`, einem gestreamten Request-Body oder einem
-Sink den nativen Tick, was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden Schichten des
-Guards, die synchron auf den Request wartet, kann zwei Logereignisse für eine
-Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie bisher.
-Ein Transfer, den eine Ablehnung durch die Policy vor dem Versand
-stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die
-Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom Aufrufer
-übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete das
-synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
+:literal:`deny` gemeldet, zum Beispiel die Prüfung der verbundenen Adresse nach
+einer Antwort. Der Request scheiterte mit der :php:`PolicyException`, gemeldet
+wurde aber nur seine Entscheidung :literal:`allow`. Eine :php:`PolicyException`,
+die ein Callback des Aufrufers in einen laufenden Transfer wirft, ergibt kein
+Ereignis dieses Transfers. Vor Guzzle 7.17.5 verließ eine aus
+:literal:`progress`, einem gestreamten Request-Body oder einem Sink den nativen
+Tick, was ein :literal:`deny` ergab. Eine Middleware zwischen den beiden
+Schichten des Guards, die synchron auf den Request wartet, kann zwei
+Logereignisse für eine Ablehnung verursachen, bei der Prüfung der aufgelösten
+Adresse wie bisher. Ein Transfer, den eine Ablehnung durch die Policy vor dem
+Versand stoppt, etwa mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor
+die Ablehnung gemeldet wird. Scheiterte diese Meldung, etwa an einer vom
+Aufrufer übergebenen Uhr, blieb der Transfer ausstehend, und der Fehler beendete
+das synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
 :ref:`operations-reasons`.
 
 Die Request-Option :literal:`force_ip_resolve` wählt unter den genehmigten

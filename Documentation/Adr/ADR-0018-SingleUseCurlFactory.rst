@@ -49,6 +49,13 @@ The single-use boundary neither reads nor changes private SDK retry
 counters. A genuine caller retry needs a new policy check and lease;
 policy failures do not authorize an automatic retry.
 
+Guzzle repeats some failed requests itself, for example when a server breaks
+off its answer within the headers. The boundary would refuse the second attempt
+and hide the failure of the server. The lease therefore sets the private option
+:literal:`_curl_retries`, in which Guzzle counts its attempts, so that Guzzle
+gives up and reports that failure. The bound does not depend on this option: if
+a version of Guzzle ignores it, the second handle is refused as described.
+
 Middleware ordering has a separate, deliberate dependency on the private
 :literal:`HandlerStack.stack` inventory. :literal:`RuntimeSupport` probes
 the installed shape with a known named entry;
@@ -73,7 +80,8 @@ not repeat a request on its own with the whole time again.
 Alternatives considered
 =======================
 
-* **Set a private SDK retry counter:** depends on internal SDK details.
+* **Rely on a private SDK retry counter alone:** depends on internal SDK
+  details.
 * **Middleware before the first send only:** does not bound hidden handle
   creation within the same terminal attempt.
 * **Reset the factory after release or failed preparation:** reopens a
