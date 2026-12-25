@@ -11,6 +11,9 @@ Einzelheiten für die Sicherheitsprüfung am Ende erklären, wie
 Namensauflösung, Adressregeln, Redirects, TLS und Proxys behandelt werden. Das
 :ref:`glossary` erklärt die Begriffe.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _security-protection:
 
 Wovor HTTP Guard schützt

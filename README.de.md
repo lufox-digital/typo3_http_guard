@@ -94,7 +94,7 @@ Prüfung.
 | --- | --- |
 | Zweck | Egress-Kontrolle und SSRF-Schutz für ausgehende HTTP- und HTTPS-Anfragen einer TYPO3-Installation; gebundene Clients für FTP, SSH, TCP und TLS |
 | Extension-Schlüssel und Paket | `nr_http_guard`, Composer-Paket `netresearch/nr-http-guard` |
-| Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung |
+| Release-Status | Version 0.1.5, eine Alpha-Version zur Evaluierung. Diese Seite beschreibt den aktuellen Stand des Repositorys; [was bis 0.1.5 anders ist](Documentation/Localization.de_DE/Security/Index.rst#security-versions), steht im Handbuch |
 | Unterstützte Versionen | TYPO3 13.4 LTS und 14.3 LTS, PHP 8.2 oder neuer, Guzzle 7 und 8; siehe [Voraussetzungen](#voraussetzungen) |
 | Geschützte Pfade | Die `RequestFactory` von TYPO3 nach der Registrierung, gebundene PSR-18-Clients, Public Fetch und die Clients der Verbindungsprofile |
 | Modi | `enforce` (Standard, blockiert), `observe` (meldet, sendet abgelehnte Anfragen trotzdem) und `disabled` |
@@ -429,7 +429,7 @@ Test- und Releasenachweise:
 [Entwicklung und Tests](Documentation/Localization.de_DE/Development/Index.rst). Die
 Seite
 [Release-Herkunft](Documentation/Localization.de_DE/Development/ReleaseProvenance.rst)
-nennt die Befehle, mit denen sich die Signaturen, SBOMs und Prüfsummen eines
+nennt die Befehle, mit denen sich die Signaturen, Attestationen, SBOMs und Prüfsummen eines
 Releases prüfen lassen.
 
 Schwachstellen vertraulich über das

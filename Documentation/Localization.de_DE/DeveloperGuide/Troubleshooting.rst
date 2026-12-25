@@ -9,6 +9,9 @@ die Prüfung zu, die die Ursache bestätigt. Ausgangspunkt ist das
 beobachtete Symptom. Die Ursachencodes erklärt :ref:`operations-reasons`,
 die Befehle :ref:`operations-cli`.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _developer-troubleshooting-first:
 
 Erste Prüfungen

@@ -10,6 +10,9 @@ audit an installation. The details for reviewers at the end describe how name
 resolution, address rules, redirects, TLS and proxies are handled. The
 :ref:`glossary` explains the terms.
 
+.. contents:: On this page
+    :local:
+
 .. _security-protection:
 
 What HTTP Guard protects against

@@ -3,7 +3,7 @@
 
 ## Overview
 
-HTTP Guard is one TYPO3 extension, `nr_http_guard`, with an embedded HTTP security kernel.
+HTTP Guard is one TYPO3 extension, `nr_http_guard`. It checks the outbound HTTP requests of TYPO3 and refuses internal targets (SSRF protection); its embedded security kernel does not depend on TYPO3.
 Read the nearest scoped instruction and the user's request before changing a file.
 Explicit user authorization takes precedence over repository guidance.
 
@@ -26,6 +26,7 @@ Install Python build requirements in an isolated environment as described in [CO
 | Offline extension and kernel Unit tests | `composer ci:test:php:unit` |
 | Native controlled transport tests | `composer ci:test:php:functional` |
 | Booted TYPO3 with the guard and the backend module | `composer ci:test:php:backend` |
+| Build scripts, workflows, changelogs and packaging, with the Python requirements from above | `python3 -m unittest discover -s Tests/Build -p 'test_*.py'` |
 | Deterministic extension archive | `python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip` |
 
 ```bash
@@ -84,7 +85,7 @@ Keep English project metadata; extend both manual languages when changing docume
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), make a focused change, and run the relevant tests.
 Use Conventional Commits, a cryptographic signature and a matching DCO sign-off.
-**Changelog:** Every `feat` or `fix` that users of the extension can notice adds an entry under "Unreleased" to [CHANGELOG.md](CHANGELOG.md), [Documentation/Changelog.rst](Documentation/Changelog.rst) and its [German page](Documentation/Localization.de_DE/Changelog.rst) in the same pull request. Changes to the build, the tests and the website add none.
+**Changelog:** Every `feat` or `fix` that users of the extension can notice adds an entry under "Unreleased" to [CHANGELOG.md](CHANGELOG.md) (at the end of the list Added, Security, Fixed, Changed or Removed), [Documentation/Changelog.rst](Documentation/Changelog.rst) and its [German page](Documentation/Localization.de_DE/Changelog.rst) in the same pull request. Changes to the build, the tests and the website add none.
 Hooks enforce local checks; CI and protected branch gates remain authoritative.
 Resolve review findings and repeat independent review before merging with green applicable checks.
 User-approved alpha work can proceed without a separate human acceptance gate; never describe agent review as human security review.
@@ -98,7 +99,7 @@ Unit tests are offline. Native tests use dedicated Docker TCP/HTTP counters and 
 validate the actual fixture Core before execution.
 Selected Functional containers use the official `suite_http_guard_functional`
 hook with the pinned image, bounded project mount and separately prepared Core
-witnesses. Only these suites use ephemeral host-network containers; generic
+witnesses. These suites and the native suite use ephemeral host-network containers; generic
 suites retain the shared runner. The probe may load only the installed Semver
 tool namespace when a production fixture omits it, never a second dev Core
 autoload graph. Keep the 27 routing controls separate from real Core/wire proof.

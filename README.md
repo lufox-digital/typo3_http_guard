@@ -86,7 +86,7 @@ Guard stops and describes how it checks a request.
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
 | Extension key and package | `nr_http_guard`, Composer package `netresearch/nr-http-guard` |
-| Release status | Version 0.1.5, an alpha for evaluation |
+| Release status | Version 0.1.5, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.1.5](Documentation/Security/Index.rst#security-versions) |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
@@ -405,7 +405,8 @@ phase.
 Test and release records:
 [Development and tests](Documentation/Development/Index.rst). The page
 [Release provenance](Documentation/Development/ReleaseProvenance.rst) has the
-commands that check the signatures, SBOMs and checksums of a release.
+commands that check the signatures, attestations, SBOMs and checksums of a
+release.
 
 Report vulnerabilities privately through
 [GitHub's vulnerability reporting form](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new).

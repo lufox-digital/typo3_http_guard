@@ -11,6 +11,9 @@ das Verhalten im Standardmodus :literal:`enforce`, sofern sie keinen
 anderen Modus nennt. Die Tabelle in :ref:`configuration-mode` zeigt, was
 :literal:`observe` und :literal:`disabled` anders machen.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _admin-pitfalls-deployment:
 
 Aktivierung und Deployment

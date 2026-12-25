@@ -9,6 +9,9 @@ check that confirms the cause. Start with the symptom you see. The
 reason codes are explained in :ref:`operations-reasons`, the commands in
 :ref:`operations-cli`.
 
+.. contents:: On this page
+    :local:
+
 .. _developer-troubleshooting-first:
 
 First checks

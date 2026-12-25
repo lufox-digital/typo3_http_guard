@@ -7,6 +7,9 @@ Frequently asked questions
 Short answers to the questions that are asked most often about HTTP
 Guard for TYPO3. Every answer names the chapter with the details.
 
+.. contents:: On this page
+    :local:
+
 .. _faq-general:
 
 General

@@ -37,6 +37,9 @@ registriert sich die Extension, und :literal:`doctor` meldet die Ursache mit
 Exitcode 3. Bei einer nicht unterstützten TYPO3-Version stoppt TYPO3 schon
 früher, beim Laden der Extension; dann läuft kein Befehl.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _operations-cli-exit-codes:
 
 Exitcodes

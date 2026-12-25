@@ -10,6 +10,9 @@ nur die öffentlichen Typen, die :ref:`api-stability` aufzählt. Die PHP- und
 YAML-Beispiele wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
 :ref:`developer-guide` nennt die Versionen.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _developer-howto-public:
 
 Wie rufe ich weiterhin eine öffentliche API auf?

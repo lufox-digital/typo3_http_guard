@@ -4,6 +4,14 @@
 Gebundene Verbindungen betreiben
 ================================
 
+Diese Seite richtet sich an Administratoren, die Integrationen mit
+Verbindungsprofilen betreiben. Sie beschreibt, was PHP und libcurl
+bereitstellen müssen, wie sich ein Profil vor dem ersten Einsatz prüfen lässt,
+was das Log zeigt und welche Grenzen einzuplanen sind.
+
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _connections-operations-requirements:
 
 Laufzeitvoraussetzungen

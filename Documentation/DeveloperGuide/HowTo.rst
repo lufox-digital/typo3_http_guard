@@ -10,6 +10,9 @@ extension or site package. Every recipe uses only the public types listed in
 outputs are quoted from those runs; :ref:`developer-guide` names the
 versions.
 
+.. contents:: On this page
+    :local:
+
 .. _developer-howto-public:
 
 How do I keep calling a public API?

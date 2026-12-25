@@ -4,6 +4,13 @@
 Operating bound connections
 ===========================
 
+This page is for administrators who run integrations with connection profiles.
+It says what PHP and libcurl have to provide, how to check a profile before its
+first use, what the log shows and which limits to plan for.
+
+.. contents:: On this page
+    :local:
+
 .. _connections-operations-requirements:
 
 Runtime requirements

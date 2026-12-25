@@ -14,6 +14,9 @@ with complete examples, see :ref:`developer-guide`; for task-oriented
 recipes, see :ref:`developer-howto`. The clients for FTP, SSH and sockets are
 described in :ref:`connections-usage`.
 
+.. contents:: On this page
+    :local:
+
 .. _api-core:
 
 Ordinary Core requests

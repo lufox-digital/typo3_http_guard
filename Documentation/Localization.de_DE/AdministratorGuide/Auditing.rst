@@ -18,6 +18,9 @@ Einen Überblick ohne Kommandozeile gibt die :ref:`control-center`: Sie zählt
 jede Entscheidung nach Stunde, Extension und Ziel, bewahrt aber kein einzelnes
 Ereignis auf.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _admin-auditing-routing:
 
 Ereignisse sammeln

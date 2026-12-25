@@ -11,6 +11,9 @@ the behavior in :literal:`enforce` mode, the default, unless it names
 another mode. The table in :ref:`configuration-mode` lists what
 :literal:`observe` and :literal:`disabled` do differently.
 
+.. contents:: On this page
+    :local:
+
 .. _admin-pitfalls-deployment:
 
 Activation and deployment

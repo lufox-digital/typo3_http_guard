@@ -14,6 +14,9 @@ Einstieg mit vollständigen Beispielen bietet :ref:`developer-guide`;
 aufgabenorientierte Rezepte enthält :ref:`developer-howto`. Die Clients für
 FTP, SSH und Sockets beschreibt :ref:`connections-usage`.
 
+.. contents:: Auf dieser Seite
+    :local:
+
 .. _api-core:
 
 Gewöhnliche Core-Anfragen

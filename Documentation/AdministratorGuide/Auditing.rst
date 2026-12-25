@@ -15,6 +15,9 @@ that HTTP Guard wrote; :ref:`admin-guide` names the versions.
 For an overview without a command line, use the :ref:`control-center`: it counts
 every decision by hour, extension and destination, but keeps no single event.
 
+.. contents:: On this page
+    :local:
+
 .. _admin-auditing-routing:
 
 Collecting the events

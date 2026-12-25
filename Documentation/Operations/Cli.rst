@@ -37,6 +37,9 @@ cURL runtime or a configured proxy the extension registers, and
 version stops TYPO3 earlier, when the extension is loaded; no command runs
 then.
 
+.. contents:: On this page
+    :local:
+
 .. _operations-cli-exit-codes:
 
 Exit codes
