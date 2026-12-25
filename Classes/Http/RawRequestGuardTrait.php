@@ -77,7 +77,12 @@ trait RawRequestGuardTrait
         array $options = [],
         ?string $context = null,
     ): ResponseInterface {
-        $this->registration->assertValid();
+        try {
+            $this->registration->assertValid();
+        } catch (PolicyException $error) {
+            $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'deny', $error->reasonCode());
+            throw $error;
+        }
         $mode = $this->configuration->load()->mode;
         if ($mode !== 'disabled') {
             $target = TargetNormalizer::withoutFragment($uri);

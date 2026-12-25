@@ -166,8 +166,12 @@ final readonly class OptionSanitizer
         if (isset($options['force_ip_resolve']) && !in_array($options['force_ip_resolve'], ['v4', 'v6'], true)) {
             throw new PolicyException('option_forbidden');
         }
-        if (!in_array($request->getProtocolVersion(), ['1.0', '1.1', '2', '2.0'], true) || array_key_exists('version', $options) && (!(is_string($options['version']) || is_int($options['version']) || is_float($options['version'])) || !in_array((string) $options['version'], ['1.0', '1.1', '2', '2.0'], true))) {
-            throw new PolicyException('option_forbidden');
+        foreach ([$request->getProtocolVersion(), ...(array_key_exists('version', $options) ? [$options['version']] : [])] as $version) {
+            // Guzzle formats a number with one decimal place in the same way.
+            $version = is_float($version) ? number_format($version, 1, '.', '') : $version;
+            if (!in_array($version, ['1.0', '1.1', '2', '2.0', 2], true)) {
+                throw new PolicyException('option_forbidden');
+            }
         }
         $cookies = $options['cookies'] ?? false;
         if ($cookies !== false && !$cookies instanceof CookieJarInterface) {

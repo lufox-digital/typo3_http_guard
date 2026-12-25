@@ -121,7 +121,16 @@ final class RawRequestFactoryModeTest extends TestCase
             $history = [];
             $stack   = HandlerStack::create(new MockHandler([new Response(200)]));
             $stack->push(Middleware::history($history));
-            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false);
+            $reporter = new class implements DecisionReporterInterface {
+                /** @var list<list<string|null>> */
+                public array $events = [];
+
+                public function report(DecisionEvent $event): void
+                {
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
+                }
+            };
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
             try {
                 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]['className'] = RequestFactory::class;
                 try {
@@ -131,6 +140,7 @@ final class RawRequestFactoryModeTest extends TestCase
                     self::assertSame('configuration_invalid', $failure->reasonCode());
                 }
                 self::assertCount(0, $history);
+                self::assertSame([[$mode, 'deny', 'configuration_invalid']], $reporter->events);
             } finally {
                 $fixture->restore();
             }

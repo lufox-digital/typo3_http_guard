@@ -85,6 +85,20 @@ ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur noch
 gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
 :php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
 
+Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
+des Guards die Anfrage wiederholt, zum Beispiel eine Retry-Middleware. Bisher
+scheiterte die wiederholte Anfrage mit :literal:`grant_invalid` und verursachte
+weitere Ereignisse.
+
+Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
+ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
+:literal:`option_forbidden`.
+
+Eine Anfrage, deren RequestFactory nicht mehr die geschützte ist, zum Beispiel
+weil eine Extension den Eintrag in :literal:`SYS.Objects` ersetzt hat, wird
+weiterhin in allen drei Modi abgelehnt. Das Entscheidungsprotokoll nennt sie nun
+als :literal:`deny` mit :literal:`configuration_invalid`.
+
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
 dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
 Dateiübertragung oder eines Socket-Aufrufs. Bisher hatte jedes Ereignis eine

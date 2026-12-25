@@ -82,6 +82,19 @@ end. Such decisions are only counted. A decision reporter of your own recognizes
 them by the new property :php:`nested` of :php:`DecisionEvent`. See
 :ref:`api-sdk-options`.
 
+A refusal keeps its reason when a handler between the two handlers of the guard
+repeats the request, such as retry middleware. The repeated request failed with
+:literal:`grant_invalid` before and caused further events.
+
+The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
+:literal:`HTTP.version` set to it, every guarded request failed with
+:literal:`option_forbidden`.
+
+A request whose TYPO3 request factory is no longer the guarded one, for example
+because an extension has replaced its entry in :literal:`SYS.Objects`, is still
+refused in all three modes. The decision log now names it, as :literal:`deny`
+with :literal:`configuration_invalid`.
+
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket
 call. Every event had an ID of its own, so nobody could tell that an

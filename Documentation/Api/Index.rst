@@ -263,8 +263,6 @@ know, is refused in enforce mode before the request is sent. The reason code is
       - Every value, also an empty array. Digest and NTLM logins of Guzzle 7
         set :literal:`curl` themselves; the guard recognizes exactly these two
         settings.
-    * - :literal:`handler`
-      - Every handler other than the handler stack of the client
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
       - Every value except :php:`false`
     * - :literal:`read_timeout`, :literal:`crypto_method`,
@@ -283,10 +281,15 @@ know, is refused in enforce mode before the request is sent. The reason code is
     * - Options that the guard does not know
       - Every value
 
-The type of a value counts: :literal:`timeout` accepts :php:`5` and
-:php:`2.5`, but not :php:`'5'`, and :literal:`http_errors` accepts
-:php:`false`, but not :php:`0`. A response sink file does not provide an
-alternative stream HTTP handler.
+The type of a value counts: :literal:`http_errors` accepts :php:`false`, but not
+:php:`0`. Guzzle 8 rejects such a value itself, with an
+:php:`InvalidArgumentException`. Guzzle 7 converts a number that is given as
+text, such as :php:`'5'` for :literal:`timeout`; Guzzle 8 rejects it. A response
+sink file does not provide an alternative stream HTTP handler.
+
+Guzzle 8 also rejects a :literal:`handler` request option. With Guzzle 7 this
+option replaces the handlers of the client, and the request is sent without the
+guard.
 
 .. _api-concurrency:
 

@@ -278,8 +278,6 @@ nennt.
       - Jeder Wert, auch ein leeres Array. Für Digest- und NTLM-Anmeldungen
         setzt Guzzle 7 :literal:`curl` selbst; der Guard erkennt genau diese
         beiden Einstellungen.
-    * - :literal:`handler`
-      - Jeder Handler außer dem Handler-Stack des Clients
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
       - Jeder Wert außer :php:`false`
     * - :literal:`read_timeout`, :literal:`crypto_method`,
@@ -298,10 +296,14 @@ nennt.
     * - Optionen, die der Guard nicht kennt
       - Jeder Wert
 
-Der Typ eines Werts zählt: :literal:`timeout` akzeptiert :php:`5` und
-:php:`2.5`, aber nicht :php:`'5'`, und :literal:`http_errors` akzeptiert
-:php:`false`, aber nicht :php:`0`. Eine Response-Sink-Datei ist kein
-alternativer Stream-HTTP-Handler.
+Der Typ eines Werts zählt: :literal:`http_errors` akzeptiert :php:`false`, aber
+nicht :php:`0`. Guzzle 8 weist einen solchen Wert selbst ab, mit einer
+:php:`InvalidArgumentException`. Eine als Text angegebene Zahl, zum Beispiel
+:php:`'5'` für :literal:`timeout`, wandelt Guzzle 7 um; Guzzle 8 weist sie ab.
+Eine Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler.
+
+Guzzle 8 weist auch die Anfrageoption :literal:`handler` ab. Bei Guzzle 7 ersetzt
+sie die Handler des Clients, und die Anfrage wird ohne den Guard gesendet.
 
 .. _api-concurrency:
 
