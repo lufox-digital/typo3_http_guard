@@ -99,8 +99,9 @@ TYPO3 stops with configuration_invalid
 The extension fails closed when its policy or its registration is not valid.
 Web requests and commands then end with
 :literal:`Outbound HTTP policy: configuration_invalid`. The message continues
-with the cause; the TYPO3 log contains it, and the five diagnostic commands,
-which still run, print it. These are the possible causes:
+with the cause; the TYPO3 log contains it. The five diagnostic commands still
+run and print it, except when code sends a request before TYPO3 has booted.
+These are the possible causes:
 
 *   The policy in :literal:`EXTCONF.nr_http_guard` is invalid: an unknown
     key, a wrong type or a value outside its range. The message names the
@@ -123,6 +124,12 @@ which still run, print it. These are the possible causes:
     :php:`RequestFactory` or the HTTP client of the container before TYPO3 has
     booted, for example in :file:`ext_localconf.php`. Send it after the boot.
     Mode :literal:`observe` announces such a request as :literal:`would_deny`.
+    If the code does not catch the refusal, no command starts, not even a
+    diagnostic one, and the message does not name the extension. To find it, run
+    :literal:`vendor/bin/typo3 cache:flush -v`: this command ends with the same
+    message, but also prints the call stack with the file of the extension.
+    Until the extension is corrected, mode :literal:`observe` lets TYPO3 start;
+    this request then goes out without the guard.
 *   Code creates a request factory of its own with
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     and passes a client factory class that the container does not use. In

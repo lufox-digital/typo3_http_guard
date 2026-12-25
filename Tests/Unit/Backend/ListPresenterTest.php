@@ -434,6 +434,8 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['title' => '[details.profile]', 'texts' => ['[profile.test|files]'], 'facts' => ['[fact.kind.connection]', '[fact.dataPorts|50000|50100]']], $blocks[1]);
         self::assertSame('[details.figures]', $blocks[2]['title']);
         self::assertSame(['[fact.kind.connection]'], $table['rows'][1]['details']['blocks'][1]['facts'] ?? null);
+        // A profile that is in force and was not used shows zeros, not "not countable".
+        self::assertSame(['#0', '#0', '#0'], array_column(array_slice($table['rows'][1]['cells'], 5), 'text'));
         self::assertSame(['/violations?period=24h&profile=files', Manual::Connections->url('en')], array_column($table['rows'][0]['details']['links'] ?? [], 'url'));
         self::assertSame([Manual::Connections->url('en')], array_column($table['rows'][1]['details']['links'] ?? [], 'url'));
         // Of a removed profile its counters tell the kind.

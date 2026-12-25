@@ -55,13 +55,17 @@ writer that feeds a central log system. On installations with several
 servers, collect the events centrally: each server only knows its own
 requests.
 
-A log writer that sends its records over HTTP is a client like any other: the
-policy judges its requests. An ordinary client reaches no internal log server in
-:literal:`enforce` mode; such a writer needs a bound client, or a protocol that
-does not use HTTP. When the policy refuses the log server, only a second log
-writer, for example a file, can show it: the guard logs one such refusal per
-minute; see :ref:`api-nested-requests-send`. Check the address with
-:literal:`http-guard:policy-check` first.
+To send the events to a log server over HTTP, prefer a file writer and a log
+shipper that reads the file. With a log writer that sends its records itself,
+each entry waits for the answer of the log server: without short time limits, a
+log server that does not answer can stop the website. Such a writer is also a
+client like any other, so the policy judges its requests. An ordinary client
+reaches no internal log server in :literal:`enforce` mode; the writer needs a
+bound client, or a protocol that does not use HTTP. When the policy refuses the
+log server, only a second log writer, for example a file, can show it: the guard
+logs one such refusal per minute. :ref:`api-nested-requests-send` shows a writer
+and the limits to set. Check the address with :literal:`http-guard:policy-check`
+first.
 
 The web server user and the command line user must both be able to write the
 log file, also when a command or the log rotation creates the file first. If

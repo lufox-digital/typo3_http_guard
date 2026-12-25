@@ -80,9 +80,8 @@ HTTP-Client senden.
       - cURL oder cURL-Multi fehlt, eine Dependency mit nicht unterstützter
         Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
         oder Guzzle, ein Host mit ausschließlich IPv6-Adressen bei einem libcurl
-        ohne IPv6-Unterstützung, ein Transfer, den Guzzle von sich aus
-        wiederholt, oder eine Verbindung zu einer anderen als den geprüften
-        Adressen.
+        ohne IPv6-Unterstützung oder eine Verbindung zu einer anderen als den
+        geprüften Adressen.
       - :literal:`http-guard:doctor` ausführen und Versionen, APIs und
         PHP-Funktionen mit :ref:`compatibility-runtime` vergleichen.
     * - :literal:`proxy_unsupported`

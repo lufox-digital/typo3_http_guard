@@ -240,8 +240,9 @@ klassifiziert und mit IPv4-Netzen verglichen. Eine Konfiguration wie
 :literal:`::ffff:10.23.4.12/128` ist ungültig; stattdessen
 :literal:`10.23.4.12/32` verwenden.
 
-Ein geändertes Profil wirkt erst in einem neuen PHP-Prozess. Der nächste
-Webaufruf verwendet es, aber ein bereits laufender Worker behält das alte
-Profil, auch für Clients, die er später erzeugt: Um eine Freigabe zu entziehen
-oder zu verlängern, den Worker neu starten. Ein Treffer im DNS-Cache umgeht
-weder die Prüfungen des Profils noch :literal:`expiresAt`.
+Webaufrufe verwenden ein geändertes Profil nach einigen Sekunden oder, wenn
+OPcache die Zeitstempel der Dateien nicht prüft, nach einem Reload von PHP-FPM.
+Ein bereits laufender Worker oder Befehl behält das alte Profil, auch für
+Clients, die er später erzeugt. Um eine Freigabe sofort zu entziehen oder zu
+verlängern, PHP-FPM neu laden und die Worker neu starten. Ein Treffer im
+DNS-Cache umgeht weder die Prüfungen des Profils noch :literal:`expiresAt`.

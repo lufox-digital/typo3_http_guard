@@ -176,7 +176,9 @@ Diese Einstellungen gehören zu einer sicheren Konfiguration:
       - Ein endlicher Wert, zum Beispiel :literal:`30`
       - Der Standardwert von TYPO3 ist :literal:`0` und bedeutet: keine
         Begrenzung. HTTP Guard begrenzt die Dauer und die Größe einer
-        HTTP-Antwort nur bei :ref:`Public Fetch <api-public-fetch-limits>`.
+        HTTP-Antwort nur bei :ref:`Public Fetch <api-public-fetch-limits>`. Ein
+        Log-Writer, der über HTTP sendet, braucht einen viel kleineren Wert;
+        siehe :ref:`api-nested-requests-send`.
     * - :literal:`HTTP.connect_timeout`
       - Wenige Sekunden
       - Begrenzt die Zeit für Verbindungsversuche zu allen erlaubten
@@ -257,9 +259,9 @@ Einstellungen, die zu vermeiden sind
     * - :literal:`'mode' => 'disabled'` als schnelle Abhilfe
       - Der gesamte Schutz ist aus, und Anfragen werden nicht mehr
         protokolliert. Stattdessen die Ursache beheben oder die Änderung
-        zurückrollen; siehe :ref:`admin-incident`. Gegen
-        :literal:`configuration_invalid`, das TYPO3 in jedem Modus stoppt,
-        hilft der Modus nicht.
+        zurückrollen; siehe :ref:`admin-incident`. Der Modus hilft nicht, wenn
+        eine ungültige Policy oder eine fremde Klasse anstelle der
+        Request-Factory TYPO3 stoppt.
     * - :literal:`'mode' => 'observe'` in der Produktion ohne Enddatum
       - Das System wirkt überwacht, ist aber ungeschützt.
     * - :literal:`'hostMode' => 'plain'`

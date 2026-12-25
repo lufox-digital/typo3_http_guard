@@ -228,7 +228,8 @@ den Listen aus Schritt 1 vergleichen.
 
 Wer lieber im Backend als auf der Kommandozeile auswertet, schaltet jetzt auch
 die Aufzeichnung der :ref:`Schaltzentrale <control-center-setup>` ein. Mit der
-Policy oben zeigt sie auch die Hostnamen.
+Policy oben zeigt sie auch die Hostnamen. Eine Art von Ablehnungen steht nur im
+Log; Schritt 3 nennt sie.
 
 .. warning::
     Im Modus :literal:`observe` wird eine abgelehnte Anfrage trotzdem
@@ -280,7 +281,9 @@ dass der Durchsetzungsmodus keine der Anfragen ablehnen würde, sofern
 Zeichnet die Schaltzentrale auf, zeigt ihre Ansicht
 :guilabel:`Policy-Verstöße` die Entscheidungen auch je Extension, aber für den
 ganzen gewählten Zeitraum: Verstöße aus der Zeit vor einer Policyänderung
-bleiben darin stehen.
+bleiben darin stehen. Anfragen, die eine Extension vor dem Ende des Starts von
+TYPO3 sendet, zeigt sie nicht: Nur der Befehl listet sie auf, als
+:literal:`would_deny configuration_invalid`.
 
 Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
 
@@ -322,8 +325,10 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         Extension hat die Handler-Liste geändert. Der Durchsetzungsmodus lehnt
         eine solche Anfrage ab, und dann startet TYPO3 unter Umständen gar
         nicht. Den Code vor der Umstellung korrigieren; siehe
-        :ref:`developer-troubleshooting-configuration-invalid`. Versionen bis
-        0.1.5 melden dieses Ereignis nicht.
+        :ref:`developer-troubleshooting-configuration-invalid`. Ist die Datei
+        :file:`ext_localconf_<hash>.php` im Cache von TYPO3, nennt der Kommentar
+        über der Zeile die Extension. Versionen bis 0.1.5 melden dieses Ereignis
+        nicht.
     * - :literal:`would_deny redirect_forbidden`
       - Das Ziel hat mit einem Redirect geantwortet, den der
         Durchsetzungsmodus ablehnt, und die Anfrage ist ihm gefolgt.
@@ -468,7 +473,9 @@ Modus nie von selbst.
 Um zum letzten funktionierenden Stand zurückzukehren, die vorherige Policy,
 die Extension und den Dependency-Lock gemeinsam wiederherstellen. Danach die
 Caches neu aufbauen, PHP-FPM und alle langlebigen Worker neu starten und die
-drei Testanfragen aus Schritt 5 wiederholen. Auch der Wechsel des Modus auf
+drei Testanfragen aus Schritt 5 wiederholen. In einer Installation ohne Composer
+antwortet die Website mit HTTP 500, bis die Caches geleert sind; siehe
+:ref:`installation-update`. Auch der Wechsel des Modus auf
 :literal:`observe` oder :literal:`disabled` ist möglich, entfernt aber den
 Schutz: Das System bis zur nächsten Umstellung als ungeschützt behandeln.
 :literal:`http-guard:doctor` endet dann mit dem Exitcode 2 oder, wenn etwas

@@ -160,7 +160,8 @@ diesen Pfaden kein Entscheidungsereignis. Wie sich diese Lücken schließen
 lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 Im Modus :literal:`enforce` sendet der letzte Handler des Guards die Anfrage
-selbst, daher läuft ein Handler dahinter nicht. Code, der dem Stack eines
+selbst, daher läuft ein Handler dahinter nicht und auch keiner, den Code mit
+:php:`setHandler()` setzt. Code, der dem Stack eines
 Clients mit :php:`push()` einen Handler hinzufügt, etwa um jede Anfrage zu
 signieren oder zu protokollieren, setzt ihn dorthin. In den Modi
 :literal:`observe` und :literal:`disabled` läuft ein solcher Handler und kann

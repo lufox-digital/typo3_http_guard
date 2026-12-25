@@ -126,7 +126,9 @@ These settings are part of a secure configuration:
       - A finite value, for example :literal:`30`
       - TYPO3's default is :literal:`0`, which means no limit. HTTP Guard
         limits the duration and the size of an HTTP response only for
-        :ref:`Public Fetch <api-public-fetch-limits>`.
+        :ref:`Public Fetch <api-public-fetch-limits>`. A log writer that sends
+        over HTTP needs a much smaller value; see
+        :ref:`api-nested-requests-send`.
     * - :literal:`HTTP.connect_timeout`
       - A few seconds
       - Bounds the time for connection attempts to all permitted
@@ -202,8 +204,8 @@ Settings to avoid
     * - :literal:`'mode' => 'disabled'` as a quick fix
       - All protection is off and requests are no longer logged. Fix the
         cause or roll back the change instead; see :ref:`admin-incident`.
-        The mode does not help against :literal:`configuration_invalid`,
-        which stops TYPO3 in every mode.
+        The mode does not help when an invalid policy or a foreign class in
+        place of the request factory stops TYPO3.
     * - :literal:`'mode' => 'observe'` in production without an end date
       - The system looks monitored but is unprotected.
     * - :literal:`'hostMode' => 'plain'`

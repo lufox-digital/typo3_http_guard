@@ -32,7 +32,9 @@ it changes neither the policy nor a request.
           :guilabel:`Overview`.
     *   - What would break if I switched from observe to enforce mode?
         - :guilabel:`Policy violations` with the decision
-          :guilabel:`Sent anyway (all)`.
+          :guilabel:`Sent anyway (all)`. Requests that an extension sends before
+          TYPO3 has booted are missing there; :ref:`admin-setup-evaluate` shows
+          how to find them in the log.
     *   - Which hosts does an extension contact?
         - :guilabel:`Extensions`, open the row, then the button that shows
           its destinations.

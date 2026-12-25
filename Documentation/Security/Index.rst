@@ -150,7 +150,8 @@ no decision event. :ref:`admin-pitfalls-coverage` describes how to close these
 gaps.
 
 In :literal:`enforce` mode the last handler of the guard sends the request
-itself, so a handler behind it does not run. Code that adds a handler to the
+itself, so a handler behind it does not run, and neither does one that code sets
+with :php:`setHandler()`. Code that adds a handler to the
 stack of a client with :php:`push()`, for example to sign or to log each
 request, puts it there. In :literal:`observe` and :literal:`disabled` mode such
 a handler runs, and it can change the request after the guard has judged it. Add

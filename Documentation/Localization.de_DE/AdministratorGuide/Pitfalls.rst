@@ -188,9 +188,11 @@ lassen sich finden, indem die :literal:`policyRevision` ihrer Ereignisse
 mit der Ausgabe von :literal:`http-guard:doctor` verglichen wird; siehe
 :ref:`admin-auditing-revision`.
 
-**OPcache kann eine Änderung verdecken.** Prüft OPcache laut seiner
-Konfiguration keine Datei-Zeitstempel, wirkt eine geänderte
-:file:`additional.php` erst nach einem Reload von PHP-FPM.
+**OPcache kann eine Änderung verdecken.** OPcache prüft die Zeitstempel der
+Dateien nur alle paar Sekunden, daher verwenden Webaufrufe eine geänderte
+:file:`additional.php` mit einer kurzen Verzögerung. Prüft OPcache sie laut
+seiner Konfiguration gar nicht, wirkt die Änderung erst nach einem Reload von
+PHP-FPM.
 
 **Jeder Server hat seine eigene Policy.** Nach einem Deployment die
 :literal:`policyRevision` aller Server vergleichen; siehe
@@ -365,7 +367,9 @@ Checkliste für Updates der Extension
     :literal:`composer update netresearch/nr-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
     Hochladen des neuen Archivs mit aktivierter Option
-    :guilabel:`Overwrite` (vorhandene Extension überschreiben).
+    :guilabel:`Overwrite` (vorhandene Extension überschreiben). In einer
+    klassischen Installation direkt nach dem Austausch der Dateien alle Caches
+    leeren: Bis dahin antwortet die Website mit HTTP 500.
     :literal:`extension:setup` ausführen, die Caches neu aufbauen und
     :literal:`http-guard:config-check` sowie
     :literal:`http-guard:doctor` ausführen. Die Versionsbedingung

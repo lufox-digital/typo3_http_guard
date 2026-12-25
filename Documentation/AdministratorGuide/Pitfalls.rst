@@ -184,9 +184,10 @@ Restart workers after every policy change. To find stale workers,
 compare the :literal:`policyRevision` in their events with the output
 of :literal:`http-guard:doctor`; see :ref:`admin-auditing-revision`.
 
-**OPcache can hide a change.** If OPcache is configured not to check
-file timestamps, a changed :file:`additional.php` only takes effect
-after PHP-FPM was reloaded.
+**OPcache can hide a change.** OPcache checks the timestamps of the files
+only every few seconds, so web requests use a changed :file:`additional.php`
+with a short delay. If it is configured not to check them at all, the change
+only takes effect after PHP-FPM was reloaded.
 
 **Every server has its own policy.** Compare the
 :literal:`policyRevision` of all servers after a deployment; see
@@ -343,7 +344,9 @@ Checklist for extension updates
 2.  Update on staging: in a Composer project with
     :literal:`composer update netresearch/nr-http-guard`, in a classic
     installation in the Extension Manager, from the TER or by uploading
-    the new archive with the option :guilabel:`Overwrite`. Run
+    the new archive with the option :guilabel:`Overwrite`. In a classic
+    installation, flush all caches right after the files have changed: until
+    then the website answers with HTTP 500. Run
     :literal:`extension:setup`, rebuild the caches and run
     :literal:`http-guard:config-check` and
     :literal:`http-guard:doctor`. The constraint :literal:`^0.1` permits

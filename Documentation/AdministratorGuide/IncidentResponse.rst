@@ -118,8 +118,11 @@ the deployments before treating them as an attack.
         :literal:`transport_unsupported`
       - Read the message in the TYPO3 log and run
         :literal:`http-guard:doctor`: they name the cause of
-        :literal:`configuration_invalid`. Compare the installed versions and
-        the policy with the last working release; roll back the change.
+        :literal:`configuration_invalid`. If this command does not start
+        either, an extension sends a request too early;
+        :ref:`developer-troubleshooting-configuration-invalid` shows how to find
+        it. Compare the installed versions and the policy with the last working
+        release; roll back the change.
     * - :literal:`endpoint_mismatch`
       - For an HTTP request: the target system moved or the code calls
         another origin or method. Compare with the profile. For a connection
@@ -217,8 +220,13 @@ Step 3b: repair a broken integration
     while the cause is unknown. Prefer rolling back the change. If an
     unprotected mode is unavoidable, use :literal:`observe` so that
     events are still written, limit the period and record the decision.
-    Neither mode helps against :literal:`configuration_invalid`: an invalid
-    policy or a conflicting registration stops TYPO3 in every mode.
+    Neither mode helps when an invalid policy, a foreign class in place of the
+    request factory or a handler that is not callable stops TYPO3 with
+    :literal:`configuration_invalid`: these causes stop it in every mode. A
+    request that an extension sends too early stops TYPO3 only in
+    :literal:`enforce` mode. In the other modes TYPO3 starts, but this request
+    goes out without the guard: correct the extension, then switch back; see
+    :ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _admin-incident-avoid:
 

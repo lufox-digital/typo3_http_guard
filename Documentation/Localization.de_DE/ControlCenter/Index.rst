@@ -33,7 +33,9 @@ noch eine Anfrage.
           :guilabel:`Übersicht`.
     *   - Was ginge kaputt, wenn der Modus von observe auf enforce wechselt?
         - :guilabel:`Policy-Verstöße` mit der Entscheidung
-          :guilabel:`Trotzdem gesendet (alle)`.
+          :guilabel:`Trotzdem gesendet (alle)`. Anfragen, die eine Extension vor
+          dem Ende des Starts von TYPO3 sendet, fehlen dort; wie sie im Log zu
+          finden sind, zeigt :ref:`admin-setup-evaluate`.
     *   - Welche Hosts ruft eine Extension auf?
         - :guilabel:`Extensions`, die Zeile öffnen, dann der Button, der ihre
           Ziele zeigt.

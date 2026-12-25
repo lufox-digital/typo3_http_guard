@@ -368,7 +368,8 @@ Im Log von TYPO3 unter der Komponente :literal:`Netresearch.HttpGuard`.
 Ablehnungen haben die Stufe :literal:`warning`. Eine eigene Logdatei
 beschreibt :ref:`admin-auditing-routing`, die Felder beschreibt
 :ref:`operations-events`. Sobald die Aufzeichnung eingeschaltet ist, zeigt auch
-die :ref:`control-center` sie unter :guilabel:`Policy-Verstöße`.
+die :ref:`control-center` sie unter :guilabel:`Policy-Verstöße`, außer bei
+Anfragen, die vor dem Ende des Starts von TYPO3 gesendet werden.
 
 .. _faq-typo3-news:
 
@@ -433,15 +434,20 @@ protokolliert, und :literal:`http-guard:doctor` liefert den Exitcode 2.
 Besser ist es, die Ursache einer Ablehnung zu beheben; siehe
 :ref:`admin-incident`.
 
-:literal:`disabled` hilft nicht gegen :literal:`configuration_invalid`: Eine
-ungültige Policy oder eine kollidierende Registrierung stoppt TYPO3 in jedem
-Modus, auch das Backend und :literal:`extension:deactivate`. Die Ursache
-beheben oder die Extension mit
+:literal:`disabled` hilft nicht gegen jedes :literal:`configuration_invalid`:
+Eine ungültige Policy, eine fremde Klasse anstelle der Request-Factory oder ein
+nicht aufrufbarer Handler stoppt TYPO3 in jedem Modus, auch das Backend und
+:literal:`extension:deactivate`. Die Ursache beheben oder die Extension mit
 :literal:`composer remove netresearch/nr-http-guard` entfernen. In einer
 klassischen Installation den Ordner :file:`typo3conf/ext/nr_http_guard/`
 löschen und :literal:`php typo3/sysext/core/bin/typo3 cache:flush` ausführen:
 Ohne diesen Befehl verwenden Webaufrufe die zwischengespeicherte Liste der
 Extensions weiter und schlagen weiterhin fehl.
+
+Eine Anfrage, die eine Extension vor dem Ende des Starts von TYPO3 sendet,
+stoppt TYPO3 nur im Modus :literal:`enforce`. In den anderen Modi startet TYPO3
+und sendet diese Anfrage ohne den Guard; siehe
+:ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _faq-personal-data:
 
@@ -469,8 +475,10 @@ Ablehnung nennt nur die URL der Seite und eine Datei von HTTP Guard. Für die
 Dauer der Suche TYPO3 den Aufrufstapel an die Ablehnungen anhängen lassen;
 :ref:`admin-auditing-caller` zeigt die Einstellung und einen Befehl, der die
 Aufrufer auflistet. Bei einem Befehl gibt die Option :literal:`-v` den
-Aufrufstapel einer nicht abgefangenen Ablehnung aus. Für einen Überblick über
-alle HTTP-Clients den Code durchsuchen; siehe :ref:`admin-setup-inventory`.
+Aufrufstapel einer nicht abgefangenen Ablehnung aus. Stoppt die Ablehnung TYPO3
+schon während des Starts, gibt ihn nur :literal:`cache:flush -v` aus. Für einen
+Überblick über alle HTTP-Clients den Code durchsuchen; siehe
+:ref:`admin-setup-inventory`.
 
 .. _faq-performance:
 

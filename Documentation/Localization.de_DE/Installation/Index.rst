@@ -343,9 +343,10 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
     :php:`ConnectionClientFactoryInterface` oder
     :php:`PublicFetchClientInterface` injizieren oder :php:`TargetNormalizer`
     verwenden, benötigen einen eigenen Ersatz. Auch ein injiziertes Interface
-    der Extension verhindert, dass TYPO3 seinen Service-Container baut.
-    :php:`catch`-Blöcke für :php:`OutboundPolicyExceptionInterface` dürfen
-    bleiben.
+    der Extension verhindert, dass TYPO3 seinen Service-Container baut. Auch
+    :php:`before('nr/http-guard-terminal', ...)` ersetzen: Fehlt dieser Handler,
+    wirft Guzzle eine Exception. :php:`catch`-Blöcke für
+    :php:`OutboundPolicyExceptionInterface` dürfen bleiben.
 3.  Hat die :ref:`control-center` Entscheidungen aufgezeichnet, ihre Zähler
     mit :literal:`http-guard:statistics-prune --all` löschen. Nach dem
     Entfernen bietet :guilabel:`Analyze Database Structure` im Wartungsmodul

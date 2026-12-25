@@ -118,8 +118,8 @@ functions in the kernel without one, and change these fixtures together with a
 namespace of the kernel.
 
 Wire tests require dedicated targets and counters; serialize runs that
-share them. Ordinary Unit tests remain offline. A minimal SDK installation
-can run policy tests with the separate bootstrap:
+share them. Ordinary unit tests remain offline and need no database. A minimal
+SDK installation can run policy tests with the separate bootstrap:
 
 .. code-block:: bash
     :caption: Isolated policy tests with an explicitly selected SDK loader

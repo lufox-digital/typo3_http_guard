@@ -74,9 +74,8 @@ automatically.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
         an incompatible API of TYPO3 or Guzzle, a host with only IPv6 addresses
-        while libcurl was built without IPv6 support, a transfer that Guzzle
-        repeats on its own, or a connection to an address other than the checked
-        ones.
+        while libcurl was built without IPv6 support, or a connection to an
+        address other than the checked ones.
       - Run :literal:`http-guard:doctor` and compare versions, APIs and PHP
         functions with :ref:`compatibility-runtime`.
     * - :literal:`proxy_unsupported`
