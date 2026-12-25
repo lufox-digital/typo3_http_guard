@@ -125,7 +125,7 @@ final class WordingTest extends TestCase
         yield 'transport of a connection: environment or other address' => ['transport_unsupported', true, ['libcurl'], [], [['address', 'Adresse']]];
 
         // The doctor runs on the command line and does not see what happens in web requests only.
-        yield 'configuration: handlers, factory or too early' => ['configuration_invalid', false, ['RequestFactory', 'TYPO3'], ['http-guard:doctor', 'ext_localconf.php'], [['request handlers', 'HTTP-Handler']], [['only in web requests', 'nur in Webaufrufen'], ['overview', 'Übersicht']]];
+        yield 'configuration: handlers, factory or its client factory' => ['configuration_invalid', false, ['RequestFactory'], ['http-guard:doctor', 'GuzzleClientFactory'], [['request handlers', 'HTTP-Handler'], ['client factory of its own', 'eigenen Client-Factory']], [['only in web requests', 'nur in Webaufrufen'], ['overview', 'Übersicht']]];
     }
 
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void
