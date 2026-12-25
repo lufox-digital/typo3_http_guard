@@ -240,7 +240,9 @@ final class BoundaryMiddleware
 
             return;
         }
-        if (!$this->followsRedirects($options['allow_redirects'] ?? false)) {
+        if ($observed->getState() === PromiseInterface::FULFILLED && !$this->followsRedirects($options['allow_redirects'] ?? false)) {
+            $this->engine->ended($observed->wait(), $observation->correlationId);
+
             return;
         }
         $observed->then(

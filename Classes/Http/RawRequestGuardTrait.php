@@ -85,15 +85,7 @@ trait RawRequestGuardTrait
         if ($mode !== 'disabled') {
             $target = TargetNormalizer::withoutFragment($uri);
             try {
-                if ($this->foreignClientFactory) {
-                    // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
-                    throw new PolicyException('configuration_invalid', RegistrationMessage::clientFactory($this->clientFactoryClass));
-                }
-                (new TargetNormalizer())->assertRawUri($target);
-                if ($mode === 'enforce') {
-                    // An extension can replace the handlers after booting. Without them nothing would judge the request.
-                    MiddlewareRegistry::guardLayers();
-                }
+                $this->judge($target, $mode);
             } catch (PolicyException $error) {
                 $this->report($mode === 'observe' ? 'would_deny' : 'deny', $error, $uri);
                 if ($mode === 'enforce') {
@@ -121,5 +113,18 @@ trait RawRequestGuardTrait
             // The refusal itself says what is wrong.
         }
         $this->policy->report($decision, $error, $target);
+    }
+
+    private function judge(string $uri, string $mode): void
+    {
+        if ($this->foreignClientFactory) {
+            // Another client factory can leave out the handlers of the guard, and nothing would judge the request.
+            throw new PolicyException('configuration_invalid', RegistrationMessage::clientFactory($this->clientFactoryClass));
+        }
+        (new TargetNormalizer())->assertRawUri($uri);
+        // An extension can replace the handlers after booting, so that nothing would judge the request.
+        if ($mode === 'enforce' || $this->policy->isRegistered() && MiddlewareRegistry::guardIsMissing()) {
+            MiddlewareRegistry::guardLayers();
+        }
     }
 }

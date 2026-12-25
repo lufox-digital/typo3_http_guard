@@ -81,6 +81,12 @@ final class DecisionEventQueue
         return $origin === self::OF_THE_REPORTER || $origin === self::OF_EITHER && $decision === 'allow';
     }
 
+    /** Whether the guard cannot tell if the application or the reporter has sent the request. */
+    public static function isUnclear(string $correlationId): bool
+    {
+        return strlen($correlationId) === 2 * self::OF_EITHER;
+    }
+
     /**
      * An event of the reporter's own request reaches it at once. All others follow when it has returned, so that no log
      * writer runs a second time inside itself.

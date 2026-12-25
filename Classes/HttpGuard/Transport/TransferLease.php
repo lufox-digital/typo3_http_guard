@@ -49,12 +49,15 @@ final class TransferLease
     /** The value of hrtime() from which on this attempt may start. */
     private readonly float $startsAt;
 
+    /** Shared by the events of this request. It also says who has sent the request, so it is taken when the request starts. */
+    private readonly string $correlationId;
+
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
     /**
      * @param array<string,mixed> $options
-     * @param string|null         $correlationId the identifier that the events of this request share
+     * @param string|null         $correlationId the identifier that the events of this request share, null for a new one
      */
     public function __construct(
         private readonly TransferDriver $driver,
@@ -62,10 +65,11 @@ final class TransferLease
         private readonly RequestPolicyContext $context,
         private ?RequestInterface $request,
         array $options,
-        private readonly ?string $correlationId = null,
+        ?string $correlationId = null,
     ) {
-        $delay          = $options['delay'] ?? 0;
-        $this->startsAt = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
+        $this->correlationId = $correlationId ?? $engine->newCorrelationId();
+        $delay               = $options['delay'] ?? 0;
+        $this->startsAt      = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
         unset($options['delay']);
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
