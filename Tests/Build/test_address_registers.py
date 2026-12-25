@@ -9,8 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import unittest
-from unittest import mock
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workflow_files  # noqa: E402
@@ -43,8 +42,8 @@ class ComparisonTest(unittest.TestCase):
             return io.BytesIO(change(url, self.sources[url]))
 
         output, errors = io.StringIO(), io.StringIO()
-        with mock.patch.object(REGISTERS.urllib.request, 'urlopen', answer), \
-                mock.patch('sys.stdout', output), mock.patch('sys.stderr', errors):
+        with unittest.mock.patch.object(REGISTERS.urllib.request, 'urlopen', answer), \
+                unittest.mock.patch('sys.stdout', output), unittest.mock.patch('sys.stderr', errors):
             result = REGISTERS.main()
         return result, output.getvalue(), errors.getvalue()
 
@@ -100,7 +99,7 @@ class ComparisonTest(unittest.TestCase):
         self.assertIn('The address registers were not compared: ', result.stderr)
 
     def test_only_iana_is_asked(self):
-        with mock.patch.object(REGISTERS.urllib.request, 'urlopen') as request, self.assertRaises(ValueError):
+        with unittest.mock.patch.object(REGISTERS.urllib.request, 'urlopen') as request, self.assertRaises(ValueError):
             REGISTERS.download('https://www.iana.org.example/assignments/register.xml')
         request.assert_not_called()
 
