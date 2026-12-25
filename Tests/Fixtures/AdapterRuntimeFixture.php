@@ -121,6 +121,7 @@ final class AdapterRuntimeFixture
             return $guarded;
         };
         $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
+        $this->boot         = new DiagnosticBootState();
         $core               = new GuzzleClientFactory();
         $guarded            = new $replacement(
             $core,
@@ -128,14 +129,15 @@ final class AdapterRuntimeFixture
             $this->registration,
             $this->engine,
             $this->policy,
+            $this->boot,
             new RequestFactory($core),
         );
         $this->guarded    = $guarded;
         $this->middleware = new MiddlewareRegistry($this->factory, $this->config, new GlobalHttpDefaults(), $this->registration);
         if ($register) {
             $this->middleware->register();
+            $this->boot->registered = true;
         }
-        $this->boot        = new DiagnosticBootState();
         $this->diagnostics = new DiagnosticsService(
             $this->loader,
             $this->boot,

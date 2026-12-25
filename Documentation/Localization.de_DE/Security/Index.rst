@@ -217,11 +217,23 @@ HTTP-Client, den TYPO3 in seinem Container als
 anbietet, und die gebundenen Clients der Guard-Factories. Den Client des
 Containers teilen sich alle Services eines Prozesses. Er behält die Handler, die
 bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
-Request nach. Bei widersprüchlichen Middlewarepositionen oder
+Request nach. Fehlen die Handler des Guards, lehnt der Modus enforce einen
+Request der Factory oder dieses Clients mit :literal:`configuration_invalid` ab.
+Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
+ihn als :literal:`would_deny`.
+Bei widersprüchlichen Middlewarepositionen oder
 ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
 Bestehende Core-Kontextrestriktionen bleiben kumulativ.
 Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
 keine privaten Rechte.
+
+Im Modus enforce sendet der letzte Handler des Guards den Request selbst, daher
+läuft ein Handler dahinter nicht. Code, der dem Stack eines Clients mit
+:php:`push()` einen Handler hinzufügt, etwa um jeden Request zu signieren oder
+zu loggen, setzt ihn dorthin. In den Modi observe und disabled läuft ein solcher
+Handler und kann den Request ändern, nachdem der Guard ihn beurteilt hat.
+Stattdessen ist er mit :php:`before('nr/http-guard-terminal', ...)` oder
+:php:`unshift()` hinzuzufügen.
 
 Die Extension kann keine beliebige PHP-Codeausführung einschließen.
 Folgende Pfade benötigen eine eigene Integration:
@@ -233,7 +245,7 @@ Folgende Pfade benötigen eine eigene Integration:
   den Eintrag :literal:`after: 'nr-http-guard/register'`. Im Modus enforce lehnen
   die geschützte RequestFactory und der HTTP-Client des Containers frühere
   Aufrufe mit :literal:`configuration_invalid` ab. In den Modi observe und
-  disabled gehen sie ohne Meldung hinaus.
+  disabled werden sie ohne Meldung gesendet.
 * Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
   Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
   sendet sie die RequestFactory von TYPO3 selbst.
@@ -245,6 +257,10 @@ Folgende Pfade benötigen eine eigene Integration:
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
   Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
   erzeugt.
+* Eine RequestFactory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
+  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
+  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Handler
+  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

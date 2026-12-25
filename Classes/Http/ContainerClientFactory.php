@@ -90,7 +90,7 @@ final class ContainerClientFactory
     {
         return function (RequestInterface $request, array $options) use ($next, $position): PromiseInterface {
             try {
-                $layer = $this->layers()[$position] ?? null;
+                $layer = $this->layers($position)[$position] ?? null;
             } catch (PolicyException $error) {
                 return Create::rejectionFor($error);
             }
@@ -120,24 +120,30 @@ final class ContainerClientFactory
     }
 
     /**
-     * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it.
+     * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it. Observe
+     * mode sends it and reports once, in the first layer, what enforce mode would refuse. While TYPO3 still boots, it
+     * sends without a report.
+     *
+     * @param 0|1 $position
      *
      * @return array{BoundaryMiddleware, TerminalGuardMiddleware}|null
      */
-    private function layers(): ?array
+    private function layers(int $position): ?array
     {
         try {
             return MiddlewareRegistry::guardLayers();
         } catch (PolicyException $error) {
-            $policy = (new ConfigurationLoader())->load();
-            if ($policy->mode !== 'enforce') {
+            $policy  = (new ConfigurationLoader())->load();
+            $enforce = $policy->mode === 'enforce';
+            if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !$this->boot->registered)) {
                 return null;
             }
             [$engine, $registry] = $this->boot->registered
                 ? [($this->policyEngine)(), ($this->policyRegistry)()]
                 : $this->early[$policy->revision] ??= $this->engine($policy);
-            $engine->reportDiagnostic($registry->newContext(), 'deny', $error->reasonCode());
-            throw $error;
+            $engine->reportDiagnostic($registry->newContext(), $enforce ? 'deny' : 'would_deny', $error->reasonCode());
+
+            return $enforce ? throw $error : null;
         }
     }
 

@@ -21,6 +21,43 @@ auflösbar war, und :php:`GeneralUtility::getUrl()` warf eine Exception, statt
 der :php:`GuzzleException` oder :php:`TransferException` fängt und dort keine
 Ablehnung erwartet. Siehe :ref:`api-errors`.
 
+Eine Request-Factory, die Code selbst mit dem einen Argument der Core-Klasse
+erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
+:php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
+powermail enthalten solche Aufrufe. Hatte eine Extension, die TYPO3 vor HTTP
+Guard lädt, schon in ihrer :file:`ext_localconf.php` eine Request-Factory
+erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core. Deren URLs
+wurden nicht streng geprüft, und sie sendete ohne Policy, wenn eine Extension
+das Array :literal:`HTTP.handler` ersetzt hatte. Siehe :ref:`api-core`.
+
+In den Modi observe und disabled sendet die Request-Factory von TYPO3 einen
+Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch
+dann, wenn TYPO3 diese Extension vor HTTP Guard lädt. Bisher lehnte sie ihn je
+nach Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im
+Modus enforce lehnt die Factory ihn jetzt in jeder Reihenfolge ab; bis 0.1.5
+sendete sie ihn ohne Policy, wenn TYPO3 die Extension nach HTTP Guard lud. Eine
+Request-Factory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP Guard
+lädt, ist die Klasse des Core und sendet in jedem Modus ohne den Guard. Siehe
+:ref:`security-coverage`.
+
+Ein Aufruf von :php:`forEndpoint()` oder :php:`fetch()`, bevor der Guard
+registriert ist, legt die Policy nicht mehr fest, zum Beispiel aus einem
+Log-Writer, der einen Eintrag erhält, während TYPO3 die Dateien
+:file:`ext_localconf.php` lädt. Der Guard lehnte einen solchen Aufruf auch
+bisher ab, behielt aber die Policy und die Log-Writer dieses Moments: Was eine
+:file:`ext_localconf.php` danach setzte, blieb bis zum Ende des Prozesses ohne
+Wirkung.
+
+Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
+des Guards den Request wiederholt, zum Beispiel eine Retry-Middleware. Bisher
+scheiterte der wiederholte Request mit :literal:`grant_invalid` und verursachte
+weitere Ereignisse.
+
+Ein Request, dessen Request-Factory nicht mehr die geschützte ist, zum Beispiel
+weil eine Extension den Eintrag in :literal:`SYS.Objects` ersetzt hat, wird
+weiterhin in allen drei Modi abgelehnt. Das Entscheidungsprotokoll nennt ihn nun
+als :literal:`deny` mit :literal:`configuration_invalid`.
+
 Der Befehl :literal:`typo3 setup` läuft in einem neuen Projekt durch, das diese
 Extension bereits enthält. Er brach mit :literal:`configuration_invalid` ab, in
 jedem Release von 0.1.0 bis 0.1.5 und unter TYPO3 13.4 und 14.3, weil er den
@@ -161,57 +198,68 @@ Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
 betroffen. Siehe :ref:`security-attempt`.
 
 Im Modus enforce lehnt die Request-Factory von TYPO3 einen Request mit
-:literal:`configuration_invalid` ab, wenn die beiden Handler des Guards
-nicht an ihrem Platz sind. Eine Extension, die nach dem Boot das ganze Array
-:literal:`HTTP.handler` ersetzt, entfernt damit auch die Handler des Guards,
-zum Beispiel wenn irgendeine Extension aktiviert wird und jede
-:file:`ext_localconf.php` noch einmal läuft. Bis zum Ende dieses Requests
-oder Befehls gingen Requests der Factory dann ohne Policy und ohne
-Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request der
-Factory vor der Registrierung des Guards während des Boots wird ebenfalls
-abgelehnt; er konnte ungeschützt hinausgehen. Fängt der Code, der ihn sendet,
-die Exceptions von Guzzle nicht, startet TYPO3 nicht. Ein solcher Request ist
-nach dem Boot zu senden; ein Listener für das :php:`BootCompletedEvent`, der
-einen sendet, braucht den Eintrag
-:literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled sind
-unverändert. Siehe :ref:`security-coverage`.
+:literal:`configuration_invalid` ab, wenn die beiden Handler des Guards nicht an
+ihrem Platz sind. Eine Extension, die nach dem Boot das ganze Array
+:literal:`HTTP.handler` ersetzt, entfernt damit auch die Handler des Guards, zum
+Beispiel wenn irgendeine Extension aktiviert wird und jede
+:file:`ext_localconf.php` noch einmal läuft. Bis zum Ende dieses Requests oder
+Befehls sendete die Factory dann ohne Policy und ohne Fehlermeldung, in jedem
+Release von 0.1.0 bis 0.1.5. Ein Request der Factory vor der Registrierung des
+Guards während des Boots wird ebenfalls abgelehnt; er konnte ungeschützt
+gesendet werden. **Das ist eine inkompatible Änderung:** Fängt der Code, der ihn
+sendet, weder :php:`GuzzleException` noch :php:`TransferException`, startet
+TYPO3 nicht. :php:`ConnectException` und :php:`RequestException`, die Code
+üblicherweise für einen nicht erreichbaren Server fängt, erfassen eine Ablehnung
+nicht. Ein solcher Request ist nach dem Boot zu senden; ein Listener für das
+:php:`BootCompletedEvent`, der einen sendet, braucht den Eintrag
+:literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled senden
+alle diese Requests; nach dem Boot meldet der Modus observe einen Request ohne
+die Handler des Guards als :literal:`would_deny` mit
+:literal:`configuration_invalid`. Siehe :ref:`security-coverage`.
 
 Jeder Request des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus enforce wird er mit :literal:`configuration_invalid`
-abgelehnt, solange die beiden Handler des Guards nicht an ihrem Platz sind.
-Alle Services, die vom Container :php:`Psr\Http\Client\ClientInterface` oder
+abgelehnt, solange die beiden Handler des Guards nicht an ihrem Platz sind. Alle
+Services, die vom Container :php:`Psr\Http\Client\ClientInterface` oder
 :php:`GuzzleHttp\ClientInterface` anfordern, teilen sich diesen Client, und er
 behält die Handler, die bei seiner Erzeugung registriert sind. Wurde er
 gebraucht, bevor der Guard registriert war, zum Beispiel von einem Service, den
 eine :file:`ext_localconf.php` verwendet, von einem früheren Listener für das
-:php:`BootCompletedEvent` oder von einem Log-Writer, gingen alle seine Requests
-bis zum Ende des Prozesses ohne Policy und ohne Fehlermeldung hinaus, in jedem
+:php:`BootCompletedEvent` oder von einem Log-Writer, wurden alle seine Requests
+bis zum Ende des Prozesses ohne Policy und ohne Fehlermeldung gesendet, in jedem
 Release von 0.1.0 bis 0.1.5. Der Client schlägt die Handler des Guards jetzt bei
 jedem Request nach, ebenso jeder Client, den ein Projekt im Container mit der
 Client-Factory des Core definiert. Die anderen Handler sind weiterhin die, die
 bei der Erzeugung des Clients registriert waren. Ein Request vor der
 Registrierung wird ebenfalls abgelehnt; was der vorige Absatz über einen solchen
-Request sagt, gilt auch hier. Die Modi observe und disabled senden ihn
-weiterhin. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
+Request sagt, gilt auch hier. Die Modi observe und disabled senden einen Request
+ohne die Handler des Guards, und nach dem Boot meldet der Modus observe ihn
+ebenfalls. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
 statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
-erzeugt. Weder diese noch die vorige Prüfung erfasst einen Client, den Code mit
-der Client-Factory des Core erzeugt, oder einen Client im Container, den ein
-Projekt mit einer eigenen Factory oder mit einer Expression erzeugt. Siehe
-:ref:`security-coverage`.
+erzeugt. Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine
+Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
+prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
+Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
+diese noch die vorige Prüfung erfasst einen Client, den Code mit der
+Client-Factory des Core erzeugt, eine Request-Factory, die Code mit einem
+Argument erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container,
+den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt.
+Siehe :ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
 Ein solcher Writer erzeugte den Client oft, bevor der Guard registriert war,
-sodass seine Requests ohne Policy hinausgingen. Im Modus enforce braucht ein
+sodass seine Requests ohne Policy gesendet wurden. Im Modus enforce braucht ein
 Log-Server im internen Netz jetzt ein Endpoint-Profil, und der Writer muss den
 gebundenen Client dieses Profils verwenden. Der Guard loggt auch seine
 Entscheidungen über die Requests eines Writers. Für einen solchen Request ruft
-er die Log-Writer von TYPO3 nur noch einmal auf; bis 0.1.5 löste eine Ablehnung
-bis zu 60 Einträge aus, wenn die Policy den Log-Server ablehnte, und eine
-endlose Kette, wenn der Guard auch die erlaubten Requests loggte
-(:literal:`logging.allowedSampleRate` 1). Bis ein Writer einen Eintrag gesendet
-hat, loggt der Guard dieselbe Entscheidung über denselben Server nicht noch
-einmal. Siehe :ref:`api-sdk-options`.
+er die Log-Writer von TYPO3 nur noch einmal auf, auch wenn der Writer nicht auf
+die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu 60 Einträge aus, wenn
+die Policy den Log-Server ablehnte, und eine endlose Kette, wenn der Guard auch
+die erlaubten Requests loggte (:literal:`logging.allowedSampleRate` 1). Ein
+Request, den der Writer später sendet, etwa aus einem Promise-Callback oder am
+Ende des Web-Requests, zählt als Request der Anwendung. Siehe
+:ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen

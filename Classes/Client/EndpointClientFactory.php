@@ -9,16 +9,21 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Client;
 
+use Closure;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Psr\Http\Client\ClientInterface;
 
 final readonly class EndpointClientFactory implements EndpointClientFactoryInterface
 {
-    public function __construct(private GuardedClientFactory $factory) {}
+    /** @param Closure(): GuardedClientFactory $factory */
+    public function __construct(private Closure $factory, private DiagnosticBootState $boot) {}
 
     public function forEndpoint(string $configuredEndpointId): ClientInterface
     {
-        return $this->factory->forEndpoint($configuredEndpointId);
+        $this->boot->assertRegistered();
+
+        return ($this->factory)()->forEndpoint($configuredEndpointId);
     }
 }

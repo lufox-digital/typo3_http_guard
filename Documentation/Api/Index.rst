@@ -34,6 +34,21 @@ untrusted URLs, :ref:`api-public-fetch` provides a narrower API.
 Configuring an endpoint profile does not grant internal access to
 RequestFactory requests.
 
+Some code creates the factory itself and passes the one argument of the Core's
+class:
+
+.. code-block:: php
+    :caption: A factory that is not a service of the container
+
+    GeneralUtility::makeInstance(RequestFactory::class, $guzzleClientFactory);
+
+It gets a guarded factory as well, which sends with the client factory it was
+given. If that client factory is a class of its own, and not the one that the
+container uses, enforce mode refuses every request with
+:literal:`configuration_invalid`, because such a class can leave out the
+handlers of the guard. Observe mode reports :literal:`would_deny` and sends the
+request.
+
 .. _api-endpoint:
 
 Bound integration clients
@@ -129,11 +144,13 @@ configured error page is refused. To tell a refusal from other failures, catch
 :php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
 
 A refusal is no :php:`ConnectException`, because retry middleware commonly
-repeats that one. A middleware that repeats after every
+repeats that one, and no :php:`RequestException`. Code that catches only these
+two does not catch it. A middleware that repeats after every
 :php:`GuzzleException` has to leave out
 :php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
-nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
-log of the exception holds no address, headers or body.
+nothing. :php:`getRequest()` returns an empty request and
+:php:`getHandlerContext()` an empty array, so that a log of the exception holds
+no address, headers or body.
 
 .. _api-sdk-options:
 
@@ -164,18 +181,35 @@ own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver and decision reporter. One of these
 that sends a request for every call has to skip the calls that its own request
-causes; otherwise the requests nest without end. A log writer of TYPO3 is
-called once more, for the decision about its own request, but not for the
-decision about the request with which it sends this second entry.
+causes; otherwise the requests nest without end.
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
-callbacks at that moment, as the next paragraph describes.
+callbacks at that moment, as described below.
+
+A log writer of TYPO3 that sends each entry with such a client is called once
+more, for the decision about its own request, but not for the decision about the
+request with which it sends this second entry. It makes no difference whether
+the writer waits for the answers. A request that it sends later, such as from a
+promise callback or at the end of the web request, counts as one of the
+application, so each logged decision about it causes the next entry. For such a
+writer, the policy has to permit the log server, an internal one with an
+endpoint profile, and :literal:`logging.allowedSampleRate` has to stay 0.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
-:ref:`api-endpoint`. This client exists only after booting: ask for it with the
-first entry, not in the constructor of the writer. Catch the exceptions of its
-requests, because TYPO3 passes them on to the code that writes the log entry.
+:ref:`api-endpoint`. This client exists only after TYPO3 has booted, in every
+mode: ask for it when an entry is written, not in the constructor of the writer.
+An entry can also come earlier, for example for a PHP warning in an
+:file:`ext_localconf.php`; :php:`forEndpoint()` then throws. TYPO3 passes every
+exception of a writer on to the code that writes the log entry, and while TYPO3
+boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
+
+.. literalinclude:: _LogServerWriter.php
+    :language: php
+    :caption: Classes/Log/LogServerWriter.php in a sitepackage
+
+Configure a file writer of TYPO3 beside it: it keeps the entries that do not
+reach the log server.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
