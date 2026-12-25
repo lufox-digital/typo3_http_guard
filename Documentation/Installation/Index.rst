@@ -198,6 +198,12 @@ Public Fetch can end with an error. If an extension needs one of them at each
 start of TYPO3, that is the complete site. The command :literal:`cache:flush`
 works in this state as well.
 
+Without a command line, use the Install Tool. It also opens while the website
+answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
+open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+on TYPO3 13.4, log in with the password of the Install Tool and choose
+:guilabel:`Maintenance > Flush cache`.
+
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
 TYPO3 HTTP path. Deployment and rollback steps are described in

@@ -54,7 +54,6 @@ services:
     alias: nr_http_guard.context_factory
 
   Netresearch\HttpGuard\Client\GuardedConnectionFactory:
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'connectionFactory']
     arguments:
       $engine: '@Netresearch\HttpGuard\PolicyEngine'
       $config: '@Netresearch\HttpGuard\GuardConfig'
