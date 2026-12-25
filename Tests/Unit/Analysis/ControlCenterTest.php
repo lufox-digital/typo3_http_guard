@@ -504,6 +504,45 @@ final class ControlCenterTest extends TestCase
         );
     }
 
+    /** Names often contain each other. A search finds all of them, a link from a row only what belongs to that row. */
+    public function testOneProfileAndOneDestinationAreSelectedExactly(): void
+    {
+        $center = $this->controlCenter(['endpoints' => ['news' => self::profile(), 'news-test' => self::profile(), 'my.news' => self::profile()]]);
+        $denied = ['caller' => 'shop', 'decision' => 'deny', 'reasonCode' => 'redirect_forbidden'];
+        $this->record(
+            $this->decided(0, $denied + ['host' => 'api.example', 'profileId' => 'news', 'hits' => 8]),
+            $this->decided(0, $denied + ['host' => 'api.example.org', 'profileId' => 'news-test', 'hits' => 7]),
+            $this->decided(0, $denied + ['host' => 'api.example', 'port' => 8443, 'profileId' => 'my.news', 'hits' => 6]),
+            $this->decided(0, $denied + ['host' => 'api.example', 'scheme' => 'http', 'port' => 80, 'hits' => 5]),
+            $this->decided(0, $denied + ['host' => '[2001:db8::1]', 'profileId' => 'news', 'hits' => 4]),
+            $this->decided(0, $denied + ['host' => str_repeat('0a', 32), 'hostMode' => StatisticsEntry::HOST_HMAC, 'hits' => 3]),
+            $this->decided(0, $denied + ['host' => str_repeat('0a', 31) . '0b', 'hostMode' => StatisticsEntry::HOST_HMAC, 'hits' => 2]),
+            $this->decided(0, $denied + ['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED]),
+        );
+        // The filter arrives through the address of the view, as a link sends it.
+        $violations = static fn (array $filter): array => array_map(static fn (ViolationReport $row): string => $row->destination->address(true), $center->violations(ViewQuery::fromInput($filter + ['sort' => 'total']))->rows);
+        self::assertCount(8, $violations([]));
+        self::assertCount(4, $violations(['search' => 'api.example']));
+        self::assertCount(4, $violations(['search' => 'news']));
+        self::assertSame(['https://api.example', 'https://[2001:db8::1]'], $violations(['profile' => 'news']));
+        self::assertSame(['https://api.example:8443'], $violations(['profile' => 'my.news']));
+        self::assertSame([], $violations(['profile' => 'New']));
+        foreach (array_filter($violations([])) as $address) {
+            self::assertSame([$address], $violations(['destination' => $address]));
+        }
+        self::assertSame([], $violations(['destination' => 'api.example']));
+        // Both filters apply, and the others as well.
+        self::assertSame(['https://api.example'], $violations(['profile' => 'news', 'destination' => 'https://api.example']));
+        self::assertSame([], $violations(['profile' => 'news-test', 'destination' => 'https://api.example']));
+        self::assertSame([], $violations(['profile' => 'news', 'caller' => 'core']));
+
+        $profiles = static fn (array $filter): array => array_column($center->profiles(ViewQuery::fromInput($filter))->rows, 'id');
+        self::assertSame(['my.news', 'news', 'news-test'], $profiles(['search' => 'news']));
+        self::assertSame(['news'], $profiles(['profile' => 'news']));
+        self::assertSame(['my.news'], $profiles(['profile' => 'my.news']));
+        self::assertSame([], $profiles(['profile' => 'unknown']));
+    }
+
     public function testProfilesCanBeSortedByObservedUseInBothDirections(): void
     {
         $center   = $this->controlCenter(['endpoints' => ['a' => self::profile(), 'b' => self::profile(), 'c' => self::profile()]]);

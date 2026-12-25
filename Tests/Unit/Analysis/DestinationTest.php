@@ -27,6 +27,8 @@ final class DestinationTest extends TestCase
         self::assertSame($address, $destination->address());
         self::assertSame($complete, $destination->address(true));
         self::assertSame($named, $destination->named());
+        // A filter holds the complete address. The module shows it like the destination itself.
+        self::assertSame($address, Destination::shorten($complete));
     }
 
     /** @return iterable<string,array{array<string,int|string>,string,string,bool}> */
@@ -51,6 +53,16 @@ final class DestinationTest extends TestCase
         yield 'a pseudonym is shortened for display' => [
             ['host' => self::PSEUDONYM, 'hostMode' => StatisticsEntry::HOST_HMAC], 'https://0123456789ab', 'https://' . self::PSEUDONYM, true,
         ];
+
+        yield 'a pseudonym on another port' => [
+            ['host' => self::PSEUDONYM, 'hostMode' => StatisticsEntry::HOST_HMAC, 'port' => 8443], 'https://0123456789ab:8443', 'https://' . self::PSEUDONYM . ':8443', true,
+        ];
+
+        yield 'a pseudonym without scheme and port' => [
+            ['host' => self::PSEUDONYM, 'hostMode' => StatisticsEntry::HOST_HMAC, 'scheme' => '', 'port' => 0], '0123456789ab', self::PSEUDONYM, true,
+        ];
+
+        yield 'a host name that begins like a pseudonym' => [['host' => self::PSEUDONYM . '.example'], 'https://' . self::PSEUDONYM . '.example', 'https://' . self::PSEUDONYM . '.example', true];
 
         yield 'a summed-up destination' => [['host' => '', 'hostMode' => StatisticsEntry::HOST_FOLDED], '', '', false];
 

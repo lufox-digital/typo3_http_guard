@@ -240,6 +240,32 @@ final class ControlCenterModuleTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function aLinkShowsOnlyWhatBelongsToItsRow(): void
+    {
+        $this->setUpBackendUser(1);
+        $hour       = time() - time() % 3600;
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        // A search for the first host finds the other two as well.
+        foreach (['api.example', 'api.example.org', 'shop-api.example'] as $index => $host) {
+            $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', (string) $index), 'caller' => 'news', 'host' => $host, 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => 'deny', 'reason_code' => 'address_forbidden', 'profile_id' => '', 'address_class' => 'private_ipv4', 'hits' => 1, 'first_seen' => $hour, 'last_seen' => $hour]);
+        }
+        $list = (string) $this->dispatch('system_httpguard.destinations', ['period' => '24h'])->getBody();
+        preg_match_all('~href="([^"]*[?;]destination=[^"]*)"~', $list, $links);
+        $selected = [];
+        foreach ($links[1] as $link) {
+            parse_str((string) parse_url(html_entity_decode($link), PHP_URL_QUERY), $query);
+            $selected[] = $query['destination'];
+            $page       = (string) $this->dispatch('system_httpguard.violations', array_diff_key($query, ['token' => '']))->getBody();
+            self::assertStringContainsString('Rows 1 to 1 of 1', $page);
+            // The form names the filter and offers to remove it.
+            self::assertMatchesRegularExpression('~<select[^>]+name="destination"[^>]*>\s*<option value="">All</option>\s*<option value="' . preg_quote((string) $query['destination'], '~') . '" selected~', $page);
+        }
+        sort($selected);
+        self::assertSame(['https://api.example', 'https://api.example.org', 'https://shop-api.example'], $selected);
+        self::assertStringNotContainsString('name="destination"', $list);
+    }
+
+    #[Test]
     public function theFilterFormPostsToTheListAndTheExportSendsFormulaSafeCsv(): void
     {
         $this->setUpBackendUser(1);

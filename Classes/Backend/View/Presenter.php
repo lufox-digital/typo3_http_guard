@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Backend\View;
 
+use Netresearch\NrHttpGuard\Analysis\Destination;
 use Netresearch\NrHttpGuard\Analysis\Period;
 use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
@@ -54,10 +55,10 @@ final readonly class Presenter
     /** Filters of each view besides the search. A change to another tab keeps those that it has as well. */
     private const FILTERS = [
         LinksInterface::VIEW_OVERVIEW     => [],
-        LinksInterface::VIEW_VIOLATIONS   => ['caller', 'decision', 'level', 'binding'],
+        LinksInterface::VIEW_VIOLATIONS   => ['caller', 'profile', 'destination', 'decision', 'level', 'binding'],
         LinksInterface::VIEW_EXTENSIONS   => ['decision', 'level', 'binding'],
         LinksInterface::VIEW_DESTINATIONS => ['caller', 'decision', 'level', 'binding'],
-        LinksInterface::VIEW_PROFILES     => ['caller'],
+        LinksInterface::VIEW_PROFILES     => ['caller', 'profile'],
     ];
 
     public function __construct(
@@ -172,6 +173,7 @@ final readonly class Presenter
         ]];
 
         return $this->listing(LinksInterface::VIEW_VIOLATIONS, $query, $storage, $page, $this->lists->violations($query, $page, $storage['oldest'] ?? 0), [
+            ...$this->exact(['profile' => $query->profile, 'destination' => $query->destination]),
             $this->callers($query, $callers),
             $this->decisions($query, false),
             $this->levels($query),
@@ -189,6 +191,7 @@ final readonly class Presenter
     public function profiles(ViewQuery $query, array $storage, ResultPage $page, array $callers): array
     {
         return $this->listing(LinksInterface::VIEW_PROFILES, $query, $storage, $page, $this->lists->profiles($query, $page), [
+            ...$this->exact(['profile' => $query->profile]),
             $this->callers($query, $callers),
         ], ['links' => [$this->tables->manual('link.endpoints', Manual::Endpoints), $this->tables->manual('link.connections', Manual::Connections)]]);
     }
@@ -313,6 +316,27 @@ final readonly class Presenter
             'back'    => $page->pages > 1 ? [$step('first', 1, $back), $step('previous', $page->page - 1, $back)] : [],
             'forward' => $page->pages > 1 ? [$step('next', $page->page + 1, $forward), $step('last', $page->pages, $forward)] : [],
         ];
+    }
+
+    /**
+     * The filters for one profile or one destination. Links set them, no list offers them: they
+     * stand in the form only while they select something, so that the reader sees them there and
+     * can remove them.
+     *
+     * @param array<string,string> $filters name => value
+     *
+     * @return list<array{name:string,label:string,options:list<array{value:string,label:string,selected:bool}>}>
+     */
+    private function exact(array $filters): array
+    {
+        $selects = [];
+        foreach ($filters as $name => $value) {
+            if ($value !== '') {
+                $selects[] = $this->select($name, [$value => $name === 'destination' ? Destination::shorten($value) : $value], $value);
+            }
+        }
+
+        return $selects;
     }
 
     /**

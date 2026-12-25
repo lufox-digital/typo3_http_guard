@@ -15,6 +15,10 @@ namespace Netresearch\NrHttpGuard\Analysis;
  * Every value from the request is checked against a fixed list or pattern; anything else
  * falls back to its default. The search text is the only free text: valid UTF-8 without
  * control characters, compared in PHP only and never part of a database statement.
+ *
+ * A search finds every row that contains its text. The profile and the destination select one
+ * exactly: the links from one view to another use them, so that the view shows only what
+ * belongs to the row that the link stands in.
  */
 final readonly class ViewQuery
 {
@@ -34,6 +38,7 @@ final readonly class ViewQuery
     /** Columns with text, which start with the first letter of the alphabet. */
     private const ASCENDING = ['label', 'destination'];
 
+    /** @param string $destination complete address as Destination::address() returns it */
     public function __construct(
         public Period $period = Period::Day,
         public string $caller = '',
@@ -44,6 +49,8 @@ final readonly class ViewQuery
         public string $sort = 'level',
         public bool $descending = true,
         public int $page = 1,
+        public string $profile = '',
+        public string $destination = '',
     ) {}
 
     /**
@@ -52,13 +59,15 @@ final readonly class ViewQuery
      */
     public static function fromInput(array $input, Period $period = Period::Day): self
     {
-        $caller   = self::string($input['caller'] ?? null);
-        $decision = self::string($input['decision'] ?? null);
-        $level    = self::string($input['level'] ?? null);
-        $binding  = self::string($input['binding'] ?? null);
-        $sort     = self::string($input['sort'] ?? null);
-        $search   = trim(self::string($input['search'] ?? null));
-        $page     = $input['page'] ?? null;
+        $caller      = self::string($input['caller'] ?? null);
+        $profile     = self::string($input['profile'] ?? null);
+        $destination = self::string($input['destination'] ?? null);
+        $decision    = self::string($input['decision'] ?? null);
+        $level       = self::string($input['level'] ?? null);
+        $binding     = self::string($input['binding'] ?? null);
+        $sort        = self::string($input['sort'] ?? null);
+        $search      = trim(self::string($input['search'] ?? null));
+        $page        = $input['page'] ?? null;
         if (is_string($page) && preg_match('/^[0-9]{1,6}$/D', $page) === 1) {
             $page = (int) $page;
         }
@@ -73,6 +82,8 @@ final readonly class ViewQuery
             in_array($sort, self::SORTS, true) ? $sort : 'level',
             ($input['direction'] ?? null) !== 'asc',
             is_int($page) && $page >= 1 ? min($page, 100000) : 1,
+            preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/D', $profile) === 1 ? $profile : '',
+            preg_match('~^(?:[a-z]{1,8}://)?(?:[a-z0-9.-]{1,253}|\[[0-9a-f:.]{2,45}\])(?::[1-9][0-9]{0,4})?$~D', $destination) === 1 ? $destination : '',
         );
     }
 
@@ -83,12 +94,7 @@ final readonly class ViewQuery
      */
     public function arguments(): array
     {
-        $arguments = ['period' => $this->period->value];
-        foreach (['caller' => $this->caller, 'decision' => $this->decision, 'level' => $this->level, 'binding' => $this->binding, 'search' => $this->search] as $name => $value) {
-            if ($value !== '') {
-                $arguments[$name] = $value;
-            }
-        }
+        $arguments = ['period' => $this->period->value] + $this->filters();
         if ($this->sort !== 'level') {
             $arguments['sort'] = $this->sort;
         }
@@ -102,7 +108,7 @@ final readonly class ViewQuery
         return $arguments;
     }
 
-    /** @param array{period?:Period,caller?:string,decision?:string,level?:string,binding?:string,search?:string,sort?:string,descending?:bool,page?:int} $changes */
+    /** @param array{period?:Period,caller?:string,decision?:string,level?:string,binding?:string,search?:string,sort?:string,descending?:bool,page?:int,profile?:string,destination?:string} $changes */
     public function with(array $changes): self
     {
         return new self(
@@ -115,6 +121,8 @@ final readonly class ViewQuery
             $changes['sort'] ?? $this->sort,
             $changes['descending'] ?? $this->descending,
             $changes['page'] ?? $this->page,
+            $changes['profile'] ?? $this->profile,
+            $changes['destination'] ?? $this->destination,
         );
     }
 
@@ -156,12 +164,31 @@ final readonly class ViewQuery
             $kept('decision', $this->decision),
             $kept('level', $this->level),
             $kept('binding', $this->binding),
+            profile: $kept('profile', $this->profile),
+            destination: $kept('destination', $this->destination),
         );
     }
 
     public function filtered(): bool
     {
-        return $this->caller !== '' || $this->decision !== '' || $this->level !== '' || $this->binding !== '' || $this->search !== '';
+        return $this->filters() !== [];
+    }
+
+    /** @return array<string,string> the filters that select something, in the order in which an address names them */
+    private function filters(): array
+    {
+        return array_filter(
+            [
+                'caller'      => $this->caller,
+                'profile'     => $this->profile,
+                'destination' => $this->destination,
+                'decision'    => $this->decision,
+                'level'       => $this->level,
+                'binding'     => $this->binding,
+                'search'      => $this->search,
+            ],
+            static fn (string $value): bool => $value !== '',
+        );
     }
 
     private static function string(mixed $value): string

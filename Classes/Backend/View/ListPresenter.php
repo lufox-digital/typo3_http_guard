@@ -248,10 +248,10 @@ final readonly class ListPresenter
         $facts = $row->profiles === [] ? [] : [$this->labels->format('fact.bound', [implode(', ', $row->profiles)])];
         $links = [];
         if ($destination->named() && $row->facts->violations() > 0) {
-            $links[] = $this->tables->link($this->labels->get('link.violationsTo'), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['search' => $destination->address()]));
+            $links[] = $this->tables->link($this->labels->get('link.violationsTo'), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['destination' => $destination->address(true)]));
         }
         foreach ($row->profiles as $profile) {
-            $links[] = $this->tables->link($this->labels->format('link.profile', [$profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['search' => $profile]));
+            $links[] = $this->tables->link($this->labels->format('link.profile', [$profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['profile' => $profile]));
         }
 
         return ['blocks' => [$this->factors($row), $this->figures($row->facts, $facts)], 'links' => $links];
@@ -281,7 +281,7 @@ final readonly class ListPresenter
         $name       = $caller['name'];
         $links      = [$this->tables->link($this->labels->format('link.requestsOf', [$name]), LinksInterface::VIEW_DESTINATIONS, $this->only($query, ['caller' => $row->caller]))];
         if ($row->profile !== '') {
-            $links[] = $this->tables->link($this->labels->format('link.profile', [$row->profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['search' => $row->profile]));
+            $links[] = $this->tables->link($this->labels->format('link.profile', [$row->profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['profile' => $row->profile]));
         }
         $links[] = $this->tables->manual('link.reason', $connection ? Manual::ConnectionReasons : Manual::Reasons);
 
@@ -312,7 +312,7 @@ final readonly class ListPresenter
         }
         $links = [];
         if ($row->facts->violations() > 0) {
-            $links[] = $this->tables->link($this->labels->format('link.violationsOf', [$row->id]), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['search' => $row->id]));
+            $links[] = $this->tables->link($this->labels->format('link.violationsOf', [$row->id]), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['profile' => $row->id]));
         }
 
         $links[] = $connection ? $this->tables->manual('link.connections', Manual::Connections) : $this->tables->manual('link.endpoints', Manual::Endpoints);
@@ -429,7 +429,7 @@ final readonly class ListPresenter
     /**
      * Arguments for a view that shows only what belongs to a row, in the same period.
      *
-     * @param array{caller?:string,search?:string} $filter
+     * @param array{caller?:string,profile?:string,destination?:string} $filter
      *
      * @return array<string,string>
      */

@@ -131,7 +131,7 @@ final class ListPresenterTest extends TestCase
         $details = $table['rows'][0]['details'];
         self::assertNotNull($details);
         self::assertSame('[fact.bound|erp, erp-write]', $details['blocks'][1]['facts'][0]);
-        self::assertSame(['/violations?period=24h&search=https%3A%2F%2Ferp.test', '/profiles?period=24h&search=erp', '/profiles?period=24h&search=erp-write'], array_column($details['links'], 'url'));
+        self::assertSame(['/violations?period=24h&destination=https%3A%2F%2Ferp.test', '/profiles?period=24h&profile=erp', '/profiles?period=24h&profile=erp-write'], array_column($details['links'], 'url'));
         // A summed-up destination cannot be searched for.
         self::assertSame(['[destination.folded]', []], [$table['rows'][1]['cells'][0]['name'], $table['rows'][1]['details']['links'] ?? null]);
     }
@@ -187,7 +187,7 @@ final class ListPresenterTest extends TestCase
                 ],
                 'links' => [
                     ['url' => '/destinations?period=7d&caller=news', 'label' => '[link.requestsOf|news]', 'external' => false],
-                    ['url' => '/profiles?period=7d&search=erp', 'label' => '[link.profile|erp]', 'external' => false],
+                    ['url' => '/profiles?period=7d&profile=erp', 'label' => '[link.profile|erp]', 'external' => false],
                     ['url' => Manual::Reasons->url('en'), 'label' => '[link.reason]', 'external' => true],
                 ],
             ],
@@ -218,7 +218,7 @@ final class ListPresenterTest extends TestCase
 
         yield 'connection to a forbidden address' => ['tcp', 5672, Reason::ADDRESS_INTERNAL, 'files', ['[reason.address_forbidden.internal.what]', '[reason.address_forbidden.internal.bound.next]', '[profile.test|files]'], Manual::ConnectionReasons];
 
-        yield 'connection through an expired profile' => ['ftps', 990, 'grant_invalid', 'files', ['[reason.grant_invalid.what]', '[reason.grant_invalid.next]', '[profile.test|files]'], Manual::ConnectionReasons];
+        yield 'connection through an expired profile' => ['ftps', 990, 'grant_invalid', 'files', ['[reason.grant_invalid.connection.what]', '[reason.grant_invalid.connection.next]', '[profile.test|files]'], Manual::ConnectionReasons];
     }
 
     public function testAnUnknownCallerAndDestinationAreExplainedInTheDetails(): void
@@ -345,7 +345,7 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['title' => '[details.profile]', 'texts' => [], 'facts' => ['[fact.kind.endpoint]', '[fact.methods|GET, POST]', '[fact.redirects|none]']], $details['blocks'][1]);
         // A profile lists no profile, but the extensions that used it.
         self::assertSame(['[fact.extensions|[list.item|news|#11]]', '[fact.first|@1000]', '[fact.last|@2000]'], $details['blocks'][2]['facts']);
-        self::assertSame(['/violations?period=7d&search=erp', Manual::Endpoints->url('en')], array_column($details['links'], 'url'));
+        self::assertSame(['/violations?period=7d&profile=erp', Manual::Endpoints->url('en')], array_column($details['links'], 'url'));
 
         // After its expiry the use of a profile cannot be told: no zeros, and no section with figures.
         self::assertSame(['[profile.noDate]', '[profile.notCountable]', '[profile.notCountable]', '[profile.notCountable]'], [$table['rows'][1]['cells'][3]['text'], ...array_column(array_slice($table['rows'][1]['cells'], 5), 'text')]);
@@ -378,7 +378,7 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['title' => '[details.profile]', 'texts' => ['[profile.test|files]'], 'facts' => ['[fact.kind.connection]', '[fact.dataPorts|50000|50100]']], $blocks[1]);
         self::assertSame('[details.figures]', $blocks[2]['title']);
         self::assertSame(['[fact.kind.connection]'], $table['rows'][1]['details']['blocks'][1]['facts'] ?? null);
-        self::assertSame(['/violations?period=24h&search=files', Manual::Connections->url('en')], array_column($table['rows'][0]['details']['links'] ?? [], 'url'));
+        self::assertSame(['/violations?period=24h&profile=files', Manual::Connections->url('en')], array_column($table['rows'][0]['details']['links'] ?? [], 'url'));
         self::assertSame([Manual::Connections->url('en')], array_column($table['rows'][1]['details']['links'] ?? [], 'url'));
         // Of a removed profile its counters tell the kind.
         self::assertSame([['[status.not_configured.next]'], '[details.figures]'], [$table['rows'][2]['details']['blocks'][0]['texts'] ?? null, $table['rows'][2]['details']['blocks'][1]['title'] ?? null]);

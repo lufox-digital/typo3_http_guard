@@ -84,4 +84,10 @@ final readonly class Destination
 
         return ($this->scheme === '' ? '' : $this->scheme . '://') . $host . ($this->port === 0 || $this->port === self::defaultPort($this->scheme) ? '' : ':' . $this->port);
     }
+
+    /** A complete address as address() shows it: only a pseudonym in it is shortened. */
+    public static function shorten(string $address): string
+    {
+        return (string) preg_replace('~^((?:[a-z]+://)?[0-9a-f]{' . self::PSEUDONYM_LENGTH . '})[0-9a-f]{' . (64 - self::PSEUDONYM_LENGTH) . '}(?=:|$)~D', '$1', $address);
+    }
 }

@@ -887,6 +887,14 @@
                 <source>Extension</source>
                 <target>Extension</target>
             </trans-unit>
+            <trans-unit id="filter.profile" resname="filter.profile">
+                <source>Profile name</source>
+                <target>Profilname</target>
+            </trans-unit>
+            <trans-unit id="filter.destination" resname="filter.destination">
+                <source>Destination</source>
+                <target>Ziel</target>
+            </trans-unit>
             <trans-unit id="filter.decision" resname="filter.decision">
                 <source>Decision</source>
                 <target>Entscheidung</target>
