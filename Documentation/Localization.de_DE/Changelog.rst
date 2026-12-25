@@ -83,7 +83,8 @@ Eintrag nennt, und die Policy sie aus demselben Grund ablehnte. Siehe
 :ref:`api-sdk-options`.
 
 Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
-ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
+ihr als Wert von :literal:`HTTP.version` scheiterten :php:`send()`,
+:php:`sendRequest()`, gebundene Clients und Public Fetch mit
 :literal:`option_forbidden`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
@@ -792,7 +793,7 @@ Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
 blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
 Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
 belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine

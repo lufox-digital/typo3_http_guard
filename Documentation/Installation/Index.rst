@@ -187,6 +187,12 @@ fit the new files: the website and the backend answer with HTTP 500 until all
 caches are flushed. Run :literal:`cache:flush` right after the files have
 changed, also on the way back to an earlier version.
 
+If the policy has :ref:`connection profiles <connections>`, remove the key
+:literal:`connections` before you return to a version before 0.2.0, with and
+without Composer. Such a version rejects the key: every page and almost every
+command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
+included.
+
 Without a command line, use the Install Tool. It also opens while the website
 answers with HTTP 500. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
 open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
