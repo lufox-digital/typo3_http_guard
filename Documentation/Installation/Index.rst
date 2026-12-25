@@ -169,6 +169,17 @@ Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
 
+Without Composer, TYPO3 keeps its former service container after an update of
+the extension, also after one in the Extension Manager. After an update from
+0.1.5 the site keeps running with it, but the guard then judges the HTTP client
+in the container only as 0.1.5 did. Flush all caches right after the update,
+with the command :literal:`cache:flush` or with
+:guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module
+(:guilabel:`System > Maintenance` on TYPO3 14.3,
+:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
+header of the backend flushes the service container only in the development
+context.
+
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
 TYPO3 HTTP path. Deployment and rollback steps are described in

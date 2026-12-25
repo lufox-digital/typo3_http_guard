@@ -27,7 +27,6 @@ trait RawRequestGuardTrait
     private readonly RawRequestFactoryRegistration $registration;
     private readonly PolicyEngine $policyEngine;
     private readonly PolicyRegistry $policyRegistry;
-    private readonly DiagnosticBootState $boot;
     private readonly RequestFactory $originalFactory;
     private readonly string $clientFactoryClass;
     private readonly bool $foreignClientFactory;
@@ -37,6 +36,9 @@ trait RawRequestGuardTrait
      * argument of the Core's class, as GeneralUtility::makeInstance(RequestFactory::class, $guzzleFactory)
      * does. Such an object takes the guard from the service of the container and sends with the
      * client factory that it got.
+     *
+     * The arguments and their order are those of release 0.1.5. Without Composer, TYPO3 creates the
+     * services with the container that it cached with that release until somebody flushes the caches.
      */
     public function __construct(
         GuzzleClientFactory $guzzleFactory,
@@ -44,11 +46,10 @@ trait RawRequestGuardTrait
         ?RawRequestFactoryRegistration $registration = null,
         ?PolicyEngine $policyEngine = null,
         ?PolicyRegistry $policyRegistry = null,
-        ?DiagnosticBootState $boot = null,
         ?RequestFactory $originalFactory = null,
     ) {
         $foreign = false;
-        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof PolicyEngine || !$policyRegistry instanceof PolicyRegistry || !$boot instanceof DiagnosticBootState || !$originalFactory instanceof RequestFactory) {
+        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof PolicyEngine || !$policyRegistry instanceof PolicyRegistry || !$originalFactory instanceof RequestFactory) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
                 throw new PolicyException('configuration_invalid');
@@ -57,7 +58,6 @@ trait RawRequestGuardTrait
             $registration    = $service->registration;
             $policyEngine    = $service->policyEngine;
             $policyRegistry  = $service->policyRegistry;
-            $boot            = $service->boot;
             $originalFactory = new RequestFactory($guzzleFactory);
             $foreign         = !in_array($guzzleFactory::class, [GuzzleClientFactory::class, $service->clientFactoryClass], true);
         }
@@ -68,7 +68,6 @@ trait RawRequestGuardTrait
         $this->registration         = $registration;
         $this->policyEngine         = $policyEngine;
         $this->policyRegistry       = $policyRegistry;
-        $this->boot                 = $boot;
         $this->originalFactory      = $originalFactory;
         $this->clientFactoryClass   = $guzzleFactory::class;
         $this->foreignClientFactory = $foreign;
@@ -119,7 +118,7 @@ trait RawRequestGuardTrait
         }
         (new TargetNormalizer())->assertRawUri($uri);
         // An extension can replace the handlers after booting, so that nothing would judge the request.
-        if ($mode === 'enforce' || $this->boot->registered && MiddlewareRegistry::guardIsMissing()) {
+        if ($mode === 'enforce' || DiagnosticBootState::$registeredInProcess && MiddlewareRegistry::guardIsMissing()) {
             MiddlewareRegistry::guardLayers();
         }
     }

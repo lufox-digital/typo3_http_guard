@@ -19,6 +19,12 @@ final class DiagnosticBootState
     /** Whether the guard is registered. Its policy then stays until the process ends. */
     public bool $registered = false;
 
+    /**
+     * The same for all containers of the process. TYPO3 sets up an activated extension with a second container, which
+     * never completes booting and sends with the handlers of the first one.
+     */
+    public static bool $registeredInProcess = false;
+
     public ?string $failureReason = null;
 
     /** @param array<array-key, mixed> $argv */

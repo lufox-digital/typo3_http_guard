@@ -356,7 +356,22 @@ final class ContainerClientTest extends TestCase
         yield 'no list' => [static fn (): null => null];
     }
 
-    /** Retry middleware of a project that repeats every failure of Guzzle also meets a refusal. */
+    /** TYPO3 sets up an activated extension with a second container, which never completes booting. */
+    #[DataProvider('modes')]
+    public function testASecondContainerTreatsARequestWithoutTheHandlersLikeTheFirstOne(string $mode): void
+    {
+        $first = $this->container($mode);
+        $this->boot($first);
+        $second = new ($first::class)();
+        GeneralUtility::setContainer($second);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['network' => $this->network()];
+        foreach ([ClientInterface::class, RequestFactory::class] as $service) {
+            self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($second->get($service)), $service);
+        }
+        self::assertSame($mode === 'enforce' ? 0 : 2, $this->sent);
+        self::assertSame($mode === 'disabled' ? [] : ['configuration_invalid', 'configuration_invalid'], ClientLogWriter::$reasons);
+    }
+
     public function testARepeatedRequestKeepsTheReasonOfItsRefusal(): void
     {
         $attempts = 0;
@@ -609,10 +624,10 @@ final class ContainerClientTest extends TestCase
         };
     }
 
-    private function refusal(ClientInterface $client, string $uri = self::FORBIDDEN): ?string
+    private function refusal(ClientInterface|RequestFactory $client, string $uri = self::FORBIDDEN): ?string
     {
         try {
-            $client->sendRequest(new Request('GET', $uri));
+            $client instanceof RequestFactory ? $client->request($uri) : $client->sendRequest(new Request('GET', $uri));
         } catch (PolicyException $error) {
             return $error->reasonCode();
         }
