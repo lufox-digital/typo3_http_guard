@@ -128,9 +128,9 @@ Die Korrelations-ID ist zufällig und stammt nicht aus einem eingehenden
 Header. Alle Ereignisse, die eine Anfrage verursacht, tragen dieselbe ID, zum
 Beispiel ihr :literal:`allow` und die spätere Ablehnung ihres Redirects. Ein
 Redirect, dem gefolgt wird, ist eine eigene Anfrage mit eigener ID. Die ID hat
-24 Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, sind es 26,
-und eine ID mit 28 Ziffern gehört zu einer Anfrage, die vom Log-Writer stammen
-kann, siehe :ref:`api-sdk-options`.
+24 Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, während er
+ein solches Ereignis schreibt, sind es 26, und eine ID mit 28 Ziffern gehört zu
+einer Anfrage, die vielleicht eine von diesen ist, siehe :ref:`api-sdk-options`.
 
 Für erlaubte Entscheidungen gilt standardmäßig keine Logstichprobe.
 Ablehnungen werden pro Reporter und Zeitfenster gedrosselt; Zähler erfassen

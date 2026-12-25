@@ -99,10 +99,11 @@ Das Paket lässt sich neben Paketen installieren, die noch
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
 Ein Log-Writer wird nicht mehr für jede Entscheidung über eine Anfrage
-aufgerufen, die er selbst sendet, auch wenn er nicht auf die Antwort wartet. Ein
-Writer, der seine Einträge über HTTP an ein Log-System sendet, das die Policy
-ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die Obergrenze der
-Logeinträge je Minute erreicht war; mit dem Wert 1 für
+aufgerufen, die er für ein Entscheidungsereignis des Guards sendet, auch wenn er
+nicht auf die Antwort wartet. Ein Writer, der seine Einträge über HTTP an ein
+Log-System sendet, das die Policy ablehnt, wurde für jede Ablehnung erneut
+aufgerufen, bis die Obergrenze der Logeinträge je Minute erreicht war; mit dem
+Wert 1 für
 :literal:`logging.allowedSampleRate` rief sich ein solcher Writer ohne Ende
 selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine Ablehnung
 je Minute. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
@@ -254,9 +255,9 @@ Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
 Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
 Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
 im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
-Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, wie mit einem
-neueren Guzzle, und wird weiterhin einmal gesendet. In den Modi observe und
-disabled wiederholt Guzzle ihn wie bisher.
+Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, die diese
+Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal gesendet.
+In den Modi observe und disabled wiederholt Guzzle ihn wie bisher.
 
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet, zum Beispiel die Prüfung der verbundenen Adresse nach

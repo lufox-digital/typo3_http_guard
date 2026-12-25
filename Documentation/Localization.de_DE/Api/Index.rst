@@ -192,11 +192,17 @@ wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
 Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
 
-Entscheidungen über Anfragen, die ein Log-Writer sendet, während er einen
-Eintrag schreibt, zählt der Guard nur, ebenso Entscheidungen über Anfragen, die
-aus deren Antworten folgen, etwa durch einen Redirect. Sonst würde jeder Eintrag
-den nächsten verursachen. Einmal je Minute steht die Ablehnung einer solchen
-Anfrage im Log, damit zu erkennen ist, dass die Policy das Log-System ablehnt.
+Entscheidungen über Anfragen, die ein Log-Writer sendet, während er ein
+Entscheidungsereignis des Guards schreibt, zählt der Guard nur, ebenso
+Entscheidungen über Anfragen, die aus deren Antworten folgen, etwa durch einen
+Redirect. Sonst würde jedes Ereignis das nächste verursachen. Einmal je Minute
+steht die Ablehnung einer solchen Anfrage im Log, damit zu erkennen ist, dass
+die Policy das Log-System ablehnt.
+
+Eine Anfrage, mit der ein Log-Writer einen Eintrag von anderem Code sendet, ist
+eine gewöhnliche Anfrage. Jede ihrer Ablehnungen steht im Log, bis zur
+Obergrenze :literal:`logging.denyRateLimitPerMinute`. Verbraucht ein abgelehntes
+Log-System diese Obergrenze, fehlen weitere Ablehnungen derselben Minute im Log.
 Die Adresse des Log-Systems am besten vorher mit
 :literal:`http-guard:policy-check` prüfen.
 

@@ -126,9 +126,9 @@ format. The correlation ID is random and not taken from an incoming
 header. All events that one request causes carry the same ID, for example
 its :literal:`allow` and the later refusal of its redirect. A redirect that
 is followed is a request of its own, with an ID of its own. The ID has 24
-hexadecimal digits. The ID of a request that a log writer sends has 26, and one
-of 28 digits belongs to a request that may be one of the log writer, see
-:ref:`api-sdk-options`.
+hexadecimal digits. The ID of a request that a log writer sends while it writes
+such an event has 26, and one of 28 digits belongs to a request that may be one
+of these, see :ref:`api-sdk-options`.
 
 By default, allowed decisions are not sampled for logging. Denial events
 are rate limited per reporter and time window; counters continue to record

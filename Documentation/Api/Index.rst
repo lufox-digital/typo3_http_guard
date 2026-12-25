@@ -188,11 +188,16 @@ a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
 
 The guard only counts the decisions on requests that a log writer sends while it
-writes a record, and on the requests that follow from their answers, such as a
-redirect. Otherwise each record would cause the next one. Once a minute it logs
-a refusal of such a request, so that the log shows when the policy refuses the
-log system. Check the address of the log system with
-:literal:`http-guard:policy-check` first.
+writes a decision event of the guard, and on the requests that follow from their
+answers, such as a redirect. Otherwise each event would cause the next one. Once
+a minute it logs a refusal of such a request, so that the log shows when the
+policy refuses the log system.
+
+A request with which a log writer sends an entry of other code is an ordinary
+one. The log holds each refusal of it, up to
+:literal:`logging.denyRateLimitPerMinute`. When a refused log system uses up
+this limit, further refusals of that minute are missing in the log. Check the
+address of the log system with :literal:`http-guard:policy-check` first.
 
 While the log writer waits for its request, promise callbacks of the application
 can send further requests. Their refusals are logged. The guard recognizes whose
