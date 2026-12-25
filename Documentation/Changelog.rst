@@ -497,7 +497,9 @@ message only had the reason code.
 exit code 3, when a project has put a class of its own in place of the client
 factory of the Core and its clients leave out the handlers of the guard. Nothing
 judges the requests of the TYPO3 request factory and of the client in the
-container then, but the doctor answered with :literal:`protected: true`.
+container then, but the doctor answered with :literal:`protected: true`. It
+reports the same when Guzzle refuses the HTTP settings of TYPO3, such as a
+malformed :literal:`base_uri`, and creates no client: every request then fails.
 
 :literal:`http-guard:policy-check` applies the setting
 :literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
