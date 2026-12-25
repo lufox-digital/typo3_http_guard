@@ -15,12 +15,14 @@ Overview
 
 State
     The box at the top names the mode of the guard, whether requests are
-    protected, and the violations of the last 24 hours and 7 days.
+    protected, and the violations of the last 24 hours and 7 days. In observe
+    mode it also says what would make enforce mode block every request, for
+    example a proxy variable of the PHP process.
 
 Check this first
     The five policy violations with the highest level, of these the most
-    recent first. The arrow opens a row: it says what happened, what to do and
-    where to look.
+    frequent first. The arrow opens a row: it says what happened, what to do
+    and where to look.
 
 Open points
     What needs a decision of an administrator, the most urgent first: profiles
@@ -37,8 +39,8 @@ Decisions by period
     The same figures for all three periods side by side.
 
 Guard and recording
-    Mode and revision of the policy, the size of the table, the oldest and the
-    newest hour, and how destinations are recorded.
+    Mode and revision of the policy, the size of the table, the oldest hour,
+    the latest decision, and how destinations are recorded.
 
 .. _control-center-lists:
 
@@ -64,9 +66,9 @@ Lists
           owner, purpose, review date, expiry and use. Profiles that decisions
           name but the policy no longer contains are listed as well.
 
-Every list shows 25 rows per page. A click on a column heading sorts the list,
-a second click reverses the order. The buttons in the details open another
-view that shows only what belongs to the row.
+Every list shows 25 rows per page. A click on a column heading with a sort icon
+sorts the list, a second click reverses the order. The buttons in the details
+open another view that shows only what belongs to the row.
 
 .. list-table:: Filters
     :header-rows: 1
@@ -89,13 +91,18 @@ view that shows only what belongs to the row.
     *   - Extension
         - Only decisions of this extension. In :guilabel:`Profiles` only the
           profiles that it used in the period.
+    *   - Profile name, Destination
+        - Exactly one profile or one destination. The buttons in the details of
+          a row set these filters; the form shows them only while they are set.
+          The option :guilabel:`All` removes them.
 
 Another tab keeps the filters that it has as well, but not search, sorting and
 page.
 
 The address of a filtered list contains the filters, so that it can be stored
-as a bookmark. A host name in the search therefore also stands in the browser
-history and in the access log of the web server.
+as a bookmark. A host name in the search or in the filter for a destination
+therefore also stands in the browser history and in the access log of the web
+server.
 
 .. _control-center-periods:
 

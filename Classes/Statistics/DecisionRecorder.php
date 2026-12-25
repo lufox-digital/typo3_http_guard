@@ -24,7 +24,9 @@ use Throwable;
  *
  * Recording observes decisions that have already been taken. It never throws, never sends
  * HTTP and pauses for RETRY_SECONDS after a storage failure. Decisions it could not count are
- * reported to the log: the first loss at once, later ones when the process ends.
+ * reported to the log: the first loss at once, later ones when the process ends. Only the
+ * decisions taken during a pause are in no entry: the log says that recording is paused, not
+ * how many decisions it missed.
  *
  * A worker that waits for messages takes no decision that could store its counters. It calls
  * flushDue() between two messages, see FlushStatisticsListener.

@@ -4,8 +4,9 @@
 Levels and attribution
 ======================
 
-Each row of the lists has a level. It tells what to check first and stands on
-the recorded decisions only.
+Each policy violation, extension and destination has a level. It tells what to
+check first and stands on the recorded decisions only. The list
+:guilabel:`Profiles` shows a status instead.
 
 A row has the level of its most serious reason. It is higher when at least one
 such request was sent, which happens in observe mode, than when all of them
@@ -70,10 +71,12 @@ A row without any of these reasons is "Unremarkable".
 
 How to read a level:
 
-*   A blocked request did not leave the server. A high level with blocked
-    requests means that code tried to reach a forbidden address: because of
-    an attack through user input, a wrong URL or a missing profile. The module
-    cannot tell these apart.
+*   A blocked request did not leave the server. A refused redirect, SSH host key
+    or FTP reply differs: there the guard had connected to a permitted server
+    and refused its answer.
+*   A high level with blocked requests means that code tried to reach a
+    forbidden address: because of an attack through user input, a wrong URL or a
+    missing profile. The module cannot tell these apart.
 *   Requests that were sent anyway deserve attention before the switch to
     enforce mode: the guard then blocks them. :ref:`operations-rollout`
     describes the steps.
@@ -97,8 +100,9 @@ packages, the HTTP classes of the TYPO3 Core and
 *   otherwise the Composer package below :file:`vendor/`;
 *   otherwise "Project code".
 
-A Composer library that an extension uses is counted for the extension. If
-nothing but HTTP code is left, the caller is "Unknown caller".
+A request of a Composer library is counted for the extension or the project
+code that uses the library. The package itself appears only if the call stack
+holds neither. If nothing but HTTP code is left, the caller is "Unknown caller".
 
 The attribution is wrong or coarse in these cases:
 

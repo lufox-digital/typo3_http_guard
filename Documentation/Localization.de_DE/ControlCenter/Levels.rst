@@ -4,8 +4,9 @@
 Einstufung und Zuordnung
 ========================
 
-Jede Zeile der Listen hat eine Einstufung. Sie sagt, was zuerst zu prüfen ist,
-und beruht nur auf den aufgezeichneten Entscheidungen.
+Jeder Policy-Verstoß, jede Extension und jedes Ziel hat eine Einstufung. Sie
+sagt, was zuerst zu prüfen ist, und beruht nur auf den aufgezeichneten
+Entscheidungen. Die Liste :guilabel:`Profile` zeigt stattdessen einen Status.
 
 Eine Zeile hat die Einstufung ihres schwersten Grundes. Sie ist höher, wenn
 mindestens eine solche Anfrage gesendet wurde, was im Modus observe geschieht,
@@ -70,11 +71,14 @@ Eine Zeile ohne einen dieser Gründe ist „Unauffällig“.
 
 So ist eine Einstufung zu lesen:
 
-*   Eine blockierte Anfrage hat den Server nicht verlassen. Eine hohe
-    Einstufung mit blockierten Anfragen bedeutet, dass Code eine verbotene
-    Adresse erreichen wollte: wegen eines Angriffs über eine Eingabe, einer
-    falschen URL oder eines fehlenden Profils. Das Modul kann diese Fälle nicht
-    unterscheiden.
+*   Eine blockierte Anfrage hat den Server nicht verlassen. Anders ist es, wenn
+    ein Redirect, ein SSH-Host-Schlüssel oder eine FTP-Antwort abgelehnt wurde:
+    Dann war der Guard schon mit einem erlaubten Server verbunden und hat dessen
+    Antwort abgelehnt.
+*   Eine hohe Einstufung mit blockierten Anfragen bedeutet, dass Code eine
+    verbotene Adresse erreichen wollte: wegen eines Angriffs über eine Eingabe,
+    einer falschen URL oder eines fehlenden Profils. Das Modul kann diese Fälle
+    nicht unterscheiden.
 *   Trotzdem gesendete Anfragen sind vor dem Wechsel zum Modus enforce zu
     klären, denn dann blockiert der Guard sie. Die Schritte stehen unter
     :ref:`operations-rollout`.
@@ -99,8 +103,10 @@ Guzzle, die PSR-HTTP-Pakete, die HTTP-Klassen des TYPO3 Core und
 *   sonst das Composer-Paket unterhalb von :file:`vendor/`;
 *   sonst „Projektcode“.
 
-Eine Composer-Bibliothek, die eine Extension verwendet, zählt für diese
-Extension. Bleibt nur HTTP-Code übrig, ist der Aufrufer „Unbekannter Aufrufer“.
+Verwendet eine Extension oder Projektcode eine Composer-Bibliothek, zählt deren
+Anfrage für die Extension oder den Projektcode. Das Paket selbst erscheint nur,
+wenn der Aufrufstapel keines von beiden enthält. Bleibt nur HTTP-Code übrig, ist
+der Aufrufer „Unbekannter Aufrufer“.
 
 In diesen Fällen ist die Zuordnung falsch oder grob:
 

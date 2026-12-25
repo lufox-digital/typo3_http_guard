@@ -36,7 +36,8 @@ noch eine Anfrage.
     *   - Welche Anfragen sind unverschlüsselt?
         - :guilabel:`Extensions` oder :guilabel:`Ziele`: Der Grund
           „Unverschlüsselte Anfragen (http://, ftp://, tcp://)“ steht unter der
-          Einstufung.
+          Einstufung oder, wenn ein anderer Grund mindestens gleich schwer
+          wiegt, in den Details der Zeile.
     *   - Welche Anfragen laufen ohne Profil?
         - :guilabel:`Extensions` oder :guilabel:`Ziele` mit dem Filter
           :guilabel:`Ohne Profil`.
@@ -75,7 +76,8 @@ arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
 2.  In den Extension-Einstellungen
     :confval:`statisticsEnabled <control-center-statistics-enabled>`
     einschalten (:ref:`control-center-settings`). Bis dahin wird nichts
-    aufgezeichnet.
+    aufgezeichnet. Die Module für Wartung und Einstellungen zeigt TYPO3 nur
+    System-Maintainern.
 3.  Entscheiden, ob das Modul zeigen darf, wohin Anfragen gehen.
     Standardmäßig zeigt es das nicht: :ref:`control-center-destinations`.
 4.  :literal:`http-guard:statistics-prune` täglich ausführen
@@ -116,8 +118,13 @@ Code am Guard vorbei bleibt unsichtbar
 
 Modus observe und Modus disabled
     Im Modus :literal:`observe` wird eine Anfrage, die gegen die Policy
-    verstößt, trotzdem gesendet; das Modul nennt sie „trotzdem gesendet“. Im
-    Modus :literal:`disabled` wird nichts geprüft und nichts aufgezeichnet.
+    verstößt, trotzdem gesendet; das Modul nennt sie „trotzdem gesendet“.
+    Einzelne Prüfungen eines Verbindungsprofils blockieren auch in diesem
+    Modus, zum Beispiel die des SSH-Host-Schlüssels. Im Modus
+    :literal:`disabled` wird nichts geprüft und nichts aufgezeichnet, mit einer
+    Ausnahme: Hat eine andere Extension die HTTP-Handler des Guards verändert,
+    lehnt der Guard Anfragen auch in diesem Modus ab, und diese Ablehnungen
+    werden aufgezeichnet.
 
 Die Extension ergibt sich aus dem Aufrufstapel
     Die Regeln und die Fälle, in denen sie falsch liegen, stehen unter
@@ -129,17 +136,20 @@ Eine Einstufung ist ein Hinweis
     :ref:`control-center-risk`.
 
 Die Zahlen sind eine Untergrenze
-    Zähler werden geschrieben, wenn eine Anfrage oder ein Kommando endet. Ein
+    Zähler werden geschrieben, wenn ein Webaufruf oder ein Befehl endet. Ein
     Prozess, der abgebrochen wird, verliert seine Zähler, und
     :ref:`Obergrenzen <control-center-limits>` beschränken, wie viele behalten
     werden. Das TYPO3-Log nennt, wie viele Entscheidungen ein Prozess nicht
-    zählen konnte.
+    zählen konnte. Es nennt weder die Verluste eines abgebrochenen Prozesses
+    noch die Zahl der Entscheidungen, die fielen, während die Aufzeichnung nach
+    einem fehlgeschlagenen Schreiben pausierte. Siehe
+    :ref:`control-center-writes`.
 
-Keine Zahlen sind keine Null
+Fehlende Zahlen bedeuten nicht null
     Die Übersicht lässt Diagramme und Summen weg, solange nichts aufgezeichnet
     wurde und wenn sich die Zähler nicht lesen lassen. Die anderen Seiten nennen
-    statt einer leeren Liste die Ursache, und ein Export endet mit einem Fehler
-    statt mit einer Datei ohne Zeilen.
+    statt einer leeren Liste die Ursache. Lassen sich die Zähler nicht lesen,
+    endet ein Export mit einem Fehler statt mit einer Datei ohne Zeilen.
 
 .. _control-center-coverage:
 
@@ -177,11 +187,13 @@ Fehlersuche
           Tabelle vollständig ist. Im TYPO3-Log steht der Eintrag „The decision
           statistics could not be read.“ mit der Meldung der Datenbank.
     *   - Keine Entscheidungen, obwohl Anfragen gesendet wurden.
-        - Die Aufzeichnung ist aus, was die Vorgabe ist, die Zähler eines laufenden
-          Prozesses sind noch nicht geschrieben, der Modus ist :literal:`disabled`,
-          oder die Anfragen laufen am Guard vorbei.
+        - Die Aufzeichnung ist aus, was der Standardwert ist, oder sie pausiert
+          nach einem fehlgeschlagenen Schreiben, was das TYPO3-Log meldet. Oder
+          die Zähler eines laufenden Prozesses sind noch nicht geschrieben, der
+          Modus ist :literal:`disabled`, oder die Anfragen laufen am Guard
+          vorbei.
     *   - Als Ziel steht „Nicht aufgezeichnet“.
-        - Das ist der Standard. Siehe :ref:`control-center-destinations`.
+        - So ist es standardmäßig. Siehe :ref:`control-center-destinations`.
     *   - Als Ziel steht „Unbekannt“.
         - Der Guard hat die Anfrage abgelehnt, bevor er das Ziel gelesen hatte,
           zum Beispiel wegen einer ungültigen URL oder einer nicht
@@ -195,8 +207,10 @@ Fehlersuche
           :ref:`control-center-destinations`.
     *   - Hostnamen sind zu sehen, obwohl Pseudonyme eingestellt oder Ziele
           ausgeschaltet sind.
-        - Sie wurden vor der Änderung aufgezeichnet. Siehe
-          :ref:`control-center-privacy`.
+        - Sie wurden vor der Änderung im Klartext aufgezeichnet. Das Modul
+          ersetzt sie nur dann durch Pseudonyme, wenn
+          :literal:`logging.hostMode` auf :literal:`hash` steht und ein
+          Schlüssel vorhanden ist. Siehe :ref:`control-center-privacy`.
     *   - Bei einer Extension stehen Anfragen, die sie nicht selbst sendet.
         - Siehe :ref:`control-center-attribution`.
 
