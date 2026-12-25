@@ -13,7 +13,6 @@ use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -76,6 +75,11 @@ final class TerminalGuardMiddleware
 
                     return $next($request, $options);
                 }
+                $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
+                if ($refused instanceof PolicyException) {
+                    // A handler of the project repeats what the guard has refused and reported. That changes nothing.
+                    return Create::rejectionFor($refused);
+                }
                 $envelope = $this->invocations->assert(
                     $options['nr_http_guard_envelope'] ?? null,
                     $options['nr_http_guard_invocation'] ?? null,
@@ -95,7 +99,7 @@ final class TerminalGuardMiddleware
                         null,
                         function ($reason) use ($envelope): PromiseInterface {
                             if ($reason instanceof PolicyException) {
-                                $this->invocations->close($envelope);
+                                $this->invocations->refuse($envelope, $reason);
                             }
 
                             return Create::rejectionFor($reason);
@@ -104,10 +108,10 @@ final class TerminalGuardMiddleware
             } catch (PolicyException $error) {
                 $correlationId = null;
                 if (($envelope ?? null) instanceof RequestEnvelope) {
-                    $this->invocations->close($envelope);
+                    $this->invocations->refuse($envelope, $error);
                     $correlationId = $envelope->correlationId;
                 }
-                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -124,7 +128,7 @@ final class TerminalGuardMiddleware
      */
     private function observe(RequestInterface $request, array $options, ?ObservedRequest $observation, OptionSanitizer $sanitizer): void
     {
-        $correlationId = $observation->correlationId ?? DecisionEvent::newCorrelationId();
+        $correlationId = $observation->correlationId ?? $this->engine->newCorrelationId();
         // Without an origin the boundary has already reported the request.
         if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
             try {
@@ -134,7 +138,7 @@ final class TerminalGuardMiddleware
                 $this->unchanged($request, (string) $observation->origin, $observation->publicFetch);
                 $refused = $this->engine->evaluate($request, $this->context, OptionSanitizer::addressFamily($options), $correlationId)->decision !== 'allow';
             } catch (PolicyException $error) {
-                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
                 $refused = true;
             }
             if ($refused && $observation instanceof ObservedRequest) {
@@ -156,7 +160,7 @@ final class TerminalGuardMiddleware
             RuntimeSupport::assertSupported();
             $sanitizer->sanitize($request, $checked, $handler instanceof HandlerStack ? $handler : null);
         } catch (PolicyException $error) {
-            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), correlationId: $correlationId);
+            $this->engine->reportDiagnostic($this->context, 'unverifiable', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
         }
     }
 

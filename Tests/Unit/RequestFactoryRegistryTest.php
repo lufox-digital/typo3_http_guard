@@ -34,7 +34,7 @@ final class RequestFactoryRegistryTest extends TestCase
 
     private int $sent = 0;
 
-    /** @var list<array{string, string|null}> */
+    /** @var list<array{string, string|null, string}> the decision, its reason and the server */
     private array $events = [];
 
     protected function tearDown(): void
@@ -65,7 +65,7 @@ final class RequestFactoryRegistryTest extends TestCase
         };
         self::assertSame('configuration_invalid', $this->refusal($fixture));
         self::assertSame(0, $this->sent);
-        self::assertSame([['deny', 'configuration_invalid']], $this->events);
+        self::assertSame([['deny', 'configuration_invalid', 'http://127.0.0.1:7001']], $this->events);
         // The factory notices it by itself, without the help of a remaining handler.
         $this->expectException(PolicyException::class);
         MiddlewareRegistry::guardLayers();
@@ -127,7 +127,7 @@ final class RequestFactoryRegistryTest extends TestCase
     private function reporter(): DecisionReporterInterface
     {
         return new class (function (DecisionEvent $event): void {
-            $this->events[] = [$event->decision, $event->reasonCode];
+            $this->events[] = [$event->decision, $event->reasonCode, $event->scheme . '://' . $event->host . ':' . $event->port];
         }) implements DecisionReporterInterface {
             /** @param Closure(DecisionEvent): void $record */
             public function __construct(private readonly Closure $record) {}

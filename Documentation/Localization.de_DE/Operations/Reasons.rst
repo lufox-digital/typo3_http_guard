@@ -45,7 +45,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Profil prüfen und den Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
-        Untergrenze, inkompatible Core-/SDK-API, zweiter nativer Versuch
+        Untergrenze, inkompatible Core-/SDK-API, ein Host nur mit IPv6-Adressen
+        bei einem libcurl ohne IPv6-Unterstützung, zweiter nativer Versuch
         derselben Lease oder Verbindung zu einer anderen als den geprüften
         Adressen.
       - :literal:`doctor`, Versionsbereiche, APIs und PHP-Funktionen prüfen.
@@ -63,9 +64,10 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Anfrage, nennt :literal:`doctor` die Einstellung von TYPO3, siehe
         :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
-      - Schemafehler, widersprüchliche Registry oder Middlewareposition, oder
-        eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
-        erzeugt hat.
+      - Schemafehler, widersprüchliche Registry oder Middlewareposition, eine
+        Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
+        erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
+        im Container, bevor TYPO3 gestartet ist.
       - Die Meldung lesen, sie nennt die Ursache, siehe
         :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
@@ -77,7 +79,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Extension einen Handler hinter dem Guard ergänzt, was ab dem
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
-        einen eigenen Schlüssel ergänzen.
+        einen eigenen Schlüssel ergänzen. Einen Request, den Code während des
+        Starts von TYPO3 sendet, später senden.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

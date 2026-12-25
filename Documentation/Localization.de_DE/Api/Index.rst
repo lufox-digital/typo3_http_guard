@@ -277,14 +277,26 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Für
-Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der Guard
-ihn nicht auf; er zählt sie nur. Lehnt die Policy das Log-System ab, steht diese
-Ablehnung daher in keinem Eintrag dieses Writers. Prüfen Sie die Adresse des
-Log-Systems vorher mit :literal:`http-guard:policy-check`. Ein eigener Resolver
-oder Decision-Reporter, der bei jedem Aufruf eine Anfrage sendet, muss die
-Aufrufe überspringen, die seine eigene Anfrage auslöst; sonst verschachteln sich
-die Anfragen ohne Ende.
+Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
+
+Für Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der
+Guard ihn nicht auf, auch wenn er nicht auf sie wartet; er zählt sie nur. Lehnt
+die Policy das Log-System ab, steht diese Ablehnung daher in keinem Eintrag
+dieses Writers. Prüfen Sie die Adresse des Log-Systems vorher mit
+:literal:`http-guard:policy-check`. Der Guard erkennt diese Anfragen daran, dass
+sie beginnen, während der Log-Writer läuft. Eine Anfrage, die ein
+Promise-Callback der Anwendung startet, während der Log-Writer auf seine eigene
+wartet, wird deshalb ebenfalls nur gezählt. Ein Redirect, dem eine Anfrage erst
+nach der Rückkehr des Log-Writers folgt, ist eine neue Anfrage; das Log-System
+sollte daher ohne Redirect antworten.
+
+Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
+die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert
+:php:`true` hat. Ein eigener Resolver, der bei jedem Aufruf eine Anfrage sendet,
+muss die Aufrufe überspringen, die seine eigene Anfrage auslöst. Sonst
+verschachteln sich die Anfragen ohne Ende. Die Ereignisse anderer Anfragen, über
+die der Guard in der Zwischenzeit entscheidet, erhält der Reporter nach seiner
+Rückkehr.
 
 Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
 Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
@@ -354,8 +366,6 @@ nennt.
       - Jeder Wert, auch ein leeres Array. Für Digest- und NTLM-Anmeldungen
         setzt Guzzle 7 :literal:`curl` selbst; der Guard erkennt genau diese
         beiden Einstellungen.
-    * - :literal:`handler`
-      - Jeder Handler außer dem Handler-Stack des Clients
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion`
       - Jeder Wert außer :php:`false`
     * - :literal:`read_timeout`, :literal:`crypto_method`,
@@ -374,10 +384,14 @@ nennt.
     * - Optionen, die der Guard nicht kennt
       - Jeder Wert
 
-Der Typ eines Werts zählt: :literal:`timeout` akzeptiert :php:`5` und
-:php:`2.5`, aber nicht :php:`'5'`, und :literal:`http_errors` akzeptiert
-:php:`false`, aber nicht :php:`0`. Eine Response-Sink-Datei ist kein
-alternativer Stream-HTTP-Handler.
+Der Typ eines Werts zählt: :literal:`http_errors` akzeptiert :php:`false`, aber
+nicht :php:`0`. Guzzle 8 weist einen solchen Wert selbst ab, mit einer
+:php:`InvalidArgumentException`. Eine als Text angegebene Zahl, zum Beispiel
+:php:`'5'` für :literal:`timeout`, wandelt Guzzle 7 um; Guzzle 8 weist sie ab.
+Eine Response-Sink-Datei ist kein alternativer Stream-HTTP-Handler.
+
+Guzzle 8 weist auch die Anfrageoption :literal:`handler` ab. Bei Guzzle 7 ersetzt
+sie die Handler des Clients, und die Anfrage wird ohne den Guard gesendet.
 
 .. _api-concurrency:
 

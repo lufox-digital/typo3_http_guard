@@ -197,7 +197,7 @@ final class OptionSanitizerContractTest extends TestCase
         yield 'numeric option key' => [[0 => true], 'option_forbidden'];
         yield 'untrusted handler without expected identity' => [['handler' => HandlerStack::create()], 'option_forbidden'];
         yield 'explicit null handler is not absence' => [['handler' => null], 'option_forbidden'];
-        foreach (['3', '3.0', 3, 1.0, false, [], new stdClass()] as $i => $value) {
+        foreach (['3', '3.0', 3, 3.0, 1, '1', 1.5, NAN, '', null, false, [], new stdClass()] as $i => $value) {
             yield 'version:bad:' . $i => [['version' => $value], 'option_forbidden'];
         }
         foreach ([
@@ -235,7 +235,7 @@ final class OptionSanitizerContractTest extends TestCase
                 yield $name . ':' . $value => [[$name => $value]];
             }
         }
-        foreach (['1.0', '1.1', '2', '2.0', 2, 1.1, 2.0] as $i => $value) {
+        foreach (['1.0', '1.1', '2', '2.0', 2, 1.0, 1.1, 2.0] as $i => $value) {
             yield 'version:' . $i => [['version' => $value]];
         }
         foreach (['', null, []] as $i => $value) {

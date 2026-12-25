@@ -77,10 +77,27 @@ Das Paket lässt sich neben Paketen installieren, die noch
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
 Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
-aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
-das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
-Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
-nur noch gezählt. Siehe :ref:`api-sdk-options`.
+aufgerufen, auch wenn er nicht auf sie wartet. Ein Writer, der seine Einträge
+über HTTP an ein Log-System sendet, das die Policy ablehnt, wurde für jede
+Ablehnung erneut aufgerufen, bis die Obergrenze der Logeinträge je Minute
+erreicht war; mit dem Wert 1 für :literal:`logging.allowedSampleRate` rief sich
+ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur noch
+gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
+:php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
+
+Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
+des Guards die Anfrage wiederholt, zum Beispiel eine Retry-Middleware. Bisher
+scheiterte die wiederholte Anfrage mit :literal:`grant_invalid` und verursachte
+weitere Ereignisse.
+
+Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
+ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
+:literal:`option_forbidden`.
+
+Eine Anfrage, deren RequestFactory nicht mehr die geschützte ist, zum Beispiel
+weil eine Extension den Eintrag in :literal:`SYS.Objects` ersetzt hat, wird
+weiterhin in allen drei Modi abgelehnt. Das Entscheidungsprotokoll nennt sie nun
+als :literal:`deny` mit :literal:`configuration_invalid`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
 dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
@@ -237,6 +254,15 @@ sofern die Option gesetzt ist, für einen Request oder mit
 Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
 :ref:`security-attempt`.
 
+Ein Request, dessen genehmigte Adressen alle IPv6-Adressen sind, wird mit
+:literal:`transport_unsupported` abgelehnt, wenn das installierte libcurl keine
+IPv6-Unterstützung hat. Ein solches libcurl übergeht diese Adressen, und vor
+7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Ein
+geschützter Request konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl. Siehe
+:ref:`security-attempt`.
+
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
 8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
 libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
@@ -258,9 +284,28 @@ oder Befehls gingen Requests der Factory dann ohne Policy und ohne
 Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request der
 Factory vor der Registrierung des Guards während des Boots wird ebenfalls
 abgelehnt; er konnte ungeschützt hinausgehen. Ein solcher Request ist nach
-dem Boot zu senden. Die Modi observe und disabled sind unverändert. Clients,
-die ohne die Request-Factory entstehen, erfasst diese Prüfung nicht. Siehe
+dem Boot zu senden. Die Modi observe und disabled sind unverändert. Siehe
 :ref:`security-coverage`.
+
+Der HTTP-Client, den TYPO3 in seinem Container bereithält, entsteht erst mit
+seinem ersten Request. Im Modus enforce wird dieser Request mit
+:literal:`configuration_invalid` abgelehnt, wenn die beiden Handler des Guards
+nicht an ihrem Platz sind. Alle Services, die vom Container
+:php:`Psr\Http\Client\ClientInterface` oder :php:`GuzzleHttp\ClientInterface`
+anfordern, teilen sich diesen Client, und er behält die Handler, die bei seiner
+Erzeugung registriert sind. Wurde er gebraucht, bevor der Guard registriert war,
+zum Beispiel von einem Service, den eine :file:`ext_localconf.php` verwendet,
+von einem früheren Listener für das :php:`BootCompletedEvent` oder von einem
+Log-Writer, gingen alle seine Requests bis zum Ende des Prozesses ohne Policy
+und ohne Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request
+dieses Clients vor der Registrierung wird jetzt abgelehnt; er ist nach dem Boot
+zu senden. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
+statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
+erzeugt. Die Modi observe und disabled senden einen frühen Request weiterhin,
+und der Client bleibt danach ohne den Guard. Weder diese noch die vorige Prüfung
+erfasst einen Client, den Code mit der Client-Factory des Core erzeugt, oder
+einen Client im Container, den ein Projekt mit einer eigenen Factory erzeugt.
+Siehe :ref:`security-coverage`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
@@ -361,6 +406,13 @@ nennt es; bisher hatte er keine Profil-ID.
 :ref:`api-endpoint` zeigt jetzt, wie ein gebundener Client erst für seine erste
 Anfrage erzeugt wird, damit ein fehlendes oder abgelaufenes Profil nur die
 Anfrage stoppt und nicht jede Seite, für die TYPO3 den Service erzeugt.
+
+Das Ereignis jeder HTTP-Anfrage nennt Schema, Host und Port, sofern der Guard
+die URL lesen kann. Bisher fehlten sie, wenn der Guard einen Redirect, eine
+Option, eine von einer Middleware geänderte Anfrage, ein abgelaufenes
+Endpunktprofil, eine Verbindung zu einer ungeprüften Adresse oder die
+RequestFactory von TYPO3 ablehnte. Das Ereignis eines abgelehnten Redirects
+nennt den Server, der ihn gesendet hat. Siehe :ref:`operations-logging`.
 
 :literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
 die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor

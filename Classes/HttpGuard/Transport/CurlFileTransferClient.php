@@ -13,7 +13,6 @@ use Closure;
 use CurlHandle;
 use Netresearch\HttpGuard\ConnectionPolicyContext;
 use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\FileTransferClientInterface;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\OutboundConnectionException;
@@ -244,7 +243,7 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
         #[SensitiveParameter] ?Closure $inspect = null,
     ): void {
         // Everything that is reported from here on belongs to this one operation.
-        $correlationId = DecisionEvent::newCorrelationId();
+        $correlationId = $this->engine->newCorrelationId();
         $profile       = $this->local(function (): ConnectionProfile {
             $profile = $this->profile();
             ConnectionRuntime::assertFileTransferSupported($profile->scheme, $profile->literalIp() !== null);
