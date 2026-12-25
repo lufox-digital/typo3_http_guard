@@ -270,28 +270,40 @@ when any extension is activated and every :file:`ext_localconf.php` runs
 again. Until that request or command ended, requests of the factory were
 then sent without any policy and without an error, in every release from
 0.1.0 to 0.1.5. A request of the factory before the guard is registered
-while TYPO3 boots is refused as well; it could be sent unguarded. Send such
-a request after booting. Observe and disabled mode are unchanged. See
-:ref:`security-coverage`.
+while TYPO3 boots is refused as well; it could be sent unguarded. If the code
+that sends it does not catch the exceptions of Guzzle, TYPO3 does not start.
+Send such a request after booting; a listener for the
+:php:`BootCompletedEvent` that sends one needs the entry
+:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode are
+unchanged. See :ref:`security-coverage`.
 
-The HTTP client that TYPO3 keeps in its container is created with its first
-request. In enforce mode this request is refused with
-:literal:`configuration_invalid` when the two handlers of the guard are not in
-place. All services that ask the container for
-:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
-share this client, and it keeps the handlers that are registered when it is
-created. When something needed it before the guard was registered, such as a
-service that an :file:`ext_localconf.php` uses, an earlier listener for the
-:php:`BootCompletedEvent` or a log writer, all its requests were sent without
-any policy and without an error until the process ended, in every release from
-0.1.0 to 0.1.5. A request of this client before the registration is now refused;
-send it after booting. The guard now also gets its logger with the first event
-instead of during the registration, because TYPO3 creates the log writers
-together with the logger. Observe and disabled mode still send an early request,
-and the client then stays without the guard. Neither this check nor the previous
-one covers a client that code creates with the client factory of the Core, or
-one in the container that a project creates with its own factory. See
-:ref:`security-coverage`.
+Every request of the HTTP client that TYPO3 keeps in its container is judged.
+In enforce mode it is refused with :literal:`configuration_invalid` while the
+two handlers of the guard are not in place. All services that ask the
+container for :php:`Psr\Http\Client\ClientInterface` or
+:php:`GuzzleHttp\ClientInterface` share this client, and it keeps the handlers
+that are registered when it is created. When something needed it before the
+guard was registered, such as a service that an :file:`ext_localconf.php`
+uses, an earlier listener for the :php:`BootCompletedEvent` or a log writer,
+all its requests were sent without any policy and without an error until the
+process ended, in every release from 0.1.0 to 0.1.5. The client now looks up
+the handlers of the guard with each request, and so does every client that a
+project defines in the container with the client factory of the Core. The other
+handlers are still those that were registered when the client was created. A
+request before the registration is refused as well; what the previous paragraph
+says about such a request applies here too. Observe and disabled mode still
+send it. The guard now also gets its logger with the first event instead of
+during the registration, because TYPO3 creates the log writers together with
+the logger. Neither this check nor the previous one covers a client that code
+creates with the client factory of the Core, or one in the container that a
+project creates with a factory of its own. See :ref:`security-coverage`.
+
+The requests of a log writer that sends the log entries with the HTTP client of
+the container are judged as well. **This is a breaking change:** such a writer
+often created the client before the guard was registered, so its requests were
+sent without any policy. In enforce mode a log server in the internal network
+now needs an endpoint profile, and the writer has to use the bound client of
+that profile. See :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
@@ -328,6 +340,11 @@ prefix once, and the internal native-warning marker is created only when a
 native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
+
+:literal:`http-guard:policy-check` applies the setting
+:literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
+printed :literal:`allow` for a host without an approved address of that family,
+although its requests are refused with :literal:`resolution_unverified`.
 
 .. _changelog-unreleased-connections:
 

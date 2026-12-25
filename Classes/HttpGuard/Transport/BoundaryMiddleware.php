@@ -294,15 +294,16 @@ final class BoundaryMiddleware
      * Mirrors the two settings with which the redirect middleware passes every response on
      * unfollowed: an empty one, and a maximum that is empty for it. Of the maxima the option
      * check accepts these are zero and null: null stays in place when Guzzle merges its
-     * defaults. A setting without a maximum gets Guzzle's default of five.
+     * defaults. Observe mode also sends requests with other empty values, such as "0", which
+     * Guzzle 7 accepts. A setting without a maximum gets Guzzle's default of five.
      */
     private function followsRedirects(mixed $setting): bool
     {
-        if (in_array($setting, [false, []], true)) {
+        if (!(bool) $setting) {
             return false;
         }
 
-        return !is_array($setting) || !array_key_exists('max', $setting) || !in_array($setting['max'], [0, null], true);
+        return !is_array($setting) || !array_key_exists('max', $setting) || (bool) $setting['max'];
     }
 
     /**

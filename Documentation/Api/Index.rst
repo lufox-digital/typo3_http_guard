@@ -205,6 +205,12 @@ A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
 callbacks at that moment, as the next paragraph describes.
 
+A log writer that sends the log entries to a server in the internal network
+needs the client that is bound to an endpoint profile, see
+:ref:`api-endpoint`. This client exists only after booting: ask for it with the
+first entry, not in the constructor of the writer. Catch the exceptions of its
+requests, because TYPO3 passes them on to the code that writes the log entry.
+
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
 :literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or

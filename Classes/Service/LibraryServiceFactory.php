@@ -29,6 +29,12 @@ final readonly class LibraryServiceFactory
 {
     public function __construct(private LogManager $logManager) {}
 
+    /** The same factory with loggers of its own: the ones of TYPO3 are still created with the settings of a later moment. */
+    public function withOwnLoggers(): self
+    {
+        return new self(clone $this->logManager);
+    }
+
     public function reporter(GuardConfig $config, ClockInterface $clock): DecisionReporterInterface
     {
         $logs = $this->logManager;

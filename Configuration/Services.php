@@ -6,7 +6,7 @@
  */
 
 declare(strict_types=1);
-use Netresearch\NrHttpGuard\DependencyInjection\DeferredClientPass;
+use Netresearch\NrHttpGuard\DependencyInjection\ContainerClientPass;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -28,5 +28,5 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->public()
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
-    $builder->addCompilerPass(new DeferredClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
+    $builder->addCompilerPass(new ContainerClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
 };

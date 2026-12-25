@@ -214,6 +214,13 @@ Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
 Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
 einem seiner Callbacks, wie der nächste Absatz beschreibt.
 
+Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
+braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
+:ref:`api-endpoint`. Diesen Client gibt es erst nach dem Boot: Er ist mit dem
+ersten Eintrag anzufordern, nicht im Konstruktor des Writers. Die Exceptions
+seiner Requests muss der Writer fangen, weil TYPO3 sie an den Code weitergibt,
+der den Log-Eintrag schreibt.
+
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
 einer seiner Callbacks :literal:`on_headers`, :literal:`on_trailers`,
