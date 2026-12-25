@@ -94,12 +94,14 @@ final class CallerResolverTest extends TestCase
                 throw new RuntimeException('not called');
             }
         };
+        // It has no namespace, and the name of an anonymous class begins with that of its interface.
+        class_alias($client::class, 'ClientInterfaceProxy3670582');
         foreach (['client of Guzzle, up to PHP 8.3' => 'GuzzleHttp\Client', 'bound client' => 'Lufox\LfHttpGuard\Client\EndpointClient'] as $name => $target) {
             yield 'a lazy service is plumbing, its user is attributed, also inside a request of other code: ' . $name => [
                 [
                     ...$inner,
                     ['file' => self::ROOT . '/var/cache/code/di/DependencyInjectionContainer_d350faa497379ac1.php', 'class' => $target, 'function' => 'sendRequest'],
-                    ['file' => $vendor . '/acme/shop/Classes/Api/Gateway.php', 'class' => $client::class, 'function' => 'sendRequest'],
+                    ['file' => $vendor . '/acme/shop/Classes/Api/Gateway.php', 'class' => 'ClientInterfaceProxy3670582', 'function' => 'sendRequest'],
                     ['file' => $vendor . '/georgringer/news/Classes/Service/Importer.php', 'class' => 'TYPO3\CMS\Core\Http\RequestFactory', 'function' => 'request'],
                     ...$dispatch,
                 ],

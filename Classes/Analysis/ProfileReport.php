@@ -35,7 +35,7 @@ final readonly class ProfileReport
     /**
      * @param bool                   $configured whether the policy still contains the profile; without it only the kind is known
      * @param non-empty-list<string> $statuses   STATUS_* values, most urgent first
-     * @param bool                   $countable  whether the counters tell the use of the profile; if not, the figures say nothing
+     * @param bool                   $countable  whether every use of the profile is still counted
      */
     public function __construct(
         public string $id,
@@ -49,5 +49,15 @@ final readonly class ProfileReport
     public function urgency(): int
     {
         return self::URGENCY[$this->statuses[0]] ?? 0;
+    }
+
+    /**
+     * Whether the figures say something. A profile that is not countable any more can have been
+     * counted before its expiry, or by a process that created its client before it. Without such a
+     * decision a zero would say that nobody uses the profile.
+     */
+    public function counted(): bool
+    {
+        return $this->countable || $this->facts->total > 0;
     }
 }

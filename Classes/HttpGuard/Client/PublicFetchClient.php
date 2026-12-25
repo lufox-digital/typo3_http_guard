@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Lufox\HttpGuard\Client;
 
 use GuzzleHttp\Exception\InvalidArgumentException as GuzzleInvalidArgumentException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use InvalidArgumentException;
 use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
@@ -21,6 +22,7 @@ use Lufox\HttpGuard\Transport\LimitedBody;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
+use RuntimeException;
 
 /** @internal */
 final readonly class PublicFetchClient implements PublicFetchClientInterface
@@ -58,8 +60,9 @@ final readonly class PublicFetchClient implements PublicFetchClientInterface
         } catch (InvalidArgumentException $failure) {
             // Guzzle 7 passes on what its URL object says about the invalid Location of a redirect, which is no exception of a client.
             throw $body->violation($failure) ?? new GuzzleInvalidArgumentException('Public Fetch: ' . $failure->getMessage(), 0, $failure);
-        } catch (ClientExceptionInterface $failure) {
-            throw $body->violation($failure) ?? $failure;
+        } catch (ClientExceptionInterface|RuntimeException $failure) {
+            // Guzzle 7 passes on that the answer cannot be stored, for example because the disk is full. That is no exception of a client either.
+            throw $body->violation($failure) ?? ($failure instanceof ClientExceptionInterface ? $failure : new RequestException('Public Fetch: ' . $failure->getMessage(), $request, previous: $failure));
         }
         // Not every handler reports an error when a sink takes less than it offers.
         $violation = $body->violation();

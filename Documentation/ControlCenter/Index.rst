@@ -109,9 +109,9 @@ Decisions, not requests
     redirect is followed. With a connection profile every file operation and
     every socket is one decision; a refused SSH host key or FTP reply is a
     second one. :literal:`http-guard:policy-check` and
-    :literal:`http-guard:connection-check` are not counted. Refusals before the
-    guard is registered at the end of TYPO3's boot process are not counted
-    either; they are only in the decision log.
+    :literal:`http-guard:connection-check` are not counted. Decisions on
+    requests before the guard is registered at the end of TYPO3's boot process
+    are not counted either; they are only in the decision log.
 
 Code that bypasses the guard is invisible
     Direct cURL calls, sockets, stream wrappers and HTTP clients of
@@ -201,9 +201,8 @@ Troubleshooting
     *   - The destination is "Not recorded".
         - This is the default. See :ref:`control-center-destinations`.
     *   - The destination is "Unknown".
-        - The guard could not read the URL of the request, or it refused the
-          HTTP client of the container: TYPO3 was still starting, or another
-          extension has changed the request handlers.
+        - The guard refused the URL itself: it is invalid, or its scheme is
+          neither HTTP nor HTTPS.
     *   - The destination is "Further destinations", or figures are lower than
           expected.
         - A limit was reached. See :ref:`control-center-limits` and look for

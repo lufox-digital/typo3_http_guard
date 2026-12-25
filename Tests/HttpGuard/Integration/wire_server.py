@@ -180,6 +180,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.write(packed)
             return
+        if self.path.startswith('/hidden-codings'):
+            # Guzzle before 7.17.4 and 8.6.4 forgets every line before the second one that looks like a status line.
+            packed = gzip.compress(gzip.compress(b'body', mtime=0), mtime=0)
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Encoding: gzip, gzip\r\nHTTP/1.1 200 a:b\r\nContent-Length: %d\r\n\r\n' % len(packed) + packed)
+            return
+        if self.path.startswith('/forwarded-coding'):
+            # The header with which Guzzle names the coding of an answer that it has unpacked, as a proxy may pass it on.
+            packed = gzip.compress(b'body', mtime=0)
+            self.write(b'HTTP/1.1 200 OK\r\nX-Encoded-Content-Encoding: gzip\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n' % len(packed) + packed)
+            return
         if self.path.startswith('/trailers/'):
             # /trailers/<number>: lines of 1 KB after the body, which no size that libcurl reports includes.
             self.send_response(200)

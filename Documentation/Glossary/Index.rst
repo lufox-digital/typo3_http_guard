@@ -137,8 +137,9 @@ Policy revision (Policyrevision)
     uses. See :ref:`admin-auditing-revision`.
 
 Policy snapshot (Policy-Snapshot)
-    The unchanged copy of the policy with which a client was created. A
-    changed configuration takes effect only in newly created clients; see
+    The unchanged copy of the policy with which a PHP process works. A changed
+    configuration takes effect only in a new process: a worker that is already
+    running also creates its new clients with the old policy; see
     :ref:`admin-pitfalls-processes`.
 
 Public Fetch

@@ -18,8 +18,28 @@ final class AddressClasses
     /** @return list<string> */
     public static function all(): array
     {
+        return array_values(array_unique([...self::BUILT_IN, ...array_column(self::rules(), 'class')]));
+    }
+
+    /** @return array<string,bool> class of a rule => whether a profile can allow its addresses */
+    public static function exceptable(): array
+    {
+        $classes = [];
+        foreach (self::rules() as $rule) {
+            // An IPv4 address in the notation of IPv6 takes the class of the IPv4 address.
+            if ($rule['class'] !== 'ipv4_mapped_normalize') {
+                $classes[$rule['class']] = $rule['endpoint'] !== 'forbidden';
+            }
+        }
+
+        return $classes;
+    }
+
+    /** @return list<array{class:string,endpoint:string}> */
+    private static function rules(): array
+    {
         $rules = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/Resources/Private/HttpGuard/data/security-corpus/address-rules.json'), true, 512, JSON_THROW_ON_ERROR);
 
-        return array_values(array_unique([...self::BUILT_IN, ...array_column([...$rules['iana_special_rules'], ...$rules['supplemental_rules'], ...$rules['provider_hard_denies']], 'class')]));
+        return [...$rules['iana_special_rules'], ...$rules['supplemental_rules'], ...$rules['provider_hard_denies']];
     }
 }

@@ -224,7 +224,8 @@ and compared with IPv4 networks. A configuration such as
 :literal:`::ffff:10.23.4.12/128` is invalid; use
 :literal:`10.23.4.12/32` instead.
 
-A changed profile applies to clients that are created afterwards. A client in
-a worker that is already running keeps the old profile: restart the worker to
-withdraw a permission. A hit in the DNS cache bypasses neither the checks of
-the profile nor :literal:`expiresAt`.
+A changed profile takes effect only in a new PHP process. The next web request
+uses it, but a worker that is already running keeps the old profile, also for
+the clients that it creates later: restart the worker to withdraw or extend a
+permission. A hit in the DNS cache bypasses neither the checks of the profile
+nor :literal:`expiresAt`.

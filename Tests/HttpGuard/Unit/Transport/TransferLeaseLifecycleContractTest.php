@@ -147,6 +147,7 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(0, $handler->leaf['curl'][CURLOPT_DNS_CACHE_TIMEOUT]);
         self::assertSame(123, $handler->leaf['curl'][CURLOPT_CONNECTTIMEOUT_MS]);
         self::assertSame('', $handler->leaf['proxy']);
+        self::assertSame(2, $handler->leaf['_curl_retries'], 'Guzzle would ask for a second native handle');
         if ($pin === null) {
             self::assertArrayNotHasKey(CURLOPT_RESOLVE, $handler->leaf['curl']);
             self::assertSame([], $policy->resolver->calls);

@@ -83,7 +83,7 @@ jobs:
           jq 'del(."require-dev", ."autoload-dev", .scripts)' composer.json > "$RUNNER_TEMP/runtime-sbom/composer.json"
           cd "$RUNNER_TEMP/runtime-sbom"
           composer require --no-update --no-plugins --no-scripts "typo3/cms-core:$AUDIT_CORE"
-          composer update --no-dev --no-plugins --no-scripts --prefer-dist --no-progress --no-interaction
+          bash "$GITHUB_WORKSPACE/Build/Scripts/run-composer.sh" update --no-dev --no-plugins --no-scripts --prefer-dist --no-progress --no-interaction
           runtime_vendor_dir=$(composer config vendor-dir --absolute --no-plugins)
           php "$GITHUB_WORKSPACE/Build/Scripts/check-installed-runtime.php" "$runtime_vendor_dir/autoload.php"
         env:

@@ -317,6 +317,13 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         kontrollierte Transport nicht unterstützt. Im Durchsetzungsmodus
         schlägt sie fehl. Die erlaubten Optionen nennt
         :ref:`api-sdk-options`.
+    * - :literal:`would_deny configuration_invalid`
+      - Der Code hat die Anfrage gesendet, bevor TYPO3 gestartet war, oder eine
+        Extension hat die Handler-Liste geändert. Der Durchsetzungsmodus lehnt
+        eine solche Anfrage ab, und dann startet TYPO3 unter Umständen gar
+        nicht. Den Code vor der Umstellung korrigieren; siehe
+        :ref:`developer-troubleshooting-configuration-invalid`. Versionen bis
+        0.1.5 melden dieses Ereignis nicht.
     * - :literal:`would_deny redirect_forbidden`
       - Das Ziel hat mit einem Redirect geantwortet, den der
         Durchsetzungsmodus ablehnt, und die Anfrage ist ihm gefolgt.
@@ -483,11 +490,12 @@ Schritt 6: Betreiben
     Standardwert von :literal:`tls.requireVerification` endet er immer so; dann
     die Option auf einzelne Warnungen beschränken, siehe
     :ref:`operations-warnings`.
-*   Ein Profil vor seinem :literal:`expiresAt` verlängern. Im Modus
-    :literal:`enforce` wirft :php:`forEndpoint()` bei einem abgelaufenen
-    Endpunktprofil eine Exception, ohne ein Entscheidungsereignis zu schreiben;
-    siehe :ref:`admin-incident-classify`. Zusätzlich bei
-    :literal:`grant_invalid` im TYPO3-Log alarmieren.
+*   Ein Profil vor seinem :literal:`expiresAt` verlängern und danach alle Worker
+    neu starten: Ein laufender Worker behält das Datum, das er beim Start
+    gelesen hat. Im Modus :literal:`enforce` wirft :php:`forEndpoint()` bei
+    einem abgelaufenen Endpunktprofil eine Exception, ohne ein
+    Entscheidungsereignis zu schreiben; siehe :ref:`admin-incident-classify`.
+    Zusätzlich bei :literal:`grant_invalid` im TYPO3-Log alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.
 *   Zeichnet die Schaltzentrale auf, täglich

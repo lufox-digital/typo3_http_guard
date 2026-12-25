@@ -9,9 +9,13 @@ declare(strict_types=1);
 
 namespace Lufox\LfHttpGuard\Tests\Unit;
 
+use ArrayObject;
 use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
@@ -25,6 +29,7 @@ use Lufox\LfHttpGuard\EventListener\RegisterGuardListener;
 use Lufox\LfHttpGuard\Http\ContainerClientFactory;
 use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Lufox\LfHttpGuard\Tests\Fixtures\ClientLogWriter;
+use PhpToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -46,9 +51,11 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Log\LogRecord;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\ServiceProvider;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Vendor\SitePackage\Log\LogServerWriter;
 
 /**
  * TYPO3 keeps one HTTP client in the container, and the client keeps the handlers that are registered
@@ -59,6 +66,8 @@ final class ContainerClientTest extends TestCase
     private const ALLOWED = 'https://api.example/';
 
     private const FORBIDDEN = 'http://127.0.0.1:7001/';
+
+    private const MANUAL = __DIR__ . '/../../Documentation';
 
     private static int $containers = 0;
 
@@ -73,12 +82,19 @@ final class ContainerClientTest extends TestCase
 
     private static int $configured = 0;
 
+    /** what the configurator of the project adds to the client */
+    private static ?Closure $added = null;
+
     protected function setUp(): void
     {
         ClientLogWriter::$created = 0;
         ClientLogWriter::$reasons = [];
+        ClientLogWriter::$ports   = [];
         ClientLogWriter::$sends   = false;
+        ClientLogWriter::$waits   = true;
+        ClientLogWriter::$open    = [];
         self::$configured         = 0;
+        self::$added              = null;
     }
 
     protected function tearDown(): void
@@ -159,6 +175,22 @@ final class ContainerClientTest extends TestCase
         self::assertSame('address_forbidden', $this->refusal($client));
     }
 
+    /** The manual names this way for a handler that a project adds to its client. */
+    #[DataProvider('modes')]
+    public function testAHandlerThatAProjectAddsBeforeTheLastLayerOfTheGuardRunsAndIsJudged(string $mode): void
+    {
+        self::$added = static fn (callable $next): Closure => static fn (RequestInterface $request, array $options): PromiseInterface => $request->getUri()->getPath() === '/moved'
+            ? $next($request->withUri(new Uri('https://erp.test/')), $options)
+            : Create::promiseFor(new Response(204, ['X-Handler' => 'project']));
+        $container = $this->container($mode, project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(Client::class)->setConfigurator([self::class, 'configure']));
+        $client    = $container->get(ClientInterface::class);
+        $this->boot($container);
+        self::assertSame('project', $client->sendRequest(new Request('GET', self::ALLOWED))->getHeaderLine('X-Handler'));
+        $client->getConfig('handler')->setHandler($this->network()(static fn (): null => null));
+        self::assertSame($mode === 'enforce' ? 'authority_mismatch' : null, $this->refusal($client, self::ALLOWED . 'moved'));
+        self::assertSame($mode === 'disabled' ? [] : ['authority_mismatch'], ClientLogWriter::$reasons);
+    }
+
     /**
      * As a handler that adds an access token and fetches it itself. TYPO3 creates the handler in an
      * ext_localconf.php, with the client of that time, which does not have the handler.
@@ -230,9 +262,10 @@ final class ContainerClientTest extends TestCase
         if (!$guardLoaded) {
             $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = [];
         }
-        $refused = $mode === 'enforce' ? 'configuration_invalid' : null;
-        self::assertSame($refused, $this->refusal($container->get($service)));
-        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+        $reasons = $mode === 'disabled' ? [] : ['configuration_invalid'];
+        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get($service)));
+        self::assertSame($reasons, ClientLogWriter::$reasons);
+        self::assertSame($mode === 'disabled' ? [] : [7001], ClientLogWriter::$ports);
 
         $this->configurePolicy(['deniedCidrs' => ['8.8.4.4/32']]);
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']             = $objects;
@@ -241,7 +274,7 @@ final class ContainerClientTest extends TestCase
         $this->online = true;
         self::assertSame((new ConfigurationLoader())->load()->revision, $container->get(PolicyRegistry::class)->newContext()->policyRevision);
         self::assertSame('address_forbidden', $this->refusal($container->get($service)));
-        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+        self::assertSame($reasons, ClientLogWriter::$reasons);
     }
 
     public static function earlyRequests(): iterable
@@ -252,6 +285,13 @@ final class ContainerClientTest extends TestCase
                 yield $name . ', ' . $mode . ', after it' => [$service, $mode, true];
             }
         }
+    }
+
+    public static function modes(): iterable
+    {
+        yield 'enforce' => ['enforce'];
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
     }
 
     #[DataProvider('unprotectedModes')]
@@ -304,13 +344,69 @@ final class ContainerClientTest extends TestCase
         self::assertSame([1], array_column($container->get('lf_http_guard.decision_log')->metrics(), 'count'));
     }
 
+    /**
+     * Enforce mode refuses each of these requests. Whoever prepares it with observe mode finds them in the log.
+     *
+     * @param Closure(array<string, callable>, callable): mixed $change what an extension does with the handlers after booting
+     */
+    #[DataProvider('changedHandlers')]
+    public function testObserveModeReportsARequestWithoutTheHandlersOfTheGuard(Closure $change): void
+    {
+        foreach (['observe' => ['configuration_invalid', 'configuration_invalid'], 'disabled' => []] as $mode => $reasons) {
+            ClientLogWriter::$reasons = [];
+            $this->sent               = 0;
+            $container                = $this->container($mode, ['network' => $this->network()]);
+            $client                   = $container->get(ClientInterface::class);
+            $this->boot($container);
+            self::assertNull($this->refusal($client, self::ALLOWED));
+            self::assertSame([], ClientLogWriter::$reasons);
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = $change($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'], $this->network());
+            self::assertNull($this->refusal($client));
+            self::assertNull($this->refusal($client, self::ALLOWED));
+            self::assertSame(3, $this->sent);
+            self::assertSame($reasons, ClientLogWriter::$reasons);
+            $decisions = array_column($container->get('lf_http_guard.decision_log')->metrics(), 'labels');
+            self::assertSame($mode === 'observe' ? ['would_deny'] : [], array_column($decisions, 'decision'));
+            $this->fixture?->restore();
+        }
+    }
+
+    public static function changedHandlers(): iterable
+    {
+        yield 'a handler behind those of the guard' => [static fn (array $handlers, callable $own): array => $handlers + ['own' => $own]];
+        yield 'a handler before those of the guard' => [static fn (array $handlers, callable $own): array => ['own' => $own] + $handlers];
+        yield 'another list' => [static fn (array $handlers, callable $own): array => ['own' => $own]];
+        yield 'no list' => [static fn (): null => null];
+    }
+
+    /** Retry middleware of a project that repeats every failure of Guzzle also meets a refusal. */
+    public function testARepeatedRequestKeepsTheReasonOfItsRefusal(): void
+    {
+        $attempts = 0;
+        $repeat   = Middleware::retry(static function (int $retries, RequestInterface $request, mixed $response, mixed $error) use (&$attempts): bool {
+            ++$attempts;
+
+            return $retries < 3 && $error instanceof GuzzleException;
+        }, static fn (): int => 0);
+        $container = $this->container('enforce', ['repeat' => $repeat]);
+        $this->boot($container);
+        self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        self::assertSame(4, $attempts);
+        self::assertSame(['address_forbidden'], ClientLogWriter::$reasons);
+    }
+
+    /** Enforce mode refuses each of these requests, so observe mode has to say which ones extensions send that early. */
     #[DataProvider('unprotectedModes')]
     public function testAModeWithoutProtectionSendsEarlyRequests(string $mode): void
     {
-        $client = $this->container($mode, ['network' => $this->network()])->get(ClientInterface::class);
-        self::assertSame(204, $client->sendRequest(new Request('GET', self::FORBIDDEN))->getStatusCode());
-        self::assertSame(1, $this->sent);
-        self::assertSame([], ClientLogWriter::$reasons);
+        $container = $this->container($mode, ['network' => $this->network()]);
+        foreach ([ClientInterface::class, RequestFactory::class] as $service) {
+            self::assertNull($this->refusal($container->get($service)));
+            self::assertNull($this->refusal($container->get($service), self::ALLOWED));
+        }
+        self::assertSame(4, $this->sent);
+        self::assertSame($mode === 'observe' ? array_fill(0, 4, 'configuration_invalid') : [], ClientLogWriter::$reasons);
+        self::assertSame($mode === 'observe' ? [7001, 443, 7001, 443] : [], ClientLogWriter::$ports);
     }
 
     public static function unprotectedModes(): iterable
@@ -342,6 +438,76 @@ final class ContainerClientTest extends TestCase
         // The refusal of the log server is logged once a minute.
         self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
         self::assertCount(3, ClientLogWriter::$reasons);
+    }
+
+    /**
+     * The guard decides about the request of such a writer only after the writer has returned. An endless chain of these
+     * decisions would use up the entries of a minute, and the refusals of the application would be missing in the log.
+     * The refusal of the log server is logged once a minute.
+     */
+    public function testALogWriterThatDoesNotWaitLeavesTheRefusalsOfTheApplicationInTheLog(): void
+    {
+        $container = $this->container('enforce');
+        $this->boot($container);
+        [ClientLogWriter::$sends, ClientLogWriter::$waits] = [true, false];
+        for ($request = 0; $request < 5; ++$request) {
+            self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        }
+        while (ClientLogWriter::$open !== []) {
+            try {
+                array_shift(ClientLogWriter::$open)->wait();
+                self::fail('The policy refuses the log server.');
+            } catch (PolicyException $refusal) {
+                self::assertSame('address_forbidden', $refusal->reasonCode());
+            }
+        }
+        self::assertSame([7001 => 5, 7002 => 1], array_count_values(ClientLogWriter::$ports));
+    }
+
+    /**
+     * An entry can come at any time, for example for a PHP warning in the ext_localconf.php of an extension.
+     * TYPO3 passes the exception of a writer on, and while it boots, nobody catches it.
+     */
+    #[DataProvider('modes')]
+    public function testTheLogWriterOfTheManualNeverThrows(string $mode): void
+    {
+        require_once self::MANUAL . '/Api/_LogServerWriter.php';
+        $entry    = new LogRecord('Vendor.SitePackage', LogLevel::WARNING, 'An entry');
+        $received = new ArrayObject();
+        $server   = static fn (callable $next): Closure => static function (RequestInterface $request) use ($next, $received): PromiseInterface {
+            unset($next);
+            $received->append($request->getMethod() . ' ' . $request->getUri() . ' ' . $request->getBody());
+
+            return count($received) === 1 ? Create::promiseFor(new Response(204)) : Create::rejectionFor(new ConnectException('The log server does not answer.', $request));
+        };
+        $writer = new LogServerWriter();
+        self::assertSame($writer, $writer->writeLog($entry));
+        $container = $this->container($mode, ['server' => $server]);
+        $this->configurePolicy([
+            'mode'      => $mode,
+            'endpoints' => ['log-server' => ['origin' => 'https://logs.internal.example', 'allowedCidrs' => ['10.23.8.20/32'], 'methods' => ['POST'], 'purpose' => 'Central log', 'owner' => 'Operations']],
+            'resolver'  => ['staticHosts' => ['logs.internal.example' => ['10.23.8.20']]],
+        ]);
+        self::assertSame($writer, $writer->writeLog($entry));
+        self::assertCount(0, $received);
+        $this->boot($container);
+        self::assertSame($writer, $writer->writeLog($entry));
+        self::assertSame(['POST https://logs.internal.example/entries ' . $entry], $received->getArrayCopy());
+        self::assertSame($writer, $writer->writeLog($entry));
+        self::assertCount(2, $received);
+        self::assertSame([], ClientLogWriter::$reasons);
+    }
+
+    /** The German manual prints the class with a translated comment. */
+    public function testTheGermanManualShowsTheSameLogWriter(): void
+    {
+        $page = (string) file_get_contents(self::MANUAL . '/Localization.de_DE/Api/NestedRequests.rst');
+        self::assertSame(1, preg_match('/^    :caption: Classes\/Log\/LogServerWriter\.php .*\n\n((?:(?: {4}.*)?\n)+)/m', $page, $block));
+        $code = array_map(
+            static fn (string $source): array => array_column(array_filter(PhpToken::tokenize($source), static fn (PhpToken $token): bool => !$token->isIgnorable()), 'text'),
+            [(string) file_get_contents(self::MANUAL . '/Api/_LogServerWriter.php'), (string) preg_replace('/^ {4}/m', '', $block[1])],
+        );
+        self::assertSame($code[0], $code[1]);
     }
 
     /** @param Closure(ContainerBuilder): mixed $project the services of a project */
@@ -396,6 +562,9 @@ final class ContainerClientTest extends TestCase
     {
         self::assertInstanceOf(Client::class, $client);
         ++self::$configured;
+        if (self::$added instanceof Closure) {
+            $client->getConfig('handler')->before('lf/http-guard-terminal', self::$added, 'project');
+        }
     }
 
     /**

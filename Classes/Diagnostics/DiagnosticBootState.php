@@ -11,6 +11,7 @@ namespace Lufox\LfHttpGuard\Diagnostics;
 
 use GuzzleHttp\Promise\PromiseInterface;
 use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\RegistrationMessage;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 
@@ -69,6 +70,19 @@ final class DiagnosticBootState
         }
 
         return false;
+    }
+
+    /**
+     * The services of the guard keep the policy and the log writers until the process ends. TYPO3 may still load a file
+     * that sets one or the other, so a call that needs the registered guard is refused before it creates them.
+     */
+    public function assertRegistered(): void
+    {
+        if (!$this->registered) {
+            throw $this->failureReason === null
+                ? new PolicyException('configuration_invalid', RegistrationMessage::EARLY_CLIENT)
+                : new PolicyException($this->failureReason, $this->failureExplanation);
+        }
     }
 
     public function recordAndBlock(string $reason, string $explanation = ''): void

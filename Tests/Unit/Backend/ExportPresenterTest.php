@@ -171,7 +171,7 @@ final class ExportPresenterTest extends TestCase
         self::assertSame(['none', '', ''], [$calm['level'], $calm['level_reasons'], $calm['last_violation_utc']]);
     }
 
-    public function testProfilesAreExportedWithEmptyFiguresAfterTheirExpiry(): void
+    public function testAnExpiredProfileWithoutADecisionIsExportedWithEmptyFigures(): void
     {
         $facts = new UsageFacts([Entries::entry(['profileId' => 'erp', 'hits' => 9])]);
         $used  = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '2026-11-01', 5000, ['GET', 'POST'], 'none'), [ProfileReport::STATUS_EXPIRES_SOON, ProfileReport::STATUS_REVIEW_DUE], $facts));
@@ -196,6 +196,9 @@ final class ExportPresenterTest extends TestCase
         );
         $expired = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 100, ['GET'], 'none'), [ProfileReport::STATUS_EXPIRED], new UsageFacts(), false));
         self::assertSame([''], array_values(array_unique(array_slice($expired, 13))));
+        // What was counted before the expiry is exported.
+        $before = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 100, ['GET'], 'none'), [ProfileReport::STATUS_EXPIRED], $facts, false));
+        self::assertSame(['expired', 9, 9, 0], [$before['status'], $before['decisions'], $before['allowed'], $before['blocked']]);
         self::assertSame('no', self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('removed', false, new Profile(Profile::KIND_ENDPOINT), [ProfileReport::STATUS_NOT_CONFIGURED], $facts))['configured']);
     }
 

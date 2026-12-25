@@ -35,9 +35,10 @@ class SupportedVersionsTest(unittest.TestCase):
             with self.subTest(file=guides):
                 self.assertIn(f'version="{version}" release="{version}"', (ROOT / guides).read_text())
         manual = ROOT / 'Documentation'
-        required = [ROOT / 'README.md', ROOT / 'SECURITY.md', manual / 'Index.rst', manual / 'Localization.de_DE/Index.rst']
-        for page in [*required[:2], *sorted(manual.rglob('*.rst'))]:
-            status = set(re.findall(r'(?:Version|HTTP Guard)\s+(\d+\.\d+\.\d+),?\s+(?:is\s+an|an|ist\s+eine)\s+alpha',
+        entry = [ROOT / name for name in ('README.md', 'README.de.md', 'SECURITY.md', 'SECURITY.de.md')]
+        required = [*entry, manual / 'Index.rst', manual / 'Localization.de_DE/Index.rst']
+        for page in [*entry, *sorted(manual.rglob('*.rst'))]:
+            status = set(re.findall(r'(?:Version|HTTP Guard)\s+(\d+\.\d+\.\d+),?\s+(?:is\s+an|an|ist\s+eine|eine)\s+alpha',
                                     page.read_text(), re.I))
             with self.subTest(file=str(page.relative_to(ROOT))):
                 self.assertLessEqual(status, {version})

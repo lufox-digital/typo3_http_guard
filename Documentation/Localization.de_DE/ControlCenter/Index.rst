@@ -114,8 +114,9 @@ Entscheidungen, nicht Anfragen
     Entscheidung; ein abgelehnter SSH-Host-Schlüssel oder eine abgelehnte
     FTP-Antwort ist eine zweite. :literal:`http-guard:policy-check` und
     :literal:`http-guard:connection-check` werden nicht gezählt. Auch
-    Ablehnungen, bevor der Guard am Ende des Starts von TYPO3 registriert ist,
-    werden nicht gezählt; sie stehen nur im Entscheidungsprotokoll.
+    Entscheidungen über Anfragen, die vor der Registrierung des Guards am Ende
+    des Starts von TYPO3 kommen, werden nicht gezählt; sie stehen nur im
+    Entscheidungsprotokoll.
 
 Code am Guard vorbei bleibt unsichtbar
     Direkte cURL-Aufrufe, Sockets, Stream-Wrapper und HTTP-Clients fremder
@@ -209,9 +210,8 @@ Fehlersuche
     *   - Als Ziel steht „Nicht aufgezeichnet“.
         - So ist es standardmäßig. Siehe :ref:`control-center-destinations`.
     *   - Als Ziel steht „Unbekannt“.
-        - Der Guard konnte die URL der Anfrage nicht lesen, oder er hat den
-          HTTP-Client des Containers abgelehnt: TYPO3 startete noch, oder eine
-          andere Extension hat die HTTP-Handler verändert.
+        - Der Guard hat schon die URL abgelehnt: Sie ist ungültig, oder ihr
+          Schema ist weder HTTP noch HTTPS.
     *   - Als Ziel steht „Weitere Ziele“, oder die Zahlen sind niedriger als
           erwartet.
         - Eine Obergrenze wurde erreicht. Siehe :ref:`control-center-limits`

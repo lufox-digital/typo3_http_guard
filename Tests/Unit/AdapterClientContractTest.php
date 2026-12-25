@@ -19,11 +19,13 @@ use Lufox\HttpGuard\Client\GuardedClientFactory;
 use Lufox\HttpGuard\PolicyException;
 use Lufox\LfHttpGuard\Client\EndpointClientFactory;
 use Lufox\LfHttpGuard\Client\PublicFetchClient;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
 use Lufox\LfHttpGuard\Http\CoreStackProvider;
 use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class AdapterClientContractTest extends TestCase
@@ -38,7 +40,7 @@ final class AdapterClientContractTest extends TestCase
     public function testEndpointAdapterProducesPsrClientAndKeepsScopeForOfflineDenials(): void
     {
         $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
-        $client        = (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory))->forEndpoint('erp');
+        $client        = (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory, $this->fixture->boot))->forEndpoint('erp');
         self::assertInstanceOf(ClientInterface::class, $client);
         try {
             $client->sendRequest(new Request('GET', 'https://127.0.0.1/'));
@@ -53,7 +55,45 @@ final class AdapterClientContractTest extends TestCase
         $this->fixture = new AdapterRuntimeFixture(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
-        (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory))->forEndpoint('missing');
+        (new EndpointClientFactory(fn (): GuardedClientFactory => $this->fixture->factory, $this->fixture->boot))->forEndpoint('missing');
+    }
+
+    /** A log writer can ask for its client while TYPO3 still loads the files that set the policy or a log writer. */
+    #[DataProvider('refusals')]
+    public function testACallBeforeTheRegistrationIsRefusedWithoutTheServicesOfTheGuard(?string $failure, string $reason, string $explanation): void
+    {
+        $boot                     = new DiagnosticBootState();
+        $boot->failureReason      = $failure;
+        $boot->failureExplanation = $failure === null ? '' : $explanation;
+        $services                 = 0;
+        $factory                  = static function () use (&$services): GuardedClientFactory {
+            ++$services;
+            throw new PolicyException('grant_invalid');
+        };
+        foreach ([
+            static fn (): ClientInterface => (new EndpointClientFactory($factory, $boot))->forEndpoint('erp'),
+            static fn (): ResponseInterface => (new PublicFetchClient($factory, $boot))->fetch(new Uri('https://api.example/')),
+        ] as $call) {
+            try {
+                $call();
+                self::fail('The guard is not registered yet');
+            } catch (PolicyException $refusal) {
+                self::assertSame([$reason, $explanation], [$refusal->reasonCode(), $refusal->explanation]);
+            }
+        }
+        self::assertSame(0, $services);
+    }
+
+    /** @return iterable<string,array{?string,string,string}> */
+    public static function refusals(): iterable
+    {
+        yield 'TYPO3 is still booting' => [
+            null,
+            'configuration_invalid',
+            'HTTP Guard is not registered yet, because TYPO3 has not completed booting.'
+                . ' Ask for this client when it has to send, not in an ext_localconf.php or in the constructor of a log writer.',
+        ];
+        yield 'the registration has failed' => ['proxy_unsupported', 'proxy_unsupported', 'What is wrong.'];
     }
 
     #[DataProvider('unsupportedMethods')]
@@ -62,7 +102,7 @@ final class AdapterClientContractTest extends TestCase
         $this->fixture = new AdapterRuntimeFixture();
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('option_forbidden');
-        (new PublicFetchClient(fn (): GuardedClientFactory => $this->fixture->factory))->fetch(new Uri('https://127.0.0.1/'), $method);
+        (new PublicFetchClient(fn (): GuardedClientFactory => $this->fixture->factory, $this->fixture->boot))->fetch(new Uri('https://127.0.0.1/'), $method);
     }
 
     /** @return iterable<string,array{string}> */
@@ -97,7 +137,7 @@ final class AdapterClientContractTest extends TestCase
             $this->fixture->policy,
             new CoreStackProvider($core, $this->fixture->middleware),
         );
-        $fetch = new PublicFetchClient(static fn (): GuardedClientFactory => $factory);
+        $fetch = new PublicFetchClient(static fn (): GuardedClientFactory => $factory, $this->fixture->boot);
         self::assertSame(203, $fetch->fetch(new Uri('https://8.8.8.8/get'))->getStatusCode());
         $request = $leaf->getLastRequest();
         self::assertNotNull($request);

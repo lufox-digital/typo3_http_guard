@@ -58,6 +58,14 @@ Wiederholt der Aufrufer eine Anfrage tatsächlich, sind dafür eine neue
 Policyprüfung und eine neue Lease nötig; nach einem Policyfehler gibt es keinen
 automatischen Retry.
 
+Guzzle wiederholt manche gescheiterten Anfragen selbst, zum Beispiel wenn ein
+Server seine Antwort innerhalb der Header abbricht. Die Sperre würde den zweiten
+Versuch ablehnen und den Fehler des Servers verdecken. Die Lease setzt deshalb
+die private Option :literal:`_curl_retries`, in der Guzzle seine Versuche zählt;
+Guzzle gibt dann auf und meldet diesen Fehler. Die Sperre hängt nicht von dieser
+Option ab: Ignoriert eine Version von Guzzle sie, wird das zweite Handle wie
+beschrieben abgelehnt.
+
 :literal:`RuntimeSupport::assertTransportContracts()` prüft zusätzlich die
 Form der privaten Middleware-Liste :literal:`HandlerStack.stack` mit einem
 einzelnen bekannten Eintrag. :literal:`GuardedClientFactory` liest die geprüfte
@@ -67,15 +75,16 @@ geändert oder hat sie eine unbekannte Form, lehnt der Guard die Anfrage vor dem
 geschützten Transfer ab. Diese Abhängigkeit vom SDK bleibt ausdrücklich Teil
 der Kompatibilitätsprüfung.
 
-Public Fetch hängt von zwei weiteren Interna von Guzzle ab, und nur Public
+Public Fetch hängt von einem weiteren Internum von Guzzle ab, und nur Public
 Fetch. Seine Grenzen gelten für die Header-Zeilen einer Antwort, auch für die
-nach dem Body. Nur die Funktion, die Guzzle an libcurl übergibt, sieht sie alle.
+nach dem Body und für die, die Guzzle in seiner Response auslässt. Nur die
+Funktion, die Guzzle an libcurl übergibt, sieht sie alle.
 :literal:`SingleUseCurlFactory` lässt sie sich deshalb von der privaten Methode
 :literal:`CurlFactory::createHeaderFn()` geben und stellt ihr die Grenzen voran.
 Fehlt einer Guzzle-Version diese Methode, wird Public Fetch mit
 :literal:`transport_unsupported` abgelehnt; alle anderen Anfragen funktionieren
 weiter. In den Modi :literal:`observe` und :literal:`disabled`, in denen Guzzle
-die Anfrage sendet, setzt Public Fetch die private Option
+die Anfrage ohne Lease sendet, setzt auch Public Fetch
 :literal:`_curl_retries`: Guzzle wiederholt eine Anfrage dann nicht von sich aus
 mit der ganzen Zeit.
 
@@ -84,7 +93,8 @@ mit der ganzen Zeit.
 Verworfene Alternativen
 =======================
 
-* **Privaten Retry-Zähler des SDK setzen:** hängt von internen SDK-Details ab.
+* **Allein auf den privaten Retry-Zähler des SDK setzen:** hängt von internen
+  SDK-Details ab.
 * **Nur Middleware vor dem ersten Send:** begrenzt versteckte weitere
   Handle-Erzeugungen innerhalb desselben terminalen Versuchs nicht.
 * **Factory nach dem Freigeben oder nach fehlgeschlagener Vorbereitung

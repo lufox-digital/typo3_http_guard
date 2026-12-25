@@ -263,6 +263,12 @@ Every line needs a decision before the switch to enforce:
       - The request uses options or a proxy that the controlled
         transport does not support. It will fail in enforce mode.
         :ref:`api-sdk-options` lists the accepted options.
+    * - :literal:`would_deny configuration_invalid`
+      - The code sent the request before TYPO3 had booted, or an extension has
+        changed the list of handlers. Enforce mode refuses such a request, and
+        TYPO3 may then not start at all. Correct the code before the switch; see
+        :ref:`developer-troubleshooting-configuration-invalid`. Versions up to
+        0.1.5 do not report this event.
     * - :literal:`would_deny redirect_forbidden`
       - The target answered with a redirect that enforce mode refuses,
         and the request followed it. An ordinary RequestFactory request
@@ -419,7 +425,8 @@ Step 6: operate
     overdue, it ends with exit code 5. With the default value of
     :literal:`tls.requireVerification` it always ends with this code; restrict
     the option to single warnings then, see :ref:`operations-warnings`.
-*   Renew a profile before its :literal:`expiresAt`. In :literal:`enforce`
+*   Renew a profile before its :literal:`expiresAt`, then restart all workers: a
+    running worker keeps the date that it read at its start. In :literal:`enforce`
     mode an expired endpoint profile makes :php:`forEndpoint()` throw without
     a decision event; see :ref:`admin-incident-classify`. Alert on
     :literal:`grant_invalid` in the TYPO3 log as well.

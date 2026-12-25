@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Lufox\LfHttpGuard\Backend\Controller\ControlCenterController;
 use Lufox\LfHttpGuard\Backend\View\ChartPresenter;
 use Lufox\LfHttpGuard\Backend\View\ExportPresenter;
+use Lufox\LfHttpGuard\Backend\View\HeaderButtons;
 use Lufox\LfHttpGuard\Backend\View\Labels;
 use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
 use Lufox\LfHttpGuard\Backend\View\Links;
@@ -51,6 +52,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         foreach ([
             Labels::class,
             Links::class,
+            HeaderButtons::class,
             ModuleView::class,
             Wording::class,
             Tables::class,

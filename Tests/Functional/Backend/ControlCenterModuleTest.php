@@ -212,6 +212,12 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringNotContainsString('role="group" tabindex="0"', $pages['system_httpguard.violations']);
         self::assertStringContainsString('hg-series--sent', $pages['system_httpguard']);
         self::assertStringContainsString('hg-series--blocked', $pages['system_httpguard']);
+        // A screen reader reads the description of a chart and none of its bars.
+        self::assertSame(1, preg_match('~<div class="hg-chart__frame" role="img" aria-label="[^"]+">(.*?)</figure>~s', $pages['system_httpguard'], $chart));
+        foreach (['a bar' => '<svg class="hg-slot__bar"', 'its rounded end' => '<svg y="'] as $part => $tag) {
+            self::assertGreaterThan(0, substr_count($chart[1], $tag), $part);
+        }
+        self::assertSame(0, preg_match('~<svg (?![^>]*aria-hidden="true")~', $chart[1]));
         // The list is sorted by level, highest first: exactly that column says so, and it links to the reverse order.
         self::assertSame(1, substr_count($pages['system_httpguard.extensions'], 'aria-sort="descending"'));
         self::assertSame(0, substr_count($pages['system_httpguard.extensions'], 'aria-sort="ascending"'));

@@ -166,6 +166,13 @@ also looks up the name itself, with the resolver of the system.
 
 An answer that is compressed more than once is refused. Unpacking a few
 kilobytes of it can take minutes, and nothing can interrupt libcurl meanwhile.
+In :literal:`enforce` mode, the guard checks each header line for this. In the
+other modes it only has the response that Guzzle creates from them. Guzzle
+before 7.17.4 and 8.6.4 can lose lines on the way, so a server can hide there
+how often its answer is compressed: use a newer version of Guzzle. These modes
+also refuse an answer that is compressed once when the server itself sends the
+header :literal:`X-Encoded-Content-Encoding`, with which Guzzle names a
+compression that it has removed.
 
 The header lines of an answer have limits of their own, which include the lines
 after the body and those of interim answers. In :literal:`enforce` mode, they
@@ -198,14 +205,17 @@ An error status such as 404 is a response. Every other failure is an exception
 that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
 
 *   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
-    its addresses, a redirect or the method.
+    its addresses, a redirect or the method. In :literal:`enforce` mode, it also
+    refuses a redirect to an invalid URL.
 *   :php:`PublicFetchLimitException`: the answer is too large or compressed more
     than once, or the fetch takes too long.
-*   An exception of Guzzle: the server breaks off its answer, redirects too
-    often or to an invalid URL, or it cannot be reached, or not within
-    :php:`connectSeconds`. Without a connection, the exception also implements
-    :php:`Psr\Http\Client\NetworkExceptionInterface`. Its message can contain
-    the URL, so do not show it to visitors.
+*   An exception of Guzzle: the server breaks off its answer or redirects too
+    often, or it cannot be reached, or not within :php:`connectSeconds`. The
+    same applies when the answer cannot be stored, for example because the disk
+    is full, and in :literal:`observe` and :literal:`disabled` mode to a
+    redirect to an invalid URL. Without a connection, the exception also
+    implements :php:`Psr\Http\Client\NetworkExceptionInterface`. Its message can
+    contain the URL, so do not show it to visitors.
 
 Catch the first one before :php:`ClientExceptionInterface`, because it
 implements that interface as well.
@@ -257,10 +267,7 @@ or complete requests in supplementary error logs.
 In most cases, a refusal comes before anything was sent. The server may have
 processed the request when its answer was a redirect that the policy does not
 permit, or when the last check found another address behind the connection than
-the approved ones. The same applies when it broke off its answer within the
-headers: Guzzle before 7.17.3 and 8.6.3 then tries to send the request again,
-and the guard refuses that with :literal:`transport_unsupported`. Do not repeat
-a request that must not arrive twice.
+the approved ones. Do not repeat a request that must not arrive twice.
 
 The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
 is prepared for an unreachable server and catches this class or
@@ -271,11 +278,13 @@ configured error page is refused. To tell a refusal from other failures, catch
 :php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
 
 A refusal is no :php:`ConnectException`, because retry middleware commonly
-repeats that one. A middleware that repeats after every
+repeats that one, and no :php:`RequestException`. Code that catches only these
+two does not catch it. A middleware that repeats after every
 :php:`GuzzleException` has to leave out
 :php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
-nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
-log of the exception holds no address, headers or body.
+nothing. :php:`getRequest()` returns an empty request and
+:php:`getHandlerContext()` an empty array, so that a log of the exception holds
+no address, headers or body.
 
 .. _api-sdk-options:
 

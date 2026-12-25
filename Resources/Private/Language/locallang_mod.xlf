@@ -919,13 +919,13 @@
                 <source>OK</source>
             </trans-unit>
             <trans-unit id="status.expired.next" resname="status.expired.next">
-                <source>Enforce mode refuses every request through this profile. Since the expiry its use cannot be counted: the module cannot tell whether it is still needed. Ask the owner before you delete it.</source>
+                <source>Enforce mode refuses every request through this profile. After the expiry it counts only those of processes that created their client before, so the figures do not tell whether the profile is still needed. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
             </trans-unit>
             <trans-unit id="status.expired.counted.next" resname="status.expired.counted.next">
-                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still needed. Ask the owner before you delete it.</source>
+                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still used. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
             </trans-unit>
             <trans-unit id="status.expires_soon.next" resname="status.expires_soon.next">
-                <source>The profile expires within 30 days. Ask the owner in time whether the connection is still needed, then set a new expiresAt.</source>
+                <source>The profile expires within 30 days. Ask its owner in time whether the connection is still needed. If it is, set a new expiresAt and restart all workers: a running worker keeps the policy that it loaded.</source>
             </trans-unit>
             <trans-unit id="status.review_overdue.next" resname="status.review_overdue.next">
                 <source>Ask the owner whether the entries of the profile are still right, then set a new reviewAfter. The profile keeps working until then.</source>
@@ -981,6 +981,9 @@
             <trans-unit id="reason.address_forbidden.local.next" resname="reason.address_forbidden.local.next">
                 <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.never.next" resname="reason.address_forbidden.local.never.next">
+                <source>No profile can allow this address: 0.0.0.0, :: and the rest of 0.0.0.0/8 name no particular server. Is a service on this server meant? If yes, use 127.0.0.1 or ::1 and a profile with allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
                 <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
             </trans-unit>
@@ -993,8 +996,11 @@
             <trans-unit id="reason.address_forbidden.internal.next" resname="reason.address_forbidden.internal.next">
                 <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.never.next" resname="reason.address_forbidden.internal.never.next">
+                <source>No profile can allow a link-local address (169.254.0.0/16, fe80::/10): it is valid only in its own network segment. Is this connection intended? If yes, use another address of the server, and correct the DNS entry of its host name. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
-                <source>A profile exists, but it cannot allow this address: either deniedCidrs of the policy blocks it, or it is a link-local address (169.254.0.0/16, fe80::/10). Look up the address of the host name on the server and compare it with deniedCidrs.</source>
+                <source>A profile exists, but it cannot allow this address, because deniedCidrs of the policy blocks it. Look up the address of the host name on the server and compare it with deniedCidrs.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.other.name" resname="reason.address_forbidden.other.name">
                 <source>Address not allowed</source>
@@ -1147,7 +1153,7 @@
                 <source>The guard was not completely in place for this request: another extension has changed its request handlers or replaced its RequestFactory, or code uses a RequestFactory that it created with a client factory of its own.</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
-                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds only in web requests. If it reports none either, search the extension for a RequestFactory that it creates itself: the client factory has to be the one of TYPO3, GuzzleClientFactory.</source>
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds in requests of the backend. Neither of them sees what happens only in the frontend: search the extensions for $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] and for a RequestFactory that one of them creates itself. Its client factory has to be the one of TYPO3, GuzzleClientFactory.</source>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
                 <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']. Flush all caches after a change and restart all workers: a running worker keeps the policy that it loaded. Single requests are in the log channel Lufox.HttpGuard.</source>

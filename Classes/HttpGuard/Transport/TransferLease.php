@@ -51,12 +51,15 @@ final class TransferLease
     /** The value of hrtime() from which on this attempt may start. */
     private readonly float $startsAt;
 
+    /** Shared by the events of this request. It also says who has sent the request, so it is taken when the request starts. */
+    private readonly string $correlationId;
+
     private bool $policyFailureReported    = false;
     private ?SingleUseCurlFactory $factory = null;
 
     /**
      * @param array<string,mixed> $options
-     * @param string|null         $correlationId the identifier that the events of this request share
+     * @param string|null         $correlationId the identifier that the events of this request share, null for a new one
      */
     public function __construct(
         private readonly TransferDriver $driver,
@@ -64,10 +67,11 @@ final class TransferLease
         private readonly RequestPolicyContext $context,
         private ?RequestInterface $request,
         array $options,
-        private readonly ?string $correlationId = null,
+        ?string $correlationId = null,
     ) {
-        $delay          = $options['delay'] ?? 0;
-        $this->startsAt = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
+        $this->correlationId = $correlationId ?? $engine->newCorrelationId();
+        $delay               = $options['delay'] ?? 0;
+        $this->startsAt      = hrtime(true) + (is_int($delay) || is_float($delay) ? $delay : 0) * 1e6;
         unset($options['delay']);
         $this->options = self::nativeOptions($options);
         $this->outer   = new Promise(
@@ -266,6 +270,9 @@ final class TransferLease
         }
         $leaf['curl']  = $raw;
         $leaf['proxy'] = '';
+        // Guzzle repeats some failed requests itself, for example when a server broke off its answer, and counts in this
+        // option. A lease has one native attempt, so Guzzle has to report the failure instead of asking for another one.
+        $leaf['_curl_retries'] = 2;
         // The plan holds only addresses of the chosen family. libcurl must not choose once more: it drops a
         // pin without an address of its family and asks the system resolver.
         unset($leaf['force_ip_resolve']);

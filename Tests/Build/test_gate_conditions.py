@@ -34,6 +34,8 @@ SKIPPED = {
 }
 # It runs after a merge only and sends the coverage to an outside service.
 NOT_REQUIRED = {'verification.yml': {'coverage-upload'}}
+# These steps only inform: the list of unnoticed mutants, and the service that receives the coverage.
+MAY_FAIL = {'verification.yml': 2}
 
 
 class GateConditionsTest(unittest.TestCase):
@@ -71,6 +73,18 @@ class GateConditionsTest(unittest.TestCase):
                             waited.add(job)
                             pending.append(job)
                 self.assertEqual(NOT_REQUIRED.get(name, set()), set(jobs) - waited)
+
+    def test_a_gate_also_runs_after_a_failed_job(self):
+        """GitHub would skip it otherwise, and a skipped required check does not stop a merge."""
+        for name in GATES:
+            with self.subTest(workflow=name):
+                self.assertIn('\n    if: always()\n', workflow_files.jobs(name)['gate'])
+
+    def test_no_other_step_and_no_job_may_fail_unnoticed(self):
+        for name in GATES:
+            with self.subTest(workflow=name):
+                allowed = [line for line in workflow_files.text(name).splitlines() if 'continue-on-error' in line]
+                self.assertEqual(['        continue-on-error: true'] * MAY_FAIL.get(name, 0), allowed)
 
 
 if __name__ == '__main__':

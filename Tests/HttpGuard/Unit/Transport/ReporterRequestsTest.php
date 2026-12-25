@@ -17,6 +17,7 @@ use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Pool;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
@@ -270,6 +271,79 @@ final class ReporterRequestsTest extends TestCase
         self::assertInstanceOf(ResponseInterface::class, $started[0]->wait());
         self::assertSame(['allow public.example'], $this->records);
         self::assertSame([['allow', 'public.example', false], ['allow', 'logs.example', true], ['allow', 'logs2.example', true]], $this->events());
+    }
+
+    /** Every request of a PSR-18 client has this option, and a log writer may set it. */
+    #[DataProvider('outcomes')]
+    public function testInObserveModeARequestAfterOneWithoutRedirectsIsStillItsOwn(string $outcome): void
+    {
+        $this->use(new LifecyclePolicy(mode: 'observe'));
+        $stack = $this->client->getConfig('handler');
+        self::assertInstanceOf(HandlerStack::class, $stack);
+        $stack->setHandler(static function (RequestInterface $request) use ($outcome): PromiseInterface {
+            if ($request->getUri()->getHost() !== 'logs.example' || $outcome === 'an answer at once') {
+                return Create::promiseFor(new Response());
+            }
+
+            return $promise = new Promise(static function () use (&$promise, $request, $outcome): void {
+                $outcome === 'a later answer' ? $promise?->resolve(new Response()) : $promise?->reject(new ConnectException('No connection', $request));
+            });
+        });
+        $started = [];
+        $this->log(function () use (&$started): void {
+            $second    = fn (): PromiseInterface => $this->client->requestAsync('POST', 'https://logs2.example/collect', ['allow_redirects' => false]);
+            $started[] = $this->client->requestAsync('POST', self::LOG_SYSTEM, ['allow_redirects' => false])->then($second, $second);
+        });
+        self::assertTrue($this->isSent('https://public.example/'));
+        self::assertCount(1, $started);
+        self::assertInstanceOf(ResponseInterface::class, $started[0]->wait());
+        self::assertSame(['allow public.example'], $this->records);
+        self::assertSame([['allow', 'public.example', false], ['allow', 'logs.example', true], ['allow', 'logs2.example', true]], $this->events());
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function outcomes(): iterable
+    {
+        yield 'an answer at once' => ['an answer at once'];
+        yield 'a later answer' => ['a later answer'];
+        yield 'a later failure' => ['a later failure'];
+    }
+
+    /** A callback that gets a value made from the answer, such as a token, does not show whose request it sends. */
+    public function testARefusedRequestWithATokenOfTheLogWriterTakesNoPlaceOfTheApplication(): void
+    {
+        $this->log(function (): void {
+            $this->client->requestAsync('POST', self::LOG_SYSTEM)
+                ->then(static fn (ResponseInterface $response): string => (string) $response->getStatusCode())
+                ->then(fn (string $token): PromiseInterface => $this->client->requestAsync('POST', 'https://logs.internal.example/' . $token))
+                ->wait();
+        });
+        $hosts = array_map(static fn (int $number): string => 'h' . $number . '.internal.example', range(1, 5));
+        foreach ($hosts as $host) {
+            self::assertFalse($this->isSent('https://' . $host . '/'));
+        }
+        self::assertSame(array_map(static fn (string $host): string => 'deny ' . $host, $hosts), $this->recordsOfTheApplication());
+        self::assertSame(['deny logs.internal.example'], $this->recordsOfTheLogWriter());
+        $this->policy->clock->seconds += 60;
+        self::assertFalse($this->isSent('https://' . $hosts[0] . '/'));
+        self::assertCount(2, $this->recordsOfTheLogWriter());
+    }
+
+    /** Such a callback of the application can run while the log writer waits. The log then names each server once a minute. */
+    public function testARefusedRequestWithATokenOfTheApplicationIsLoggedOnceForEachServer(): void
+    {
+        $this->log(function (): void {
+            $this->client->request('POST', self::LOG_SYSTEM);
+        }, sampleRate: 0);
+        $token = $this->client->requestAsync('GET', 'https://public.example/')
+            ->then(static fn (ResponseInterface $response): string => (string) $response->getStatusCode());
+        $requests = [$this->client->requestAsync('GET', 'https://zero.internal.example/')];
+        foreach (['one', 'two', 'one'] as $host) {
+            $requests[] = $token->then(fn (string $value): PromiseInterface => $this->client->requestAsync('GET', 'https://' . $host . '.internal.example/' . $value));
+        }
+        self::assertSame(array_fill(0, 4, 'rejected'), array_column(Utils::settle($requests)->wait(), 'state'));
+        self::assertSame(['deny zero.internal.example', 'deny one.internal.example', 'deny two.internal.example'], $this->records);
+        self::assertCount(4, array_filter($this->events(), static fn (array $event): bool => $event[0] === 'deny'));
     }
 
     /** The time in the record is that of the decision, not that of the moment when the log writer was free again. */

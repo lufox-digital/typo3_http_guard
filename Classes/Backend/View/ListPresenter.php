@@ -169,16 +169,16 @@ final readonly class ListPresenter
             foreach ($row->statuses as $status) {
                 $badges[] = ['class' => self::PROFILE_STATES[$status] ?? 'default', 'label' => $this->labels->get('status.' . $status)];
             }
-            $countable = $row->countable;
-            $rows[]    = $this->tables->row([
+            $counted = $row->counted();
+            $rows[]  = $this->tables->row([
                 $this->tables->named($row->id, $row->profile->address, true),
                 $this->tables->badges($badges),
                 $this->tables->text($row->profile->owner, $row->profile->purpose),
                 $this->tables->day($row->profile->reviewAfter, $this->labels->get('profile.noDate')),
                 $this->tables->time($row->profile->expiresAt, $this->labels->get('profile.noDate')),
-                $this->countable($row->facts->blocked, $countable),
-                $this->countable($row->facts->sentAnyway(), $countable),
-                $this->countable($row->facts->total, $countable),
+                $this->countable($row->facts->blocked, $counted),
+                $this->countable($row->facts->sentAnyway(), $counted),
+                $this->countable($row->facts->total, $counted),
             ], $row->id, $this->profile($row, $query, $page->facts));
         }
 
@@ -292,7 +292,7 @@ final readonly class ListPresenter
         return [
             'blocks' => [
                 $this->tables->block('details.what', [$this->wording->happened($row->reason, $connection)], $facts),
-                $this->tables->block('details.next', [$this->wording->advice($row->reason, $connection, $row->profile !== '')]),
+                $this->tables->block('details.next', [$this->wording->advice($row->reason, $connection, $row->profile !== '', $row->addressClass)]),
                 $this->tables->block('details.where', [$this->labels->get('reason.where'), $connection ? $this->labels->format('profile.test', [$row->profile]) : $this->labels->get('reason.test')]),
             ],
             'links' => $links,
@@ -311,7 +311,7 @@ final readonly class ListPresenter
         if ($row->configured) {
             $blocks[] = $this->tables->block('details.profile', $connection ? [$this->labels->format('profile.test', [$row->id])] : [], $this->permissions($row->profile));
         }
-        if ($row->countable && $row->facts->total > 0) {
+        if ($row->facts->total > 0) {
             $blocks[] = $this->figures($row->facts, $period, [$this->labels->format('fact.extensions', [$this->wording->ranking($this->callers($row->facts))])], false);
         }
         $links = [];
@@ -413,9 +413,9 @@ final readonly class ListPresenter
     }
 
     /** @return Cell */
-    private function countable(int $value, bool $countable): array
+    private function countable(int $value, bool $counted): array
     {
-        return $countable ? $this->tables->number($value) : $this->tables->figure($this->labels->get('profile.notCountable'));
+        return $counted ? $this->tables->number($value) : $this->tables->figure($this->labels->get('profile.notCountable'));
     }
 
     /** @return array<string,int> name for display => decisions */

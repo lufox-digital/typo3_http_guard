@@ -145,13 +145,29 @@ Das entfernt den Guard. Ein Client, den Code danach mit der
 Ereignis. Im Modus :literal:`enforce` lehnen alle anderen Clients von TYPO3 ihre
 Anfragen mit :literal:`configuration_invalid` ab. In den Modi :literal:`observe`
 und :literal:`disabled` senden auch die :php:`RequestFactory` und der
-HTTP-Client des Containers ungeprüft und ohne Ereignis; gebundene Clients,
-Public Fetch und Clients, die Code schon vorher mit der
+HTTP-Client des Containers ungeprüft; der Modus :literal:`observe` meldet jede
+dieser Anfragen als :literal:`would_deny` mit :literal:`configuration_invalid`.
+Gebundene Clients, Public Fetch und Clients, die Code schon vorher mit der
 :php:`GuzzleClientFactory` erzeugt hat, lehnen ihre Anfragen auch dort ab. In
 Versionen bis 0.1.5 sendet die :php:`RequestFactory` auch im Modus
-:literal:`enforce` ungeprüft. :literal:`http-guard:doctor` meldet diesen Fall
-mit :literal:`configuration_invalid` und Exitcode 3. Geschieht die Änderung nur
-in Webaufrufen, zeigt sie der Kasten in der :ref:`control-center`.
+:literal:`enforce` ungeprüft.
+
+**Ein zu spät ergänzter Handler stoppt die Anfragen.** Eine Extension, die ihren
+Handler erst nach dem Start von TYPO3 zu :literal:`HTTP.handler` hinzufügt, zum
+Beispiel in :file:`ext_tables.php` oder in einem Event-Listener, setzt ihn
+hinter den letzten Handler des Guards. Alle Clients von TYPO3 lehnen ihre
+Anfragen dann mit :literal:`configuration_invalid` ab. Nur der HTTP-Client des
+Containers sendet in den Modi :literal:`observe` und :literal:`disabled`
+weiterhin, und zwar ungeprüft; der Modus :literal:`observe` meldet das. Die
+Extension muss den Handler in ihrer :file:`ext_localconf.php` hinzufügen.
+
+:literal:`http-guard:doctor` meldet beide Fälle mit
+:literal:`configuration_invalid` und Exitcode 3, wenn sie auch auf der
+Kommandozeile auftreten. Der Kasten in der :ref:`control-center` zeigt sie, wenn
+sie in Aufrufen des Backends auftreten. Eine Änderung, die nur im Frontend
+geschieht, sehen beide nicht. Dann nennt die Meldung der Exception, zum Beispiel
+im TYPO3-Log, die Ursache. Wird eine Anfrage gesendet und nur gemeldet, die
+Extensions nach :literal:`['HTTP']['handler']` durchsuchen.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
 oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,

@@ -74,17 +74,32 @@ final class PolicyException extends TransferException implements OutboundPolicyE
     }
 
     /**
+     * An empty request. The refused one is not handed on: a log of the exception would then hold its address, headers
+     * and body.
+     *
+     * Code that catches every exception of Guzzle commonly calls this method and the next one. In Guzzle 7 the exceptions
+     * of a failed connection and of a failed request have both, but TransferException has neither.
+     */
+    public function getRequest(): RequestInterface
+    {
+        return new Request('GET', '');
+    }
+
+    /** @return array<string,mixed> what libcurl reported: nothing, because it had no part in the refusal */
+    public function getHandlerContext(): array
+    {
+        return [];
+    }
+
+    /**
      * What TransferException takes after the message: a request from Guzzle 8 on, which also brought the
      * given class, and nothing before. The version number does not decide, because a refusal also has to
      * say that a version is not supported.
-     *
-     * The refused request is not handed on: a log of the exception would then hold its address, headers
-     * and body.
      *
      * @return ($sinceGuzzle8 is class-string ? array{RequestInterface} : array{})
      */
     private function request(string $sinceGuzzle8): array
     {
-        return class_exists($sinceGuzzle8) ? [new Request('GET', '')] : [];
+        return class_exists($sinceGuzzle8) ? [$this->getRequest()] : [];
     }
 }

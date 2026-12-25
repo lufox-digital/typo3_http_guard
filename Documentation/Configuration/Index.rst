@@ -169,8 +169,8 @@ the former key :literal:`nr_http_guard` holds stop TYPO3; see
 
 The policy that stands when TYPO3 has loaded all :file:`ext_localconf.php` files
 applies until the process ends. The guard keeps the policy earlier if an
-extension already uses one of its services there, such as an endpoint client. If
-another file then changes the policy, HTTP Guard stops TYPO3 with
+extension already uses one of its services there, such as a connection client.
+If another file then changes the policy, HTTP Guard stops TYPO3 with
 :literal:`configuration_invalid`, because its decisions would follow the policy
 from before the change. TYPO3 loads the project configuration before these
 files, so set the policy there, and also the log writers for the decisions of

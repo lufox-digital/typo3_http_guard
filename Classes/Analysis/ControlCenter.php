@@ -281,18 +281,13 @@ final readonly class ControlCenter
                 && ($query->profile === '' || $row->id === $query->profile)
                 && ($needle === '' || self::contains([$row->id, $row->profile->address, $row->profile->owner, $row->profile->purpose], $needle)),
         );
-        $value = static function (ProfileReport $row) use ($query): int|string {
-            // A figure that the list does not show has no say in its order.
-            $facts = $row->countable ? $row->facts : new UsageFacts();
-
-            return match ($query->sort) {
-                'total'         => $facts->total,
-                'blocked'       => $facts->blocked,
-                'sentAnyway'    => $facts->sentAnyway(),
-                'lastViolation' => $facts->lastViolation,
-                'label'         => $row->id,
-                default         => $row->urgency(),
-            };
+        $value = static fn (ProfileReport $row): int|string => match ($query->sort) {
+            'total'         => $row->facts->total,
+            'blocked'       => $row->facts->blocked,
+            'sentAnyway'    => $row->facts->sentAnyway(),
+            'lastViolation' => $row->facts->lastViolation,
+            'label'         => $row->id,
+            default         => $row->urgency(),
         };
         usort(
             $rows,
@@ -355,9 +350,9 @@ final readonly class ControlCenter
     }
 
     /**
-     * Whether the counters can tell the use of a profile. In enforce mode the guard creates no client for an
-     * endpoint profile that has expired, and without a client there is no decision to count. Observe mode creates
-     * the client, and a decision about a connection names the expired profile in both modes.
+     * Whether every use of a profile is counted. In enforce mode the guard creates no client for an endpoint
+     * profile that has expired, and without a client there is no decision to count. Observe mode creates the
+     * client, and a decision about a connection names the expired profile in both modes.
      */
     private function countable(Profile $profile): bool
     {

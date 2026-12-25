@@ -49,6 +49,13 @@ The single-use boundary neither reads nor changes private SDK retry
 counters. A genuine caller retry needs a new policy check and lease;
 policy failures do not authorize an automatic retry.
 
+Guzzle repeats some failed requests itself, for example when a server breaks
+off its answer within the headers. The boundary would refuse the second attempt
+and hide the failure of the server. The lease therefore sets the private option
+:literal:`_curl_retries`, in which Guzzle counts its attempts, so that Guzzle
+gives up and reports that failure. The bound does not depend on this option: if
+a version of Guzzle ignores it, the second handle is refused as described.
+
 Middleware ordering has a separate, deliberate dependency on the private
 :literal:`HandlerStack.stack` inventory. :literal:`RuntimeSupport` probes
 the installed shape with a known named entry;
@@ -57,23 +64,24 @@ later changes. An incompatible inventory fails closed before protected
 transport. This qualified coupling remains even though the factory fence
 uses a public interface.
 
-Public Fetch depends on two more internals of Guzzle, and only Public Fetch
-does. Its limits cover the header lines of an answer, including those after the
-body. Only the function that Guzzle gives to libcurl sees all of them, so
-:literal:`SingleUseCurlFactory` asks the private method
-:literal:`CurlFactory::createHeaderFn()` for it and puts the limits before it.
-If a version of Guzzle has no such method, Public Fetch is refused with
-:literal:`transport_unsupported`, and every other request works as before. In
-:literal:`observe` and :literal:`disabled` mode, where Guzzle sends the request,
-Public Fetch sets the private option :literal:`_curl_retries`: Guzzle then does
-not repeat a request on its own with the whole time again.
+Public Fetch depends on one more internal of Guzzle, and only Public Fetch does.
+Its limits cover the header lines of an answer, including those after the body
+and those that Guzzle leaves out of its response. Only the function that Guzzle
+gives to libcurl sees all of them, so :literal:`SingleUseCurlFactory` asks the
+private method :literal:`CurlFactory::createHeaderFn()` for it and puts the
+limits before it. If a version of Guzzle has no such method, Public Fetch is
+refused with :literal:`transport_unsupported`, and every other request works as
+before. In :literal:`observe` and :literal:`disabled` mode, where Guzzle sends
+the request without a lease, Public Fetch sets :literal:`_curl_retries` as well:
+Guzzle then does not repeat a request on its own with the whole time again.
 
 .. _adr-0018-alternatives:
 
 Alternatives considered
 =======================
 
-* **Set a private SDK retry counter:** depends on internal SDK details.
+* **Rely on a private SDK retry counter alone:** depends on internal SDK
+  details.
 * **Middleware before the first send only:** does not bound hidden handle
   creation within the same terminal attempt.
 * **Reset the factory after release or failed preparation:** reopens a

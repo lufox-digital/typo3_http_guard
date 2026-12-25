@@ -143,13 +143,28 @@ removes the guard. A client that code creates afterwards with TYPO3's
 :literal:`enforce` mode all other clients of TYPO3 refuse their requests with
 :literal:`configuration_invalid`. In the modes :literal:`observe` and
 :literal:`disabled`, :php:`RequestFactory` and the HTTP client of the container
-send unchecked and without an event as well; bound clients, Public Fetch and
-clients that code created before with :php:`GuzzleClientFactory` refuse their
-requests there too. In versions up to 0.1.5, :php:`RequestFactory` sends
-unchecked in :literal:`enforce` mode too. :literal:`http-guard:doctor` reports
-the case with
-:literal:`configuration_invalid` and exit code 3. If the change happens only in
-web requests, the box in the :ref:`control-center` shows it.
+send unchecked as well; mode :literal:`observe` reports each of these requests
+as :literal:`would_deny` with :literal:`configuration_invalid`. Bound clients,
+Public Fetch and clients that code created before with
+:php:`GuzzleClientFactory` refuse their requests there too. In versions up to
+0.1.5, :php:`RequestFactory` sends unchecked in :literal:`enforce` mode too.
+
+**A handler that is added too late stops the requests.** An extension that adds
+its handler to :literal:`HTTP.handler` only after TYPO3 has booted, for example
+in :file:`ext_tables.php` or in an event listener, puts it behind the last
+handler of the guard. All clients of TYPO3 then refuse their requests with
+:literal:`configuration_invalid`. Only the HTTP client of the container still
+sends in the modes :literal:`observe` and :literal:`disabled`, unchecked; mode
+:literal:`observe` reports that. The extension has to add the handler in its
+:file:`ext_localconf.php`.
+
+:literal:`http-guard:doctor` reports both cases with
+:literal:`configuration_invalid` and exit code 3 when they also occur on the
+command line. The box in the :ref:`control-center` shows them when they occur in
+requests of the backend. Neither sees a change that is made only in the
+frontend. The message of the exception, for example in the TYPO3 log, then names
+the cause. Where a request is sent and only reported, search the extensions for
+:literal:`['HTTP']['handler']`.
 
 Close these gaps with network measures: egress filtering on the host or
 the network, and no route from the web server to systems it does not

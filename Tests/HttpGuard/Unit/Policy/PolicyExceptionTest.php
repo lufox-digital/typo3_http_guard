@@ -15,7 +15,6 @@ use GuzzleHttp\Exception\TransferException;
 use InvalidArgumentException;
 use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use Lufox\HttpGuard\PolicyException;
-use Lufox\HttpGuard\Transport\RuntimeSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -49,19 +48,16 @@ final class PolicyExceptionTest extends TestCase
         }
     }
 
+    /** Code that catches every exception of Guzzle also asks a refusal for its request and for what libcurl reported. */
     public function testNoRequestIsKept(): void
     {
         $refusal = new PolicyException('address_forbidden');
-        if (RuntimeSupport::major() === 7) {
-            self::assertFalse(method_exists($refusal, 'getRequest'));
-
-            return;
-        }
         $request = $refusal->getRequest();
         self::assertSame('GET', $request->getMethod());
         self::assertSame('', (string) $request->getUri());
         self::assertSame([], $request->getHeaders());
         self::assertSame('', (string) $request->getBody());
+        self::assertSame([], $refusal->getHandlerContext());
     }
 
     public function testAnUnknownReasonIsAProgrammingError(): void
