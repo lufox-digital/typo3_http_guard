@@ -215,22 +215,25 @@ Geschützt sind der registrierte Core-RequestFactory-Pfad nach Aktivierung, der
 HTTP-Client, den TYPO3 in seinem Container als
 :php:`Psr\Http\Client\ClientInterface` und :php:`GuzzleHttp\ClientInterface`
 anbietet, und die gebundenen Clients der Guard-Factories. Den Client des
-Containers teilen sich alle Services eines Prozesses, und er behält die
-Handler, die bei seiner Erzeugung registriert sind. Mit dieser Extension
-erzeugt ihn der Container erst mit dem ersten Request. Bei widersprüchlichen
-Middlewarepositionen oder ABI-/Versionskonflikten wird der geschützte Pfad
-ausdrücklich abgelehnt. Bestehende Core-Kontextrestriktionen bleiben kumulativ.
+Containers teilen sich alle Services eines Prozesses. Er behält die Handler, die
+bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
+Request nach. Bei widersprüchlichen Middlewarepositionen oder
+ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
+Bestehende Core-Kontextrestriktionen bleiben kumulativ.
 Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
 keine privaten Rechte.
 
 Die Extension kann keine beliebige PHP-Codeausführung einschließen.
 Folgende Pfade benötigen eine eigene Integration:
 
-* Frühe Bootstrap-Aufrufe vor der Registrierung. Im Modus enforce lehnen die
-  geschützte RequestFactory und der HTTP-Client des Containers sie mit
-  :literal:`configuration_invalid` ab. In den Modi observe und disabled gehen
-  sie ohne Meldung hinaus, und der Client des Containers arbeitet danach bis zum
-  Ende des Prozesses ohne den Guard.
+* Frühe Bootstrap-Aufrufe vor der Registrierung. Der Guard registriert seine
+  Handler in einem Listener für
+  :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Der Listener einer anderen
+  Extension für dasselbe Event kann vorher laufen: Sendet er Requests, braucht er
+  den Eintrag :literal:`after: 'nr-http-guard/register'`. Im Modus enforce lehnen
+  die geschützte RequestFactory und der HTTP-Client des Containers frühere
+  Aufrufe mit :literal:`configuration_invalid` ab. In den Modi observe und
+  disabled gehen sie ohne Meldung hinaus.
 * Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
   Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
   sendet sie die RequestFactory von TYPO3 selbst.

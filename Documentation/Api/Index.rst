@@ -120,6 +120,21 @@ contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
 
+The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
+is prepared for an unreachable server and catches this class or
+:php:`GuzzleException` therefore handles a refusal in the same way:
+:php:`GeneralUtility::getUrl()` returns :php:`false`, and the page error
+handler of the Core answers with its own message and status 404 when the
+configured error page is refused. To tell a refusal from other failures, catch
+:php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
+
+A refusal is no :php:`ConnectException`, because retry middleware commonly
+repeats that one. A middleware that repeats after every
+:php:`GuzzleException` has to leave out
+:php:`OutboundPolicyExceptionInterface`: repeating a refused request changes
+nothing. With Guzzle 8, :php:`getRequest()` returns an empty request, so that a
+log of the exception holds no address, headers or body.
+
 .. _api-sdk-options:
 
 SDK options and streaming
@@ -147,12 +162,20 @@ A callback, resolver, decision reporter or log writer may send another
 guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
-The nested request uses the same resolver, decision reporter and log writer.
-One of these that sends a request for every call has to skip the calls that
-its own request causes; otherwise the requests nest without end.
+The nested request uses the same resolver and decision reporter. One of these
+that sends a request for every call has to skip the calls that its own request
+causes; otherwise the requests nest without end. A log writer of TYPO3 is
+called once more, for the decision about its own request, but not for the
+decision about the request with which it sends this second entry.
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its
 callbacks at that moment, as the next paragraph describes.
+
+A log writer that sends the log entries to a server in the internal network
+needs the client that is bound to an endpoint profile, see
+:ref:`api-endpoint`. This client exists only after booting: ask for it with the
+first entry, not in the constructor of the writer. Catch the exceptions of its
+requests, because TYPO3 passes them on to the code that writes the log entry.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its

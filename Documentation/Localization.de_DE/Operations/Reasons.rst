@@ -61,7 +61,7 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
     * - :literal:`configuration_invalid`
       - Schemafehler, widersprüchliche Registry oder Middlewareposition oder ein
         Request der RequestFactory oder des HTTP-Clients im Container, bevor
-        TYPO3 gestartet ist.
+        der Guard registriert ist.
       - :literal:`config-check`, :literal:`doctor` und Serviceverdrahtung
         prüfen; fehlerhaften Deploymentstand beheben. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
@@ -74,7 +74,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
         einen eigenen Schlüssel ergänzen. Einen Request, den Code während des
-        Starts von TYPO3 sendet, später senden.
+        Starts von TYPO3 sendet, später senden; :ref:`security-coverage` nennt
+        den Eintrag, den ein Listener für das :php:`BootCompletedEvent` braucht.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

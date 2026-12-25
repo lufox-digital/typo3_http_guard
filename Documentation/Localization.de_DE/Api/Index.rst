@@ -120,6 +120,23 @@ enthalten keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können
 den Code für eine verständliche Fehlermeldung verwenden; Geheimnisse oder
 vollständige Requests gehören nicht in einen ergänzenden Fehlerlog.
 
+Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
+der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
+:php:`GuzzleException` fängt, behandelt eine Ablehnung deshalb genauso:
+:php:`GeneralUtility::getUrl()` gibt :php:`false` zurück, und der
+Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
+404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
+anderen Fehlern unterscheiden will, fängt
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+
+Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
+üblicherweise wiederholt. Eine Middleware, die nach jeder
+:php:`GuzzleException` wiederholt, muss
+:php:`OutboundPolicyExceptionInterface` auslassen: Eine abgelehnte Anfrage zu
+wiederholen ändert nichts. Mit Guzzle 8 gibt :php:`getRequest()` eine leere
+Anfrage zurück, damit ein Log der Exception weder Adresse noch Header oder Body
+enthält.
+
 .. _api-sdk-options:
 
 SDK-Optionen und Streaming
@@ -148,13 +165,22 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Sendet
-einer davon bei jedem Aufruf einen Request, muss er die Aufrufe überspringen,
-die sein eigener Request auslöst; sonst verschachteln sich die Requests ohne
-Ende. Ein Promise-Callback
+Request nutzt denselben Resolver und Decision-Reporter. Sendet einer davon bei
+jedem Aufruf einen Request, muss er die Aufrufe überspringen, die sein eigener
+Request auslöst; sonst verschachteln sich die Requests ohne Ende. Ein Log-Writer
+von TYPO3 wird noch einmal aufgerufen, für die Entscheidung über seinen eigenen
+Request, aber nicht für die Entscheidung über den Request, mit dem er diesen
+zweiten Eintrag sendet. Ein Promise-Callback
 darf auch auf einen anderen ausstehenden Transfer desselben Clients warten,
 außer dieser wird in diesem Moment vorbereitet oder steckt in einem seiner
 Callbacks, wie der nächste Absatz beschreibt.
+
+Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
+braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
+:ref:`api-endpoint`. Diesen Client gibt es erst nach dem Boot: Er ist mit dem
+ersten Eintrag anzufordern, nicht im Konstruktor des Writers. Die Exceptions
+seiner Requests muss der Writer fangen, weil TYPO3 sie an den Code weitergibt,
+der den Log-Eintrag schreibt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange
