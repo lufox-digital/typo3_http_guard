@@ -12,7 +12,6 @@ namespace Netresearch\HttpGuard\Transport;
 use Closure;
 use Netresearch\HttpGuard\ConnectionPolicyContext;
 use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardedSocket;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\OutboundConnectionException;
@@ -46,7 +45,7 @@ final readonly class SocketConnector
     public function connect(ConnectionPolicyContext $context, int $connectTimeoutMs, #[SensitiveParameter] ?Closure $keyExchange): GuardedSocket
     {
         $mode          = $context->mode;
-        $correlationId = DecisionEvent::newCorrelationId();
+        $correlationId = $this->engine->newCorrelationId();
         try {
             $profile = $this->registry->issuedConnectionProfile($context);
             if (!$profile instanceof ConnectionProfile) {

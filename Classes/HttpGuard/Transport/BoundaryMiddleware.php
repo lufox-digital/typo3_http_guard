@@ -17,7 +17,6 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use LogicException;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -67,7 +66,7 @@ final class BoundaryMiddleware
                     return $next($request, $options);
                 }
                 // Every event that this request causes, here and below, carries the same identifier.
-                $correlationId = DecisionEvent::newCorrelationId();
+                $correlationId = $this->engine->newCorrelationId();
                 if ($this->config->mode === 'observe') {
                     return $this->forward($next, $request, $options, $correlationId);
                 }

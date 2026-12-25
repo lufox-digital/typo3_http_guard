@@ -13,7 +13,6 @@ use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\GuardConfig;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
@@ -119,7 +118,7 @@ final class TerminalGuardMiddleware
      */
     private function observe(RequestInterface $request, array $options, ?ObservedRequest $observation, OptionSanitizer $sanitizer): void
     {
-        $correlationId = $observation->correlationId ?? DecisionEvent::newCorrelationId();
+        $correlationId = $observation->correlationId ?? $this->engine->newCorrelationId();
         // Without an origin the boundary has already reported the request.
         if (!$observation instanceof ObservedRequest || $observation->origin !== null) {
             try {

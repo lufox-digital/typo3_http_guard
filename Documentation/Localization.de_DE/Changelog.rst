@@ -77,10 +77,13 @@ Das Paket lässt sich neben Paketen installieren, die noch
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
 Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
-aufgerufen. Ein Writer, der seine Einträge über HTTP an ein Log-System sendet,
-das die Policy ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die
-Obergrenze der Logeinträge je Minute erreicht war. Solche Entscheidungen werden
-nur noch gezählt. Siehe :ref:`api-sdk-options`.
+aufgerufen, auch wenn er nicht auf sie wartet. Ein Writer, der seine Einträge
+über HTTP an ein Log-System sendet, das die Policy ablehnt, wurde für jede
+Ablehnung erneut aufgerufen, bis die Obergrenze der Logeinträge je Minute
+erreicht war; mit dem Wert 1 für :literal:`logging.allowedSampleRate` rief sich
+ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur noch
+gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
+:php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
 dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur

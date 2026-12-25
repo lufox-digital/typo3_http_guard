@@ -73,10 +73,14 @@ The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
 version 2.0 before, so Composer refused the installation.
 
-A log writer is not called for decisions on requests that it sends itself. A
-writer that sends its records over HTTP to a log system that the policy refuses
-was called again for each refusal, until the limit of log entries per minute
-was reached. Such decisions are only counted. See :ref:`api-sdk-options`.
+A log writer is not called for decisions on requests that it sends itself,
+whether it waits for them or not. A writer that sends its records over HTTP to a
+log system that the policy refuses was called again for each refusal, until the
+limit of log entries per minute was reached; with
+:literal:`logging.allowedSampleRate` set to 1, a writer called itself without
+end. Such decisions are only counted. A decision reporter of your own recognizes
+them by the new property :php:`nested` of :php:`DecisionEvent`. See
+:ref:`api-sdk-options`.
 
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket

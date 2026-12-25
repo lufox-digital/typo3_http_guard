@@ -189,14 +189,26 @@ denselben Client einen weiteren geschützten Request senden. Dieser
 verschachtelte Request läuft als eigener Versuch. Der auslösende Transfer
 wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
-Request nutzt denselben Resolver, Decision-Reporter und Log-Writer. Für
-Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der Guard
-ihn nicht auf; er zählt sie nur. Lehnt die Policy das Log-System ab, steht diese
-Ablehnung daher in keinem Eintrag dieses Writers. Prüfen Sie die Adresse des
-Log-Systems vorher mit :literal:`http-guard:policy-check`. Ein eigener Resolver
-oder Decision-Reporter, der bei jedem Aufruf eine Anfrage sendet, muss die
-Aufrufe überspringen, die seine eigene Anfrage auslöst; sonst verschachteln sich
-die Anfragen ohne Ende.
+Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
+
+Für Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der
+Guard ihn nicht auf, auch wenn er nicht auf sie wartet; er zählt sie nur. Lehnt
+die Policy das Log-System ab, steht diese Ablehnung daher in keinem Eintrag
+dieses Writers. Prüfen Sie die Adresse des Log-Systems vorher mit
+:literal:`http-guard:policy-check`. Der Guard erkennt diese Anfragen daran, dass
+sie beginnen, während der Log-Writer läuft. Eine Anfrage, die ein
+Promise-Callback der Anwendung startet, während der Log-Writer auf seine eigene
+wartet, wird deshalb ebenfalls nur gezählt. Ein Redirect, dem eine Anfrage erst
+nach der Rückkehr des Log-Writers folgt, ist eine neue Anfrage; das Log-System
+sollte daher ohne Redirect antworten.
+
+Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
+die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert
+:php:`true` hat. Ein eigener Resolver, der bei jedem Aufruf eine Anfrage sendet,
+muss die Aufrufe überspringen, die seine eigene Anfrage auslöst. Sonst
+verschachteln sich die Anfragen ohne Ende. Die Ereignisse anderer Anfragen, über
+die der Guard in der Zwischenzeit entscheidet, erhält der Reporter nach seiner
+Rückkehr.
 
 Ein Promise-Callback darf auch auf einen anderen ausstehenden Transfer desselben
 Clients warten, außer dieser wird in diesem Moment vorbereitet oder steckt in
