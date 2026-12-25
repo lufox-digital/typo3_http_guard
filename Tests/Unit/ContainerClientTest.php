@@ -241,6 +241,27 @@ final class ContainerClientTest extends TestCase
         $client->request('GET', self::ALLOWED, ['allow_redirects' => ['max' => 3]]);
     }
 
+    /** The option means the same to the caller, whatever the setting of TYPO3 was when the client was created. */
+    #[DataProvider('modes')]
+    public function testACallWithoutRedirectsFollowsNoneWhenTheSettingChanges(string $mode): void
+    {
+        $moved = fn (callable $next): Closure => function () use ($next): PromiseInterface {
+            unset($next);
+            ++$this->sent;
+
+            return Create::promiseFor(new Response(302, ['Location' => '/next']));
+        };
+        $container                                             = $this->container($mode, ['moved' => $moved]);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allow_redirects'] = false;
+        $client                                                = $container->get(GuzzleClientInterface::class);
+        self::assertInstanceOf(Client::class, $client);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allow_redirects'] = ['max' => 5, 'strict' => false];
+        $this->boot($container);
+        self::assertSame(302, $client->sendRequest(new Request('GET', self::ALLOWED))->getStatusCode());
+        self::assertSame(302, $client->request('GET', self::ALLOWED, ['allow_redirects' => false])->getStatusCode());
+        self::assertSame(2, $this->sent);
+    }
+
     /** TYPO3 may load an ext_localconf.php that sets the policy after the one that sends the request. */
     #[DataProvider('modes')]
     public function testAnEarlyRequestDoesNotFixThePolicyOfTheProcess(string $mode): void

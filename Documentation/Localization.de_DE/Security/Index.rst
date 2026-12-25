@@ -225,9 +225,11 @@ Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
 ihn als :literal:`would_deny`. Ändert sich die TYPO3-Einstellung
 :literal:`HTTP.allow_redirects`, nachdem dieser Client erzeugt wurde, zum
 Beispiel weil der Guard sie an die Policy anpasst, erhält ein Request, der den
-früheren Wert selbst übergibt, die aktuelle Einstellung, auch bei
-:php:`sendRequest()`. Die Policy begrenzt und beurteilt seine Redirects
-weiterhin.
+früheren Wert selbst übergibt, die aktuelle Einstellung. Die Policy begrenzt und
+beurteilt seine Redirects weiterhin. Der Wert :literal:`false`, den auch
+:php:`sendRequest()` übergibt, wird nie ersetzt: Ein solcher Request folgt keinem
+Redirect. Ein Client, der erzeugt wurde, als die Einstellung :literal:`false`
+war, folgt deshalb weiterhin keinem.
 Bei widersprüchlichen Middlewarepositionen oder
 ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
 Bestehende Core-Kontextrestriktionen bleiben kumulativ.

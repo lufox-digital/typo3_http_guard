@@ -223,8 +223,10 @@ send it; once TYPO3 has booted, observe mode reports it as
 :literal:`would_deny`. When the TYPO3 setting :literal:`HTTP.allow_redirects`
 changes after this client was created, for example because the guard adapts it
 to the policy, a request that passes the former value itself gets the current
-setting, :php:`sendRequest()` included; the policy still limits and judges its
-redirects. Inconsistent middleware positions or ABI and version
+setting; the policy still limits and judges its redirects. The value
+:literal:`false`, which :php:`sendRequest()` passes too, is never replaced: such
+a request follows no redirect. A client that was created while the setting was
+:literal:`false` therefore keeps following none. Inconsistent middleware positions or ABI and version
 conflicts explicitly reject the protected path. Existing Core context
 restrictions remain cumulative. A flat legacy Vault host list does not grant
 private access to the public Core client.

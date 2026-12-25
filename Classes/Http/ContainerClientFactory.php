@@ -101,7 +101,8 @@ final class ContainerClientFactory
 
     /**
      * The guard adapts the redirect setting of TYPO3 to the policy when it is registered. A client that
-     * exists already has the former setting, which the policy may refuse.
+     * exists already has the former setting, which the policy may refuse. The value false stays: sendRequest() and
+     * callers that follow no redirect pass it, and it cannot be told apart from a former setting of false.
      *
      * @param callable(RequestInterface, array<array-key, mixed>): PromiseInterface $next
      *
@@ -111,7 +112,8 @@ final class ContainerClientFactory
     {
         return static function (RequestInterface $request, array $options) use ($next, $default, $former): PromiseInterface {
             $present = self::setting('allow_redirects');
-            if ($present !== $former && ($options['allow_redirects'] ?? null) === $default) {
+            $value   = $options['allow_redirects'] ?? null;
+            if ($present !== $former && $value !== false && $value === $default) {
                 $options['allow_redirects'] = $present;
             }
 
