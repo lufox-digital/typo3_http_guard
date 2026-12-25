@@ -256,7 +256,7 @@ Unterschiede in Versionen bis 0.2.0
 
 Dieses Handbuch beschreibt den aktuellen Stand des Repositorys. Die beiden
 folgenden Listen nennen die wichtigsten Abweichungen der veröffentlichten
-Versionen. Der :ref:`changelog` beschreibt jede Änderung.
+Versionen. Das :ref:`changelog` beschreibt jede Änderung.
 
 .. _security-versions-020:
 
