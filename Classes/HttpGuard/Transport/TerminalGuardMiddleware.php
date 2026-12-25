@@ -57,10 +57,9 @@ final class TerminalGuardMiddleware
         return function (RequestInterface $request, array $options) use ($next, $transfers): PromiseInterface {
             try {
                 ($this->registryAssertion ?? static function (): void {})();
-                if (($options['sink'] ?? null) instanceof LimitedBody) {
-                    // The caller of Public Fetch sets these limits, not the policy. So they apply in every mode.
-                    $options = $options['sink']->next($options);
-                }
+                $limited = ($options['sink'] ?? null) instanceof LimitedBody ? $options['sink'] : null;
+                // The caller of Public Fetch sets these limits, not the policy. So they apply in every mode.
+                $options = $limited?->next($options) ?? $options;
                 if ($this->config->mode === 'disabled') {
                     return $next($request, $options);
                 }
@@ -73,7 +72,7 @@ final class TerminalGuardMiddleware
                     unset($options[ObservedRequest::OPTION]);
                     $this->observe($request, $options, $observation instanceof ObservedRequest ? $observation : null, $sanitizer);
 
-                    return $next($request, $options);
+                    return $next($request, $limited?->shorten($options) ?? $options);
                 }
                 $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
                 if ($refused instanceof PolicyException) {

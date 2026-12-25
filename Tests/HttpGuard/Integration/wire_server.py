@@ -172,6 +172,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(packed)
             return
+        if self.path.startswith('/long-headers'):
+            # About 270 KiB. Every libcurl accepts that: releases before 8.3.0 have no limit, the others one of 300 KiB.
+            self.send_response(200)
+            for number in range(270):
+                self.send_header('X-Filler-%d' % number, 'x' * 1000)
+            self.send_header('Content-Length', '4')
+            self.end_headers()
+            try:
+                self.wfile.write(b'body')
+            except (BrokenPipeError, ConnectionResetError):
+                with lock:
+                    state['aborted'] += 1
+            return
         if self.path.startswith('/timeout'):
             time.sleep(2)
         if self.path.startswith('/digest') and not self.headers.get('Authorization', '').startswith('Digest username="synthetic-user"'):

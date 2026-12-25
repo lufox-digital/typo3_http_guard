@@ -426,13 +426,18 @@ Every Public Fetch has limits for size and time, in all three modes. The server
 of a URL that somebody else supplied decided alone how much it sent: 300 KB of
 compressed data became 300 MB on disk, and an answer could go on without end. By
 default, the body may have 10 MiB after it was decompressed, the fetch with its
-redirects may take 30 seconds, and establishing a connection may take 10
-seconds. A fetch that exceeds a limit ends with
-:php:`PublicFetchLimitException`. **This is a breaking change:** code that
-retrieves larger documents or waits longer has to pass
-:php:`PublicFetchLimits` to :php:`fetch()`, and a class of your own that
-implements :php:`PublicFetchClientInterface`, such as a test double, needs the
-new third parameter. See :ref:`api-public-fetch-limits`.
+name lookups and redirects may take 30 seconds, and establishing a connection
+may take 10 seconds. In :literal:`enforce` mode, the header lines of an answer
+may have 256 KiB. A fetch that is too large or takes too long ends with
+:php:`PublicFetchLimitException`; a server that does not accept a connection in
+time causes the :php:`ConnectException` of Guzzle, as an unreachable one does.
+**This is a breaking change:** code that retrieves larger documents or waits
+longer has to pass :php:`PublicFetchLimits` to :php:`fetch()`, and a class of
+your own that implements :php:`PublicFetchClientInterface`, such as a test
+double, needs the new third parameter. See :ref:`api-public-fetch-limits`.
+
+The setting :literal:`HTTP.stream` of TYPO3 no longer applies to a Public Fetch.
+In :literal:`enforce` mode it made the guard refuse every fetch.
 
 The code marks the types of the public API with :php:`@api` and all other
 classes with :php:`@internal`. Nothing said which classes an extension may use.

@@ -148,14 +148,23 @@ end. Every fetch therefore has limits, in every mode of the guard:
       - The body, counted after it was decompressed
     * - :php:`seconds`
       - 30
-      - The whole fetch with its redirects; a name lookup can add to it
+      - The whole fetch with its name lookups, redirects and repeated requests
     * - :php:`connectSeconds`
       - 10
       - Establishing one connection
 
 A shorter :literal:`timeout` or :literal:`connect_timeout` in the HTTP settings
 of TYPO3 stays in force. The transfer stops at the limit, and nothing above it
-is stored. Pass other limits with the call:
+is stored. Only a name lookup of the guard is not interrupted: if the time ends
+during a lookup, the fetch ends after it. :ref:`security-dns` states how long a
+lookup can take.
+
+The header lines of an answer have a limit of their own. In :literal:`enforce`
+mode it is 256 KiB. In the other modes Guzzle sends the request, and only
+libcurl limits them: to 300 KiB from version 8.3.0 on. Older versions have no
+limit.
+
+Pass other limits with the call:
 
 .. code-block:: php
     :caption: Tighter limits for a link preview
@@ -175,11 +184,12 @@ that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
 
 *   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
     its addresses, a redirect or the method.
-*   :php:`PublicFetchLimitException`: the answer is larger or takes longer than
-    the limits allow.
+*   :php:`PublicFetchLimitException`: the answer is too large, or the fetch
+    takes too long.
 *   An exception of Guzzle, for example :php:`ConnectException` or
-    :php:`TooManyRedirectsException`: the server cannot be reached or redirects
-    too often. Its message can contain the URL, so do not show it to visitors.
+    :php:`TooManyRedirectsException`: the server cannot be reached, or not
+    within :php:`connectSeconds`, or it redirects too often. Its message can
+    contain the URL, so do not show it to visitors.
 
 Catch the first one before :php:`ClientExceptionInterface`, because it
 implements that interface as well.
@@ -224,6 +234,11 @@ is wrong. The wording can change; evaluate the code. Exception messages
 contain no URLs, credentials or request bodies. Applications can use
 the code for an understandable error message; do not include secrets
 or complete requests in supplementary error logs.
+
+In most cases, a refusal comes before anything was sent. The server may have
+processed the request when its answer was a redirect that the policy does not
+permit, or when the last check found another address behind the connection than
+the approved ones.
 
 The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
 is prepared for an unreachable server and catches this class or

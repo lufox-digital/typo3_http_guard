@@ -20,6 +20,8 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
 {
     private bool $created             = false;
     private ?PolicyException $refusal = null;
+    private ?CurlHandle $handle       = null;
+    private int $headerBytes          = 0;
 
     public function __construct(private readonly CurlFactoryInterface $factory) {}
 
@@ -42,8 +44,19 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
 
             throw $this->refuse();
         }
+        $this->handle = $easy->handle;
 
         return $easy;
+    }
+
+    /** The size of all header lines that the native handle has received, also after its release. */
+    public function headerBytes(): int
+    {
+        if ($this->handle instanceof CurlHandle) {
+            $this->headerBytes = curl_getinfo($this->handle, CURLINFO_HEADER_SIZE);
+        }
+
+        return $this->headerBytes;
     }
 
     /** The refusal with which the guard ends the native attempt: of a handle here, or of the connected address. */
@@ -60,6 +73,8 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
 
     public function release(EasyHandle $easy): void
     {
+        $this->headerBytes();
+        $this->handle = null;
         $this->factory->release($easy);
     }
 }

@@ -197,6 +197,15 @@ final class TransferLease
         } finally {
             $this->driving = $outer;
         }
+        $this->limited()?->headers($this->factory?->headerBytes() ?? 0);
+    }
+
+    /** The body of a Public Fetch, which knows the limits of the fetch. */
+    private function limited(): ?LimitedBody
+    {
+        $sink = $this->options['sink'] ?? null;
+
+        return $sink instanceof LimitedBody ? $sink : null;
     }
 
     /**
@@ -228,8 +237,9 @@ final class TransferLease
         if ($this->stopCancelled()) {
             return;
         }
-        $plan       = $this->planRequest($request);
-        $this->plan = $plan;
+        $plan          = $this->planRequest($request);
+        $this->plan    = $plan;
+        $this->options = $this->limited()?->shorten($this->options) ?? $this->options;
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
             return;

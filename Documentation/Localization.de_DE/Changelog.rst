@@ -452,13 +452,20 @@ Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der Se
 einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel er
 sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und eine
 Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
-Entpacken 10 MiB groß sein, der Abruf mit seinen Redirects darf 30 Sekunden
-dauern und der Aufbau einer Verbindung 10 Sekunden. Ein Abruf, der eine Grenze
-überschreitet, endet mit :php:`PublicFetchLimitException`. **Diese Änderung ist
-nicht abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet,
-muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse,
-die :php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
+Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen und Redirects
+darf 30 Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Im Modus
+:literal:`enforce` dürfen die Headerzeilen einer Antwort 256 KiB groß sein. Ein
+Abruf, der zu groß ist oder zu lange dauert, endet mit
+:php:`PublicFetchLimitException`; ein Server, der eine Verbindung nicht
+rechtzeitig annimmt, führt wie ein nicht erreichbarer zur
+:php:`ConnectException` von Guzzle. **Diese Änderung ist nicht
+abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet, muss
+:php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse, die
+:php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
 den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
+
+Die Einstellung :literal:`HTTP.stream` von TYPO3 gilt nicht mehr für Public
+Fetch. Im Modus :literal:`enforce` lehnte der Guard damit jeden Abruf ab.
 
 Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
 anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine

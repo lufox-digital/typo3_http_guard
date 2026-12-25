@@ -151,15 +151,24 @@ Modus des Guards:
       - Den Body, gezählt nach dem Entpacken
     * - :php:`seconds`
       - 30
-      - Den ganzen Abruf mit seinen Redirects; eine Namensauflösung kann
-        hinzukommen
+      - Den ganzen Abruf mit seinen Namensauflösungen, Redirects und
+        wiederholten Anfragen
     * - :php:`connectSeconds`
       - 10
       - Den Aufbau einer Verbindung
 
 Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
 HTTP-Einstellungen von TYPO3 gilt weiterhin. Die Übertragung endet an der Grenze,
-und nichts darüber wird gespeichert. Andere Grenzen übergeben Sie beim Aufruf:
+und nichts darüber wird gespeichert. Nur eine Namensauflösung des Guards wird
+nicht unterbrochen: Läuft die Zeit währenddessen ab, endet der Abruf nach ihr.
+Wie lange eine Auflösung dauern kann, steht unter :ref:`security-dns`.
+
+Für die Headerzeilen einer Antwort gilt eine eigene Grenze. Im Modus
+:literal:`enforce` sind es 256 KiB. In den anderen Modi sendet Guzzle die
+Anfrage, und nur libcurl begrenzt sie: ab Version 8.3.0 auf 300 KiB. Ältere
+Versionen haben keine Grenze.
+
+Andere Grenzen übergeben Sie beim Aufruf:
 
 .. code-block:: php
     :caption: Engere Grenzen für eine Linkvorschau
@@ -179,12 +188,12 @@ Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
 
 *   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
     Adressen, einen Redirect oder die Methode ab.
-*   :php:`PublicFetchLimitException`: Die Antwort ist größer oder dauert länger,
-    als die Grenzen erlauben.
+*   :php:`PublicFetchLimitException`: Die Antwort ist zu groß, oder der Abruf
+    dauert zu lange.
 *   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
-    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder leitet
-    zu oft weiter. Ihre Meldung kann die URL enthalten; zeigen Sie sie deshalb
-    nicht den Besuchern.
+    :php:`TooManyRedirectsException`: Der Server ist nicht oder nicht innerhalb
+    von :php:`connectSeconds` erreichbar, oder er leitet zu oft weiter. Ihre
+    Meldung kann die URL enthalten; zeigen Sie sie deshalb nicht den Besuchern.
 
 Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
 implementiert auch dieses Interface.
@@ -231,6 +240,11 @@ Wortlaut kann sich ändern; auszuwerten ist der Code. Exceptiontexte enthalten
 keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können den Code für
 eine verständliche Fehlermeldung verwenden; Geheimnisse oder vollständige
 Requests gehören nicht in einen ergänzenden Fehlerlog.
+
+Meist kommt eine Ablehnung, bevor etwas gesendet wurde. Der Server kann die
+Anfrage aber verarbeitet haben, wenn seine Antwort ein Redirect war, den die
+Policy nicht erlaubt, oder wenn die letzte Prüfung hinter der Verbindung eine
+andere Adresse gefunden hat als die freigegebenen.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
