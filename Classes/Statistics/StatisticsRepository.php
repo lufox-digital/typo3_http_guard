@@ -566,11 +566,12 @@ final readonly class StatisticsRepository
             $values[] = $entry->lastSeen;
             array_push($types, ...$rowTypes);
         }
-        $row = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
-        $sql = sprintf(
+        $row      = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
+        $platform = $connection->getDatabasePlatform();
+        $sql      = sprintf(
             'INSERT INTO %s (%s) VALUES %s',
-            $connection->quoteIdentifier(self::TABLE),
-            implode(', ', array_map($connection->quoteIdentifier(...), self::COLUMNS)),
+            $platform->quoteSingleIdentifier(self::TABLE),
+            implode(', ', array_map($platform->quoteSingleIdentifier(...), self::COLUMNS)),
             implode(', ', array_fill(0, count($counters), $row)),
         );
         $this->afterDeadlock(static fn (): int|string => $connection->executeStatement($sql, $values, $types));
