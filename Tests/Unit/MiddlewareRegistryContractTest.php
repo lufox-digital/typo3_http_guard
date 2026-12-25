@@ -235,7 +235,8 @@ final class MiddlewareRegistryContractTest extends TestCase
         yield 'other mode' => [['mode' => 'observe'], RegistrationMessage::EARLY_POLICY];
         yield 'further address' => [['deniedCidrs' => ['8.8.4.4/32']], RegistrationMessage::EARLY_POLICY];
         yield 'invalid policy' => [['mode' => 'open'], 'The policy of HTTP Guard is invalid: mode must be '];
-        yield 'no policy' => [null, RegistrationMessage::EARLY_POLICY];
+        yield 'no policy' => [[], RegistrationMessage::EARLY_POLICY];
+        yield 'key without a value' => [null, 'The policy of HTTP Guard is invalid: policy has no value '];
     }
 
     public function testAPolicyThatIsSetAgainWithTheSameMeaningIsAccepted(): void
