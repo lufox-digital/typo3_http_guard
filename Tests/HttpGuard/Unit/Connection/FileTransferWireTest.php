@@ -516,6 +516,16 @@ final class FileTransferWireTest extends TestCase
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->downloadTo('/export/large.bin', $readOnly, 60000))[0]);
     }
 
+    public function testAFileAndAListingThatArriveInSeveralPartsAreReturnedCompletely(): void
+    {
+        $contents = str_repeat('0123456789', 4000);
+        $names    = array_map(static fn (int $number): string => sprintf('a-name-of-thirty-characters-%05d', $number), range(1, 700));
+        $server   = $this->server(['files' => ['/large.bin' => $contents] + array_fill_keys(array_map(static fn (string $name): string => '/export/' . $name, $names), '')]);
+        $client   = $this->client($server);
+        self::assertSame($contents, $client->download('/large.bin', 40000));
+        self::assertSame($names, $client->listDirectory('/export'));
+    }
+
     public function testRemoteFailuresAreCategoriesWithoutServerText(): void
     {
         $server = $this->server();
