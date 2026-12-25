@@ -27,6 +27,7 @@ use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
 use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
 use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Http\ActivePolicy;
 use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
 use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
 use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
@@ -122,20 +123,19 @@ final class AdapterRuntimeFixture
         };
         $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
         $core               = new GuzzleClientFactory();
+        $this->boot         = new DiagnosticBootState();
         $guarded            = new $replacement(
             $core,
-            $this->loader,
+            $this->activePolicy(),
             $this->registration,
-            fn (): PolicyEngine => $this->engine,
-            fn (): PolicyRegistry => $this->policy,
             new RequestFactory($core),
         );
         $this->guarded    = $guarded;
-        $this->middleware = new MiddlewareRegistry($this->factory, $this->config, new GlobalHttpDefaults(), $this->registration);
+        $this->middleware = new MiddlewareRegistry($this->factory, $this->loader, new GlobalHttpDefaults(), $this->registration);
         if ($register) {
             $this->middleware->register();
+            $this->boot->registered = true;
         }
-        $this->boot        = new DiagnosticBootState();
         $this->diagnostics = new DiagnosticsService(
             $this->loader,
             $this->boot,
@@ -146,6 +146,12 @@ final class AdapterRuntimeFixture
             $this->clock,
             static fn (): KnownStatistics => new KnownStatistics(),
         );
+    }
+
+    /** @param (Closure(): PolicyEngine)|null $engine */
+    public function activePolicy(?Closure $engine = null): ActivePolicy
+    {
+        return new ActivePolicy($this->boot, $this->loader, $this->library, $this->clock, $engine ?? fn (): PolicyEngine => $this->engine, fn (): PolicyRegistry => $this->policy);
     }
 
     /** @return array<string,mixed> */

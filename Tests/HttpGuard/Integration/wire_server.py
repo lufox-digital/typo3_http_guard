@@ -172,6 +172,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(packed)
             return
+        if self.path.startswith('/nested'):
+            packed = gzip.compress(gzip.compress(b'body', mtime=0), mtime=0)
+            self.send_response(200)
+            self.send_header('Content-Encoding', 'gzip, gzip')
+            self.send_header('Content-Length', str(len(packed)))
+            self.end_headers()
+            self.write(packed)
+            return
+        if self.path.startswith('/trailers/'):
+            # /trailers/<number>: lines of 1 KB after the body, which no size that libcurl reports includes.
+            self.send_response(200)
+            self.send_header('Transfer-Encoding', 'chunked')
+            self.end_headers()
+            self.write(b'4\r\nbody\r\n0\r\n' + (b'X-Filler: ' + b'x' * 1000 + b'\r\n') * int(self.path.split('/')[2]) + b'\r\n')
+            return
+        if self.path.startswith('/names/'):
+            # /names/<number>: header lines that have nothing but a name of their own.
+            names = b''.join(b'X%d:\r\n' % number for number in range(int(self.path.split('/')[2])))
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Length: 4\r\n' + names + b'\r\nbody')
+            return
+        if self.path.startswith('/cut'):
+            # The connection ends within a header line: libcurl reports no error, and Guzzle repeats such a request itself.
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Le')
+            self.connection.shutdown(socket.SHUT_RDWR)
+            self.close_connection = True
+            return
         if self.path.startswith('/long-headers'):
             # About 270 KiB. Every libcurl accepts that: releases before 8.3.0 have no limit, the others one of 300 KiB.
             self.send_response(200)
@@ -179,11 +205,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header('X-Filler-%d' % number, 'x' * 1000)
             self.send_header('Content-Length', '4')
             self.end_headers()
-            try:
-                self.wfile.write(b'body')
-            except (BrokenPipeError, ConnectionResetError):
-                with lock:
-                    state['aborted'] += 1
+            self.write(b'body')
             return
         if self.path.startswith('/timeout'):
             time.sleep(2)
@@ -203,11 +225,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(payload)))
         self.end_headers()
         if self.command != 'HEAD':
-            try:
-                self.wfile.write(payload)
-            except (BrokenPipeError, ConnectionResetError):
-                with lock:
-                    state['aborted'] += 1
+            self.write(payload)
+    def write(self, data):
+        """Counts a client that has gone away instead of failing."""
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            with lock:
+                state['aborted'] += 1
     def redirect(self, location, status=302, body=b''):
         self.send_response(status)
         self.send_header('Location', location)

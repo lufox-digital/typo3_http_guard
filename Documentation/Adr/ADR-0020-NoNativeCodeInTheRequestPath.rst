@@ -31,7 +31,9 @@ A prototype was built and measured on one shared virtual machine on 6 December
   saves less than 1 % of the CPU time of a guarded request. For a host with 64
   addresses, the most a resolution carries, the estimate is 19.5 to 26.7 %
   without DNS, depending on the addresses. When DNS resolves the host, it is
-  15.8 to 16.3 %, or 21.6 to 22.4 % together with native decoding.
+  15.8 to 16.3 %, or 21.6 to 22.4 % together with native decoding; this was
+  measured with IPv6 addresses of one form, nothing cached and a second query
+  over TCP.
 * With PHP's defaults, FFI works in web requests only from preloaded code.
   Enabling it in general gives every PHP script of the server access to C
   functions.

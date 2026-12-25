@@ -232,6 +232,21 @@ und die Datei danach löschen:
     https://www.example.org/ -> HTTP 200
     http://169.254.169.254/latest/meta-data/ -> Outbound HTTP policy: address_forbidden
 
+In einer klassischen Installation liegt kein Verzeichnis :file:`vendor/` neben
+dem Skript. Die Datei dort außerhalb des Web-Roots speichern, die Bibliotheken
+aus den TYPO3-Quellen laden und das Verzeichnis der Website angeben, in dem
+:file:`typo3conf/` liegt:
+
+.. code-block:: php
+    :caption: check-http-guard.php, andere Zeile für eine klassische Installation
+
+    $classLoader = require getenv('TYPO3_PATH_ROOT') . '/typo3_src/vendor/autoload.php';
+
+.. code-block:: bash
+    :caption: Das Skript für eine klassische Installation ausführen
+
+    TYPO3_PATH_ROOT=/pfad/zur/website php check-http-guard.php
+
 Ohne die Extension wird die zweite Anfrage gesendet. Das Skript prüft die
 Kommandozeile; für den Webserver und den Code des Projekts siehe
 :ref:`developer-testing-staging`. Über Clients außerhalb des HTTP-Pfads von

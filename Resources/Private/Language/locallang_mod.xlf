@@ -186,6 +186,9 @@
             <trans-unit id="notice.destinationsNotRecorded.text" resname="notice.destinationsNotRecorded.text">
                 <source>Destinations are not recorded; this is the default. To record them, choose one: as pseudonyms, switch on statisticsDeriveDestinationKey in the extension configuration, or set your own key with logging.hostHmacKeyEnv; in clear text, set logging.hostMode to "plain". Host names can be personal data.</source>
             </trans-unit>
+            <trans-unit id="notice.destinationsNotRecorded.key" resname="notice.destinationsNotRecorded.key">
+                <source>The website counts requests without their destination: the policy takes the key from the environment variable %1$s (logging.hostHmacKeyEnv), which is missing or empty in the PHP process of the website. With PHP-FPM, the configuration of the pool needs a line that begins with env[%1$s]. Then restart PHP-FPM.</source>
+            </trans-unit>
             <trans-unit id="notice.destinationsOff.text" resname="notice.destinationsOff.text">
                 <source>The extension setting statisticsRecordDestinations is off: new decisions are counted without a destination.</source>
             </trans-unit>
@@ -438,6 +441,9 @@
             <trans-unit id="storage.source.none" resname="storage.source.none">
                 <source>Not recorded</source>
             </trans-unit>
+            <trans-unit id="storage.source.missing" resname="storage.source.missing">
+                <source>Not recorded: the variable with your own key is missing (logging.hostHmacKeyEnv)</source>
+            </trans-unit>
             <trans-unit id="storage.plainKept" resname="storage.plainKept">
                 <source>Host names recorded in clear text before are still stored. They are deleted at the end of the retention period, or at once with {typo3} http-guard:statistics-prune --all.</source>
             </trans-unit>
@@ -599,6 +605,9 @@
             </trans-unit>
             <trans-unit id="fact.bound" resname="fact.bound">
                 <source>Profiles for this destination: %s</source>
+            </trans-unit>
+            <trans-unit id="fact.unused" resname="fact.unused">
+                <source>Profiles for this destination that the requests did not use: %s</source>
             </trans-unit>
             <trans-unit id="fact.cleartext" resname="fact.cleartext">
                 <source>Sent unencrypted (http://, ftp://, tcp://): %s</source>
@@ -955,10 +964,13 @@
                 <source>DNS answer contains a forbidden address</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.mixed.what" resname="reason.address_forbidden.mixed.what">
-                <source>The name server returned addresses of different kinds for this host name, and at least one of them is forbidden. This happens with faulty DNS entries, but also when someone tries to reach internal addresses through a public name.</source>
+                <source>The name server returned addresses of different kinds for this host name, and at least one of them is forbidden. This happens with an internal host that has an IPv4 and an IPv6 address and with faulty DNS entries, but also when someone tries to reach internal addresses through a public name.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.mixed.next" resname="reason.address_forbidden.mixed.next">
-                <source>Look up all addresses of the host name on the server. If the host belongs to you, correct its DNS entries. If not, check where the extension gets the address from.</source>
+                <source>Look up all addresses of the host name on the server. If they are right and the connection is intended, create an endpoint profile and enter all its networks under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). If they are wrong and the host belongs to you, correct its DNS entries. If the host is a foreign one, check where the extension gets the address from.</source>
+            </trans-unit>
+            <trans-unit id="reason.address_forbidden.mixed.bound.next" resname="reason.address_forbidden.mixed.bound.next">
+                <source>A profile exists, but it cannot allow every address of the host name: deniedCidrs of the policy blocks one, one is a link-local address (169.254.0.0/16, fe80::/10) or belongs to a reserved range, or one leads to the server itself and the profile does not set allowLoopback = true. Look up all addresses of the host name on the server and compare them with deniedCidrs.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.local.name" resname="reason.address_forbidden.local.name">
                 <source>This server itself (localhost)</source>
@@ -967,7 +979,7 @@
                 <source>The address leads to the server that TYPO3 runs on. Services there often answer without a login.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.local.next" resname="reason.address_forbidden.local.next">
-                <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
                 <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
@@ -979,7 +991,7 @@
                 <source>The host name leads to an address in an internal network.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.internal.next" resname="reason.address_forbidden.internal.next">
-                <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
                 <source>A profile exists, but it cannot allow this address: either deniedCidrs of the policy blocks it, or it is a link-local address (169.254.0.0/16, fe80::/10). Look up the address of the host name on the server and compare it with deniedCidrs.</source>
@@ -1024,13 +1036,13 @@
                 <source>The profile that the extension uses has expired. Or a request handler of another extension replaces the options of the request, so that the guard no longer recognizes it.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.next" resname="reason.grant_invalid.next">
-                <source>Check expiresAt of the profile. Extend it only after asking its owner. If it has not expired, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that replaces the options.</source>
+                <source>Check expiresAt of the profile. If it has expired, extend it only after asking its owner. Then restart all workers: a running worker keeps the policy that it loaded. If the message returns, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that replaces the options.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.connection.what" resname="reason.grant_invalid.connection.what">
                 <source>The connection profile that the extension uses has expired.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.connection.next" resname="reason.grant_invalid.connection.next">
-                <source>Check expiresAt of the profile. Extend it only after asking its owner.</source>
+                <source>Check expiresAt of the profile. Extend it only after asking its owner. Then restart all workers: a running worker keeps the policy that it loaded.</source>
             </trans-unit>
             <trans-unit id="reason.authority_mismatch.name" resname="reason.authority_mismatch.name">
                 <source>Destination does not match the checked URL</source>
@@ -1111,13 +1123,13 @@
                 <source>The name server gave no usable answer, or force_ip_resolve demands IPv4 or IPv6 and the host has no address of that kind. The guard therefore had no address to check.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.next" resname="reason.resolution_unverified.next">
-                <source>Check on the server whether the host name can be resolved. Compare force_ip_resolve in the call and in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] with the addresses of the host. Enforce mode blocks these requests.</source>
+                <source>The guard asks only the name servers in /etc/resolv.conf: check on the server whether they know the host name. A name from /etc/hosts or a short name with a search domain belongs in resolver.staticHosts; an internal address also needs an endpoint profile. Compare force_ip_resolve in the call and in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] with the addresses of the host. Enforce mode blocks these requests.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.connection.what" resname="reason.resolution_unverified.connection.what">
                 <source>The name server gave no usable answer, so the guard could not check the address.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.connection.next" resname="reason.resolution_unverified.connection.next">
-                <source>Check on the server whether the host name can be resolved. Enforce mode blocks these connections.</source>
+                <source>The guard asks only the name servers in /etc/resolv.conf: check on the server whether they know the host name. A name from /etc/hosts or a short name with a search domain belongs in resolver.staticHosts; the profile has to list an internal address under allowedCidrs. Enforce mode blocks these connections.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_limit.name" resname="reason.resolution_limit.name">
                 <source>DNS answer too large or circular</source>
@@ -1132,13 +1144,13 @@
                 <source>Guard not set up correctly</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.what" resname="reason.configuration_invalid.what">
-                <source>The guard was not completely in place when the request started: another extension has changed its request handlers or replaced its RequestFactory, or the request came before TYPO3 had finished starting.</source>
+                <source>The guard was not completely in place for this request: another extension has changed its request handlers or replaced its RequestFactory, or code uses a RequestFactory that it created with a client factory of its own.</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
-                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds only in web requests. If it reports none either, search the extension for a RequestFactory that it creates itself: the client factory has to be the one of TYPO3, GuzzleClientFactory.</source>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
-                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']. Flush all caches after a change. Single requests are in the log channel Lufox.HttpGuard.</source>
+                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']. Flush all caches after a change and restart all workers: a running worker keeps the policy that it loaded. Single requests are in the log channel Lufox.HttpGuard.</source>
             </trans-unit>
             <trans-unit id="reason.test" resname="reason.test">
                 <source>Test an address: {typo3} http-guard:policy-check &lt;URL&gt;, for a profile with --endpoint &lt;profile&gt;.</source>

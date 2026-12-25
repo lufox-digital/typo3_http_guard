@@ -116,7 +116,7 @@ final class RequestFactoryRegistryTest extends TestCase
         // Core activates an extension with a second container. Its factory finds the handlers of
         // the first one, which stay responsible.
         $fixture = $this->fixture = new AdapterRuntimeFixture(register: false);
-        $booted  = new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration);
+        $booted  = new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $fixture->registration);
         $booted->register();
         self::assertSame('address_forbidden', $this->refusal($fixture));
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];

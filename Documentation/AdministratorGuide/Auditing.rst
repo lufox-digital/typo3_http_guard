@@ -58,8 +58,10 @@ requests.
 A log writer that sends its records over HTTP is a client like any other: the
 policy judges its requests. An ordinary client reaches no internal log server in
 :literal:`enforce` mode; such a writer needs a bound client, or a protocol that
-does not use HTTP. When the policy refuses the log server, no log entry can say
-so. Check the address with :literal:`http-guard:policy-check` first.
+does not use HTTP. When the policy refuses the log server, only a second log
+writer, for example a file, can show it: the guard logs one such refusal per
+minute; see :ref:`api-nested-requests-send`. Check the address with
+:literal:`http-guard:policy-check` first.
 
 The web server user and the command line user must both be able to write the
 log file, also when a command or the log rotation creates the file first. If
@@ -142,14 +144,15 @@ extracts the JSON data of each event; the others reuse it.
         | sort | uniq -c | sort -rn
 
 .. code-block:: bash
-    :caption: Which hosts were denied most often?
+    :caption: Which hosts were denied most often, and why?
 
-    jq -r 'select(.decision != "allow" and .host != null) | .host' events.jsonl \
+    jq -r 'select(.decision != "allow" and .host != null) | [.host, .reasonCode] | @tsv' events.jsonl \
         | sort | uniq -c | sort -rn | head
 
-Events of HTTP requests about redirects, request options, a proxy and the
-transport carry no host and are missing from this list; see
-:ref:`operations-events-missing`.
+For a refused redirect the host is the server that sent it, not the target of
+the redirect. In versions up to 0.1.5, events of HTTP requests about redirects,
+request options, a proxy and the transport carry no host and are missing from
+this list; see :ref:`operations-events-missing`.
 
 .. code-block:: bash
     :caption: How many denials occurred per hour?
@@ -174,8 +177,8 @@ The query does not find every attempt:
 *   In :literal:`enforce` mode a redirect that leads from a
     RequestFactory request to a metadata address is refused with
     :literal:`redirect_forbidden`, like every redirect to another
-    origin, before the target is evaluated. The event carries no host
-    and the address class :literal:`unknown`.
+    origin, before the target is evaluated. The event names the server
+    that sent the redirect and has the address class :literal:`unknown`.
 *   A bound client does not follow redirects: it returns the redirect
     response to the calling code. If the code requests the redirect target
     through the same client, the request is denied with

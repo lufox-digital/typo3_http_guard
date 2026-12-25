@@ -66,16 +66,16 @@ to a :ref:`connection profile <connections>`.
 What HTTP Guard does not cover
 ==============================
 
-After activation, HTTP Guard checks the requests of :php:`RequestFactory` and
-of every other client that TYPO3's HTTP client factory creates, and the
-requests of bound clients and Public Fetch. One of these clients is the one
-that TYPO3 offers in its service container as
-:php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`;
-all services of a PHP process share it. HTTP Guard also checks the connections
-that code obtains from the connection factory for a connection profile.
-Restrictions of TYPO3 itself apply in addition. An entry in
-:literal:`HTTP.allowed_hosts`, including a flat host list for nr-vault, gives
-no access to internal addresses.
+After activation, HTTP Guard checks the requests of :php:`RequestFactory` and of
+every other client that TYPO3's HTTP client factory creates, and the requests of
+bound clients and Public Fetch. One of these clients is the one that TYPO3
+offers in its service container as :php:`Psr\Http\Client\ClientInterface` and
+:php:`GuzzleHttp\ClientInterface`. All services of a PHP process share it. It
+keeps the handlers that are registered when it is created, but looks up those of
+the guard with each request. HTTP Guard also checks the connections that code
+obtains from the connection factory for a connection profile. Restrictions of
+TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
+including a flat host list for nr-vault, gives no access to internal addresses.
 
 If one of the two guard middlewares is missing or not at its position, HTTP
 requests on these paths are denied. If the installed Guzzle or cURL version is
@@ -88,12 +88,11 @@ HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
 integration of their own or a network control:
 
-* Requests before the guard is registered at the end of TYPO3's boot process.
-  In :literal:`enforce` mode, :php:`RequestFactory` and the HTTP client of the
+* Requests before the guard is registered at the end of TYPO3's boot process. In
+  :literal:`enforce` mode, the :php:`RequestFactory` and the HTTP client of the
   container refuse them with :literal:`configuration_invalid`. In
   :literal:`observe` and :literal:`disabled` mode they are sent without an
-  event, and the client of the container then works without the guard until
-  the PHP process ends. The guard registers its handlers in a listener for
+  event. The guard registers its handlers in a listener for
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
   extension for the same event may run before it: give one that sends requests
   the entry :literal:`after: 'lf-http-guard/register'`.
@@ -118,9 +117,14 @@ integration of their own or a network control:
   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`, for example in
   :file:`ext_tables.php` or in an event listener. Such a client keeps the
   handlers of that moment. The same applies to a client that a project puts into
-  the container with a factory of its own. In the modes :literal:`observe` and
-  :literal:`disabled`, it also applies to :php:`RequestFactory` and to the HTTP
-  client of the container.
+  the container with a factory of its own or with an expression. In the modes
+  :literal:`observe` and :literal:`disabled`, :php:`RequestFactory` and the HTTP
+  client of the container also send without the guard as long as its middlewares
+  are not registered.
+* A :php:`RequestFactory` that code creates with an argument before TYPO3 loads
+  HTTP Guard, for example in an :file:`ext_localconf.php`. It is the class of
+  the Core. In every mode it sends without the guard until the middlewares are
+  registered, and with a client factory that leaves them out also afterwards.
 * Connections for e-mail, databases, LDAP or Redis, and FTP, SSH and socket
   code that does not use a client of a :ref:`connection profile <connections>`.
   In an HTTP client a URL with another scheme than HTTP or HTTPS is denied with
@@ -271,8 +275,13 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
 *   **A replaced handler list.** When project code replaces the array
     :literal:`HTTP.handler` after TYPO3 has booted, :php:`RequestFactory` in
     these versions sends without any policy, without an error and without an
-    event, in :literal:`enforce` mode too. The same applies to a request before
-    the guard is registered. An extension has to add its own key to the array.
+    event, in :literal:`enforce` mode too. An extension has to add its own key
+    to the array.
+*   **Requests while TYPO3 loads the extensions.** What happens to a request of
+    :php:`RequestFactory` in an :file:`ext_localconf.php` depends on the loading
+    order in these versions, in every mode: when TYPO3 loads the extension after
+    HTTP Guard, the request is sent without any policy; before HTTP Guard, it is
+    refused with :literal:`configuration_invalid`.
 *   **HTTP client of the container.** TYPO3 keeps one HTTP client for all
     services of a PHP process. If code takes it before the guard is registered,
     for example in an :file:`ext_localconf.php` that builds an API client, all
@@ -286,8 +295,9 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     and almost every command, :literal:`http-guard:doctor` included.
 *   **Request factories of other packages.** If an extension points the service
     :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
-    such as :php:`GuzzleHttp\Psr7\HttpFactory`, every guarded request fails with
-    :literal:`configuration_invalid`, in every mode.
+    such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
+    and almost every command ends with :literal:`configuration_invalid`, in
+    every mode.
 *   **Other protocols.** These versions have no connection profiles and no
     :literal:`http-guard:connection-check`. They refuse a policy that contains
     the key :literal:`connections` with :literal:`configuration_invalid`.

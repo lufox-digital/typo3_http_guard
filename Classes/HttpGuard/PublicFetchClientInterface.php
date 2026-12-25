@@ -28,8 +28,8 @@ interface PublicFetchClientInterface
      * @param string       $method GET or HEAD
      *
      * @throws OutboundPolicyExceptionInterface when the policy refuses the URL, one of its addresses, a redirect or the method
-     * @throws PublicFetchLimitException        when the answer is larger or takes longer than $limits allows
-     * @throws ClientExceptionInterface         when the server cannot be reached or redirects too often
+     * @throws PublicFetchLimitException        when the answer is larger or takes longer than $limits allows, or is compressed more than once
+     * @throws ClientExceptionInterface         when the server cannot be reached, breaks off its answer or redirects too often
      */
     public function fetch(
         UriInterface $uri,

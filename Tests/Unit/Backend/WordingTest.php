@@ -65,7 +65,7 @@ final class WordingTest extends TestCase
         self::assertSame($causes, $own(static fn (string $reason): string => $wording->happened($reason, true), '.connection.what'));
         self::assertSame($causes, $own(static fn (string $reason): string => $wording->advice($reason, true, true), '.connection.next'));
         foreach ([true, false] as $connection) {
-            self::assertSame([Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL], $own(static fn (string $reason): string => $wording->advice($reason, $connection, true), '.bound.next'));
+            self::assertSame([Reason::ADDRESS_MIXED, Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL], $own(static fn (string $reason): string => $wording->advice($reason, $connection, true), '.bound.next'));
         }
         self::assertSame([], $own(static fn (string $reason): string => $wording->happened($reason) . $wording->advice($reason), '.connection.'));
         self::assertSame([], $own(static fn (string $reason): string => $wording->advice($reason), '.bound.'));
@@ -78,41 +78,54 @@ final class WordingTest extends TestCase
      * @param list<string>               $what  words that the explanation contains in both languages
      * @param list<string>               $next  words that the advice contains in both languages
      * @param list<array{string,string}> $words further words of the explanation, English and German
+     * @param list<array{string,string}> $steps further words of the advice, English and German
      */
     #[DataProvider('causes')]
-    public function testEveryCauseOfAReasonIsNamed(string $reason, bool $connection, array $what, array $next, array $words = []): void
+    public function testEveryCauseOfAReasonIsNamed(string $reason, bool $connection, array $what, array $next, array $words = [], array $steps = [], bool $bound = false): void
     {
         foreach (['en', 'de'] as $index => $language) {
             $wording = new Wording(new FileLabels($language));
             foreach ([...$what, ...array_column($words, $index)] as $word) {
                 self::assertStringContainsString($word, $wording->happened($reason, $connection), $language);
             }
-            foreach ($next as $word) {
-                self::assertStringContainsString($word, $wording->advice($reason, $connection), $language);
+            foreach ([...$next, ...array_column($steps, $index)] as $word) {
+                self::assertStringContainsString($word, $wording->advice($reason, $connection, $bound), $language);
             }
         }
     }
 
-    /** @return iterable<string,array{0:string,1:bool,2:list<string>,3:list<string>,4?:list<array{string,string}>}> */
+    /** @return iterable<string,array{0:string,1:bool,2:list<string>,3:list<string>,4?:list<array{string,string}>,5?:list<array{string,string}>,6?:bool}> */
     public static function causes(): iterable
     {
         $handlers = '$GLOBALS[\'TYPO3_CONF_VARS\'][\'HTTP\'][\'handler\']';
 
         yield 'authority: header of the extension or handler of another one' => ['authority_mismatch', false, ['Host'], ['Host', $handlers], [['request handler', 'HTTP-Handler'], ['scheme, host or port', 'Schema, Host oder Port']]];
 
-        yield 'grant: expired or not recognized' => ['grant_invalid', false, [], ['expiresAt', $handlers], [['expired', 'abgelaufen'], ['request handler', 'HTTP-Handler']]];
+        // A worker that runs for days keeps the date that it read at its start.
+        yield 'grant: expired, old worker or not recognized' => ['grant_invalid', false, [], ['expiresAt', $handlers], [['expired', 'abgelaufen'], ['request handler', 'HTTP-Handler']], [['restart all workers', 'alle Worker neu starten']]];
 
-        yield 'grant of a connection: only expired' => ['grant_invalid', true, [], ['expiresAt'], [['expired', 'abgelaufen']]];
+        yield 'grant of a connection: expired or old worker' => ['grant_invalid', true, [], ['expiresAt'], [['expired', 'abgelaufen']], [['restart all workers', 'alle Worker neu starten']]];
 
-        yield 'resolution: name server or address family' => ['resolution_unverified', false, ['force_ip_resolve', 'IPv6'], ['force_ip_resolve'], [['name server', 'Nameserver']]];
+        // The guard does not ask the resolver of the system: ping and curl find names that it does not find.
+        yield 'resolution: name server, own name or address family' => ['resolution_unverified', false, ['force_ip_resolve', 'IPv6'], ['force_ip_resolve', '/etc/resolv.conf', '/etc/hosts', 'resolver.staticHosts'], [['name server', 'Nameserver']]];
 
-        yield 'resolution for a connection: name server' => ['resolution_unverified', true, [], [], [['name server', 'Nameserver']]];
+        yield 'resolution for a connection: name server or own name' => ['resolution_unverified', true, [], ['/etc/resolv.conf', '/etc/hosts', 'resolver.staticHosts'], [['name server', 'Nameserver']]];
+
+        // A profile alone changes nothing: the extension has to ask for it.
+        yield 'internal address: profile and its use' => [Reason::ADDRESS_INTERNAL, false, [], ['allowedCidrs'], [], [["forEndpoint('<profile>')", "forEndpoint('<Profil>')"]]];
+
+        yield 'own server: profile, loopback and its use' => [Reason::ADDRESS_LOCAL, false, [], ['allowedCidrs', 'allowLoopback = true'], [], [["forEndpoint('<profile>')", "forEndpoint('<Profil>')"]]];
+
+        yield 'mixed addresses: internal host with two families' => [Reason::ADDRESS_MIXED, false, ['IPv4', 'IPv6', 'DNS'], ['allowedCidrs', 'DNS'], [], [["forEndpoint('<profile>')", "forEndpoint('<Profil>')"]]];
+
+        yield 'mixed addresses in spite of a profile' => [Reason::ADDRESS_MIXED, false, [], ['deniedCidrs', '169.254.0.0/16', 'fe80::/10', 'allowLoopback = true'], [], [], true];
 
         yield 'transport: environment or other address' => ['transport_unsupported', false, ['Guzzle'], ['http-guard:doctor', 'libcurl'], [['address', 'Adresse']]];
 
         yield 'transport of a connection: environment or other address' => ['transport_unsupported', true, ['libcurl'], [], [['address', 'Adresse']]];
 
-        yield 'configuration: handlers, factory or too early' => ['configuration_invalid', false, ['RequestFactory', 'TYPO3'], ['http-guard:doctor', 'ext_localconf.php'], [['request handlers', 'HTTP-Handler']]];
+        // The doctor runs on the command line and does not see what happens in web requests only.
+        yield 'configuration: handlers, factory or its client factory' => ['configuration_invalid', false, ['RequestFactory'], ['http-guard:doctor', 'GuzzleClientFactory'], [['request handlers', 'HTTP-Handler'], ['client factory of its own', 'eigenen Client-Factory']], [['only in web requests', 'nur in Webaufrufen'], ['overview', 'Übersicht']]];
     }
 
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void

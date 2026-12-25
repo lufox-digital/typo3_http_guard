@@ -199,6 +199,13 @@ describes how to renew the registers.
 
 ## Publication and production use
 
+Prepare a release with a pull request of its own. It sets the new version in
+`composer.json` and in the other files that name it, which the Python tests
+compare, and it gives the section of the unreleased changes in `CHANGELOG.md`
+and in both changelog pages of the manual the version and the date. The release
+workflow stops when `composer.json` names another version than the tag;
+Packagist offers the tag all the same.
+
 Tag only the commit that a push to `main` ended with, and only after CI,
 Verification, Security and CodeQL have succeeded for that push. Packagist offers
 a tag as soon as it is pushed and waits for no workflow. `release.yml` and

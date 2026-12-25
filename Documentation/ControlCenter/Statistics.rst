@@ -39,6 +39,14 @@ ways to change this:
           The decision log still holds no destination.
         - A pseudonym is enough and no key is to be managed.
 
+Every PHP process needs the variable that :literal:`logging.hostHmacKeyEnv`
+names. PHP-FPM passes a variable of the server on only when the configuration of
+its pool contains a line such as
+:literal:`env[HTTP_GUARD_KEY] = $HTTP_GUARD_KEY`; see :ref:`admin-setup-hmac`. A
+process without the variable counts its requests without their destination. The
+module checks this for the PHP process that shows it and lists a missing key
+among the open points.
+
 A pseudonym is a keyed HMAC-SHA256 value. It cannot be turned back into a host
 name, but whoever holds the key can test a name: the search of the module does
 this when a complete host name is entered. New pseudonyms do not match earlier
@@ -232,7 +240,10 @@ When counters are written
     other for a short time. If the database ends a statement because of a
     deadlock, it is repeated once.
 *   Counters are never written inside an open database transaction of the
-    calling code. A process that ends with the transaction open loses them.
+    calling code. A process that ends with the transaction open loses them. The
+    exception is a transaction that the code began with plain SQL: the driver
+    :literal:`mysqli` does not report it, and SQLite does so only from PHP 8.4
+    on.
 *   A lock on the table, for example during a backup, delays the end of the
     request until the database grants the lock or gives up.
 *   If a write fails, recording pauses for 15 minutes, which for a web request

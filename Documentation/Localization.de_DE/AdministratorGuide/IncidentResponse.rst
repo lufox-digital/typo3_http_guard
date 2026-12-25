@@ -159,21 +159,21 @@ der Zeitpunkt erreicht ist; siehe :ref:`admin-setup-after`.
 Schritt 3a: Einen vermuteten Angriff eindämmen
 ==============================================
 
-Die abgelehnten Anfragen wurden nicht an das abgelehnte Ziel gesendet.
-Drei Codes verdienen einen genaueren Blick. Bei :literal:`endpoint_mismatch`
-für ein Verbindungsprofil kann der Guard bereits verbunden gewesen sein: Einen
+Die abgelehnten Anfragen wurden nicht an das abgelehnte Ziel gesendet. Drei
+Codes verdienen einen genaueren Blick. Bei :literal:`endpoint_mismatch` für ein
+Verbindungsprofil kann der Guard bereits verbunden gewesen sein: Einen
 SSH-Host-Schlüssel vergleicht er nach dem Schlüsselaustausch und vor der
 Anmeldung, Adresse und Port einer FTP-Datenverbindung nach der Anmeldung. Bei
-:literal:`redirect_forbidden` wurde entweder die ursprüngliche Anfrage
-gesendet und beantwortet und nur dem Redirect nicht gefolgt, oder die
-Anfrage wurde vor dem Senden abgelehnt, weil ihre Option
-:literal:`allow_redirects` ungültig ist oder :literal:`redirects.max`
-überschreitet; das Ereignis zeigt nicht, welcher Fall vorliegt.
-:literal:`transport_unsupported` kann auch nach einer Antwort gemeldet
-werden, wenn die verbundene Adresse nicht zu den geprüften Adressen passt.
-Als Nächstes die Funktion finden, die die Eingabe des Angreifers annimmt:
-Sie kann auch erlaubte Ziele erreichen oder einen ungeschützten Pfad
-verwenden.
+:literal:`redirect_forbidden` wurde entweder die ursprüngliche Anfrage gesendet
+und beantwortet und nur dem Redirect nicht gefolgt, oder die Anfrage wurde vor
+dem Senden abgelehnt, weil ihre Option :literal:`allow_redirects` ungültig ist
+oder :literal:`redirects.max` überschreitet; das Ereignis zeigt nicht, welcher
+Fall vorliegt. :literal:`transport_unsupported` kann auch nach einer Antwort
+gemeldet werden, wenn die verbundene Adresse nicht zu den geprüften Adressen
+passt oder wenn der Server seine Antwort innerhalb der Header abgebrochen hat
+und ein Guzzle vor 7.17.3 oder 8.6.3 die Anfrage noch einmal senden will. Als
+Nächstes die Funktion finden, die die Eingabe des Angreifers annimmt: Sie kann
+auch erlaubte Ziele erreichen oder einen ungeschützten Pfad verwenden.
 
 1.  Den Modus :literal:`enforce` beibehalten. Die Policy nicht ändern.
 2.  Die Spuren sichern: das Entscheidungsprotokoll, das TYPO3-Log und das

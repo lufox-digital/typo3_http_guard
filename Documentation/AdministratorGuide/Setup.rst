@@ -218,9 +218,9 @@ with their targets and the code that sent the requests:
 .. code-block:: text
     :caption: Example result, columns aligned and paths shortened
 
-    2  would_deny    redirect_forbidden  -                     -     …/FeedImport.php:16
+    2  would_deny    redirect_forbidden  feed.example.org      443   …/FeedImport.php:16
     1  would_deny    address_forbidden   erp.internal.example  8443  …/ErpExport.php:17
-    1  unverifiable  option_forbidden    -                     -     …/FeedImport.php:21
+    1  unverifiable  option_forbidden    feed.example.org      443   …/FeedImport.php:21
 
 The columns show the number of events, the decision, the reason code, the
 host, the port and the calling code. The command reads only the events of the
@@ -294,10 +294,10 @@ Every line needs a decision before the switch to enforce:
     redirects in enforce mode on a staging system before the switch. See
     :ref:`security-redirects`.
 
-Events of HTTP requests about request options, a proxy or redirects carry no
-host. The file and line of the caller show which request they belong to. With
-the observation policy above, another event with the same
-:literal:`correlationId` names the host. After every change of the policy,
+For a refused redirect the command shows the server that sent it, not the target
+of the redirect. In versions up to 0.1.5, events of HTTP requests about request
+options, a proxy or redirects carry no host; there the file and line of the
+caller show which request they belong to. After every change of the policy,
 exercise the system again: the command then shows only decisions under the new
 policy.
 

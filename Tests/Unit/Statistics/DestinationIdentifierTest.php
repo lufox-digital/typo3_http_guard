@@ -79,12 +79,24 @@ final class DestinationIdentifierTest extends TestCase
 
     public function testHashModeWithoutAConfiguredKeyKeepsNoDestinationLikeTheDecisionLog(): void
     {
-        putenv(self::ENV);
-        foreach ([[], ['hostHmacKeyEnv' => self::ENV]] as $logging) {
-            $identifier = $this->identifier($logging, 'installation secret');
-            self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
-            self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
-            self::assertSame(['source' => 'none', 'keyAvailable' => false], $identifier->__debugInfo());
+        $identifier = $this->identifier([], 'installation secret');
+        self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
+        self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
+        self::assertSame(['source' => 'none', 'keyAvailable' => false], $identifier->__debugInfo());
+    }
+
+    /** PHP-FPM passes a variable on only when its pool names it: the policy is complete, and still there is no key. */
+    public function testAKeyThatDoesNotArriveInThisProcessIsToldApartFromTheDefault(): void
+    {
+        foreach ([self::ENV, self::ENV . '='] as $environment) {
+            putenv($environment);
+            foreach ([[false, 'installation secret'], [true, '']] as [$derive, $secret]) {
+                $identifier = $this->identifier(['hostHmacKeyEnv' => self::ENV], $secret, $derive);
+                self::assertSame(DestinationIdentifier::SOURCE_KEY_MISSING, $identifier->source());
+                self::assertSame(DestinationIdentifier::SOURCE_KEY_MISSING, $identifier->source(), 'the answer of the first call is kept');
+                self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
+                self::assertSame(['source' => 'missing', 'keyAvailable' => false], $identifier->__debugInfo());
+            }
         }
     }
 
@@ -106,7 +118,7 @@ final class DestinationIdentifierTest extends TestCase
     public function testAnEmptyConfiguredKeyCountsLikeAMissingOne(): void
     {
         putenv(self::ENV . '=');
-        self::assertSame(DestinationIdentifier::SOURCE_NONE, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret')->source());
+        self::assertSame(DestinationIdentifier::SOURCE_KEY_MISSING, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret')->source());
         self::assertSame(DestinationIdentifier::SOURCE_DERIVED, $this->identifier(['hostHmacKeyEnv' => self::ENV], 'installation secret', true)->source());
     }
 

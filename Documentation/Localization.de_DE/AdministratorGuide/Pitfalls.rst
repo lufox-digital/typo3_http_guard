@@ -26,11 +26,11 @@ einem Staging-System testen oder zusammen mit der Extension eine
 Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 
 **Eine ungültige Policy stoppt TYPO3.** Ein unbekannter Schlüssel, ein
-falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
-Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
-:literal:`typo3 list` und :literal:`cache:flush` starten nur noch die fünf
-Diagnosebefehle von HTTP Guard. Sie nennen die fehlerhafte Option; den Weg
-zurück beschreibt :ref:`configuration-recovery`.
+falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und fast
+jeden Befehl mit :literal:`configuration_invalid` fehlschlagen.
+:literal:`typo3 list`, :literal:`cache:flush` und die fünf Diagnosebefehle von
+HTTP Guard starten weiterhin. Die Diagnosebefehle nennen die fehlerhafte Option;
+den Weg zurück beschreibt :ref:`configuration-recovery`.
 :literal:`http-guard:config-check` in der Deployment-Pipeline ausführen, bevor
 das Release live geht.
 
@@ -136,20 +136,22 @@ sendet Code, der eine eigene Anfrageoption :literal:`handler` übergibt,
 die Anfrage ohne den Guard. Guzzle 8 lehnt diese Option ab. In
 Installationen mit Guzzle 7 den Projektcode nach dieser Option durchsuchen.
 
-**Eine neue Handler-Liste entfernt den Guard.** Projekteigene Middlewares
-unter einem eigenen Schlüssel in :file:`ext_localconf.php` oder in
+**Eine neue Handler-Liste entfernt den Guard.** Projekteigene Middlewares unter
+einem eigenen Schlüssel in :file:`ext_localconf.php` oder in
 :file:`config/system/additional.php` registrieren. :literal:`HTTP.handler`
 später, zum Beispiel in :file:`ext_tables.php`, nie ein neues Array zuweisen:
 Das entfernt den Guard. Ein Client, den Code danach mit der
 :php:`GuzzleClientFactory` von TYPO3 erzeugt, sendet ungeprüft und ohne
-Ereignis. Im Modus :literal:`enforce` lehnen alle anderen Clients von TYPO3
-ihre Anfragen mit :literal:`configuration_invalid` ab. In den Modi
-:literal:`observe` und :literal:`disabled` tun das nur Clients, die schon vorher
-entstanden sind; die übrigen, auch die :php:`RequestFactory`, senden ungeprüft.
-In Versionen bis 0.1.5 tut die :php:`RequestFactory` das auch im Modus
-:literal:`enforce`. :literal:`http-guard:doctor` meldet diesen Fall mit
-:literal:`configuration_invalid` und Exitcode 3. Geschieht die Änderung nur in
-Webaufrufen, zeigt sie der Kasten in der :ref:`control-center`.
+Ereignis. Im Modus :literal:`enforce` lehnen alle anderen Clients von TYPO3 ihre
+Anfragen mit :literal:`configuration_invalid` ab. In den Modi :literal:`observe`
+und :literal:`disabled` senden auch die :php:`RequestFactory` und der
+HTTP-Client des Containers ungeprüft und ohne Ereignis; gebundene Clients,
+Public Fetch und Clients, die Code schon vorher mit der
+:php:`GuzzleClientFactory` erzeugt hat, lehnen ihre Anfragen auch dort ab. In
+Versionen bis 0.1.5 sendet die :php:`RequestFactory` auch im Modus
+:literal:`enforce` ungeprüft. :literal:`http-guard:doctor` meldet diesen Fall
+mit :literal:`configuration_invalid` und Exitcode 3. Geschieht die Änderung nur
+in Webaufrufen, zeigt sie der Kasten in der :ref:`control-center`.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
 oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,

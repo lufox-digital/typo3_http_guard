@@ -17,8 +17,9 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /*
  * One of the processes of ConcurrentCountersTest, each of which stands for web requests. Arguments:
- * the number of requests, the counters of each request, and all counters to choose from. Input: the
- * settings of the database as JSON.
+ * the number of requests, the counters of each request, and all counters to choose from. Without a
+ * request the process stands for the command that removes every counter. Input: the settings of the
+ * database as JSON.
  */
 require dirname(__DIR__, 3) . '/bootstrap.php';
 
@@ -32,6 +33,9 @@ $connection = $database->getConnectionForTable(StatisticsRepository::TABLE);
 assert($connection instanceof RecordingConnection);
 $repository = new StatisticsRepository(static fn (): ConnectionPool => $database);
 $tally      = new StoreTally();
+if ((int) $requests === 0) {
+    $repository->removeAll();
+}
 for ($request = 0; $request < (int) $requests; ++$request) {
     $hosts = range(1, (int) $all);
     shuffle($hosts);

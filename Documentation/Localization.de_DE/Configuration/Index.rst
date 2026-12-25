@@ -108,9 +108,10 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
 aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
-Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft,
-wenn die Meldung einen Handler oder eine Klasse einer anderen Extension nennt,
-denn diese stoppen TYPO3 in jedem Modus.
+Client, der an eines gebunden ist, mit :literal:`grant_invalid`. Keine hilft
+gegen eine Option, die eine :file:`ext_localconf.php` setzt, denn TYPO3 lädt
+diese Datei später, oder wenn die Meldung einen Handler oder eine Klasse einer
+anderen Extension nennt, denn diese stoppen TYPO3 in jedem Modus.
 
 .. _configuration-structure:
 
@@ -166,6 +167,15 @@ Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
 Stelle in der Warnung :literal:`misplacedPolicies`. Es gibt eine Ausnahme:
 Optionen, die nur unter dem früheren Schlüssel :literal:`nr_http_guard` stehen,
 stoppen TYPO3; siehe :ref:`rename-lufox-refusal`.
+
+Bis zum Ende des Prozesses gilt die Policy, die feststeht, wenn TYPO3 alle
+Dateien :file:`ext_localconf.php` geladen hat. Der Guard behält die Policy schon
+früher bei, wenn eine Extension dort einen seiner Services benutzt, zum Beispiel
+einen Endpunkt-Client. Ändert danach eine andere Datei die Policy, stoppt HTTP
+Guard TYPO3 mit :literal:`configuration_invalid`, weil seine Entscheidungen
+sonst der Policy vor der Änderung folgen würden. TYPO3 lädt die
+Projektkonfiguration vor diesen Dateien; dorthin gehören die Policy und die
+Log-Writer für die Entscheidungen des Guards.
 
 .. _configuration-example:
 

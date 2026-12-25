@@ -590,8 +590,37 @@ final class ProductionTransportTest extends TestCase
         // This answer needs 0.6 seconds.
         self::assertSame('answer with 17 bytes', $refusal('/slow', new PublicFetchLimits()));
         self::assertSame('Public Fetch takes longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
-        // Only the transport of enforce mode counts the headers. The other modes leave the request to Guzzle and libcurl.
-        self::assertSame($mode === 'enforce' ? 'Public Fetch: the headers of the answer are larger than 262144 bytes' : 'answer with 4 bytes', $refusal('/long-headers', new PublicFetchLimits()));
+        self::assertSame('Public Fetch: the answer is compressed more than once', $refusal('/nested', new PublicFetchLimits()));
+        foreach (['/trailers/5', '/names/1900'] as $path) {
+            self::assertSame('answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
+        }
+        // Only the transport of enforce mode counts the header lines. The other modes leave the request to Guzzle and libcurl.
+        foreach (['/long-headers', '/trailers/270'] as $path) {
+            self::assertSame($mode === 'enforce' ? 'Public Fetch: the headers of the answer are larger than 262144 bytes' : 'answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
+        }
+        if ($mode === 'enforce') {
+            self::assertSame('Public Fetch: the answer has more than 2000 header lines', $refusal('/names/20000', new PublicFetchLimits()));
+        }
+    }
+
+    /** Guzzle before 7.17.3 and 8.6.3 repeats a request on its own when the server broke off its answer within a header line. */
+    #[DataProvider('modes')]
+    public function testAnAnswerThatBreaksOffDoesNotRepeatAPublicFetch(string $mode): void
+    {
+        [$factory] = $this->fixture(['mode' => $mode]);
+        $requests  = fn (): int => $this->counters()['public-a']['paths']['/cut'] ?? 0;
+        $before    = $requests();
+        try {
+            $factory->publicFetch()->fetch(new Uri('http://203.0.115.100:8090/cut'));
+            self::fail('An answer without its headers was accepted');
+        } catch (ClientExceptionInterface $failure) {
+            self::assertNotInstanceOf(PublicFetchLimitException::class, $failure);
+            if ($failure instanceof OutboundPolicyExceptionInterface) {
+                // The guard has refused the second attempt, although the server has got the first one.
+                self::assertSame(['enforce', 'transport_unsupported'], [$mode, $failure->reasonCode()]);
+            }
+        }
+        self::assertSame(1, $requests() - $before);
     }
 
     /** The documented example relies on this: one catch for the policy, one for everything else. */

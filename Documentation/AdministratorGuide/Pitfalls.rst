@@ -26,10 +26,10 @@ first or deploy an observe policy together with the extension; see
 :ref:`admin-setup`.
 
 **An invalid policy stops TYPO3.** An unknown key, a wrong type or a
-non-canonical network makes the frontend, the backend and the command
-line fail with :literal:`configuration_invalid`. Apart from
-:literal:`typo3 list` and :literal:`cache:flush`, only the five diagnostic
-commands of HTTP Guard still start. They name the faulty option;
+non-canonical network makes the frontend, the backend and almost every
+command fail with :literal:`configuration_invalid`. :literal:`typo3 list`,
+:literal:`cache:flush` and the five diagnostic commands of HTTP Guard still
+start. The diagnostic commands name the faulty option;
 :ref:`configuration-recovery` describes the way back. Run
 :literal:`http-guard:config-check` in the deployment pipeline before the
 release receives traffic.
@@ -142,10 +142,12 @@ removes the guard. A client that code creates afterwards with TYPO3's
 :php:`GuzzleClientFactory` sends unchecked and without an event. In
 :literal:`enforce` mode all other clients of TYPO3 refuse their requests with
 :literal:`configuration_invalid`. In the modes :literal:`observe` and
-:literal:`disabled` only clients that were created before do so; the others,
-:php:`RequestFactory` included, send unchecked. In versions up to 0.1.5,
-:php:`RequestFactory` does this in :literal:`enforce` mode too.
-:literal:`http-guard:doctor` reports the case with
+:literal:`disabled`, :php:`RequestFactory` and the HTTP client of the container
+send unchecked and without an event as well; bound clients, Public Fetch and
+clients that code created before with :php:`GuzzleClientFactory` refuse their
+requests there too. In versions up to 0.1.5, :php:`RequestFactory` sends
+unchecked in :literal:`enforce` mode too. :literal:`http-guard:doctor` reports
+the case with
 :literal:`configuration_invalid` and exit code 3. If the change happens only in
 web requests, the box in the :ref:`control-center` shows it.
 

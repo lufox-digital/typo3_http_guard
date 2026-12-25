@@ -29,6 +29,7 @@ final class EarlyClientTest extends FunctionalTestCase
     #[Test]
     public function aRequestWhileTypo3StartsIsRefused(): void
     {
+        self::assertSame(PolicyException::CONFIGURATION_INVALID, $this->early()['factory']);
         self::assertSame(PolicyException::CONFIGURATION_INVALID, $this->early()['reason']);
     }
 

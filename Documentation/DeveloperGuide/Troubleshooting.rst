@@ -111,17 +111,18 @@ which still run, print it. These are the possible causes:
     :php:`TYPO3\CMS\Core\Http\RequestFactory` through
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard does
     not overwrite a foreign mapping and does not run beside it.
-*   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` contains an
-    entry that is not callable, or an entry under one of the keys
-    :literal:`lf/http-guard-boundary` and :literal:`lf/http-guard-terminal`.
-    An entry that code adds after TYPO3 has booted, for example in
-    :file:`ext_tables.php`, before the first or after the last guard entry
-    makes every guarded request fail with this code. When code replaces the
-    whole array, requests fail in the same way, but some clients send unchecked;
-    see :ref:`admin-pitfalls-coverage`.
-*   Code sends a request with :php:`RequestFactory` or the HTTP client of the
-    container before TYPO3 has booted, for example in
-    :file:`ext_localconf.php`. Send it after the boot.
+*   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` contains an entry that
+    is not callable, or an entry under one of the keys
+    :literal:`lf/http-guard-boundary` and :literal:`lf/http-guard-terminal`. An
+    entry that code adds after TYPO3 has booted, for example in
+    :file:`ext_tables.php`, before the first or after the last guard entry makes
+    every guarded request fail with this code; in the modes :literal:`observe`
+    and :literal:`disabled` the HTTP client of the container then sends
+    unchecked. When code replaces the whole array, requests fail in the same
+    way, but more clients send unchecked; see :ref:`admin-pitfalls-coverage`.
+*   In :literal:`enforce` mode, code sends a request with
+    :php:`RequestFactory` or the HTTP client of the container before TYPO3 has
+    booted, for example in :file:`ext_localconf.php`. Send it after the boot.
 *   Code creates a request factory of its own with
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     and passes a client factory class that the container does not use. In

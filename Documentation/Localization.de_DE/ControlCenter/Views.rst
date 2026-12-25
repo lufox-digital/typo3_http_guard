@@ -126,6 +126,9 @@ So wird ein Zeitraum gezählt
 *   Die Diagramme zeigen Stunden für 24 Stunden und Tage für längere Zeiträume.
     Die erste und die letzte Säule umfassen oft nur einen Teil ihres Tages. Eine
     Zeile unter dem Diagramm nennt diese Säulen und die abgedeckte Zeit.
+*   Zeiten und Zahlen gelten nur für den Zeitraum. „oder früher“ steht neben der
+    Zeit einer ersten Anfrage, die in die erste Stunde mit Zählern fällt: Solche
+    Anfragen kann es auch vor dieser Stunde gegeben haben.
 *   Tage vor der Aufbewahrungsfrist sind gestrichelt umrandet: Ihre Zähler
     wurden entfernt. In der Tabelle steht dafür „nicht zählbar“.
 *   Im Durchsetzungsmodus ist die Nutzung eines Endpunktprofils nach seinem

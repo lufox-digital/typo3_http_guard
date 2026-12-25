@@ -20,23 +20,23 @@ final class ConfigurationLoader
 
     private const KEY = 'lf_http_guard';
 
-    /** The releases 0.1.x of the extension have this key. */
-    private const FORMER_KEY = 'nr_http_guard';
-
     private ?GuardConfig $loaded = null;
+
+    /** What load() has read, to notice a later change without checking the whole policy again */
+    private mixed $deployed = null;
 
     public function load(): GuardConfig
     {
         if ($this->loaded instanceof GuardConfig) {
             return $this->loaded;
         }
-        $policy = $this->policy();
+        $this->deployed = $this->deployed();
+        $policy         = $this->policy();
+        $lost           = (new FormerPolicy($this->former()))->missingIn($policy);
+        if ($lost !== []) {
+            throw new PolicyException('configuration_invalid', $this->warning($lost));
+        }
         if (is_array($policy)) {
-            if ($this->isLeftBehind($policy)) {
-                // Without these options the policy would lose rules of the project, and nobody would notice.
-                throw new PolicyException('configuration_invalid', 'HTTP Guard does not read a policy under its former name: move all options from '
-                    . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['" . self::KEY . "'], usually in config/system/additional.php.");
-            }
             try {
                 return $this->loaded = GuardConfig::fromArray($policy);
             } catch (PolicyException $exception) {
@@ -50,6 +50,14 @@ final class ConfigurationLoader
         throw new PolicyException('configuration_invalid', $this->explanation($this->problems()));
     }
 
+    /** Whether the configuration of TYPO3 still holds the policy that load() returns. */
+    public function isCurrent(): bool
+    {
+        $config = $this->load();
+
+        return $this->deployed() === $this->deployed || (new self())->load()->revision === $config->revision;
+    }
+
     /**
      * What is wrong with the deployed policy: one entry for each refused option, with its path and
      * what is expected there, never with a configured value.
@@ -59,13 +67,15 @@ final class ConfigurationLoader
     public function problems(): array
     {
         $policy = $this->policy();
-        if (!is_array($policy)) {
-            return ['policy must be an array'];
+        $lost   = array_map(
+            static fn (string $option): string => $option . ' must be under EXTCONF.' . self::KEY . ' as well, or no longer under EXTCONF.' . FormerPolicy::KEY,
+            (new FormerPolicy($this->former()))->missingIn($policy),
+        );
+        if (is_array($policy)) {
+            return [...$lost, ...GuardConfig::problems($policy)];
         }
 
-        return $this->isLeftBehind($policy)
-            ? ['policy must be under EXTCONF.' . self::KEY . ', not under EXTCONF.' . self::FORMER_KEY]
-            : GuardConfig::problems($policy);
+        return [...$lost, $policy === null ? 'policy has no value and must be an array' : 'policy must be an array'];
     }
 
     /** Where the policy comes from: its place in the configuration of TYPO3, or "default" if there is none. */
@@ -134,17 +144,13 @@ final class ConfigurationLoader
             . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::KEY . "'], usually in config/system/additional.php.";
     }
 
-    /**
-     * Whether the former key holds an option that the policy lacks or sets differently.
-     *
-     * @param array<array-key,mixed> $policy
-     */
-    private function isLeftBehind(array $policy): bool
+    /** @param list<string> $lost options that only the former key holds */
+    private function warning(array $lost): string
     {
-        $extensions = $this->extensions();
-        $former     = is_array($extensions) ? $extensions[self::FORMER_KEY] ?? null : null;
-
-        return $former !== null && (!is_array($former) || array_replace_recursive($policy, $former) !== $policy);
+        return "HTTP Guard does not read a policy under its former name. \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . FormerPolicy::KEY . "'] holds options that ['" . self::KEY
+            . "'] lacks or sets differently: " . implode(', ', array_slice($lost, 0, self::NAMED_PROBLEMS)) . (count($lost) > self::NAMED_PROBLEMS ? ' and others' : '')
+            . '. Store them under the new key in the file that sets them: config/system/additional.php or the ext_localconf.php of an extension.'
+            . ' Remove the former key if the policy under the new key is already complete.';
     }
 
     /** The deployed policy: empty if there is none, and no array if its key exists without a value. */
@@ -156,6 +162,19 @@ final class ConfigurationLoader
         }
 
         return array_key_exists(self::KEY, $extensions) ? $extensions[self::KEY] : [];
+    }
+
+    private function former(): mixed
+    {
+        $extensions = $this->extensions();
+
+        return is_array($extensions) ? $extensions[FormerPolicy::KEY] ?? null : null;
+    }
+
+    /** @return list<mixed> everything that decides about the result of load() */
+    private function deployed(): array
+    {
+        return [$this->policy(), $this->former()];
     }
 
     private function extensions(): mixed

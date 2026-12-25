@@ -13,8 +13,8 @@ use GuzzleHttp\Exception\GuzzleException;
 use RuntimeException;
 
 /**
- * The answer to a Public Fetch is larger or takes longer than its limits allow. Code that catches the exceptions of
- * Guzzle or of PSR-18 for an unreachable server catches this one as well.
+ * The answer to a Public Fetch is larger or takes longer than its limits allow, or it is compressed more than once. Code
+ * that catches the exceptions of Guzzle or of PSR-18 for an unreachable server catches this one as well.
  *
  * @api
  */

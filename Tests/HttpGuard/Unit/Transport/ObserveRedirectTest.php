@@ -12,10 +12,10 @@ namespace Lufox\HttpGuard\Tests\Unit\Transport;
 use ArrayObject;
 use Closure;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\TooManyRedirectsException;
+use GuzzleHttp\Exception\{ConnectException, TooManyRedirectsException};
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Promise\{FulfilledPromise, PromiseInterface, Utils};
+use GuzzleHttp\Promise\{Create, FulfilledPromise, PromiseInterface, Utils};
 use GuzzleHttp\Psr7\{Request, Response};
 use GuzzleHttp\RedirectMiddleware;
 use Lufox\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
@@ -113,12 +113,8 @@ final class ObserveRedirectTest extends TestCase
     #[DataProvider('callsThatFollowNoRedirect')]
     public function testACallThatFollowsNoRedirectLeavesNothingInTheQueue(Closure $send): void
     {
-        $policy = new LifecyclePolicy(null, false, 'observe');
-        $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
-        $stack  = HandlerStack::create(static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
-        $stack->push($pair->boundary, 'lf/http-guard-boundary');
-        $stack->push($pair->terminal, 'lf/http-guard-terminal');
-        Utils::queue()->run();
+        $policy   = new LifecyclePolicy(null, false, 'observe');
+        $stack    = $this->settledRedirect($policy);
         $response = $send(new Client(['handler' => $stack]), $stack);
         self::assertSame(302, $response->getStatusCode());
         self::assertTrue(Utils::queue()->isEmpty());
@@ -135,6 +131,80 @@ final class ObserveRedirectTest extends TestCase
         yield 'Guzzle without redirects' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => false, 'http_errors' => false])];
         yield 'Guzzle with a maximum of zero' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 0], 'http_errors' => false])];
         yield 'handler stack without a client, which sets no option' => [static fn (Client $client, HandlerStack $stack): ResponseInterface => $stack(new Request('GET', 'https://public.example/path'), [])->wait()];
+    }
+
+    /**
+     * Guzzle runs its queue only for a promise that is still pending. After a synchronous request that failed there is none.
+     *
+     * @param array<string,mixed> $options
+     */
+    #[DataProvider('redirectSettingsOfAFailedCall')]
+    public function testACallThatFailsAtOnceLeavesNothingInTheQueue(array $options): void
+    {
+        $policy  = new LifecyclePolicy(null, false, 'observe');
+        $request = new Request('GET', 'https://public.example/path');
+        $failure = new ConnectException('No connection', $request);
+        $client  = new Client(['handler' => $this->settledStack($policy, static fn (): PromiseInterface => Create::rejectionFor($failure))]);
+        try {
+            $client->send($request, $options);
+            self::fail('The failure was lost');
+        } catch (ConnectException $received) {
+            self::assertSame($failure, $received);
+        }
+        self::assertTrue(Utils::queue()->isEmpty());
+        self::assertSame(['allow:-'], $this->events($policy));
+    }
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function redirectSettingsOfAFailedCall(): iterable
+    {
+        yield 'defaults of Guzzle' => [[]];
+        yield 'defaults of TYPO3' => [['allow_redirects' => ['max' => 5, 'strict' => false, 'referer' => false, 'protocols' => ['http', 'https']]]];
+        yield 'no redirects' => [['allow_redirects' => false]];
+    }
+
+    /** Enforce mode refuses these settings. Guzzle 7 follows no redirect with them, and Guzzle 8 sends no request. */
+    #[DataProvider('emptyRedirectSettings')]
+    public function testAnEmptyRedirectSettingLeavesNothingInTheQueue(mixed $setting): void
+    {
+        $policy  = new LifecyclePolicy(null, false, 'observe');
+        $client  = new Client(['handler' => $this->settledRedirect($policy)]);
+        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => $setting]));
+        self::assertSame($this->plainOutcome([new Response(302, ['Location' => 'https://other.example/next'])], ['allow_redirects' => $setting])[0], $outcome);
+        self::assertTrue(Utils::queue()->isEmpty());
+        // The option check of enforce mode refuses the setting itself. No redirect is reported.
+        self::assertSame(RuntimeSupport::major() === 8 ? [] : ['allow:-', 'unverifiable:redirect_forbidden'], $this->events($policy));
+    }
+
+    /** @return iterable<string,array{mixed}> */
+    public static function emptyRedirectSettings(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'an empty string' => [''];
+        yield 'a maximum of "0"' => [['max' => '0']];
+        yield 'a maximum of false' => [['max' => false]];
+        yield 'an empty string as maximum' => [['max' => '']];
+    }
+
+    private function settledRedirect(LifecyclePolicy $policy): HandlerStack
+    {
+        return $this->settledStack($policy, static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
+    }
+
+    /**
+     * The guard above a handler that answers at once, like the native handler for a synchronous request.
+     *
+     * @param Closure(): PromiseInterface $handler
+     */
+    private function settledStack(LifecyclePolicy $policy, Closure $handler): HandlerStack
+    {
+        $pair  = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
+        $stack = HandlerStack::create($handler);
+        $stack->push($pair->boundary, 'lf/http-guard-boundary');
+        $stack->push($pair->terminal, 'lf/http-guard-terminal');
+        Utils::queue()->run();
+
+        return $stack;
     }
 
     public function testStatus300IsReportedOnlyWhereTheInstalledGuzzleFollowsIt(): void

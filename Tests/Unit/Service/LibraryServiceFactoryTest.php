@@ -14,6 +14,7 @@ use Lufox\HttpGuard\DecisionEvent;
 use Lufox\HttpGuard\GuardConfig;
 use Lufox\HttpGuard\PolicyException;
 use Lufox\HttpGuard\SystemClock;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
 use Lufox\LfHttpGuard\Http\CoreStackProvider;
 use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
@@ -131,7 +132,7 @@ final class LibraryServiceFactoryTest extends TestCase
             new GuzzleClientFactory(),
             new MiddlewareRegistry(
                 $global,
-                $config,
+                new ConfigurationLoader(),
                 new GlobalHttpDefaults(),
                 new RawRequestFactoryRegistration(static fn () => null, static fn () => null),
             ),

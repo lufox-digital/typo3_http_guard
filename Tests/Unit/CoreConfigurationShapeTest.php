@@ -22,6 +22,7 @@ use Lufox\HttpGuard\Resolution;
 use Lufox\HttpGuard\ResolverInterface;
 use Lufox\HttpGuard\SystemClock;
 use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
 use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
 use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
@@ -145,7 +146,7 @@ final class CoreConfigurationShapeTest extends TestCase
 
         return new MiddlewareRegistry(
             new GuardedClientFactory($engine, $config, $policy),
-            $config,
+            new ConfigurationLoader(),
             new GlobalHttpDefaults(),
             $raw,
         );

@@ -260,16 +260,16 @@ Anfragen gesendet hat:
             select(.policyRevision == $rev and .decision != "allow")
             | [.decision, .reasonCode, (.host // "-"), (.port // "-"),
                ([.backtrace[]? | select(.file) | select(.file
-                   | test("/(lufox/lf-http-guard|lf_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
+                   | test("/(lufox/lf-http-guard|lf_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility)|cache/code/di)/") | not)
                  | "\(.file):\(.line)"] | first // "-")] | @tsv' \
         | sort | uniq -c | sort -rn
 
 .. code-block:: text
     :caption: Beispielergebnis, Spalten ausgerichtet und Pfade gekürzt
 
-    2  would_deny    redirect_forbidden  -                     -     …/FeedImport.php:16
+    2  would_deny    redirect_forbidden  feed.example.org      443   …/FeedImport.php:16
     1  would_deny    address_forbidden   erp.internal.example  8443  …/ErpExport.php:17
-    1  unverifiable  option_forbidden    -                     -     …/FeedImport.php:21
+    1  unverifiable  option_forbidden    feed.example.org      443   …/FeedImport.php:21
 
 Die Spalten zeigen die Zahl der Ereignisse, die Entscheidung, den
 Ursachencode, den Host, den Port und den aufrufenden Code. Der Befehl
@@ -351,11 +351,11 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
     folgen, vor der Umstellung im Durchsetzungsmodus auf einem
     Staging-System testen. Siehe :ref:`security-redirects`.
 
-Ereignisse zu Anfrageoptionen, einem Proxy oder Redirects enthalten bei
-HTTP-Anfragen keinen Host; Datei und Zeile des Aufrufers zeigen, zu welcher
-Anfrage sie gehören. Mit der Beobachtungspolicy von oben nennt ein anderes
-Ereignis mit derselben :literal:`correlationId` den Host. Nach jeder Änderung
-der Policy das System erneut benutzen: Der Befehl zeigt dann nur
+Bei einem abgelehnten Redirect zeigt der Befehl den Server, der ihn gesendet
+hat, nicht das Ziel des Redirects. In Versionen bis 0.1.5 enthalten Ereignisse
+zu Anfrageoptionen, einem Proxy oder Redirects bei HTTP-Anfragen keinen Host;
+dort zeigen Datei und Zeile des Aufrufers, zu welcher Anfrage sie gehören. Nach
+jeder Änderung der Policy das System erneut benutzen: Der Befehl zeigt dann nur
 Entscheidungen der neuen Policy.
 
 .. _admin-setup-profiles:

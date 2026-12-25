@@ -98,7 +98,10 @@ Felder
         Redirects, ebenso alle Ereignisse einer Dateiübertragung oder eines
         Socket-Aufrufs. Ein Redirect, dem Guzzle folgt, ist eine eigene Anfrage
         mit einer eigenen Kennung. Der Guard erzeugt den Wert selbst und
-        übernimmt ihn nie aus der Anfrage.
+        übernimmt ihn nie aus der Anfrage. Die Kennung hat 24
+        Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, sind
+        es 26, und eine Kennung mit 28 Ziffern gehört zu einer Anfrage, die vom
+        Log-Writer stammen kann; siehe :ref:`api-nested-requests-send`.
     * - :literal:`host`
       - string, optional
       - Zielhost: ein HMAC-SHA256-Wert bei :literal:`logging.hostMode`
@@ -139,7 +142,9 @@ Entscheidungen und Logstufen
         :literal:`redirects.max` überschreitet. Das Ereignis zeigt nicht,
         welcher Fall vorliegt. :literal:`transport_unsupported` kann auf
         eine Antwort folgen, wenn die verbundene Adresse nicht zu den
-        geprüften Adressen passt; Versionen bis 0.1.5 protokollieren für
+        geprüften Adressen passt oder wenn der Server seine Antwort innerhalb
+        der Header abgebrochen hat und ein Guzzle vor 7.17.3 oder 8.6.3 die
+        Anfrage noch einmal senden will; Versionen bis 0.1.5 protokollieren für
         eine solche Anfrage höchstens das Ereignis :literal:`allow`.
     * - :literal:`would_deny`
       - warning
@@ -257,8 +262,8 @@ Wann Felder oder Ereignisse fehlen
     Redirect ist das der Server, der ihn gesendet hat. Sie fehlen in zwei
     Fällen: wenn der Guard schon die URL mit :literal:`invalid_target` oder
     :literal:`scheme_forbidden` ablehnt, und wenn er den HTTP-Client aus dem
-    Container von TYPO3 mit :literal:`configuration_invalid` ablehnt, weil TYPO3
-    noch nicht vollständig gestartet ist oder die Handler-Liste geändert wurde.
+    Container von TYPO3 mit :literal:`configuration_invalid` ablehnt, weil der
+    Guard noch nicht registriert ist oder die Handler-Liste geändert wurde.
     In Versionen bis 0.1.5 fehlen sie außerdem immer, wenn die Guard-Middlewares
     oder der Transport eine Anfrage ablehnen, zum Beispiel mit
     :literal:`redirect_forbidden` oder :literal:`option_forbidden`.
@@ -298,11 +303,10 @@ Wann Felder oder Ereignisse fehlen
     :literal:`logging.denyRateLimitPerMinute` überschreitet. Die Zähler
     enthalten sie trotzdem; siehe
     :ref:`operations-events-counters`.
-*   Entscheidungen über Anfragen, die ein Log-Writer selbst sendet, zählt der
-    Guard, schreibt sie aber nicht ins Log, auch wenn der Writer nicht auf sie
-    wartet: Er würde sich sonst ohne Ende selbst aufrufen. Lehnt die Policy
-    den Log-Server ab, sagt das kein Eintrag. Die Adresse mit
-    :literal:`http-guard:policy-check` prüfen.
+*   Entscheidungen über Anfragen, die ein Log-Writer sendet, während er ein
+    Ereignis schreibt, zählt der Guard nur: Der Writer würde sich sonst ohne
+    Ende selbst aufrufen. Lehnt die Policy den Log-Server ab, steht eine
+    Ablehnung je Minute im Log; siehe :ref:`api-nested-requests-send`.
 *   Ein Log-Writer, der fehlschlägt, ändert nie eine Entscheidung, weder beim
     Schreiben eines Ereignisses noch, wenn TYPO3 ihn nicht erzeugen kann, zum
     Beispiel weil sich die Logdatei nicht öffnen lässt. Das Ereignis geht

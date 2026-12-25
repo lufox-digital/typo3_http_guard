@@ -16,11 +16,14 @@ use GuzzleHttp\Psr7\Response;
 use LogicException;
 use Lufox\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
 use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
-use Lufox\LfHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Http\{ActivePolicy, RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Log\LogManager;
 
 final class RawRequestFactoryModeTest extends TestCase
 {
@@ -69,11 +72,14 @@ final class RawRequestFactoryModeTest extends TestCase
                 $lookup  = static function () use (&$guarded) {
                     return $guarded;
                 };
-                $registration = new RawRequestFactoryRegistration($lookup, $lookup);
-                $guzzle       = new GuzzleClientFactory();
-                $core         = new RequestFactory($guzzle);
-                $guarded      = new $replacement($guzzle, $loader, $registration, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry, $core);
-                $raw          = 'http://guard.test:8080/synthetic-raw\secret';
+                $registration     = new RawRequestFactoryRegistration($lookup, $lookup);
+                $guzzle           = new GuzzleClientFactory();
+                $core             = new RequestFactory($guzzle);
+                $boot             = new DiagnosticBootState();
+                $policy           = new ActivePolicy($boot, $loader, new LibraryServiceFactory(new LogManager()), $clock, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry);
+                $guarded          = new $replacement($guzzle, $policy, $registration, $core);
+                $boot->registered = true;
+                $raw              = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {
                         $guarded->request($raw);
@@ -116,6 +122,48 @@ final class RawRequestFactoryModeTest extends TestCase
         }
     }
 
+    /** TYPO3 loads ext_localconf.php of an extension that depends on nothing in the order of the extension keys. */
+    public function testARequestBeforeTheRegistrationIsRefusedInEnforceModeOnly(): void
+    {
+        foreach (['enforce' => false, 'observe' => true, 'disabled' => true] as $mode => $sent) {
+            $history = [];
+            $stack   = HandlerStack::create(new MockHandler([new Response(204)]));
+            $stack->push(Middleware::history($history));
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false);
+            try {
+                unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+                try {
+                    $status = $fixture->guarded->request('http://guard.test:8080/early')->getStatusCode();
+                } catch (PolicyException $failure) {
+                    $status = $failure->reasonCode();
+                }
+                self::assertSame($sent ? 204 : 'configuration_invalid', $status);
+                self::assertCount((int) $sent, $history);
+            } finally {
+                $fixture->restore();
+            }
+        }
+    }
+
+    /** Once TYPO3 has booted, an entry that disappears is a change like any other. */
+    public function testAfterTheRegistrationAMissingEntryIsRefusedInEveryMode(): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode]);
+            try {
+                unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+                try {
+                    $fixture->guarded->request('http://guard.test:8080/late');
+                    self::fail('A request passed without the registered request factory');
+                } catch (PolicyException $failure) {
+                    self::assertSame('configuration_invalid', $failure->reasonCode());
+                }
+            } finally {
+                $fixture->restore();
+            }
+        }
+    }
+
     public function testEveryModeRejectsChangedRawRegistrationBeforeDelegating(): void
     {
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
@@ -132,6 +180,8 @@ final class RawRequestFactoryModeTest extends TestCase
                 }
             };
             $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            // No array of handlers can hold a complete stack, so the guard is not really registered.
+            $fixture->boot->registered = true;
             try {
                 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]['className'] = RequestFactory::class;
                 try {

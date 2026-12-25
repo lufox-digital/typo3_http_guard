@@ -33,7 +33,7 @@ final readonly class Wording
     private const CONNECTION = ['endpoint_mismatch', 'grant_invalid', 'invalid_target', 'option_forbidden', 'resolution_unverified', 'transport_unsupported'];
 
     /** Reasons that call for another step when the decision names a profile: it exists already. */
-    private const BOUND = [Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL];
+    private const BOUND = [Reason::ADDRESS_MIXED, Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL];
 
     public function __construct(private LabelsInterface $labels) {}
 

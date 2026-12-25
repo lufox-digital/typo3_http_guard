@@ -155,7 +155,8 @@ final readonly class ControlCenter
                     default                    => true,
                 },
         );
-        $rows = [];
+        $rows     = [];
+        $profiles = $this->profilesByDestination();
         foreach ($this->group($entries, static fn (StatisticsEntry $entry): string => implode("\n", [
             $entry->caller,
             Destination::of($entry)->key(),
@@ -163,7 +164,7 @@ final readonly class ControlCenter
             Reason::of($entry),
             $entry->reasonCode === Reason::CODE_ADDRESS ? $entry->addressClass : '',
         ])) as $group) {
-            $rows[] = $this->violation($group);
+            $rows[] = $this->violation($group, $profiles);
         }
         $minimum    = RiskAssessor::rank($query->level);
         $needle     = self::lower($query->search);
@@ -318,21 +319,25 @@ final readonly class ControlCenter
         return $overdue;
     }
 
-    /** @param non-empty-list<StatisticsEntry> $entries decisions with the same caller, destination, profile and reason */
-    private function violation(array $entries): ViolationReport
+    /**
+     * @param non-empty-list<StatisticsEntry>      $entries  decisions with the same caller, destination, profile and reason
+     * @param array<string,non-empty-list<string>> $profiles profilesByDestination()
+     */
+    private function violation(array $entries, array $profiles): ViolationReport
     {
         $first          = $entries[0];
         $facts          = new UsageFacts($entries);
         $sent           = array_filter($entries, static fn (StatisticsEntry $entry): bool => $entry->sent());
         $blocked        = array_filter($entries, static fn (StatisticsEntry $entry): bool => !$entry->sent());
         $reason         = Reason::of($first);
+        $destination    = Destination::of($first);
         [$kind, $title] = $this->callers->describe($first->caller);
 
         return new ViolationReport(
             $first->caller,
             $kind,
             $title,
-            Destination::of($first),
+            $destination,
             $reason,
             $first->reasonCode === Reason::CODE_ADDRESS ? $first->addressClass : '',
             $first->profileId,
@@ -345,6 +350,7 @@ final readonly class ControlCenter
             $blocked === [] ? 0 : max(array_map(static fn (StatisticsEntry $entry): int => $entry->lastSeen, $blocked)),
             $sent === [] ? 0 : min(array_map(static fn (StatisticsEntry $entry): int => $entry->firstSeen, $sent)),
             $sent === [] ? 0 : max(array_map(static fn (StatisticsEntry $entry): int => $entry->lastSeen, $sent)),
+            $first->profileId === '' ? $profiles[$destination->key()] ?? [] : [],
         );
     }
 

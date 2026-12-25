@@ -15,10 +15,10 @@
                 <div class="hg-chart__plot">
                     <f:for each="{chart.slots}" as="slot">
                         <div class="hg-slot hg-slot--{slot.coverage}" title="{slot.tooltip}">
-                            <svg class="hg-slot__bar" width="100%" height="{chart.height}" focusable="false">
+                            <svg class="hg-slot__bar" width="100%" height="{chart.height}" aria-hidden="true" focusable="false">
                                 <f:for each="{slot.segments}" as="segment">
                                     <f:if condition="{segment.end}">
-                                        <f:then><svg y="{segment.y}" width="100%" height="{segment.height}"><rect class="hg-series--{segment.series}" width="100%" height="{segment.clip}" rx="4" /></svg></f:then>
+                                        <f:then><svg y="{segment.y}" width="100%" height="{segment.height}" aria-hidden="true"><rect class="hg-series--{segment.series}" width="100%" height="{segment.clip}" rx="4" /></svg></f:then>
                                         <f:else><rect class="hg-series--{segment.series}" y="{segment.y}" width="100%" height="{segment.height}" /></f:else>
                                     </f:if>
                                 </f:for>

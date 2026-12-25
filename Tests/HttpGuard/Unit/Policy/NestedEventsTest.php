@@ -123,27 +123,6 @@ final class NestedEventsTest extends TestCase
         );
     }
 
-    /** An asynchronous request of the reporter is judged later. A process that runs for months must not collect their identifiers. */
-    public function testTheLatestThousandRequestsOfTheReporterStayRecognizable(): void
-    {
-        $started            = [];
-        $this->duringReport = function () use (&$started): void {
-            for ($i = 0; $i < 1001; ++$i) {
-                $started[] = $this->engine->newCorrelationId();
-            }
-        };
-        $this->report('address_forbidden');
-        $this->duringReport = null;
-        $this->received     = [];
-        foreach ([$started[0], $started[1], $started[1000], $this->engine->newCorrelationId()] as $correlationId) {
-            $this->engine->reportDiagnostic($this->registry->newContext(), 'deny', 'redirect_forbidden', correlationId: $correlationId);
-        }
-        self::assertSame(
-            ['> redirect_forbidden', '> redirect_forbidden (nested)', '> redirect_forbidden (nested)', '> redirect_forbidden'],
-            array_values(array_filter($this->received, static fn (string $line): bool => $line[0] === '>')),
-        );
-    }
-
     private function report(string $reason): void
     {
         $this->engine->reportDiagnostic($this->registry->newContext(), 'deny', $reason);

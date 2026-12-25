@@ -33,7 +33,8 @@ Ausschlag geben:
   geschützten Anfrage. Bei einem Host mit 64 Adressen, dem Höchstwert einer
   Auflösung, liegt die Schätzung ohne DNS je nach Adressen bei 19,5 bis 26,7 %.
   Löst DNS den Host auf, liegt sie bei 15,8 bis 16,3 %, zusammen mit nativer
-  Dekodierung bei 21,6 bis 22,4 %.
+  Dekodierung bei 21,6 bis 22,4 %; gemessen mit IPv6-Adressen einer Form, ohne
+  Cache und mit einer zweiten Abfrage über TCP.
 * Mit den Vorgaben von PHP funktioniert FFI in Webaufrufen nur aus
   vorgeladenem Code. Wird es allgemein eingeschaltet, erhält jedes PHP-Skript
   des Servers Zugriff auf C-Funktionen.

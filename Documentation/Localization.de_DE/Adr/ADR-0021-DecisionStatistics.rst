@@ -173,27 +173,33 @@ inzwischen angelegt, wird stattdessen zu ihm addiert. Es wird nichts
 geschrieben, solange der aufrufende Code auf dieser Verbindung eine Transaktion
 offen hält: Die Zähler warten im Arbeitsspeicher, sodass sie weder Sperren bis
 zum Ende dieser Transaktion halten noch ein fehlschlagendes Statement sie
-abbrechen kann.
+abbrechen kann. Doctrine kennt nur Transaktionen, die über Doctrine begonnen
+wurden. PDO meldet auch eine, die der Code mit reinem SQL begonnen hat: auf
+PostgreSQL, MySQL und MariaDB immer, auf SQLite ab PHP 8.4. Der Treiber
+:literal:`mysqli` meldet sie nicht.
 
 Zwei Prozesse, die mehrere Zeilen ändern, können sich gegenseitig blockieren,
 wenn die Datenbank diese Zeilen für jeden in anderer Reihenfolge sperrt. MariaDB
 und MySQL finden die Zeilen über den Primärschlüssel und damit immer in der
 Reihenfolge der Schlüssel, und SQLite lässt nur einen Prozess zur selben Zeit
-schreiben. PostgreSQL wählt für jedes :literal:`UPDATE`, wie es die Zeilen
-findet. Oft nimmt es sie so, wie sie in der Tabelle liegen, und jedes
-:literal:`UPDATE` ändert diese Reihenfolge. Auf PostgreSQL sperrt der Recorder
-mehrere Zähler deshalb zuerst mit :literal:`SELECT … FOR UPDATE` in der
-Reihenfolge ihrer Schlüssel und addiert in derselben Transaktion zu ihnen. Kein
-anderes Statement des Recorders läuft in einer Transaktion. Ein einzelner
-Zähler, der übliche Fall eines Webaufrufs, braucht diese Sperre nicht.
+schreiben. PostgreSQL wählt für jedes :literal:`UPDATE` und :literal:`DELETE`,
+wie es die Zeilen findet. Oft nimmt es sie so, wie sie in der Tabelle liegen, und
+jedes :literal:`UPDATE` ändert diese Reihenfolge. Auf PostgreSQL sperrt ein
+Statement, das zu mehreren Zählern addiert oder Zähler entfernt, sie deshalb
+zuerst in der Reihenfolge ihrer Schlüssel: Es beginnt mit
+:literal:`WITH locked AS (SELECT … FOR UPDATE)`. Es ist ein einziges Statement,
+weil eine Transaktion des Recorders einer des aufrufenden Codes in die Quere
+kommen könnte. Ein einzelner Zähler, der übliche Fall eines Webaufrufs, braucht
+diese Sperre nicht.
 
 Beendet die Datenbank ein Statement trotzdem wegen eines Deadlocks und rollt es
-zurück, führt der Recorder es noch einmal aus. Einen zweiten Deadlock behandelt
-er wie jedes andere fehlgeschlagene Schreiben: eine Warnung, und die
-Aufzeichnung pausiert. In Versuchen mit 16 Prozessen und je 6.400
-Schreibvorgängen endeten so acht Statements in vier Versuchen auf MySQL 8.4.13
-und sechs in zwei Versuchen auf MariaDB 12.3.4. Nach der Wiederholung waren alle
-156.567 Entscheidungen jedes Versuchs gespeichert.
+zurück, wird es noch einmal ausgeführt. Ein zweiter Deadlock gilt als
+fehlgeschlagenes Schreiben wie jedes andere: eine Warnung, und die Aufzeichnung
+pausiert; der Befehl :literal:`http-guard:statistics-prune` endet mit
+Exitcode 3. In Versuchen mit 16 Prozessen und je 6.400 Schreibvorgängen endeten
+so acht Statements in vier Versuchen auf MySQL 8.4.13 und sechs in zwei Versuchen
+auf MariaDB 12.3.4. Nach der Wiederholung waren alle 156.567 Entscheidungen jedes
+Versuchs gespeichert.
 
 Eine Sperre auf der Tabelle verzögert weiterhin das Schreiben und damit das Ende
 des Webaufrufs oder, in einem lange laufenden Prozess, die ausgehende Anfrage,
@@ -232,8 +238,9 @@ Konfiguration, :file:`Build/phpunit-backend.xml`. Die CI führt sie nach der
 Unit-Suite mit SQLite aus, mit jeder PHP- und TYPO3-Version ihrer Matrix, und je
 einmal auf dem MySQL- und dem PostgreSQL-Server ihres Runners. In einem der
 Tests addieren acht Prozesse zu denselben Zählern. Ein anderer zeigt auf
-PostgreSQL, dass ein Prozess, der auf einen Zähler wartet, keinen sperrt, der in
-der Reihenfolge der Schlüssel später kommt.
+PostgreSQL, dass ein Prozess, der auf einen Zähler wartet, um zu ihm zu addieren
+oder ihn zu entfernen, keinen sperrt, der in der Reihenfolge der Schlüssel später
+kommt.
 
 Dieselbe Suite bestand auf lokalen Servern: MariaDB 10.11.14, MySQL 8.0.46 und
 PostgreSQL 16.15. In Lastversuchen auf diesen Servern schrieben viele Prozesse
@@ -242,20 +249,23 @@ Zählern, während ein weiterer Prozess 9.600 abgelaufene Zeilen entfernte; 16
 Prozesse 20-mal mit 300 von 3.000 Zählern gegen eine Obergrenze von 200 Zeilen;
 und 24 Prozesse 200-mal mit drei von sechs Zählern. Die ersten beiden
 speicherten in jedem Lauf rund 287.000 Entscheidungen, der dritte 42.789. Kein
-Schreibvorgang schlug fehl. In einem Lauf wurden 39 Entscheidungen verworfen,
+Schreibvorgang schlug fehl. In einem Lauf wurden 66 Entscheidungen verworfen,
 weil die Stunde voll war. Wegen eines Deadlocks beendete PostgreSQL kein
-Statement, MariaDB eines und MySQL zwei.
+Statement, MariaDB und MySQL je zwei. In einem vierten Versuch addierten acht
+Prozesse zehn Sekunden lang zu je 30 von 500 Zählern, während ein weiterer
+15-mal alle Zähler entfernte. Von den 135 Entfernungen in je drei Läufen auf
+jedem Server schlug keine fehl.
 
-Ohne die Sperre in der Reihenfolge der Schlüssel waren dieselben Versuche auf
-PostgreSQL gescheitert. Es beendete bis zu 139 Statements in einem Lauf, jedes
+Ohne die Sperre in der Reihenfolge der Schlüssel waren die ersten drei Versuche
+auf PostgreSQL gescheitert. Es beendete bis zu 139 Statements in einem Lauf, jedes
 erst nach der Sekunde, die der Server wartet, bevor er nach einem Deadlock
 sucht, und bis zu 11.721 Entscheidungen eines Laufs gingen verloren. Der dritte
-Versuch war nach 280 Sekunden nicht fertig; mit der Sperre dauert er etwa 3
+Versuch war nach 280 Sekunden nicht fertig; mit der Sperre dauert er 2 bis 3
 Sekunden. Frühere Versuche auf PostgreSQL 16.15 und 17.11 hatten keinen Deadlock
 verzeichnet.
 
 Parallele Prozesse prüfen die Obergrenze je Stunde ohne Sperre. Im Versuch gegen
-eine Obergrenze von 200 endete die Stunde deshalb mit 1.225 bis 2.391 statt
+eine Obergrenze von 200 endete die Stunde deshalb mit bis zu 2.339 statt
 höchstens 800 Zeilen. Kein Test lief gegen einen Datenbank-Cluster oder unter
 Produktionslast.
 
@@ -270,10 +280,11 @@ Millisekunden auf SQLite, so lange wie mit einzelnen Statements, und etwa
 übliche Fall eines Webaufrufs, wurde langsamer, weil es das Statement
 verwendet, das auch mehrere Zähler bedient: etwa 0,09 Millisekunden statt
 0,04 auf SQLite und etwa 0,4 statt 0,14 auf PostgreSQL. Die Sperre auf
-PostgreSQL kam später hinzu und kostet 3 bis 4 Millisekunden mehr bei 200
-Zählern und etwa 0,3 bei dreien. Der PostgreSQL-Server lief auf derselben
-Maschine ohne synchrone Schreibvorgänge auf die Platte. Das sind keine
-Produktionswerte.
+PostgreSQL kam später hinzu und kostet etwa 2 Millisekunden mehr bei 200 Zählern
+und etwa 0,3 bei dreien. Eine Million Zähler auf einmal zu entfernen dauert mit
+ihr 4,5 statt 0,5 Sekunden, sechs Stunden mit je 500 Zählern etwa 20 statt 15
+Millisekunden. Der PostgreSQL-Server lief auf derselben Maschine ohne synchrone
+Schreibvorgänge auf die Platte. Das sind keine Produktionswerte.
 
 .. _adr-0021-reassessment-trigger:
 

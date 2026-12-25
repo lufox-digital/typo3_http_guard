@@ -76,6 +76,11 @@ services:
     arguments:
       $globalFactory: '@lf_http_guard.global_factory'
 
+  Lufox\LfHttpGuard\Http\ActivePolicy:
+    arguments:
+      $policyEngine: !service_closure '@Lufox\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Lufox\HttpGuard\PolicyRegistry'
+
   Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration:
     arguments:
       $factory: !service_closure '@TYPO3\CMS\Core\Http\RequestFactory'

@@ -6,8 +6,6 @@
  */
 
 declare(strict_types=1);
-use Lufox\HttpGuard\PolicyEngine;
-use Lufox\HttpGuard\PolicyRegistry;
 use Lufox\LfHttpGuard\Backend\Controller\ControlCenterController;
 use Lufox\LfHttpGuard\Backend\View\ChartPresenter;
 use Lufox\LfHttpGuard\Backend\View\ExportPresenter;
@@ -22,7 +20,7 @@ use Lufox\LfHttpGuard\Backend\View\Presenter;
 use Lufox\LfHttpGuard\Backend\View\StatePresenter;
 use Lufox\LfHttpGuard\Backend\View\Tables;
 use Lufox\LfHttpGuard\Backend\View\Wording;
-use Lufox\LfHttpGuard\DependencyInjection\DeferredClientPass;
+use Lufox\LfHttpGuard\DependencyInjection\ContainerClientPass;
 use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -32,7 +30,6 @@ use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services    = $container->services();
@@ -44,11 +41,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->autowire()
         ->autoconfigure()
         ->public()
-        ->arg('$policyEngine', service_closure(PolicyEngine::class))
-        ->arg('$policyRegistry', service_closure(PolicyRegistry::class))
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
-    $builder->addCompilerPass(new DeferredClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
+    $builder->addCompilerPass(new ContainerClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
 
     // The control center needs the backend package, which this extension does not require.
     // Without it the module classes stay out of the container.
