@@ -96,7 +96,10 @@ ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die Obergrenze der
 Logeinträge je Minute erreicht war; mit dem Wert 1 für
 :literal:`logging.allowedSampleRate` rief sich ein solcher Writer ohne Ende
 selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine Ablehnung
-je Minute. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
+je Minute. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
+Promise-Callback einen aus der Antwort gebildeten Wert erhält, etwa ein Token,
+steht eine Ablehnung je Server und Grund einmal pro Minute im Log. Ein eigener
+Decision-Reporter erkennt die Anfragen des Log-Writers an der neuen Eigenschaft
 :php:`nested` von :php:`DecisionEvent`. Ablehnungen der Anwendung, zu denen es
 kommt, während der Log-Writer einen Eintrag sendet, zum Beispiel in einem Pool
 von Anfragen, stehen wie alle anderen im Log, mit dem Zeitpunkt der

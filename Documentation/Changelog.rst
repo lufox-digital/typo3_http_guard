@@ -91,11 +91,14 @@ whether it waits for the answer or not. A writer that sends its records over
 HTTP to a log system that the policy refuses was called again for each refusal,
 until the limit of log entries per minute was reached; with
 :literal:`logging.allowedSampleRate` set to 1, a writer called itself without
-end. Such decisions are only counted, except for one refusal per minute. A
-decision reporter of your own recognizes them by the new property :php:`nested`
-of :php:`DecisionEvent`. Refusals of the application that happen while the log
-writer sends a record, for example in a pool of requests, are logged like all
-others, with the time of the decision. See :ref:`api-sdk-options`.
+end. Such decisions are only counted, except for one refusal per minute. When
+the guard cannot tell whose request it is, because a promise callback gets a
+value made from the answer, such as a token, it logs a refusal once a minute for
+each server and reason. A decision reporter of your own recognizes the requests
+of the log writer by the new property :php:`nested` of :php:`DecisionEvent`.
+Refusals of the application that happen while the log writer sends a record, for
+example in a pool of requests, are logged like all others, with the time of the
+decision. See :ref:`api-sdk-options`.
 
 A refusal keeps its reason when a handler between the two handlers of the guard
 repeats the request, such as retry middleware. The repeated request failed with

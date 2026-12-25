@@ -200,15 +200,20 @@ Die Adresse des Log-Systems am besten vorher mit
 :literal:`http-guard:policy-check` prüfen.
 
 Während der Log-Writer auf seine Anfrage wartet, können Promise-Callbacks der
-Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Kann der
-Guard nicht feststellen, wessen Anfrage es ist, zählt er eine Erlaubnis nur.
+Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Der Guard
+erkennt, wessen Anfrage ein Callback sendet, wenn der Callback die Antwort oder
+den Fehler selbst erhält. Erhält der Callback einen daraus gebildeten Wert, etwa
+ein Token oder die Liste von :php:`Utils::settle()`, erkennt der Guard das
+nicht. Dann zählt er eine Erlaubnis nur, und eine Ablehnung steht je Server und
+Grund einmal pro Minute im Log.
 
 Ein Log-Writer, der seine Einträge sammelt und später sendet, zum Beispiel am
 Ende des Prozesses, sendet Anfragen wie jeder andere Code: Der Guard
-protokolliert die Entscheidungen darüber. Ein solcher Writer sollte einmal
-senden und nicht so lange, bis nichts mehr übrig ist, denn mit dem Wert 1 für
-:literal:`logging.allowedSampleRate` verursacht jede Anfrage den nächsten
-Eintrag.
+protokolliert die Entscheidungen darüber. Das gilt auch für eine Anfrage, die
+ein solcher Callback sendet, nachdem der Writer zurückgekehrt ist. Ein solcher
+Writer sollte einmal senden und nicht so lange, bis nichts mehr übrig ist, denn
+mit dem Wert 1 für :literal:`logging.allowedSampleRate` verursacht jede Anfrage
+den nächsten Eintrag.
 
 Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
 die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert
