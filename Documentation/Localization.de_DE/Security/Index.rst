@@ -26,8 +26,10 @@ Die Request-Option :literal:`force_ip_resolve` wählt unter diesen Adressen
 aus. Der Guard wendet sie an, bevor er die Adressen bindet, und gibt sie
 nicht an libcurl weiter, das von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
 der gewählten Familie verwirft und stattdessen den System-Resolver fragt.
-Ohne genehmigte Adresse dieser Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
+Ohne genehmigte Adresse dieser Familie lehnt der Modus enforce den Request mit
+:literal:`resolution_unverified` ab, bevor etwas gesendet wird. Der Modus
+observe meldet ihn als :literal:`unverifiable` und sendet ihn. Beides gilt auch
+für eine IP-Adresse in der URL.
 
 Mit einem libcurl ohne IPv6-Unterstützung wird ein Request, dessen genehmigte
 Adressen alle IPv6-Adressen sind, mit :literal:`transport_unsupported`
@@ -43,9 +45,9 @@ Ein versteckter SDK-Rewind-Retry kann den Terminalpfad nicht umgehen.
 
 Jedes native Handle verlässt außerdem den prozessweiten DNS-Cache von
 libcurl, den PHP 8.2 und 8.3 ohne Thread-Sicherheit für jedes Handle
-einschalten. Mit libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, trat
-eine Adresse, die anderer curl-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte, an die Stelle des Pins. Ein Handle, auf dem sich
+einschalten. Mit libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, würde
+ein Eintrag, den ein früherer curl-Request desselben Prozesses dort für Host
+und Port hinterlassen hat, den Pin verdrängen. Ein Handle, auf dem sich
 die Option nicht setzen lässt, wird mit :literal:`transport_unsupported`
 abgelehnt. libcurl 7.61.0 ersetzt einen solchen Eintrag durch den Pin, ab
 7.62.0 schaltet die Option keinen gemeinsamen Cache mehr ein, und PHP 8.4
@@ -222,13 +224,20 @@ bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
 Request nach. Fehlen die Handler des Guards, lehnt der Modus enforce einen
 Request der Factory oder dieses Clients mit :literal:`configuration_invalid` ab.
 Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
-ihn als :literal:`would_deny`. Fügt eine andere Extension nach dem Boot einen
-Handler vor oder hinter denen des Guards hinzu, lehnt die Factory jeden Request
-in jedem Modus ab; für den Client des Containers ist das dasselbe wie fehlende
-Handler. Bei ABI- und Versionskonflikten wird der geschützte Pfad ausdrücklich
-abgelehnt. Bestehende Core-Kontextrestriktionen bleiben kumulativ.
-Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
-keine privaten Rechte.
+ihn als :literal:`would_deny`. Ändert sich die TYPO3-Einstellung
+:literal:`HTTP.allow_redirects`, nachdem dieser Client erzeugt wurde, zum
+Beispiel weil der Guard sie an die Policy anpasst, erhält ein Request, der den
+früheren Wert selbst übergibt, die aktuelle Einstellung. Die Policy begrenzt und
+beurteilt seine Redirects weiterhin. Der Wert :literal:`false`, den auch
+:php:`sendRequest()` übergibt, wird nie ersetzt: Ein solcher Request folgt
+keinem Redirect. Ein Client, der erzeugt wurde, als die Einstellung
+:literal:`false` war, folgt deshalb weiterhin keinem. Fügt eine andere Extension
+nach dem Boot einen Handler vor oder hinter denen des Guards hinzu, lehnt die
+Factory jeden Request in jedem Modus ab; für den Client des Containers ist das
+dasselbe wie fehlende Handler. Bei ABI- und Versionskonflikten wird der
+geschützte Pfad ausdrücklich abgelehnt. Bestehende Core-Kontextrestriktionen
+bleiben kumulativ. Eine flache Legacy-Hostliste für Vault erteilt dem
+öffentlichen Core-Client keine privaten Rechte.
 
 Im Modus enforce sendet der letzte Handler des Guards den Request selbst, daher
 läuft ein Handler dahinter nicht. Code, der dem Stack eines Clients mit
@@ -295,7 +304,7 @@ Agentenreview sind keine alternative Durchsetzung am echten Transport.
 Alpha-Freigabe
 ==============
 
-Version 0.1.5 ist eine Alpha-Version zur Erprobung. Für die vom Nutzer
+Version 0.2.0 ist eine Alpha-Version zur Erprobung. Für die vom Nutzer
 freigegebene Alpha-Entwicklung gelten unabhängige Agentenreviews, behobene
 Befunde und erfolgreiche einschlägige Prüfungen. Eine zusätzliche menschliche
 Freigabe oder ein Betreiberpilot ist dafür nicht erforderlich. Keines von
