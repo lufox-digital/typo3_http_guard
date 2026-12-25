@@ -143,11 +143,20 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     die Interfaces verwenden. Das neue Paket enthält keine Aliase für die alten
     Klassennamen, und ein vergessener Name verursacht oft keinen Fehler: Ein
     :php:`catch`-Block greift nicht mehr, oder ein ersetzter Service bleibt ohne
-    Wirkung. Auch eine Abhängigkeit vom alten Paket in :file:`composer.json` und
-    :file:`ext_emconf.php` der eigenen Extensions ändern. Sonst meldet Composer
-    einen Konflikt, und der Extension Manager aktiviert wieder die alte Version.
-    In einer klassischen Installation diese Änderungen während Schritt 6
-    vornehmen.
+    Wirkung.
+
+    Auch die Schlüssel aus :literal:`HTTP.handler` und den Identifier des
+    Event-Listeners ändern, wo der eigene Code sie nennt, zum Beispiel in
+    :php:`before('nr/http-guard-terminal', ...)` oder in :php:`after` eines
+    eigenen Listeners. Mit dem alten Schlüssel scheitert jede Anfrage dieses
+    Clients, und ein Listener, der vor der Registrierung eine Anfrage sendet,
+    kann jede Seite mit dem Status 500 enden lassen.
+
+    Eine Abhängigkeit vom alten Paket in :file:`composer.json` und
+    :file:`ext_emconf.php` der eigenen Extensions ebenfalls ändern. Sonst meldet
+    Composer einen Konflikt, und der Extension Manager aktiviert wieder die alte
+    Version. In einer klassischen Installation diese Änderungen während Schritt
+    6 vornehmen.
 
 6.  Die Extension austauschen.
 
@@ -168,24 +177,36 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     selben Befehl :literal:`composer require` aktualisieren.
 
     In einer klassischen Installation ein Wartungsfenster verwenden, weil keine
-    Anfrage geprüft wird, solange keine der beiden Versionen aktiv ist. Im
-    Extension Manager diese Reihenfolge einhalten:
+    Anfrage geprüft wird, solange keine der beiden Versionen aktiv ist. Diese
+    Reihenfolge einhalten:
 
-    1.  Die eigenen Extensions deaktivieren, die die Interfaces verwenden. Mit
-        ihnen kann TYPO3 seinen Service-Container nicht bauen, solange HTTP
-        Guard fehlt.
-    2.  :literal:`nr_http_guard` deaktivieren.
-    3.  :literal:`lf_http_guard` aus dem TER installieren und aktivieren.
-    4.  Die eigenen Extensions wie in Schritt 5 ändern und wieder aktivieren.
-    5.  :literal:`extension:setup` und :literal:`cache:flush` ausführen.
+    1.  Den Cronjob des TYPO3-Schedulers anhalten. TYPO3 kann einen fälligen
+        Task abschalten, dessen Befehl oder Klasse fehlt, und nach dem Umstieg
+        meldet das nichts.
+    2.  Im Extension Manager die eigenen Extensions deaktivieren, die die
+        Interfaces verwenden. Mit ihnen kann TYPO3 seinen Service-Container
+        nicht bauen, solange HTTP Guard fehlt.
+    3.  :literal:`nr_http_guard` deaktivieren.
+    4.  :literal:`lf_http_guard` aus dem TER installieren und aktivieren.
+    5.  Die eigenen Extensions wie in Schritt 5 ändern und wieder aktivieren.
+    6.  :literal:`extension:setup` und :literal:`cache:flush` ausführen.
+    7.  Den Cronjob wieder starten. Lief er in der Zwischenzeit, im
+        Backend-Modul des Schedulers nach abgeschalteten Tasks suchen.
+
+    Erhält das Live-System seine Dateien von einem Staging-System, auf dem der
+    Umstieg erledigt ist, anstelle dieser Schritte :file:`typo3conf/ext`, die
+    Einstellungen aus den Schritten 3 und 4 und
+    :file:`typo3conf/PackageStates.php` gemeinsam kopieren und danach beide
+    Befehle ausführen. Ohne :file:`PackageStates.php` kann die Website nach
+    :literal:`cache:flush` ganz ohne Guard laufen.
 
     In einer anderen Reihenfolge kann jede Seite mit dem Status 500 enden, und
     der Extension Manager öffnet sich nicht mehr: wenn einer eigenen Extension
     HTTP Guard fehlt oder wenn beide Versionen aktiv sind, was TYPO3 nicht
-    verhindert. Dann den Eintrag der eigenen Extension oder den Eintrag
-    :literal:`lf_http_guard` aus :file:`typo3conf/PackageStates.php` entfernen,
-    :literal:`cache:flush` ausführen und in der richtigen Reihenfolge
-    fortfahren.
+    verhindert. Dann die Einträge der eigenen Extensions aus
+    :file:`typo3conf/PackageStates.php` entfernen und, wenn beide Versionen dort
+    stehen, auch den Eintrag :literal:`lf_http_guard`. :literal:`cache:flush`
+    ausführen und in der richtigen Reihenfolge fortfahren.
 
 7.  PHP-FPM und alle langlebigen Worker neu starten, dann das Ergebnis prüfen:
 
@@ -224,12 +245,16 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
 Um zur alten Version zurückzukehren, die Extension, den eigenen Code und den
 Dependency-Lock gemeinsam wiederherstellen, wie :ref:`operations-rollback`
 beschreibt. Bis Schritt 8 sind die alten Einstellungen noch vorhanden, und die
-alte Version liest sie. In einer klassischen Installation Schritt 6 im Extension
-Manager rückwärts durchführen: die eigenen Extensions deaktivieren,
-:literal:`lf_http_guard` deaktivieren, :literal:`nr_http_guard` aktivieren, den
-eigenen Code wiederherstellen, die eigenen Extensions wieder aktivieren und
-:literal:`cache:flush` ausführen. Werden die Dateien nur zurückkopiert, endet
-jede Seite mit dem Status 500.
+alte Version liest sie. In einer klassischen Installation den Cronjob des
+Schedulers anhalten und Schritt 6 im Extension Manager rückwärts durchführen:
+die eigenen Extensions deaktivieren, :literal:`lf_http_guard` deaktivieren,
+:literal:`nr_http_guard` aktivieren, den eigenen Code wiederherstellen, die
+eigenen Extensions wieder aktivieren, :literal:`cache:flush` ausführen und den
+Cronjob wieder starten. Werden stattdessen die Dateien zurückkopiert, auch
+:file:`typo3conf/PackageStates.php` zurückkopieren. Ohne diese Datei endet jede
+Seite mit dem Status 500, und nach :literal:`cache:flush` kann die Website ganz
+ohne Guard laufen. Am Ende muss :literal:`http-guard:config-check` die
+:literal:`policyRevision` aus Schritt 1 zeigen.
 
 .. _rename-lufox-refusal:
 
