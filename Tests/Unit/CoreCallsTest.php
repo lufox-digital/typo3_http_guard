@@ -19,16 +19,25 @@ use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
 use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
 use Netresearch\NrHttpGuard\Client\PublicFetchClient;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
+use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -183,6 +192,48 @@ final class CoreCallsTest extends TestCase
                 self::assertSame($reason, $refused->reasonCode());
             }
         }
+    }
+
+    /**
+     * When another extension needs a newer HTTP Guard, the Extension Manager of TYPO3 13 exchanges the files and builds the
+     * new service container in the same process, which still holds the classes of the former release. A factory method or an
+     * argument that these classes do not have stops the update there, and TYPO3 does not start again. The list names what
+     * the classes of release 0.1.5 have.
+     */
+    public function testTheContainerNeedsNothingThatTheClassesOfRelease015Lack(): void
+    {
+        $former = [
+            ConfigurationLoader::class . '::load'                  => [],
+            LibraryServiceFactory::class . '::reporter'            => ['$config', '$clock'],
+            LibraryServiceFactory::class . '::resolver'            => ['$config', '$clock'],
+            LibraryServiceFactory::class . '::registry'            => ['$config', '$clock'],
+            LibraryServiceFactory::class . '::engine'              => ['$resolver', '$registry', '$clock', '$reporter'],
+            LibraryServiceFactory::class . '::globalFactory'       => ['$engine', '$config', '$registry'],
+            LibraryServiceFactory::class . '::contextFactory'      => ['$engine', '$config', '$registry', '$provider'],
+            MiddlewareRegistry::class . '::__construct'            => ['$globalFactory', '$config', '$defaults', '$rawFactory'],
+            CoreStackProvider::class . '::__construct'             => ['$coreFactory', '$registry', '$context'],
+            RawRequestFactoryRegistration::class . '::__construct' => ['$factory', '$psrFactory'],
+            RegisterGuardListener::class . '::__construct'         => ['$registry', '$boot'],
+            DiagnosticsService::class . '::__construct'            => ['$loader', '$boot', '$legacy', '$registry', '$engine', '$policyRegistry', '$clock'],
+            EndpointClientFactory::class . '::__construct'         => ['$factory'],
+            PublicFetchClient::class . '::__construct'             => ['$factory'],
+        ];
+        // The process loads these classes from the new files: release 0.1.5 does not have them.
+        $added = [ContainerClientFactory::class . '::__construct', GuardedConnectionFactory::class . '::__construct'];
+        $found = [];
+        foreach (Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'] as $id => $definition) {
+            if (!isset($definition['factory']) && !isset($definition['arguments'])) {
+                continue;
+            }
+            [$class, $method] = $definition['factory'] ?? [$definition['class'] ?? $id, '__construct'];
+            $call             = ltrim($class, '@') . '::' . $method;
+            $found[]          = $call;
+            if (!in_array($call, $added, true)) {
+                self::assertArrayHasKey($call, $former, $id);
+                self::assertSame([], array_diff(array_keys($definition['arguments'] ?? []), $former[$call]), $id);
+            }
+        }
+        self::assertEqualsCanonicalizing([...array_keys($former), ...$added], $found);
     }
 
     /** The manual names this limit: "new" always creates the class of the Core, which only the registered handlers guard. */
