@@ -14,6 +14,9 @@ use Netresearch\NrHttpGuard\Statistics\CallerResolver;
 use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use TYPO3\CMS\Core\Package\PackageManager;
 
@@ -83,6 +86,26 @@ final class CallerResolverTest extends TestCase
             ],
             'shop',
         ];
+
+        // Symfony writes the class of a lazy service into the compiled container.
+        $client = new class implements ClientInterface {
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                throw new RuntimeException('not called');
+            }
+        };
+        foreach (['client of Guzzle, up to PHP 8.3' => 'GuzzleHttp\Client', 'bound client' => 'Netresearch\NrHttpGuard\Client\EndpointClient'] as $name => $target) {
+            yield 'a lazy service is plumbing, its user is attributed, also inside a request of other code: ' . $name => [
+                [
+                    ...$inner,
+                    ['file' => self::ROOT . '/var/cache/code/di/DependencyInjectionContainer_d350faa497379ac1.php', 'class' => $target, 'function' => 'sendRequest'],
+                    ['file' => $vendor . '/acme/shop/Classes/Api/Gateway.php', 'class' => $client::class, 'function' => 'sendRequest'],
+                    ['file' => $vendor . '/georgringer/news/Classes/Service/Importer.php', 'class' => 'TYPO3\CMS\Core\Http\RequestFactory', 'function' => 'request'],
+                    ...$dispatch,
+                ],
+                'shop',
+            ];
+        }
 
         yield 'GeneralUtility::getUrl is plumbing, its caller is attributed' => [
             [

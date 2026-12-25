@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Statistics;
 
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Psr\Http\Client\ClientInterface;
 use Throwable;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -18,9 +19,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Attributes a policy decision to the package whose code started the request.
  *
  * This is a heuristic over the call stack at decision time: the first frame outside the HTTP
- * plumbing (this extension, Guzzle, PSR HTTP packages, the Core HTTP classes) that calls into
- * that plumbing. Requests whose decision is taken while another package waits for a promise
- * are attributed to the waiting package, and code that bypasses the guard is never seen.
+ * plumbing (this extension, Guzzle, PSR HTTP packages, the Core HTTP classes, the compiled
+ * container) that calls into that plumbing. Requests whose decision is taken while another
+ * package waits for a promise are attributed to the waiting package, and code that bypasses
+ * the guard is never seen.
  *
  * @internal
  */
@@ -38,6 +40,8 @@ final class CallerResolver implements CallerResolverInterface
         '/psr/http-message/',
         '/cms-core/Classes/Http/',
         '/sysext/core/Classes/Http/',
+        // The compiled container holds the classes that Symfony writes for lazy services, HTTP clients among them.
+        '/cache/code/di/',
     ];
 
     private const ENTRY_NAMESPACES = [
@@ -163,7 +167,8 @@ final class CallerResolver implements CallerResolverInterface
             }
         }
 
-        return false;
+        // The class of a lazy client has a generated name without a namespace.
+        return is_a($class, ClientInterface::class, true);
     }
 
     /** GeneralUtility::getUrl() forwards to the RequestFactory; its own frame is plumbing. */

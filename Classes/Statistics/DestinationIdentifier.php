@@ -32,9 +32,12 @@ final class DestinationIdentifier
     public const SOURCE_ENV     = 'env';
     public const SOURCE_DERIVED = 'derived';
     public const SOURCE_NONE    = 'none';
-    private const DERIVATION    = 'nr_http_guard/statistics/destination-identifier/v1';
-    private ?string $source     = null;
-    private ?string $key        = null;
+
+    /** The policy names a variable with the key, but this process does not have it: PHP-FPM hides variables that its pool does not list. */
+    public const SOURCE_KEY_MISSING = 'missing';
+    private const DERIVATION        = 'nr_http_guard/statistics/destination-identifier/v1';
+    private ?string $source         = null;
+    private ?string $key            = null;
 
     public function __construct(
         private readonly ConfigurationLoader $loader,
@@ -59,8 +62,9 @@ final class DestinationIdentifier
         if ($this->key !== null) {
             return $this->source = self::SOURCE_ENV;
         }
+        $none = $policy->data['logging']['hostHmacKeyEnv'] === null ? self::SOURCE_NONE : self::SOURCE_KEY_MISSING;
         if (!$this->statistics->settings()->deriveDestinationKey) {
-            return $this->source = self::SOURCE_NONE;
+            return $this->source = $none;
         }
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
         $system        = is_array($configuration) ? ($configuration['SYS'] ?? null) : null;
@@ -71,7 +75,7 @@ final class DestinationIdentifier
             return $this->source = self::SOURCE_DERIVED;
         }
 
-        return $this->source = self::SOURCE_NONE;
+        return $this->source = $none;
     }
 
     /**

@@ -43,6 +43,9 @@ final readonly class StatePresenter
     /** Characters shown of the policy revision, which has 64; the complete one can be copied. */
     private const REVISION_LENGTH = 12;
 
+    /** Without a key and without the permission to store names there is no destination to record. */
+    private const UNRECORDED = [DestinationIdentifier::SOURCE_NONE, DestinationIdentifier::SOURCE_KEY_MISSING];
+
     public function __construct(private LabelsInterface $labels, private Wording $wording, private Tables $tables) {}
 
     /**
@@ -129,8 +132,10 @@ final readonly class StatePresenter
         if ($health['tlsVerificationNotRequired']) {
             $points[] = $this->point('info', $this->labels->get('open.tls'), $this->tables->manual('open.tls.link', Manual::Tls));
         }
-        if ($storage['enabled'] && $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE) {
-            $points[] = $this->point('info', $this->unrecorded($storage), $this->tables->manual('open.destinations.link', Manual::Destinations));
+        if ($storage['enabled'] && in_array($storage['destinationSource'], self::UNRECORDED, true)) {
+            // Not to record them is a choice, a key that does not arrive is a fault.
+            $priority = $storage['destinationSource'] === DestinationIdentifier::SOURCE_KEY_MISSING ? 'warning' : 'info';
+            $points[] = $this->point($priority, $this->unrecorded($storage), $this->tables->manual('open.destinations.link', Manual::Destinations));
         }
         $rank = ['danger' => 0, 'warning' => 1, 'info' => 2];
         usort($points, static fn (array $left, array $right): int => $rank[$left['priority']] <=> $rank[$right['priority']]);
@@ -178,9 +183,10 @@ final readonly class StatePresenter
         if ($period->hours() > $storage['retentionDays'] * 24) {
             $notices[] = $this->notice(self::INFO, 'beyondRetention', [$this->labels->number($storage['retentionDays'])]);
         }
-        if ($view === LinksInterface::VIEW_DESTINATIONS && $storage['enabled'] && $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE) {
+        $unrecorded = in_array($storage['destinationSource'], self::UNRECORDED, true);
+        if ($view === LinksInterface::VIEW_DESTINATIONS && $storage['enabled'] && $unrecorded) {
             $notices[] = [
-                'state' => self::INFO,
+                'state' => $storage['destinationSource'] === DestinationIdentifier::SOURCE_KEY_MISSING ? self::WARNING : self::INFO,
                 'title' => $this->labels->get('notice.destinationsNotRecorded.title'),
                 'text'  => $this->unrecorded($storage),
                 'link'  => $this->tables->manual('open.destinations.link', Manual::Destinations),
@@ -189,7 +195,7 @@ final readonly class StatePresenter
         // Names in clear text where the setting no longer allows them. Without a key the lists show
         // them, with one they show the pseudonym and only the table still holds the name.
         if ($facts->plainHosts && $storage['destinationSource'] !== DestinationIdentifier::SOURCE_PLAIN && in_array($view, [LinksInterface::VIEW_DESTINATIONS, LinksInterface::VIEW_VIOLATIONS], true)) {
-            $notices[] = $this->notice(self::INFO, 'destinationsPlainKept', text: $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE ? 'text' : 'hidden');
+            $notices[] = $this->notice(self::INFO, 'destinationsPlainKept', text: $unrecorded ? 'text' : 'hidden');
         }
 
         return $notices;
@@ -313,7 +319,11 @@ final readonly class StatePresenter
     /** @param Storage $storage */
     private function unrecorded(array $storage): string
     {
-        return $this->labels->get($storage['recordDestinations'] ? 'notice.destinationsNotRecorded.text' : 'notice.destinationsOff.text');
+        return match (true) {
+            !$storage['recordDestinations']                                             => $this->labels->get('notice.destinationsOff.text'),
+            $storage['destinationSource'] === DestinationIdentifier::SOURCE_KEY_MISSING => $this->labels->format('notice.destinationsNotRecorded.key', [$storage['destinationKey']]),
+            default                                                                     => $this->labels->get('notice.destinationsNotRecorded.text'),
+        };
     }
 
     /**

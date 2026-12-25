@@ -226,6 +226,16 @@ final class StatePresenterTest extends TestCase
         self::assertSame([], self::presenter()->points(ModuleData::health(), ModuleData::storage($off + ['enabled' => false]), []));
     }
 
+    /** Without a key is the default. A key that the policy names and PHP does not get is a fault in the settings of the server. */
+    public function testAKeyThatDoesNotArriveIsAWarning(): void
+    {
+        $missing = ['destinationSource' => DestinationIdentifier::SOURCE_KEY_MISSING, 'destinationKey' => 'HTTP_GUARD_KEY'];
+        $points  = static fn (array $storage): array => array_map(static fn (array $point): array => [$point['priority'], $point['text'], $point['link']['url'] ?? ''], self::presenter()->points(ModuleData::health(), ModuleData::storage($storage), []));
+        self::assertSame([['warning', '[notice.destinationsNotRecorded.key|HTTP_GUARD_KEY]', Manual::Destinations->url('en')]], $points($missing));
+        self::assertSame([], $points($missing + ['enabled' => false]));
+        self::assertContains('[storage.source.missing]', array_column(self::presenter()->facts(ModuleData::health(), ModuleData::storage($missing), new PeriodFacts(1000)), 'value'));
+    }
+
     /**
      * @param LinksInterface::VIEW_*         $view
      * @param array<string,mixed>            $storage
@@ -296,6 +306,8 @@ final class StatePresenterTest extends TestCase
 
         yield 'destinations without a key' => [LinksInterface::VIEW_DESTINATIONS, Period::Day, $keyless, $facts, [[-1, '[notice.destinationsNotRecorded.title]', '[notice.destinationsNotRecorded.text]']]];
 
+        yield 'destinations without the key that the policy names' => [LinksInterface::VIEW_DESTINATIONS, Period::Day, ['destinationSource' => DestinationIdentifier::SOURCE_KEY_MISSING, 'destinationKey' => 'HTTP_GUARD_KEY'], $facts, [[1, '[notice.destinationsNotRecorded.title]', '[notice.destinationsNotRecorded.key|HTTP_GUARD_KEY]']]];
+
         yield 'destinations switched off' => [LinksInterface::VIEW_DESTINATIONS, Period::Day, $keyless + ['recordDestinations' => false], $facts, [[-1, '[notice.destinationsNotRecorded.title]', '[notice.destinationsOff.text]']]];
 
         yield 'missing destinations concern only their own list' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, $keyless, $facts, []];
@@ -306,6 +318,8 @@ final class StatePresenterTest extends TestCase
         }
 
         yield 'clear text from before the destinations were switched off' => [LinksInterface::VIEW_VIOLATIONS, Period::Day, $keyless, new PeriodFacts(1000, 0, false, true), [$notice(-1, 'destinationsPlainKept')]];
+
+        yield 'clear text from before the key was lost' => [LinksInterface::VIEW_VIOLATIONS, Period::Day, ['destinationSource' => DestinationIdentifier::SOURCE_KEY_MISSING], new PeriodFacts(1000, 0, false, true), [$notice(-1, 'destinationsPlainKept')]];
 
         yield 'the list of extensions shows no host' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, $derived, new PeriodFacts(1000, 0, false, true), []];
 

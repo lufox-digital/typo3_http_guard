@@ -150,25 +150,30 @@ in the order of their keys. A counter that another process created in the
 meantime is added to instead. Nothing is written while the calling code has a
 transaction open on that connection: the counters wait in memory, so that they
 neither hold locks until that transaction ends nor can a failing statement
-abort it.
+abort it. Doctrine knows only the transactions that were begun through it. PDO
+also reports one that the code began with plain SQL: always on PostgreSQL, MySQL
+and MariaDB, on SQLite from PHP 8.4 on. The driver :literal:`mysqli` does not
+report it.
 
 Two processes that change several rows can block each other if the database
 locks these rows in a different order for each of them. MariaDB and MySQL find
 the rows by the primary key, which always gives the order of the keys, and
 SQLite lets only one process write at a time. PostgreSQL chooses for every
-:literal:`UPDATE` how it finds the rows. It often takes them as they lie in the
-table, and every :literal:`UPDATE` changes that order. On PostgreSQL the
-recorder therefore locks several counters in the order of their keys with
-:literal:`SELECT … FOR UPDATE` and adds to them in the same transaction. No
-other statement of the recorder runs in a transaction. A single counter, the
-usual case of a web request, needs no such lock.
+:literal:`UPDATE` and :literal:`DELETE` how it finds the rows. It often takes
+them as they lie in the table, and every :literal:`UPDATE` changes that order. On
+PostgreSQL a statement that adds to several counters or removes counters
+therefore first locks them in the order of their keys: it begins with
+:literal:`WITH locked AS (SELECT … FOR UPDATE)`. It is one statement, because a
+transaction of the recorder could get in the way of one of the calling code. A
+single counter, the usual case of a web request, needs no such lock.
 
 If the database still ends a statement because of a deadlock and rolls it back,
-the recorder runs it once more. A second deadlock is treated like any storage
-failure: one warning, and recording pauses. In trials with 16 processes and
-6,400 writes each, eight statements ended that way in four trials on MySQL
-8.4.13 and six in two trials on MariaDB 12.3.4. After the repetition all 156,567
-decisions of each trial were stored.
+the statement runs once more. A second deadlock is treated like any storage
+failure: one warning, and recording pauses; the command
+:literal:`http-guard:statistics-prune` ends with exit code 3. In trials with 16
+processes and 6,400 writes each, eight statements ended that way in four trials
+on MySQL 8.4.13 and six in two trials on MariaDB 12.3.4. After the repetition all
+156,567 decisions of each trial were stored.
 
 A lock on the table still delays the write and with it the end of the request
 or, in a long-running process, the outbound request that triggered the write.
@@ -205,8 +210,8 @@ configuration, :file:`Build/phpunit-backend.xml`. CI runs it on SQLite after
 the unit suite, with every PHP and TYPO3 version of its matrix, and once each on
 the MySQL and the PostgreSQL server of its runner. In one of the tests eight
 processes add to the same counters. Another one shows on PostgreSQL that a
-process which waits for a counter holds none that comes later in the order of
-the keys.
+process which waits for a counter, to add to it or to remove it, holds none that
+comes later in the order of the keys.
 
 The same suite passed on local servers: MariaDB 10.11.14, MySQL 8.0.46 and
 PostgreSQL 16.15. Load trials on these servers let many processes write into the
@@ -215,19 +220,22 @@ same hour without a pause, three times each: 48 processes 40 times with 50 of
 20 times with 300 of 3,000 counters against a limit of 200 rows; and 24
 processes 200 times with three of six counters. The first two stored about
 287,000 decisions in each run and the third 42,789. No write failed. In one run
-39 decisions were dropped because the hour was full. PostgreSQL ended no
-statement because of a deadlock, MariaDB one and MySQL two.
+66 decisions were dropped because the hour was full. PostgreSQL ended no
+statement because of a deadlock, MariaDB and MySQL two each. In a fourth trial
+eight processes added to 30 of 500 counters at a time for ten seconds while
+another one removed all counters 15 times. None of the 135 removals in three
+runs on each server failed.
 
-Without the lock in the order of the keys the same trials had failed on
+Without the lock in the order of the keys the first three trials had failed on
 PostgreSQL. It ended up to 139 statements in a run, each only after the second
 that the server waits before it looks for a deadlock, and up to 11,721 decisions
 of a run were lost. The third trial did not finish within 280 seconds; with the
-lock it takes about 3 seconds. Earlier trials on PostgreSQL 16.15 and 17.11 had
+lock it takes 2 to 3 seconds. Earlier trials on PostgreSQL 16.15 and 17.11 had
 recorded no deadlock.
 
 Concurrent processes check the limit per hour without a lock. In the trial
-against a limit of 200 the hour therefore ended with 1,225 to 2,391 rows instead
-of at most 800. No test ran against a database cluster or under production load.
+against a limit of 200 the hour therefore ended with up to 2,339 rows instead of
+at most 800. No test ran against a database cluster or under production load.
 
 A micro-benchmark in the development container (PHP 8.3.6, 81 packages)
 measured 5 to 7 microseconds for recording one decision at call stack
@@ -239,10 +247,12 @@ single statements, and about 10 instead of 27 on PostgreSQL. Adding to
 one existing counter, the usual case of a web request, became slower,
 because it uses the statement that also serves several counters: about
 0.09 milliseconds instead of 0.04 on SQLite and about 0.4 instead of 0.14
-on PostgreSQL. The lock on PostgreSQL was added later and takes 3 to 4
-milliseconds more for 200 counters and about 0.3 for three. The PostgreSQL
-server ran on the same machine without synchronous disk writes. These are not
-production figures.
+on PostgreSQL. The lock on PostgreSQL was added later and takes about 2
+milliseconds more for 200 counters and about 0.3 for three. Removing one
+million counters at once takes 4.5 seconds with it instead of 0.5, removing
+six hours with 500 counters each about 20 milliseconds instead of 15. The
+PostgreSQL server ran on the same machine without synchronous disk writes. These
+are not production figures.
 
 .. _adr-0021-reassessment-trigger:
 

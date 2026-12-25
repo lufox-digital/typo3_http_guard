@@ -74,8 +74,7 @@ final class RecordingConnection extends Connection
             throw new RuntimeException(sprintf('Query %d was rejected.', ++$this->rejected));
         }
 
-        // SQLite locks the whole database for a writer and has no locks for rows.
-        return parent::executeQuery($this->claimed instanceof AbstractPlatform ? str_replace(' FOR UPDATE', '', $sql) : $sql, $params, $types, $qcp);
+        return parent::executeQuery($sql, $params, $types, $qcp);
     }
 
     public function executeStatement(string $sql, array $params = [], array $types = []): int|string
@@ -88,7 +87,8 @@ final class RecordingConnection extends Connection
             throw new DeadlockException(new PDOException('Deadlock found when trying to get lock'), null);
         }
         try {
-            return parent::executeStatement($sql, $params, $types);
+            // SQLite locks the whole database for a writer and has no locks for rows.
+            return parent::executeStatement($this->claimed instanceof AbstractPlatform ? str_replace(' FOR UPDATE', '', $sql) : $sql, $params, $types);
         } catch (DeadlockException $exception) {
             ++$this->deadlocked;
 

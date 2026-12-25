@@ -327,10 +327,11 @@ final class PresenterTest extends TestCase
         );
     }
 
-    public function testTheOldestCounterTellsWhetherAViolationMayBeOlder(): void
+    /** A violation that went on before the period began has older counters: the oldest one says nothing about it. */
+    public function testTheFirstHourOfThePeriodTellsWhetherAViolationMayBeOlder(): void
     {
-        $detail = static fn (?int $oldest): mixed => self::at(self::presenter()->violations(new ViewQuery(), ModuleData::storage(['oldest' => $oldest]), self::page([self::violation()]), []), 'table', 'rows', 0, 'cells', 6, 'detail');
-        self::assertSame(['[violation.earlier]', ''], [$detail(3600), $detail(null)]);
+        $detail = static fn (int $firstHour): mixed => self::at(self::presenter()->violations(new ViewQuery(), ModuleData::storage(['oldest' => 0]), self::page([self::violation()], facts: new PeriodFacts(6000, firstHour: $firstHour)), []), 'table', 'rows', 0, 'cells', 6, 'detail');
+        self::assertSame(['[violation.earlier]', ''], [$detail(3600), $detail(0)]);
     }
 
     /**
@@ -391,6 +392,8 @@ final class PresenterTest extends TestCase
         yield 'destinations switched off' => [ModuleData::health(), ModuleData::storage(['destinationSource' => DestinationIdentifier::SOURCE_NONE, 'recordDestinations' => false]), $facts, false];
 
         yield 'no key for destinations' => [ModuleData::health(), ModuleData::storage(['destinationSource' => DestinationIdentifier::SOURCE_NONE]), $facts, true];
+
+        yield 'the key for destinations does not arrive' => [ModuleData::health(), ModuleData::storage(['destinationSource' => DestinationIdentifier::SOURCE_KEY_MISSING, 'destinationKey' => 'HTTP_GUARD_KEY']), $facts, true];
 
         yield 'guard switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), ModuleData::storage(['guardMode' => 'disabled']), new PeriodFacts(), false];
 

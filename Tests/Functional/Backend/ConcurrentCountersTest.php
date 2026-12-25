@@ -10,14 +10,16 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
 
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
 use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-/** Web requests that end at the same moment add to the same counters. */
+/** Web requests that end at the same moment add to the same counters, and a command may remove them. */
 final class ConcurrentCountersTest extends FunctionalTestCase
 {
     private const TABLE = StatisticsRepository::TABLE;
@@ -29,26 +31,45 @@ final class ConcurrentCountersTest extends FunctionalTestCase
     #[Test]
     public function processesThatAddToTheSameCountersLoseNoDecision(): void
     {
+        $connection = $this->connection();
+        $this->repository()->add(array_map(static fn (int $host): StatisticsEntry => Entries::entry(['host' => $host . '.example']), range(1, 6)), 1000);
+        $postgreSql = $connection->getDatabasePlatform() instanceof PostgreSQLPlatform;
+        if ($postgreSql) {
+            $connection->executeStatement('ANALYZE ' . self::TABLE);
+        }
         $processes = [];
         for ($number = 0; $number < 8; ++$number) {
             $processes[] = $this->start('40', '3', '6');
         }
         foreach ($processes as $process) {
-            self::assertSame(120, $this->outcome($process)['stored']);
+            $outcome = $this->outcome($process);
+            self::assertSame(120, $outcome['stored']);
+            // The other servers may still end a statement now and then, and the process repeats it.
+            self::assertSame(0, $postgreSql ? $outcome['deadlocks'] : 0);
         }
         self::assertSame(
-            [6, 8 * 120],
+            [6, 6 + 8 * 120],
             array_map(intval(...), (array) $this->connection()->executeQuery('SELECT COUNT(*), SUM(hits) FROM ' . self::TABLE)->fetchNumeric()),
         );
     }
 
+    /** @return iterable<string,array{list<string>,int}> the arguments of the process and the counters it adds to */
+    public static function changesOfSeveralCounters(): iterable
+    {
+        yield 'a request that adds to both' => [['1', '2', '2'], 2];
+        yield 'the command that removes all' => [['0', '0', '0'], 0];
+    }
+
     /**
-     * PostgreSQL locks the rows of an UPDATE in the order in which it finds them, and an UPDATE
-     * changes that order. Two processes could then wait for each other. The server notices that
-     * only after a second and ends one of them.
+     * PostgreSQL locks the rows of an UPDATE or DELETE in the order in which it finds them, and
+     * an UPDATE changes that order. Two processes could then wait for each other. The server
+     * notices that only after a second and ends one of them.
+     *
+     * @param list<string> $arguments
      */
+    #[DataProvider('changesOfSeveralCounters')]
     #[Test]
-    public function aProcessThatWaitsForACounterHoldsNoneThatComesLater(): void
+    public function aProcessThatWaitsForACounterHoldsNoneThatComesLater(array $arguments, int $stored): void
     {
         $connection = $this->connection();
         if (!$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
@@ -61,7 +82,7 @@ final class ConcurrentCountersTest extends FunctionalTestCase
         }
         ksort($entries, SORT_STRING);
         [$first, $second] = array_keys($entries);
-        $repository       = new StatisticsRepository(fn (): ConnectionPool => $this->getConnectionPool());
+        $repository       = $this->repository();
         $repository->add(array_values($entries), 1000);
         // The UPDATE moves the first counter behind the second one. Once the server has statistics
         // about the table it reads a table this small from its start to its end.
@@ -71,13 +92,35 @@ final class ConcurrentCountersTest extends FunctionalTestCase
 
         $lock = 'SELECT hits FROM ' . self::TABLE . ' WHERE key_hash = ? FOR UPDATE';
         $connection->beginTransaction();
-        $connection->executeQuery($lock, [$first])->fetchOne();
-        $process = $this->start('1', '2', '2');
-        $this->waitUntilAProcessWaitsFor($connection);
-        // This statement fails if the waiting process holds the second counter.
-        self::assertSame(1, (int) $connection->executeQuery($lock . ' NOWAIT', [$second])->fetchOne());
-        $connection->commit();
-        self::assertSame(['stored' => 2, 'deadlocks' => 0], $this->outcome($process));
+        try {
+            $connection->executeQuery($lock, [$first])->fetchOne();
+            $process = $this->start(...$arguments);
+            $this->waitUntilAProcessWaitsFor($connection);
+            // This statement fails if the waiting process holds the second counter.
+            self::assertSame(1, (int) $connection->executeQuery($lock . ' NOWAIT', [$second])->fetchOne());
+        } finally {
+            $connection->rollBack();
+        }
+        self::assertSame(['stored' => $stored, 'deadlocks' => 0], $this->outcome($process));
+        self::assertSame($stored, (int) $connection->executeQuery('SELECT COUNT(*) FROM ' . self::TABLE)->fetchOne());
+    }
+
+    /** Doctrine does not notice such a transaction. A counter in it that fails would make it unusable. */
+    #[Test]
+    public function aTransactionThatTheCallingCodeBeganWithPlainSqlIsNoticed(): void
+    {
+        $connection = $this->connection();
+        if (!$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            self::markTestSkipped('The driver mysqli does not tell, and SQLite does so only from PHP 8.4 on.');
+        }
+        $connection->executeStatement('BEGIN');
+        try {
+            self::assertFalse($connection->isTransactionActive());
+            self::assertTrue($this->repository()->inTransaction());
+        } finally {
+            $connection->executeStatement('ROLLBACK');
+        }
+        self::assertFalse($this->repository()->inTransaction());
     }
 
     private function waitUntilAProcessWaitsFor(Connection $connection): void
@@ -117,6 +160,11 @@ final class ConcurrentCountersTest extends FunctionalTestCase
         self::assertIsArray($result);
 
         return $result;
+    }
+
+    private function repository(): StatisticsRepository
+    {
+        return new StatisticsRepository(fn (): ConnectionPool => $this->getConnectionPool());
     }
 
     private function connection(): Connection

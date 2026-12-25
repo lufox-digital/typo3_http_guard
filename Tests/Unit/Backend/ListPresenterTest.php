@@ -131,7 +131,8 @@ final class ListPresenterTest extends TestCase
         $details = $table['rows'][0]['details'];
         self::assertNotNull($details);
         self::assertSame('[fact.bound|erp, erp-write]', $details['blocks'][1]['facts'][0]);
-        self::assertSame(['/violations?period=24h&destination=https%3A%2F%2Ferp.test', '/profiles?period=24h&profile=erp', '/profiles?period=24h&profile=erp-write'], array_column($details['links'], 'url'));
+        // The row counts only the requests of the selected extension, and so does the list of its violations.
+        self::assertSame(['/violations?period=24h&caller=news&destination=https%3A%2F%2Ferp.test', '/profiles?period=24h&profile=erp', '/profiles?period=24h&profile=erp-write'], array_column($details['links'], 'url'));
         // A summed-up destination cannot be searched for.
         self::assertSame(['[destination.folded]', []], [$table['rows'][1]['cells'][0]['name'], $table['rows'][1]['details']['links'] ?? null]);
     }
@@ -156,7 +157,7 @@ final class ListPresenterTest extends TestCase
             10000,
             11000,
         );
-        $table = self::presenter()->violations(new ViewQuery(Period::Week, decision: 'deny', sort: 'lastViolation'), self::page([$row]), 7200);
+        $table = self::presenter()->violations(new ViewQuery(Period::Week, decision: 'deny', sort: 'lastViolation'), self::page([$row], 7200));
         self::assertSame(
             ['[column.level]', '[column.reason]', '[column.extension]', '[column.destination]', '[column.blocked]', '[column.sent]', '[column.firstViolation]', '[column.lastViolation]'],
             array_column($table['columns'], 'label'),
@@ -295,14 +296,48 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['[fact.withoutProfile|#1]', '[fact.last|@2000]'], $table['rows'][0]['details']['blocks'][1]['facts'] ?? null);
     }
 
-    public function testTheFirstViolationMayBeOlderThanTheOldestCounter(): void
+    /** What goes on in the first hour of a period often went on before it. */
+    public function testWhatFallsIntoTheFirstHourWithCountersMayHaveBegunBefore(): void
     {
-        $detail = static function (int $firstSeen, int $oldest): mixed {
-            $row = new ViolationReport('news', SubjectReport::KIND_EXTENSION, '', new Destination(StatisticsEntry::HOST_PLAIN, 'a.test', 'https', 443), 'endpoint_mismatch', '', '', 'low', 1, 0, 0, $firstSeen, $firstSeen, $firstSeen);
+        $destination = new Destination(StatisticsEntry::HOST_PLAIN, 'a.test', 'https', 443);
+        $texts       = static function (int $firstSeen, int $firstHour) use ($destination): array {
+            $sent    = new ViolationReport('news', SubjectReport::KIND_EXTENSION, '', $destination, 'endpoint_mismatch', '', '', 'low', 0, 1, 0, $firstSeen, 20000, 0, $firstSeen, 20000);
+            $row     = self::presenter()->violations(new ViewQuery(), self::page([$sent], $firstHour))['rows'][0];
+            $facts   = new UsageFacts([Entries::entry(['host' => 'a.test', 'profileId' => 'erp', 'firstSeen' => $firstSeen, 'lastSeen' => 20000])]);
+            $risk    = (new RiskAssessor())->assess($facts);
+            $figures = [
+                self::presenter()->extensions(new ViewQuery(), self::page([new SubjectReport('news', SubjectReport::KIND_EXTENSION, '', $facts, $risk)], $firstHour)),
+                self::presenter()->destinations(new ViewQuery(), self::page([new SubjectReport($destination->key(), $destination->mode, '', $facts, $risk, $destination)], $firstHour)),
+                self::presenter()->profiles(new ViewQuery(), self::page([new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://a.test'), [ProfileReport::STATUS_OK], $facts)], $firstHour)),
+            ];
 
-            return self::presenter()->violations(new ViewQuery(), self::page([$row]), $oldest)['rows'][0]['cells'][6]['detail'];
+            return [
+                $row['cells'][6]['detail'],
+                $row['details']['blocks'][0]['facts'][0] ?? null,
+                ...array_map(static fn (array $table): array => array_values(preg_grep('/^\[fact\.(first|last)\|/', array_merge(...array_column($table['rows'][0]['details']['blocks'] ?? [], 'facts'))) ?: []), $figures),
+            ];
         };
-        self::assertSame(['[violation.earlier]', '', ''], [$detail(10799, 7200), $detail(10800, 7200), $detail(10799, 0)]);
+        $figures = static fn (string $first): array => array_fill(0, 3, ['[fact.first|' . $first . ']', '[fact.last|@20000]']);
+        self::assertSame(['[violation.earlier]', '[fact.sent|#1|@10799 [violation.earlier]]', ...$figures('@10799 [violation.earlier]')], $texts(10799, 7200));
+        self::assertSame(['', '[fact.sent|#1|@10800]', ...$figures('@10800')], $texts(10800, 7200));
+        // Without a stored hour nothing is known about the time before.
+        self::assertSame(['', '[fact.sent|#1|@10799]', ...$figures('@10799')], $texts(10799, 0));
+    }
+
+    /** The advice for an internal address is to create a profile. The row tells when there is one that the extension does not use. */
+    public function testAViolationWithoutAProfileNamesTheProfilesOfItsDestination(): void
+    {
+        $details = static function (string $profile, array $profiles): array {
+            $row = new ViolationReport('news', SubjectReport::KIND_EXTENSION, '', new Destination(StatisticsEntry::HOST_PLAIN, 'intranet.test', 'https', 443), Reason::ADDRESS_INTERNAL, '', $profile, 'low', 1, 0, 0, 10, 20, 20, profiles: $profiles);
+
+            return self::presenter()->violations(new ViewQuery(caller: 'news'), self::page([$row]))['rows'][0]['details'] ?? ['blocks' => [], 'links' => []];
+        };
+        $unused = $details('', ['intranet', 'intranet-write']);
+        self::assertSame(['[fact.blocked|#1|@20]', '[fact.unused|intranet, intranet-write]'], $unused['blocks'][0]['facts'] ?? null);
+        self::assertSame(['/destinations?period=24h&caller=news', '/profiles?period=24h&profile=intranet', '/profiles?period=24h&profile=intranet-write', Manual::Reasons->url('en')], array_column($unused['links'], 'url'));
+        $used = $details('intranet', []);
+        self::assertSame(['[fact.blocked|#1|@20]', '[fact.profile|intranet]'], $used['blocks'][0]['facts'] ?? null);
+        self::assertSame(['/destinations?period=24h&caller=news', '/profiles?period=24h&profile=intranet', Manual::Reasons->url('en')], array_column($used['links'], 'url'));
     }
 
     public function testTheOverviewShowsAShortTableWithoutSorting(): void
@@ -345,7 +380,7 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['title' => '[details.profile]', 'texts' => [], 'facts' => ['[fact.kind.endpoint]', '[fact.methods|GET, POST]', '[fact.redirects|none]']], $details['blocks'][1]);
         // A profile lists no profile, but the extensions that used it.
         self::assertSame(['[fact.extensions|[list.item|news|#11]]', '[fact.first|@1000]', '[fact.last|@2000]'], $details['blocks'][2]['facts']);
-        self::assertSame(['/violations?period=7d&profile=erp', Manual::Endpoints->url('en')], array_column($details['links'], 'url'));
+        self::assertSame(['/violations?period=7d&caller=news&profile=erp', Manual::Endpoints->url('en')], array_column($details['links'], 'url'));
 
         // After its expiry the use of a profile cannot be told: no zeros, and no section with figures.
         self::assertSame(['[profile.noDate]', '[profile.notCountable]', '[profile.notCountable]', '[profile.notCountable]'], [$table['rows'][1]['cells'][3]['text'], ...array_column(array_slice($table['rows'][1]['cells'], 5), 'text')]);
@@ -392,9 +427,9 @@ final class ListPresenterTest extends TestCase
      *
      * @return ResultPage<R>
      */
-    private static function page(array $rows): ResultPage
+    private static function page(array $rows, int $firstHour = 0): ResultPage
     {
-        return ResultPage::of($rows, 1, 25, new PeriodFacts(2000));
+        return ResultPage::of($rows, 1, 25, new PeriodFacts(2000, firstHour: $firstHour));
     }
 
     private static function presenter(): ListPresenter
