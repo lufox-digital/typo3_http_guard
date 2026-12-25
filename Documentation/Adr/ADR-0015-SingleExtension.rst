@@ -85,6 +85,6 @@ of its embedded core. Its internal framework-independent structure allows
 separate core tests, but does not promise a second published Composer
 product. Alpha version **0.1.1 is published on TER and Packagist**, with an
 importable extension ZIP. Publication does not establish an operator pilot
-or deployment of the historical nr-vault reference patch. The user has
-authorized alpha development and merging after repeated independent reviews
-and green applicable checks without an additional human acceptance gate.
+or deployment of the historical nr-vault reference patch. During the alpha
+phase, development and merging are permitted after repeated independent
+reviews and green applicable checks without an additional human approval.

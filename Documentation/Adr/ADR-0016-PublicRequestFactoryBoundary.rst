@@ -107,7 +107,7 @@ tests again or produce a new Native mutation measurement.
 .. _adr-0016-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 Changes to the public Core signature, inheritance, object registration or
 PSR alias wiring require renewed ABI and bootstrap qualification. An

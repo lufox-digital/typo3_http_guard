@@ -41,8 +41,9 @@ Installations without connection profiles keep their behavior and policy revisio
 - Wait up to 10 ms for socket activity instead of polling every millisecond when a caller awaits a transfer synchronously and no other transfer of the client is pending at the time the transfer is prepared. Every other transfer keeps the 1 ms poll. The interval is fixed at preparation, so a transfer that a callback starts later is driven up to 10 ms later in each round. While the connection of such an awaited transfer is idle, its `progress` callback runs correspondingly less often.
 - Parse each allocated IPv6 prefix once when the address classifier is built, and create the internal native-warning marker only when a native warning occurs.
 - In observe mode, mark the redirect default that enforce mode replaces by one that follows no redirect: a missing, `true` or Core default `HTTP.allow_redirects` with `redirects.max: 0`, and the default of kernel-built clients of an endpoint profile without redirects or with `redirects.max: 0`. The mark is an additional key in the setting, whose values stay; Guzzle completes it with its defaults, including an `on_redirect` callback of the application, and follows redirects as before.
+- Restructure and extend the manual, the README and the contribution documents in English and German: developer guide, administrator guide, command, decision event and reason code references, compatibility page, FAQ and glossary. New recipes cover a check with two real requests, the move of an existing Guzzle client to the guard, extensions of other vendors, the rollback and the removal of the extension. The manual lists what differs in versions up to 0.1.5 and names 13.4.34 and 14.3.6 as the first TYPO3 packages that work without Composer. The descriptions for Packagist and the TYPO3 Extension Repository name SSRF protection, and the documentation link of the Composer package leads to docs.typo3.org. The documentation work does not change HTTP protection.
 
-## [0.1.5] - 2026-12-09
+## [0.1.5] - 2026-12-10
 
 Alpha maintenance release that publishes the company rename and accepts more TYPO3 patch releases.
 
@@ -53,7 +54,7 @@ Alpha maintenance release that publishes the company rename and accepts more TYP
 
 ### Changed
 
-- Name Lufox Digital GmbH, formerly Netresearch DTT GmbH, as author and company in `ext_emconf.php` and `composer.json`, with the contact address typo3@lufox.de in `ext_emconf.php`, the description suffix "- by Lufox" and links to the `lufox-digital` GitHub organisation. Package name, PHP namespaces and extension key are unchanged.
+- Name Lufox Digital GmbH, formerly Netresearch DTT GmbH, as author and company in `ext_emconf.php` and `composer.json`, with the contact address typo3@lufox.de in `ext_emconf.php`, the description suffix "- by Lufox" and links to the `lufox-digital` GitHub organization. Package name, PHP namespaces and extension key are unchanged.
 - Replace the extension icon and the heading underline of both manual languages with the Lufox design.
 - Run the CI test matrix on PHP 8.6 as well, and move the exact CI qualification pins to TYPO3 13.4.40 and 14.3.12 with their Guzzle, Promises and PSR-7 releases, because Composer's advisory blocking refuses the earlier pins.
 
@@ -146,9 +147,10 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
+[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.5...HEAD
 [0.1.5]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...v0.1.5
-[0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4
-[0.1.3]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/netresearch/typo3_http_guard/tree/v0.1.0
+[0.1.4]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/lufox-digital/typo3_http_guard/tree/v0.1.0

@@ -1,32 +1,38 @@
 # Security policy
 
+**English** · [Deutsch](SECURITY.de.md)
+
 ## Supported scope
 
 HTTP Guard 0.1.5 is an alpha for evaluation. The published 0.1 series is available from
 [TER](https://extensions.typo3.org/extension/nr_http_guard) and
-[Packagist](https://packagist.org/packages/netresearch/nr-http-guard). No stable
-release is advertised. Supported PHP, Core and SDK semantic ranges are listed in
-[the installation manual](Documentation/Installation/Index.rst). Compatible
-patches and minors can run without a new extension release when the complete
-graph and actual Core/SDK API and capability checks are compatible.
+[Packagist](https://packagist.org/packages/netresearch/nr-http-guard). There is no
+stable release yet. The [compatibility matrix](Documentation/Installation/Compatibility.rst)
+lists the supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
+versions can run without a new extension release when all installed dependencies
+fit together and the checks of TYPO3, Guzzle and cURL at runtime succeed.
 
 The registered TYPO3 RequestFactory path and guard-created clients are protected.
-Direct cURL/socket calls, unrelated SDK clients and early bootstrap paths require
+Direct cURL/socket calls, clients of other SDKs and early bootstrap paths require
 their own integration. See [security boundaries](Documentation/Security/Index.rst).
+The [administrator guide](Documentation/AdministratorGuide/Index.rst) describes
+rollout, secure configuration, auditing and incident response.
 
-User-approved alpha development and merging require independent agent review,
+During the alpha phase, development and merging require independent agent review,
 resolved findings and green applicable checks. No additional human approval or
-operator-pilot gate applies at this stage. Neither a human security review nor a
-representative operator pilot is claimed completed. They remain recommendations
-for assessing production use alongside [the operations manual](Documentation/Operations/Index.rst).
+operator pilot is required. Neither a human security review nor a representative
+operator pilot has been completed; both are recommended for assessing production
+use, together with the
+[checklists for operation](Documentation/AdministratorGuide/Pitfalls.rst).
 
-## Private reporting
+## Reporting a vulnerability
 
 Report vulnerabilities through
 [GitHub private vulnerability reporting](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new).
 Do not put exploit details, private endpoints, credentials or customer data in a
-public issue. Include the exact source commit, PHP/Core/SDK tuple, policy mode,
-a minimal redacted configuration and a reproducible request or test.
+public issue. Include the exact source commit, the versions of PHP, TYPO3 and
+Guzzle, the policy mode, a minimal redacted configuration and a reproducible
+request or test.
 
 The [Lufox security policy](https://github.com/lufox-digital/.github/blob/main/SECURITY.md)
 defines acknowledgment and coordinated disclosure. It states acknowledgment
@@ -52,8 +58,8 @@ Use the applicable complete matrix for URI/address/DNS changes, middleware order
 resource lifetime, API changes or dependency minima/majors. Fixed rows preserve
 exact snapshots; floating rows resolve latest compatible graphs. Real native
 contacts, no-contact witnesses and ordinary Unit/coverage reports remain distinct
-measurements. Each lease admits at most one native handle independently of private
-SDK retry counters.
+measurements. Each lease admits at most one native handle independently of
+Guzzle's private retry counters.
 
 ## Secrets and findings
 
@@ -66,9 +72,11 @@ source-bound reports. A zero tool result is not a whole-repository security clai
 
 Synthetic TLS private keys are restricted to isolated test fixtures with exact
 path/hash validation and no production trust. Do not commit runtime credentials,
-private endpoints, caches or fresh test secrets. Downloaded research originals
-retain provenance; active public response-header values are redacted as recorded
-in the review-loop evidence.
+private endpoints, caches or fresh test secrets. The source of downloaded research
+originals stays documented. The `Set-Cookie` values in the response headers
+captured with them, the files `*.headers.txt` in
+`Resources/Private/HttpGuard/data/security-corpus/sources/`, are redacted; the
+review-loop evidence records this.
 
 ## Release integrity and publication
 

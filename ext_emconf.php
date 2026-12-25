@@ -6,7 +6,7 @@
  */
 $EM_CONF[$_EXTKEY] = [
     'title' => 'HTTP Guard',
-    'description' => 'Controlled outbound HTTP protection for qualified TYPO3 client combinations - by Lufox',
+    'description' => 'SSRF protection for outbound HTTP requests of TYPO3: denies private, loopback and cloud metadata addresses - by Lufox',
     'category' => 'services',
     'state' => 'alpha',
     'version' => '0.1.5',

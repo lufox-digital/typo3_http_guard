@@ -170,8 +170,9 @@ The short test names below refer to :file:`Tests/Unit/`,
   TransferLeaseRuntimeBoundaryContractTest and DecisionReporterContractTest.
   The Vault portions of T059–T061 retain external historical qualification.
 * T065–T073: DiagnosticsContractTest, CommandContractTest,
-  ManagedAuthenticationContractTest and :file:`Tests/Functional/mode-bootstrap.php`.
-  T070–T072 require Vault; kernel tests do not replace its complete suite.
+  ManagedAuthenticationContractTest and
+  :file:`Tests/Functional/mode-bootstrap.php`. T070–T072 require Vault; kernel
+  tests do not replace its complete suite.
 * T074–T077: Actual no-contact/concurrency witnesses in integration tests
   and versioned corpus under :file:`Resources/Private/HttpGuard/data/`.
   T076's Vault portion remains historical; T077 describes uncovered paths.

@@ -33,25 +33,25 @@ verified identical executable AST and historical byte bindings.
 
 The complete quality/118-control execution passes with unchanged before/end
 hashes for all **850 working files and 21,601 installed vendor files**,
-matching the pre-publication mechanical snapshot. The earlier 280-file
-receipt omitted mutation-bootstrap, harness and research-header inputs.
-Generated reports and documentation do not inherit that byte-equality claim.
-Subsequent checksum guard and baseline corrections retain separate current validation;
+matching the pre-publication mechanical snapshot. The earlier 280-file receipt
+omitted mutation-bootstrap, harness and research-header inputs. Generated
+reports and documentation do not inherit that byte-equality claim. Subsequent
+checksum guard and baseline corrections retain separate current validation;
 the 850 snapshot contains the earlier guard representation.
 
-The final all-source native run passes **90.43% MSI/91.54% Covered MSI**
-over 3,794 mutants: 3,424 test kills, 293 survivors, 46 uncovered, three
-errors, four syntax errors and 24 timeouts, zero skipped or ignored.
-Its original 263-input before/end maps and 21,601 vendor files match exactly;
-261 working inputs match the mechanical snapshot; one installed metadata
-file separately matches captured vendor data and current Root bytes.
-The generated lock belongs only to the measured snapshot.
-Runtime is PHP 8.5.10/Core 14.3.8/Guzzle 8.2.0, default mutators and timeout 20;
-unchanged targets are 90%/90%. Test kills alone are 90.2478%; tool MSI credits
-errors/syntax cases and does not credit timeouts with :literal:`--with-timeouts`.
-The earlier 261-input 90.46%/91.57% run omitted both PHP entry-point before
-hashes and is incomplete-binding history. An interrupted 297-input attempt
-has no completed score; stale report files do not supply one.
+The final all-source native run passes **90.43% MSI/91.54% Covered MSI** over
+3,794 mutants: 3,424 test kills, 293 survivors, 46 uncovered, three errors,
+four syntax errors and 24 timeouts, zero skipped or ignored. Its original
+263-input before/end maps and 21,601 vendor files match exactly; 261 working
+inputs match the mechanical snapshot; one installed metadata file separately
+matches captured vendor data and current Root bytes. The generated lock
+belongs only to the measured snapshot. Runtime is PHP 8.5.10/Core
+14.3.8/Guzzle 8.2.0, default mutators and timeout 20; unchanged targets are
+90%/90%. Test kills alone are 90.2478%; tool MSI credits errors/syntax cases
+and does not credit timeouts with :literal:`--with-timeouts`. The earlier
+261-input 90.46%/91.57% run omitted both PHP entry-point before hashes and is
+incomplete-binding history. An interrupted 297-input attempt has no completed
+score; stale report files do not supply one.
 
 Public typed SHA-256 derivatives name their transformation, original raw
 hash and their own byte hash. They reconstruct the complete original JSON
@@ -80,9 +80,9 @@ source boundaries are in :ref:`assessment-reconciliation`.
 .. _verification-semantic-support:
 
 Semantic support and recorded proof
-==================================
+===================================
 
-Production supports the semantic ranges in :ref:`installation-requirements`.
+Production supports the version ranges in :ref:`compatibility-constraints`.
 Compatible Core and SDK patches and minors do not require an extension
 release. PHP :literal:`^8.2` permits compatible future PHP versions, subject
 to Core's own requirements; this is not a claim that future PHP releases
@@ -101,10 +101,10 @@ Ordinary middleware retries and redirects create fresh leases. The native
 hidden retry fence no longer relies on Guzzle's private retry counter or
 private method names.
 
-The reviewed semantic-contract snapshot passes **201 tests and 2,405 assertions**
-in each of five complete Unit/native executions on the pinned PHP 8.5.10
-image with PHPUnit 11.5.57. Each execution comprises **152 Unit tests and
-1,329 assertions**, plus **49 integration tests and 1,076 assertions**,
+The reviewed semantic-contract snapshot passes **201 tests and 2,405
+assertions** in each of five complete Unit/native executions on the pinned PHP
+8.5.10 image with PHPUnit 11.5.57. Each execution comprises **152 Unit tests
+and 1,329 assertions**, plus **49 integration tests and 1,076 assertions**,
 without errors, failures or skips. All 108 bound production, test and PHPUnit
 configuration inputs have identical hashes at the start and end of the runs.
 
@@ -149,13 +149,14 @@ counter controls reject new contact. The five-run snapshot above retains
 its original source hashes and assertion counts.
 
 The final Composer Core matrix is a separate execution against the corrected
-parent ABI guard: **168 processes, 140 bootstrap checks, including expected guard denials and 156 offline
-TCP/HTTP no-contact witnesses**. The shared curated Core 13 and Core 14
-PHPStan profiles also finish with zero errors. The public Core by-reference
-ABI regression passes **19 tests and 31 assertions** after its four-case
-reproduction exposed the incompatible parent signatures. Security-floor,
-future-minor acceptance and warning-handler restoration mutants fail their
-expected controls. Classic installation evidence is recorded separately in
+parent ABI guard: **168 processes, 140 bootstrap checks, including expected
+guard denials and 156 offline TCP/HTTP no-contact witnesses**. The shared
+curated Core 13 and Core 14 PHPStan profiles also finish with zero errors. The
+public Core by-reference ABI regression passes **19 tests and 31 assertions**
+after its four-case reproduction exposed the incompatible parent signatures.
+Security-floor, future-minor acceptance and warning-handler restoration
+mutants fail their expected controls. Classic installation evidence is
+recorded separately in
 :file:`Build/Reports/Assessment/review-loop/semantic-qualification/summary.json`;
 the classic results below retain their earlier source binding.
 

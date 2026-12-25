@@ -87,7 +87,7 @@ point where a connection would be opened:
         "decision": "allow",
         "reasonCode": null,
         "profileId": "erp-files",
-        "policyRevision": "b1a7332b5133…",
+        "policyRevision": "99826ccff46c…",
         "target": "ftpes://files.erp.internal.example:21",
         "client": "fileTransfer",
         "transportSecurity": "tls",
@@ -113,12 +113,12 @@ point where a connection would be opened:
         :literal:`observe` mode. This includes an unknown ID and an expired
         profile.
     * - 3
-      - Invalid configuration, a missing runtime capability
-        (:literal:`transport_unsupported`) or a proxy variable in the
-        process (:literal:`proxy_unsupported`).
+      - Invalid configuration (:literal:`deny`), or :literal:`unverifiable`: a
+        missing runtime capability (:literal:`transport_unsupported`) or a
+        proxy variable in the process (:literal:`proxy_unsupported`).
     * - 4
-      - The host could not be verified: DNS failed, or :literal:`--no-dns`
-        was used for a DNS name without a static entry.
+      - :literal:`unverifiable`: the host could not be verified. DNS failed, or
+        :literal:`--no-dns` was used for a DNS name without a static entry.
 
 :literal:`connectionOpened=false` means what it says: the command did not
 contact the server. It does not test reachability, credentials, the server
@@ -131,17 +131,17 @@ another shell say nothing about that process.
 Decision events
 ===============
 
-In :literal:`enforce` and :literal:`observe` mode, every operation of a
-file transfer client and every :php:`openSocket()` or :php:`openSshSocket()`
-call produces one policy decision. The diagnostic command reports its
-evaluation as well, in every mode. A server key that is not pinned in an
-SSH profile produces a second event with the decision :literal:`deny` and
-the reason :literal:`endpoint_mismatch`. A refused passive reply of an FTP
-server does the same; in :literal:`observe` mode its decision is
-:literal:`would_deny`, and the transfer continues. :literal:`disabled` mode reports
-no event. An unknown or removed profile ID produces no event in any mode:
-the factory refuses it with :literal:`grant_invalid` before a client
-exists, so only the exception in the calling code shows it.
+In :literal:`enforce` and :literal:`observe` mode, every operation of a file
+transfer client and every :php:`openSocket()` or :php:`openSshSocket()` call
+produces one policy decision. The diagnostic command reports its evaluation as
+well, in every mode. A server key that is not pinned in an SSH profile
+produces a second event with the decision :literal:`deny` and the reason
+:literal:`endpoint_mismatch`. A refused passive reply of an FTP server does
+the same; in :literal:`observe` mode its decision is :literal:`would_deny`,
+and the transfer continues. The clients report no event in :literal:`disabled`
+mode. An unknown or removed profile ID produces no event in any mode: the
+factory refuses it with :literal:`grant_invalid` before a client exists, so
+only the exception in the calling code shows it.
 
 Events are reported through the same reporter, with the same log channel,
 message and fields as HTTP decisions; see :ref:`operations-logging`. For a
@@ -183,13 +183,17 @@ table lists what triggers them for connection profiles.
       - Check the ID and :literal:`expiresAt`.
     * - :literal:`endpoint_mismatch`
       - A resolved address lies outside :literal:`allowedCidrs`, the profile
-        belongs to the other client type, or the passive reply of an FTP
-        server names another address or a port outside
-        :literal:`dataPorts`.
+        belongs to the other client type, an SSH server showed a host key that
+        is not pinned (only in the event; the code receives
+        :literal:`host_key_rejected`), or the passive reply of an FTP server
+        names another address or a port outside :literal:`dataPorts`.
       - Compare the complete address list of the host with the profile;
-        use the factory method named in :literal:`client`. For an FTP server
-        behind address translation, configure its passive address and port
-        range so that its replies name the address the client connects to.
+        use the factory method named in :literal:`client`. For a host key that
+        is not pinned, ask the operator of the server to confirm the new key
+        before changing the profile; see :ref:`connections-ssh-host-keys`. For
+        an FTP server behind address translation, configure its passive
+        address and port range so that its replies name the address the client
+        connects to.
     * - :literal:`address_forbidden`
       - An address matches :literal:`deniedCidrs` or a fixed restriction,
         or is a loopback address without :literal:`allowLoopback`.
@@ -199,17 +203,20 @@ table lists what triggers them for connection profiles.
       - DNS returned nothing usable or could not be reached.
       - Check DNS and :literal:`resolver.staticHosts`.
     * - :literal:`resolution_limit`
-      - The host resolves to more addresses than the resolver accepts.
-      - Correct the DNS data; candidates are never cut off.
+      - The host resolves to more addresses than the resolver accepts, its
+        CNAME chain is too long, or the chain contains a cycle.
+      - Correct the DNS data; the resolver never shortens the address list.
     * - :literal:`invalid_target`
       - A remote path violates the rules in
         :ref:`connections-usage-paths`.
-      - Correct the calling code; do not relax the path.
+      - Correct the calling code; do not work around the path rules.
     * - :literal:`option_forbidden`
-      - A timeout or size limit outside its range, credentials with
-        control characters or excess length, or a sink or source that is
-        not a stream.
-      - Correct the calling code.
+      - A timeout or size limit outside its range, an empty user name, for
+        example because the process does not have the environment variable,
+        credentials with control characters or excess length, or a sink or
+        source that is not a stream. Refused credentials leave no event.
+      - Check the environment of the web or worker process, then correct the
+        calling code.
     * - :literal:`transport_unsupported`
       - A runtime requirement is missing, the transfer could not be
         configured, or the connected peer was not an approved address.
@@ -274,9 +281,9 @@ fixed values. The message of the exception contains nothing else.
       - More bytes arrived than :php:`$maxBytes` allows, or the server
         states a larger size.
     * - :literal:`transfer_failed`
-      - Everything else: an interrupted transfer, an unexpected server
-        reply, a disk of the server that filled up during an upload
-        and was reported with another code, or a local sink or source that failed.
+      - Everything else: an interrupted transfer, an unexpected server reply,
+        a disk of the server that filled up during an upload and was reported
+        with another code, or a local sink or source that failed.
 
 For file transfers the category is derived from the libcurl error number,
 which :php:`nativeCode()` returns. A server decides freely which reply it sends,
@@ -317,11 +324,11 @@ The clients follow the global :literal:`mode` from
 
 The following holds in every mode: only configured profiles can be used, the
 client type must match, paths and credentials are validated, FTP runs in
-passive mode and never connects to an address from the server's reply, TLS is verified
-and required where the scheme says so, an SSH server key must be pinned in
-the profile, and no proxy is used. These clients therefore never behave like
-an unguarded client, but only :literal:`enforce` binds the connection to the
-checked addresses.
+passive mode and never connects to an address from the server's reply, TLS is
+verified and required where the scheme says so, an SSH server key must be
+pinned in the profile, and no proxy is used. These clients therefore never
+behave like an unguarded client, but only :literal:`enforce` binds the
+connection to the checked addresses.
 
 .. _connections-operations-rollout:
 
@@ -348,20 +355,21 @@ Introducing a connection
 Changes and revocation
 ======================
 
-A changed or removed profile takes effect like every configuration change:
-after caches are rebuilt and long-lived workers restarted; see
+A changed or removed profile takes effect like every configuration change: for
+web requests after a few seconds or, if OPcache does not check file timestamps,
+only after a reload of PHP-FPM; in long-lived workers after their restart. See
 :ref:`operations-changes`. The factory and the clients it created keep the
-configuration they were created with. In a worker that keeps running, they
-go on using a profile that a deployment changed or removed, until the
-worker is restarted. An operation that is already running is not
-interrupted.
+configuration they were created with. In a worker that keeps running, they go
+on using a profile that a deployment changed or removed, until the worker is
+restarted. An operation that is already running is not interrupted.
 
 To revoke a connection, remove its profile, deploy, rebuild the caches and
-restart workers. A removed profile is refused with :literal:`grant_invalid`
-in every mode. Setting :literal:`expiresAt` to a moment in the past refuses
-new operations in :literal:`enforce` mode only: in :literal:`observe` mode
-the expired profile is reported as :literal:`would_deny` and still
-connects, and in :literal:`disabled` mode it connects without an event.
+restart PHP-FPM and all workers. A removed profile is refused with
+:literal:`grant_invalid` in every mode. Setting :literal:`expiresAt` to a
+moment in the past refuses new operations in :literal:`enforce` mode only: in
+:literal:`observe` mode the expired profile is reported as
+:literal:`would_deny` and still connects, and in :literal:`disabled` mode it
+connects without an event.
 Changing a password or a key on the server is a separate step: the profile
 holds no credentials.
 
@@ -382,13 +390,14 @@ Limits to plan for
     accepted for the profile's host name as well.
 *   In passive mode the FTP server names the port of the data connection.
     The client connects only to the address of the control connection and, in
-    :literal:`enforce` mode, only to a port inside :literal:`dataPorts`. Within that range the server decides, for
-    :literal:`ftp`, :literal:`ftpes` and :literal:`ftps`. With
-    :literal:`ftp`, the bytes of an upload reach whatever service listens on
-    the port. With :literal:`ftps` and :literal:`ftpes`, that service receives
-    a TLS handshake and no file data, unless it presents a certificate that
-    is valid for the profile's host name. Set :literal:`dataPorts` to the
-    passive range of the server and keep other services out of it.
+    :literal:`enforce` mode, only to a port inside :literal:`dataPorts`.
+    Within that range the server decides, for :literal:`ftp`, :literal:`ftpes`
+    and :literal:`ftps`. With :literal:`ftp`, the bytes of an upload reach
+    whatever service listens on the port. With :literal:`ftps` and
+    :literal:`ftpes`, that service receives a TLS handshake and no file data,
+    unless it presents a certificate that is valid for the profile's host
+    name. Set :literal:`dataPorts` to the passive range of the server and keep
+    other services out of it.
 *   :literal:`ftp` cannot prove which server answers. Anyone on the network
     path can answer in its place, read the credentials, choose a port in
     :literal:`dataPorts` and read or replace the files. Use

@@ -98,8 +98,9 @@ are documented under :ref:`security-dns`.
 
 :file:`Tests/HttpGuard/Unit/Policy/WireDnsQueryTest.php` maintains real local
 UDP-to-TCP truncation and blackhole deadline probes, numeric-server controls
-and lazy configuration reading. :file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php`
-and :file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
+and lazy configuration reading.
+:file:`Tests/HttpGuard/Unit/Policy/WireIoBoundaryContractTest.php` and
+:file:`Tests/HttpGuard/Unit/Policy/DnsWireBoundaryContractTest.php`
 exercise I/O and packet boundaries. Separate target-contact controls are in
 :file:`Tests/HttpGuard/Integration/DnsPolicyTransportTest.php`.
 Previously executed source-bound results are under :ref:`verification-report`.
@@ -108,7 +109,7 @@ This ADR records inspected sources and does not establish a new test run.
 .. _adr-0017-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 New resolver protocols, NSS integration, search semantics or changes to
 deadlines and caching require renewed trust and evidence qualification.

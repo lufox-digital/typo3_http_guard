@@ -30,8 +30,8 @@ The following service uses the profile :literal:`erp-archive` from
 
 An :literal:`ssh` or :literal:`sftp` profile is served by
 :php:`openSshSocket()` only; :php:`openSocket()` refuses it with
-:literal:`endpoint_mismatch`. The method takes a callback and enforces the
-order of the steps:
+:literal:`endpoint_mismatch`. :php:`openSshSocket()` takes a callback and
+enforces the order of the steps:
 
 1.  In :literal:`enforce` mode the guard resolves the host, checks every
     address and connects to an approved one. In :literal:`observe` and
@@ -141,11 +141,12 @@ The guard protects the destination of the connection:
 It does not protect what happens on the stream:
 
 *   The guard compares the key that your callback returns. It cannot verify
-    that the library proved possession of that key, and it cannot stop a
-    callback that logs in before it returns. A callback that returns a fixed
-    key, or the key of a library call that does not verify the server's
-    signature, authenticates nothing: a machine that answers on the approved
-    address, or anyone on the network path, could then pose as the server.
+    that the library made the server prove possession of that key, and it
+    cannot stop a callback that logs in before it returns. A callback that
+    returns a fixed key, or the key of a library call that does not verify the
+    server's signature, authenticates nothing: a machine that answers on the
+    approved address, or anyone on the network path, could then pose as the
+    server.
 *   The connect timeout ends with the TCP connect. The key exchange inside
     the callback runs under the timeouts of the library.
 *   Key exchange, ciphers, authentication and channels are the library's.

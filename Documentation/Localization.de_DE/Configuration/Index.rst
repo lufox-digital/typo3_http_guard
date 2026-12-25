@@ -4,34 +4,189 @@
 Konfiguration
 =============
 
-Die Policy liegt ausschließlich unter
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
-Sie wird als unveränderlicher Snapshot geladen. Änderungen an
-:literal:`HTTP.allowed_hosts` oder Vaults bisherigen Hostlisten erzeugen
-keine HTTP-Guard-Endpoint-Freigabe.
+HTTP Guard braucht keine Konfiguration, um öffentliche Anfragen zu
+schützen: Ohne Eintrag läuft die Extension im Modus :literal:`enforce`
+mit den Standardwerten aus :ref:`configuration-options`. Eine Policy ist
+nötig, um interne Endpunkte freizugeben, FTP-, SSH- oder Socketverbindungen
+festzulegen, die Standardwerte zu verschärfen oder einen anderen Modus zu
+wählen.
 
-Die Beispiele gehören in die Projektkonfiguration, etwa
-:file:`config/system/additional.php` oder bei entsprechendem klassischem
-Projektlayout in :file:`typo3conf/AdditionalConfiguration.php`.
-HTTP Guard bietet keinen Backend-Editor für Sicherheitsfreigaben.
+Die Policy wird ausschließlich in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
+konfiguriert. Ein Client behält die Policy, mit der er erzeugt wurde; siehe
+:ref:`admin-pitfalls-processes`. Änderungen an :literal:`HTTP.allowed_hosts`
+oder an den Hostlisten der Extension nr-vault geben in HTTP Guard keinen
+Endpunkt frei.
+
+Die Beispiele gehören in die Projektkonfiguration. TYPO3 liest in einem
+Composer-Projekt mit eigenem öffentlichem Verzeichnis
+:file:`config/system/additional.php`, sonst, zum Beispiel in einer
+klassischen Installation, :file:`typo3conf/system/additional.php`. Die
+frühere Datei :file:`typo3conf/AdditionalConfiguration.php` liest TYPO3
+nicht mehr, sobald :file:`typo3conf/system/additional.php` existiert. Ob
+die Policy geladen wurde, zeigt :literal:`http-guard:config-check`: Der
+Befehl gibt den Modus und die Anzahl der Profile aus; siehe
+:ref:`operations-cli-config-check`. HTTP Guard stellt keinen
+Backend-Editor für Sicherheitsfreigaben bereit.
+
+Jedes Beispiel ist eine vollständige Datei, die mit :literal:`<?php` und
+:php:`declare(strict_types=1);` beginnt. Stehen mehrere Beispiele in einer
+:file:`additional.php`, dürfen diese beiden Zeilen nur einmal am Anfang der
+Datei stehen; aus den weiteren Beispielen nur die Zeilen danach übernehmen.
+Ein zweites öffnendes Tag oder eine zweite :php:`declare`-Anweisung ist ein
+PHP-Fehler, der jede Seite und jeden Befehl von TYPO3 stoppt, auch die
+Diagnosebefehle von HTTP Guard.
+
+Die meisten Policy-Beispiele in diesem Handbuch sind vollständige Policys: Sie
+weisen das ganze Array
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]` zu.
+Einige setzen nur einen einzelnen Schlüssel, etwa :ref:`das Beispiel für
+Verbindungsprofile <connections-configuration-example>`. Eine spätere
+Zuweisung des ganzen Arrays ersetzt eine frühere ohne Fehlermeldung; von zwei
+vollständigen Beispielen in einer Datei gilt also nur das letzte. Von einem
+Beispiel ausgehen und weitere Schlüssel, zum Beispiel zusätzliche
+:literal:`endpoints` oder Einträge in :literal:`resolver.staticHosts`, in
+dieses eine Array einfügen. Zeilen, die einen einzelnen Schlüssel setzen, etwa
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
+= [...]`, müssen nach der Zuweisung des ganzen Arrays stehen.
+
+.. warning::
+    Eine ungültige Policy führt zur Ablehnung (fail closed). TYPO3 stoppt dann
+    beim Start mit :literal:`configuration_invalid`: Webaufrufe und fast alle
+    Befehle, auch :literal:`cache:flush`, schlagen fehl, bis die Policy
+    korrigiert ist. Die fünf Diagnosebefehle :literal:`http-guard:*` laufen
+    weiterhin. :literal:`http-guard:config-check` in der Deployment-Pipeline
+    ausführen, bevor ein Release live geht; siehe
+    :ref:`operations-cli-config-check`.
+
+.. _configuration-recovery:
+
+Eine ungültige Policy reparieren
+================================
+
+1.  Die letzte funktionierende :file:`additional.php` wiederherstellen. Die
+    Website verwendet sie nach wenigen Sekunden. Prüft OPcache keine
+    Zeitstempel der Dateien, PHP-FPM neu laden. Die Caches von TYPO3 nicht
+    leeren: :literal:`cache:flush` schlägt fehl, solange die Policy ungültig
+    ist, und ist danach nicht nötig.
+2.  Den Fehler auf einem System ohne Besucher suchen. Zuerst die PHP-Syntax
+    prüfen: :literal:`php -l config/system/additional.php`.
+3.  Die Befehle nennen den fehlerhaften Eintrag nicht. Am Ende der Datei eine
+    Zeile anfügen, die einen Eintrag entfernt, und
+    :literal:`http-guard:config-check` ausführen:
+
+    .. code-block:: php
+        :caption: Ein Profil für den Test entfernen
+
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders']);
+
+    Exitcode 0: Dieser Eintrag enthält den Fehler. Exitcode 3: Die Zeile
+    stehen lassen und die nächste anfügen, für ein weiteres Profil oder einen
+    Schlüssel der obersten Ebene wie :literal:`['mode']` oder
+    :literal:`['resolver']`. Bleibt der Exitcode 3, wenn alle Einträge entfernt
+    sind, liegt die Ursache nicht in der Policy; siehe
+    :ref:`developer-troubleshooting-configuration-invalid`.
+4.  Den Eintrag anhand von :ref:`configuration-options`,
+    :ref:`configuration-endpoint-fields` oder
+    :ref:`connections-configuration-fields` korrigieren, die Zeilen mit
+    :php:`unset()` entfernen und :literal:`config-check` erneut ausführen.
+    :literal:`endpointCount` und :literal:`connectionCount` müssen der Zahl der
+    eigenen Endpunkt- und Verbindungsprofile entsprechen: Ein falsch
+    geschriebener Extension-Schlüssel in der Datei lässt ohne Fehlermeldung die
+    Standardpolicy gelten.
+
+.. _configuration-structure:
+
+Aufbau der Policy
+=================
+
+.. list-table:: Schlüssel der obersten Ebene von EXTCONF.nr_http_guard
+    :header-rows: 1
+    :widths: 25 50 25
+
+    * - Schlüssel
+      - Zweck
+      - Referenz
+    * - :literal:`schemaVersion`
+      - Version des Policy-Schemas; immer :literal:`1`.
+      - :ref:`configuration-mode`
+    * - :literal:`mode`
+      - :literal:`enforce`, :literal:`observe` oder :literal:`disabled`.
+      - :ref:`configuration-mode`
+    * - :literal:`deniedCidrs`
+      - Zusätzliche Netze, die immer gesperrt sind (Sperrliste).
+      - :ref:`configuration-mode`
+    * - :literal:`endpoints`
+      - Benannte Endpunktprofile für interne Integrationen.
+      - :ref:`configuration-endpoints`
+    * - :literal:`connections`
+      - Benannte Verbindungsprofile für FTP, FTPS, SFTP, SSH, TCP und TLS.
+        Versionen bis 0.1.5 lehnen diesen Schlüssel ab.
+      - :ref:`connections-configuration`
+    * - :literal:`resolver`
+      - Statische Hosteinträge und DNS-Grenzen.
+      - :ref:`configuration-resolver`
+    * - :literal:`redirects`
+      - Obergrenze für Redirect-Schritte.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`tls`
+      - Ob Aufrufer die TLS-Prüfung abschalten dürfen.
+      - :ref:`configuration-redirect-tls`
+    * - :literal:`logging`
+      - Stichprobe, Ratenbegrenzung und Darstellung des Hosts in
+        Entscheidungsereignissen.
+      - :ref:`configuration-logging`
+
+Jeder Schlüssel ist optional. Unbekannte Schlüssel werden abgelehnt,
+damit ein Tippfehler die Policy nicht unbemerkt schwächen kann.
 
 .. _configuration-example:
 
-Internes Endpoint-Beispiel
-=========================
+Beispiel für einen internen Endpunkt
+====================================
 
-Der Beispielhost und seine Adresse sind durch die konkret genehmigte
-Produktionsintegration zu ersetzen. Das Profil wirkt nur für einen Client,
-den die vertrauenswürdige Serviceverdrahtung an :literal:`erp-orders` bindet.
+Den Beispielhost und die Beispieladresse durch die Werte der freigegebenen
+produktiven Integration ersetzen. Das Profil gilt nur für einen Client,
+den eine vertrauenswürdige Service-Konfiguration an :literal:`erp-orders`
+bindet.
 
-.. literalinclude:: _Policy.php
-    :language: php
+.. code-block:: php
     :caption: Projektkonfiguration für einen gebundenen ERP-Client
 
-Die statische Auflösung ist optional. Ohne sie erfolgt die kontrollierte
-DNS-Auflösung. Alle gefundenen IP-Adressen müssen zum erlaubten Netz passen.
-Ein gültiger öffentlicher Kandidat neben einem verbotenen privaten Kandidaten
-macht die Antwort nicht zulässig.
+    <?php
+
+    declare(strict_types=1);
+
+    // Diesen synthetischen Endpunkt durch den freigegebenen produktiven Origin und seine Adresse ersetzen.
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        'schemaVersion' => 1,
+        'mode' => 'enforce',
+        'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
+        'tls' => ['requireVerification' => true],
+        'endpoints' => [
+            'erp-orders' => [
+                'origin' => 'https://erp.internal.example:8443',
+                'allowedCidrs' => ['10.23.4.12/32'],
+                'methods' => ['GET', 'POST'],
+                'redirects' => 'none',
+                'allowLoopback' => false,
+                'purpose' => 'Bestellabgleich mit dem internen ERP',
+                'owner' => 'ERP-Team',
+                // Eigenes Reviewdatum setzen.
+                'reviewAfter' => '2027-01-15',
+            ],
+        ],
+    ];
+
+Die statische Auflösung ist optional. Ohne sie wird der kontrollierte
+DNS-Resolver verwendet. Jede aufgelöste Adresse muss im erlaubten Netz
+liegen. Enthält die Antwort eine verbotene private Adresse, wird die ganze
+Antwort abgelehnt, auch wenn daneben eine gültige öffentliche Adresse steht.
+
+Weitere vollständige Beispiele: Eine Policy für den Beobachtungsmodus und
+eine gehärtete Policy für den Produktivbetrieb enthalten :ref:`admin-setup`
+und :ref:`admin-configuration`. Die passende Service-Konfiguration für den
+Client zeigt :ref:`developer-first-integration`.
 
 .. _configuration-schema:
 
@@ -39,17 +194,35 @@ Schema und Validierung
 ======================
 
 Unbekannte Felder, falsche Typen, ungültige Origins und ungültige CIDRs führen
-zu :literal:`configuration_invalid`. Zeichenketten wie :literal:`"5"` oder
-:literal:`"true"` ersetzen keine Integer oder Boolean. :literal:`CONNECT`
-ist als Endpoint-Methode verboten. Profil-IDs bestehen aus höchstens 64
-ASCII-Zeichen; erlaubt sind Buchstaben, Ziffern, Punkt, Unterstrich und
-Bindestrich, beginnend mit Buchstabe oder Ziffer.
+zu :literal:`configuration_invalid`. Strings wie :literal:`"5"` oder
+:literal:`"true"` werden nicht als Ganzzahl oder boolescher Wert akzeptiert.
+:literal:`CONNECT` ist als Endpunktmethode verboten. Profil-IDs bestehen aus
+höchstens 64 ASCII-Zeichen: Buchstaben, Ziffern, Punkten, Unterstrichen und
+Bindestrichen, beginnend mit einem Buchstaben oder einer Ziffer. Eine ID, die
+PHP als ganzzahligen Array-Schlüssel speichert, etwa :literal:`'42'`, wird
+ebenfalls abgelehnt; siehe :ref:`configuration-endpoints`.
 
-Die normalisierte Policy und der SHA-256-Hash der mitgelieferten Adressregeln
-bestimmen die Revision. Gleichwertige Schreibweisen werden normalisiert.
-Eine geänderte Regeldatei erzeugt eine andere Revision. Zur Verwendung neuer
-Revisionen müssen Registry, Engine und Clients neu erzeugt werden; daraus
-folgt keine automatische Widerrufsfunktion für alte Worker.
+Die normalisierte Policy und der SHA-256-Hash der mitgelieferten
+Adressregeln bestimmen die Revision. Die Normalisierung vereinheitlicht die
+Reihenfolge der Abschnitte, Optionen und Profile, die Groß- und
+Kleinschreibung und den Standardport eines Origins, die Reihenfolge von
+Methoden, CIDRs und statischen Adressen sowie die Groß- und
+Kleinschreibung und den abschließenden Punkt eines statischen
+Hostnamens. Sie vereinheitlicht nicht die Reihenfolge der Felder innerhalb
+eines Endpunktprofils und nicht die Schreibweise der Zeit in
+:literal:`expiresAt`: :literal:`2027-04-01T00:00:00Z` und
+:literal:`2027-04-01T02:00:00+02:00` bezeichnen denselben Zeitpunkt,
+ergeben aber verschiedene Revisionen. Die Policy aller Server aus
+derselben Datei erzeugen. Eine Änderung der Regeldatei ergibt eine
+andere Revision. Ein bereits laufender Worker behält die alte Revision, bis er
+neu gestartet wird.
+
+Die Revision ist ein hexadezimaler Wert mit 64 Zeichen. Sie erscheint als
+:literal:`policyRevision` in der erfolgreichen Ausgabe von
+:literal:`doctor`, :literal:`config-check`, :literal:`policy-check` und
+:literal:`connection-check` sowie in jedem Entscheidungsereignis. So lässt
+sich überprüfen, dass alle Server und Worker dieselbe Policy verwenden; siehe
+:ref:`admin-auditing-revision`.
 
 .. toctree::
     :maxdepth: 1

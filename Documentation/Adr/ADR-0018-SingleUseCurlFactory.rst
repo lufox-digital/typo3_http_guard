@@ -118,7 +118,7 @@ neither a new test run nor a new transport measurement.
 .. _adr-0018-reassessment-trigger:
 
 Reconsideration trigger
-======================
+=======================
 
 Changes to factory or handler contracts or the private middleware inventory,
 alternative retry paths,
