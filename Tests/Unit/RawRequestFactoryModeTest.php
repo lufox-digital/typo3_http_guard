@@ -116,6 +116,58 @@ final class RawRequestFactoryModeTest extends TestCase
         }
     }
 
+    /** TYPO3 loads ext_localconf.php of an extension that depends on nothing in the order of the extension keys. */
+    public function testARequestBeforeTheRegistrationIsRefusedInEnforceModeOnly(): void
+    {
+        foreach (['enforce' => false, 'observe' => true, 'disabled' => true] as $mode => $sent) {
+            $history = [];
+            $stack   = HandlerStack::create(new MockHandler([new Response(204)]));
+            $stack->push(Middleware::history($history));
+            $reporter = new class implements DecisionReporterInterface {
+                /** @var list<list<string|null>> */
+                public array $events = [];
+
+                public function report(DecisionEvent $event): void
+                {
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
+                }
+            };
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            try {
+                unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+                try {
+                    $status = $fixture->guarded->request('http://guard.test:8080/early')->getStatusCode();
+                } catch (PolicyException $failure) {
+                    $status = $failure->reasonCode();
+                }
+                self::assertSame($sent ? 204 : 'configuration_invalid', $status);
+                self::assertCount((int) $sent, $history);
+                self::assertSame($sent ? [] : [['enforce', 'deny', 'configuration_invalid']], $reporter->events);
+            } finally {
+                $fixture->restore();
+            }
+        }
+    }
+
+    /** Once TYPO3 has booted, an entry that disappears is a change like any other. */
+    public function testAfterTheRegistrationAMissingEntryIsRefusedInEveryMode(): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode]);
+            try {
+                unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+                try {
+                    $fixture->guarded->request('http://guard.test:8080/late');
+                    self::fail('A request passed without the registered request factory');
+                } catch (PolicyException $failure) {
+                    self::assertSame('configuration_invalid', $failure->reasonCode());
+                }
+            } finally {
+                $fixture->restore();
+            }
+        }
+    }
+
     public function testEveryModeRejectsChangedRawRegistrationBeforeDelegating(): void
     {
         foreach (['enforce', 'observe', 'disabled'] as $mode) {

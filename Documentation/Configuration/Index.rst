@@ -23,6 +23,13 @@ effect. Without a policy in the right place, HTTP Guard uses the default policy.
 :literal:`config-check` and :literal:`doctor` name the wrong place in the
 warning :literal:`misplacedPolicies`.
 
+The guard reads the policy once per process, as soon as something needs one of
+its services. This can happen while TYPO3 still loads the
+:file:`ext_localconf.php` files, for example when an extension sends a request
+there. A policy that the :file:`ext_localconf.php` of an extension sets, or the
+log writers for the decisions of the guard, may then come too late. Set both in
+the project configuration.
+
 .. _configuration-example:
 
 Internal endpoint example

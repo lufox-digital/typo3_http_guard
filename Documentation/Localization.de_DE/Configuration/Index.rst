@@ -23,6 +23,13 @@ wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
 Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
 Stelle in der Warnung :literal:`misplacedPolicies`.
 
+Der Guard liest die Policy einmal je Prozess, sobald etwas einen seiner Services
+braucht. Das kann geschehen, während TYPO3 noch die Dateien
+:file:`ext_localconf.php` lädt, zum Beispiel wenn eine Extension dort einen
+Request sendet. Eine Policy aus der :file:`ext_localconf.php` einer Extension
+oder die Log-Writer für die Entscheidungen des Guards können dann zu spät
+kommen. Beides gehört in die Projektkonfiguration.
+
 .. _configuration-example:
 
 Internes Endpoint-Beispiel

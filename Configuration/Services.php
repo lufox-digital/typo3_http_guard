@@ -8,7 +8,7 @@
 declare(strict_types=1);
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\NrHttpGuard\DependencyInjection\DeferredClientPass;
+use Netresearch\NrHttpGuard\DependencyInjection\ContainerClientPass;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -33,5 +33,5 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->arg('$policyRegistry', service_closure(PolicyRegistry::class))
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
-    $builder->addCompilerPass(new DeferredClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
+    $builder->addCompilerPass(new ContainerClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
 };

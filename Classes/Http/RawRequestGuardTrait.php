@@ -91,6 +91,10 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
+            if ($this->registration->outstanding() && $this->configuration->load()->mode !== 'enforce') {
+                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse it.
+                return $this->originalFactory->request($uri, $method, $options, $context);
+            }
             $this->report('deny', $error, $uri);
             throw $error;
         }

@@ -129,6 +129,7 @@ final class BoundaryMiddleware
                         }
                     },
                     function ($reason) use ($envelope, &$outer): void {
+                        $this->engine->ended($reason, $envelope->correlationId);
                         $this->invocations->close($envelope);
                         if ($this->published($outer)->getState() === PromiseInterface::PENDING) {
                             $this->published($outer)->reject($reason);
@@ -139,6 +140,7 @@ final class BoundaryMiddleware
                 return $outer;
             } catch (PolicyException $error) {
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
+                $this->engine->ended($error, $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -191,6 +193,7 @@ final class BoundaryMiddleware
         array $options,
         RequestEnvelope $envelope,
     ): ResponseInterface {
+        $this->engine->ended($response, $envelope->correlationId);
         try {
             if (!$response instanceof ResponseInterface) {
                 throw new PolicyException('transport_unsupported');
@@ -202,6 +205,7 @@ final class BoundaryMiddleware
             return $response;
         } catch (PolicyException $error) {
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), $target, correlationId: $envelope->correlationId);
+            $this->engine->ended($error, $envelope->correlationId);
             throw $error;
         }
     }
@@ -232,6 +236,7 @@ final class BoundaryMiddleware
         }
         $observed->then(
             function (mixed $response) use ($request, $options, $observation): void {
+                $this->engine->ended($response, $observation->correlationId);
                 try {
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
@@ -249,6 +254,9 @@ final class BoundaryMiddleware
                 } catch (PolicyException $error) {
                     $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), $target, correlationId: $observation->correlationId);
                 }
+            },
+            function (mixed $reason) use ($observation): void {
+                $this->engine->ended($reason, $observation->correlationId);
             },
         );
     }
@@ -294,15 +302,16 @@ final class BoundaryMiddleware
      * Mirrors the two settings with which the redirect middleware passes every response on
      * unfollowed: an empty one, and a maximum that is empty for it. Of the maxima the option
      * check accepts these are zero and null: null stays in place when Guzzle merges its
-     * defaults. A setting without a maximum gets Guzzle's default of five.
+     * defaults. Observe mode also sends requests with other empty values, such as "0", which
+     * Guzzle 7 accepts. A setting without a maximum gets Guzzle's default of five.
      */
     private function followsRedirects(mixed $setting): bool
     {
-        if (in_array($setting, [false, []], true)) {
+        if (!(bool) $setting) {
             return false;
         }
 
-        return !is_array($setting) || !array_key_exists('max', $setting) || !in_array($setting['max'], [0, null], true);
+        return !is_array($setting) || !array_key_exists('max', $setting) || (bool) $setting['max'];
     }
 
     /**

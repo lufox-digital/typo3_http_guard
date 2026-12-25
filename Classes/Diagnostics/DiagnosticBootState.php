@@ -29,6 +29,9 @@ final class DiagnosticBootState
         'cache:flush',
     ];
 
+    /** Whether the guard is registered. Its policy then stays until the process ends. */
+    public bool $registered = false;
+
     public ?string $failureReason = null;
 
     /** What is wrong and what is expected, without a configured value; empty if the reason code has to do. */

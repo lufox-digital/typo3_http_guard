@@ -28,13 +28,10 @@ final readonly class DecisionEvent
         public ?string $resolverSource,
         public string $correlationId,
         public ?string $host = null,
-        /** The request started while the decision reporter handled another event, so it is most likely one of its log writer. */
+        /**
+         * A request of the decision reporter itself, for example of a log writer that sends its records over HTTP. A
+         * permitted request of unclear origin counts as one of these, because logging it could go on for ever.
+         */
         public bool $nested = false,
     ) {}
-
-    /** A random identifier for the events of one request. It tells nothing about the request. */
-    public static function newCorrelationId(): string
-    {
-        return bin2hex(random_bytes(12));
-    }
 }

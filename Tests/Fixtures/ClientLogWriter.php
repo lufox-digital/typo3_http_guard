@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 
+use GuzzleHttp\Psr7\Request;
 use Psr\Http\Client\ClientInterface;
 use TYPO3\CMS\Core\Log\LogRecord;
 use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
@@ -23,6 +24,9 @@ final class ClientLogWriter extends AbstractWriter
 
     public static int $created = 0;
 
+    /** Whether the writer sends each record to a log server, here to one that the policy refuses. */
+    public static bool $sends = false;
+
     public static ?ClientInterface $client = null;
 
     /** @param array<string,mixed> $options */
@@ -36,6 +40,9 @@ final class ClientLogWriter extends AbstractWriter
     public function writeLog(LogRecord $record): WriterInterface
     {
         self::$reasons[] = $record->getData()['reasonCode'];
+        if (self::$sends) {
+            self::$client?->sendRequest(new Request('POST', 'http://127.0.0.1:7002/'));
+        }
 
         return $this;
     }
