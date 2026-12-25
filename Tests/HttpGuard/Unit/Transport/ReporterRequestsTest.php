@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\HandlerStack;
@@ -248,6 +249,27 @@ final class ReporterRequestsTest extends TestCase
         yield 'an answer' => [self::LOG_SYSTEM, 200, false];
         yield 'an error status' => [self::LOG_SYSTEM, 503, false];
         yield 'a refusal' => ['https://logs.internal.example/collect', 200, true];
+    }
+
+    /** The handler of Guzzle returns a promise that is already settled for a request that it sends at once. */
+    public function testInObserveModeARequestAfterOneThatFailedAtOnceIsStillItsOwn(): void
+    {
+        $this->use(new LifecyclePolicy(mode: 'observe'));
+        $stack = $this->client->getConfig('handler');
+        self::assertInstanceOf(HandlerStack::class, $stack);
+        $stack->setHandler(static fn (RequestInterface $request): PromiseInterface => $request->getUri()->getHost() === 'logs.example'
+            ? Create::rejectionFor(new ConnectException('No connection', $request))
+            : Create::promiseFor(new Response()));
+        $started = [];
+        $this->log(function () use (&$started): void {
+            $second    = fn (): PromiseInterface => $this->client->requestAsync('POST', 'https://logs2.example/collect');
+            $started[] = $this->client->requestAsync('POST', self::LOG_SYSTEM)->then($second, $second);
+        });
+        self::assertTrue($this->isSent('https://public.example/'));
+        self::assertCount(1, $started);
+        self::assertInstanceOf(ResponseInterface::class, $started[0]->wait());
+        self::assertSame(['allow public.example'], $this->records);
+        self::assertSame([['allow', 'public.example', false], ['allow', 'logs.example', true], ['allow', 'logs2.example', true]], $this->events());
     }
 
     /** The time in the record is that of the decision, not that of the moment when the log writer was free again. */
