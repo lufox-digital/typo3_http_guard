@@ -601,9 +601,6 @@ Packagist and the TYPO3 Extension Repository name SSRF protection, and the
 documentation link of the Composer package leads to docs.typo3.org. The
 documentation work does not change HTTP protection.
 
-Each view of the policy explorer, the browser simulation on GitHub Pages, has
-an address and a page title of its own, and the explorer links to this manual.
-
 .. _changelog-unreleased-control-center:
 
 Control center

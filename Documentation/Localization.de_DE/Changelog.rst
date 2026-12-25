@@ -656,10 +656,6 @@ Packagist und das TYPO3 Extension Repository nennen den SSRF-Schutz, und der
 Dokumentationslink des Composer-Pakets führt zu docs.typo3.org. Die Arbeit an
 der Dokumentation ändert das HTTP-Schutzverhalten nicht.
 
-Jede Ansicht des Policy-Explorers, der Browser-Simulation auf GitHub Pages, hat
-eine eigene Adresse und einen eigenen Seitentitel, und der Explorer verlinkt
-auf dieses Handbuch.
-
 .. _changelog-unreleased-control-center:
 
 Schaltzentrale
