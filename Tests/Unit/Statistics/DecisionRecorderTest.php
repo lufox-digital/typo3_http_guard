@@ -19,6 +19,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
 use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class DecisionRecorderTest extends TestCase
@@ -212,10 +213,26 @@ final class DecisionRecorderTest extends TestCase
         self::assertCount(1, $harness->logs);
     }
 
-    public function testAFailingLogWriterDoesNotEscapeTheFlush(): void
+    public function testTheLoggerIsCreatedWithTheFirstMessage(): void
     {
-        $harness             = $this->harness();
-        $harness->logFailure = true;
+        $harness = $this->harness();
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->recorder->flush();
+        self::assertSame([], $harness->loggers, 'TYPO3 creates the log writers with the logger, and a writer may take an HTTP client before the guard is registered');
+        $harness->recorder->record(RecorderHarness::event());
+        $harness->database->dropTable();
+        $harness->shutdown();
+        self::assertSame([DecisionRecorder::class], $harness->loggers);
+        self::assertCount(1, $harness->logs);
+    }
+
+    #[TestWith([true, false], 'a writer that fails')]
+    #[TestWith([false, true], 'a writer that cannot be created')]
+    public function testAFailingLogWriterDoesNotEscapeTheFlush(bool $writes, bool $starts): void
+    {
+        $harness                = $this->harness();
+        $harness->logFailure    = $writes;
+        $harness->loggerFailure = $starts;
         $harness->recorder->record(RecorderHarness::event());
         $harness->database->dropTable();
         $harness->shutdown();
