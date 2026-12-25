@@ -66,7 +66,7 @@ final class DecisionEventQueue
     public function ended(mixed $outcome, ?string $correlationId): void
     {
         if (is_object($outcome) && $correlationId !== null) {
-            $this->outcomes[$outcome] = self::originOf($correlationId);
+            $this->outcomes[$outcome] = $this->originOf($correlationId);
         }
     }
 
@@ -76,7 +76,7 @@ final class DecisionEventQueue
      */
     public function isNested(string $correlationId, string $decision): bool
     {
-        $origin = self::originOf($correlationId);
+        $origin = $this->originOf($correlationId);
 
         return $origin === self::OF_THE_REPORTER || $origin === self::OF_EITHER && $decision === 'allow';
     }
@@ -169,7 +169,7 @@ final class DecisionEventQueue
     }
 
     /** @return self::OF_* */
-    private static function originOf(string $correlationId): int
+    private function originOf(string $correlationId): int
     {
         $bytes = intdiv(strlen($correlationId), 2);
 
