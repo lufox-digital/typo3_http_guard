@@ -231,6 +231,12 @@ vollständige Prüfung der Alpha-Version wird gesondert dokumentiert, mit dem
 tatsächlich gemessenen Wert und dem zugehörigen Quellstand. Eine konfigurierte
 Schwelle belegt noch keinen erfolgreichen Lauf.
 
+Eine Klasse gehört zu keinem Umfang: :file:`Classes/Backend/View/ModuleView.php`
+übergibt eine Ansicht an die Template-Klassen von TYPO3. Diese Klassen sind
+final und lassen sich in Unit-Tests nicht ersetzen; deshalb führen nur die
+Functional-Tests sie aus. Sie entscheidet nichts: Die Schaltflächen über einer
+Ansicht entstehen daneben in :file:`HeaderButtons.php` und werden dort gemessen.
+
 .. _development-evidence:
 
 Nachweise und Reproduktion

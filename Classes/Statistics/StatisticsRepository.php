@@ -546,7 +546,7 @@ final readonly class StatisticsRepository
             ->orderBy('bucket')
             ->addOrderBy('key_hash');
         $key = $query->quoteIdentifier('bucket') . ', ' . $query->quoteIdentifier('key_hash');
-        $query->where('(' . $key . ') IN (SELECT ' . $key . ' FROM locked)');
+        $query->where(sprintf('(%1$s) IN (SELECT %1$s FROM locked)', $key));
         $sql = 'WITH locked AS (' . $lock->getSQL() . ' FOR UPDATE) ' . $query->getSQL();
 
         return $this->afterDeadlock(static fn (): int => (int) $connection->executeStatement($sql, $query->getParameters(), $query->getParameterTypes()));

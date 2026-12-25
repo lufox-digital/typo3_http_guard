@@ -201,6 +201,11 @@ complete :file:`Classes/` scope without changed-file selection. Full alpha
 qualification is recorded separately with its actual measured score and source
 binding; configuring the threshold does not establish that it passed.
 
+One class is in no scope: :file:`Classes/Backend/View/ModuleView.php` passes a
+view to the template classes of TYPO3. These classes are final and cannot be
+doubled, so only the functional tests run it. It decides nothing; the buttons
+above a view are built and measured in :file:`HeaderButtons.php` beside it.
+
 .. _development-evidence:
 
 Evidence and reproduction

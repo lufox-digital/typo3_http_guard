@@ -9,6 +9,7 @@ declare(strict_types=1);
 use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
 use Netresearch\NrHttpGuard\Backend\View\ChartPresenter;
 use Netresearch\NrHttpGuard\Backend\View\ExportPresenter;
+use Netresearch\NrHttpGuard\Backend\View\HeaderButtons;
 use Netresearch\NrHttpGuard\Backend\View\Labels;
 use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
 use Netresearch\NrHttpGuard\Backend\View\Links;
@@ -51,6 +52,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         foreach ([
             Labels::class,
             Links::class,
+            HeaderButtons::class,
             ModuleView::class,
             Wording::class,
             Tables::class,

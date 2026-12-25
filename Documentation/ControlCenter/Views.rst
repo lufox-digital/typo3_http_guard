@@ -127,9 +127,10 @@ How a period is counted
     requests may have been sent before that hour as well.
 *   Days before the retention period are drawn with a dashed outline: their
     counters have been removed. The table shows "not countable" for them.
-*   In enforce mode the use of an endpoint profile is "not countable" after its
-    expiry. The guard then refuses to create a client for the profile, and
-    without a client there is no decision to count. The statistics cannot tell
+*   In enforce mode the guard creates no client for an endpoint profile after its
+    expiry. The list then shows what was counted before the expiry, and what
+    processes with an older client still try to send, typically long-running
+    workers. Without such a decision it shows "not countable". It does not tell
     whether the profile is still needed; ask its owner. In observe mode the use
     is counted after the expiry too, as is the use of a connection profile in
     both modes.

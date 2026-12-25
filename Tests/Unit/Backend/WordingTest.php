@@ -16,6 +16,8 @@ use Netresearch\NrHttpGuard\Analysis\RiskFactor;
 use Netresearch\NrHttpGuard\Analysis\SubjectReport;
 use Netresearch\NrHttpGuard\Backend\View\Wording;
 use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
+use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
 use Netresearch\NrHttpGuard\Tests\Fixtures\FileLabels;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -71,6 +73,48 @@ final class WordingTest extends TestCase
         self::assertSame([], $own(static fn (string $reason): string => $wording->advice($reason), '.bound.'));
     }
 
+    /** Whoever enters an address under allowedCidrs that no profile can allow has worked in vain. */
+    public function testTheAdviceForAForbiddenAddressIsAProfileOnlyWhereOneCanAllowIt(): void
+    {
+        $use   = ['en' => "forEndpoint('<profile>')", 'de' => "forEndpoint('<Profil>')"];
+        $never = ['en' => '/No profile can allow|cannot be allowed/', 'de' => '/kann kein Profil|lässt sich nicht freigeben/'];
+        foreach (['en', 'de'] as $language) {
+            $labels  = new FileLabels($language);
+            $wording = new Wording($labels);
+            foreach (AddressClasses::exceptable() as $class => $exceptable) {
+                $reason = Reason::of(Entries::violation(Reason::CODE_ADDRESS, true, $class));
+                $advice = $wording->advice($reason, false, false, $class);
+                $case   = $language . ': ' . $class;
+                self::assertSame([$exceptable, $exceptable], [str_contains($advice, 'allowedCidrs'), str_contains($advice, $use[$language])], $case);
+                if (!$exceptable) {
+                    self::assertMatchesRegularExpression($never[$language], $advice, $case);
+                    // A profile that exists already changes nothing.
+                    self::assertSame($advice, $wording->advice($reason, false, true, $class), $case);
+                }
+            }
+            self::assertSame([], $labels->missing);
+        }
+    }
+
+    /** A worker that runs for days keeps the date that it read at its start. */
+    public function testWhoeverSetsANewExpiryLearnsThatTheWorkersHaveToRestart(): void
+    {
+        foreach (['en' => 'restart all workers', 'de' => 'alle Worker neu starten'] as $language => $words) {
+            $advice = array_filter(
+                (new FileLabels($language))->labels,
+                static fn (string $text, string $id): bool => str_ends_with($id, '.next') && str_contains($text, 'expiresAt'),
+                ARRAY_FILTER_USE_BOTH,
+            );
+            self::assertSame(
+                ['status.expired.next', 'status.expired.counted.next', 'status.expires_soon.next', 'reason.grant_invalid.next', 'reason.grant_invalid.connection.next'],
+                array_keys($advice),
+            );
+            foreach ($advice as $id => $text) {
+                self::assertStringContainsString($words, $text, $language . ': ' . $id);
+            }
+        }
+    }
+
     /**
      * A reason code can have several causes, and the reader sees only this text. It has to name
      * each of them, or the search ends at the wrong place.
@@ -124,8 +168,8 @@ final class WordingTest extends TestCase
 
         yield 'transport of a connection: environment or other address' => ['transport_unsupported', true, ['libcurl'], [], [['address', 'Adresse']]];
 
-        // The doctor runs on the command line and does not see what happens in web requests only.
-        yield 'configuration: handlers, factory or its client factory' => ['configuration_invalid', false, ['RequestFactory'], ['http-guard:doctor', 'GuzzleClientFactory'], [['request handlers', 'HTTP-Handler'], ['client factory of its own', 'eigenen Client-Factory']], [['only in web requests', 'nur in Webaufrufen'], ['overview', 'Übersicht']]];
+        // The doctor runs on the command line and the overview in the backend: neither sees what an extension changes in the frontend only.
+        yield 'configuration: handlers, factory or its client factory' => ['configuration_invalid', false, ['RequestFactory'], ['http-guard:doctor', $handlers, 'GuzzleClientFactory'], [['request handlers', 'HTTP-Handler'], ['client factory of its own', 'eigenen Client-Factory']], [['in requests of the backend', 'in Aufrufen des Backends'], ['only in the frontend', 'nur im Frontend'], ['overview', 'Übersicht']]];
     }
 
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void

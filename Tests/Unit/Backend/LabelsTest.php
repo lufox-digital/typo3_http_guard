@@ -39,6 +39,8 @@ final class LabelsTest extends TestCase
         $this->user     = $GLOBALS['BE_USER'] ?? null;
         $this->zone     = date_default_timezone_get();
         unset($GLOBALS['LANG'], $GLOBALS['BE_USER']);
+        // The expected times do not depend on the PHP configuration of the developer.
+        date_default_timezone_set('UTC');
     }
 
     protected function tearDown(): void

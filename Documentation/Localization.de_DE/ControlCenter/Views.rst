@@ -131,12 +131,13 @@ So wird ein Zeitraum gezählt
     Anfragen kann es auch vor dieser Stunde gegeben haben.
 *   Tage vor der Aufbewahrungsfrist sind gestrichelt umrandet: Ihre Zähler
     wurden entfernt. In der Tabelle steht dafür „nicht zählbar“.
-*   Im Durchsetzungsmodus ist die Nutzung eines Endpunktprofils nach seinem
-    Ablauf „nicht zählbar“. Der Guard erzeugt dann keinen Client mehr für das
-    Profil, und ohne Client fällt keine Entscheidung, die sich zählen ließe.
-    Ob das Profil noch gebraucht wird, weiß deshalb nur die verantwortliche
-    Stelle. Im Beobachtungsmodus wird die Nutzung auch nach dem Ablauf
-    gezählt, die eines Verbindungsprofils in beiden Modi.
+*   Im Durchsetzungsmodus erzeugt der Guard für ein Endpunktprofil nach dessen
+    Ablauf keinen Client mehr. Die Liste zeigt dann, was vor dem Ablauf gezählt
+    wurde und was Prozesse mit einem älteren Client noch senden wollen, meist
+    langlebige Worker. Ohne eine solche Entscheidung steht dort „nicht
+    zählbar“. Ob das Profil noch gebraucht wird, zeigt sie nicht; das weiß nur
+    die verantwortliche Stelle. Im Beobachtungsmodus wird die Nutzung auch nach
+    dem Ablauf gezählt, die eines Verbindungsprofils in beiden Modi.
 
 .. _control-center-export:
 

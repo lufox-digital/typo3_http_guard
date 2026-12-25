@@ -35,6 +35,9 @@ final readonly class Wording
     /** Reasons that call for another step when the decision names a profile: it exists already. */
     private const BOUND = [Reason::ADDRESS_MIXED, Reason::ADDRESS_LOCAL, Reason::ADDRESS_INTERNAL];
 
+    /** Address classes that no profile can allow, although the advice for their reason is a profile. */
+    private const NEVER = ['link_local', 'unspecified_or_this_network'];
+
     public function __construct(private LabelsInterface $labels) {}
 
     /** @param string $reason reason as in Reason::of() */
@@ -50,13 +53,15 @@ final readonly class Wording
     }
 
     /**
-     * @param bool $connection whether the decision is about a connection that is not HTTP
-     * @param bool $bound      whether the decision names a profile
+     * @param bool   $connection   whether the decision is about a connection that is not HTTP
+     * @param bool   $bound        whether the decision names a profile
+     * @param string $addressClass class of a forbidden address, an empty string when it is not known
      */
-    public function advice(string $reason, bool $connection = false, bool $bound = false): string
+    public function advice(string $reason, bool $connection = false, bool $bound = false, string $addressClass = ''): string
     {
         $case = match (true) {
             $connection && in_array($reason, self::CONNECTION, true) => '.connection',
+            in_array($addressClass, self::NEVER, true)               => '.never',
             $bound && in_array($reason, self::BOUND, true)           => '.bound',
             default                                                  => '',
         };
