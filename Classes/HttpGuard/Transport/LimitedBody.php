@@ -32,12 +32,16 @@ final class LimitedBody implements StreamInterface
 
     /** Guzzle 8 copies the response for each header name, so 40,000 short ones keep it busy for half a minute. */
     private const MAX_HEADER_LINES = 2_000;
+    private const NESTED           = 'Public Fetch: the answer is compressed more than once';
 
     private StreamInterface $stream;
     private readonly float $end;
     private int $size        = 0;
     private int $headerBytes = 0;
     private int $headerLines = 0;
+
+    /** @var list<string> the compressions that the header lines name */
+    private array $codings = [];
 
     /** What is wrong with the answer, null as long as it keeps the limits. */
     private ?string $excess = null;
@@ -62,6 +66,7 @@ final class LimitedBody implements StreamInterface
         $this->size        = 0;
         $this->headerBytes = 0;
         $this->headerLines = 0;
+        $this->codings     = [];
         $this->excess      = null;
 
         return $this->shorten($options);
@@ -115,6 +120,7 @@ final class LimitedBody implements StreamInterface
             } elseif ($this->headerLines > self::MAX_HEADER_LINES) {
                 $this->excess ??= sprintf('Public Fetch: the answer has more than %d header lines', self::MAX_HEADER_LINES);
             }
+            $this->countCodings($line);
 
             // libcurl ends the transfer when it gets another number than the length of the line.
             return $this->excess === null ? $next($handle, $line) : -1;
@@ -123,24 +129,44 @@ final class LimitedBody implements StreamInterface
 
     /**
      * Refuses an answer that is compressed more than once. libcurl unpacks all layers of the bytes that it has received
-     * before it looks at the clock again, so a few kilobytes can take minutes.
+     * before it looks at the clock again, so a few kilobytes can take minutes. Where the transport of the guard sends the
+     * request, the header lines have already been judged one by one. Otherwise only this response tells: a server can hide
+     * a line there from Guzzle before 7.17.4 and 8.6.4, and it can send the header of Guzzle itself.
      *
      * @throws PublicFetchLimitException
      */
     public function assertOneCoding(ResponseInterface $response): void
     {
-        $codings = [];
-        // Guzzle renames Content-Encoding. Guzzle 7 leaves a second line there whose name is written in another way.
-        // libcurl before 8.1.0 unpacks what Transfer-Encoding names as well.
-        foreach (['x-encoded-content-encoding', 'Content-Encoding', 'Transfer-Encoding'] as $name) {
-            $codings = [...$codings, ...$response->getHeader($name)];
+        if ($this->headerLines > 0) {
+            return;
         }
-        $codings = array_map(trim(...), explode(',', strtolower(implode(',', $codings))));
-        if (count(array_diff($codings, ['', 'chunked', 'identity'])) > 1) {
-            $this->excess = 'Public Fetch: the answer is compressed more than once';
+        $names = [];
+        // Guzzle renames Content-Encoding. Guzzle 7 leaves a second line there whose name is written in another way.
+        foreach (['x-encoded-content-encoding', 'Content-Encoding', 'Transfer-Encoding'] as $header) {
+            $names = [...$names, ...$response->getHeader($header)];
+        }
+        if (count($this->compressions(implode(',', $names))) > 1) {
+            $this->excess = self::NESTED;
 
             throw new PublicFetchLimitException($this->excess);
         }
+    }
+
+    /** libcurl unpacks what each of these lines names. Before 8.1.0 it does so for Transfer-Encoding too, and a very old one for interim answers. */
+    private function countCodings(string $line): void
+    {
+        if (preg_match('/^(?:content|transfer)-encoding\s*:(.*)/is', $line, $header) === 1) {
+            $this->codings = [...$this->codings, ...$this->compressions($header[1])];
+            if (count($this->codings) > 1) {
+                $this->excess ??= self::NESTED;
+            }
+        }
+    }
+
+    /** @return list<string> what a header names, without the names that stand for no compression */
+    private function compressions(string $names): array
+    {
+        return array_values(array_diff(array_map(trim(...), explode(',', strtolower($names))), ['', 'chunked', 'identity']));
     }
 
     /** Takes nothing that exceeds the limit. libcurl ends the transfer when a sink takes less than it offers. */

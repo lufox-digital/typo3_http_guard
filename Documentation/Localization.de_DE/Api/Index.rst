@@ -166,7 +166,14 @@ den Modi :literal:`observe` und :literal:`disabled` löst auch libcurl den Namen
 auf, mit dem Resolver des Systems.
 
 Eine mehrfach komprimierte Antwort wird abgelehnt. Schon wenige Kilobyte davon
-zu entpacken kann Minuten dauern, und nichts kann libcurl dabei unterbrechen.
+zu entpacken kann Minuten dauern, und nichts kann libcurl dabei unterbrechen. Im
+Modus :literal:`enforce` prüft der Guard dafür jede Headerzeile. In den anderen
+Modi hat er nur die Response, die Guzzle daraus erzeugt. Guzzle vor 7.17.4 und
+8.6.4 kann dabei Zeilen verlieren, sodass ein Server dort verbergen kann, wie
+oft seine Antwort komprimiert ist: Eine neuere Version von Guzzle verwenden.
+Diese Modi lehnen auch eine einfach komprimierte Antwort ab, wenn der Server
+selbst den Header :literal:`X-Encoded-Content-Encoding` sendet, mit dem Guzzle
+eine Komprimierung nennt, die es entfernt hat.
 
 Für die Headerzeilen einer Antwort gelten eigene Grenzen, einschließlich der
 Zeilen nach dem Body und derer vorläufiger Antworten. Im Modus
@@ -197,15 +204,18 @@ Ein Fehlerstatus wie 404 ist eine Response. Jeder andere Fehler ist eine
 Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
 
 *   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
-    Adressen, einen Redirect oder die Methode ab.
+    Adressen, einen Redirect oder die Methode ab. Im Modus :literal:`enforce`
+    lehnt sie auch einen Redirect auf eine ungültige URL ab.
 *   :php:`PublicFetchLimitException`: Die Antwort ist zu groß oder mehrfach
     komprimiert, oder der Abruf dauert zu lange.
-*   Eine Exception von Guzzle: Der Server bricht seine Antwort ab, leitet zu oft
-    oder an eine ungültige URL weiter, oder er ist nicht oder nicht innerhalb
-    von :php:`connectSeconds` erreichbar. Kam keine Verbindung zustande,
-    implementiert die Exception auch
-    :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die URL
-    enthalten; zeigen Sie sie deshalb nicht den Besuchern.
+*   Eine Exception von Guzzle: Der Server bricht seine Antwort ab oder leitet zu
+    oft weiter, oder er ist nicht oder nicht innerhalb von
+    :php:`connectSeconds` erreichbar. Dasselbe gilt, wenn sich die Antwort nicht
+    speichern lässt, zum Beispiel weil die Festplatte voll ist, und in den Modi
+    :literal:`observe` und :literal:`disabled` für einen Redirect auf eine
+    ungültige URL. Kam keine Verbindung zustande, implementiert die Exception
+    auch :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die
+    URL enthalten; zeigen Sie sie deshalb nicht den Besuchern.
 
 Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
 implementiert auch dieses Interface.
@@ -256,11 +266,8 @@ Requests gehören nicht in einen ergänzenden Fehlerlog.
 Meist kommt eine Ablehnung, bevor etwas gesendet wurde. Der Server kann die
 Anfrage aber verarbeitet haben, wenn seine Antwort ein Redirect war, den die
 Policy nicht erlaubt, oder wenn die letzte Prüfung hinter der Verbindung eine
-andere Adresse gefunden hat als die freigegebenen. Dasselbe gilt, wenn er seine
-Antwort innerhalb der Header abgebrochen hat: Guzzle vor 7.17.3 und 8.6.3
-versucht dann, die Anfrage noch einmal zu senden, und der Guard lehnt das mit
-:literal:`transport_unsupported` ab. Eine Anfrage, die nicht zweimal ankommen
-darf, ist deshalb nicht zu wiederholen.
+andere Adresse gefunden hat als die freigegebenen. Eine Anfrage, die nicht
+zweimal ankommen darf, ist deshalb nicht zu wiederholen.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder

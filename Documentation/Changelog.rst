@@ -498,9 +498,11 @@ default, the body may have 10 MiB after it was decompressed, the fetch with its
 name lookups and redirects may take 30 seconds, and establishing a connection
 may take 10 seconds. In :literal:`enforce` mode, an answer may have 2000 header
 lines with 256 KiB. An answer that is compressed more than once is refused,
-because unpacking a few kilobytes of it could take minutes. A fetch that exceeds
-a limit ends with :php:`PublicFetchLimitException`; a server that does not
-accept a connection in time causes an exception of Guzzle that implements
+because unpacking a few kilobytes of it could take minutes; in the other modes,
+that needs Guzzle 7.17.4 or 8.6.4, because a server can hide it from an older
+version. A fetch that exceeds a limit ends with
+:php:`PublicFetchLimitException`; a server that does not accept a connection in
+time causes an exception of Guzzle that implements
 :php:`Psr\Http\Client\NetworkExceptionInterface`, as an unreachable one does.
 **This is a breaking change:** code that retrieves larger documents or waits
 longer has to pass :php:`PublicFetchLimits` to :php:`fetch()`, and a class of
@@ -511,9 +513,10 @@ The setting :literal:`HTTP.stream` of TYPO3 no longer applies to a Public Fetch.
 In :literal:`enforce` mode it made the guard refuse every fetch.
 
 In :literal:`observe` and :literal:`disabled` mode, a redirect to an invalid URL
-ends a Public Fetch with an exception of Guzzle. With Guzzle 7, it was an
-:php:`InvalidArgumentException`, which code for :php:`ClientExceptionInterface`
-does not catch.
+ends a Public Fetch with an exception of Guzzle, and in every mode an answer
+does that cannot be stored, for example because the disk is full. With Guzzle 7,
+it was an :php:`InvalidArgumentException` or a :php:`RuntimeException`, which
+code for :php:`ClientExceptionInterface` does not catch.
 
 The code marks the types of the public API with :php:`@api` and all other
 classes with :php:`@internal`. Nothing said which classes an extension may use.

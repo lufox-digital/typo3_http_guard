@@ -531,10 +531,12 @@ Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen und Redirec
 darf 30 Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Im Modus
 :literal:`enforce` darf eine Antwort 2000 Headerzeilen mit 256 KiB haben. Eine
 mehrfach komprimierte Antwort wird abgelehnt, weil es Minuten dauern konnte,
-wenige Kilobyte davon zu entpacken. Ein Abruf, der eine Grenze überschreitet,
-endet mit :php:`PublicFetchLimitException`; ein Server, der eine Verbindung
-nicht rechtzeitig annimmt, führt wie ein nicht erreichbarer zu einer Exception
-von Guzzle, die :php:`Psr\Http\Client\NetworkExceptionInterface` implementiert.
+wenige Kilobyte davon zu entpacken; in den anderen Modi braucht das Guzzle
+7.17.4 oder 8.6.4, denn vor einer älteren Version kann ein Server es verbergen.
+Ein Abruf, der eine Grenze überschreitet, endet mit
+:php:`PublicFetchLimitException`; ein Server, der eine Verbindung nicht
+rechtzeitig annimmt, führt wie ein nicht erreichbarer zu einer Exception von
+Guzzle, die :php:`Psr\Http\Client\NetworkExceptionInterface` implementiert.
 **Diese Änderung ist nicht abwärtskompatibel:** Code, der größere Dokumente
 abruft oder länger wartet, muss :php:`PublicFetchLimits` an :php:`fetch()`
 übergeben, und eine eigene Klasse, die :php:`PublicFetchClientInterface`
@@ -545,9 +547,11 @@ Die Einstellung :literal:`HTTP.stream` von TYPO3 gilt nicht mehr für Public
 Fetch. Im Modus :literal:`enforce` lehnte der Guard damit jeden Abruf ab.
 
 In den Modi :literal:`observe` und :literal:`disabled` beendet ein Redirect auf
-eine ungültige URL einen Public Fetch mit einer Exception von Guzzle. Mit Guzzle
-7 war es eine :php:`InvalidArgumentException`, die Code für
-:php:`ClientExceptionInterface` nicht fängt.
+eine ungültige URL einen Public Fetch mit einer Exception von Guzzle, in jedem
+Modus auch eine Antwort, die sich nicht speichern lässt, zum Beispiel weil die
+Festplatte voll ist. Mit Guzzle 7 war es eine :php:`InvalidArgumentException`
+oder eine :php:`RuntimeException`, die Code für :php:`ClientExceptionInterface`
+nicht fängt.
 
 Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
 anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine

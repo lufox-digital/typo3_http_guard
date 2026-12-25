@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Integration;
 
 use Closure;
+use Composer\InstalledVersions;
 use DateTimeImmutable;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\{ConnectException, GuzzleException, TooManyRedirectsException};
@@ -591,7 +592,19 @@ final class ProductionTransportTest extends TestCase
         // This answer needs 0.6 seconds.
         self::assertSame('answer with 17 bytes', $refusal('/slow', new PublicFetchLimits()));
         self::assertSame('Public Fetch takes longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
-        self::assertSame('Public Fetch: the answer is compressed more than once', $refusal('/nested', new PublicFetchLimits()));
+        $packed = 'Public Fetch: the answer is compressed more than once';
+        self::assertSame($packed, $refusal('/nested', new PublicFetchLimits()));
+        // The transport of enforce mode reads each header line itself. The other modes have only what Guzzle makes of them:
+        // it lost the lines before 7.17.4 and 8.6.4, and refuses such an answer since then.
+        try {
+            $hidden = $refusal('/hidden-codings', new PublicFetchLimits());
+        } catch (GuzzleException) {
+            $hidden = 'refused by Guzzle';
+        }
+        $guzzle = (string) InstalledVersions::getVersion('guzzlehttp/guzzle');
+        $loses  = version_compare($guzzle, version_compare($guzzle, '8', '<') ? '7.17.4' : '8.6.4', '<');
+        self::assertSame($mode === 'enforce' ? $packed : ($loses ? 'answer with 4 bytes' : 'refused by Guzzle'), $hidden);
+        self::assertSame($mode === 'enforce' ? 'answer with 4 bytes' : $packed, $refusal('/forwarded-coding', new PublicFetchLimits()));
         foreach (['/trailers/5', '/names/1900'] as $path) {
             self::assertSame('answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
         }
@@ -616,10 +629,7 @@ final class ProductionTransportTest extends TestCase
             self::fail('An answer without its headers was accepted');
         } catch (ClientExceptionInterface $failure) {
             self::assertNotInstanceOf(PublicFetchLimitException::class, $failure);
-            if ($failure instanceof OutboundPolicyExceptionInterface) {
-                // The guard has refused the second attempt, although the server has got the first one.
-                self::assertSame(['enforce', 'transport_unsupported'], [$mode, $failure->reasonCode()]);
-            }
+            self::assertNotInstanceOf(OutboundPolicyExceptionInterface::class, $failure);
         }
         self::assertSame(1, $requests() - $before);
     }
@@ -632,6 +642,7 @@ final class ProductionTransportTest extends TestCase
             ':9/'         => ConnectException::class,
             ':8090/loop'  => TooManyRedirectsException::class,
             ':8090/reset' => GuzzleException::class,
+            ':8090/cut'   => GuzzleException::class,
         ] as $target => $class) {
             try {
                 $factory->publicFetch()->fetch(new Uri('http://203.0.115.100' . $target));

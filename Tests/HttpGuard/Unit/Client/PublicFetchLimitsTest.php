@@ -14,6 +14,7 @@ use CurlHandle;
 use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -202,6 +203,56 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertNull($body->violation(), 'The failure of Guzzle is no limit');
     }
 
+    /**
+     * libcurl unpacks what each line names. Guzzle can leave lines out of the response, and a server can send the name
+     * under which Guzzle keeps the line of an answer that it has unpacked.
+     *
+     * @param list<string> $lines
+     * @param int|null     $refused the line that ends the transfer
+     */
+    #[DataProvider('linesWithCodings')]
+    public function testTheHeaderLinesNameOneCodingAtMost(array $lines, ?int $refused): void
+    {
+        $body    = new LimitedBody(new PublicFetchLimits());
+        $handle  = curl_init();
+        $taken   = 0;
+        $receive = $body->countHeaders(static function (CurlHandle $native, string $line) use (&$taken): int {
+            ++$taken;
+
+            return strlen($line);
+        });
+        foreach ([1, 2] as $answer) {
+            $taken = 0;
+            foreach ($lines as $number => $line) {
+                self::assertSame($refused === null || $number < $refused ? strlen($line) : -1, $receive($handle, $line), $line);
+            }
+            self::assertSame($refused ?? count($lines), $taken);
+            // Guzzle asks with the response that it has made of these lines, or of some of them.
+            $body->assertOneCoding(new Response(200, ['x-encoded-content-encoding' => ['gzip', 'gzip']]));
+            self::assertSame($refused === null ? null : 'Public Fetch: the answer is compressed more than once', $body->violation()?->getMessage());
+            // Each answer has codings of its own.
+            $body->next([]);
+        }
+    }
+
+    /** @return iterable<string,array{list<string>,int|null}> */
+    public static function linesWithCodings(): iterable
+    {
+        $start = "HTTP/1.1 200 OK\r\n";
+        yield 'none' => [[$start, "Content-Length: 4\r\n", "\r\n"], null];
+        yield 'one' => [[$start, "Content-Encoding: gzip\r\n", "Transfer-Encoding: Chunked\r\n", "\r\n"], null];
+        yield 'one and names that change nothing' => [[$start, "content-encoding: Identity, gzip\r\n", "Content-Encoding: ,\r\n", "\r\n"], null];
+        yield 'other headers with such names' => [[$start, "Content-Encoding: gzip\r\n", "X-Encoded-Content-Encoding: gzip\r\n", "Content-Encoding-Hint: a, b\r\n", "\r\n"], null];
+        yield 'two in one line' => [[$start, "Content-Encoding: gzip, gzip\r\n", "\r\n"], 1];
+        yield 'two lines' => [[$start, "Content-Encoding: gzip\r\n", "CONTENT-ENCODING:\tdeflate\r\n", "\r\n"], 2];
+        yield 'before a line that looks like the first one of an answer' => [[$start, "Content-Encoding: gzip, gzip\r\n", "HTTP/1.1 200 a:b\r\n", "\r\n"], 1];
+        yield 'around such a line' => [[$start, "Content-Encoding: gzip\r\n", "HTTP/1.1 200 a:b\r\n", "Content-Encoding: gzip\r\n", "\r\n"], 3];
+        yield 'one of the transfer and one of the content' => [[$start, "Transfer-Encoding: gzip, chunked\r\n", "Content-Encoding: gzip\r\n", "\r\n"], 2];
+        // An old libcurl could add the coding of an interim answer to those of the final one.
+        yield 'one of an interim answer and one of the final answer' => [["HTTP/1.1 103 Early Hints\r\n", "Content-Encoding: gzip\r\n", "\r\n", $start, "Content-Encoding: gzip\r\n", "\r\n"], 4];
+    }
+
+    /** Without the lines, as with a handler of a project, only the response says how often an answer is compressed. */
     /** @param array<string,string|list<string>> $headers */
     #[DataProvider('codings')]
     public function testAnAnswerIsCompressedOnceAtMost(array $headers, bool $accepted): void
@@ -491,6 +542,30 @@ final class PublicFetchLimitsTest extends TestCase
         }
         $late = true;
         self::assertSame($wrong, $this->assertLimit('Public Fetch takes longer than 0.08 seconds', $fetch)->getPrevious());
+    }
+
+    /** Guzzle 7 passes on that the answer cannot be stored, for example because the disk is full. That is no exception of a client. */
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testAnAnswerThatCannotBeStoredIsAFailureOfTheClientOrOfALimit(string $mode): void
+    {
+        $full = new RuntimeException('Unable to write to stream');
+        $late = false;
+        $leaf = static function () use ($full, &$late): never {
+            usleep($late ? 30_000 : 0);
+
+            throw $full;
+        };
+        $fetch = fn (): ResponseInterface => $this->client($mode, $leaf)->fetch(new Uri('https://public.example/file'), limits: new PublicFetchLimits(seconds: 0.08));
+        try {
+            $fetch();
+            self::fail('The failure was lost');
+        } catch (RequestException $failure) {
+            self::assertSame('Public Fetch: Unable to write to stream', $failure->getMessage());
+            self::assertSame($full, $failure->getPrevious());
+            self::assertSame('/file', $failure->getRequest()->getUri()->getPath());
+        }
+        $late = true;
+        self::assertSame($full, $this->assertLimit('Public Fetch takes longer than 0.08 seconds', $fetch)->getPrevious());
     }
 
     #[DataProvider('modesWithoutTransportOfTheGuard')]
