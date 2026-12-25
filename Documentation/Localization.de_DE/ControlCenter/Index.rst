@@ -15,6 +15,12 @@ Administratoren finden es im Modulmenü unter :guilabel:`System > HTTP Guard`.
 Redakteure sehen es nicht. Das Modul zeigt nur an: Es ändert weder die Policy
 noch eine Anfrage.
 
+.. figure:: /Images/ControlCenter/Overview.png
+    :alt: Übersicht einer Beispiel-Website im Modus observe mit dem Hinweis auf trotzdem gesendete Verstöße, der Tabelle Das zuerst prüfen und drei offenen Punkten
+    :zoom: lightbox
+
+    Der obere Teil der :guilabel:`Übersicht`, hier von einer Beispiel-Website.
+
 .. list-table:: Welche Ansicht welche Frage beantwortet
     :header-rows: 1
 

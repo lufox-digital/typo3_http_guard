@@ -73,6 +73,12 @@ Sortiersymbol sortiert die Liste, ein zweiter kehrt die Reihenfolge um. Die
 Buttons in den Details öffnen eine andere Ansicht, die nur zeigt, was zu der
 Zeile gehört.
 
+.. figure:: /Images/ControlCenter/PolicyViolations.png
+    :alt: Liste der Policy-Verstöße mit Filtern und fünf Zeilen, die erste davon aufgeklappt mit den Antworten auf Was ist passiert, Was ist zu tun und Wo
+    :zoom: lightbox
+
+    :guilabel:`Policy-Verstöße` mit einer aufgeklappten Zeile.
+
 .. list-table:: Filter
     :header-rows: 1
 

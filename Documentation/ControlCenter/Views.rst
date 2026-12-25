@@ -70,6 +70,12 @@ Every list shows 25 rows per page. A click on a column heading with a sort icon
 sorts the list, a second click reverses the order. The buttons in the details
 open another view that shows only what belongs to the row.
 
+.. figure:: /Images/ControlCenter/PolicyViolations.png
+    :alt: List of policy violations with filters and five rows, the first of them opened with the answers to What happened, What to do and Where
+    :zoom: lightbox
+
+    :guilabel:`Policy violations` with an opened row.
+
 .. list-table:: Filters
     :header-rows: 1
 

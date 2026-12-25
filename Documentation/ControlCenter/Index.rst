@@ -14,6 +14,12 @@ Administrators find it in the module menu under
 :guilabel:`System > HTTP Guard`. Editors do not see it. The module only shows:
 it changes neither the policy nor a request.
 
+.. figure:: /Images/ControlCenter/Overview.png
+    :alt: Overview of an example site in observe mode with a notice that violations were sent anyway, the table Check this first and three open points
+    :zoom: lightbox
+
+    The upper part of the :guilabel:`Overview`, here of an example site.
+
 .. list-table:: Which view answers which question
     :header-rows: 1
 
