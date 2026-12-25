@@ -62,11 +62,14 @@ class MutationRoutingTest(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             if path.suffix == '.php':
-                # Immutable byte copy; this test never executes PHP source.
+                # Immutable byte copy; this test never executes the copied source.
                 shutil.copyfile(PHP_SNAPSHOT, path)
                 path.chmod(0o644)
             else:
                 path.write_text('fixture baseline\n')
+        scripts = self.root / 'Build/Scripts'
+        scripts.mkdir(parents=True)
+        shutil.copyfile(ROOT / 'Build/Scripts/changed-code.php', scripts / 'changed-code.php')
         self.git('add', '.')
         self.git('commit', '--quiet', '-m', 'fixture baseline')
         self.base = self.git('rev-parse', 'HEAD').stdout.strip()
@@ -94,14 +97,8 @@ exit "$RECORDING_EXIT"
         self.git('commit', '--quiet', '-m', 'fixture change')
 
     def edit_file(self, name):
-        path = self.root / name
-        if path.suffix == '.php':
-            # Mode-only Git modifications exercise AMR selection without
-            # rewriting or executing any copied PHP source.
-            path.chmod(0o755)
-        else:
-            with path.open('a') as output:
-                output.write('changed fixture\n')
+        with (self.root / name).open('a') as output:
+            output.write(';\n' if name.endswith('.php') else 'changed fixture\n')
 
     def run_step(self):
         result = subprocess.run(['bash', '-c', self.step], cwd=self.root, env=self.env,
@@ -164,6 +161,27 @@ exit "$RECORDING_EXIT"
         self.assertTrue(self.trace.exists(), result.stdout)
         self.assert_common_scope()
         self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_a_class_with_another_comment_or_layout_only_is_not_measured(self):
+        path = self.root / 'Classes/Direct.php'
+        path.write_text(path.read_text().replace('final class', '/** @internal */\nfinal  class') + '// The end\n')
+        path.chmod(0o755)
+        self.git('commit', '--quiet', '-am', 'fixture comment')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('skipped', result.stdout)
+        self.assertNotIn('90', result.stdout)
+        self.assertFalse(self.trace.exists())
+        self.change('Classes/Nested/Contract.php')
+        self.assertEqual(0, self.run_step().returncode)
+        self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_a_failing_comparison_of_the_code_is_propagated_without_measurement(self):
+        self.change('Classes/Direct.php')
+        (self.root / 'Build/Scripts/changed-code.php').write_text('<?php exit(77);')
+        result = self.run_step()
+        self.assertEqual(77, result.returncode, result.stderr)
+        self.assertFalse(self.trace.exists())
 
     def test_deleted_only_source_skips_without_score_claim(self):
         self.git('rm', 'Classes/Direct.php')
