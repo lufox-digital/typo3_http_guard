@@ -6,10 +6,8 @@ Wie mache ich …? Rezepte
 
 Aufgabenorientierte Rezepte für alle, die HTTP Guard in einer
 TYPO3-Extension oder einem Site Package verwenden. Jedes Rezept verwendet
-nur die öffentlichen Interfaces und, um Roh-URLs zu prüfen, die
-unter :ref:`api-raw-uri` beschriebene Methode
-:php:`TargetNormalizer::assertRawUri()`. Die PHP- und YAML-Beispiele
-wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
+nur die öffentlichen Typen, die :ref:`api-stability` aufzählt. Die PHP- und
+YAML-Beispiele wurden ausgeführt, die Ausgaben stammen aus diesen Läufen;
 :ref:`developer-guide` nennt die Versionen.
 
 .. _developer-howto-public:
@@ -149,7 +147,8 @@ Wie rufe ich eine URL aus einer Benutzereingabe ab?
 
 Mit Public Fetch. Dieser Client nimmt keine Profil-ID an, sendet keine
 Zugangsdaten und lehnt jede nicht öffentliche Adresse ab, auch wenn für
-denselben Host ein Profil existiert. Den unveränderten String mit der
+denselben Host ein Profil existiert. Ein Fragment mit
+:php:`TargetNormalizer::withoutFragment()` entfernen und den Rest mit der
 Methode :php:`assertRawUri()` eines :php:`TargetNormalizer`-Objekts
 prüfen, bevor ein URI-Objekt erzeugt wird. Jeder Abruf begrenzt Größe und Dauer
 der Antwort; das Beispiel setzt engere Grenzen als die Standardwerte, siehe
@@ -236,8 +235,9 @@ Wie behandle ich eine abgelehnte Anfrage?
 
 :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen. Die
 Methode :php:`reasonCode()` liefert einen der stabilen Codes aus
-:ref:`operations-reasons`. Die Meldung der Exception hat die Form
-:literal:`Outbound HTTP policy: <Ursachencode>` und enthält keine URL.
+:ref:`operations-reasons`. Die Meldung der Exception beginnt mit
+:literal:`Outbound HTTP policy: <Ursachencode>`; ein Satz mit der Ursache kann
+folgen. Sie enthält keine URL.
 
 *   Den Ursachencode protokollieren, nicht die vollständige URL, wenn die
     URL in Pfad oder Query Secrets enthalten kann.

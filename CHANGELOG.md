@@ -11,7 +11,19 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - `http-guard:config-check` and `http-guard:doctor` list connection profiles whose review is overdue, and `config-check` counts the profiles.
 - Add the `http-guard:connection-check` command, which lists connection profiles and evaluates one without opening a connection.
 - Add ADR-0019 and a manual chapter on non-HTTP connections in English and German.
-- Say what is wrong when HTTP Guard stops TYPO3 with `configuration_invalid`. The message of the exception, which the TYPO3 log contains, names the option of the policy and what is expected there, for example "The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled", and says where the policy is. For an invalid registration it names the handler in `HTTP.handler` by its key, the class that replaces the request factory in `SYS.Objects`, or the service that another extension defines or decorates. `http-guard:config-check`, `http-guard:doctor` and `http-guard:policy-check` output the same text as `message` and every mistake of the policy as `problems`; `http-guard:legacy-report` outputs `message`. Until now every one of these causes had the same message. Apart from names of options, profiles, handlers, classes and services, no text repeats anything from the configuration.
+- Say what is wrong when HTTP Guard stops TYPO3 with `configuration_invalid`.
+  The message of the exception, which the TYPO3 log contains, names the option
+  of the policy and what is expected there, for example "The policy of HTTP
+  Guard is invalid: mode must be enforce, observe or disabled", and says where
+  the policy is. For an invalid registration it names the handler in
+  `HTTP.handler` by its key, the class that replaces the request factory in
+  `SYS.Objects`, or the service that another extension defines or decorates.
+  `http-guard:config-check`, `http-guard:doctor`, `http-guard:policy-check`
+  and `http-guard:connection-check` output the same text as `message` and
+  every mistake of the policy as `problems`; `http-guard:legacy-report`
+  outputs `message`. Until now every one of these causes had the same message.
+  Apart from names of options, profiles, handlers, classes and services, no
+  text repeats anything from the configuration.
 - Warn about endpoint and connection profiles in `http-guard:config-check` and `http-guard:doctor`: profiles that have expired or expire within the next 30 days, and contradictions, such as an address outside the networks of its profile or a review date after the end of the profile. With `--fail-on-warning`, for all or for named warnings, both commands end with exit code 5 instead of 0 if there is a warning, so that a deployment can stop.
 - Print in `http-guard:config-check` where the policy comes from (`policySource`), and warn in `http-guard:config-check` and `http-guard:doctor` about a policy in a place that HTTP Guard does not read, for example `EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy had no effect, and nothing said so.
 - Print a fingerprint of the key for hosts in `http-guard:config-check` (`hostKeyFingerprint`), never the key itself. Servers with different keys log different pseudonyms for the same host, and no command showed it. The manual now says that all servers of a website need the same key.
@@ -20,7 +32,13 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Mark the types of the public API with `@api` and all other classes with `@internal`, and list the public ones in the manual. Nothing said which classes an extension may use. The public interfaces now also name their exceptions.
 - Offer every reason code as a constant of `PolicyException`, for example `PolicyException::ADDRESS_FORBIDDEN`, and every category of a failed connection as one of `OutboundConnectionException`, for example `OutboundConnectionException::TIMEOUT`.
 
-Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. No automated test contacts a real FTP or SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles, remove the `connections` key first: such a release rejects the configuration.
+Installations without connection profiles are not affected by these profiles
+and keep their policy revision. SFTP and SSH run through an SSH library on a
+guarded socket; HTTP Guard ships no SSH implementation. No automated test
+contacts a real FTP or SSH server; the clients ran by hand against vsftpd
+3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release
+without connection profiles, remove the `connections` key first: such a
+release rejects the configuration.
 
 - Control center: the backend module **HTTP Guard** (System > HTTP Guard, administrators only, TYPO3 13.4 and 14.3) shows what to check first, the policy violations with their causes and a remedy, and the recorded decisions per extension, destination and profile. It covers HTTP requests and the connections of connection profiles. Each row has a risk level with its reasons. Lists can be searched, filtered, sorted and exported as CSV, one variant for Excel. It needs `typo3/cms-backend` and `typo3/cms-fluid`, which stay optional.
 - Decision statistics, off by default: after an administrator switched on the extension setting `statisticsEnabled`, every policy decision is counted in hourly, aggregated counters in the new table `tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved address is stored; destinations follow `logging.hostMode`. In the default configuration, the mode `hash` without a key, no destination is recorded, as in the decision log. The checks of `http-guard:policy-check` and `http-guard:connection-check` are not counted. Counters are bounded per process, per hour and by a retention period of 30 days, separately for allowed decisions and for all other decisions. **Run `vendor/bin/typo3 extension:setup` after installing this version** to create the table. If recording is on without the table, each process that sends a request logs a warning and counts nothing; requests are not affected. If the counters cannot be read, the module and its export say so instead of showing figures of zero.

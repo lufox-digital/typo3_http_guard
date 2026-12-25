@@ -116,8 +116,8 @@ the deployments before treating them as an attack.
         :literal:`Proxy` request header causes the same denial.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
-      - Read the message in the TYPO3 log or run
-        :literal:`http-guard:config-check`: both name the cause of
+      - Read the message in the TYPO3 log and run
+        :literal:`http-guard:doctor`: they name the cause of
         :literal:`configuration_invalid`. Compare the installed versions and
         the policy with the last working release; roll back the change.
     * - :literal:`endpoint_mismatch`

@@ -79,8 +79,10 @@ HTTP-Client senden.
     * - :literal:`transport_unsupported`
       - cURL oder cURL-Multi fehlt, eine Dependency mit nicht unterstützter
         Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
-        oder Guzzle, ein Transfer, den Guzzle von sich aus wiederholt, oder
-        eine Verbindung zu einer anderen als den geprüften Adressen.
+        oder Guzzle, ein Host mit ausschließlich IPv6-Adressen bei einem libcurl
+        ohne IPv6-Unterstützung, ein Transfer, den Guzzle von sich aus
+        wiederholt, oder eine Verbindung zu einer anderen als den geprüften
+        Adressen.
       - :literal:`http-guard:doctor` ausführen und Versionen, APIs und
         PHP-Funktionen mit :ref:`compatibility-runtime` vergleichen.
     * - :literal:`proxy_unsupported`
@@ -110,12 +112,14 @@ HTTP-Client senden.
         :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - Eine ungültige Policy, eine fehlende oder falsch platzierte
-        Guard-Middleware, eine Anfrage, bevor TYPO3 vollständig gestartet ist,
+        Guard-Middleware, eine Anfrage der :php:`RequestFactory` oder des
+        HTTP-Clients aus dem Container, bevor TYPO3 vollständig gestartet ist,
         eine andere Extension, die die :php:`RequestFactory` ersetzt, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat.
       - Die Meldung lesen: Sie nennt die Ursache; siehe
-        :ref:`operations-invalid-configuration`. Scheitert nur
+        :ref:`operations-invalid-configuration`. Eine Anfrage, die zu früh
+        kommt, erst nach dem Start von TYPO3 senden. Scheitert nur
         :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst die
         Ursache; siehe :ref:`installation-composer`. In späteren Versionen
         prüfen, ob eine :file:`ext_localconf.php` es nicht verträgt, zweimal

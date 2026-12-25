@@ -104,9 +104,9 @@ composer check:local
 
 `composer check:harness` startet außerdem die Befehle, die diese Anleitung,
 `AGENTS.md`, das README, die Fixture-Anleitung und die Entwicklungsseite des
-Handbuchs nennen, bis ein Befehl seine Argumente angenommen hat. Die Prüfung
-schlägt fehl, wenn ein dort genanntes Skript, eine Option, ein Make-Ziel oder ein
-Composer-Skript nicht existiert.
+Handbuchs nennen, jeden aber nur so weit, bis er seine Argumente angenommen hat.
+Die Prüfung schlägt fehl, wenn ein dort genanntes Skript, eine Option, ein
+Make-Ziel oder ein Composer-Skript nicht existiert.
 
 Die Secret-Prüfung der vorgemerkten Änderungen liest geänderte Blobs des
 Git-Index, einschließlich Umbenennungen und ungewöhnlicher Dateinamen. Sie
@@ -214,7 +214,7 @@ einem Pull Request für alle drei Dateien. Composer lehnt eine solche Version ab
 sobald eine Sicherheitsmeldung sie nennt. Dann schlägt jeder Pull Request fehl,
 bis die Versionen angehoben sind; dieses Update deshalb zuerst freigeben.
 
-Die Manifeste unter `Build/Fixtures` von Hand anheben, wie
+Die Versionen in den Manifesten unter `Build/Fixtures` von Hand anheben, wie
 [das README dort](Build/Fixtures/README.md) (englisch) es beschreibt. Der
 wöchentliche Security-Lauf schlägt fehl, wenn Composer eines davon ablehnt.
 
@@ -228,13 +228,13 @@ Sicherheitsmeldung behandeln:
 
 ## Veröffentlichung und Produktivbetrieb
 
-Einen Tag bekommt nur der Commit, mit dem ein Push auf `main` geendet hat, und
-erst, wenn CI, Verification, Security und CodeQL für diesen Push erfolgreich
-waren. Packagist bietet einen Tag an, sobald er gepusht ist, und wartet auf keinen
-Workflow. `release.yml` und `ter-publish.yml` lehnen jeden anderen Commit ab;
-Läufe von Pull Requests, der Merge-Queue und des Zeitplans zählen nicht. Ist ein
-Lauf aus einem Grund außerhalb des Codes fehlgeschlagen, zuerst seine
-fehlgeschlagenen Jobs und danach den Release-Workflow erneut starten.
+Einen Git-Tag bekommt nur der letzte Commit eines Pushs auf `main`, und erst
+dann, wenn CI, Verification, Security und CodeQL für diesen Push erfolgreich
+waren. Packagist bietet einen Tag an, sobald er gepusht ist, und wartet auf
+keinen Workflow. `release.yml` und `ter-publish.yml` lehnen jeden anderen
+Commit ab; Läufe von Pull Requests, der Merge-Queue und des Zeitplans zählen
+nicht. Ist ein Lauf aus einem Grund außerhalb des Codes fehlgeschlagen, zuerst
+seine fehlgeschlagenen Jobs und danach den Release-Workflow erneut starten.
 
 Vor einem Release die Aussagen in `.bestpractices.json` über Einstellungen und
 Releases mit GitHub vergleichen und die Daten dieser Einträge erneuern.

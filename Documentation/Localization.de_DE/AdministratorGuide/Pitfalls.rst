@@ -26,10 +26,10 @@ Beobachtungspolicy ausrollen; siehe :ref:`admin-setup`.
 falscher Typ oder ein nicht kanonisches Netz lässt Frontend, Backend und
 Kommandozeile mit :literal:`configuration_invalid` fehlschlagen. Außer
 :literal:`typo3 list` und :literal:`cache:flush` starten nur noch die fünf
-:literal:`http-guard`-Befehle. Sie nennen die fehlerhafte Option; den Weg zurück
-beschreibt
-:ref:`configuration-recovery`. :literal:`http-guard:config-check` in der
-Deployment-Pipeline ausführen, bevor das Release live geht.
+Diagnosebefehle von HTTP Guard. Sie nennen die fehlerhafte Option; den Weg
+zurück beschreibt :ref:`configuration-recovery`.
+:literal:`http-guard:config-check` in der Deployment-Pipeline ausführen, bevor
+das Release live geht.
 
 **Andere Ersetzungen der RequestFactory kollidieren.** Ein XCLASS oder
 eine zweite Service-Dekoration der :php:`RequestFactory` von TYPO3 sowie
@@ -85,6 +85,12 @@ eine öffentliche und eine interne Adresse auf, wird die Anfrage mit
 :literal:`address_forbidden` abgelehnt. Das betrifft Umgebungen mit
 Split-DNS, in denen derselbe Name interne und externe Einträge hat.
 
+**Anfragen von TYPO3 selbst können an einem Redirect enden.** Im Modus
+:literal:`enforce` zeigen die Dashboard-Widgets mit TYPO3-Meldungen einen
+Fehler, und das Core-Update einer Installation ohne Composer scheitert, weil
+typo3.org mit einem Redirect zu einem anderen Host antwortet. Den Ausweg zeigt
+:ref:`faq-typo3-news`.
+
 **Timeouts legt TYPO3 fest.** Außer bei
 :ref:`Public Fetch <api-public-fetch-limits>` begrenzt HTTP Guard weder die
 Dauer noch die Größe einer HTTP-Antwort. Der Standardwert von TYPO3 für
@@ -130,14 +136,17 @@ Installationen mit Guzzle 7 den Projektcode nach dieser Option durchsuchen.
 **Eine neue Handler-Liste entfernt den Guard.** Projekteigene Middlewares
 unter einem eigenen Schlüssel in :file:`ext_localconf.php` oder in
 :file:`config/system/additional.php` registrieren. :literal:`HTTP.handler`
-später, zum Beispiel in :file:`ext_tables.php`, nie ein neues Array
-zuweisen: Das entfernt den Guard. Im Modus :literal:`enforce` lehnt die
-:php:`RequestFactory` ihre Anfragen dann mit :literal:`configuration_invalid`
-ab. Andere Clients von TYPO3, in den Modi :literal:`observe` und
-:literal:`disabled` auch die :php:`RequestFactory`, senden ungeprüft und ohne
-Ereignis; in Versionen bis 0.1.5 gilt das für jeden Client.
-:literal:`http-guard:doctor` meldet diesen Fall mit
-:literal:`configuration_invalid` und Exitcode 3.
+später, zum Beispiel in :file:`ext_tables.php`, nie ein neues Array zuweisen:
+Das entfernt den Guard. Ein Client, den Code danach mit der
+:php:`GuzzleClientFactory` von TYPO3 erzeugt, sendet ungeprüft und ohne
+Ereignis. Im Modus :literal:`enforce` lehnen alle anderen Clients von TYPO3
+ihre Anfragen mit :literal:`configuration_invalid` ab. In den Modi
+:literal:`observe` und :literal:`disabled` tun das nur Clients, die schon vorher
+entstanden sind; die übrigen, auch die :php:`RequestFactory`, senden ungeprüft.
+In Versionen bis 0.1.5 tut die :php:`RequestFactory` das auch im Modus
+:literal:`enforce`. :literal:`http-guard:doctor` meldet diesen Fall mit
+:literal:`configuration_invalid` und Exitcode 3. Geschieht die Änderung nur in
+Webaufrufen, zeigt sie der Kasten in der :ref:`control-center`.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
 oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,
@@ -178,6 +187,12 @@ aus den Prozessen eines Pools, wenn der Pool sie nicht weitergibt; siehe
 :ref:`admin-setup-hmac`. Den Webkontext mit einer echten Anfrage über
 die Anwendung überprüfen.
 
+**configuration:show HTTP bricht mit einem Fehler ab.** Dieser Befehl von
+TYPO3 14.3 (EXT:lowlevel) kann die Handler des Guards nicht ausgeben und endet
+mit "Objects are not supported", wie bei jeder registrierten Guzzle-Middleware.
+Stattdessen eine einzelne Einstellung abfragen, zum Beispiel
+:literal:`configuration:show HTTP/timeout`.
+
 .. _admin-pitfalls-profiles:
 
 Profile und Termine
@@ -194,19 +209,21 @@ und diesem Port ist mit den erlaubten Methoden erreichbar.
 
 :literal:`expiresAt` **ist eine harte Grenze.** Ab diesem Zeitpunkt schlägt
 die Integration mit :literal:`grant_invalid` fehl. Im Modus :literal:`observe`
-wird die Anfrage trotzdem gesendet; während einer Beobachtungsphase kündigt
-nur ihr Ereignis, :literal:`would_deny` mit :literal:`grant_invalid`, den
-Ausfall an. Das Review vor dem Datum einplanen.
-:literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen
-30 Tage vorher; siehe :ref:`operations-warnings`.
+wird die Anfrage trotzdem gesendet. Den späteren Ausfall zeigen dann nur ihr
+Ereignis, :literal:`would_deny` mit :literal:`grant_invalid`, die Warnungen von
+:literal:`http-guard:config-check` und :literal:`http-guard:doctor` und die
+:ref:`control-center` an. Das Review vor dem Datum einplanen: Die Befehle und
+die Schaltzentrale weisen ab dem 30. Tag vorher auf den Ablauf hin; siehe
+:ref:`operations-warnings`.
 
-:literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist nur in der
-Ausgabe der Befehle sichtbar: unter :literal:`warnings` von
-:literal:`http-guard:doctor` und :literal:`http-guard:config-check`, bei einem
-Verbindungsprofil auch als :literal:`reviewOverdue` von
-:literal:`http-guard:connection-check`. Keine Anfrage wird blockiert und kein
-Ereignis protokolliert. Ein zeitgesteuerter Job mit
-:literal:`--fail-on-warning` kann den Ablauf und das überfällige Review melden.
+:literal:`reviewAfter` **warnt nur.** Ein überfälliges Review ist in der
+:ref:`control-center` und in der Ausgabe der Befehle sichtbar: unter
+:literal:`warnings` von :literal:`http-guard:doctor` und
+:literal:`http-guard:config-check`, bei einem Verbindungsprofil auch als
+:literal:`reviewOverdue` von :literal:`http-guard:connection-check`. Keine
+Anfrage wird blockiert und kein Ereignis protokolliert. Ein zeitgesteuerter Job
+mit :literal:`--fail-on-warning` kann den Ablauf und das überfällige Review
+melden.
 
 **Statische Hosts veralten.** Die Verbindung geht an die Adresse aus
 :literal:`resolver.staticHosts`, unabhängig von DNS. Zieht das Ziel um,

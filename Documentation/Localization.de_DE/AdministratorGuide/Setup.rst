@@ -108,15 +108,18 @@ klassischen Installation stattdessen :file:`typo3conf/ext/` durchsuchen:
 PHP-Bibliotheken, die eine Extension verwendet, erfasst die Suche nicht,
 zum Beispiel das SDK eines Zahlungsanbieters.
 
-Treffer für :php:`RequestFactory` und die :php:`GuzzleClientFactory` von
-TYPO3 sind geschützte Pfade. Das gilt auch für einen Client, den der
-Container als :php:`GuzzleHttp\ClientInterface` oder
-:php:`Psr\Http\Client\ClientInterface` injiziert, sofern die
-Service-Konfiguration des Projekts diesen Interfaces keinen anderen
-Client zuweist. :php:`GeneralUtility::getUrl()` ist nur geschützt, wenn die
-URL mit :literal:`http` oder :literal:`https` in Kleinbuchstaben beginnt.
-Andere Schreibweisen, etwa :literal:`HTTP://`, übergibt TYPO3 an
-:php:`file_get_contents()`; siehe :ref:`admin-pitfalls-coverage`.
+Treffer für :php:`RequestFactory` und die :php:`GuzzleClientFactory` von TYPO3
+sind geschützte Pfade. Das gilt auch für einen Client, den der Container als
+:php:`GuzzleHttp\ClientInterface` oder :php:`Psr\Http\Client\ClientInterface`
+injiziert, sofern die Service-Konfiguration des Projekts diesen Interfaces
+keinen anderen Client zuweist. Eine Ausnahme ist ein Treffer für
+:php:`GuzzleClientFactory` in einer :file:`ext_localconf.php`: Ein dort
+erzeugter Client behält die Handler dieses Moments und bleibt ungeschützt;
+siehe :ref:`security-coverage`. :php:`GeneralUtility::getUrl()` ist nur
+geschützt, wenn die URL mit :literal:`http` oder :literal:`https` in
+Kleinbuchstaben beginnt. Andere Schreibweisen, etwa :literal:`HTTP://`,
+übergibt TYPO3 an :php:`file_get_contents()`; siehe
+:ref:`admin-pitfalls-coverage`.
 
 Ein mit :php:`new \GuzzleHttp\Client()` erzeugter Client, cURL-Funktionen,
 Sockets, FTP- und SSH-Funktionen und :php:`SoapClient` öffnen Verbindungen,
@@ -275,7 +278,9 @@ dass der Durchsetzungsmodus keine der Anfragen ablehnen würde, sofern
 überhaupt Anfragen protokolliert wurden; die Ereignisse zählt
 :literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
 Zeichnet die Schaltzentrale auf, zeigt ihre Ansicht
-:guilabel:`Policy-Verstöße` dieselben Entscheidungen, auch je Extension.
+:guilabel:`Policy-Verstöße` die Entscheidungen auch je Extension, aber für den
+ganzen gewählten Zeitraum: Verstöße aus der Zeit vor einer Policyänderung
+bleiben darin stehen.
 
 Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
 
@@ -474,7 +479,9 @@ Schritt 6: Betreiben
     :ref:`admin-incident`.
 *   :literal:`http-guard:config-check --fail-on-warning` täglich in einem
     zeitgesteuerten Job ausführen. Der Befehl endet ab 30 Tage vor dem Ablauf
-    eines Profils und bei einem überfälligen Review mit Exitcode 5; siehe
+    eines Profils und bei einem überfälligen Review mit Exitcode 5. Mit dem
+    Standardwert von :literal:`tls.requireVerification` endet er immer so; dann
+    die Option auf einzelne Warnungen beschränken, siehe
     :ref:`operations-warnings`.
 *   Ein Profil vor seinem :literal:`expiresAt` verlängern. Im Modus
     :literal:`enforce` wirft :php:`forEndpoint()` bei einem abgelaufenen

@@ -165,7 +165,8 @@ vendor/bin/typo3 http-guard:doctor
 `doctor` endet mit dem Exitcode 0 und meldet `"protected":true`, wenn der
 unterstützte geschützte Modus aktiv ist. Der Exitcode 2 kennzeichnet einen
 ausdrücklich ungeschützten Modus, der Exitcode 3 eine ungültige Konfiguration,
-einen konfigurierten Proxy oder eine nicht unterstützte Fähigkeit.
+einen konfigurierten Proxy, eine nicht unterstützte Fähigkeit oder eine
+HTTP-Einstellung von TYPO3, mit der jede Anfrage scheitert.
 
 Eine URL anhand der Policy bewerten, ohne eine Anfrage zu senden:
 
@@ -192,24 +193,25 @@ Das Backend-Modul **HTTP Guard** (System > HTTP Guard) zeigt Administratoren,
 welche ausgehenden Anfragen gegen die Policy verstießen und warum, welche
 Extension sie gesendet hat, wohin sie gingen und was zu tun ist. Es umfasst
 HTTP-Anfragen und die Verbindungen der Verbindungsprofile. Seine Listen nennen
-die Zahlen je Extension, Ziel und Profil mit einer Risikostufe und deren Gründen
-und lassen sich als CSV exportieren. Versionen bis 0.1.5 enthalten das Modul
-nicht.
+die Zahlen je Extension, Ziel und Profil, bei Extensions und Zielen mit einer
+Einstufung des Risikos und deren Gründen, und lassen sich als CSV exportieren.
+Versionen bis 0.1.5 enthalten das Modul nicht.
 
 - **Standardmäßig ausgeschaltet.** Das Modul zeichnet nichts auf, bis ein
   Administrator die Extension-Einstellung `statisticsEnabled` einschaltet.
 - **Zähler, keine Anfragen.** Es speichert Stundensummen ohne URL, Pfad, Header
   oder Body. In der Standardkonfiguration speichert es auch kein Ziel; das
   Handbuch nennt drei Wege, Ziele aufzuzeichnen.
-- **Hinweise, keine Urteile.** Die aufrufende Extension wird aus dem Aufrufstapel
-  abgeleitet, das ist eine Heuristik. Eine Risikostufe sagt, was zuerst zu prüfen
-  ist.
+- **Hinweise, keine Urteile.** Die aufrufende Extension wird aus dem
+  Aufrufstapel abgeleitet, das ist eine Heuristik. Eine Einstufung sagt, was
+  zuerst zu prüfen ist.
 - **Nur was den Guard passiert.** Code, der die geschützten Clients umgeht,
   hinterlässt keine Entscheidung; ungeschützte Verbindungen kann das Modul
   deshalb nicht zeigen.
 
-Einrichtung, Ansichten, Risikostufen, gespeicherte Daten und Grenzen beschreibt
-das [Kapitel zur Schaltzentrale](Documentation/Localization.de_DE/ControlCenter/Index.rst).
+Einrichtung, Ansichten, Einstufungen, gespeicherte Daten und Grenzen
+beschreibt das [Kapitel zur
+Schaltzentrale](Documentation/Localization.de_DE/ControlCenter/Index.rst).
 
 ## Beispiel für Entwicklerinnen und Entwickler
 
@@ -299,9 +301,10 @@ Für eine URL aus einer Benutzereingabe, aus der Redaktion oder aus einem Import
 `Netresearch\HttpGuard\PublicFetchClientInterface` injizieren und `fetch()`
 aufrufen. Public Fetch sendet nur GET- und HEAD-Anfragen, ohne Zugangsdaten,
 Cookies oder eigene Header, und darf Redirects auf andere öffentliche Origins
-folgen. Standardmäßig endet ein Abruf bei 10 MiB oder nach 30 Sekunden. Den
-unveränderten URL-String prüfen, bevor ein PSR-7-URI-Objekt erzeugt
-wird; die [Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
+folgen. Standardmäßig endet ein Abruf bei 10 MiB oder nach 30 Sekunden. Ein
+Fragment vom URL-String entfernen und den Rest prüfen, bevor ein
+PSR-7-URI-Objekt erzeugt wird; die
+[Rezepte](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst)
 zeigen die vollständige Klasse.
 
 ### FTP, SSH und Sockets: Verbindungsprofil
@@ -344,6 +347,7 @@ enthalten.
 | Einführen, sicher konfigurieren und auditieren | [Administrationsleitfaden](Documentation/Localization.de_DE/AdministratorGuide/Index.rst), [Einführung](Documentation/Localization.de_DE/AdministratorGuide/Setup.rst), [sichere Konfiguration](Documentation/Localization.de_DE/AdministratorGuide/SecureConfiguration.rst), [Auditing](Documentation/Localization.de_DE/AdministratorGuide/Auditing.rst), [Stolperfallen](Documentation/Localization.de_DE/AdministratorGuide/Pitfalls.rst), [Vorfallsbehandlung](Documentation/Localization.de_DE/AdministratorGuide/IncidentResponse.rst) |
 | Eine Option oder ein Feld eines Endpunktprofils nachschlagen | [Policy-Konfiguration](Documentation/Localization.de_DE/Configuration/Index.rst), [Optionen](Documentation/Localization.de_DE/Configuration/Options.rst), [Endpunktprofile](Documentation/Localization.de_DE/Configuration/Endpoints.rst) |
 | Einen Befehl, ein Ereignisfeld oder einen Ursachencode nachschlagen | [Befehle](Documentation/Localization.de_DE/Operations/Cli.rst), [Entscheidungsereignisse](Documentation/Localization.de_DE/Operations/DecisionEvents.rst), [Ursachencodes](Documentation/Localization.de_DE/Operations/Reasons.rst) |
+| Sehen, welche Extension welches Ziel kontaktiert | [Schaltzentrale](Documentation/Localization.de_DE/ControlCenter/Index.rst), [Ansichten](Documentation/Localization.de_DE/ControlCenter/Views.rst), [Einstufung](Documentation/Localization.de_DE/ControlCenter/Levels.rst), [aufgezeichnete Daten und Einstellungen](Documentation/Localization.de_DE/ControlCenter/Statistics.rst) |
 | Ein Interface oder eine Anfrageoption nachschlagen | [Client-API](Documentation/Localization.de_DE/Api/Index.rst) |
 | Über FTP, FTPS, SFTP, SSH, TCP oder TLS verbinden | [Weitere ausgehende Verbindungen](Documentation/Localization.de_DE/Connections/Index.rst), [Verbindungsprofile](Documentation/Localization.de_DE/Connections/Configuration.rst), [Verwendung](Documentation/Localization.de_DE/Connections/Usage.rst), [SFTP und SSH](Documentation/Localization.de_DE/Connections/Ssh.rst), [Betrieb](Documentation/Localization.de_DE/Connections/Operations.rst) |
 | Wissen, was geschützt ist und was nicht | [Sicherheit](Documentation/Localization.de_DE/Security/Index.rst) |

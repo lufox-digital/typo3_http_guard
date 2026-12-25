@@ -99,10 +99,10 @@ Modus und Adressen
           - disabled
         * - Abgelehnte Anfrage
           - Schlägt mit :php:`PolicyException` fehl.
-          - Wird trotzdem gesendet, außer bei
-            :literal:`configuration_invalid`.
-          - Wird trotzdem gesendet, außer bei
-            :literal:`configuration_invalid`.
+          - Wird trotzdem gesendet, außer bei einer ungültigen Policy oder
+            Registrierung (:literal:`configuration_invalid`).
+          - Wird trotzdem gesendet, außer bei einer ungültigen Policy oder
+            Registrierung (:literal:`configuration_invalid`).
         * - Verbindung an geprüfte Adressen gebunden
           - Ja
           - Nein

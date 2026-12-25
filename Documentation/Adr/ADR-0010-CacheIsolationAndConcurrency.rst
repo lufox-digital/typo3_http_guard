@@ -73,9 +73,9 @@ they shared its list of waiting transfers as well.
   Before, a slow name server for the second host let the first request fail
   with a timeout, although its server had answered.
 * **The option** :literal:`delay` **is accepted.** Guzzle's retry middleware
-  sets it for every further attempt, so that no retry worked. The transfer is
-  resolved, judged and prepared after the delay. That is the rule above:
-  deferred work is authorized on the actual new attempt.
+  sets it for every further attempt. The guard refused it before, so that no
+  retry worked. The transfer is resolved, judged and prepared after the delay.
+  That is the rule above: deferred work is authorized on the actual new attempt.
 
 .. _adr-0010-rejected-alternatives:
 

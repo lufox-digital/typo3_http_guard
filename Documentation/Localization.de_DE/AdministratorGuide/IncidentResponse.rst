@@ -117,9 +117,9 @@ vergleichen, bevor sie als Angriff behandelt werden.
         Clients zur selben Ablehnung.
     * - :literal:`configuration_invalid`,
         :literal:`transport_unsupported`
-      - Die Meldung im TYPO3-Log lesen oder
-        :literal:`http-guard:config-check` ausführen: Beide nennen die Ursache
-        von :literal:`configuration_invalid`. Die installierten Versionen und
+      - Die Meldung im TYPO3-Log lesen und :literal:`http-guard:doctor`
+        ausführen: Sie nennen die Ursache von
+        :literal:`configuration_invalid`. Die installierten Versionen und
         die Policy mit dem letzten funktionierenden Release vergleichen; die
         Änderung zurückrollen.
     * - :literal:`endpoint_mismatch`

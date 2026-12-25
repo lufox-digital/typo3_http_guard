@@ -31,6 +31,9 @@ ausgehende Verbindungen außerhalb von HTTP fest. Er erweitert den
 Schutzumfang aus ADR-0001 um diese ausdrücklich integrierten Clients und
 lässt die HTTP-Entscheidungen unverändert.
 
+ADR-0020 hält fest, dass bei einer Anfrage kein nativer Code läuft, und ADR-0021
+schlägt die Zähler der Schaltzentrale im Backend vor.
+
 .. _adr-status:
 
 Status der Entscheidungen

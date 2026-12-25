@@ -69,8 +69,11 @@ Was HTTP Guard nicht abdeckt
 
 Nach der Aktivierung prüft HTTP Guard die Anfragen der :php:`RequestFactory`
 und jedes anderen Clients, den die HTTP-Client-Factory von TYPO3 erzeugt,
-außerdem die Anfragen der gebundenen Clients und von Public Fetch. Er prüft auch
-die Verbindungen, die Code über die Verbindungs-Factory für ein
+außerdem die Anfragen der gebundenen Clients und von Public Fetch. Zu diesen
+Clients gehört der, den TYPO3 in seinem Service-Container als
+:php:`Psr\Http\Client\ClientInterface` und :php:`GuzzleHttp\ClientInterface`
+anbietet; alle Services eines PHP-Prozesses teilen ihn sich. HTTP Guard prüft
+auch die Verbindungen, die Code über die Verbindungs-Factory für ein
 Verbindungsprofil öffnet. Einschränkungen durch TYPO3 selbst gelten zusätzlich.
 Ein Eintrag in :literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für
 nr-vault, gibt keinen Zugriff auf interne Adressen.
@@ -78,10 +81,10 @@ nr-vault, gibt keinen Zugriff auf interne Adressen.
 Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
 Position, werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Wird die
 installierte Version von Guzzle oder cURL nicht unterstützt, geschieht das im
-Modus :literal:`enforce`. Fehlen beide Middlewares, lehnt die
-:php:`RequestFactory` ihre Anfragen im Modus :literal:`enforce` mit
-:literal:`configuration_invalid` ab; welche Clients dann ungeschützt senden,
-nennt die folgende Liste.
+Modus :literal:`enforce`. Fehlen beide Middlewares, lehnen die
+:php:`RequestFactory` und der HTTP-Client des Containers ihre Anfragen im Modus
+:literal:`enforce` mit :literal:`configuration_invalid` ab; welche Clients dann
+ungeschützt senden, nennt die folgende Liste.
 
 HTTP Guard ersetzt keine Netzwerk-Firewall: Die Extension kann nicht
 verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
@@ -89,9 +92,12 @@ nicht abgedeckt. Sie benötigen eine eigene Integration oder eine
 Netzwerkmaßnahme:
 
 * Anfragen, die gesendet werden, bevor der Guard am Ende des Starts von TYPO3
-  registriert ist. Nur die :php:`RequestFactory` im Modus :literal:`enforce`
-  lehnt sie ab, mit :literal:`configuration_invalid`. Der Guard registriert
-  seine Handler in einem Listener für
+  registriert ist. Im Modus :literal:`enforce` lehnen die
+  :php:`RequestFactory` und der HTTP-Client des Containers sie mit
+  :literal:`configuration_invalid` ab. In den Modi :literal:`observe` und
+  :literal:`disabled` werden sie ohne Ereignis gesendet, und der Client des
+  Containers arbeitet danach bis zum Ende des PHP-Prozesses ohne den Guard. Der
+  Guard registriert seine Handler in einem Listener für
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener einer
   anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
   Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
@@ -110,13 +116,16 @@ Netzwerkmaßnahme:
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option
   selbst ab.
-* Clients, die ohne die :php:`RequestFactory` entstehen, etwa der PSR-18-Client
-  des Service-Containers, sobald Projektcode nach dem Start von TYPO3
+* Clients, die Code mit der :php:`GuzzleClientFactory` von TYPO3 erzeugt,
+  während keine Guard-Middleware registriert ist: vor dem Ende des Starts von
+  TYPO3, oder nachdem Projektcode
   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` ein neues Array
   zugewiesen hat, zum Beispiel in :file:`ext_tables.php` oder in einem
-  Event-Listener. Sie übernehmen die Handler, die in diesem Moment registriert
-  sind. In den Modi :literal:`observe` und :literal:`disabled` gilt das auch für
-  die :php:`RequestFactory`.
+  Event-Listener. Ein solcher Client behält die Handler dieses Moments.
+  Dasselbe gilt für einen Client, den ein Projekt mit einer eigenen Factory in
+  den Container legt. In den Modi :literal:`observe` und :literal:`disabled`
+  gilt es auch für die :php:`RequestFactory` und den HTTP-Client des
+  Containers.
 * Verbindungen für E-Mail, Datenbanken, LDAP oder Redis sowie FTP-, SSH- und
   Socketcode, der keinen Client eines
   :ref:`Verbindungsprofils <connections>` verwendet. In einem HTTP-Client wird
@@ -136,7 +145,7 @@ nur :ref:`Public Fetch <api-public-fetch-limits>`. Bei allen anderen Anfragen
 deshalb :literal:`timeout` und :literal:`connect_timeout` setzen; siehe
 :ref:`admin-pitfalls-network`. Die :ref:`control-center` zeichnet nichts auf,
 bis ein Administrator sie einschaltet. Danach speichert sie Zähler ohne URL,
-IP-Adresse oder Inhalt und standardmäßig auch ohne das Ziel.
+aufgelöste IP-Adresse oder Inhalt und standardmäßig auch ohne das Ziel.
 
 Ein PSR-7-URI-Objekt kann von der ursprünglichen URL abweichen, zum Beispiel
 weil es Zeichen kodiert. Code, der rohe URLs erhält, muss sie zuerst prüfen;
@@ -226,6 +235,10 @@ jede Änderung.
     verwirft libcurl den Pin und fragt den System-Resolver. Die Prüfung der
     verbundenen Adresse lehnt die Anfrage erst ab, nachdem sie gesendet wurde.
     Die Option mit diesen Versionen nicht setzen.
+*   **IPv6-Adressen.** Mit einem libcurl vor 7.78.0 ohne IPv6-Unterstützung
+    verliert eine Anfrage, deren genehmigte Adressen alle IPv6-Adressen sind,
+    ihren Pin auf dieselbe Weise. Ob IPv6 unterstützt wird, zeigt der Abschnitt
+    zu cURL in der Ausgabe von :literal:`php -i`.
 *   **Statuscodes von Redirects.** Diese Versionen beurteilen nur 301, 302,
     303, 307 und 308. Mit Guzzle 7 folgen sie jeder anderen 3xx-Antwort mit
     Location-Header, zum Beispiel 300 oder 304, auch zu einem anderen Origin
@@ -278,6 +291,22 @@ jede Änderung.
     :literal:`enforce`. Dasselbe gilt für eine Anfrage, die
     gesendet wird, bevor der Guard registriert ist. Eine Extension muss dem
     Array einen eigenen Schlüssel hinzufügen.
+*   **HTTP-Client des Containers.** TYPO3 hält einen einzigen HTTP-Client für
+    alle Services eines PHP-Prozesses. Holt Code ihn, bevor der Guard
+    registriert ist, zum Beispiel eine :file:`ext_localconf.php`, die einen
+    API-Client baut, verwenden ihn alle Services bis zum Ende des Prozesses ohne
+    den Guard, auch im Modus :literal:`enforce`. Mit diesen Versionen
+    :php:`Psr\Http\Client\ClientInterface` und
+    :php:`GuzzleHttp\ClientInterface` erst nach dem Start von TYPO3 aus dem
+    Container holen.
+*   **Logdateien.** Diese Versionen erzeugen die Log-Writer beim Start von
+    TYPO3. Lässt sich die konfigurierte Logdatei nicht öffnen, stoppt TYPO3
+    bei jedem Webaufruf und fast jedem Befehl, auch bei
+    :literal:`http-guard:doctor`.
+*   **Request-Factorys anderer Pakete.** Zeigt der Service
+    :php:`Psr\Http\Message\RequestFactoryInterface` durch eine Extension auf
+    eine andere Factory, etwa :php:`GuzzleHttp\Psr7\HttpFactory`, scheitert jede
+    geschützte Anfrage mit :literal:`configuration_invalid`, in jedem Modus.
 *   **Andere Protokolle.** Diese Versionen haben keine Verbindungsprofile und
     kein :literal:`http-guard:connection-check`. Sie lehnen eine Policy mit dem
     Schlüssel :literal:`connections` mit :literal:`configuration_invalid` ab.
@@ -286,8 +315,9 @@ jede Änderung.
     :php:`GeneralUtility::getUrl()` wirft eine Exception, statt :php:`false`
     zurückzugeben, und eine Seite, deren konfigurierte Fehlerseite abgelehnt
     wird, endet mit dem Status 500 statt 404.
-*   **Fragmente.** Diese Versionen lehnen eine URL und einen Redirect mit einem
-    Fragment wie :literal:`#preise` mit :literal:`invalid_target` ab.
+*   **Fragmente.** Diese Versionen lehnen eine URL mit einem Fragment wie
+    :literal:`#preise` mit :literal:`invalid_target` ab und einen Redirect auf
+    eine solche URL mit :literal:`redirect_forbidden`.
 *   **Eigene Request-Factory.** Code, der
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     aufruft, endet in jedem Modus mit einem :php:`ArgumentCountError`.
@@ -297,18 +327,22 @@ jede Änderung.
     Transfer prüfen.
 *   **Parallele und wiederholte Anfragen.** Wer auf eine Anfrage wartet, sendet
     auch die wartenden Anfragen anderer Clients, zum Beispiel eine, deren
-    Promise verworfen wurde. Eine langsame Namensauflösung verbraucht die Zeit
-    bereits laufender Anfragen. Die Option :literal:`delay` wird abgelehnt und
-    damit jeder weitere Versuch der Retry-Middleware von Guzzle.
+    Promise verworfen wurde. Eine langsame Namensauflösung für eine von mehreren
+    wartenden Anfragen verbraucht die Zeit der vor ihr gesendeten. Die Option
+    :literal:`delay` wird abgelehnt und damit jeder weitere Versuch der
+    Retry-Middleware von Guzzle.
 *   **Ereignisse.** Jedes Ereignis hat eine eigene :literal:`correlationId`. Ein
     Log-Writer, der seine Einträge über HTTP sendet, ruft sich für jede seiner
-    Anfragen selbst wieder auf.
+    Anfragen selbst wieder auf. Bei einem Namen mit mehreren Adressen können
+    :literal:`addressClass` und der Ursachencode von der Reihenfolge der
+    DNS-Antwort abhängen.
 *   **Diagnose.** Bei einer ungültigen Policy melden diese Versionen nur
     :literal:`configuration_invalid`, ohne die fehlerhafte Option, und
-    :literal:`cache:flush` schlägt fehl. Die Befehle prüfen weder
-    :literal:`expiresAt` noch die HTTP-Einstellungen von TYPO3 noch die Stelle,
-    an der die Policy steht, und kennen die Option
-    :literal:`--fail-on-warning` nicht.
+    :literal:`cache:flush` schlägt fehl. :literal:`config-check` und
+    :literal:`doctor` prüfen weder :literal:`expiresAt` noch die Stelle, an der
+    die Policy steht, und kennen die Option :literal:`--fail-on-warning` nicht.
+    Von den HTTP-Einstellungen von TYPO3 prüft :literal:`doctor` nur
+    :literal:`HTTP.proxy`.
 *   **Sprachpakete.** Unter TYPO3 13.4 und unter 14.3 vor 14.3.8 endet ein
     Scheduler-Task, der :literal:`language:update` ausführt, mit
     :literal:`configuration_invalid`. Den Befehl direkt ausführen, zum Beispiel
@@ -352,6 +386,13 @@ libcurl weiter. libcurl verwirft von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
 der gewählten Familie und fragt stattdessen den System-Resolver. Ohne
 genehmigte Adresse dieser Familie wird die Anfrage mit
 :literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
+
+Mit einem libcurl ohne IPv6-Unterstützung wird eine Anfrage, deren genehmigte
+Adressen alle IPv6-Adressen sind, mit :literal:`transport_unsupported`
+abgelehnt. Ein solches libcurl kann sich nicht mit ihnen verbinden, und vor
+7.78.0 verwirft es den Pin und fragt stattdessen den System-Resolver. Der
+Beobachtungsmodus sieht diese Ablehnung nicht vorher und meldet
+:literal:`allow`.
 
 Jeder native Versuch hat einen eigenen cURL-Multi-Handler und eine eigene
 cURL-Factory, die keine Easy-Handles für spätere Versuche aufbewahrt. Jede

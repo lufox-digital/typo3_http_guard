@@ -73,8 +73,10 @@ automatically.
         policy.
     * - :literal:`transport_unsupported`
       - Missing cURL or cURL-multi, unsupported dependency major or minimum,
-        an incompatible API of TYPO3 or Guzzle, a transfer that Guzzle repeats
-        on its own, or a connection to an address other than the checked ones.
+        an incompatible API of TYPO3 or Guzzle, a host with only IPv6 addresses
+        while libcurl was built without IPv6 support, a transfer that Guzzle
+        repeats on its own, or a connection to an address other than the checked
+        ones.
       - Run :literal:`http-guard:doctor` and compare versions, APIs and PHP
         functions with :ref:`compatibility-runtime`.
     * - :literal:`proxy_unsupported`
@@ -101,11 +103,13 @@ automatically.
         :ref:`operations-http-settings`.
     * - :literal:`configuration_invalid`
       - An invalid policy, a missing or wrongly placed guard middleware, a
-        request that is sent before TYPO3 has finished booting, another
-        extension that replaces the :php:`RequestFactory`, or a request
-        factory that code created with a client factory class of its own.
+        request of :php:`RequestFactory` or of the container's HTTP client
+        before TYPO3 has finished booting, another extension that replaces the
+        :php:`RequestFactory`, or a request factory that code created with a
+        client factory class of its own.
       - Read the message: it names the cause; see
-        :ref:`operations-invalid-configuration`. If only
+        :ref:`operations-invalid-configuration`. Send a request that comes too
+        early after TYPO3 has booted. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is HTTP
         Guard itself; see :ref:`installation-composer`. In later versions,
         check whether an :file:`ext_localconf.php` does not tolerate running

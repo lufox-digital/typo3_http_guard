@@ -70,10 +70,13 @@ Policy assertions in the pipeline
 
 The diagnostic commands return exit codes that a deployment pipeline can
 evaluate. They send no HTTP request to the target. The following commands fail
-the pipeline when the policy is invalid, when a profile has expired or expires
-within 30 days, when HTTP Guard does not protect the process (a mode other
-than :literal:`enforce`, an unsupported runtime or a proxy), when the bound
-endpoint would be denied or when the metadata address would be allowed.
+the pipeline when the policy is invalid, when an endpoint profile has expired or
+expires within 30 days, when HTTP Guard does not protect the process (a mode
+other than :literal:`enforce`, an unsupported runtime, a proxy or an HTTP
+setting with which every request fails), when the bound endpoint would be denied
+or when the metadata address would be allowed. For connection profiles, add
+:literal:`--fail-on-warning=expiredConnections` and
+:literal:`--fail-on-warning=expiringConnections`.
 
 .. code-block:: bash
     :caption: Shell steps for a release pipeline

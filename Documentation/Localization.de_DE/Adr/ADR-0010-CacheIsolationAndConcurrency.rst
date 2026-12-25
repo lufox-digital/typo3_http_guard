@@ -74,10 +74,10 @@ Fassung teilten sie sich auch dessen Liste der wartenden Transfers.
   den zweiten Host die erste Anfrage an ihrem Timeout scheitern, obwohl deren
   Server geantwortet hatte.
 * **Die Option** :literal:`delay` **ist erlaubt.** Die Retry-Middleware von
-  Guzzle setzt sie für jeden weiteren Versuch, daher gelang keine Wiederholung.
-  Der Transfer wird erst nach dieser Zeit aufgelöst, beurteilt und vorbereitet.
-  Das entspricht der Regel oben: Verzögerte Arbeit autorisiert beim
-  tatsächlichen neuen Versuch.
+  Guzzle setzt sie für jeden weiteren Versuch. Vorher lehnte der Guard sie ab,
+  sodass keine Wiederholung gelang. Der Transfer wird erst nach dieser Zeit
+  aufgelöst, beurteilt und vorbereitet. Das entspricht der Regel oben:
+  Verzögerte Arbeit autorisiert beim tatsächlichen neuen Versuch.
 
 .. _adr-0010-rejected-alternatives:
 

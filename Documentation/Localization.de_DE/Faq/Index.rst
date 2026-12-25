@@ -197,10 +197,12 @@ Wie installiere ich HTTP Guard?
 In einem Composer-Projekt
 :literal:`composer require netresearch/nr-http-guard:^0.1` ausführen, in einer
 klassischen Installation :literal:`nr_http_guard` aus dem TYPO3 Extension
-Repository installieren. Danach die Caches neu aufbauen und
-:literal:`vendor/bin/typo3 http-guard:doctor` ausführen, in einer klassischen
-Installation meist :literal:`php typo3/sysext/core/bin/typo3
-http-guard:doctor`. Siehe :ref:`installation` und :ref:`installation-classic`.
+Repository installieren. Danach
+:literal:`vendor/bin/typo3 extension:setup`, das die Tabelle der
+:ref:`control-center` anlegt, :literal:`cache:flush` und
+:literal:`http-guard:doctor` ausführen; eine klassische Installation startet
+sie meist mit :literal:`php typo3/sysext/core/bin/typo3`. Siehe
+:ref:`installation` und :ref:`installation-classic`.
 
 .. _faq-configure:
 
@@ -346,17 +348,13 @@ mit einem stabilen Ursachencode. Für eine Anfrage wird außerdem ein
 Entscheidungsereignis in das Log geschrieben, höchstens
 :literal:`logging.denyRateLimitPerMinute` Ablehnungen je Minute und
 PHP-Prozess. Einige Aufrufe werfen die Exception, bevor eine Anfrage oder eine
-Verbindung existiert, und schreiben kein Ereignis: :php:`forEndpoint()` mit
-einem unbekannten Profil, im Modus :literal:`enforce` auch mit einem
-abgelaufenen, die Verbindungs-Factory mit einem unbekannten Profil,
-:php:`TransferCredentials` mit einem abgelehnten Benutzernamen oder Passwort
-und Public Fetch mit einer anderen Methode als :literal:`GET` oder
-:literal:`HEAD`; siehe :ref:`operations-events-missing`. Das Ziel wird
-geprüft, bevor eine Verbindung aufgebaut wird. Einen verbotenen Redirect lehnt
-der Guard ab, wenn die Redirect-Antwort eintrifft, eine Option
-:literal:`allow_redirects` oberhalb von :literal:`redirects.max` schon, bevor
-die Anfrage gesendet wird. Die dreizehn Ursachencodes stehen unter
-:ref:`operations-reasons`.
+Verbindung existiert, und schreiben kein Ereignis, zum Beispiel
+:php:`forEndpoint()` mit einem unbekannten Profil; siehe
+:ref:`operations-events-missing`. Das Ziel wird geprüft, bevor eine Verbindung
+aufgebaut wird. Einen verbotenen Redirect lehnt der Guard ab, wenn die
+Redirect-Antwort eintrifft, eine Option :literal:`allow_redirects` oberhalb
+von :literal:`redirects.max` schon, bevor die Anfrage gesendet wird. Die
+dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 
 .. _faq-where-denials:
 
@@ -366,7 +364,45 @@ Wo sehe ich, welche Anfragen abgelehnt wurden?
 Im Log von TYPO3 unter der Komponente :literal:`Netresearch.HttpGuard`.
 Ablehnungen haben die Stufe :literal:`warning`. Eine eigene Logdatei
 beschreibt :ref:`admin-auditing-routing`, die Felder beschreibt
-:ref:`operations-events`.
+:ref:`operations-events`. Sobald die Aufzeichnung eingeschaltet ist, zeigt auch
+die :ref:`control-center` sie unter :guilabel:`Policy-Verstöße`.
+
+.. _faq-typo3-news:
+
+Warum zeigen die Dashboard-Widgets mit TYPO3-Meldungen einen Fehler?
+--------------------------------------------------------------------
+
+Die Widgets :guilabel:`TYPO3 Meldungen` und
+:guilabel:`TYPO3-Sicherheitsankündigungen` rufen eine Adresse bei typo3.org ab,
+die mit einem Redirect zu news.typo3.com antwortet. Eine gewöhnliche Anfrage
+folgt keinem Redirect zu einem anderen Host und endet deshalb im Modus
+:literal:`enforce` mit :literal:`redirect_forbidden`. TYPO3 14.3 zeigt dann
+"Fehler im Feed", TYPO3 13.4 "Beim Abrufen der Informationen für dieses Widget
+ist ein Fehler aufgetreten". Den Widgets die endgültigen Adressen geben:
+
+.. code-block:: php
+    :caption: Configuration/Services.php des Site Packages
+
+    <?php
+
+    declare(strict_types=1);
+
+    use Symfony\Component\DependencyInjection\ContainerBuilder;
+    use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+    return static function (ContainerConfigurator $configurator, ContainerBuilder $container): void {
+        $feeds = [
+            'dashboard.widget.t3news' => 'https://news.typo3.com/rss',
+            'dashboard.widget.t3securityAdvisories' => 'https://news.typo3.com/security/rss-security',
+        ];
+        foreach ($feeds as $widget => $url) {
+            $container->getDefinition($widget)->setArgument('$options', ['feedUrl' => $url]);
+        }
+    };
+
+Das Core-Update im Install Tool, das es nur in Installationen ohne Composer
+gibt, scheitert aus demselben Grund. Das Release stattdessen von Hand von
+`get.typo3.org <https://get.typo3.org/>`__ herunterladen.
 
 .. _faq-observe:
 
@@ -421,6 +457,9 @@ geschrieben, wenn ein Schlüssel konfiguriert ist, und nur mit
 Wie finde ich heraus, welche Extension eine Anfrage gesendet hat?
 -----------------------------------------------------------------
 
+Die :ref:`control-center` zeigt es, sobald die Aufzeichnung eingeschaltet ist:
+Ihre Liste :guilabel:`Extensions` nennt die Aufrufer.
+
 Das Entscheidungsereignis nennt den Aufrufer nicht. Auch das Log von TYPO3
 nennt ihn in der Produktion nicht: Sein Eintrag zu einer nicht abgefangenen
 Ablehnung nennt nur die URL der Seite und eine Datei von HTTP Guard. Für die
@@ -454,9 +493,9 @@ Muss ich bestehenden Code ändern?
 ---------------------------------
 
 Für öffentliche Ziele nicht. Bestehende :php:`RequestFactory`-Aufrufe
-werden automatisch geschützt. Code, der interne Systeme aufruft, muss
-einen gebundenen Client verwenden, und der aufrufende Code muss die
-Policy-Exception behandeln; siehe :ref:`developer-existing-code`.
+werden automatisch geschützt, und ein :php:`catch` für :php:`GuzzleException`
+fängt auch eine Ablehnung ab. Code, der interne Systeme aufruft, muss einen
+gebundenen Client verwenden; siehe :ref:`developer-existing-code`.
 
 .. _faq-which-api:
 
@@ -476,8 +515,8 @@ Wie fange ich eine Ablehnung ab?
 
 :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen und
 :php:`reasonCode()` auslesen. Die Exception ist auch eine Guzzle-Exception und
-eine :php:`ClientExceptionInterface` von PSR-18, deshalb vor diesen beiden
-abfangen. Siehe :ref:`developer-howto-denial`.
+implementiert das PSR-18-Interface :php:`ClientExceptionInterface`; sie deshalb
+vor diesen beiden abfangen. Siehe :ref:`developer-howto-denial`.
 
 .. _faq-address-forbidden:
 

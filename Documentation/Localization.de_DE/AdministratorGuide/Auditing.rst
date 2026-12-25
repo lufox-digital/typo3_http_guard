@@ -80,12 +80,13 @@ deshalb zuerst mit :literal:`http-guard:policy-check` prüfen.
 
 Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
 beide in die Logdatei schreiben können, auch wenn ein Befehl oder die
-Logrotation die Datei zuerst anlegt. TYPO3 öffnet die Datei, wenn es den
-Writer erzeugt, und HTTP Guard erzeugt seinen Logger beim Start von
-TYPO3. Lässt sich die Datei nicht öffnen, stoppt TYPO3 mit der Exception
-1321804422 bei jedem Webaufruf und jedem Befehl, auch bei
-:literal:`http-guard:doctor`. Fehler beim Schreiben eines Ereignisses
-stoppen TYPO3 nicht; siehe :ref:`operations-events-missing`.
+Logrotation die Datei zuerst anlegt. Kann TYPO3 die Datei nicht öffnen,
+entscheidet der Guard wie sonst, aber das Ereignis geht verloren; beim nächsten
+Ereignis versucht es TYPO3 erneut. Kein Befehl meldet das. Das Log deshalb nach
+jeder Änderung seiner Konfiguration prüfen: über die Website eine verbotene
+Anfrage auslösen und ihr Ereignis suchen; siehe
+:ref:`developer-testing-staging`. Versionen bis 0.1.5 stoppen stattdessen TYPO3;
+siehe :ref:`security-versions`.
 
 .. _admin-auditing-hosts:
 
@@ -387,8 +388,8 @@ Was die Daten nicht belegen
     aus dem Aufrufstapel ab.
 *   **Keine vollständigen Summen.** Wegen der Stichprobe und der
     Ratenbegrenzung ist die Zahl der Logeinträge nicht die Zahl der
-    Entscheidungen. Die Schaltzentrale zählt sie alle, solange ihre
-    Aufzeichnung eingeschaltet ist.
+    Entscheidungen. Für die Schaltzentrale gelten beide nicht, aber auch ihre
+    Zahlen sind eine Untergrenze; siehe :ref:`control-center-scope`.
 *   **Kein Manipulationsschutz.** Die Ereignisse sind gewöhnliche
     Logeinträge. Verlangen Auditanforderungen mehr, müssen die
     Ereignisse an ein System mit eigenem Integritätsschutz weitergeleitet

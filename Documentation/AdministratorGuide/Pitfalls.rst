@@ -25,8 +25,8 @@ first or deploy an observe policy together with the extension; see
 **An invalid policy stops TYPO3.** An unknown key, a wrong type or a
 non-canonical network makes the frontend, the backend and the command
 line fail with :literal:`configuration_invalid`. Apart from
-:literal:`typo3 list` and :literal:`cache:flush`, only the five
-:literal:`http-guard` commands still start. They name the faulty option;
+:literal:`typo3 list` and :literal:`cache:flush`, only the five diagnostic
+commands of HTTP Guard still start. They name the faulty option;
 :ref:`configuration-recovery` describes the way back. Run
 :literal:`http-guard:config-check` in the deployment pipeline before the
 release receives traffic.
@@ -84,6 +84,11 @@ and an internal address at the same time, the request is denied with
 :literal:`address_forbidden`. This affects split DNS setups in which the
 same name has internal and external records.
 
+**Requests of TYPO3 itself can end at a redirect.** In :literal:`enforce` mode
+the dashboard widgets with TYPO3 news show an error, and the Core update of an
+installation without Composer fails, because typo3.org redirects to another
+host. :ref:`faq-typo3-news` shows the way out.
+
 **Timeouts are TYPO3's.** Except for
 :ref:`Public Fetch <api-public-fetch-limits>`, HTTP Guard limits neither the
 duration nor the size of an HTTP response. TYPO3's default for
@@ -130,12 +135,16 @@ this option when the installation uses Guzzle 7.
 under their own key in :file:`ext_localconf.php` or in
 :file:`config/system/additional.php`. Never assign a new array to
 :literal:`HTTP.handler` later, for example in :file:`ext_tables.php`: that
-removes the guard. In :literal:`enforce` mode :php:`RequestFactory` then
-refuses its requests with :literal:`configuration_invalid`. Other clients of
-TYPO3, and in the modes :literal:`observe` and :literal:`disabled` also
-:php:`RequestFactory`, send unchecked and without an event, and so does every
-client in versions up to 0.1.5. :literal:`http-guard:doctor` reports the case
-with :literal:`configuration_invalid` and exit code 3.
+removes the guard. A client that code creates afterwards with TYPO3's
+:php:`GuzzleClientFactory` sends unchecked and without an event. In
+:literal:`enforce` mode all other clients of TYPO3 refuse their requests with
+:literal:`configuration_invalid`. In the modes :literal:`observe` and
+:literal:`disabled` only clients that were created before do so; the others,
+:php:`RequestFactory` included, send unchecked. In versions up to 0.1.5,
+:php:`RequestFactory` does this in :literal:`enforce` mode too.
+:literal:`http-guard:doctor` reports the case with
+:literal:`configuration_invalid` and exit code 3. If the change happens only in
+web requests, the box in the :ref:`control-center` shows it.
 
 Close these gaps with network measures: egress filtering on the host or
 the network, and no route from the web server to systems it does not
@@ -173,6 +182,11 @@ example, removes the variables of its service from the processes of a
 pool unless the pool passes them on; see :ref:`admin-setup-hmac`.
 Verify the web context with a real request through the application.
 
+**configuration:show HTTP stops with an error.** This command of TYPO3 14.3
+(EXT:lowlevel) cannot print the handlers of the guard and ends with "Objects are
+not supported", as with every registered Guzzle middleware. Ask for a single
+setting instead, for example :literal:`configuration:show HTTP/timeout`.
+
 .. _admin-pitfalls-profiles:
 
 Profiles and dates
@@ -188,18 +202,19 @@ reachable with the permitted methods.
 
 :literal:`expiresAt` **is a hard stop.** From that moment the integration
 fails with :literal:`grant_invalid`. In :literal:`observe` mode the request is
-still sent; during an observation phase only its event, :literal:`would_deny`
-with :literal:`grant_invalid`, announces the stop. Plan the review before the
-date. :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn
-30 days before; see :ref:`operations-warnings`.
+still sent. Only its event, :literal:`would_deny` with :literal:`grant_invalid`,
+the warnings of :literal:`http-guard:config-check` and
+:literal:`http-guard:doctor` and the :ref:`control-center` then announce the
+stop. Plan the review before the date: from 30 days before, the commands and the
+control center point to the expiry; see :ref:`operations-warnings`.
 
-:literal:`reviewAfter` **only warns.** An overdue review is visible only
-in the output of the commands: under :literal:`warnings` of
-:literal:`http-guard:doctor` and :literal:`http-guard:config-check`, for a
-connection profile also as :literal:`reviewOverdue` of
-:literal:`http-guard:connection-check`. No request is blocked and no event
-is logged. A scheduled job with :literal:`--fail-on-warning` can report both
-the expiry and the overdue review.
+:literal:`reviewAfter` **only warns.** An overdue review is visible in the
+:ref:`control-center` and in the output of the commands: under
+:literal:`warnings` of :literal:`http-guard:doctor` and
+:literal:`http-guard:config-check`, for a connection profile also as
+:literal:`reviewOverdue` of :literal:`http-guard:connection-check`. No request
+is blocked and no event is logged. A scheduled job with
+:literal:`--fail-on-warning` can report both the expiry and the overdue review.
 
 **Static hosts become outdated.** The connection goes to the address in
 :literal:`resolver.staticHosts`, whatever DNS says. When the target

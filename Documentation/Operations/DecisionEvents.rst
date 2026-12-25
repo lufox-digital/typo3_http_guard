@@ -71,10 +71,9 @@ Fields
       - Revision of the policy that made the decision.
     * - :literal:`addressClass`
       - string
-      - Class of the addresses evaluated up to the decision:
-        :literal:`mixed` when they belong to several classes,
-        :literal:`unknown` when no address was classified. The evaluation
-        stops at the first denied address.
+      - Class of all addresses of the target: :literal:`mixed` when they
+        belong to several classes, :literal:`unknown` when no address was
+        classified.
     * - :literal:`scheme`
       - string or null
       - :literal:`http` or :literal:`https`; for a connection the scheme of
@@ -223,8 +222,7 @@ Address classes
     * - :literal:`unallocated_or_non_global_ipv6`
       - IPv6 addresses outside the allocated global unicast prefixes.
     * - :literal:`mixed`
-      - The addresses evaluated up to the decision belong to more than
-        one class.
+      - The addresses of the target belong to more than one class.
     * - :literal:`unknown`
       - No address was classified before the decision.
 
@@ -236,41 +234,48 @@ The complete list of networks is the versioned rule file
 When fields or events are missing
 =================================
 
-*   Denials that are decided before the target is resolved carry
+*   Denials with the following reason codes carry
     :literal:`"addressClass":"unknown"` and
-    :literal:`"resolverSource":"none"`. This applies to
-    :literal:`invalid_target`, :literal:`scheme_forbidden`,
-    :literal:`proxy_unsupported`, :literal:`option_forbidden`,
-    :literal:`authority_mismatch` and to :literal:`endpoint_mismatch`
-    for a wrong origin or method.
-*   Events of HTTP requests that are raised by the guard middlewares or the
-    transport instead of the policy evaluation have neither :literal:`host`
-    nor :literal:`scheme` and :literal:`port`; :literal:`addressClass` is
-    :literal:`unknown` and :literal:`resolverSource` is :literal:`none`. This
-    applies to :literal:`redirect_forbidden` in every case, to
-    :literal:`grant_invalid`, :literal:`transport_unsupported`,
-    :literal:`configuration_invalid`, :literal:`proxy_unsupported`,
-    :literal:`option_forbidden` and :literal:`authority_mismatch`, and to
-    :literal:`invalid_target` and :literal:`scheme_forbidden` from the raw URL
-    check and the middlewares. The :literal:`correlationId` leads to the event
-    of the same request that names the host, if there is one. A
-    :literal:`grant_invalid` event for an expired endpoint profile names the
+    :literal:`"resolverSource":"none"`: :literal:`invalid_target`,
+    :literal:`scheme_forbidden`, :literal:`proxy_unsupported`,
+    :literal:`option_forbidden`, :literal:`authority_mismatch`,
+    :literal:`redirect_forbidden`, :literal:`grant_invalid`,
+    :literal:`transport_unsupported`, :literal:`configuration_invalid`, and
+    :literal:`endpoint_mismatch` for a wrong origin or method. The
+    :literal:`correlationId` leads to the event of the same request that names
+    the address class, if there is one.
+*   Scheme, host and port name the server of the request; for a refused
+    redirect, this is the server that sent it. They are missing in two cases:
+    the guard refuses the URL itself, with :literal:`invalid_target` or
+    :literal:`scheme_forbidden`, or it refuses the HTTP client of TYPO3's
+    container with :literal:`configuration_invalid`, because TYPO3 has not
+    finished booting or the handler list was changed. In versions up to 0.1.5
+    they are also missing whenever the guard middlewares or the transport refuse
+    a request, for example with :literal:`redirect_forbidden` or
+    :literal:`option_forbidden`.
+*   A :literal:`grant_invalid` event for an expired endpoint profile names the
     profile in :literal:`profileId`; versions up to 0.1.5 write
     :literal:`null` there. Events of the clients for connection profiles
     always name the profile, its scheme and its port, also when the profile
     has expired.
-*   No event is written when :php:`forEndpoint()` rejects an unknown
-    profile, or in :literal:`enforce` mode an expired one, with
-    :literal:`grant_invalid`, when the connection factory rejects an unknown
-    profile, when :php:`TransferCredentials` refuses a user name or password
-    with :literal:`option_forbidden`, or when Public Fetch rejects a method
-    other than :literal:`GET` or :literal:`HEAD`. The exception is raised
-    before a request or a connection exists.
+*   No event is written for an error that occurs before a request or a
+    connection exists:
+
+    *   :php:`forEndpoint()` rejects an unknown profile, or in
+        :literal:`enforce` mode an expired one, with :literal:`grant_invalid`.
+    *   :php:`forEndpoint()` or Public Fetch cannot create its client because
+        the handler list was changed (:literal:`configuration_invalid`).
+    *   Public Fetch rejects a method other than :literal:`GET` or
+        :literal:`HEAD`.
+    *   The connection factory rejects an unknown profile, or
+        :php:`TransferCredentials` refuses a user name or password with
+        :literal:`option_forbidden`.
+
 *   No event is written in mode :literal:`disabled`, except for
     :literal:`http-guard:policy-check` and
     :literal:`http-guard:connection-check` and for a request that is denied
-    with :literal:`configuration_invalid` because the handler list was
-    changed after TYPO3 had booted.
+    with :literal:`configuration_invalid` because the handler list was changed
+    or :php:`RequestFactory` replaced after TYPO3 had booted.
 *   A request that Guzzle itself rejects, for example because an option has
     the wrong type, never reaches the guard and leaves no event; see
     :ref:`operations-reasons`. The same applies to a request that TYPO3
@@ -280,20 +285,17 @@ When fields or events are missing
     :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
     are dropped. The counters still include them; see
     :ref:`operations-events-counters`.
-*   The guard counts the decisions on requests that a log writer itself
-    sends, but does not write them to the log: the writer would otherwise call
-    itself without end. When the policy refuses the log server, no entry says
-    so. Check its address with :literal:`http-guard:policy-check`.
-*   A log writer that fails while it writes an event never changes a
-    decision. The error is counted inside the reporter and not reported
-    elsewhere.
-*   A log writer that cannot be created is different. HTTP Guard creates
-    its logger while TYPO3 boots, and TYPO3 creates the configured
-    writers with it. If a writer fails at that point, for example a
-    :php:`FileWriter` whose log file cannot be opened (TYPO3 exception
-    1321804422), TYPO3 stops for every web request and every command,
-    :literal:`http-guard:doctor` included. See
-    :ref:`admin-auditing-routing`.
+*   The guard counts the decisions on requests that a log writer itself sends,
+    whether it waits for them or not, but does not write them to the log: the
+    writer would otherwise call itself without end. When the policy refuses
+    the log server, no entry says so. Check its address with
+    :literal:`http-guard:policy-check`.
+*   A log writer that fails never changes a decision, neither while it writes an
+    event nor if TYPO3 cannot create it, for example because the log file cannot
+    be opened. The event is lost, the error is only counted inside the reporter,
+    and the next event is tried again; see :ref:`admin-auditing-routing`. In
+    versions up to 0.1.5, a log writer that cannot be created stops TYPO3; see
+    :ref:`security-versions`.
 
 .. _operations-events-counters:
 

@@ -33,7 +33,7 @@ Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
 own. Every guarded request failed with :literal:`configuration_invalid` then, in
 all three modes, although such a factory only creates request objects. See
-:ref:`adr-0016-callers`.
+:ref:`adr-0016-decision`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -46,7 +46,9 @@ A URL with an anchor, such as
 redirect and :literal:`http-guard:policy-check`. The guard refused it, so the
 link validator of TYPO3 reported working links as broken. The fragment is not
 part of the target: the guard removes it before the check and requests exactly
-what it checked. See :ref:`api-raw-uri`.
+what it checked. :php:`TargetNormalizer::assertRawUri()` still refuses every
+:literal:`#`; the new method :php:`TargetNormalizer::withoutFragment()` returns
+the part that it accepts. See :ref:`api-raw-uri`.
 
 Each client sends only its own requests. TYPO3 creates a client for almost
 every request, and all of them shared one list of waiting requests. When code
@@ -83,7 +85,7 @@ limit of log entries per minute was reached; with
 :literal:`logging.allowedSampleRate` set to 1, a writer called itself without
 end. Such decisions are only counted. A decision reporter of your own recognizes
 them by the new property :php:`nested` of :php:`DecisionEvent`. See
-:ref:`api-sdk-options`.
+:ref:`api-nested-requests-send`.
 
 A refusal keeps its reason when a handler between the two handlers of the guard
 repeats the request, such as retry middleware. The repeated request failed with
@@ -509,11 +511,12 @@ Control center
 The backend module :guilabel:`HTTP Guard` shows administrators how the guard
 decided on outbound HTTP requests and on the connections of connection
 profiles: what to check first, the policy violations with their causes and a
-remedy, and the figures per extension, destination and profile. Each row has a
-risk level with its reasons. Lists can be searched, filtered and sorted and
-exported as CSV files, one of them for Excel. The module needs TYPO3 13.4 or
-14.3 with the optional packages :literal:`typo3/cms-backend` and
-:literal:`typo3/cms-fluid`. See :ref:`control-center`.
+remedy, and the figures per extension, destination and profile. Violations,
+extensions and destinations have a risk level with its reasons. Lists can be
+searched, filtered and sorted and exported as CSV files, one of them for
+Excel. The module needs TYPO3 13.4 or 14.3 with the optional packages
+:literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+:ref:`control-center`.
 
 Recording is off by default. After an administrator switched on the extension
 setting :literal:`statisticsEnabled`, every policy decision is counted in

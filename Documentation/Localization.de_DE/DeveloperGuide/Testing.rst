@@ -213,12 +213,14 @@ Policy-Prüfungen in der Pipeline
 
 Die Diagnosebefehle liefern Exitcodes, die eine Deployment-Pipeline
 auswerten kann. Sie senden keine HTTP-Anfrage an das Ziel. Die folgenden
-Befehle lassen die Pipeline fehlschlagen, wenn die Policy ungültig ist,
-wenn ein Profil abgelaufen ist oder in den nächsten 30 Tagen abläuft, wenn
+Befehle lassen die Pipeline fehlschlagen, wenn die Policy ungültig ist, wenn
+ein Endpunktprofil abgelaufen ist oder in den nächsten 30 Tagen abläuft, wenn
 HTTP Guard den Prozess nicht schützt (ein anderer Modus als
-:literal:`enforce`, eine nicht unterstützte Laufzeitumgebung oder ein
-Proxy), wenn der gebundene Endpunkt abgelehnt würde oder wenn die
-Metadatenadresse erlaubt würde.
+:literal:`enforce`, eine nicht unterstützte Laufzeitumgebung, ein Proxy oder
+eine HTTP-Einstellung, mit der jede Anfrage scheitert), wenn der gebundene
+Endpunkt abgelehnt würde oder wenn die Metadatenadresse erlaubt würde. Für
+Verbindungsprofile :literal:`--fail-on-warning=expiredConnections` und
+:literal:`--fail-on-warning=expiringConnections` ergänzen.
 
 .. code-block:: bash
     :caption: Shell-Schritte für eine Release-Pipeline

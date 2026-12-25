@@ -60,8 +60,9 @@ What the extension does not do
 State these limits in an operating concept, so that nobody relies on a
 function that does not exist:
 
-*   It cannot be configured in the backend. The module only shows; policies are
-    PHP configuration.
+*   Its policy cannot be changed in the backend. It is PHP configuration, and
+    the module only shows. Only the recording of the control center is set in
+    the backend; see :ref:`control-center-settings`.
 *   It has no dashboard widget and no metrics endpoint. A monitoring system
     reads the decision log; see :ref:`admin-auditing`.
 *   It does not support HTTP proxies. A proxy in the environment makes

@@ -112,10 +112,11 @@ which still run, print it. These are the possible causes:
     An entry that code adds after TYPO3 has booted, for example in
     :file:`ext_tables.php`, before the first or after the last guard entry
     makes every guarded request fail with this code. When code replaces the
-    whole array, only :php:`RequestFactory` in :literal:`enforce` mode fails;
+    whole array, requests fail in the same way, but some clients send unchecked;
     see :ref:`admin-pitfalls-coverage`.
-*   Code sends a request with :php:`RequestFactory` before TYPO3 has booted,
-    for example in :file:`ext_localconf.php`. Send it after the boot.
+*   Code sends a request with :php:`RequestFactory` or the HTTP client of the
+    container before TYPO3 has booted, for example in
+    :file:`ext_localconf.php`. Send it after the boot.
 *   Code creates a request factory of its own with
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     and passes a client factory class that the container does not use. In
@@ -193,14 +194,14 @@ extension.
 A redirect ends with redirect_forbidden
 ---------------------------------------
 
-Ordinary requests follow redirects only within the same scheme, host and
-port. Request the final URL directly, or use Public Fetch for public
-documents. A redirect from HTTPS to HTTP is denied for ordinary requests
-and Public Fetch. A bound client follows no redirect and returns the 3xx
-response. See :ref:`developer-howto-redirects`. With Guzzle 7, versions up
-to 0.1.5 follow redirects with status codes other than 301, 302, 303, 307 and
-308 to another origin without raising this code; see
-:ref:`security-versions`.
+Ordinary requests follow redirects only within the same scheme, host and port.
+Request the final URL directly, or use Public Fetch for public documents. A
+redirect from HTTPS to HTTP is denied for ordinary requests and Public Fetch.
+A bound client follows no redirect and returns the 3xx response. See
+:ref:`developer-howto-redirects`; for the news widgets and the Core update of
+TYPO3 see :ref:`faq-typo3-news`. With Guzzle 7, versions up to 0.1.5 follow
+redirects with status codes other than 301, 302, 303, 307 and 308 to another
+origin without raising this code; see :ref:`security-versions`.
 
 The same code is raised before the request is sent when its
 :literal:`allow_redirects` option is invalid or permits more redirects
@@ -233,6 +234,8 @@ The guard could not obtain a complete DNS answer.
     :literal:`search`, :literal:`domain`, :literal:`options` and
     :literal:`sortlist`.
 *   The name does not exist or has neither an A nor an AAAA record.
+*   The request or the HTTP settings of TYPO3 set :literal:`force_ip_resolve`,
+    and the name has no address of that family.
 *   The installed version is 0.1.5 or older, and the name belongs to a traffic
     manager or a content network, such as :literal:`graph.microsoft.com`. See
     :ref:`security-versions`.

@@ -186,10 +186,10 @@ Fehlersuche
           :literal:`typo3/cms-fluid` ist nicht installiert.
     *   - „HTTP Guard ist nicht korrekt eingerichtet“
         - Eine andere Extension hat die HTTP-Handler des Guards verändert oder
-          seine RequestFactory ersetzt. Der Kasten nennt auf Englisch den Handler
-          oder die Klasse. Die Prüfung läuft im Webaufruf des Moduls. Der Befehl
-          :literal:`http-guard:doctor` findet nichts, wenn eine Extension die
-          Handler nur in Webaufrufen verändert.
+          seine RequestFactory ersetzt. Der Kasten nennt auf Englisch den
+          Handler oder die Klasse. Die Prüfung läuft im Webaufruf des Moduls.
+          Der Befehl :literal:`http-guard:doctor` findet nichts, wenn eine
+          Extension die Handler nur in Webaufrufen verändert.
     *   - „Statistiktabelle nicht verfügbar“
         - Die Tabelle wurde nicht angelegt, oder ein Update brachte eine neue
           Spalte mit, und :literal:`extension:setup` lief danach nicht. Siehe

@@ -67,8 +67,10 @@ Mode and addresses
           - disabled
         * - Denied request
           - Fails with :php:`PolicyException`.
-          - Is sent anyway, except with :literal:`configuration_invalid`.
-          - Is sent anyway, except with :literal:`configuration_invalid`.
+          - Is sent anyway, except with an invalid policy or registration
+            (:literal:`configuration_invalid`).
+          - Is sent anyway, except with an invalid policy or registration
+            (:literal:`configuration_invalid`).
         * - Connection bound to verified addresses
           - Yes.
           - No.

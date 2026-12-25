@@ -19,13 +19,22 @@ guarded request through the same client. That nested request runs as its
 own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
+
 The guard does not call the log writer for the decisions on requests that the
-log writer itself sends; it only counts them. When the policy refuses the log
-system, this refusal therefore appears in no entry of that writer. Check the
-address of the log system with :literal:`http-guard:policy-check` first. A
-resolver or decision reporter of your own that sends a request for every call
-has to skip the calls that its own request causes; otherwise the requests nest
-without end.
+log writer itself sends, whether it waits for them or not; it only counts them.
+When the policy refuses the log system, this refusal therefore appears in no
+entry of that writer. Check the address of the log system with
+:literal:`http-guard:policy-check` first. The guard recognizes these requests
+because they start while the log writer runs. A request that a promise callback
+of the application starts while the log writer waits for its own is therefore
+only counted as well. A redirect that a request follows after the log writer has
+returned is a new request, so the log system should answer without one.
+
+A decision reporter of your own that sends a request for every event has to skip
+the events whose property :php:`nested` is :php:`true`. A resolver of your own
+that sends a request for every call has to skip the calls that its own request
+causes. Otherwise the requests nest without end. The events of other requests
+that are judged in the meantime reach the reporter after it has returned.
 
 A promise callback may also wait for another pending transfer of the same
 client, unless that transfer is being prepared or inside one of its callbacks

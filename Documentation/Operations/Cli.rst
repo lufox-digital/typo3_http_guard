@@ -162,11 +162,12 @@ else is wrong, for example a handler in :literal:`HTTP.handler` that is not
 callable, or the class or service of another extension that takes the place of
 TYPO3's request factory.
 
-:literal:`allowedCidrs#2` is the second entry of the list. Static hosts,
-profiles with an invalid ID and unknown keys that do not look like the name of
-an option are also named by their position, because they could contain a value.
-Apart from names of options, profiles, handlers, classes and services, the texts
-repeat nothing from the configuration.
+:literal:`allowedCidrs#2` is the second entry of the field
+:literal:`allowedCidrs`. Static hosts, profiles with an invalid ID and unknown
+keys that do not look like the name of an option are also named by their
+position, because they could contain a value. Apart from names of options,
+profiles, handlers, classes and services, the texts repeat nothing from the
+configuration.
 
 Clients of endpoint profiles and of Public Fetch also check the order of their
 handlers when they are created. If a message lists these handlers, one of them

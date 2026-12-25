@@ -131,7 +131,7 @@ At a glance
         :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
         for raw URLs
         :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`, see
-        :ref:`api-raw-uri`.
+        :ref:`api-raw-uri`. :ref:`api-stability` lists all public types.
     * - Command line
       - :literal:`http-guard:doctor`, :literal:`http-guard:config-check`,
         :literal:`http-guard:policy-check`,

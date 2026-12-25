@@ -187,10 +187,12 @@ How do I install HTTP Guard?
 
 Run :literal:`composer require netresearch/nr-http-guard:^0.1` in a Composer
 project, or install :literal:`nr_http_guard` from the TYPO3 Extension
-Repository in a classic installation. Then rebuild the caches and run
-:literal:`vendor/bin/typo3 http-guard:doctor`, in a classic installation
-usually :literal:`php typo3/sysext/core/bin/typo3 http-guard:doctor`. See
-:ref:`installation` and :ref:`installation-classic`.
+Repository in a classic installation. Then run
+:literal:`vendor/bin/typo3 extension:setup`, which creates the table of the
+:ref:`control-center`, :literal:`cache:flush` and :literal:`http-guard:doctor`;
+a classic installation usually starts them with
+:literal:`php typo3/sysext/core/bin/typo3`. See :ref:`installation` and
+:ref:`installation-classic`.
 
 .. _faq-configure:
 
@@ -330,15 +332,11 @@ The calling code receives a :php:`Netresearch\HttpGuard\PolicyException` with
 a stable reason code. For a request, a decision event is written to the log as
 well, at most :literal:`logging.denyRateLimitPerMinute` denials per minute and
 PHP process. Some calls throw before a request or a connection exists and
-write no event: :php:`forEndpoint()` with an unknown profile, in
-:literal:`enforce` mode also with an expired one, the connection factory with
-an unknown profile, :php:`TransferCredentials` with a refused user name or
-password, and Public Fetch with a method other than :literal:`GET` or
-:literal:`HEAD`; see :ref:`operations-events-missing`. The target is checked
-before a connection is opened. A forbidden redirect is refused when its
-response arrives, an :literal:`allow_redirects` option above
-:literal:`redirects.max` before the request is sent. See
-:ref:`operations-reasons` for the thirteen reason codes.
+write no event, for example :php:`forEndpoint()` with an unknown profile; see
+:ref:`operations-events-missing`. The target is checked before a connection is
+opened. A forbidden redirect is refused when its response arrives, an
+:literal:`allow_redirects` option above :literal:`redirects.max` before the
+request is sent. See :ref:`operations-reasons` for the thirteen reason codes.
 
 .. _faq-where-denials:
 
@@ -348,7 +346,44 @@ Where do I see which requests were denied?
 In TYPO3's log, under the component :literal:`Netresearch.HttpGuard`.
 Denials have the level :literal:`warning`. See
 :ref:`admin-auditing-routing` for a separate log file and
-:ref:`operations-events` for the fields.
+:ref:`operations-events` for the fields. Once recording is switched on, the
+:ref:`control-center` also lists them under :guilabel:`Policy violations`.
+
+.. _faq-typo3-news:
+
+Why do the dashboard widgets with TYPO3 news show an error?
+-----------------------------------------------------------
+
+The widgets :guilabel:`TYPO3 news` and :guilabel:`TYPO3 security advisories`
+request an address at typo3.org, which redirects to news.typo3.com. An
+ordinary request follows no redirect to another host, so in :literal:`enforce`
+mode it ends with :literal:`redirect_forbidden`. TYPO3 14.3 then shows "Feed
+error", TYPO3 13.4 "An error occurred while retrieving information for this
+widget". Give the widgets the final addresses:
+
+.. code-block:: php
+    :caption: Configuration/Services.php of the site package
+
+    <?php
+
+    declare(strict_types=1);
+
+    use Symfony\Component\DependencyInjection\ContainerBuilder;
+    use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+    return static function (ContainerConfigurator $configurator, ContainerBuilder $container): void {
+        $feeds = [
+            'dashboard.widget.t3news' => 'https://news.typo3.com/rss',
+            'dashboard.widget.t3securityAdvisories' => 'https://news.typo3.com/security/rss-security',
+        ];
+        foreach ($feeds as $widget => $url) {
+            $container->getDefinition($widget)->setArgument('$options', ['feedUrl' => $url]);
+        }
+    };
+
+The Core update in the Install Tool, which only installations without Composer
+have, fails for the same reason. Download the release from
+`get.typo3.org <https://get.typo3.org/>`__ by hand instead.
 
 .. _faq-observe:
 
@@ -400,6 +435,9 @@ text only with :literal:`hostMode` :literal:`plain`. See
 How can I find out which extension sent a request?
 --------------------------------------------------
 
+The :ref:`control-center` shows it once recording is switched on: its list
+:guilabel:`Extensions` names the callers.
+
 The decision event does not name the caller. Neither does TYPO3's log in
 production: its entry for an uncaught denial names the URL of the page and a
 file of HTTP Guard. Let TYPO3 add the call stack to the denials while you
@@ -431,8 +469,8 @@ Do I have to change existing code?
 ----------------------------------
 
 Not for public targets. Existing :php:`RequestFactory` calls are guarded
-automatically. Code that calls internal systems must use a bound client,
-and code must handle the policy exception; see
+automatically, and a :php:`catch` for :php:`GuzzleException` also catches a
+denial. Code that calls internal systems must use a bound client; see
 :ref:`developer-existing-code`.
 
 .. _faq-which-api:

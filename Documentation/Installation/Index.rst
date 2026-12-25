@@ -164,8 +164,10 @@ sends HTTP to a target. Exit code 0 from :literal:`doctor` confirms the
 supported protected mode. Exit code 2 identifies an explicitly unprotected
 mode; exit code 3 indicates invalid configuration, a configured proxy, an
 unsupported capability or an HTTP setting of TYPO3 with which every request
-fails. :literal:`message` then names the cause. See :ref:`operations-cli` for
-every command, argument and exit code.
+fails. :literal:`message` then names the cause. For an unsupported capability
+there is only :literal:`reasonCode` with :literal:`transport_unsupported`;
+compare the values in :literal:`versions` with :ref:`compatibility-runtime`. See
+:ref:`operations-cli` for every command, argument and exit code.
 
 A healthy default installation reports :literal:`"protected":true` and
 no reason code. The following output is shortened: it leaves out some fields and

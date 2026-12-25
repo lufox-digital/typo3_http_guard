@@ -343,11 +343,12 @@ request options.
         project
       - :literal:`option_forbidden`
 
-The denial does not name the option. Compare the options of the call with
-this table. The type of a value counts: :literal:`timeout` accepts :php:`5` and
-:php:`2.5`, but not :php:`'5'`, and :literal:`http_errors` accepts
-:php:`false`, but not :php:`0`. A value of the wrong type can also end with
-Guzzle's own exception; see :ref:`operations-reasons`.
+The denial does not name the option. Compare the options of the call with this
+table. The type of a value counts: :literal:`http_errors` accepts
+:php:`false`, but not :php:`0`. Guzzle 8 rejects a value of the wrong type
+itself, with an :php:`InvalidArgumentException`. Guzzle 7 converts a number
+that is given as text, such as :php:`'5'` for :literal:`timeout`; Guzzle 8
+rejects it. See also :ref:`operations-reasons`.
 
 :literal:`sink` can write to a file path, resource or PSR-7 stream without
 creating an additional response copy inside the guard.

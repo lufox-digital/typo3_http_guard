@@ -27,6 +27,9 @@ ADR-0019 records the bound clients for outbound connections that are not
 HTTP, accepted on 6 December 2026. It extends the scope of ADR-0001 to
 these explicitly integrated clients and leaves the HTTP decisions unchanged.
 
+ADR-0020 records that no native code runs in the request path, and ADR-0021
+proposes the counters of the backend control center.
+
 .. _adr-status:
 
 Record status

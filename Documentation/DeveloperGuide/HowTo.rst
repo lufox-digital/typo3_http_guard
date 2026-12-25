@@ -5,10 +5,8 @@ How do I ...? Recipes
 =====================
 
 Task-oriented recipes for developers who use HTTP Guard in a TYPO3
-extension or site package. Every recipe uses only the public
-interfaces and, to check raw URLs, the method
-:php:`TargetNormalizer::assertRawUri()` described in
-:ref:`api-raw-uri`. The PHP and YAML examples were executed and the
+extension or site package. Every recipe uses only the public types listed in
+:ref:`api-stability`. The PHP and YAML examples were executed and the
 outputs are quoted from those runs; :ref:`developer-guide` names the
 versions.
 
@@ -103,8 +101,9 @@ How do I fetch a URL that a user supplied?
 
 Use Public Fetch. It accepts no endpoint ID, sends no credentials and
 denies every non-public address, even when a profile for the same host
-exists. Check the unchanged string with the :php:`assertRawUri()` method
-of a :php:`TargetNormalizer` object before a URI object is created. Every fetch
+exists. Remove a fragment with :php:`TargetNormalizer::withoutFragment()` and
+check the rest with the :php:`assertRawUri()` method of a
+:php:`TargetNormalizer` object before a URI object is created. Every fetch
 limits the size and the time of the answer; the example sets tighter limits than
 the default, see :ref:`api-public-fetch-limits`.
 
@@ -142,8 +141,9 @@ How do I handle a denied request?
 
 Catch :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`. Its
 method :php:`reasonCode()` returns one of the stable codes from
-:ref:`operations-reasons`. The exception message has the form
-:literal:`Outbound HTTP policy: <reason code>` and contains no URL.
+:ref:`operations-reasons`. The exception message begins with
+:literal:`Outbound HTTP policy: <reason code>`; a sentence with the cause can
+follow. It contains no URL.
 
 *   Log the reason code, not the complete URL, when the URL may contain
     secrets in its path or query.

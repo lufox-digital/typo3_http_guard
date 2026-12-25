@@ -65,28 +65,35 @@ What HTTP Guard does not cover
 
 After activation, HTTP Guard checks the requests of :php:`RequestFactory` and
 of every other client that TYPO3's HTTP client factory creates, and the
-requests of bound clients and Public Fetch. It also checks the connections that
-code obtains from the connection factory for a connection profile. Restrictions
-of TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
-including a flat host list for nr-vault, gives no access to internal addresses.
+requests of bound clients and Public Fetch. One of these clients is the one
+that TYPO3 offers in its service container as
+:php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`;
+all services of a PHP process share it. HTTP Guard also checks the connections
+that code obtains from the connection factory for a connection profile.
+Restrictions of TYPO3 itself apply in addition. An entry in
+:literal:`HTTP.allowed_hosts`, including a flat host list for nr-vault, gives
+no access to internal addresses.
 
 If one of the two guard middlewares is missing or not at its position, HTTP
 requests on these paths are denied. If the installed Guzzle or cURL version is
 not supported, they are denied in :literal:`enforce` mode. If both middlewares
-are missing, :php:`RequestFactory` refuses its requests in :literal:`enforce`
-mode with :literal:`configuration_invalid`; the list below names the clients
-that are then unguarded.
+are missing, :php:`RequestFactory` and the HTTP client of the container refuse
+their requests in :literal:`enforce` mode with :literal:`configuration_invalid`;
+the list below names the clients that are then unguarded.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
 integration of their own or a network control:
 
 * Requests before the guard is registered at the end of TYPO3's boot process.
-  Only :php:`RequestFactory` in :literal:`enforce` mode refuses them, with
-  :literal:`configuration_invalid`. The guard registers its handlers in a
-  listener for :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener
-  of another extension for the same event may run before it: give one that sends
-  requests the entry :literal:`after: 'nr-http-guard/register'`.
+  In :literal:`enforce` mode, :php:`RequestFactory` and the HTTP client of the
+  container refuse them with :literal:`configuration_invalid`. In
+  :literal:`observe` and :literal:`disabled` mode they are sent without an
+  event, and the client of the container then works without the guard until
+  the PHP process ends. The guard registers its handlers in a listener for
+  :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
+  extension for the same event may run before it: give one that sends requests
+  the entry :literal:`after: 'nr-http-guard/register'`.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   :php:`RequestFactory` sends them.
@@ -102,12 +109,15 @@ integration of their own or a network control:
 * With Guzzle 7, a request that passes its own :literal:`handler` option:
   the option replaces the whole handler stack. Guzzle 8 rejects this option
   itself.
-* Clients created without :php:`RequestFactory`, such as the PSR-18 client of
-  the service container, once project code has assigned a new array to
-  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` after TYPO3 has booted,
-  for example in :file:`ext_tables.php` or in an event listener. They take the
-  handlers that are registered at that time. In the modes :literal:`observe`
-  and :literal:`disabled` this also applies to :php:`RequestFactory`.
+* Clients that code creates with TYPO3's :php:`GuzzleClientFactory` while no
+  guard middleware is registered: before the end of the boot process, or after
+  project code has assigned a new array to
+  :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`, for example in
+  :file:`ext_tables.php` or in an event listener. Such a client keeps the
+  handlers of that moment. The same applies to a client that a project puts into
+  the container with a factory of its own. In the modes :literal:`observe` and
+  :literal:`disabled`, it also applies to :php:`RequestFactory` and to the HTTP
+  client of the container.
 * Connections for e-mail, databases, LDAP or Redis, and FTP, SSH and socket
   code that does not use a client of a :ref:`connection profile <connections>`.
   In an HTTP client a URL with another scheme than HTTP or HTTPS is denied with
@@ -124,8 +134,8 @@ The guard decides where a request may connect. Only
 response and the total duration of a request. For all other requests, set
 :literal:`timeout` and :literal:`connect_timeout`; see
 :ref:`admin-pitfalls-network`. The :ref:`control-center` records nothing until
-an administrator switches it on. It then stores counters without URL, IP
-address or content, and by default without the destination.
+an administrator switches it on. It then stores counters without URL, resolved
+IP address or content, and by default without the destination.
 
 A PSR-7 URI object can differ from the original URL, for example because it
 encodes characters. Code that receives raw URLs has to check them first; see
@@ -207,6 +217,10 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     and asks the system resolver. The check of the connected address refuses
     the request only after it was sent. Do not set the option with these
     versions.
+*   **IPv6 addresses.** With a libcurl before 7.78.0 that was built without IPv6
+    support, a request whose approved addresses are all IPv6 addresses loses its
+    pin in the same way. The section on cURL in the output of :literal:`php -i`
+    shows whether IPv6 is supported.
 *   **Redirect status codes.** These versions judge only 301, 302, 303, 307
     and 308. With Guzzle 7 they follow any other 3xx response with a Location
     header, for example 300 or 304, also to another origin or from HTTPS to
@@ -256,6 +270,21 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     these versions sends without any policy, without an error and without an
     event, in :literal:`enforce` mode too. The same applies to a request before
     the guard is registered. An extension has to add its own key to the array.
+*   **HTTP client of the container.** TYPO3 keeps one HTTP client for all
+    services of a PHP process. If code takes it before the guard is registered,
+    for example in an :file:`ext_localconf.php` that builds an API client, all
+    services use it without the guard until the process ends, in
+    :literal:`enforce` mode too. With these versions, take
+    :php:`Psr\Http\Client\ClientInterface` and
+    :php:`GuzzleHttp\ClientInterface` from the container only after TYPO3 has
+    booted.
+*   **Log files.** These versions create the log writers while TYPO3 boots. If
+    the configured log file cannot be opened, TYPO3 stops for every web request
+    and almost every command, :literal:`http-guard:doctor` included.
+*   **Request factories of other packages.** If an extension points the service
+    :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
+    such as :php:`GuzzleHttp\Psr7\HttpFactory`, every guarded request fails with
+    :literal:`configuration_invalid`, in every mode.
 *   **Other protocols.** These versions have no connection profiles and no
     :literal:`http-guard:connection-check`. They refuse a policy that contains
     the key :literal:`connections` with :literal:`configuration_invalid`.
@@ -264,8 +293,9 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     :php:`GeneralUtility::getUrl()` throws instead of returning :php:`false`,
     and a page whose configured error page is denied ends with status 500
     instead of 404.
-*   **Fragments.** These versions refuse a URL and a redirect with a fragment
-    such as :literal:`#prices`, with :literal:`invalid_target`.
+*   **Fragments.** These versions refuse a URL with a fragment such as
+    :literal:`#prices` with :literal:`invalid_target`, and a redirect to such a
+    URL with :literal:`redirect_forbidden`.
 *   **A request factory of your own.** Code that calls
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     ends with an :php:`ArgumentCountError`, in every mode.
@@ -274,17 +304,19 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     :literal:`HTTP.timeout` and check the size after the transfer.
 *   **Parallel and repeated requests.** A wait for one request also sends the
     waiting requests of other clients, for example one whose promise was
-    dropped. A slow lookup uses up the time limit of requests that are already
-    running. The option :literal:`delay` is refused, and with it every further
-    attempt of Guzzle's retry middleware.
+    dropped. A slow lookup for one of several waiting requests uses up the time
+    limit of those sent before it. The option :literal:`delay` is refused, and
+    with it every further attempt of Guzzle's retry middleware.
 *   **Events.** Every event has a :literal:`correlationId` of its own. A log
     writer that sends its records over HTTP calls itself again for each of its
-    own requests.
+    own requests. For a name with several addresses, :literal:`addressClass`
+    and the reason code can depend on the order of the DNS answer.
 *   **Diagnosis.** With an invalid policy these versions report only
     :literal:`configuration_invalid`, without the faulty option, and
-    :literal:`cache:flush` fails. The commands do not check
-    :literal:`expiresAt`, the HTTP settings of TYPO3 or the place of the
-    policy, and they have no option :literal:`--fail-on-warning`.
+    :literal:`cache:flush` fails. :literal:`config-check` and :literal:`doctor`
+    do not check :literal:`expiresAt` or the place of the policy, and they have
+    no option :literal:`--fail-on-warning`. Of the HTTP settings of TYPO3,
+    :literal:`doctor` checks only :literal:`HTTP.proxy`.
 *   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
     task that runs :literal:`language:update` ends with
     :literal:`configuration_invalid`. Run the command directly, for example

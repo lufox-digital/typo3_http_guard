@@ -170,8 +170,11 @@ bestätigt den unterstützten geschützten Modus. Der Exitcode 2 kennzeichnet
 einen ausdrücklich ungeschützten Modus; der Exitcode 3 eine ungültige
 Konfiguration, einen konfigurierten Proxy, eine nicht unterstützte Fähigkeit
 oder eine HTTP-Einstellung von TYPO3, mit der jede Anfrage scheitert.
-:literal:`message` nennt dann die Ursache. Alle Befehle, Argumente und
-Exitcodes beschreibt :ref:`operations-cli`.
+:literal:`message` nennt dann die Ursache. Bei einer nicht unterstützten
+Fähigkeit steht nur :literal:`transport_unsupported` in :literal:`reasonCode`;
+dann die Werte in :literal:`versions` mit :ref:`compatibility-runtime`
+vergleichen. Alle Befehle, Argumente und Exitcodes beschreibt
+:ref:`operations-cli`.
 
 Eine fehlerfreie Standardinstallation meldet :literal:`"protected":true` und
 keinen Ursachencode. Die folgende Ausgabe ist gekürzt: Einige Felder und die

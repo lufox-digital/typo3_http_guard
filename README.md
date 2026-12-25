@@ -152,8 +152,8 @@ vendor/bin/typo3 http-guard:doctor
 
 `doctor` exits with code 0 and reports `"protected":true` when the supported
 protected mode is active. Exit code 2 marks an explicitly unprotected mode,
-exit code 3 an invalid configuration, a configured proxy or an unsupported
-capability.
+exit code 3 an invalid configuration, a configured proxy, an unsupported
+capability or an HTTP setting of TYPO3 with which every request fails.
 
 Evaluate a URL against the policy without sending a request:
 
@@ -178,8 +178,9 @@ The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
 which outbound requests violated the policy and why, which extension sent them,
 where they went and what to do about it. It covers HTTP requests and the
 connections of connection profiles. Its lists give the figures per extension,
-destination and profile, with a risk level and the reasons for it, and can be
-exported as CSV. Versions up to 0.1.5 do not contain the module.
+destination and profile, for extensions and destinations with a risk level and
+the reasons for it, and can be exported as CSV. Versions up to 0.1.5 do not
+contain the module.
 
 - **Off by default.** The module records nothing until an administrator switches
   on the extension setting `statisticsEnabled`.
@@ -285,8 +286,8 @@ For a URL that a user, an editor or an import supplied, inject
 `Netresearch\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
 Fetch sends GET and HEAD requests only, without credentials, cookies or custom
 headers, and may follow redirects to other public origins. By default, a fetch
-ends at 10 MiB or after 30 seconds. Validate the unchanged URL string before
-creating a PSR-7 URI object;
+ends at 10 MiB or after 30 seconds. Remove a fragment from the URL string and
+validate the rest before creating a PSR-7 URI object;
 [`_RemoteDocumentFetcher.php`](Documentation/DeveloperGuide/_RemoteDocumentFetcher.php)
 shows the complete class.
 

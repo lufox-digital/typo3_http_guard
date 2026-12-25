@@ -34,7 +34,7 @@ Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
 übernehmen. Bisher scheiterte dann jede geschützte Anfrage mit
 :literal:`configuration_invalid`, in allen drei Modi, obwohl eine solche Factory
-nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-decision`.
 
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`
@@ -47,7 +47,10 @@ Eine URL mit Anker, zum Beispiel
 Redirect und bei :literal:`http-guard:policy-check` erlaubt. Der Guard lehnte
 sie ab, sodass der Linkvalidator von TYPO3 funktionierende Links als defekt
 meldete. Das Fragment gehört nicht zum Ziel: Der Guard entfernt es vor der
-Prüfung und fragt genau das an, was er geprüft hat. Siehe :ref:`api-raw-uri`.
+Prüfung und fragt genau das an, was er geprüft hat.
+:php:`TargetNormalizer::assertRawUri()` lehnt weiterhin jedes :literal:`#` ab;
+die neue Methode :php:`TargetNormalizer::withoutFragment()` liefert den Teil,
+den sie akzeptiert. Siehe :ref:`api-raw-uri`.
 
 Jeder Client sendet nur seine eigenen Anfragen. TYPO3 erzeugt fast für jede
 Anfrage einen Client, und alle teilten sich eine Liste der wartenden Anfragen.
@@ -80,14 +83,15 @@ Das Paket lässt sich neben Paketen installieren, die noch
 :literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
-Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
-aufgerufen, auch wenn er nicht auf sie wartet. Ein Writer, der seine Einträge
-über HTTP an ein Log-System sendet, das die Policy ablehnt, wurde für jede
-Ablehnung erneut aufgerufen, bis die Obergrenze der Logeinträge je Minute
-erreicht war; mit dem Wert 1 für :literal:`logging.allowedSampleRate` rief sich
-ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur noch
-gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
-:php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
+Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet,
+nicht aufgerufen, auch wenn er nicht auf sie wartet. Ein Writer, der seine
+Einträge über HTTP an ein Log-System sendet, das die Policy ablehnt, wurde für
+jede Ablehnung erneut aufgerufen, bis die Obergrenze der Logeinträge je Minute
+erreicht war; mit dem Wert 1 für :literal:`logging.allowedSampleRate` rief
+sich ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur
+noch gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen
+Eigenschaft :php:`nested` von :php:`DecisionEvent`. Siehe
+:ref:`api-nested-requests-send`.
 
 Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
 des Guards die Anfrage wiederholt, zum Beispiel eine Retry-Middleware. Bisher
@@ -118,7 +122,7 @@ Der Beobachtungsmodus meldet jede Anfrage, die der Durchsetzungsmodus wegen
 einer Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer
 Host, Port oder ein anderes Schema (:literal:`authority_mismatch`), ersetzte
 Optionen oder eine dem Guard vorbehaltene Option (:literal:`grant_invalid`)
-und eine Methode, einen Body oder einen Header, die Public Fetch nicht zulässt
+und eine Methode, ein Body oder ein Header, die Public Fetch nicht zulässt
 (:literal:`option_forbidden`). Bisher meldete er solche Anfragen als erlaubt
 oder eine Option als :literal:`unverifiable`, sodass sie erst nach dem Wechsel
 in den Durchsetzungsmodus scheiterten. Die Anfragen werden weiterhin gesendet.
@@ -269,12 +273,12 @@ Diese Prüfung erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind
 Beobachtungsmodus meldet eine solche Anfrage als :literal:`unverifiable`. Siehe
 :ref:`security-attempt`.
 
-Ein Request, dessen genehmigte Adressen alle IPv6-Adressen sind, wird mit
+Eine Anfrage, deren genehmigte Adressen alle IPv6-Adressen sind, wird mit
 :literal:`transport_unsupported` abgelehnt, wenn das installierte libcurl keine
 IPv6-Unterstützung hat. Ein solches libcurl übergeht diese Adressen, und vor
-7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Ein
-geschützter Request konnte so an eine Adresse gehen, die die Policy nie
-genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Eine
+geschützte Anfrage konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte sie erst nach dem
 Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl. Siehe
 :ref:`security-attempt`.
 
@@ -304,7 +308,7 @@ solche Anfrage erst nach dem Start senden. Die Modi :literal:`observe` und
 :ref:`security-coverage`.
 
 Der HTTP-Client, den TYPO3 in seinem Container bereithält, entsteht erst mit
-seinem ersten Request. Im Modus enforce wird dieser Request mit
+seiner ersten Anfrage. Im Modus :literal:`enforce` wird diese Anfrage mit
 :literal:`configuration_invalid` abgelehnt, wenn die beiden Handler des Guards
 nicht an ihrem Platz sind. Alle Services, die vom Container
 :php:`Psr\Http\Client\ClientInterface` oder :php:`GuzzleHttp\ClientInterface`
@@ -312,13 +316,14 @@ anfordern, teilen sich diesen Client, und er behält die Handler, die bei seiner
 Erzeugung registriert sind. Wurde er gebraucht, bevor der Guard registriert war,
 zum Beispiel von einem Service, den eine :file:`ext_localconf.php` verwendet,
 von einem früheren Listener für das :php:`BootCompletedEvent` oder von einem
-Log-Writer, gingen alle seine Requests bis zum Ende des Prozesses ohne Policy
-und ohne Fehlermeldung hinaus, in jedem Release von 0.1.0 bis 0.1.5. Ein Request
-dieses Clients vor der Registrierung wird jetzt abgelehnt; er ist nach dem Boot
-zu senden. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
-statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
-erzeugt. Die Modi observe und disabled senden einen frühen Request weiterhin,
-und der Client bleibt danach ohne den Guard. Weder diese noch die vorige Prüfung
+Log-Writer, wurden alle seine Anfragen bis zum Ende des Prozesses ohne Policy
+und ohne Fehlermeldung gesendet, in jedem Release von 0.1.0 bis 0.1.5. Eine
+Anfrage dieses Clients vor der Registrierung wird jetzt abgelehnt; sie ist nach
+dem Start von TYPO3 zu senden. Der Guard holt außerdem seinen Logger erst mit
+dem ersten Ereignis statt bei der Registrierung, weil TYPO3 die Log-Writer
+zusammen mit dem Logger erzeugt. Die Modi :literal:`observe` und
+:literal:`disabled` senden eine frühe Anfrage weiterhin, und der Client bleibt
+danach ohne den Guard. Weder diese noch die vorige Prüfung
 erfasst einen Client, den Code mit der Client-Factory des Core erzeugt, oder
 einen Client im Container, den ein Projekt mit einer eigenen Factory erzeugt.
 Siehe :ref:`security-coverage`.
@@ -493,21 +498,22 @@ anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
-Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der Server
-einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel er
-sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und eine
-Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
-Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen und Redirects
-darf 30 Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Im Modus
-:literal:`enforce` dürfen die Headerzeilen einer Antwort 256 KiB groß sein. Ein
-Abruf, der zu groß ist oder zu lange dauert, endet mit
+Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der
+Server einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel
+er sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte,
+und eine Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body
+nach dem Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen
+und Redirects darf 30 Sekunden dauern und der Aufbau einer Verbindung 10
+Sekunden. Im Modus :literal:`enforce` dürfen die Headerzeilen einer Antwort
+256 KiB groß sein. Ein Abruf, der zu groß ist oder zu lange dauert, endet mit
 :php:`PublicFetchLimitException`; ein Server, der eine Verbindung nicht
 rechtzeitig annimmt, führt wie ein nicht erreichbarer zur
 :php:`ConnectException` von Guzzle. **Diese Änderung ist nicht
-abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet, muss
-:php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene Klasse, die
-:php:`PublicFetchClientInterface` implementiert, etwa ein Test-Double, braucht
-den neuen dritten Parameter. Siehe :ref:`api-public-fetch-limits`.
+abwärtskompatibel:** Code, der größere Dokumente abruft oder länger wartet,
+muss :php:`PublicFetchLimits` an :php:`fetch()` übergeben, und eine eigene
+Klasse, die :php:`PublicFetchClientInterface` implementiert, etwa ein
+Test-Double, braucht den neuen dritten Parameter. Siehe
+:ref:`api-public-fetch-limits`.
 
 Die Einstellung :literal:`HTTP.stream` von TYPO3 gilt nicht mehr für Public
 Fetch. Im Modus :literal:`enforce` lehnte der Guard damit jeden Abruf ab.
@@ -555,11 +561,11 @@ Das Backend-Modul :guilabel:`HTTP Guard` zeigt Administratoren, wie der Guard
 über ausgehende HTTP-Anfragen und über die Verbindungen von
 Verbindungsprofilen entschieden hat: was zuerst zu prüfen ist, die
 Policy-Verstöße mit Ursache und Abhilfe und die Zahlen je Extension, Ziel und
-Profil. Jede Zeile hat eine Einstufung des Risikos mit ihren Gründen. Listen
-lassen sich durchsuchen, filtern und sortieren und als CSV-Datei exportieren,
-auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3 mit den optionalen
-Paketen :literal:`typo3/cms-backend` und :literal:`typo3/cms-fluid`. Siehe
-:ref:`control-center`.
+Profil. Verstöße, Extensions und Ziele haben eine Einstufung des Risikos mit
+ihren Gründen. Listen lassen sich durchsuchen, filtern und sortieren und als
+CSV-Datei exportieren, auch für Excel. Das Modul braucht TYPO3 13.4 oder 14.3
+mit den optionalen Paketen :literal:`typo3/cms-backend` und
+:literal:`typo3/cms-fluid`. Siehe :ref:`control-center`.
 
 Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
 Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede

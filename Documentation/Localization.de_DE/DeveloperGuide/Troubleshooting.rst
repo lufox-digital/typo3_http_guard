@@ -116,12 +116,12 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     :literal:`nr/http-guard-terminal`. Ein Eintrag, den Code nach dem Start
     von TYPO3, zum Beispiel in :file:`ext_tables.php`, vor den ersten oder
     hinter den letzten Guard-Eintrag setzt, lässt jede geschützte Anfrage
-    mit diesem Code scheitern. Ersetzt Code das ganze Array, scheitert nur die
-    :php:`RequestFactory` im Modus :literal:`enforce`; siehe
+    mit diesem Code scheitern. Ersetzt Code das ganze Array, scheitern Anfragen
+    auf dieselbe Weise, aber einige Clients senden ungeprüft; siehe
     :ref:`admin-pitfalls-coverage`.
-*   Code sendet mit der :php:`RequestFactory` eine Anfrage, bevor TYPO3
-    vollständig gestartet ist, zum Beispiel in :file:`ext_localconf.php`. Die
-    Anfrage erst nach dem Start senden.
+*   Code sendet mit der :php:`RequestFactory` oder dem HTTP-Client des
+    Containers eine Anfrage, bevor TYPO3 vollständig gestartet ist, zum Beispiel
+    in :file:`ext_localconf.php`. Die Anfrage erst nach dem Start senden.
 *   Code erzeugt mit
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     eine eigene Request-Factory und übergibt eine Client-Factory-Klasse, die der
@@ -202,14 +202,16 @@ vorbehalten.
 Ein Redirect endet mit redirect_forbidden
 -----------------------------------------
 
-Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas,
-Hosts und Ports. Die endgültige URL direkt aufrufen oder für öffentliche
-Dokumente Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für
-gewöhnliche Anfragen und Public Fetch abgelehnt. Ein gebundener Client folgt
-keinem Redirect und gibt die 3xx-Antwort zurück. Siehe
-:ref:`developer-howto-redirects`. Mit Guzzle 7 folgen Versionen bis 0.1.5
-Redirects mit anderen Statuscodes als 301, 302, 303, 307 und 308 auch zu einem
-anderen Origin, ohne diesen Code zu melden; siehe :ref:`security-versions`.
+Gewöhnliche Anfragen folgen Redirects nur innerhalb desselben Schemas, Hosts
+und Ports. Die endgültige URL direkt aufrufen oder für öffentliche Dokumente
+Public Fetch verwenden. Ein Redirect von HTTPS zu HTTP wird für gewöhnliche
+Anfragen und Public Fetch abgelehnt. Ein gebundener Client folgt keinem
+Redirect und gibt die 3xx-Antwort zurück. Siehe
+:ref:`developer-howto-redirects`; für die Widgets mit TYPO3-Meldungen und das
+Core-Update von TYPO3 siehe :ref:`faq-typo3-news`. Mit Guzzle 7 folgen
+Versionen bis 0.1.5 Redirects mit anderen Statuscodes als 301, 302, 303, 307
+und 308 auch zu einem anderen Origin, ohne diesen Code zu melden; siehe
+:ref:`security-versions`.
 
 Derselbe Code wird schon vor dem Senden gemeldet, wenn die Option
 :literal:`allow_redirects` der Anfrage ungültig ist oder mehr Redirects
@@ -244,6 +246,8 @@ Der Guard hat keine vollständige DNS-Antwort erhalten.
     :literal:`options` und :literal:`sortlist`.
 *   Der Name existiert nicht oder hat weder einen A- noch einen
     AAAA-Eintrag.
+*   Die Anfrage oder die HTTP-Einstellungen von TYPO3 setzen
+    :literal:`force_ip_resolve`, und der Name hat keine Adresse dieser Familie.
 *   Die installierte Version ist 0.1.5 oder älter, und der Name gehört zu einem
     Traffic-Manager oder einem Content-Netzwerk, zum Beispiel
     :literal:`graph.microsoft.com`. Siehe :ref:`security-versions`.

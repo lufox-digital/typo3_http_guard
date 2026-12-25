@@ -107,9 +107,11 @@ example the SDK of a payment provider.
 
 Hits for :php:`RequestFactory` and TYPO3's :php:`GuzzleClientFactory` are
 guarded paths. So is a client that the container injects as
-:php:`GuzzleHttp\ClientInterface` or
-:php:`Psr\Http\Client\ClientInterface`, unless the service configuration
-of the project assigns another client to these interfaces.
+:php:`GuzzleHttp\ClientInterface` or :php:`Psr\Http\Client\ClientInterface`,
+unless the service configuration of the project assigns another client to
+these interfaces. The exception is a hit for :php:`GuzzleClientFactory` in an
+:file:`ext_localconf.php`: a client that is created there keeps the handlers
+of that moment and stays unguarded; see :ref:`security-coverage`.
 :php:`GeneralUtility::getUrl()` is guarded only if the URL begins with
 :literal:`http` or :literal:`https` in lower-case letters. TYPO3 passes other
 spellings, such as :literal:`HTTP://`, to :php:`file_get_contents()`; see
@@ -225,8 +227,9 @@ host, the port and the calling code. The command reads only the events of the
 current policy. No output means that enforce mode would deny none of the
 requests, provided that requests were logged at all; to count the events, run
 :literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
-If the control center records, its view :guilabel:`Policy violations` shows the
-same decisions, also for each extension.
+If the control center records, its view :guilabel:`Policy violations` also shows
+the decisions for each extension, but for the whole selected period: violations
+from before a change of the policy stay in the list.
 
 Every line needs a decision before the switch to enforce:
 
@@ -413,7 +416,9 @@ Step 6: operate
     :ref:`admin-incident`.
 *   Run :literal:`http-guard:config-check --fail-on-warning` in a daily
     scheduled job. From 30 days before a profile expires, and once a review is
-    overdue, it ends with exit code 5; see :ref:`operations-warnings`.
+    overdue, it ends with exit code 5. With the default value of
+    :literal:`tls.requireVerification` it always ends with this code; restrict
+    the option to single warnings then, see :ref:`operations-warnings`.
 *   Renew a profile before its :literal:`expiresAt`. In :literal:`enforce`
     mode an expired endpoint profile makes :php:`forEndpoint()` throw without
     a decision event; see :ref:`admin-incident-classify`. Alert on

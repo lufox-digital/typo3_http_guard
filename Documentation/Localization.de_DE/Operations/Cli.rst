@@ -168,14 +168,15 @@ aller Fehler:
 
 Ist die Liste leer, ist die Policy gültig. Dann nennt :literal:`message`, was
 sonst falsch ist, zum Beispiel einen Handler in :literal:`HTTP.handler`, der
-nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension,
-die an die Stelle der Request-Factory von TYPO3 treten.
+nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension an
+der Stelle der Request-Factory von TYPO3.
 
-:literal:`allowedCidrs#2` ist der zweite Eintrag der Liste. Auch statische
-Hosts, Profile mit ungültiger ID und unbekannte Schlüssel, die nicht wie der
-Name einer Option aussehen, werden mit ihrer Position genannt, weil sie einen
-Wert enthalten könnten. Außer den Namen von Optionen, Profilen, Handlern,
-Klassen und Services wiederholen die Texte nichts aus der Konfiguration.
+:literal:`allowedCidrs#2` ist der zweite Eintrag im Feld
+:literal:`allowedCidrs`. Auch statische Hosts, Profile mit ungültiger ID und
+unbekannte Schlüssel, die nicht wie der Name einer Option aussehen, werden mit
+ihrer Position genannt, weil sie einen Wert enthalten könnten. Außer den Namen
+von Optionen, Profilen, Handlern, Klassen und Services wiederholen die Texte
+nichts aus der Konfiguration.
 
 Clients von Endpunktprofilen und von Public Fetch prüfen außerdem die
 Reihenfolge ihrer Handler, wenn sie erzeugt werden. Zählt eine Meldung diese

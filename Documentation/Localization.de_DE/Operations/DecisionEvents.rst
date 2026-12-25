@@ -74,10 +74,9 @@ Felder
       - Revision der Policy, die die Entscheidung getroffen hat.
     * - :literal:`addressClass`
       - string
-      - Klasse der bis zur Entscheidung geprüften Adressen:
-        :literal:`mixed`, wenn sie zu mehreren Klassen gehören,
-        :literal:`unknown`, wenn keine Adresse klassifiziert wurde. Die
-        Prüfung endet bei der ersten abgelehnten Adresse.
+      - Klasse aller Adressen des Ziels: :literal:`mixed`, wenn sie zu
+        mehreren Klassen gehören, :literal:`unknown`, wenn keine Adresse
+        klassifiziert wurde.
     * - :literal:`scheme`
       - string oder null
       - :literal:`http` oder :literal:`https`; bei einer Verbindung das
@@ -232,8 +231,7 @@ Adressklassen
       - IPv6-Adressen außerhalb der zugewiesenen globalen
         Unicast-Präfixe.
     * - :literal:`mixed`
-      - Die bis zur Entscheidung geprüften Adressen gehören zu mehr als
-        einer Klasse.
+      - Die Adressen des Ziels gehören zu mehr als einer Klasse.
     * - :literal:`unknown`
       - Vor der Entscheidung wurde keine Adresse klassifiziert.
 
@@ -245,43 +243,51 @@ Die vollständige Liste der Netze ist die versionierte Regeldatei
 Wann Felder oder Ereignisse fehlen
 ==================================
 
-*   Fällt die Ablehnung, bevor das Ziel aufgelöst ist, enthält das
-    Ereignis :literal:`"addressClass":"unknown"` und
-    :literal:`"resolverSource":"none"`. Das gilt für
-    :literal:`invalid_target`, :literal:`scheme_forbidden`,
-    :literal:`proxy_unsupported`, :literal:`option_forbidden`,
-    :literal:`authority_mismatch` und für :literal:`endpoint_mismatch`
-    bei falschem Origin oder falscher Methode.
-*   Ereignisse zu einer HTTP-Anfrage, die von den Guard-Middlewares oder dem
-    Transport und nicht von der Policybewertung ausgelöst werden, haben weder
-    :literal:`host` noch :literal:`scheme` und :literal:`port`;
-    :literal:`addressClass` ist :literal:`unknown` und
-    :literal:`resolverSource` ist :literal:`none`. Das gilt in jedem Fall für
-    :literal:`redirect_forbidden`, außerdem für :literal:`grant_invalid`,
-    :literal:`transport_unsupported`, :literal:`configuration_invalid`,
-    :literal:`proxy_unsupported`, :literal:`option_forbidden` und
-    :literal:`authority_mismatch` sowie für :literal:`invalid_target` und
-    :literal:`scheme_forbidden` aus der Prüfung der Roh-URL und aus den
-    Middlewares. Die :literal:`correlationId` führt zu dem Ereignis derselben
-    Anfrage, das den Host nennt, wenn es eines gibt. Ein Ereignis mit
-    :literal:`grant_invalid` für ein abgelaufenes Endpunktprofil nennt das
-    Profil in :literal:`profileId`; Versionen bis 0.1.5 schreiben dort
-    :literal:`null`. Ereignisse der Clients für Verbindungsprofile nennen
-    immer das Profil, dessen Schema und dessen Port, auch wenn das Profil
-    abgelaufen ist.
-*   Kein Ereignis wird geschrieben, wenn :php:`forEndpoint()` ein
-    unbekanntes Profil oder im Modus :literal:`enforce` ein abgelaufenes
-    Profil mit :literal:`grant_invalid` ablehnt, wenn die
-    Verbindungs-Factory ein unbekanntes Profil ablehnt, wenn
-    :php:`TransferCredentials` einen Benutzernamen oder ein Passwort mit
-    :literal:`option_forbidden` ablehnt oder wenn Public Fetch eine andere
-    Methode als :literal:`GET` oder :literal:`HEAD` ablehnt. Die Exception
-    entsteht, bevor eine Anfrage oder eine Verbindung existiert.
+*   Ablehnungen mit den folgenden Ursachencodes enthalten
+    :literal:`"addressClass":"unknown"` und
+    :literal:`"resolverSource":"none"`: :literal:`invalid_target`,
+    :literal:`scheme_forbidden`, :literal:`proxy_unsupported`,
+    :literal:`option_forbidden`, :literal:`authority_mismatch`,
+    :literal:`redirect_forbidden`, :literal:`grant_invalid`,
+    :literal:`transport_unsupported`, :literal:`configuration_invalid` und
+    :literal:`endpoint_mismatch` bei falschem Origin oder falscher Methode. Die
+    :literal:`correlationId` führt zu dem Ereignis derselben Anfrage, das die
+    Adressklasse nennt, wenn es eines gibt.
+*   Schema, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
+    Redirect ist das der Server, der ihn gesendet hat. Sie fehlen in zwei
+    Fällen: wenn der Guard schon die URL mit :literal:`invalid_target` oder
+    :literal:`scheme_forbidden` ablehnt, und wenn er den HTTP-Client aus dem
+    Container von TYPO3 mit :literal:`configuration_invalid` ablehnt, weil TYPO3
+    noch nicht vollständig gestartet ist oder die Handler-Liste geändert wurde.
+    In Versionen bis 0.1.5 fehlen sie außerdem immer, wenn die Guard-Middlewares
+    oder der Transport eine Anfrage ablehnen, zum Beispiel mit
+    :literal:`redirect_forbidden` oder :literal:`option_forbidden`.
+*   Ein Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
+    Endpunktprofil nennt das Profil in :literal:`profileId`; Versionen bis 0.1.5
+    schreiben dort :literal:`null`. Ereignisse der Clients für
+    Verbindungsprofile nennen immer das Profil, dessen Schema und dessen Port,
+    auch wenn das Profil abgelaufen ist.
+*   Kein Ereignis entsteht bei einem Fehler, der auftritt, bevor eine Anfrage
+    oder eine Verbindung existiert:
+
+    *   :php:`forEndpoint()` lehnt ein unbekanntes Profil oder im Modus
+        :literal:`enforce` ein abgelaufenes Profil mit :literal:`grant_invalid`
+        ab.
+    *   :php:`forEndpoint()` oder Public Fetch kann seinen Client nicht
+        erzeugen, weil die Handler-Liste geändert wurde
+        (:literal:`configuration_invalid`).
+    *   Public Fetch lehnt eine andere Methode als :literal:`GET` oder
+        :literal:`HEAD` ab.
+    *   Die Verbindungs-Factory lehnt ein unbekanntes Profil ab, oder
+        :php:`TransferCredentials` lehnt einen Benutzernamen oder ein Passwort
+        mit :literal:`option_forbidden` ab.
+
 *   Im Modus :literal:`disabled` wird kein Ereignis geschrieben, außer
     für :literal:`http-guard:policy-check` und
     :literal:`http-guard:connection-check` und für eine Anfrage, die mit
-    :literal:`configuration_invalid` abgelehnt wird, weil der Handler-Stack
-    nach dem Start von TYPO3 geändert wurde.
+    :literal:`configuration_invalid` abgelehnt wird, weil nach dem Start von
+    TYPO3 die Handler-Liste geändert oder die :php:`RequestFactory` ersetzt
+    wurde.
 *   Eine Anfrage, die Guzzle selbst ablehnt, zum Beispiel weil eine Option
     den falschen Typ hat, erreicht den Guard nicht und hinterlässt kein
     Ereignis; siehe :ref:`operations-reasons`. Dasselbe gilt für eine Anfrage,
@@ -293,19 +299,17 @@ Wann Felder oder Ereignisse fehlen
     enthalten sie trotzdem; siehe
     :ref:`operations-events-counters`.
 *   Entscheidungen über Anfragen, die ein Log-Writer selbst sendet, zählt der
-    Guard, schreibt sie aber nicht ins Log: Der Writer würde sich sonst ohne
-    Ende selbst aufrufen. Lehnt die Policy den Log-Server ab, sagt das kein
-    Eintrag. Die Adresse mit :literal:`http-guard:policy-check` prüfen.
-*   Ein Log-Writer, der beim Schreiben eines Ereignisses fehlschlägt,
-    ändert nie eine Entscheidung. Der Fehler wird im Reporter gezählt
-    und sonst nirgends gemeldet.
-*   Anders ist es, wenn ein Log-Writer nicht erzeugt werden kann. HTTP
-    Guard erzeugt seinen Logger beim Start von TYPO3, und TYPO3 erzeugt
-    dabei die konfigurierten Writer. Schlägt ein Writer dabei fehl, zum
-    Beispiel ein :php:`FileWriter`, dessen Logdatei sich nicht öffnen
-    lässt (TYPO3-Exception 1321804422), stoppt TYPO3 bei jedem
-    Webaufruf und jedem Befehl, auch bei :literal:`http-guard:doctor`.
-    Siehe :ref:`admin-auditing-routing`.
+    Guard, schreibt sie aber nicht ins Log, auch wenn der Writer nicht auf sie
+    wartet: Er würde sich sonst ohne Ende selbst aufrufen. Lehnt die Policy
+    den Log-Server ab, sagt das kein Eintrag. Die Adresse mit
+    :literal:`http-guard:policy-check` prüfen.
+*   Ein Log-Writer, der fehlschlägt, ändert nie eine Entscheidung, weder beim
+    Schreiben eines Ereignisses noch, wenn TYPO3 ihn nicht erzeugen kann, zum
+    Beispiel weil sich die Logdatei nicht öffnen lässt. Das Ereignis geht
+    verloren, der Fehler wird nur im Reporter gezählt, und beim nächsten
+    Ereignis folgt ein neuer Versuch; siehe :ref:`admin-auditing-routing`. In
+    Versionen bis 0.1.5 stoppt ein Log-Writer, der sich nicht erzeugen lässt,
+    TYPO3; siehe :ref:`security-versions`.
 
 .. _operations-events-counters:
 

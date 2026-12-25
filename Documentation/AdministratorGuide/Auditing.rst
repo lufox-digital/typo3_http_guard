@@ -59,12 +59,12 @@ does not use HTTP. When the policy refuses the log server, no log entry can say
 so. Check the address with :literal:`http-guard:policy-check` first.
 
 The web server user and the command line user must both be able to write the
-log file, also when a command or the log rotation creates the file first.
-TYPO3 opens the file when it creates the writer, and HTTP Guard creates its
-logger while TYPO3 boots. If the file cannot be opened, TYPO3 stops with
-exception 1321804422 for every web request and every command,
-:literal:`http-guard:doctor` included. Errors while an event is written do not
-stop TYPO3; see :ref:`operations-events-missing`.
+log file, also when a command or the log rotation creates the file first. If
+TYPO3 cannot open the file, the guard decides as before, but the event is lost;
+with the next event TYPO3 tries again. No command reports this. Check the log
+after every change of its configuration: trigger a denied request through the
+website and find its event; see :ref:`developer-testing-staging`. Versions up to
+0.1.5 stop TYPO3 instead; see :ref:`security-versions`.
 
 .. _admin-auditing-hosts:
 
@@ -326,8 +326,9 @@ What the data cannot prove
     code; see :ref:`admin-auditing-caller`. The :ref:`control-center` derives
     the extension from the call stack.
 *   **No complete totals.** Because of the sample and the rate limit, the number
-    of log entries is not the number of decisions. The control center counts
-    them all while its recording is on.
+    of log entries is not the number of decisions. The control center applies
+    neither, but its figures are a lower bound too; see
+    :ref:`control-center-scope`.
 *   **No tamper protection.** The events are ordinary log entries.
     Forward them to a system with its own integrity protection if audit
     requirements demand it.

@@ -66,8 +66,9 @@ Was die Extension nicht leistet
 Diese Grenzen gehören in das Betriebskonzept, damit sich niemand auf eine
 Funktion verlässt, die es nicht gibt:
 
-*   Sie lässt sich nicht im Backend konfigurieren. Das Modul zeigt nur an;
-    Policys sind PHP-Konfiguration.
+*   Ihre Policy lässt sich nicht im Backend ändern. Sie ist PHP-Konfiguration,
+    und das Modul zeigt nur an. Im Backend einstellbar ist allein die
+    Aufzeichnung der Schaltzentrale; siehe :ref:`control-center-settings`.
 *   Sie hat weder ein Dashboard-Widget noch einen Metrik-Endpunkt. Ein
     Monitoringsystem wertet das Entscheidungsprotokoll aus; siehe
     :ref:`admin-auditing`.

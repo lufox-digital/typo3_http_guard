@@ -161,8 +161,16 @@ Modus des Guards:
 
 Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
 HTTP-Einstellungen von TYPO3 gilt weiterhin. Der Transfer endet an der Grenze,
-und nichts darüber wird gespeichert. Andere Grenzen werden beim Aufruf
-übergeben:
+und nichts darüber wird gespeichert. Nur eine Namensauflösung des Guards wird
+nicht unterbrochen: Läuft die Zeit währenddessen ab, endet der Abruf nach ihr.
+Wie lange eine Auflösung dauern kann, steht unter :ref:`security-dns`.
+
+Für die Header-Zeilen einer Antwort gilt eine eigene Grenze. Im Modus
+:literal:`enforce` sind es 256 KiB. In den anderen Modi sendet Guzzle die
+Anfrage, und nur libcurl begrenzt sie: ab Version 8.3.0 auf 300 KiB. Ältere
+Versionen haben keine Grenze.
+
+Andere Grenzen werden beim Aufruf übergeben:
 
 .. code-block:: php
     :caption: Engere Grenzen für eine Linkvorschau
@@ -183,15 +191,14 @@ Eine Antwort mit einem Fehlerstatus wie 404 wird zurückgegeben. Jeder andere
 Fehler ist eine Exception, die :php:`Psr\Http\Client\ClientExceptionInterface`
 implementiert:
 
-* :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine
-  ihrer
-    Adressen, einen Redirect oder die Methode ab.
+*   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine
+    ihrer Adressen, einen Redirect oder die Methode ab.
 *   :php:`PublicFetchLimitException`: Die Antwort ist zu groß, oder der Abruf
     dauert zu lange.
 *   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
-    :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder
-    leitet zu oft weiter. Ihre Meldung kann die URL enthalten und ist deshalb
-    nicht für Besucher bestimmt.
+    :php:`TooManyRedirectsException`: Der Server ist nicht oder nicht innerhalb
+    von :php:`connectSeconds` erreichbar, oder er leitet zu oft weiter. Ihre
+    Meldung kann die URL enthalten und ist deshalb nicht für Besucher bestimmt.
 
 Die erste vor :php:`ClientExceptionInterface` abfangen, denn sie implementiert
 auch dieses Interface.
@@ -347,11 +354,11 @@ Fetch nehmen keine Anfrageoptionen an.
       - :literal:`option_forbidden`
 
 Die Ablehnung nennt die Option nicht. Die Optionen des Aufrufs mit dieser
-Tabelle vergleichen. Der Typ eines Werts zählt: :literal:`timeout` akzeptiert
-:php:`5` und :php:`2.5`, aber nicht :php:`'5'`, und :literal:`http_errors`
-akzeptiert :php:`false`, aber nicht :php:`0`. Ein Wert mit falschem Typ kann
-auch mit einer Exception von Guzzle selbst enden; siehe
-:ref:`operations-reasons`.
+Tabelle vergleichen. Der Typ eines Werts zählt: :literal:`http_errors`
+akzeptiert :php:`false`, aber nicht :php:`0`. Guzzle 8 lehnt einen Wert mit
+falschem Typ selbst ab, mit einer :php:`InvalidArgumentException`. Eine als
+Text angegebene Zahl, zum Beispiel :php:`'5'` für :literal:`timeout`, wandelt
+Guzzle 7 um; Guzzle 8 lehnt sie ab. Siehe auch :ref:`operations-reasons`.
 
 :literal:`sink` kann in einen Dateipfad, eine Resource oder einen
 PSR-7-Stream schreiben, ohne dass der Guard eine zusätzliche Kopie der
