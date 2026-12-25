@@ -10,11 +10,14 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
 
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\NrHttpGuard\EventListener\CacheFlushListener;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
+use TYPO3\CMS\Core\Cache\Event\CacheFlushEvent;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 use TYPO3\CMS\Core\Error\PageErrorHandler\PageContentErrorHandler;
+use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -46,6 +49,30 @@ final class CoreRequestsTest extends FunctionalTestCase
     public function getUrlAnswersFalse(): void
     {
         self::assertFalse(GeneralUtility::getUrl(self::REFUSED));
+    }
+
+    /**
+     * The manual warns about this limit. If the test fails, TYPO3 sends such an address through its RequestFactory:
+     * then the warning has to go.
+     */
+    #[Test]
+    public function getUrlLeavesASchemeInUpperCaseToPhp(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        $url     = '127.0.0.1:' . explode(':', (string) stream_socket_get_name($server, false))[1] . '/';
+        $timeout = ini_set('default_socket_timeout', '1');
+        try {
+            foreach (['http://' => false, 'HTTP://' => true] as $scheme => $reached) {
+                // PHP connects and waits for an answer that never comes.
+                @GeneralUtility::getUrl($scheme . $url);
+                $connection = @stream_socket_accept($server, 0);
+                self::assertSame($reached, is_resource($connection), $scheme);
+            }
+        } finally {
+            ini_set('default_socket_timeout', (string) $timeout);
+            fclose($server);
+        }
     }
 
     /** Extensions such as crawler and powermail pass the argument that the class of the Core expects. */
@@ -84,6 +111,15 @@ final class CoreRequestsTest extends FunctionalTestCase
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = [];
 
         self::assertSame(PolicyException::CONFIGURATION_INVALID, self::refusal(fn () => $this->get(RequestFactory::class)->request(self::REFUSED)));
+    }
+
+    /** Otherwise a deployment goes on although the site answers every request with an error. */
+    #[Test]
+    public function aCacheFlushReachesTheListenerThatNamesTheReason(): void
+    {
+        $listeners = $this->get(ListenerProvider::class)->getAllListenerDefinitions()[CacheFlushEvent::class] ?? [];
+
+        self::assertContains(CacheFlushListener::class, array_column($listeners, 'service'));
     }
 
     /** @return list<int|string> the names under which the handlers are registered, in their order */
