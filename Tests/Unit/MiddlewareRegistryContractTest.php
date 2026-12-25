@@ -16,6 +16,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
+use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -211,6 +212,42 @@ final class MiddlewareRegistryContractTest extends TestCase
         self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
     }
 
+    /** An extension used the guard in its ext_localconf.php, and a later one sets the policy. */
+    #[DataProvider('laterPolicies')]
+    public function testAPolicyThatChangesAfterItsFirstUseIsNotIgnored(mixed $policy, string $explanation): void
+    {
+        $this->fixture                                          = new AdapterRuntimeFixture(register: false);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
+        $before                                                 = $GLOBALS['TYPO3_CONF_VARS'];
+        try {
+            $this->fixture->middleware->bootCompleted();
+            self::fail('The guard follows a policy that is not the deployed one');
+        } catch (PolicyException $failure) {
+            self::assertSame('configuration_invalid', $failure->reasonCode());
+            self::assertStringStartsWith($explanation, $failure->explanation);
+        }
+        self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
+    }
+
+    /** @return iterable<string,array{mixed,string}> */
+    public static function laterPolicies(): iterable
+    {
+        yield 'other mode' => [['mode' => 'observe'], RegistrationMessage::EARLY_POLICY];
+        yield 'further address' => [['deniedCidrs' => ['8.8.4.4/32']], RegistrationMessage::EARLY_POLICY];
+        yield 'invalid policy' => [['mode' => 'open'], 'The policy of HTTP Guard is invalid: mode must be '];
+        yield 'no policy' => [null, RegistrationMessage::EARLY_POLICY];
+    }
+
+    public function testAPolicyThatIsSetAgainWithTheSameMeaningIsAccepted(): void
+    {
+        $this->fixture = new AdapterRuntimeFixture(register: false);
+        self::assertTrue($this->fixture->loader->isCurrent());
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] += ['mode' => $this->fixture->config->mode];
+        self::assertTrue($this->fixture->loader->isCurrent());
+        $this->fixture->middleware->bootCompleted();
+        $this->fixture->middleware->assertValid();
+    }
+
     #[DataProvider('guardSides')]
     public function testBothRegisteredMiddlewareCallbacksRevalidateBeforeAnOfflineLeaf(string $side): void
     {
@@ -272,7 +309,7 @@ final class MiddlewareRegistryContractTest extends TestCase
             return $fixture->guarded;
         };
         $registration = new RawRequestFactoryRegistration($lookup, static fn (): RequestFactory => $fixture->guarded);
-        $middleware   = new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $registration);
+        $middleware   = new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $registration);
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         $middleware->register();

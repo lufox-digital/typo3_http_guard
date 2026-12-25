@@ -218,11 +218,11 @@ Geschützt sind der registrierte Core-RequestFactory-Pfad nach Aktivierung, der
 HTTP-Client, den TYPO3 in seinem Container als
 :php:`Psr\Http\Client\ClientInterface` und :php:`GuzzleHttp\ClientInterface`
 anbietet, und die gebundenen Clients der Guard-Factories. Den Client des
-Containers teilen sich alle Services eines Prozesses, und er behält die
-Handler, die bei seiner Erzeugung registriert sind. Mit dieser Extension
-erzeugt ihn der Container erst mit dem ersten Request. Bei widersprüchlichen
-Middlewarepositionen oder ABI-/Versionskonflikten wird der geschützte Pfad
-ausdrücklich abgelehnt. Bestehende Core-Kontextrestriktionen bleiben kumulativ.
+Containers teilen sich alle Services eines Prozesses. Er behält die Handler, die
+bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
+Request nach. Bei widersprüchlichen Middlewarepositionen oder
+ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
+Bestehende Core-Kontextrestriktionen bleiben kumulativ.
 Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
 keine privaten Rechte.
 
@@ -236,8 +236,7 @@ Folgende Pfade benötigen eine eigene Integration:
   den Eintrag :literal:`after: 'nr-http-guard/register'`. Im Modus enforce lehnen
   die geschützte RequestFactory und der HTTP-Client des Containers frühere
   Aufrufe mit :literal:`configuration_invalid` ab. In den Modi observe und
-  disabled gehen sie ohne Meldung hinaus, und der Client des Containers arbeitet
-  danach bis zum Ende des Prozesses ohne den Guard.
+  disabled gehen sie ohne Meldung hinaus.
 * Requests, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das
   Install-Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, daher
   sendet sie die RequestFactory von TYPO3 selbst.
@@ -247,7 +246,8 @@ Folgende Pfade benötigen eine eigene Integration:
   vor der Registrierung entstehen oder nachdem eine Extension das ganze Array
   :literal:`HTTP.handler` ersetzt hat. Eine Extension muss stattdessen einen
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
-  Container, den ein Projekt mit einer eigenen Factory erzeugt.
+  Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
+  erzeugt.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

@@ -113,12 +113,8 @@ final class ObserveRedirectTest extends TestCase
     #[DataProvider('callsThatFollowNoRedirect')]
     public function testACallThatFollowsNoRedirectLeavesNothingInTheQueue(Closure $send): void
     {
-        $policy = new LifecyclePolicy(null, false, 'observe');
-        $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
-        $stack  = HandlerStack::create(static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
-        $stack->push($pair->boundary, 'nr/http-guard-boundary');
-        $stack->push($pair->terminal, 'nr/http-guard-terminal');
-        Utils::queue()->run();
+        $policy   = new LifecyclePolicy(null, false, 'observe');
+        $stack    = $this->settledRedirect($policy);
         $response = $send(new Client(['handler' => $stack]), $stack);
         self::assertSame(302, $response->getStatusCode());
         self::assertTrue(Utils::queue()->isEmpty());
@@ -135,6 +131,41 @@ final class ObserveRedirectTest extends TestCase
         yield 'Guzzle without redirects' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => false, 'http_errors' => false])];
         yield 'Guzzle with a maximum of zero' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 0], 'http_errors' => false])];
         yield 'handler stack without a client, which sets no option' => [static fn (Client $client, HandlerStack $stack): ResponseInterface => $stack(new Request('GET', 'https://public.example/path'), [])->wait()];
+    }
+
+    /** Enforce mode refuses these settings. Guzzle 7 follows no redirect with them, and Guzzle 8 sends no request. */
+    #[DataProvider('emptyRedirectSettings')]
+    public function testAnEmptyRedirectSettingLeavesNothingInTheQueue(mixed $setting): void
+    {
+        $policy  = new LifecyclePolicy(null, false, 'observe');
+        $client  = new Client(['handler' => $this->settledRedirect($policy)]);
+        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => $setting]));
+        self::assertSame($this->plainOutcome([new Response(302, ['Location' => 'https://other.example/next'])], ['allow_redirects' => $setting])[0], $outcome);
+        self::assertTrue(Utils::queue()->isEmpty());
+        // The option check of enforce mode refuses the setting itself. No redirect is reported.
+        self::assertSame(RuntimeSupport::major() === 8 ? [] : ['allow:-', 'unverifiable:redirect_forbidden'], $this->events($policy));
+    }
+
+    /** @return iterable<string,array{mixed}> */
+    public static function emptyRedirectSettings(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'an empty string' => [''];
+        yield 'a maximum of "0"' => [['max' => '0']];
+        yield 'a maximum of false' => [['max' => false]];
+        yield 'an empty string as maximum' => [['max' => '']];
+    }
+
+    /** The guard above a handler that answers at once, like the native handler for a synchronous request. */
+    private function settledRedirect(LifecyclePolicy $policy): HandlerStack
+    {
+        $pair  = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
+        $stack = HandlerStack::create(static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
+        $stack->push($pair->boundary, 'nr/http-guard-boundary');
+        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+        Utils::queue()->run();
+
+        return $stack;
     }
 
     public function testStatus300IsReportedOnlyWhereTheInstalledGuzzleFollowsIt(): void

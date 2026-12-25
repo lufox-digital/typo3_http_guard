@@ -67,7 +67,7 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Schemafehler, widersprüchliche Registry oder Middlewareposition, eine
         Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
-        im Container, bevor TYPO3 gestartet ist.
+        im Container, bevor der Guard registriert ist.
       - Die Meldung lesen, sie nennt die Ursache, siehe
         :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine
@@ -80,7 +80,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
         einen eigenen Schlüssel ergänzen. Einen Request, den Code während des
-        Starts von TYPO3 sendet, später senden.
+        Starts von TYPO3 sendet, später senden; :ref:`security-coverage` nennt
+        den Eintrag, den ein Listener für das :php:`BootCompletedEvent` braucht.
 
 Interne DNS-Fehler werden an der Resolvergrenze gegebenenfalls als
 :literal:`resolution_unverified` zusammengefasst. Ein Reason-Code ist kein

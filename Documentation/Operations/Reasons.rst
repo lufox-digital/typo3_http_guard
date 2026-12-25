@@ -65,7 +65,7 @@ investigation; it does not permit an automatic replacement transport.
       - Schema error, inconsistent registry or middleware position, a request
         factory that code created with a client factory class of its own, or a
         request of the RequestFactory or of the container's HTTP client before
-        TYPO3 has booted.
+        the guard is registered.
       - Read the message, which names the cause, see
         :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, check whether an
@@ -77,7 +77,8 @@ investigation; it does not permit an automatic replacement transport.
         behind the guard, which works from the next request on, or an active
         extension replaces the whole array :literal:`HTTP.handler`. That
         extension has to add its own key instead. A request that code sends
-        while TYPO3 boots has to be sent later.
+        while TYPO3 boots has to be sent later; :ref:`security-coverage` names
+        the entry that a listener for the :php:`BootCompletedEvent` needs.
 
 Internal DNS errors may be summarized as
 :literal:`resolution_unverified` at the resolver boundary. A reason

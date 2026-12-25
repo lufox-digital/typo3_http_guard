@@ -216,12 +216,12 @@ Protection covers the registered Core RequestFactory path after activation, the
 HTTP client that TYPO3 offers in its container as
 :php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`,
 and the bound clients produced by guard factories. All services of a process
-share the client of the container, and it keeps the handlers that are
-registered when it is created. With this extension the container creates it
-with its first request. Inconsistent middleware positions or ABI and version
-conflicts explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does not grant
-private access to the public Core client.
+share the client of the container. It keeps the handlers that are registered
+when it is created, but looks up those of the guard with each request.
+Inconsistent middleware positions or ABI and version conflicts explicitly
+reject the protected path. Existing Core context restrictions remain
+cumulative. A flat legacy Vault host list does not grant private access to the
+public Core client.
 
 The extension cannot contain arbitrary PHP code execution. These
 paths require their own integration:
@@ -232,8 +232,7 @@ paths require their own integration:
   that sends requests the entry :literal:`after: 'nr-http-guard/register'`. In
   enforce mode the guarded RequestFactory and the HTTP client of the container
   refuse earlier calls with :literal:`configuration_invalid`. In observe and
-  disabled mode they are sent without a report, and the client of the container
-  then works without the guard until the process ends.
+  disabled mode they are sent without a report.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   RequestFactory sends them.
@@ -243,7 +242,7 @@ paths require their own integration:
   created before the registration, or after an extension has replaced the whole
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
-  creates with a factory of its own.
+  creates with a factory of its own or with an expression.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.

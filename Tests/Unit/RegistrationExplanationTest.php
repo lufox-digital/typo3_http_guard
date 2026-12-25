@@ -59,9 +59,27 @@ final class RegistrationExplanationTest extends TestCase
         foreach (['', 'https://user:secret@example.com', "Vendor\\Foreign\n", 'Vendor\\\\Foreign', 'Vendor\2', 7, null] as $n => $value) {
             yield 'value that is no class name ' . $n => [[RequestFactory::class => ['className' => $value]], 'no class name'];
         }
-        yield 'no replacement' => [[], 'no class name'];
         yield 'replacement that is no array' => [[RequestFactory::class => 'Vendor\Foreign\RequestFactory'], 'no class name'];
-        yield 'objects that are no array' => ['Vendor\Foreign\RequestFactory', 'no class name'];
+    }
+
+    /** An extension that sends a request in its ext_localconf.php meets this before HTTP Guard is loaded. */
+    #[DataProvider('missingMappings')]
+    public function testAMissingReplacementIsNotBlamedOnAnotherExtension(mixed $objects): void
+    {
+        $this->fixture                                = new AdapterRuntimeFixture();
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = $objects;
+        self::assertSame(
+            self::MAPPING . 'not set. TYPO3 has not loaded ext_localconf.php of HTTP Guard yet, or something removed the entry afterwards.',
+            self::explanation($this->fixture->registration->assertValid(...)),
+        );
+    }
+
+    /** @return iterable<string,array{mixed}> */
+    public static function missingMappings(): iterable
+    {
+        yield 'no replacement' => [[]];
+        yield 'no replaced class at all' => [null];
+        yield 'objects that are no array' => ['Vendor\Foreign\RequestFactory'];
     }
 
     public function testTheTypeOfAForeignServiceIsNamed(): void
@@ -97,7 +115,7 @@ final class RegistrationExplanationTest extends TestCase
         self::assertSame(
             'The service ' . RequestFactory::class . ' was of the type ' . $foreign::class
                 . ' before HTTP Guard replaced it. It has to be the class of the TYPO3 Core: another extension defines or decorates this service.',
-            self::explanation(static fn (): RequestFactory => new $guarded(new GuzzleClientFactory(), $fixture->loader, $fixture->registration, static fn () => $fixture->engine, static fn () => $fixture->policy, $foreign)),
+            self::explanation(static fn (): RequestFactory => new $guarded(new GuzzleClientFactory(), $fixture->activePolicy(), $fixture->registration, $foreign)),
         );
     }
 

@@ -27,6 +27,7 @@ use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Http\ActivePolicy;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
@@ -122,20 +123,19 @@ final class AdapterRuntimeFixture
         };
         $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
         $core               = new GuzzleClientFactory();
+        $this->boot         = new DiagnosticBootState();
         $guarded            = new $replacement(
             $core,
-            $this->loader,
+            $this->activePolicy(),
             $this->registration,
-            fn (): PolicyEngine => $this->engine,
-            fn (): PolicyRegistry => $this->policy,
             new RequestFactory($core),
         );
         $this->guarded    = $guarded;
-        $this->middleware = new MiddlewareRegistry($this->factory, $this->config, new GlobalHttpDefaults(), $this->registration);
+        $this->middleware = new MiddlewareRegistry($this->factory, $this->loader, new GlobalHttpDefaults(), $this->registration);
         if ($register) {
             $this->middleware->register();
+            $this->boot->registered = true;
         }
-        $this->boot        = new DiagnosticBootState();
         $this->diagnostics = new DiagnosticsService(
             $this->loader,
             $this->boot,
@@ -145,6 +145,12 @@ final class AdapterRuntimeFixture
             fn (): PolicyRegistry => $this->policy,
             $this->clock,
         );
+    }
+
+    /** @param (Closure(): PolicyEngine)|null $engine */
+    public function activePolicy(?Closure $engine = null): ActivePolicy
+    {
+        return new ActivePolicy($this->boot, $this->loader, $this->library, $this->clock, $engine ?? fn (): PolicyEngine => $this->engine, fn (): PolicyRegistry => $this->policy);
     }
 
     /** @return array<string,mixed> */
