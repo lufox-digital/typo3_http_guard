@@ -339,10 +339,13 @@ and the extension ZIP.
 
 - **Alpha status.** Every published version is intended for evaluation.
 - **TYPO3's HTTP path only.** The guard covers the registered `RequestFactory`
-  path, factory-created clients, bound clients and Public Fetch. Clients created
-  with `new \GuzzleHttp\Client()`, direct cURL or socket calls, third-party SDKs
-  with their own HTTP stack and requests during early bootstrap are outside the
-  guard; a [recipe](Documentation/DeveloperGuide/HowTo.rst#developer-howto-migrate)
+  path, the HTTP client in TYPO3's container, factory-created clients, bound
+  clients and Public Fetch. While TYPO3 boots, `enforce` mode refuses the
+  requests of the first two, and the other modes send them. Clients created with
+  `new \GuzzleHttp\Client()`, other clients that code creates while TYPO3 boots,
+  direct cURL or socket calls and third-party SDKs with their own HTTP stack are
+  outside the guard; a
+  [recipe](Documentation/DeveloperGuide/HowTo.rst#developer-howto-migrate)
   describes how to bring an existing Guzzle client under the guard. With
   Guzzle 7, a request that passes its own `handler` request option replaces the
   handler stack and is not covered.

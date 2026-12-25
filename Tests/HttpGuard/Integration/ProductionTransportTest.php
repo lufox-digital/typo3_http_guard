@@ -753,6 +753,8 @@ final class ProductionTransportTest extends TestCase
                 self::fail('An answer without its headers was accepted');
             } catch (GuzzleException $failure) {
                 self::assertNotInstanceOf(PolicyException::class, $failure);
+                // Guzzle itself writes of three attempts here and blames the body of the request.
+                self::assertStringStartsWith('cURL error 0: The connection closed before a complete response header block was received (', $failure->getMessage());
             }
             self::assertSame(1, $requests() - $before, $method);
         }

@@ -95,9 +95,9 @@ Fields
         call. A redirect that is followed is a request of its own, with an
         identifier of its own. The guard generates the value and never takes
         it from the request. The identifier has 24 hexadecimal digits. The one
-        of a request that a log writer sends has 26, and one of 28 digits
-        belongs to a request that may be one of the log writer; see
-        :ref:`api-nested-requests-send`.
+        of a request that a log writer sends while it writes such an event has
+        26, and one of 28 digits belongs to a request that may be one of these;
+        see :ref:`api-nested-requests-send`.
     * - :literal:`host`
       - string, optional
       - Target host: an HMAC-SHA256 value with

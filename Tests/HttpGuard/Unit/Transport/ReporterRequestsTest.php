@@ -153,6 +153,21 @@ final class ReporterRequestsTest extends TestCase
         }
     }
 
+    /** The same writer also sends the log entries of other code. The guard knows nothing about them and treats their requests like all others. */
+    public function testARequestForALogEntryOfOtherCodeIsAnOrdinaryOne(): void
+    {
+        $this->log(function (): void {
+            $this->client->request('POST', 'https://logs.internal.example/collect');
+        });
+        foreach (range(1, 5) as $entry) {
+            self::assertFalse($this->isSent('https://logs.internal.example/collect'), 'entry ' . $entry);
+        }
+        // One record for each of the five entries, and once a minute one for a request that the writer sends for such a record.
+        self::assertSame(array_fill(0, 6, 'deny logs.internal.example'), $this->records);
+        $digits = array_map(static fn (DecisionEvent $event): int => strlen($event->correlationId), $this->policy->reporter->events);
+        self::assertSame([24 => 5, 26 => 6], array_count_values($digits));
+    }
+
     /** Without its record nobody would learn why the log system receives nothing. */
     public function testTheRefusalOfTheLogSystemIsLoggedOnceAMinute(): void
     {

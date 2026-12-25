@@ -18,10 +18,12 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class GuardHealthTest extends TestCase
 {
@@ -46,7 +48,7 @@ final class GuardHealthTest extends TestCase
     protected function setUp(): void
     {
         $this->original             = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true]];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true, 'handler' => self::handlers()]];
         foreach (self::proxyVariables() as $key => $value) {
             $this->proxyEnvironment[$key] = $value;
             putenv($key);
@@ -129,7 +131,7 @@ final class GuardHealthTest extends TestCase
     {
         $GLOBALS['TYPO3_CONF_VARS'] = [
             'EXTCONF' => ['nr_http_guard' => ['mode' => $mode]],
-            'HTTP'    => ['verify' => true, 'debug' => '/secret/trace.log', 'allow_redirects' => ['strict' => 'secret']],
+            'HTTP'    => ['verify' => true, 'handler' => self::handlers(), 'debug' => '/secret/trace.log', 'allow_redirects' => ['strict' => 'secret']],
         ];
         $report = (new GuardHealth($this->service()))->report();
         self::assertSame([true, false, $reason, $settings], [$report['configurationValid'], $report['protected'], $report['reasonCode'], $report['refusedHttpSettings']]);
@@ -243,6 +245,14 @@ final class GuardHealthTest extends TestCase
         return $variables;
     }
 
+    /** @return array<string,callable> */
+    private static function handlers(): array
+    {
+        $layer = static fn (callable $next): callable => $next;
+
+        return [MiddlewareRegistry::BOUNDARY => $layer, MiddlewareRegistry::TERMINAL => $layer];
+    }
+
     /** @param (callable(): object)|null $registry */
     private function service(?callable $registry = null): DiagnosticsService
     {
@@ -268,6 +278,7 @@ final class GuardHealthTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

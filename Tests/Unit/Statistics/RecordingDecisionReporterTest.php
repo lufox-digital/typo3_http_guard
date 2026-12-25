@@ -33,6 +33,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class RecordingDecisionReporterTest extends TestCase
 {
@@ -314,6 +315,7 @@ final class RecordingDecisionReporterTest extends TestCase
             static fn (): PolicyEngine => $engine,
             static fn (): PolicyRegistry => $fixture->policy,
             $fixture->clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

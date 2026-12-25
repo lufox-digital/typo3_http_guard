@@ -284,9 +284,20 @@ changelog first and then change the constraint with
 
 In a classic installation, update the extension in the Extension Manager,
 from the TER or by uploading the new archive with the option
-:guilabel:`Overwrite`. Then run the commands shown in
-:ref:`installation-classic`. :literal:`extension:setup` adds to the table of the
-:ref:`control-center` what a new version needs.
+:guilabel:`Overwrite`. Run :literal:`cache:flush` right after the files have
+changed, also on the way back to an earlier version: TYPO3 keeps its former
+service container, which does not fit the new files, so the website and the
+backend answer with HTTP 500 until all caches are flushed. Then run the other
+commands shown in :ref:`installation-classic`. :literal:`extension:setup` adds
+to the table of the :ref:`control-center` what a new version needs.
+
+Without a command line, use the Install Tool. It also opens while the website
+answers with HTTP 500. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
+open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+on TYPO3 13.4, log in with the password of the Install Tool and choose
+:guilabel:`Maintenance > Flush cache`. In place of :literal:`extension:setup`,
+use :guilabel:`Analyze Database Structure` there. The last resort for the caches
+is to delete the folder :file:`typo3temp/var/cache/`.
 
 Rebuild the caches and restart long-running workers after each policy or
 package change: a client keeps the policy with which it was created.

@@ -99,9 +99,10 @@ Felder
         Socket-Aufrufs. Ein Redirect, dem Guzzle folgt, ist eine eigene Anfrage
         mit einer eigenen Kennung. Der Guard erzeugt den Wert selbst und
         übernimmt ihn nie aus der Anfrage. Die Kennung hat 24
-        Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet, sind
-        es 26, und eine Kennung mit 28 Ziffern gehört zu einer Anfrage, die vom
-        Log-Writer stammen kann; siehe :ref:`api-nested-requests-send`.
+        Hexadezimalziffern. Bei einer Anfrage, die ein Log-Writer sendet,
+        während er ein solches Ereignis schreibt, sind es 26, und eine Kennung
+        mit 28 Ziffern gehört zu einer Anfrage, die vielleicht eine von diesen
+        ist; siehe :ref:`api-nested-requests-send`.
     * - :literal:`host`
       - string, optional
       - Zielhost: ein HMAC-SHA256-Wert bei :literal:`logging.hostMode`

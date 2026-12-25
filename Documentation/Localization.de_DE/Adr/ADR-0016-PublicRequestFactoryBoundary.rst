@@ -89,11 +89,14 @@ herum zu öffnen.
   Exception nur in der Request-Factory umzuwandeln, wurde verworfen: Der
   Fehlerseiten-Handler des Core erzeugt einen Client und sendet damit, ohne
   :php:`request()` aufzurufen.
-* **Eine Factory, die Code selbst erzeugt, ist geschützt.** Der Konstruktor der
-  Ersatzklasse nimmt das eine Argument der Core-Klasse an und bezieht den Guard
-  aus dem Service des Containers. Eine Client-Factory, deren Klasse der
-  Container nicht verwendet, lehnt der Modus :literal:`enforce` ab, denn nichts
-  belegt, ob ihre Clients die Handler des Guards enthalten.
+* **Eine Factory, die Code mit** :php:`GeneralUtility::makeInstance()`
+  **erzeugt, ist geschützt.** Der Konstruktor der Ersatzklasse nimmt das eine
+  Argument der Core-Klasse an und bezieht den Guard aus dem Service des
+  Containers. Eine Client-Factory, deren Klasse der Container nicht verwendet,
+  lehnt der Modus :literal:`enforce` ab, denn nichts belegt, ob ihre Clients die
+  Handler des Guards enthalten. TYPO3 ersetzt eine Klasse nur in dieser Methode:
+  Eine Factory aus :php:`new RequestFactory()` oder einer eigenen Unterklasse
+  bleibt die Klasse des Core, die nur die registrierten Handler schützen.
 * **Ein zweiter Container im selben Prozess verwendet die registrierten
   Handler.** In TYPO3 13.4 und in 14.3 vor 14.3.8 bootet der Befehl
   :literal:`language:update` TYPO3 ein zweites Mal mit einem eigenen Container,
@@ -129,9 +132,9 @@ Konsequenzen
 Die registrierte Core-Factory prüft die URI damit früher, ohne dass ein zweiter
 HTTP-Stack nötig ist. Eine inkompatible ABI oder eine widersprüchliche
 Registrierung führt zu einem kontrollierten Fehler. Projekte, die die Factory
-selbst ersetzen, brauchen eine ausdrückliche Integration. Frühe
-Bootstrap-Aufrufe, unabhängige Clients und direkte Sockets erfasst diese Grenze
-nicht.
+selbst ersetzen, brauchen eine ausdrückliche Integration. Unabhängige Clients,
+auch solche, die Code während des Starts von TYPO3 erzeugt, und direkte Sockets
+erfasst diese Grenze nicht.
 Bei bereits erzeugten PSR-18-Requests bleibt die Verantwortung für die rohe
 URI beim Aufrufer, siehe :ref:`api-raw-uri` und :ref:`security-coverage`.
 

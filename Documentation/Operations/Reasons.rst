@@ -106,7 +106,9 @@ automatically.
         request of :php:`RequestFactory` or of the container's HTTP client
         before the guard is registered, another extension that replaces the
         :php:`RequestFactory`, or a request factory that code created with a
-        client factory class of its own.
+        client factory class of its own. Only from :literal:`doctor`: the client
+        factory in the container creates clients without the handlers of the
+        guard, or none at all.
       - Read the message: it names the cause; see
         :ref:`operations-invalid-configuration`. Send a request that comes too
         early after TYPO3 has booted; :ref:`security-coverage` names the entry
