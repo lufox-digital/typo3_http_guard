@@ -147,7 +147,7 @@ Die öffentliche Codecov-API meldet am 9. Oktober 2026 für Main
 ersetzt den früheren Verarbeitungsfehler. :literal:`branches=0` belegt
 weder eine gemessene Zweigabdeckung noch das Fehlen von Zweigen im Code.
 Die lokale historische Baseline von 80,80 % bleibt eine andere Messung. Der
-`echte Projektlink <https://app.codecov.io/gh/netresearch/typo3_http_guard>`_
+`echte Projektlink <https://app.codecov.io/gh/lufox-digital/typo3_http_guard>`_
 bleibt überprüfbar.
 
 Scorecard-Werte gehören zu ihrer Quelle und ihrem Datum. Ein erfolgreicher
