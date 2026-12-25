@@ -169,7 +169,8 @@ Rollback
 ========
 
 Für einen bewussten Rollback werden vorherige Policy, Extension und
-Dependency-Lock gemeinsam wiederhergestellt; danach Caches neu aufbauen (ohne
+Dependency-Lock gemeinsam wiederhergestellt. Eine Version vor 0.2.0 weist eine
+Policy mit :literal:`connections` zurück. Danach Caches neu aufbauen (ohne
 Composer wie unter :ref:`installation-update` beschrieben), Worker neu starten
 und Funktions-/Auditprüfungen wiederholen.
 Alternativ kann ausdrücklich :literal:`observe` oder :literal:`disabled`
