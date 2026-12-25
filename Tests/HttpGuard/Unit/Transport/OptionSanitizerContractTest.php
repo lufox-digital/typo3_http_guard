@@ -252,6 +252,14 @@ final class OptionSanitizerContractTest extends TestCase
         yield 'base URI cannot reroute a resolved request' => [['base_uri' => 'https://ignored.test']];
     }
 
+    /** A request names a version of its own, which counts when no option replaces it. */
+    public function testTheVersionOfTheRequestIsCheckedAsWell(): void
+    {
+        self::assertSame(['proxy' => '', 'protocols' => ['http', 'https']], (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test', version: '1.0'), []));
+        $this->expectExceptionObject(new PolicyException('option_forbidden'));
+        (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test', version: '3'), []);
+    }
+
     #[DataProvider('redirectSettings')]
     public function testRedirectSettingsRespectThePolicyLimit(mixed $settings, bool $allowed): void
     {

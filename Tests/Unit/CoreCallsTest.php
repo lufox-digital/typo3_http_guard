@@ -126,6 +126,7 @@ final class CoreCallsTest extends TestCase
         }
         self::assertSame([$sent, $sent, $sent], array_map(static fn (UriInterface $uri): string => (string) $uri->withFragment(''), $seen->getArrayCopy()));
         self::assertSame('', $seen[0]->getFragment());
+        self::assertSame($seen[2]->getFragment(), $seen[1]->getFragment(), 'Observe mode sends what the caller asked for');
     }
 
     /** @return iterable<string,array{string,string}> */
