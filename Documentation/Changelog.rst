@@ -163,9 +163,6 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
-Each view of the policy explorer, the browser simulation on GitHub Pages, has
-an address and a page title of its own, and the explorer links to this manual.
-
 .. _changelog-unreleased-connections:
 
 Bound non-HTTP connections
