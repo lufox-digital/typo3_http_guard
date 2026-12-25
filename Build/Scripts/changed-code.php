@@ -8,18 +8,31 @@
 declare(strict_types=1);
 
 /*
- * Reads file names, each followed by a NUL byte, and prints those whose code differs from the given commit. Comments and
- * layout do not count: they change no mutant, so the mutation measurement of such a class would only repeat itself.
+ * Reads file names, each followed by a NUL byte, and prints those whose code differs from the given commit. Comments,
+ * layout, the namespace and the imports do not count: they change no mutant, so the mutation measurement of such a class
+ * would only repeat itself.
  *
  * Usage: git diff --name-only -z <commit> HEAD -- Classes | php Build/Scripts/changed-code.php <commit>
  */
-$code = static fn (string $source): array => array_values(array_map(
-    static fn (array|string $token): array|string => is_array($token) ? [$token[0], $token[1]] : $token,
-    array_filter(
-        token_get_all($source),
-        static fn (array|string $token): bool => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true),
-    ),
-));
+$code = static function (string $source): array {
+    $code   = [];
+    $head   = true;
+    $import = false;
+    foreach (PhpToken::tokenize($source) as $token) {
+        if ($token->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT])) {
+            continue;
+        }
+        // Inside of a class "use" adds a trait or hands variables to a closure, and that is code.
+        $head   = $head && !$token->is([T_CLASS, T_ENUM, T_INTERFACE, T_TRAIT]);
+        $import = $head && ($import || $token->is([T_NAMESPACE, T_USE]));
+        if (!$import) {
+            $code[] = [$token->id, $token->text];
+        }
+        $import = $import && $token->text !== ';';
+    }
+
+    return $code;
+};
 foreach (array_filter(explode("\0", (string) stream_get_contents(STDIN))) as $file) {
     // The commit and the name are one quoted argument. A new or renamed file gives no output and counts as changed.
     // nosemgrep: php.lang.security.exec-use.exec-use

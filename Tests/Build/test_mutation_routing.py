@@ -3,6 +3,7 @@
 """Offline Git/argv controls; the recording tool does not measure an MSI."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -175,6 +176,37 @@ exit "$RECORDING_EXIT"
         self.change('Classes/Nested/Contract.php')
         self.assertEqual(0, self.run_step().returncode)
         self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+
+    def test_a_class_with_another_namespace_or_other_imports_only_is_not_measured(self):
+        path = self.root / 'Classes/Direct.php'
+        source, found = re.subn(r'^namespace [^;]+;$',
+                                r'namespace Other\\Name;\n\nuse Other\\{First, Second as Third};\nuse function Other\\size;',
+                                path.read_text(), flags=re.MULTILINE)
+        self.assertEqual(1, found)
+        path.write_text(source)
+        self.git('commit', '--quiet', '-am', 'fixture imports')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn('skipped', result.stdout)
+        self.assertFalse(self.trace.exists())
+
+    def test_code_that_looks_like_an_import_or_follows_one_is_measured(self):
+        nested = self.root / 'Classes/Nested/Contract.php'
+        for before, after in (
+                ('final class A { use First; }', 'final class A { use Second; }'),
+                ('class A { function a($b) { return function () use ($b) {}; } }',
+                 'class A { function a($b) { return function () use (&$b) {}; } }'),
+                ('final class A {}', 'abstract class A {}')):
+            with self.subTest(after=after):
+                for code in (before, after):
+                    self.env['MUTATION_DIFF_BASE'] = self.git('rev-parse', 'HEAD').stdout.strip()
+                    nested.write_text(f'<?php\nnamespace B;\nuse C\\D;\n{code}\n')
+                    self.git('commit', '--quiet', '-am', 'fixture class')
+                result = self.run_step()
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertTrue(self.trace.exists(), result.stdout)
+                self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+                self.trace.unlink()
 
     def test_a_failing_comparison_of_the_code_is_propagated_without_measurement(self):
         self.change('Classes/Direct.php')
