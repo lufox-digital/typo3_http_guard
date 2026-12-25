@@ -43,7 +43,7 @@ trait RawRequestGuardTrait
         ?RequestFactory $originalFactory = null,
     ) {
         $foreign = false;
-        if (!$policy instanceof ActivePolicy || !$registration instanceof RawRequestFactoryRegistration || !$originalFactory instanceof RequestFactory) {
+        if (!isset($policy, $registration, $originalFactory)) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
                 throw new PolicyException('configuration_invalid', RegistrationMessage::factory($service, self::class));

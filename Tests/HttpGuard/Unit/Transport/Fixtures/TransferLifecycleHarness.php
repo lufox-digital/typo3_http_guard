@@ -39,6 +39,7 @@ final class OfflineCurlMultiHandler
     public static array $instances             = [];
     public static ?Closure $duringInvoke       = null;
     public static ?Closure $duringTick         = null;
+    public static ?Closure $duringCleanup      = null;
     public static ?Throwable $constructorError = null;
     public static ?Throwable $tickError        = null;
     public static bool $autoResolve            = true;
@@ -179,6 +180,9 @@ final class OfflineCurlMultiHandler
         ++$this->closes;
         $this->closeInsideTick[]     = $this->insideTick;
         $this->cleanupInsideCancel[] = $this->insideCancel;
+        if (self::$duringCleanup instanceof Closure) {
+            (self::$duringCleanup)();
+        }
     }
 
     public function __destruct()
@@ -186,6 +190,9 @@ final class OfflineCurlMultiHandler
         ++$this->destructors;
         $this->destructorInsideTick[] = $this->insideTick;
         $this->cleanupInsideCancel[]  = $this->insideCancel;
+        if (self::$duringCleanup instanceof Closure) {
+            (self::$duringCleanup)();
+        }
     }
     public array $destructorInsideTick = [];
     public array $cleanupInsideCancel  = [];

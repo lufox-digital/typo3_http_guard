@@ -126,7 +126,7 @@ final class ConnectionAdapterContractTest extends TestCase
         );
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
-            ['class' => GuardedConnectionFactory::class, 'factory' => ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'connectionFactory']],
+            ['class' => GuardedConnectionFactory::class],
             $services['nr_http_guard.connection_factory'],
         );
         // The kernel factory stays private: extensions receive the adapter service or the interface.
@@ -142,7 +142,7 @@ final class ConnectionAdapterContractTest extends TestCase
         require_once dirname(__DIR__) . '/HttpGuard/Unit/Connection/Fixtures/NativeProbe.php';
         NativeProbe::$offline = true;
         $fixture              = $this->fixture(['connections' => ['erp-literal' => self::profile('tcp://10.23.5.12:6379', ['10.23.5.12/32'])]]);
-        $factory              = new ConnectionClientFactory(static fn () => $fixture->library->connectionFactory($fixture->engine, $fixture->config, $fixture->policy), $fixture->boot);
+        $factory              = new ConnectionClientFactory(static fn () => new GuardedConnectionFactory($fixture->engine, $fixture->config, $fixture->policy), $fixture->boot);
         self::assertInstanceOf(ConnectionClientFactoryInterface::class, $factory);
         $credentials = new TransferCredentials('transfer', 'fixture pass 9');
         $exchanges   = 0;
@@ -181,7 +181,7 @@ final class ConnectionAdapterContractTest extends TestCase
         self::assertSame(0, $exchanges);
 
         $foreign = GuardConfig::fromArray(['connections' => ['erp-files' => self::profile('ftps://erp.test', ['10.23.5.0/24'])]]);
-        self::assertSame('configuration_invalid', self::reason(static fn () => $fixture->library->connectionFactory($fixture->engine, $foreign, $fixture->policy)));
+        self::assertSame('configuration_invalid', self::reason(static fn () => new GuardedConnectionFactory($fixture->engine, $foreign, $fixture->policy)));
     }
 
     public function testTheInventoryListsEveryProfileWithoutSecretsAndWithoutAConnection(): void

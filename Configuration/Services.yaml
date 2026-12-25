@@ -70,7 +70,6 @@ services:
 
   nr_http_guard.connection_factory:
     class: Netresearch\HttpGuard\Client\GuardedConnectionFactory
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'connectionFactory']
 
   Netresearch\NrHttpGuard\Http\MiddlewareRegistry:
     arguments:
