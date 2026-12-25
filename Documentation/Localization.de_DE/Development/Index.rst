@@ -149,7 +149,8 @@ Core 13/14 und Guzzle 7/8 lösen bei Pull Requests und wöchentlich die
 neuesten kompatiblen Versionen auf und prüfen sie. Sie laufen mit PHP 8.2,
 8.3, 8.4 und 8.6, die zwei festen nativen Einträge mit PHP 8.5. Die 20 festen
 PHP-Einträge der CI sind eine eigene Matrix: Jede PHP-Version von 8.2 bis 8.6
-läuft mit jeder der vier Kombinationen aus Core und SDK.
+läuft mit jeder der vier Kombinationen aus Core und SDK. Zwei weitere Jobs
+führen die Suite, die TYPO3 startet, auf MySQL und auf PostgreSQL aus.
 
 Welche Versionen tatsächlich geprüft wurden, zeigt
 :ref:`verification-semantic-support`. Die aktuellen Maßnahmen und ihre
