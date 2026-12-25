@@ -12,13 +12,15 @@ namespace Netresearch\NrHttpGuard\Tests\Fixtures;
 use Doctrine\DBAL\Cache\QueryCacheProfile;
 use Doctrine\DBAL\Driver\PDO\Exception as PDOException;
 use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Result;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\Connection;
 
 /**
  * The Core connection, keeping the text of every statement it is asked to run. A test can
- * then tell which statements a piece of code sent, also those that need no query builder.
+ * then tell which statements a piece of code sent, also those that need no query builder,
+ * and where a transaction began and ended.
  */
 final class RecordingConnection extends Connection
 {
@@ -36,6 +38,35 @@ final class RecordingConnection extends Connection
     /** So many of the next writing statements end in a deadlock, which rolls them back. */
     public int $deadlocks = 0;
 
+    /** How many writing statements the database ended because of a deadlock. */
+    public int $deadlocked = 0;
+
+    /** Another database that the connection says it talks to, while the statements go to SQLite. */
+    public ?AbstractPlatform $claimed = null;
+
+    public function getDatabasePlatform(): AbstractPlatform
+    {
+        return $this->claimed ?? parent::getDatabasePlatform();
+    }
+
+    public function beginTransaction(): void
+    {
+        $this->statements[] = 'BEGIN';
+        parent::beginTransaction();
+    }
+
+    public function commit(): void
+    {
+        $this->statements[] = 'COMMIT';
+        parent::commit();
+    }
+
+    public function rollBack(): void
+    {
+        $this->statements[] = 'ROLLBACK';
+        parent::rollBack();
+    }
+
     public function executeQuery(string $sql, array $params = [], array $types = [], ?QueryCacheProfile $qcp = null): Result
     {
         $this->statements[] = $sql;
@@ -43,7 +74,8 @@ final class RecordingConnection extends Connection
             throw new RuntimeException(sprintf('Query %d was rejected.', ++$this->rejected));
         }
 
-        return parent::executeQuery($sql, $params, $types, $qcp);
+        // SQLite locks the whole database for a writer and has no locks for rows.
+        return parent::executeQuery($this->claimed instanceof AbstractPlatform ? str_replace(' FOR UPDATE', '', $sql) : $sql, $params, $types, $qcp);
     }
 
     public function executeStatement(string $sql, array $params = [], array $types = []): int|string
@@ -55,7 +87,12 @@ final class RecordingConnection extends Connection
 
             throw new DeadlockException(new PDOException('Deadlock found when trying to get lock'), null);
         }
+        try {
+            return parent::executeStatement($sql, $params, $types);
+        } catch (DeadlockException $exception) {
+            ++$this->deadlocked;
 
-        return parent::executeStatement($sql, $params, $types);
+            throw $exception;
+        }
     }
 }
