@@ -29,6 +29,12 @@ der gewählten Familie verwirft und stattdessen den System-Resolver fragt.
 Ohne genehmigte Adresse dieser Familie wird der Request mit
 :literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
 
+Mit einem libcurl ohne IPv6-Unterstützung wird ein Request, dessen genehmigte
+Adressen alle IPv6-Adressen sind, mit :literal:`transport_unsupported`
+abgelehnt. Ein solches libcurl kann sich nicht mit ihnen verbinden, und vor
+7.78.0 verwirft es den Pin und fragt stattdessen den System-Resolver. Der Modus
+observe sieht diese Ablehnung nicht vorher und meldet :literal:`allow`.
+
 Jeder native Versuch besitzt einen eigenen cURL-multi-Handler und eine
 cURL-Factory ohne retained Easy-Handle-Pool. Fresh-Connect, Forbid-Reuse,
 ausgeschalteter nativer DNS-Cache, feste Protokolle und fehlende externe

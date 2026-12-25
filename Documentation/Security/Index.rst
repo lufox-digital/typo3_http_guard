@@ -29,6 +29,12 @@ the chosen family and asks the system resolver instead. Without an
 approved address of that family the request is refused with
 :literal:`resolution_unverified`, before anything is sent.
 
+With a libcurl that was built without IPv6 support, a request whose approved
+addresses are all IPv6 addresses is refused with
+:literal:`transport_unsupported`. Such a libcurl cannot connect to them, and a
+release before 7.78.0 drops the pin and asks the system resolver instead.
+Observe mode does not foresee this refusal and reports :literal:`allow`.
+
 Each native attempt owns a cURL-multi handler and a cURL factory without
 a retained easy-handle pool. Fresh connections, forbidden reuse,
 disabled native DNS caching, fixed protocols and the absence of

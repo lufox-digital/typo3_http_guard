@@ -128,6 +128,15 @@ sofern die Option gesetzt ist, für einen Request oder mit
 Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
 :ref:`security-attempt`.
 
+Ein Request, dessen genehmigte Adressen alle IPv6-Adressen sind, wird mit
+:literal:`transport_unsupported` abgelehnt, wenn das installierte libcurl keine
+IPv6-Unterstützung hat. Ein solches libcurl übergeht diese Adressen, und vor
+7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Ein
+geschützter Request konnte so an eine Adresse gehen, die die Policy nie
+genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
+Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl. Siehe
+:ref:`security-attempt`.
+
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
 8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
 libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine

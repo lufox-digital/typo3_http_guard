@@ -44,7 +44,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Profilgültigkeit prüfen und Client korrekt neu erzeugen.
     * - :literal:`transport_unsupported`
       - Fehlendes cURL/cURL-multi, nicht unterstützte Hauptversion oder
-        Untergrenze, inkompatible Core-/SDK-API, zweiter nativer Versuch
+        Untergrenze, inkompatible Core-/SDK-API, ein Host nur mit IPv6-Adressen
+        bei einem libcurl ohne IPv6-Unterstützung, zweiter nativer Versuch
         derselben Lease oder Verbindung zu einer anderen als den geprüften
         Adressen.
       - :literal:`doctor`, Versionsbereiche, APIs und PHP-Funktionen prüfen.

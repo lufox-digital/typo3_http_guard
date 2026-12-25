@@ -118,6 +118,14 @@ request with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
 reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
 
+A request whose approved addresses are all IPv6 addresses is refused with
+:literal:`transport_unsupported` when the installed libcurl was built without
+IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
+then drops the pin and asks the system resolver instead. A guarded request could
+be sent to an address the policy never approved; the check of the connected
+address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
+a build of libcurl. See :ref:`security-attempt`.
+
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
 7.59.x and 7.60.x, which the guard accepts, then kept an address that other
