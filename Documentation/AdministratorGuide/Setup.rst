@@ -105,15 +105,20 @@ names from :file:`composer.lock`; in a classic installation, search
 The search does not cover PHP libraries that an extension uses, for
 example the SDK of a payment provider.
 
-Hits for :php:`RequestFactory`, :php:`GeneralUtility::getUrl()` and
-TYPO3's :php:`GuzzleClientFactory` are guarded paths. So is a client
-that the container injects as :php:`GuzzleHttp\ClientInterface` or
+Hits for :php:`RequestFactory` and TYPO3's :php:`GuzzleClientFactory` are
+guarded paths. So is a client that the container injects as
+:php:`GuzzleHttp\ClientInterface` or
 :php:`Psr\Http\Client\ClientInterface`, unless the service configuration
-of the project assigns another client to these interfaces. A client
-created with :php:`new \GuzzleHttp\Client()`, cURL functions, sockets,
-FTP and SSH functions and :php:`SoapClient` open connections that HTTP
-Guard does **not** cover. Code for FTP, FTPS, SFTP, SSH, TCP or TLS can be
-changed to a client with a connection profile; see :ref:`connections`.
+of the project assigns another client to these interfaces.
+:php:`GeneralUtility::getUrl()` is guarded only if the URL begins with
+:literal:`http` or :literal:`https` in lower-case letters. TYPO3 passes other
+spellings, such as :literal:`HTTP://`, to :php:`file_get_contents()`; see
+:ref:`admin-pitfalls-coverage`.
+
+A client created with :php:`new \GuzzleHttp\Client()`, cURL functions,
+sockets, FTP and SSH functions and :php:`SoapClient` open connections that
+HTTP Guard does **not** cover. Code for FTP, FTPS, SFTP, SSH, TCP or TLS can
+be changed to a client with a connection profile; see :ref:`connections`.
 
 PHP stream functions open HTTP URLs as well and are not covered either.
 A second search lists the common ones:
@@ -129,7 +134,8 @@ A second search lists the common ones:
 A hit matters only where the argument can be a URL. The pattern names
 common functions, not all of them: the PHP setting
 :literal:`allow_url_fopen`, enabled by default, lets many more file
-functions open a URL.
+functions open a URL. If no extension needs that, switch the setting off:
+PHP's file functions then open no HTTP or FTP URL at all.
 
 **Knowledge of the teams.** Ask for scheduler tasks, imports, webhooks,
 payment, search, e-mail and single sign-on integrations. Record for each

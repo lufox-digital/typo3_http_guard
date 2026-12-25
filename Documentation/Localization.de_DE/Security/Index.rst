@@ -97,7 +97,10 @@ Netzwerkmaßnahme:
   :php:`new \GuzzleHttp\Client()` erzeugter Client, Bibliotheken von
   Drittanbietern mit eigenem HTTP-Stack und direkte cURL- oder Socketaufrufe.
 * PHP-Stream-Funktionen, die eine URL erhalten, etwa
-  :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`.
+  :php:`file_get_contents()`, :php:`fopen()` oder :php:`copy()`. Die Methode
+  :php:`GeneralUtility::getUrl()` von TYPO3 ruft :php:`file_get_contents()` für
+  jede URL auf, deren Schema nicht klein geschrieben ist, etwa
+  :literal:`HTTP://`.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option
@@ -205,8 +208,9 @@ So wird eine Anfrage geprüft
 Unterschiede in Versionen bis 0.1.5
 ===================================
 
-Die veröffentlichten Versionen bis 0.1.5 weichen in den folgenden Punkten von
-diesem Handbuch ab. Der :ref:`changelog` beschreibt jede Änderung.
+Die folgenden Punkte sind die wichtigsten Unterschiede zwischen diesem Handbuch
+und den veröffentlichten Versionen bis 0.1.5. Der :ref:`changelog` beschreibt
+jede Änderung.
 
 *   **Statuscodes von Redirects.** Diese Versionen beurteilen nur 301, 302,
     303, 307 und 308. Mit Guzzle 7 folgen sie jeder anderen 3xx-Antwort mit

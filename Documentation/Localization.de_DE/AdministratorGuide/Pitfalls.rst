@@ -103,6 +103,17 @@ direkte cURL-Aufrufe, PHP-Stream-Funktionen wie
 :php:`file_get_contents()`, SOAP-Clients und Bibliotheken mit eigenem
 Transport umgehen den Guard ohne jedes Ereignis.
 
+**getUrl() ist nur mit klein geschriebenem Schema geschützt.** Die Methode
+:php:`GeneralUtility::getUrl()` von TYPO3 sendet eine URL, die mit
+:literal:`http` oder :literal:`https` in Kleinbuchstaben beginnt, über die
+:php:`RequestFactory`. Jede andere Schreibweise, etwa :literal:`HTTP://`,
+übergibt sie an :php:`file_get_contents()`. Diese Funktion sendet die Anfrage
+ohne den Guard und ohne Ereignis. Code, der URLs von anderen erhält, sollte die
+:php:`RequestFactory` aufrufen: Sie bewertet jede Schreibweise. Braucht keine
+Extension URLs in den Dateifunktionen von PHP, :literal:`allow_url_fopen` in der
+PHP-Konfiguration auf :literal:`0` setzen. Das schließt die Lücke für alle diese
+Funktionen.
+
 **Andere Protokolle nur mit Verbindungsprofil.** Verbindungen über FTP, FTPS,
 SFTP, SSH, TCP und TLS werden geprüft, wenn Code sie mit den Clients aus
 :ref:`connections` öffnet. FTP-, SSH- oder Socketcode, der diese Clients nicht

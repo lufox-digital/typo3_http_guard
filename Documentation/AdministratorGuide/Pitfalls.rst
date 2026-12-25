@@ -101,6 +101,17 @@ Fetch are evaluated. A client that code creates itself with
 such as :php:`file_get_contents()`, SOAP clients and libraries with
 their own transport bypass the guard without any event.
 
+**getUrl() is guarded only with a lower-case scheme.** TYPO3's
+:php:`GeneralUtility::getUrl()` sends a URL that begins with
+:literal:`http` or :literal:`https` in lower-case letters through
+:php:`RequestFactory`. It passes any other spelling, such as
+:literal:`HTTP://`, to :php:`file_get_contents()`, which sends the request
+without the guard and without an event. Code that receives URLs from others
+should call :php:`RequestFactory`: it evaluates every spelling. If no
+extension needs URLs in PHP's file functions, set :literal:`allow_url_fopen`
+to :literal:`0` in the PHP configuration. This closes the gap for all of
+these functions.
+
 **Other protocols only with a connection profile.** FTP, FTPS, SFTP, SSH,
 TCP and TLS connections are checked when code opens them with the clients
 from :ref:`connections`. HTTP Guard neither finds nor blocks FTP, SSH or
