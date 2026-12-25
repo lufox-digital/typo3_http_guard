@@ -18,7 +18,7 @@ use GuzzleHttp\TransferStats;
 use LogicException;
 use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
+use Netresearch\HttpGuard\Transport\{RuntimeCapabilityProbe, RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;
@@ -165,6 +165,101 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $this->assertReleased($lease, $driver);
     }
 
+    /**
+     * libcurl drops a pin that holds no address of the family it is told to use and asks the system resolver.
+     * The guard therefore applies the family to the approved addresses and keeps the option to itself.
+     */
+    #[DataProvider('forcedFamilies')]
+    public function testAForcedAddressFamilyNarrowsThePinAndDoesNotReachTheNativeHandler(string $family, string $pin, string $primary, string $other): void
+    {
+        $policy                             = new LifecyclePolicy();
+        $policy->resolver->addresses        = ['8.8.8.8', '2606:4700:4700::1111', '1.1.1.1'];
+        [$lease, $driver]                   = $this->lease($policy, ['force_ip_resolve' => $family]);
+        OfflineCurlMultiHandler::$primaryIp = $primary;
+        $this->complete($lease, $driver);
+        $leaf = OfflineCurlMultiHandler::$instances[0]->leaf;
+        self::assertSame([$pin], $leaf['curl'][CURLOPT_RESOLVE]);
+        self::assertArrayNotHasKey('force_ip_resolve', $leaf);
+        self::assertArrayNotHasKey(CURLOPT_IPRESOLVE, $leaf['curl']);
+        $this->assertReleased($lease, $driver);
+
+        OfflineCurlMultiHandler::$instances = [];
+        [$lease, $driver]                   = $this->lease($policy, ['force_ip_resolve' => $family]);
+        OfflineCurlMultiHandler::$primaryIp = $other;
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason, 'A connection to the other family is not one of the checked addresses');
+        self::assertSame('transport_unsupported', $reason->reasonCode());
+    }
+
+    public static function forcedFamilies(): iterable
+    {
+        yield 'IPv4' => ['v4', 'public.example:443:8.8.8.8,1.1.1.1', '1.1.1.1', '2606:4700:4700::1111'];
+        yield 'IPv6' => ['v6', 'public.example:443:[2606:4700:4700::1111]', '2606:4700:4700::1111', '8.8.8.8'];
+    }
+
+    #[DataProvider('missingFamilies')]
+    public function testAForcedFamilyWithoutAnApprovedAddressIsRefusedBeforeANativeHandlerExists(string $family, string $address): void
+    {
+        $policy                      = new LifecyclePolicy();
+        $policy->resolver->addresses = [$address];
+        [$lease, $driver]            = $this->lease($policy, ['force_ip_resolve' => $family]);
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('resolution_unverified', $reason->reasonCode());
+        self::assertSame([], OfflineCurlMultiHandler::$instances);
+        self::assertSame(['deny'], array_column($policy->reporter->events, 'decision'));
+        $this->assertReleased($lease, $driver, 0);
+    }
+
+    public static function missingFamilies(): iterable
+    {
+        yield 'IPv4 with an IPv6 answer' => ['v4', '2606:4700:4700::1111'];
+        yield 'IPv6 with an IPv4 answer' => ['v6', '8.8.8.8'];
+    }
+
+    /**
+     * A libcurl without IPv6 support skips the IPv6 addresses of a pin. When no other is left, a release before
+     * 7.78.0 drops the pin and asks the system resolver.
+     *
+     * @param list<string>         $addresses
+     * @param array<string,string> $options
+     */
+    #[DataProvider('targetsForALibcurlWithoutIpv6')]
+    public function testALibcurlWithoutIpv6NeedsAnApprovedIpv4Address(string $host, array $addresses, array $options, bool $sent): void
+    {
+        require_once __DIR__ . '/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides  = ['curl_version' => ['version_number' => 0x074D00, 'features' => CURL_VERSION_SSL]];
+        OfflineCurlMultiHandler::$primaryIp = '8.8.8.8';
+        $policy                             = new LifecyclePolicy();
+        $policy->resolver->addresses        = $addresses;
+        [$lease, $driver]                   = $this->lease($policy, $options, 'https://' . $host . '/path');
+        if ($sent) {
+            self::assertInstanceOf(Response::class, $this->complete($lease, $driver));
+            $this->assertReleased($lease, $driver);
+
+            return;
+        }
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('transport_unsupported', $reason->reasonCode());
+        self::assertSame([], OfflineCurlMultiHandler::$instances);
+        self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
+        self::assertSame([null, 'transport_unsupported'], array_column($policy->reporter->events, 'reasonCode'));
+        $this->assertReleased($lease, $driver, 0);
+    }
+
+    public static function targetsForALibcurlWithoutIpv6(): iterable
+    {
+        yield 'only IPv6 addresses' => ['public.example', ['2606:4700:4700::1111', '2606:4700:4700::1001'], [], false];
+        yield 'IPv6 chosen by the request' => ['public.example', ['8.8.8.8', '2606:4700:4700::1111'], ['force_ip_resolve' => 'v6'], false];
+        yield 'IPv6 literal' => ['[2606:4700:4700::1111]', [], [], false];
+        yield 'both families' => ['public.example', ['2606:4700:4700::1111', '8.8.8.8'], [], true];
+        yield 'only IPv4 addresses' => ['public.example', ['8.8.8.8'], [], true];
+    }
+
     public static function dnsPins(): iterable
     {
         yield 'v4 and canonical authority' => ['https://PUBLIC.EXAMPLE.:443/path', ['8.8.8.8'], 'public.example:443:8.8.8.8'];
@@ -237,7 +332,11 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         yield 'invalid address text' => [['8.8.8.8'], 'invalid', true, false];
         yield 'absent address on response' => [['8.8.8.8'], null, true, false];
         yield 'numeric address on response' => [['8.8.8.8'], 42, true, false];
+        yield 'empty address on response' => [['8.8.8.8'], '', true, false];
         yield 'no response stats permit missing primary' => [['8.8.8.8'], null, false, true];
+        yield 'no response stats permit empty primary' => [['8.8.8.8'], '', false, true];
+        yield 'no response from an approved address' => [['8.8.8.8'], '8.8.8.8', false, true];
+        yield 'no response from another address' => [['8.8.8.8'], '1.1.1.1', false, false];
     }
 
     public function testPendingAttemptIsConstructedOnceAcrossTicksAndCancellationReachesInnerOnce(): void

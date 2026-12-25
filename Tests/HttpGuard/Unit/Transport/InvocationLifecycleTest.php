@@ -16,6 +16,7 @@ use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\SystemClock;
 use Netresearch\HttpGuard\Transport\InvocationRegistry;
 use PHPUnit\Framework\TestCase;
+use WeakReference;
 
 final class InvocationLifecycleTest extends TestCase
 {
@@ -39,6 +40,27 @@ final class InvocationLifecycleTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
         $registry->assert($envelope, $token, $context, $context);
+    }
+
+    public function testARefusalIsRememberedForItsOwnRequestOnly(): void
+    {
+        $context           = (new PolicyRegistry(GuardConfig::fromArray([]), new SystemClock()))->newContext();
+        $registry          = new InvocationRegistry();
+        [$refused, $token] = $registry->open($context, 'https://api.example', 'https', null);
+        [$other]           = $registry->open($context, 'https://api.example', 'https', null);
+        self::assertNull($registry->refusal($refused));
+        $registry->refuse($refused, new PolicyException('address_forbidden'));
+        self::assertSame('address_forbidden', $registry->refusal($refused));
+        self::assertSame(1, $registry->activeCount());
+        foreach ([$other, null, $token, 'forged'] as $value) {
+            self::assertNull($registry->refusal($value));
+        }
+        $registry->close($other);
+        self::assertNull($registry->refusal($other));
+        // The entry goes with the request.
+        $weak = WeakReference::create($refused);
+        unset($refused);
+        self::assertNull($weak->get());
     }
 
     public function testSeparateInvocationsCanBeClosedIndependently(): void

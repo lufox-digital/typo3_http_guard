@@ -67,6 +67,36 @@ final class TerminalMutationBoundaryTest extends TestCase
         self::assertSame(0, $invocations->activeCount());
     }
 
+    /** Observe mode predicts the refusal of an address family that the answer does not hold and sends the request unchanged. */
+    #[DataProvider('observedFamilies')]
+    public function testObserveAppliesTheAddressFamilyToItsPrediction(array $options, array $expected): void
+    {
+        [$terminal, , , $driver, $reporter] = $this->terminal('observe');
+        $response                           = new Response(202);
+        $handle                             = $terminal(
+            static function ($request, $actual) use ($options, $response) {
+                self::assertSame($options, $actual);
+
+                return Create::promiseFor($response);
+            },
+        );
+        self::assertSame($response, $handle(new Request('GET', 'https://public.example'), $options)->wait());
+        self::assertSame(
+            $expected,
+            array_map(static fn ($event): array => [$event->decision, $event->reasonCode], $reporter->events),
+        );
+        self::assertSame(0, $driver->counters()['created']);
+    }
+
+    public static function observedFamilies(): iterable
+    {
+        // The resolver of these tests answers with an IPv4 address.
+        yield 'family of the answer' => [['force_ip_resolve' => 'v4'], [['allow', null]]];
+        yield 'other family' => [['force_ip_resolve' => 'v6'], [['unverifiable', 'resolution_unverified']]];
+        yield 'no choice' => [['force_ip_resolve' => null], [['allow', null]]];
+        yield 'unknown family' => [['force_ip_resolve' => 'prefer-v6'], [['allow', null], ['unverifiable', 'option_forbidden']]];
+    }
+
     public function testObserveReportsAnUnsupportedRuntimeButPreservesCallerDispatch(): void
     {
         [$terminal, , , $driver, $reporter] = $this->terminal('observe');
