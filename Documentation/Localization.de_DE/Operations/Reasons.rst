@@ -73,7 +73,10 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         Extension einen Handler hinter dem Guard ergänzt, was ab dem
         nächsten Request funktioniert, oder eine aktive Extension ersetzt
         das ganze Array :literal:`HTTP.handler`. Diese muss stattdessen
-        einen eigenen Schlüssel ergänzen. Einen Request, den Code während des
+        einen eigenen Schlüssel ergänzen, und zwar nur, während TYPO3 bootet,
+        zum Beispiel in ihrer :file:`ext_localconf.php`. Kommt ein Schlüssel
+        erst später hinzu, lehnt der Modus enforce jeden geschützten Request
+        ab. Einen Request, den Code während des
         Starts von TYPO3 sendet, später senden; :ref:`security-coverage` nennt
         den Eintrag, den ein Listener für das :php:`BootCompletedEvent` braucht.
 

@@ -4,6 +4,10 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+Security and feature release: it closes ways around the policy and binds FTP, FTPS and socket connections through connection profiles. It contains breaking changes, see *Security* and *Changed*. Unless an entry names a narrower range, the weaknesses under *Security* affect every release from 0.1.0 to 0.1.5. The extension remains an alpha for evaluation.
+
 ### Added
 
 - Add bound clients for outbound connections that are not HTTP. Connection profiles under the new `connections` configuration key name scheme, host, port and allowed networks. `ConnectionClientFactoryInterface` creates a file transfer client for `ftp`, `ftpes` and `ftps` and guarded sockets for `tcp`, `tls`, `ssh` and `sftp`. A socket of an `ssh` or `sftp` profile is returned only after the server key reported by the caller's SSH library matched a key pinned in the profile. The clients reuse host normalization, controlled DNS resolution, address classification, operator restrictions, address pinning, the three modes and decision events.
@@ -12,7 +16,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Add the `http-guard:connection-check` command, which lists connection profiles and evaluates one without opening a connection.
 - Add ADR-0019 and a manual chapter on non-HTTP connections in English and German.
 
-Installations without connection profiles keep their behavior and policy revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. No automated test contacts a real FTP or SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles, remove the `connections` key first: such a release rejects the configuration.
+Without connection profiles this feature changes neither the behavior nor the policy revision of an installation. SFTP and SSH run through an SSH library on a guarded socket; HTTP Guard ships no SSH implementation. No automated test contacts a real FTP or SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles, remove the `connections` key first: such a release rejects the configuration.
 
 ### Security
 
@@ -160,6 +164,8 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
+[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.2...v0.1.3

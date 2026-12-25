@@ -4,10 +4,16 @@
 Changelog
 =========
 
-.. _changelog-unreleased:
+.. _changelog-020:
 
-Unveröffentlicht
-================
+Version 0.2.0 (2026-12-26)
+==========================
+
+Dieses Release schließt Wege an der Policy vorbei und bindet FTP-, FTPS- und
+Socket-Verbindungen über Verbindungsprofile. Es enthält inkompatible
+Änderungen, die unten gekennzeichnet sind. Nennt ein Absatz keinen engeren
+Bereich, betreffen die beschriebenen Wege an der Policy vorbei jedes Release von
+0.1.0 bis 0.1.5. Die Extension bleibt eine Alpha-Version zur Evaluierung.
 
 Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
 fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
@@ -315,7 +321,7 @@ spätere Validierung solche Hosts schon bisher abgelehnt hat.
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
-.. _changelog-unreleased-connections:
+.. _changelog-020-connections:
 
 Gebundene Nicht-HTTP-Verbindungen
 ---------------------------------
@@ -342,8 +348,8 @@ des Zertifikats; der Common Name zählt nicht.
 Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`
 zählt die Profile.
 
-Installationen ohne Verbindungsprofile behalten Verhalten und
-Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
+Ohne Verbindungsprofile ändert diese Funktion weder das Verhalten noch die
+Policy-Revision einer Installation. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
 geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Kein
 automatisierter Test kontaktiert einen echten FTP- oder SSH-Server; die
 Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen

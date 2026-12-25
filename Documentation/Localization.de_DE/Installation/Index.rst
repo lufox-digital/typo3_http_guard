@@ -16,21 +16,21 @@ noch eine Endpoint-Konfiguration erforderlich.
 Mit Composer
 ============
 
-Die veröffentlichte 0.1-Reihe aus
+Die veröffentlichte 0.2-Reihe aus
 `Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_
 installieren:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
 Composer registriert die Extension automatisch. Nach dem Neuaufbau der
 Caches gilt für gewöhnliche RequestFactory-Aufrufe der geschützte
-Standardmodus. Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Die
+Standardmodus. Version 0.2.0 ist eine Alpha-Version zur Evaluierung. Die
 aufgelösten Dependencies sind vor dem Deployment mit
 :ref:`installation-requirements` abzugleichen. Die Extension benötigt kein
 zusätzliches :literal:`netresearch/http-guard`.

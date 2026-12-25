@@ -70,7 +70,9 @@ investigation; it does not permit an automatic replacement transport.
         extension was activated, either the new extension added a handler
         behind the guard, which works from the next request on, or an active
         extension replaces the whole array :literal:`HTTP.handler`. That
-        extension has to add its own key instead. A request that code sends
+        extension has to add its own key instead, and only while TYPO3 boots,
+        for example in its :file:`ext_localconf.php`. After a key has been
+        added later, enforce mode refuses every guarded request. A request that code sends
         while TYPO3 boots has to be sent later; :ref:`security-coverage` names
         the entry that a listener for the :php:`BootCompletedEvent` needs.
 
