@@ -69,6 +69,7 @@ wählt:
     anderen Wert hat, und wenn der neue Schlüssel keinen Wert hat. Er verwendet
     stattdessen weder den Rest der Policy noch seine Standardpolicy, denn dann
     gingen Regeln des Projekts verloren, und niemand würde es bemerken.
+    :ref:`rename-lufox-refusal` nennt zwei seltene Fälle, die er nicht erkennt.
 *   :file:`composer.json` und :file:`ext_emconf.php` erklären einen Konflikt mit
     dem früheren Paket, weil sich zwei Guards in einer Installation für
     dieselben Anfragen registrieren und TYPO3 dann nicht mehr startet.

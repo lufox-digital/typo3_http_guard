@@ -65,7 +65,8 @@ The extension has the names of Lufox in every place where it chooses the name:
     holds an option that the policy lacks or sets differently, and when the new
     key has no value. It uses neither the rest of the policy nor its default
     policy instead, because rules of the project would then be lost, and nobody
-    would notice.
+    would notice. :ref:`rename-lufox-refusal` names two rare cases that it does
+    not recognize.
 *   :file:`composer.json` and :file:`ext_emconf.php` declare a conflict with
     the former package, because two guards in one installation register
     themselves for the same requests, and TYPO3 then no longer starts. Composer

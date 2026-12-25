@@ -249,6 +249,14 @@ Was nur der neue Schlüssel enthält, zum Beispiel ein weiteres Profil, stoppt
 TYPO3 nicht. Das zeigt nur die :literal:`policyRevision`, die Schritt 7
 vergleicht.
 
+In zwei seltenen Fällen startet TYPO3 ebenfalls, obwohl eine Regel des Projekts
+fehlt, und nur die :literal:`policyRevision` zeigt es:
+
+*   Die Policy wurde zum neuen Schlüssel verschoben statt kopiert, und eine
+    andere Datei kürzt eine Liste eines Profils nur unter dem alten Schlüssel.
+*   Der neue Schlüssel hat keinen Wert, und eine Extension ergänzt darunter
+    ihren eigenen Teil.
+
 Die Meldung steht im TYPO3-Log, und die Befehle zeigen sie an. Sie nennt die
 ersten drei Optionen mit ihrem Pfad, zum Beispiel
 :literal:`endpoints.acme-feed`; :literal:`http-guard:config-check` listet alle

@@ -237,6 +237,13 @@ ends with status 500, in these two cases:
 What only the new key holds, for example a further profile, does not stop TYPO3.
 Only :literal:`policyRevision` shows it, which step 7 compares.
 
+In two rare cases TYPO3 also starts although a rule of the project is missing,
+and only :literal:`policyRevision` shows it:
+
+*   The policy was moved to the new key instead of being copied, and another
+    file still shortens a list of a profile only under the old key.
+*   The new key has no value, and an extension adds its own part under it.
+
 The message stands in the TYPO3 log, and the commands show it. It names the
 first three options with their path, for example
 :literal:`endpoints.acme-feed`; :literal:`http-guard:config-check` lists all of
