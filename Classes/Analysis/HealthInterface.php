@@ -20,7 +20,7 @@ interface HealthInterface
 {
     /**
      * "available" is false when the diagnostic itself failed; the other values are then empty.
-     * "cause" says in English what is wrong with the registration of the guard, if anything is.
+     * "configurationValid" is false when the guard is not set up correctly; "cause" then says in English what is wrong.
      *
      * @return Health
      */

@@ -58,7 +58,12 @@ final class StatePresenterTest extends TestCase
 
         yield 'changed handlers' => [ModuleData::health(self::CHANGED), 2, 'invalid', ['[state.invalid.text]', '[state.doctor]']];
 
+        // The clients of TYPO3 leave out the guard. Observe mode would not block them either.
+        yield 'clients without the guard' => [ModuleData::health(['mode' => 'observe'] + self::CHANGED), 2, 'invalid', ['[state.invalid.text]', '[state.doctor]']];
+
         yield 'switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), 2, 'disabled', ['[state.disabled.text]']];
+
+        yield 'switched off, and clients without the guard' => [ModuleData::health(['mode' => 'disabled'] + self::CHANGED), 2, 'disabled', ['[state.disabled.text]']];
 
         yield 'a setting that stops the guard' => [
             ModuleData::health(['reasonCode' => 'proxy_unsupported', 'protected' => false]), 2, 'unsupported', ['[reason.proxy_unsupported.what]', '[reason.proxy_unsupported.next]'],

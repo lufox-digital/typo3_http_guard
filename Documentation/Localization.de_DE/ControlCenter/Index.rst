@@ -116,7 +116,9 @@ Entscheidungen, nicht Anfragen
     :literal:`http-guard:connection-check` werden nicht gezählt. Auch
     Entscheidungen über Anfragen, die vor der Registrierung des Guards am Ende
     des Starts von TYPO3 kommen, werden nicht gezählt; sie stehen nur im
-    Entscheidungsprotokoll.
+    Entscheidungsprotokoll. Ein Client, den der Guard nicht erst erzeugt, zum
+    Beispiel weil sein Profil fehlt oder abgelaufen ist, sendet keine Anfrage
+    und hinterlässt keine Entscheidung.
 
 Code am Guard vorbei bleibt unsichtbar
     Direkte cURL-Aufrufe, Sockets, Stream-Wrapper und HTTP-Clients fremder
@@ -188,11 +190,13 @@ Fehlersuche
           Update nicht geleert, oder :literal:`typo3/cms-backend` oder
           :literal:`typo3/cms-fluid` ist nicht installiert.
     *   - „HTTP Guard ist nicht korrekt eingerichtet“
-        - Eine andere Extension hat die HTTP-Handler des Guards verändert oder
-          seine RequestFactory ersetzt. Der Kasten nennt auf Englisch den
-          Handler oder die Klasse. Die Prüfung läuft im Webaufruf des Moduls.
-          Der Befehl :literal:`http-guard:doctor` findet nichts, wenn eine
-          Extension die Handler nur in Webaufrufen verändert.
+        - Eine Extension oder das Projekt hat die HTTP-Handler des Guards
+          verändert oder seine RequestFactory oder die Client-Factory von TYPO3
+          ersetzt, oder TYPO3 kann mit seinen HTTP-Einstellungen keinen
+          HTTP-Client erzeugen. Der Kasten nennt auf Englisch den Handler, die
+          Klasse oder die Einstellungen. Die Prüfung läuft im Webaufruf des
+          Moduls. Der Befehl :literal:`http-guard:doctor` findet nichts, wenn
+          eine Extension die Handler nur in Webaufrufen verändert.
     *   - „Statistiktabelle nicht verfügbar“
         - Die Tabelle wurde nicht angelegt, oder ein Update brachte eine neue
           Spalte mit, und :literal:`extension:setup` lief danach nicht. Siehe

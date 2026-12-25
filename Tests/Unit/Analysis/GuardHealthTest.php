@@ -125,6 +125,29 @@ final class GuardHealthTest extends TestCase
         self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid', 'cause' => $cause]), (new GuardHealth($this->service()))->report());
     }
 
+    /** The policy and the handlers are valid then, but nothing judges a request, or none can be sent. */
+    #[DataProvider('clients')]
+    public function testClientsWithoutTheGuardAreReportedWithTheirCause(array $http, string $cause, array $settings): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['mode' => $mode]], 'HTTP' => $http + ['verify' => true]];
+            $report                     = (new GuardHealth($this->service()))->report();
+            self::assertSame(
+                [false, $mode, false, 'configuration_invalid', $settings],
+                [$report['configurationValid'], $report['mode'], $report['protected'], $report['reasonCode'], $report['refusedHttpSettings']],
+            );
+            self::assertStringStartsWith($cause, $report['cause']);
+        }
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,string,list<string>}> */
+    public static function clients(): iterable
+    {
+        // The registry of this test accepts everything, so this is what a client factory of the project leaves out.
+        yield 'the clients have no handlers' => [['handler' => []], 'The service ' . GuzzleClientFactory::class . ' is of the type ' . GuzzleClientFactory::class . '. Its clients do not contain the handlers', []];
+        yield 'TYPO3 can create no client' => [['handler' => ['broken' => 'no callable']], 'TYPO3 cannot create an HTTP client, so every request fails in every mode.', []];
+    }
+
     /** @param list<string> $settings */
     #[DataProvider('modes')]
     public function testTheHttpSettingsThatBlockEveryRequestAreNamedWithoutTheirValues(string $mode, string $reason, array $settings): void
@@ -205,6 +228,10 @@ final class GuardHealthTest extends TestCase
                 'proxy'          => ['processVariablesPresent' => 'HTTP_PROXY'],
             ],
             [],
+        ];
+        yield 'the cause of clients without the guard' => [
+            ['registryValid' => true, 'mode' => 'observe', 'reasonCode' => 'configuration_invalid', 'message' => 'The clients leave out the guard.'],
+            ['mode' => 'observe', 'reasonCode' => 'configuration_invalid', 'cause' => 'The clients leave out the guard.'],
         ];
         yield 'the cause of a changed registration' => [
             ['registryValid' => false, 'reasonCode' => 'configuration_invalid', 'message' => 'A handler was changed.', 'problems' => []],

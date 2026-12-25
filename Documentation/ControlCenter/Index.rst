@@ -111,7 +111,9 @@ Decisions, not requests
     second one. :literal:`http-guard:policy-check` and
     :literal:`http-guard:connection-check` are not counted. Decisions on
     requests before the guard is registered at the end of TYPO3's boot process
-    are not counted either; they are only in the decision log.
+    are not counted either; they are only in the decision log. A client that
+    the guard refuses to create, for example because its profile is missing or
+    has expired, sends no request and leaves no decision.
 
 Code that bypasses the guard is invisible
     Direct cURL calls, sockets, stream wrappers and HTTP clients of
@@ -180,11 +182,13 @@ Troubleshooting
           update, or :literal:`typo3/cms-backend` or
           :literal:`typo3/cms-fluid` is not installed.
     *   - "HTTP Guard is not set up correctly"
-        - Another extension has changed the request handlers of the guard or
-          replaced its RequestFactory. The box names the handler or the class.
-          The check runs in the web request of the module. The command
-          :literal:`http-guard:doctor` finds nothing if an extension changes
-          the handlers only in web requests.
+        - An extension or the project has changed the request handlers of the
+          guard or replaced its RequestFactory or TYPO3's client factory, or
+          TYPO3 cannot create an HTTP client with its HTTP settings. The box
+          names the handler, the class or the settings. The check runs in the
+          web request of the module. The command :literal:`http-guard:doctor`
+          finds nothing if an extension changes the handlers only in web
+          requests.
     *   - "Statistics table not available"
         - The table was not created, or an update added a column and
           :literal:`extension:setup` did not run after it. See
