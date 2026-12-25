@@ -77,7 +77,8 @@ Eintrag nennt, und die Policy sie aus demselben Grund ablehnte. Siehe
 :ref:`api-sdk-options`.
 
 Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
-ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
+ihr als Wert von :literal:`HTTP.version` scheiterten :php:`send()`,
+:php:`sendRequest()`, gebundene Clients und Public Fetch mit
 :literal:`option_forbidden`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll

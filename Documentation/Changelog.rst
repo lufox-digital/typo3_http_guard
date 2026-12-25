@@ -72,8 +72,8 @@ started the request to the server named in that entry and the policy refused it
 for the same reason. See :ref:`api-sdk-options`.
 
 The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
-:literal:`HTTP.version` set to it, every guarded request failed with
-:literal:`option_forbidden`.
+:literal:`HTTP.version` set to it, :php:`send()`, :php:`sendRequest()`, bound
+clients and Public Fetch failed with :literal:`option_forbidden`.
 
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket
