@@ -18,7 +18,6 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
@@ -58,10 +57,10 @@ final class RequestCorrelationTest extends TestCase
         self::assertSame('address_forbidden', $this->refusal($client));
         self::assertSame(
             [
-                ['allow:-', 'deny:redirect_forbidden'],
-                ['allow:-', 'deny:redirect_forbidden'],
-                ['allow:-', 'deny:transport_unsupported'],
-                ['deny:address_forbidden'],
+                ['https://public.example:443', 'allow:-', 'deny:redirect_forbidden'],
+                ['https://public.example:443', 'allow:-', 'deny:redirect_forbidden'],
+                ['https://public.example:443', 'allow:-', 'deny:transport_unsupported'],
+                ['https://public.example:443', 'deny:address_forbidden'],
             ],
             $this->byIdentifier($policy),
         );
@@ -81,7 +80,9 @@ final class RequestCorrelationTest extends TestCase
         self::assertSame('authority_mismatch', $this->refusal($this->client($policy, $between, new MockHandler())));
         self::assertInstanceOf(RequestEnvelope::class, $seen);
         self::assertMatchesRegularExpression('/^[0-9a-f]{24}$/D', (string) $seen->correlationId);
-        self::assertSame([[$seen->correlationId, 'deny']], array_map(static fn (DecisionEvent $event): array => [$event->correlationId, $event->decision], $policy->reporter->events));
+        self::assertSame([$seen->correlationId], array_column($policy->reporter->events, 'correlationId'));
+        // The server is the one to which the request would have gone.
+        self::assertSame([['https://other.example:443', 'deny:authority_mismatch']], $this->byIdentifier($policy));
     }
 
     /**
@@ -111,7 +112,7 @@ final class RequestCorrelationTest extends TestCase
         );
         self::assertSame($reason, $this->refusal($this->client($policy, $repeat, new MockHandler()), $options));
         self::assertSame(3, $attempts);
-        self::assertSame([$events], $this->byIdentifier($policy));
+        self::assertSame([['https://public.example:443', ...$events]], $this->byIdentifier($policy));
     }
 
     /** @return iterable<string,array{string,string,array<string,mixed>,string,list<string>}> */
@@ -133,9 +134,9 @@ final class RequestCorrelationTest extends TestCase
         $client->request('GET', 'https://public.example/path', ['nr_http_guard_grant' => 'fixture']);
         self::assertSame(
             [
-                ['allow:-', 'unverifiable:option_forbidden', 'would_deny:redirect_forbidden'],
-                ['allow:-', 'unverifiable:option_forbidden'],
-                ['would_deny:grant_invalid', 'unverifiable:option_forbidden'],
+                ['https://public.example:443', 'allow:-', 'unverifiable:option_forbidden', 'would_deny:redirect_forbidden'],
+                ['https://other.example:443', 'allow:-', 'unverifiable:option_forbidden'],
+                ['https://public.example:443', 'would_deny:grant_invalid', 'unverifiable:option_forbidden'],
             ],
             $this->byIdentifier($policy),
         );
@@ -147,7 +148,7 @@ final class RequestCorrelationTest extends TestCase
         $policy = new LifecyclePolicy(mode: 'observe');
         $lose   = static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['proxy' => 'http://proxy.example'] + array_diff_key($options, [ObservedRequest::OPTION => true]));
         $this->client($policy, $lose, new MockHandler([new Response(200)]))->request('GET', 'https://public.example/path');
-        self::assertSame([['would_deny:grant_invalid', 'unverifiable:proxy_unsupported']], $this->byIdentifier($policy));
+        self::assertSame([['https://public.example:443', 'would_deny:grant_invalid', 'unverifiable:proxy_unsupported']], $this->byIdentifier($policy));
     }
 
     private function client(LifecyclePolicy $policy, callable $between, MockHandler $mock): Client
@@ -173,12 +174,15 @@ final class RequestCorrelationTest extends TestCase
         return 'sent';
     }
 
-    /** @return list<list<string>> the events of each identifier, in the order in which the identifiers first appear */
+    /** @return list<list<string>> the server and the events of each identifier, in the order in which the identifiers first appear */
     private function byIdentifier(LifecyclePolicy $policy): array
     {
         $events = [];
         foreach ($policy->reporter->events as $event) {
             self::assertMatchesRegularExpression('/^[0-9a-f]{24}$/D', $event->correlationId);
+            $server = $event->scheme . '://' . $event->host . ':' . $event->port;
+            $events[$event->correlationId] ??= [$server];
+            self::assertSame($events[$event->correlationId][0], $server, 'All events of a request name the same server');
             $events[$event->correlationId][] = $event->decision . ':' . ($event->reasonCode ?? '-');
         }
 

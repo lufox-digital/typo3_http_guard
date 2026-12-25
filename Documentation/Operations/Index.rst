@@ -310,6 +310,10 @@ ID. According to :ref:`configuration-logging`, the host can be omitted,
 represented by an HMAC or explicitly logged in clear text. The profile ID is
 also there when the profile has expired.
 
+Scheme, host and port name the server of the request; for a refused redirect,
+this is the server that sent it. They are missing if the guard cannot read the
+URL, and if it refuses the HTTP client of the container before TYPO3 has booted.
+
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event
 format. The correlation ID is random and not taken from an incoming

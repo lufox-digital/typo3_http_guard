@@ -324,6 +324,11 @@ intern erzeugten Korrelations-ID. Ein Host kann gemäß
 im Klartext stehen. Die Profil-ID steht auch dann dort, wenn das Profil
 abgelaufen ist.
 
+Scheme, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
+Redirect ist das der Server, der ihn gesendet hat. Sie fehlen, wenn der Guard
+die URL nicht lesen kann oder den HTTP-Client des Containers vor dem Start von
+TYPO3 ablehnt.
+
 Bodies, Headers, Cookies, Zugangsdaten, Querys, vollständige URLs,
 Zertifikat-/Key-Pfade und Requestobjekte gehören nicht zum Ereignisformat.
 Die Korrelations-ID ist zufällig und stammt nicht aus einem eingehenden

@@ -383,6 +383,12 @@ ID. :ref:`api-endpoint` now shows how to create a bound client only for its
 first request, so that a missing or expired profile stops only the request and
 not every page that TYPO3 creates the service for.
 
+The event of every HTTP request names scheme, host and port if the guard can
+read the URL. They were missing when the guard refused a redirect, an option, a
+request that a middleware had changed, an expired endpoint profile, a connection
+to an address that was not checked or the request factory of TYPO3. The event of
+a refused redirect names the server that sent it. See :ref:`operations-logging`.
+
 :literal:`http-guard:config-check` prints in :literal:`policySource` where the
 policy comes from. This command and :literal:`http-guard:doctor` warn about a
 policy in a place that HTTP Guard does not read, for example

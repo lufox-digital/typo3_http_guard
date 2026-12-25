@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Http;
 
 use Closure;
+use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Psr\Http\Message\ResponseInterface;
+use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -89,7 +91,7 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
-            ($this->policyEngine)()->reportDiagnostic(($this->policyRegistry)()->newContext(), 'deny', $error->reasonCode());
+            $this->report('deny', $error, $uri);
             throw $error;
         }
         $mode = $this->configuration->load()->mode;
@@ -106,11 +108,7 @@ trait RawRequestGuardTrait
                     MiddlewareRegistry::guardLayers();
                 }
             } catch (PolicyException $error) {
-                ($this->policyEngine)()->reportDiagnostic(
-                    ($this->policyRegistry)()->newContext(),
-                    $mode === 'observe' ? 'would_deny' : 'deny',
-                    $error->reasonCode(),
-                );
+                $this->report($mode === 'observe' ? 'would_deny' : 'deny', $error, $uri);
                 if ($mode === 'enforce') {
                     throw $error;
                 }
@@ -121,5 +119,20 @@ trait RawRequestGuardTrait
         }
 
         return $this->originalFactory->request($uri, $method, $options, $context);
+    }
+
+    /** The event names the server, unless the guard cannot read the URL. */
+    private function report(string $decision, PolicyException $error, string $uri): void
+    {
+        $target = null;
+        try {
+            $url        = TargetNormalizer::withoutFragment($uri);
+            $normalizer = new TargetNormalizer();
+            $normalizer->assertRawUri($url);
+            $target = $normalizer->named(new Request('GET', $url));
+        } catch (Throwable) {
+            // The refusal itself says what is wrong.
+        }
+        ($this->policyEngine)()->reportDiagnostic(($this->policyRegistry)()->newContext(), $decision, $error->reasonCode(), $target);
     }
 }

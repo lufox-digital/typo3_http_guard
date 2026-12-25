@@ -100,6 +100,7 @@ final class RawRequestFactoryModeTest extends TestCase
                     self::assertCount(1, $reporter->events);
                     self::assertSame($mode === 'observe' ? 'would_deny' : 'deny', $reporter->events[0]->decision);
                     self::assertSame('invalid_target', $reporter->events[0]->reasonCode);
+                    self::assertNull($reporter->events[0]->host);
                     self::assertStringNotContainsString(
                         'synthetic-raw',
                         json_encode($reporter->events[0], JSON_THROW_ON_ERROR),
@@ -122,25 +123,25 @@ final class RawRequestFactoryModeTest extends TestCase
             $stack   = HandlerStack::create(new MockHandler([new Response(200)]));
             $stack->push(Middleware::history($history));
             $reporter = new class implements DecisionReporterInterface {
-                /** @var list<list<string|null>> */
+                /** @var list<list<string|int|null>> */
                 public array $events = [];
 
                 public function report(DecisionEvent $event): void
                 {
-                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode, $event->scheme, $event->host, $event->port];
                 }
             };
             $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
             try {
                 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]['className'] = RequestFactory::class;
                 try {
-                    $fixture->guarded->request('http://guard.test:8080/offline-registration-control');
+                    $fixture->guarded->request('http://guard.test:8080/offline-registration-control#top');
                     self::fail('Changed raw binding reached the original Core factory');
                 } catch (PolicyException $failure) {
                     self::assertSame('configuration_invalid', $failure->reasonCode());
                 }
                 self::assertCount(0, $history);
-                self::assertSame([[$mode, 'deny', 'configuration_invalid']], $reporter->events);
+                self::assertSame([[$mode, 'deny', 'configuration_invalid', 'http', 'guard.test', 8080]], $reporter->events);
             } finally {
                 $fixture->restore();
             }

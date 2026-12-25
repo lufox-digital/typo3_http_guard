@@ -407,6 +407,13 @@ nennt es; bisher hatte er keine Profil-ID.
 Anfrage erzeugt wird, damit ein fehlendes oder abgelaufenes Profil nur die
 Anfrage stoppt und nicht jede Seite, für die TYPO3 den Service erzeugt.
 
+Das Ereignis jeder HTTP-Anfrage nennt Schema, Host und Port, sofern der Guard
+die URL lesen kann. Bisher fehlten sie, wenn der Guard einen Redirect, eine
+Option, eine von einer Middleware geänderte Anfrage, ein abgelaufenes
+Endpunktprofil, eine Verbindung zu einer ungeprüften Adresse oder die
+RequestFactory von TYPO3 ablehnte. Das Ereignis eines abgelehnten Redirects
+nennt den Server, der ihn gesendet hat. Siehe :ref:`operations-logging`.
+
 :literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
 die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
 einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
