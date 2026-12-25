@@ -85,8 +85,14 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
-            if ($this->registration->outstanding() && $this->configuration->load()->mode !== 'enforce') {
+            $mode = $this->configuration->load()->mode;
+            if ($mode !== 'enforce' && $this->registration->outstanding()) {
                 // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse it.
+                if ($mode === 'observe' && $this->boot->registered && ($this->foreignClientFactory || MiddlewareRegistry::guardIsMissing())) {
+                    // No handler is there to refuse it.
+                    $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'would_deny', $error->reasonCode());
+                }
+
                 return $this->originalFactory->request($uri, $method, $options, $context);
             }
             $this->policyEngine->reportDiagnostic($this->policyRegistry->newContext(), 'deny', $error->reasonCode());

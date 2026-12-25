@@ -22,6 +22,7 @@ use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\RequestFactory;
 
 /**
  * The handlers of the guard live in a global array that any extension can replace. The request
@@ -115,6 +116,47 @@ final class RequestFactoryRegistryTest extends TestCase
     {
         yield 'observe' => ['observe', [['would_deny', 'configuration_invalid']]];
         yield 'disabled' => ['disabled', []];
+    }
+
+    /**
+     * The entry of the guard in SYS.Objects and its handlers can disappear together.
+     *
+     * @param list<array{string,string}> $events
+     */
+    #[DataProvider('unprotectedModes')]
+    public function testAModeWithoutProtectionReportsTheMissingEntryWhenNoHandlerIsLeft(string $mode, array $events): void
+    {
+        $fixture = $this->fixture = new AdapterRuntimeFixture(['mode' => $mode], reporter: $this->reporter());
+        unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['mine' => $this->network()];
+        self::assertSame(204, $fixture->guarded->request(self::FORBIDDEN)->getStatusCode());
+        self::assertSame(1, $this->sent);
+        self::assertSame($events, $this->events);
+    }
+
+    /** The handlers refuse the request themselves, and their entry in the log is enough. */
+    public function testTheHandlersOfTheGuardReportTheMissingEntryThemselves(): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $fixture      = $this->fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => ['mine' => $this->network()]], reporter: $this->reporter());
+            $this->events = [];
+            unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+            self::assertSame('configuration_invalid', $this->refusal($fixture), $mode);
+            self::assertSame(0, $this->sent, $mode);
+            self::assertSame([['deny', 'configuration_invalid']], $this->events, $mode);
+            $fixture->restore();
+        }
+    }
+
+    /** The guard checks the places of its two handlers, not the time at which another one was added. */
+    public function testAHandlerThatAnExtensionPlacesBetweenThoseOfTheGuardAfterBootingRuns(): void
+    {
+        $fixture                                       = $this->fixture = new AdapterRuntimeFixture(reporter: $this->reporter());
+        $handlers                                      = $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = array_slice($handlers, 0, 1) + ['mine' => $this->network()] + $handlers;
+        self::assertSame([MiddlewareRegistry::BOUNDARY, 'mine', MiddlewareRegistry::TERMINAL], array_keys($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']));
+        self::assertSame(204, $fixture->guarded->request('https://api.example/')->getStatusCode());
+        self::assertSame(1, $this->sent);
     }
 
     /** A handler of the guard that is still in the list refuses the request in every mode, and its entry in the log is enough. */
