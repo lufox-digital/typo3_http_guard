@@ -109,7 +109,7 @@ for name in declared_editor_config_exclusions(source_attributes):
 manifest = json.loads(contents['composer.json'])
 if manifest.get('name') != 'lufox/lf-http-guard':
     raise SystemExit('Unexpected extension package identity')
-if 'netresearch/http-guard' in manifest.get('require', {}):
+if {'lufox/http-guard', 'netresearch/http-guard'} & set(manifest.get('require', {})):
     raise SystemExit('The extension must not require a separate HTTP Guard package')
 if manifest.get('extra', {}).get('typo3/cms', {}).get('extension-key') != 'lf_http_guard':
     raise SystemExit('Unexpected TYPO3 extension key')

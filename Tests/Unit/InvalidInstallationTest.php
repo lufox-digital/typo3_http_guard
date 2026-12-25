@@ -36,6 +36,8 @@ final class InvalidInstallationTest extends TestCase
 
     private const HOSTS = ['resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]]];
 
+    private const FORMER_KEY = 'nr_http_guard';
+
     private ?ExtensionContainer $container = null;
 
     protected function tearDown(): void
@@ -53,6 +55,17 @@ final class InvalidInstallationTest extends TestCase
         $message = 'The policy of HTTP Guard is invalid: ' . implode('; ', $problems)
             . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
         $this->assertExplained($settings, $message, $problems);
+    }
+
+    /** The extension had another name up to version 0.1.5. Its policy must not lose its effect without a word. */
+    public function testAPolicyUnderTheFormerKeyIsExplainedByEveryMeans(): void
+    {
+        $this->assertExplained(
+            ['EXTCONF' => [self::FORMER_KEY => ['schemaVersion' => 1, 'mode' => 'enforce', 'deniedCidrs' => ['203.0.113.0/24']]]],
+            "HTTP Guard does not read the policy, because the extension has a new name: rename \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY
+                . "'] to ['lf_http_guard'], usually in config/system/additional.php.",
+            ['policy must be under EXTCONF.lf_http_guard, not under EXTCONF.' . self::FORMER_KEY],
+        );
     }
 
     /** @param array<string,mixed> $settings */
@@ -190,6 +203,10 @@ final class InvalidInstallationTest extends TestCase
         yield 'policy-in-EXTENSIONS' => [
             ['EXTENSIONS' => ['lf_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]],
             ['misplacedPolicies' => ['EXTENSIONS.lf_http_guard']],
+        ];
+        yield 'policy-also-under-the-former-key' => [
+            ['EXTCONF' => self::policy()['EXTCONF'] + [self::FORMER_KEY => ['schemaVersion' => 1, 'mode' => 'disabled']]],
+            ['misplacedPolicies' => ['EXTCONF.' . self::FORMER_KEY]],
         ];
         yield 'policy-key-typo' => [
             ['EXTCONF' => ['lf-http-guard' => ['schemaVersion' => 1, 'mode' => 'observe']]],

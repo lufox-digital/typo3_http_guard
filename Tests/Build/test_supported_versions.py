@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
-"""composer.json and ext_emconf.php have to name the same versions and namespaces.
+"""composer.json and ext_emconf.php have to name the same versions, namespaces and conflicts.
 
 RequestFactoryCompatibilityTest compares ext_emconf.php with the guard. It must not read composer.json, because CI
 requires one exact TYPO3 version there before it starts the unit suite.
@@ -37,6 +37,11 @@ class SupportedVersionsTest(unittest.TestCase):
             json.loads((ROOT / 'composer.json').read_text())['autoload']['psr-4'],
             {name.replace('\\\\', '\\'): path for name, path in entries},
         )
+
+    def test_both_exclude_the_extension_under_its_former_name(self):
+        conflicts = json.loads((ROOT / 'composer.json').read_text())['conflict']
+        self.assertEqual({'netresearch/nr-http-guard': '*'}, conflicts)  # the former name
+        self.assertIn("'conflicts' => ['nr_http_guard' => '']", (ROOT / 'ext_emconf.php').read_text())  # the former name
 
 
 if __name__ == '__main__':

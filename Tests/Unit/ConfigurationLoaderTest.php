@@ -20,6 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfigurationLoaderTest extends TestCase
 {
+    /** The extension had this key up to version 0.1.5. */
+    private const FORMER_KEY = 'nr_http_guard';
+
     private mixed $original;
 
     protected function setUp(): void
@@ -54,6 +57,52 @@ final class ConfigurationLoaderTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         (new ConfigurationLoader())->load();
+    }
+
+    #[DataProvider('formerPolicies')]
+    public function testAPolicyUnderTheFormerKeyIsRefusedAndNotReplacedByTheDefault(mixed $policy): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => $policy]];
+        $loader                     = new ConfigurationLoader();
+        self::assertSame(['policy must be under EXTCONF.lf_http_guard, not under EXTCONF.' . self::FORMER_KEY], $loader->problems());
+        try {
+            $loader->load();
+            self::fail('The guard must not start without the rules of the project.');
+        } catch (PolicyException $exception) {
+            self::assertSame('configuration_invalid', $exception->reasonCode());
+            self::assertStringContainsString("rename \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['lf_http_guard']", $exception->explanation);
+        }
+        // An empty policy at the new place is a policy: the project has decided for the default.
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
+        self::assertSame([], $loader->problems());
+        self::assertSame('enforce', $loader->load()->mode);
+        self::assertSame('EXTCONF.lf_http_guard', $loader->source());
+    }
+
+    /** @return iterable<string,array{mixed}> */
+    public static function formerPolicies(): iterable
+    {
+        yield 'rules of the project' => [['mode' => 'observe', 'deniedCidrs' => ['203.0.113.0/24']]];
+        yield 'empty' => [[]];
+        yield 'no array' => ['private-policy'];
+    }
+
+    public function testNoValueUnderTheFormerKeyIsNoPolicy(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => null]];
+        $loader                     = new ConfigurationLoader();
+        self::assertSame([], $loader->problems());
+        self::assertSame('enforce', $loader->load()->mode);
+        self::assertSame('default', $loader->source());
+    }
+
+    public function testThePolicyUnderTheNewKeyWinsAndTheFormerOneIsNamed(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => ['mode' => 'disabled'], 'lf_http_guard' => ['mode' => 'observe']]];
+        $loader                     = new ConfigurationLoader();
+        self::assertSame('observe', $loader->load()->mode);
+        self::assertSame([], $loader->problems());
+        self::assertSame(['EXTCONF.' . self::FORMER_KEY], $loader->misplacedPolicies());
     }
 
     public function testProblemsAreReadFromTheDeployedPolicy(): void

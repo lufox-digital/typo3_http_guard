@@ -18,12 +18,22 @@ final class ConfigurationLoader
     /** An exception names this many problems. The command http-guard:config-check lists all of them. */
     private const NAMED_PROBLEMS = 3;
 
+    private const KEY = 'lf_http_guard';
+
+    /** The extension had this key up to version 0.1.5. */
+    private const FORMER_KEY = 'nr_http_guard';
+
     private ?GuardConfig $loaded = null;
 
     public function load(): GuardConfig
     {
         if ($this->loaded instanceof GuardConfig) {
             return $this->loaded;
+        }
+        if ($this->isUnderFormerKey()) {
+            // The default policy instead would drop the rules of the project, and nobody would notice.
+            throw new PolicyException('configuration_invalid', 'HTTP Guard does not read the policy, because the extension has a new name: rename '
+                . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['" . self::KEY . "'], usually in config/system/additional.php.");
         }
         $policy = $this->policy() ?? [];
         if (is_array($policy)) {
@@ -48,6 +58,9 @@ final class ConfigurationLoader
      */
     public function problems(): array
     {
+        if ($this->isUnderFormerKey()) {
+            return ['policy must be under EXTCONF.' . self::KEY . ', not under EXTCONF.' . self::FORMER_KEY];
+        }
         $policy = $this->policy() ?? [];
 
         return is_array($policy) ? GuardConfig::problems($policy) : ['policy must be an array'];
@@ -56,7 +69,7 @@ final class ConfigurationLoader
     /** Where the policy comes from: its place in the configuration of TYPO3, or "default" if there is none. */
     public function source(): string
     {
-        return $this->policy() === null ? 'default' : 'EXTCONF.lf_http_guard';
+        return $this->policy() === null ? 'default' : 'EXTCONF.' . self::KEY;
     }
 
     /**
@@ -82,7 +95,7 @@ final class ConfigurationLoader
             $inner = 0;
             foreach ($settings as $key => $value) {
                 ++$inner;
-                if ([$section, $key] !== ['EXTCONF', 'lf_http_guard'] && $this->resemblesPolicy($key, $value)) {
+                if ([$section, $key] !== ['EXTCONF', self::KEY] && $this->resemblesPolicy($key, $value)) {
                     $key      = $this->place($key, $inner);
                     $places[] = $place . (str_starts_with($key, '#') ? $key : '.' . $key);
                 }
@@ -114,15 +127,21 @@ final class ConfigurationLoader
 
         return 'The policy of HTTP Guard is invalid: ' . implode('; ', array_slice($problems, 0, self::NAMED_PROBLEMS))
             . ($further > 0 ? sprintf('; further problems: %d, all of them are listed by the command http-guard:config-check', $further) : '')
-            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
+            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::KEY . "'], usually in config/system/additional.php.";
+    }
+
+    /** A policy that was not renamed with the extension. With a policy in the right place, the former one does not matter. */
+    private function isUnderFormerKey(): bool
+    {
+        return $this->policy() === null && $this->policy(self::FORMER_KEY) !== null;
     }
 
     /** The deployed policy, or null if there is none. */
-    private function policy(): mixed
+    private function policy(string $key = self::KEY): mixed
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
         $extensions    = is_array($configuration) ? $configuration['EXTCONF'] ?? [] : $configuration;
 
-        return is_array($extensions) ? $extensions['lf_http_guard'] ?? null : $extensions;
+        return is_array($extensions) ? $extensions[$key] ?? null : $extensions;
     }
 }
