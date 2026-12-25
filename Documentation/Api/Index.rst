@@ -141,7 +141,9 @@ is prepared for an unreachable server and catches this class or
 :php:`GeneralUtility::getUrl()` returns :php:`false`, and the page error
 handler of the Core answers with its own message and status 404 when the
 configured error page is refused. To tell a refusal from other failures, catch
-:php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle.
+:php:`OutboundPolicyExceptionInterface` before the exceptions of Guzzle. The
+guard judges only those URLs of :php:`getUrl()` whose scheme is written in lower
+case; see :ref:`security-coverage`.
 
 A refusal is no :php:`ConnectException`, because retry middleware commonly
 repeats that one, and no :php:`RequestException`. Code that catches only these

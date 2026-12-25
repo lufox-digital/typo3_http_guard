@@ -74,6 +74,26 @@ final class CoreCallsTest extends TestCase
         GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory());
     }
 
+    /** A factory that gets only a part of its arguments takes all of them from the container and is guarded like every other one. */
+    #[DataProvider('arguments')]
+    public function testAFactoryThatLacksAnArgumentIsGuardedAsWell(int $missing): void
+    {
+        $fixture             = $this->start();
+        $clients             = new GuzzleClientFactory();
+        $class               = RequestFactoryCompatibility::replacementClass();
+        $arguments           = [$fixture->loader, $fixture->registration, $fixture->engine, $fixture->policy, new RequestFactory($clients)];
+        $arguments[$missing] = null;
+        self::assertSame('address_forbidden', $this->refusal(new $class($clients, ...$arguments), 'https://erp.test/'));
+    }
+
+    /** @return iterable<string,array{int}> */
+    public static function arguments(): iterable
+    {
+        foreach (['configuration', 'registration', 'policy engine', 'policy registry', 'factory of the Core'] as $position => $name) {
+            yield $name => [$position];
+        }
+    }
+
     /** @param list<string> $events */
     #[DataProvider('modes')]
     public function testAClientFactoryOfAnotherClassIsUsedOnlyWhereNothingIsEnforced(string $mode, array $events, int $sent): void
