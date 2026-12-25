@@ -1,7 +1,8 @@
 {
   "$schema": ".Build/vendor/infection/infection/resources/schema.json",
   "source": {
-    "directories": ["Classes"]
+    "directories": ["Classes"],
+    "excludes": ["Backend/View/ModuleView.php"]
   },
   "timeout": 20,
   "threads": 1,

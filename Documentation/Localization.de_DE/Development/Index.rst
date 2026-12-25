@@ -172,6 +172,12 @@ Aufrufe prüfen alle :file:`Classes/` ohne Auswahl geänderter Dateien. Die voll
 Alpha-Qualifikation erhält einen separaten Quellenbezug und den tatsächlich
 gemessenen Wert. Eine konfigurierte Grenze belegt keinen bestandenen Lauf.
 
+Eine Klasse gehört zu keinem Umfang: :file:`Classes/Backend/View/ModuleView.php`
+übergibt eine Ansicht an die Template-Klassen von TYPO3. Diese Klassen sind
+final und lassen sich in Unit-Tests nicht ersetzen; deshalb führen nur die
+Functional-Tests sie aus. Sie entscheidet nichts: Die Schaltflächen über einer
+Ansicht entstehen daneben in :file:`HeaderButtons.php` und werden dort gemessen.
+
 .. _development-evidence:
 
 Nachweise und Wiederholung
