@@ -82,6 +82,11 @@ final class TerminalGuardMiddleware
 
                     return $next($request, $options);
                 }
+                $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
+                if ($refused !== null) {
+                    // A handler of the project repeats what the guard has refused and reported. That changes nothing.
+                    return Create::rejectionFor(new PolicyException($refused));
+                }
                 $envelope = $this->invocations->assert(
                     $options['nr_http_guard_envelope'] ?? null,
                     $options['nr_http_guard_invocation'] ?? null,
@@ -111,7 +116,7 @@ final class TerminalGuardMiddleware
                         null,
                         function ($reason) use ($envelope): PromiseInterface {
                             if ($reason instanceof PolicyException) {
-                                $this->invocations->close($envelope);
+                                $this->invocations->refuse($envelope, $reason);
                             }
 
                             return Create::rejectionFor($reason);
@@ -119,7 +124,7 @@ final class TerminalGuardMiddleware
                     );
             } catch (PolicyException $error) {
                 if (($envelope ?? null) instanceof RequestEnvelope) {
-                    $this->invocations->close($envelope);
+                    $this->invocations->refuse($envelope, $error);
                 }
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode());
 
