@@ -183,18 +183,7 @@ jobs:
             "guzzlehttp/psr7:$TEST_PSR7"
           composer config --no-plugins allow-plugins.typo3/cms-composer-installers true
           composer config --no-plugins allow-plugins.typo3/class-alias-loader true
-          # GitHub refuses downloads of its archives for a while when there were many (HTTP 429). Composer repeats
-          # other failed downloads by itself, but gives up on this one.
-          for pause in 60 180 none; do
-            if composer install --prefer-dist --no-progress --no-interaction 2>&1 | tee "$RUNNER_TEMP/composer-install.log"; then
-              break
-            fi
-            if [[ "$pause" == none ]] || ! grep -qE 'HTTP/[0-9.]+ 429' "$RUNNER_TEMP/composer-install.log"; then
-              exit 1
-            fi
-            printf 'GitHub limits the downloads at the moment. Next attempt in %s seconds.\n' "$pause"
-            sleep "$pause"
-          done
+          bash Build/Scripts/run-composer.sh install --prefer-dist --no-progress --no-interaction
       - name: Analyze resolved kernel and TYPO3 signatures
         env:
           TEST_CORE: ${{ matrix.core }}

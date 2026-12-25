@@ -142,7 +142,7 @@ jobs:
           key: ${{ runner.os }}-quality-php85-${{ hashFiles('composer.json') }}
           restore-keys: ${{ runner.os }}-quality-php85-
       - name: Install development dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+        run: bash Build/Scripts/run-composer.sh install --prefer-dist --no-progress --no-interaction
       - name: Enforce agent guidance and local hook contracts
         run: |
           composer check:harness
@@ -221,7 +221,7 @@ jobs:
           key: ${{ runner.os }}-quality-php85-${{ hashFiles('composer.json') }}
           restore-keys: ${{ runner.os }}-quality-php85-
       - name: Install development dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+        run: bash Build/Scripts/run-composer.sh install --prefer-dist --no-progress --no-interaction
       - name: Start the database server
         run: sudo systemctl start "$SERVICE.service"
         env:
