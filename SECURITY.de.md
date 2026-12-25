@@ -7,8 +7,8 @@ Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 
 ## Unterstützter Umfang
 
-HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung. Die veröffentlichte
-0.1-Reihe ist über
+HTTP Guard 0.2.0 ist eine Alpha-Version zur Evaluierung. Die veröffentlichte
+0.2-Reihe ist über
 [TER](https://extensions.typo3.org/extension/nr_http_guard) und
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard) verfügbar.
 Ein stabiles Release gibt es noch nicht. Die unterstützten Versionen von PHP,

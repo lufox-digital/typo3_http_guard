@@ -143,7 +143,7 @@ vollständig gestartet ist. Das sind die möglichen Ursachen:
     Factory jede Anfrage ab, weil ihren Clients die Handler des Guards fehlen
     können; siehe :ref:`api-core`.
 *   Ein Scheduler-Task führt :literal:`language:update` mit einer Version bis
-    0.1.5 aus; siehe :ref:`security-versions`.
+    0.2.0 aus; siehe :ref:`security-versions`.
 *   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
     bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
     :ref:`installation-composer`.
@@ -262,7 +262,7 @@ Der Guard hat keine vollständige DNS-Antwort erhalten.
     AAAA-Eintrag.
 *   Die Anfrage oder die HTTP-Einstellungen von TYPO3 setzen
     :literal:`force_ip_resolve`, und der Name hat keine Adresse dieser Familie.
-*   Die installierte Version ist 0.1.5 oder älter, und der Name gehört zu einem
+*   Die installierte Version ist 0.2.0 oder älter, und der Name gehört zu einem
     Traffic-Manager oder einem Content-Netzwerk, zum Beispiel
     :literal:`graph.microsoft.com`. Siehe :ref:`security-versions`.
 

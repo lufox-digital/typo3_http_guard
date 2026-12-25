@@ -345,9 +345,11 @@ request options.
         :literal:`2.0`; not HTTP/3.
     * - :literal:`force_ip_resolve`
       - Accepted: :literal:`v4` or :literal:`v6`. The option selects among the
-        approved addresses: every address of the answer is still checked, and
-        without an approved address of the chosen family the request is
-        refused with :literal:`resolution_unverified`.
+        approved addresses: every address of the answer is still checked.
+        Without an approved address of the chosen family, :literal:`enforce`
+        mode refuses the request with :literal:`resolution_unverified`;
+        :literal:`observe` mode reports it as :literal:`unverifiable` and sends
+        it.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` with
         any value except :php:`false`
       - :literal:`option_forbidden`

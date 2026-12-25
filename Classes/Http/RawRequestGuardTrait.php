@@ -77,7 +77,8 @@ trait RawRequestGuardTrait
             $mode = $this->registration->outstanding() ? $this->policy->load()->mode : 'enforce';
             if ($mode !== 'enforce') {
                 // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse and report it.
-                if ($mode === 'observe' && MiddlewareRegistry::guardIsMissing()) {
+                if ($mode === 'observe' && ($this->foreignClientFactory || MiddlewareRegistry::guardIsMissing())) {
+                    // No handler is there to do so.
                     $this->report('would_deny', $error, $uri);
                 }
 

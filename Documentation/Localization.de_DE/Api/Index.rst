@@ -359,8 +359,10 @@ Fetch nehmen keine Anfrageoptionen an.
     * - :literal:`force_ip_resolve`
       - Erlaubt: :literal:`v4` oder :literal:`v6`. Die Option wählt unter den
         genehmigten Adressen aus: Jede Adresse der Antwort wird weiterhin
-        geprüft, und ohne genehmigte Adresse der gewählten Familie wird die
-        Anfrage mit :literal:`resolution_unverified` abgelehnt.
+        geprüft. Ohne genehmigte Adresse der gewählten Familie lehnt der Modus
+        :literal:`enforce` die Anfrage mit :literal:`resolution_unverified` ab;
+        der Modus :literal:`observe` meldet sie als :literal:`unverifiable` und
+        sendet sie.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` mit
         jedem Wert außer :php:`false`
       - :literal:`option_forbidden`

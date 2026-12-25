@@ -177,7 +177,7 @@ nor an agent review replaces the enforcement at the actual transport.
 Alpha status
 ============
 
-Version 0.1.5 is an alpha for evaluation. During the alpha phase,
+Version 0.2.0 is an alpha for evaluation. During the alpha phase,
 development and merging require independent agent review, resolved
 findings and green applicable checks. No additional human approval or
 operator pilot is required. Neither a human security review nor an
@@ -233,11 +233,84 @@ How a request is checked
 
 .. _security-versions:
 
-Differences in versions up to 0.1.5
+Differences in versions up to 0.2.0
 ===================================
 
-The points below are the most important differences between this manual and the
-published versions up to 0.1.5. The :ref:`changelog` describes every change.
+This manual describes the current state of the repository. The two lists below
+name the most important differences of the published versions. The
+:ref:`changelog` describes every change.
+
+.. _security-versions-020:
+
+Versions up to 0.2.0
+--------------------
+
+These points apply to every published version:
+
+*   **Names behind traffic managers.** These versions ask for A, AAAA and CNAME
+    records and require the answers to agree. They therefore
+    refuse names whose provider can name another server in every answer, such as
+    :literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` or
+    :literal:`www.paypal.com`, with :literal:`resolution_unverified`, often or
+    every time. They send a DNS question only once, so that one lost packet can
+    cost the request, and they refuse aliases with an underscore. No setting
+    changes this.
+*   **Observe mode.** These versions do not announce everything that enforce mode
+    refuses. A request that an extension sends before the guard is registered,
+    for example in its :file:`ext_localconf.php`, causes no event. Neither does
+    a request that a middleware between the two guard handlers changes in a way
+    that enforce mode refuses. With :literal:`redirects.max` from 1 to 4 they
+    also report every RequestFactory request that keeps TYPO3's default as
+    :literal:`unverifiable` with :literal:`redirect_forbidden`, although enforce
+    mode sends it.
+*   **Request factories of other packages.** If an extension points the service
+    :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
+    such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
+    and almost every command ends with :literal:`configuration_invalid`, in
+    every mode.
+*   **Fragments.** These versions refuse a URL with a fragment such as
+    :literal:`#prices` with :literal:`invalid_target`, and a redirect to such a
+    URL with :literal:`redirect_forbidden`.
+*   **Public Fetch.** These versions limit neither the size nor the time of the
+    answer, and :php:`fetch()` has no parameter for limits. Set a finite
+    :literal:`HTTP.timeout` and check the size after the transfer.
+*   **Parallel and repeated requests.** A wait for one request also sends the
+    waiting requests of other clients, for example one whose promise was
+    dropped. A slow lookup for one of several waiting requests uses up the time
+    limit of those sent before it. The option :literal:`delay` is refused, and
+    with it every further attempt of Guzzle's retry middleware.
+*   **Events.** Every event has a :literal:`correlationId` of its own. When the
+    guard middlewares or the transport refuse a request, its event names no
+    server, and the event for an expired endpoint profile names no profile. For
+    a name with several addresses, :literal:`addressClass` and the reason code
+    can depend on the order of the DNS answer.
+*   **Log writers that send over HTTP.** The guard logs its decision on the
+    request with which a log writer sends an entry, so it calls the writer once
+    more for each entry. While the writer sends, the log can miss a refusal: a
+    promise callback of the application starts a request to the same server, and
+    the policy refuses it for the same reason. The request is refused and
+    counted.
+*   **Diagnosis.** With an invalid policy these versions report only
+    :literal:`configuration_invalid`, without the faulty option, and
+    :literal:`cache:flush` fails. :literal:`config-check` and :literal:`doctor`
+    do not check :literal:`expiresAt` or the place of the policy, and they have
+    no option :literal:`--fail-on-warning`. Of the HTTP settings of TYPO3,
+    :literal:`doctor` checks only :literal:`HTTP.proxy`, and from version 0.2.0
+    on whether Guzzle can create a client with them.
+*   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
+    task that runs :literal:`language:update` ends with
+    :literal:`configuration_invalid`. Run the command directly, for example
+    from the cron table of the system.
+*   **Control center.** These versions contain neither the backend module nor
+    :literal:`http-guard:statistics-prune`, and they store no counters.
+
+.. _security-versions-015:
+
+Versions up to 0.1.5
+--------------------
+
+Version 0.2.0 repairs these points. :ref:`installation-update` describes the
+update.
 
 *   **Address family.** With :literal:`force_ip_resolve` set for a request or
     in the HTTP settings of TYPO3, and with libcurl 7.86.0 to 8.19.0, these
@@ -259,12 +332,10 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     versions still refuse some redirect responses with
     :literal:`redirect_forbidden` instead of returning them. Public Fetch,
     for example, refuses one that leads from HTTPS to HTTP.
-*   **Observe mode.** These versions report no redirect in
-    :literal:`observe` mode. With :literal:`redirects.max` below 5 they report
-    every RequestFactory request that keeps TYPO3's default as
-    :literal:`unverifiable` with :literal:`redirect_forbidden`. They do not
-    report a request that a middleware between the two guard handlers changes
-    in a way that enforce mode refuses.
+*   **Redirects in observe mode.** These versions report no redirect in
+    :literal:`observe` mode. With :literal:`redirects.max` 0 they report every
+    RequestFactory request that keeps TYPO3's default as
+    :literal:`unverifiable` with :literal:`redirect_forbidden`.
 *   **Proxy variables.** Under PHP-FPM these versions also count the
     variables of the current request. An incoming :literal:`Proxy` header or
     a FastCGI parameter :literal:`HTTPS_PROXY` or :literal:`NO_PROXY` can make
@@ -272,19 +343,11 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     :literal:`proxy_unsupported`. An empty parameter can hide a proxy
     variable of the PHP process from the check. See
     :ref:`admin-pitfalls-network`.
-*   **Names behind traffic managers.** These versions ask for A, AAAA and CNAME
-    records and require the answers to agree. They therefore
-    refuse names whose provider can name another server in every answer, such as
-    :literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` or
-    :literal:`www.paypal.com`, with :literal:`resolution_unverified`, often or
-    every time. They send a DNS question only once, so that one lost packet can
-    cost the request, and they refuse aliases with an underscore. No setting
-    changes this.
 *   **DNS cache of libcurl.** These versions leave the process-wide DNS cache
     on. With PHP 8.2 or 8.3 without thread safety and libcurl 7.59.x or
-    7.60.x, an address from this cache can take the place of the pin. The
-    request is then refused only after it was sent. Use libcurl 7.61.0 or
-    later.
+    7.60.x, an entry that an earlier curl request of the same process left there
+    for the host and port displaces the pin. The request is then refused only
+    after it was sent. Use libcurl 7.61.0 or later.
 *   **Refusal after the connection.** When the connected address is not one
     of the checked addresses, the request fails with
     :literal:`transport_unsupported`, but the log shows only its
@@ -315,11 +378,6 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
 *   **Log files.** These versions create the log writers while TYPO3 boots. If
     the configured log file cannot be opened, TYPO3 stops for every web request
     and almost every command, :literal:`http-guard:doctor` included.
-*   **Request factories of other packages.** If an extension points the service
-    :php:`Psr\Http\Message\RequestFactoryInterface` to a factory of its own,
-    such as :php:`GuzzleHttp\Psr7\HttpFactory`, TYPO3 does not start: every page
-    and almost every command ends with :literal:`configuration_invalid`, in
-    every mode.
 *   **Other protocols.** These versions have no connection profiles and no
     :literal:`http-guard:connection-check`. They refuse a policy that contains
     the key :literal:`connections` with :literal:`configuration_invalid`.
@@ -328,38 +386,14 @@ published versions up to 0.1.5. The :ref:`changelog` describes every change.
     :php:`GeneralUtility::getUrl()` throws instead of returning :php:`false`,
     and a page whose configured error page is denied ends with status 500
     instead of 404.
-*   **Fragments.** These versions refuse a URL with a fragment such as
-    :literal:`#prices` with :literal:`invalid_target`, and a redirect to such a
-    URL with :literal:`redirect_forbidden`.
 *   **A request factory of your own.** Code that calls
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     ends with an :php:`ArgumentCountError`, in every mode.
-*   **Public Fetch.** These versions limit neither the size nor the time of the
-    answer, and :php:`fetch()` has no parameter for limits. Set a finite
-    :literal:`HTTP.timeout` and check the size after the transfer.
-*   **Parallel and repeated requests.** A wait for one request also sends the
-    waiting requests of other clients, for example one whose promise was
-    dropped. A slow lookup for one of several waiting requests uses up the time
-    limit of those sent before it. The option :literal:`delay` is refused, and
-    with it every further attempt of Guzzle's retry middleware.
-*   **Events.** Every event has a :literal:`correlationId` of its own. A log
-    writer that sends its records over HTTP calls itself again for each of its
-    own requests. For a name with several addresses, :literal:`addressClass`
-    and the reason code can depend on the order of the DNS answer.
-*   **Diagnosis.** With an invalid policy these versions report only
-    :literal:`configuration_invalid`, without the faulty option, and
-    :literal:`cache:flush` fails. :literal:`config-check` and :literal:`doctor`
-    do not check :literal:`expiresAt` or the place of the policy, and they have
-    no option :literal:`--fail-on-warning`. Of the HTTP settings of TYPO3,
-    :literal:`doctor` checks only :literal:`HTTP.proxy`.
-*   **Language packs.** On TYPO3 13.4, and on 14.3 before 14.3.8, a scheduler
-    task that runs :literal:`language:update` ends with
-    :literal:`configuration_invalid`. Run the command directly, for example
-    from the cron table of the system.
+*   **Log writers that send over HTTP.** Such a log writer calls itself again for
+    each of its own requests: up to 60 times a minute when the policy refuses
+    the log server, and without end when the guard also logs permitted requests.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
     installed; see :ref:`installation-composer`.
-*   **Control center.** These versions contain neither the backend module nor
-    :literal:`http-guard:statistics-prune`, and they store no counters.
 
 .. _security-details:
 
@@ -392,8 +426,10 @@ The request option :literal:`force_ip_resolve` selects among these addresses.
 The guard applies it before it binds them and does not pass it to libcurl.
 From 7.86.0 to 8.19.0, libcurl drops a pin without an address of the chosen
 family and asks the system resolver instead. Without an approved address of
-that family the request is refused with :literal:`resolution_unverified`,
-before anything is sent.
+that family, :literal:`enforce` mode refuses the request with
+:literal:`resolution_unverified` before anything is sent. :literal:`observe`
+mode reports it as :literal:`unverifiable` and sends it. Both also hold for an
+IP address in the URL.
 
 With a libcurl that was built without IPv6 support, a request whose approved
 addresses are all IPv6 addresses is refused with
@@ -410,9 +446,9 @@ internally, this retry cannot bypass the terminal.
 
 Each native handle also leaves the process-wide DNS cache of libcurl,
 which PHP 8.2 and 8.3 without thread safety switch on for every handle.
-With libcurl 7.59.x and 7.60.x, which the guard accepts, an address that
-other curl code of the same process had cached for the host and port
-took the place of the pin. A handle on which the option cannot be set is
+With libcurl 7.59.x and 7.60.x, which the guard accepts, an entry that an
+earlier curl request of the same process left there for the host and port
+would displace the pin. A handle on which the option cannot be set is
 refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
 such an entry with the pin, from 7.62.0 the option no longer enables a
 shared cache, and PHP 8.4 ignores it. Versions up to 0.1.5 leave the cache
@@ -541,6 +577,14 @@ neither these redirects nor that default; a request that sets
 from 1 to 4, :literal:`enforce` mode lowers the default to that maximum.
 Observe mode then reports only the requests beyond the maximum, each as
 :literal:`unverifiable` with :literal:`redirect_forbidden`.
+
+The HTTP client in TYPO3's service container keeps the setting
+:literal:`HTTP.allow_redirects` with which it was created. When the setting
+changes afterwards, for example because the guard adapts it to the policy, the
+requests of this client follow the current setting, even if they pass the former
+value themselves. The value :literal:`false`, which :php:`sendRequest()` passes
+too, is never replaced: such a request follows no redirect. A client that was
+created while the setting was :literal:`false` therefore keeps following none.
 
 The redirect of a request is not judged when observe mode has already reported
 that :literal:`enforce` mode would not have sent the request, or when its target

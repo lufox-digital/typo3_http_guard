@@ -72,7 +72,7 @@ function that does not exist:
     another library; see :ref:`security-coverage`.
 *   It does not replace a network firewall, egress filtering or network
     segmentation. Use it in addition to them.
-*   Version 0.1.5 is an alpha release for evaluation. Neither an
+*   Version 0.2.0 is an alpha release for evaluation. Neither an
     independent human security review nor an operator pilot has been
     completed; see :ref:`security-alpha`.
 

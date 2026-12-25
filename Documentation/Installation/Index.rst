@@ -28,13 +28,13 @@ and auditing.
 With Composer
 =============
 
-Install the published 0.1 series from `Packagist
+Install the published 0.2 series from `Packagist
 <https://packagist.org/packages/netresearch/nr-http-guard>`_:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -42,26 +42,25 @@ Install the published 0.1 series from `Packagist
 
 Composer registers the extension automatically. :literal:`extension:setup`
 creates the table of the :ref:`control-center`. After rebuilding caches,
-ordinary RequestFactory calls use the protected default. Version 0.1.5
+ordinary RequestFactory calls use the protected default. Version 0.2.0
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
 
 .. note::
-    In a new project, run :literal:`typo3 setup` before you install HTTP
-    Guard. With versions up to 0.1.5 the command stops with
-    :literal:`Outbound HTTP policy: configuration_invalid` while the
-    extension is installed. The stopped run has then already written
-    :file:`config/system/settings.php` and created database tables. Repeat
-    the setup without the extension. The setup needs an empty database, and
-    :literal:`--force` overwrites the settings file:
+    In a new project, versions up to 0.1.5 stop the command
+    :literal:`typo3 setup` with
+    :literal:`Outbound HTTP policy: configuration_invalid`. The stopped run has
+    then already written :file:`config/system/settings.php` and created database
+    tables. Repeat the setup without the extension. The setup needs an empty
+    database, and :literal:`--force` overwrites the settings file:
 
     .. code-block:: bash
         :caption: Repeat a stopped setup
 
         composer remove netresearch/nr-http-guard
         vendor/bin/typo3 setup --force
-        composer require netresearch/nr-http-guard:^0.1
+        composer require netresearch/nr-http-guard:^0.2
         vendor/bin/typo3 cache:flush
 
 .. _installation-classic:
@@ -274,8 +273,8 @@ Update the extension in a Composer project with:
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-The constraint :literal:`^0.1` from :ref:`installation-composer` permits
-0.1.x releases only: with it, Composer does not install 0.2.0 or a
+The constraint :literal:`^0.2` from :ref:`installation-composer` permits
+0.2.x releases only: with it, Composer does not install 0.3.0 or a
 later version and does not report one during the update.
 :literal:`composer outdated netresearch/nr-http-guard` shows whether a
 later version exists. To change to another release series, read its

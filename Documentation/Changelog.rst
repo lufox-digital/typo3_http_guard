@@ -4,57 +4,23 @@
 Changelog
 =========
 
-The changes of HTTP Guard by version, newest first. Changes that are
-not released yet are listed under :ref:`changelog-unreleased`.
-
 .. _changelog-unreleased:
 
 Unreleased
 ==========
 
-A refused request now fails like an unreachable server for code that catches
-the exceptions of Guzzle, because :php:`PolicyException` extends
-:php:`GuzzleHttp\Exception\TransferException`. Before, a refusal passed the
-error handling of the TYPO3 Core. With a configured error page that the policy
-refuses, or whose host does not resolve, every missing page answered with
-status 500 instead of 404. The reports module answered with 500 when
-:literal:`get.typo3.org` did not resolve, and
-:php:`GeneralUtility::getUrl()` threw instead of returning :php:`false`. This
-change is breaking for code that catches :php:`GuzzleException` or
-:php:`TransferException` and expects no refusal there. See
-:ref:`api-errors`.
-
-A request factory that code creates itself with the one argument of the Core's
-class is guarded as well. Every such call ended with an
-:php:`ArgumentCountError`, in all three modes; the extensions crawler and
-powermail contain such calls. When an extension that TYPO3 loads before HTTP
-Guard had already created a request factory in its :file:`ext_localconf.php`,
-such calls got the factory of the Core instead, whose URLs were not checked
-strictly and which sent without any policy when an extension had replaced the
-array :literal:`HTTP.handler`. See :ref:`api-core`.
+After an update without Composer, for example in the Extension Manager, flush
+all caches at once and then run :literal:`extension:setup`, which creates the
+table of the :ref:`control-center`. TYPO3 keeps its former service container,
+which does not fit the new files, so the website and the backend answer with
+HTTP 500 until the flush. The command :literal:`cache:flush` and the Install
+Tool still work. See :ref:`installation-update`.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
 own. Until now TYPO3 did not start then: every page and almost every command
 ended with :literal:`configuration_invalid`, in all three modes, although such a
 factory only creates request objects. See :ref:`adr-0016-decision`.
-
-In observe and disabled mode the TYPO3 request factory sends a request that an
-extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
-extension before HTTP Guard. It refused such a request with
-:literal:`configuration_invalid`, depending on the order in which TYPO3 loads
-the extensions. In enforce mode the factory now refuses it in either order; up
-to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
-HTTP Guard. A request factory that code creates with an argument before TYPO3
-loads HTTP Guard is the class of the Core, which sends without the guard in
-every mode. See :ref:`security-coverage`.
-
-A call of :php:`forEndpoint()` or :php:`fetch()` that comes before the guard is
-registered no longer fixes the policy, for example a call from a log writer that
-gets an entry while TYPO3 loads the :file:`ext_localconf.php` files. The guard
-refused such a call before, too, but it kept the policy and the log writers of
-that moment: what an :file:`ext_localconf.php` set afterwards had no effect
-until the process ended.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -99,32 +65,24 @@ The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
 version 2.0 before, so Composer refused the installation.
 
-A log writer is not called for each decision on a request that it sends for a
-decision event of the guard, whether it waits for the answer or not. A writer
-that sends its records over HTTP to a log system that the policy refuses was
-called again for each refusal, until the limit of log entries per minute was
-reached; with :literal:`logging.allowedSampleRate` set to 1, a writer called
-itself without end. Such decisions are only counted, except for one refusal per
-minute. When the guard cannot tell whose request it is, because a promise
+The log writers are not called for each decision on a request that a log writer
+sends while it writes an event of the guard, whether it waits for the answer or
+not. Such decisions are only counted, except for one refusal per minute. Every
+entry about a refusal caused a second one when the policy refused the log
+server. When the guard cannot tell whose request it is, because a promise
 callback gets a value made from the answer, such as a token, it logs a refusal
 once a minute for each server and reason. A decision reporter of your own
 recognizes the requests of the log writer by the new property :php:`nested` of
-:php:`DecisionEvent`. Refusals of the application that happen while the log
-writer sends a record, for example in a pool of requests, are logged like all
-others, with the time of the decision. See :ref:`api-nested-requests-send`.
+:php:`DecisionEvent`. See :ref:`api-nested-requests-send`.
 
-A refusal keeps its reason when a handler between the two handlers of the guard
-repeats the request, such as retry middleware. The repeated request failed with
-:literal:`grant_invalid` before and caused further events.
+A refusal of the application is logged also while a log writer sends an entry,
+for example in a pool of requests. The log missed it when a promise callback
+started the request to the server named in that entry and the policy refused it
+for the same reason. See :ref:`api-nested-requests-send`.
 
 The number :php:`1.0` is accepted as HTTP version, as with Guzzle alone. With
 :literal:`HTTP.version` set to it, every guarded request failed with
 :literal:`option_forbidden`.
-
-A request whose TYPO3 request factory is no longer the guarded one, for example
-because an extension has replaced its entry in :literal:`SYS.Objects`, is still
-refused in all three modes. The decision log now names it, as :literal:`deny`
-with :literal:`configuration_invalid`.
 
 All events that one request causes carry the same correlation ID in the
 decision log. So do the events of one file transfer operation or one socket
@@ -159,87 +117,6 @@ the same name was reported once as :literal:`private_ipv4` and once as
 :literal:`endpoint_mismatch` and once as :literal:`address_forbidden`. The
 decision itself did not depend on the order.
 
-The command :literal:`typo3 setup` completes in a new project that already
-contains this extension. It stopped with :literal:`configuration_invalid`, in
-every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it
-completes booting twice in one process and the guard took its own registration
-for a foreign one. The guard keeps its registration on a repeated boot when
-both of its handlers are the ones it registered, the policy is unchanged and
-the other handlers and the request factory are valid. In every other case it
-still refuses with :literal:`configuration_invalid`.
-
-The guard boundary judges every redirect response that the installed Guzzle
-major follows. Guzzle 7 follows each 3xx response with a Location header,
-including 300, 304, 305 and unassigned codes, while the boundary judged only
-301, 302, 303, 307 and 308. A response with one of the other codes could
-leave the request origin, downgrade HTTPS to HTTP or bypass an endpoint
-profile without redirects. The address policy still applied to the following
-request. Guzzle 8 follows only the five judged statuses and was not affected.
-
-When no redirect is followed because the maximum is 0, the boundary no longer
-judges the redirect response, and the caller receives it unchanged. This
-applies to Public Fetch and, in :literal:`enforce` mode, to clients built by
-the security core with :literal:`redirects.max` 0. Previously the boundary
-refused such a 301, 302, 303, 307 or 308 response with
-:literal:`redirect_forbidden` when the profile forbids redirects or when its
-Location was not a single usable URL, downgraded HTTPS to HTTP or left the
-origin outside Public Fetch, although Guzzle would not have followed it.
-
-In :literal:`observe` mode the boundary reports a redirect response that
-:literal:`enforce` mode refuses as :literal:`would_deny` with
-:literal:`redirect_forbidden` and leaves following to Guzzle. Previously
-observe mode judged no redirect, so such a redirect showed up only as allowed
-requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
-Core. For an endpoint profile without redirects, and with
-:literal:`redirects.max` 0, enforce mode replaces such a default by one that
-follows no redirect. Observe mode only marks it there with an additional key,
-keeps its values and follows as before; the redirects it follows by that
-default are not reported, nor is the default itself. A request that sets
-:literal:`allow_redirects` itself is judged. The redirect of a request whose
-target the policy refuses or cannot verify is not judged, as enforce mode would
-not have sent the request. See :ref:`security-redirects`.
-
-Code that runs while a transfer is prepared may send its own guarded request
-through the same client: a resolver, a decision reporter, a log writer or a
-request body stream that is read during preparation. The waiting transfer is
-prepared and sent exactly once; previously the nested request re-entered it,
-so it was resolved and prepared a second time. With a resolver, a decision
-reporter or a log writer it could then be sent a second time, also after its
-first send had finished; a request body stream was read twice, but the
-transfer was sent once. Nested requests from :literal:`on_headers`,
-:literal:`on_trailers`, :literal:`progress` and :literal:`on_stats` were not
-affected. A transfer that is awaited synchronously while one of its
-:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
-:literal:`on_stats` callbacks is running is rejected with a
-:php:`LogicException` and stopped instead of looping without progress. A
-synchronous wait from its own preparation now fails the same way, and the
-transfer is never sent. **This is a breaking change:** such a wait prepared
-the transfer a second time, which could send it twice, and then returned its
-response or, when the code waited on every call, failed with the
-:php:`RejectionException` of the promise library. Handle the response in
-:php:`$promise->then()`, or wait after the resolver, reporter, log writer or
-body stream has returned; code there that needs an HTTP answer of its own can
-send a separate guarded request. That request uses the same resolver and
-reporter, so they must not send another one for it. A second wait on a
-promise that is already awaited is outside this check: when the caller runs
-:php:`$promise->wait()` and code inside that transfer waits for the same
-promise, the promise library ends every such wait with a
-:php:`RejectionException`, as before, and the request may still be sent. A
-wait from a method of a caller-supplied body or sink stream that the native
-handler calls while it runs is still not detected, nor, on Guzzle 8, a wait
-from a caller-supplied PSR-17 :literal:`response_factory`; a request body that
-is read while the transfer is prepared is covered. A transfer stays registered
-until its cancellation has returned; previously, when one of its callbacks ran
-during the cancellation and sent a guarded request, the native handle was
-released inside the cancellation. When a failure leaves the promise queue
-during a synchronous wait, the awaited transfer is stopped; previously the
-wait threw the failure while the transfer stayed registered with an open
-native handle until a later tick. With :literal:`guzzlehttp/promises` before
-2.6.2 and 3.1.2, which Composer still allows, a promise callback that cancels
-or waits for its own promise causes such a failure, and it ends the transfer
-that is driven or awaited at that moment, which need not be the one whose
-callback failed. See :ref:`api-nested-requests`.
-
 When a server breaks off its answer within the headers, this no longer counts as
 a refusal. Guzzle before 7.17.3 and 8.6.3 repeats such a request itself. The
 guard permits one attempt for each decision, so in enforce mode it failed with
@@ -247,149 +124,6 @@ guard permits one attempt for each decision, so in enforce mode it failed with
 fails with an exception of Guzzle that names this cause, as it does with a newer
 Guzzle, and is still sent once. In observe and disabled mode, Guzzle repeats it
 as before.
-
-A refusal that the guard raises inside the native handler is reported as
-:literal:`deny`, such as the check of the connected address after a response.
-The request failed with the :php:`PolicyException`, but only its
-:literal:`allow` decision was reported. A :php:`PolicyException` that a callback
-of the caller throws into a running transfer adds no event of that transfer.
-Before Guzzle 7.17.5 one from :literal:`progress`, a streamed request body or a
-sink left the native tick, which gave a :literal:`deny`. A middleware between
-the two guard layers that waits synchronously for the request can cause two log
-events for one refusal, for the check of the resolved address as before. A
-transfer that a policy refusal stops before it is sent, such as one refused with
-:literal:`proxy_unsupported`, is settled before the refusal is reported. When
-that report failed, for example in a caller-supplied clock, the transfer stayed
-pending and the failure ended the synchronous wait for whichever transfer the
-caller awaited. See :ref:`operations-reasons`.
-
-The request option :literal:`force_ip_resolve` selects among the approved
-addresses before the connection is pinned. When the host has no approved
-address of the chosen family, the request is refused with
-:literal:`resolution_unverified`. The option went to libcurl, which from
-7.86.0 to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of
-that family and asks the system resolver instead. When the DNS answer held
-only the other family, a guarded request could be sent to an address the
-policy never approved; the check of the connected address refused it only
-after it was sent, and only when the target answered. It now also covers a
-connection without an answer. This affects 0.1.0 to 0.1.5 where the option is
-set, for a request or for every request with
-:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
-reports such a request as :literal:`unverifiable`. See
-:ref:`security-attempt`.
-
-A request whose approved addresses are all IPv6 addresses is refused with
-:literal:`transport_unsupported` when the installed libcurl was built without
-IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
-then drops the pin and asks the system resolver instead. A guarded request could
-be sent to an address the policy never approved; the check of the connected
-address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
-a build of libcurl. See :ref:`security-attempt`.
-
-Each native handle switches the process-wide DNS cache of libcurl off. PHP
-8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
-7.59.x and 7.60.x, which the guard accepts, then kept an address that other
-curl code of the same process had cached for the host and port instead of
-the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
-address the policy never approved; the check of the connected address
-refused it only after it was sent. A handle on which the option cannot be set
-is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
-were not affected. See :ref:`security-attempt`.
-
-In :literal:`enforce` mode the TYPO3 request factory refuses a request with
-:literal:`configuration_invalid` when the two handlers of the guard are not in
-place. An extension that replaces the whole array :literal:`HTTP.handler` after
-TYPO3 has booted also removes the handlers of the guard, for example when any
-extension is activated and every :file:`ext_localconf.php` runs again. Until
-that request or command ended, requests of the factory were then sent without
-any policy and without an error, in every release from 0.1.0 to 0.1.5. A request
-of the factory before the guard is registered while TYPO3 boots is refused as
-well; it could be sent unguarded. **This is a breaking change:** if the code
-that sends it catches neither :php:`GuzzleException` nor
-:php:`TransferException`, TYPO3 does not start. :php:`ConnectException` and
-:php:`RequestException`, which code commonly catches for an unreachable server,
-do not cover a refusal. Send such a request after booting; a listener for the
-:php:`BootCompletedEvent` that sends one needs the entry
-:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode send all
-these requests; once TYPO3 has booted, observe mode reports a request without
-the handlers of the guard as :literal:`would_deny` with
-:literal:`configuration_invalid`. As before, the factory refuses its requests in
-every mode when an extension adds a handler before or behind those of the guard
-after booting. See :ref:`security-coverage`.
-
-Every request of the HTTP client that TYPO3 keeps in its container is judged. In
-enforce mode it is refused with :literal:`configuration_invalid` while the two
-handlers of the guard are not in place. All services that ask the container for
-:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
-share this client, and it keeps the handlers that are registered when it is
-created. When something needed it before the guard was registered, such as a
-service that an :file:`ext_localconf.php` uses, an earlier listener for the
-:php:`BootCompletedEvent` or a log writer, all its requests were sent without
-any policy and without an error until the process ended, in every release from
-0.1.0 to 0.1.5. The client now looks up the handlers of the guard with each
-request, and so does every client that a project defines in the container with
-the client factory of the Core. The other handlers are still those that were
-registered when the client was created. A request before the registration is
-refused as well; what the previous paragraph says about such a request applies
-here too. Observe and disabled mode send a request without the handlers of the
-guard, and once TYPO3 has booted, observe mode reports it as well. The guard now
-also gets its logger with the first event instead of during the registration,
-because TYPO3 creates the log writers together with the logger. When a log
-writer cannot be created, for example because its log file belongs to another
-user, TYPO3 therefore starts and the guard judges every request, but logs none
-of its decisions: check after the setup that a refusal leaves an entry. Neither
-this check nor the previous one covers a client that code creates with the
-client factory of the Core, a request factory from :php:`new RequestFactory()`
-or of an own subclass, one that code creates with an argument before TYPO3 loads
-HTTP Guard, a client in the container that a project creates with a factory of
-its own or with an expression, or the clients of a class that a project puts in
-place of the client factory of the Core. See :ref:`security-coverage`.
-
-The requests of a log writer that sends the log entries with the HTTP client of
-the container are judged as well. **This is a breaking change:** such a writer
-often created the client before the guard was registered, so its requests were
-sent without any policy. In enforce mode a log server in the internal network
-now needs an endpoint profile, and the writer has to use the bound client of
-that profile. Each entry waits for the log server, and the client takes its time
-limits only from :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`:
-without a short limit, a log server that does not answer can stop the website.
-See :ref:`api-nested-requests-send`.
-
-A proxy variable counts only when the environment of the PHP process itself
-holds it. Under PHP-FPM the check also saw the variables of the current
-request, so an empty request variable hid a proxy variable of the process with
-the same name. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from
-8.4 on also list an incoming :literal:`Proxy` header there as
-:literal:`HTTP_PROXY`. A client that sent this header had every guarded
-request of its web request refused with :literal:`proxy_unsupported`, unless
-the web server dropped the header. Earlier PHP-FPM releases list a copy of
-:php:`$_SERVER` or :php:`$_ENV`, from which PHP removes the header, so
-:literal:`HTTP_PROXY` there is always that of the process. FastCGI parameters
-no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
-and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
-guard refuses, but only for a client whose configuration has no
-:literal:`proxy` key, such as one built by the security core without that
-option. TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to
-each client it creates, and the clients of this extension take it over. With
-that default the two parameters have no effect: a guarded request that was
-refused with :literal:`proxy_unsupported` when the web server set one of them
-is now sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
-FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
-refused for any client. On Windows, where every spelling of a name finds the
-same variable, the doctor names each proxy variable once instead of under up
-to three spellings. See :ref:`security-proxy`.
-
-A transfer that its caller awaits synchronously waits up to 10 ms for socket
-activity instead of polling every millisecond, provided that no other transfer
-of the client is pending when it is prepared. Every other transfer keeps the
-1 ms poll. The interval is fixed at preparation, so a transfer that a callback
-starts later is driven up to 10 ms later in each round. While the connection
-of such an awaited transfer is idle, its :literal:`progress` callback runs
-correspondingly less often. The address classifier parses each allocated IPv6
-prefix once, and the internal native-warning marker is created only when a
-native warning occurs. A single backslash in a host is detected at the
-dedicated check; decisions are unchanged because later validation already
-rejected such hosts.
 
 Names behind traffic managers and content networks now resolve, such as
 :literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` and
@@ -527,19 +261,6 @@ example, if another extension decorates the service
 :literal:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The
 message only had the reason code.
 
-:literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
-exit code 3, when a project has put a class of its own in place of the client
-factory of the Core and its clients leave out the handlers of the guard. Nothing
-judges the requests of the TYPO3 request factory and of the client in the
-container then, but the doctor answered with :literal:`protected: true`. It
-reports the same when Guzzle refuses the HTTP settings of TYPO3, such as a
-malformed :literal:`base_uri`, and creates no client: every request then fails.
-
-:literal:`http-guard:policy-check` applies the setting
-:literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
-printed :literal:`allow` for a host without an approved address of that family,
-although its requests are refused with :literal:`resolution_unverified`.
-
 Every Public Fetch has limits for size and time, in all three modes. The server
 of a URL that somebody else supplied decided alone how much it sent: 300 KB of
 compressed data became 300 MB on disk, and an answer could go on without end. By
@@ -580,12 +301,6 @@ valid UTF-8. It accepted such a URL, and creating the URI object from it then
 failed with an exception of Guzzle whose message contains the URL. See
 :ref:`api-raw-uri`.
 
-After an update without Composer, for example in the Extension Manager, flush
-all caches at once. TYPO3 keeps its former service container, which does not fit
-the new files, so the website and the backend answer with HTTP 500 until the
-flush. The command :literal:`cache:flush` and the Install Tool still work. See
-:ref:`installation-update`.
-
 The manual and the repository documents were restructured and extended in
 English and German. New chapters are a developer guide with recipes, testing
 and troubleshooting, an administrator guide with rollout, secure
@@ -595,7 +310,7 @@ endpoint profile and reason code references were rewritten from the code. New
 recipes cover a check with two real requests, the move of an existing Guzzle
 client to the guard, extensions of other vendors, the rollback and the removal
 of the extension. :ref:`security-versions` lists what differs in versions up
-to 0.1.5. :ref:`compatibility-constraints` names 13.4.34 and 14.3.6 as the
+to 0.2.0. :ref:`compatibility-constraints` names 13.4.34 and 14.3.6 as the
 first TYPO3 packages that work without Composer. The descriptions for
 Packagist and the TYPO3 Extension Repository name SSRF protection, and the
 documentation link of the Composer package leads to docs.typo3.org. The
@@ -645,7 +360,322 @@ The control center changes no policy decision, no entry of the decision log and
 nothing in the security core. The module only sees requests that pass through
 the guard; it cannot detect connections that bypass it.
 
-.. _changelog-unreleased-connections:
+.. _changelog-020:
+
+Version 0.2.0 (2026-12-26)
+==========================
+
+This release closes ways around the policy and binds FTP, FTPS and socket
+connections through connection profiles. It contains breaking changes, which
+are marked below. Unless a paragraph names a narrower range, the ways around the
+policy that it describes affect every release from 0.1.0 to 0.1.5. The extension
+remains an alpha for evaluation.
+
+After an update without Composer, flush all caches at once. Until then TYPO3
+keeps the service container of the former release, and the guard judges the HTTP
+client in the container only as that release did. See
+:ref:`installation-update`.
+
+A refused request now fails like an unreachable server for code that catches
+the exceptions of Guzzle, because :php:`PolicyException` extends
+:php:`GuzzleHttp\Exception\TransferException`. Before, a refusal passed the
+error handling of the TYPO3 Core. With a configured error page that the policy
+refuses, or whose host does not resolve, every missing page answered with
+status 500 instead of 404. The reports module answered with 500 when
+:literal:`get.typo3.org` did not resolve, and
+:php:`GeneralUtility::getUrl()` threw instead of returning :php:`false`. This
+change is breaking for code that catches :php:`GuzzleException` or
+:php:`TransferException` and expects no refusal there. See
+:ref:`api-errors`.
+
+A request factory that code creates itself with the one argument of the Core's
+class is guarded as well. Every such call ended with an
+:php:`ArgumentCountError`, in all three modes; the extensions crawler and
+powermail contain such calls. When an extension that TYPO3 loads before HTTP
+Guard had already created a request factory in its :file:`ext_localconf.php`,
+such calls got the factory of the Core instead, whose URLs were not checked
+strictly and which sent without any policy when an extension had replaced the
+array :literal:`HTTP.handler` or when the passed client factory left out the
+handlers of the guard. This affects 0.1.0 to 0.1.5. See :ref:`api-core`.
+
+In observe and disabled mode the TYPO3 request factory sends a request that an
+extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
+extension before HTTP Guard. It refused such a request with
+:literal:`configuration_invalid`, depending on the order in which TYPO3 loads
+the extensions. In enforce mode the factory now refuses it in either order; up
+to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
+HTTP Guard. A request factory that code creates with an argument before TYPO3
+loads HTTP Guard is the class of the Core. It sends without the guard until the
+handlers of the guard are registered, and later when another extension has
+replaced the array :literal:`HTTP.handler` or when its client factory leaves
+the handlers out. See :ref:`security-coverage`.
+
+A call of :php:`forEndpoint()` or :php:`fetch()` that comes before the guard is
+registered no longer fixes the policy, for example a call from a log writer that
+gets an entry while TYPO3 loads the :file:`ext_localconf.php` files. The guard
+refused such a call before, too, but it kept the policy and the log writers of
+that moment: what an :file:`ext_localconf.php` set afterwards had no effect
+until the process ended.
+
+A refusal keeps its reason when a handler between the two handlers of the guard
+repeats the request, such as retry middleware. The repeated request failed with
+:literal:`grant_invalid` before and caused further events.
+
+A request whose TYPO3 request factory is no longer the guarded one, for example
+because an extension has replaced its entry in :literal:`SYS.Objects`, is still
+refused in all three modes. The decision log now names it, as :literal:`deny`
+with :literal:`configuration_invalid`.
+
+The command :literal:`typo3 setup` completes in a new project that already
+contains this extension. It stopped with :literal:`configuration_invalid`, in
+every release from 0.1.0 to 0.1.5 and on TYPO3 13.4 and 14.3, because it
+completes booting twice in one process and the guard took its own registration
+for a foreign one. The guard keeps its registration on a repeated boot when
+both of its handlers are the ones it registered, the policy is unchanged and
+the other handlers and the request factory are valid. In every other case it
+still refuses with :literal:`configuration_invalid`.
+
+The guard boundary judges every redirect response that the installed Guzzle
+major follows. Guzzle 7 follows each 3xx response with a Location header,
+including 300, 304, 305 and unassigned codes, while the boundary judged only
+301, 302, 303, 307 and 308. Such a response could leave the request origin,
+downgrade HTTPS to HTTP or bypass an endpoint profile without redirects. The
+address policy still applied to the following request. Guzzle 8 follows only
+those five statuses and was not affected. When no redirect is followed because
+the maximum is 0, as for Public Fetch and, in enforce mode, for clients built
+by the kernel with :literal:`redirects.max` 0, the caller receives the
+redirect response unjudged; previously the boundary refused such a 301, 302,
+303, 307 or 308 response with :literal:`redirect_forbidden` when the profile
+forbids redirects or when its Location was not a single usable URL,
+downgraded HTTPS to HTTP or left the origin outside Public Fetch, although
+Guzzle would not have followed it. In observe mode the boundary reports a
+redirect response that enforce mode refuses as :literal:`would_deny` with
+:literal:`redirect_forbidden` and leaves following to Guzzle; previously
+observe mode judged no redirect, so such a redirect showed up only as allowed
+requests. Observe mode keeps the redirect defaults of Guzzle and of the TYPO3
+Core. Where enforce mode installs a default that follows no redirect, for an
+endpoint profile without redirects or with :literal:`redirects.max` 0,
+observe mode marks that default with an additional key, keeps its values and
+follows as before; the redirects it follows by that default
+are not reported, nor is the default itself. A request that sets its own
+redirects is judged. The redirect of a request whose target the policy
+refuses or cannot verify is not judged either, as enforce mode would not have sent the
+request. See :ref:`security-redirects`.
+
+Code that runs while a transfer is prepared may send its own guarded request
+through the same client: a resolver, a decision reporter, a log writer or a
+request body stream that is read during preparation. The waiting transfer is
+prepared and sent exactly once; previously the nested request re-entered it,
+so it was resolved and prepared a second time. With a resolver, a decision
+reporter or a log writer it could then be sent a second time, also after its
+first send had finished; a request body stream was read twice, but the
+transfer was sent once. Nested requests from :literal:`on_headers`,
+:literal:`on_trailers`, :literal:`progress` and :literal:`on_stats` were not
+affected. A transfer that is awaited synchronously while one of its
+:literal:`on_headers`, :literal:`on_trailers`, :literal:`progress` or
+:literal:`on_stats` callbacks is running is rejected with a
+:php:`LogicException` and stopped instead of looping without progress. A
+synchronous wait from its own preparation now fails the same way, and the
+transfer is never sent. **This is a breaking change:** such a wait prepared the
+transfer a second time, which could send it twice, and then returned its
+response or, when the code waited on every call, failed with the
+:php:`RejectionException` of the promise library. Handle the response in
+:php:`$promise->then()`, or wait after the resolver, reporter, log writer or
+body stream has returned; code there that needs an HTTP answer of its own can
+send a separate guarded request. That request uses the same resolver and
+reporter, so they must not send another one for it. A second wait on a promise that is already
+awaited is outside this check: when the caller runs :php:`$promise->wait()` and
+code inside that transfer waits for the same promise, the promise library ends
+every such wait with a :php:`RejectionException`, as before, and the request
+may still be sent. A wait from a method of a
+caller-supplied body or sink stream that the native handler calls while it
+runs is still not detected, nor, on Guzzle 8, a wait from a caller-supplied
+PSR-17 :literal:`response_factory`; a request body that is read while the
+transfer is prepared is covered.
+A transfer stays registered until its cancellation has returned; previously,
+when one of its callbacks ran during the cancellation and sent a guarded
+request, the native handle was released inside the cancellation. When a
+failure leaves the promise queue during a synchronous wait, the awaited
+transfer is stopped; previously the wait threw the failure while the
+transfer stayed registered with an open native handle until a later tick.
+With :literal:`guzzlehttp/promises` before 2.6.2 and 3.1.2, which Composer
+still allows, a promise callback that cancels or waits for its own promise
+causes such a failure, and it ends the transfer that is driven or awaited at
+that moment, which need not be the one whose callback failed. See
+:ref:`api-nested-requests`.
+
+A refusal that the guard raises inside the native handler is reported as
+:literal:`deny`: the check of the connected address after a response, and the
+refusal of a second native handle when Guzzle repeats a transfer. The request
+failed with the :php:`PolicyException`, but only its :literal:`allow` decision
+was reported. A :php:`PolicyException` that a callback of the caller throws
+into a running transfer adds no event of that transfer. Before Guzzle 7.17.5
+one from :literal:`progress`, a streamed request body or a sink left the native
+tick, which gave a :literal:`deny`. A middleware between the two guard layers that waits
+synchronously for the request can cause two log events for one refusal, for
+the check of the resolved address as before.
+A transfer that a policy refusal stops before it is sent,
+such as one refused with :literal:`proxy_unsupported`, is settled before the
+refusal is reported. When that report failed, for example in a
+caller-supplied clock, the transfer stayed pending and the failure ended the
+synchronous wait for whichever transfer the caller awaited. See
+:ref:`operations-reasons`.
+
+The request option :literal:`force_ip_resolve` selects among the approved
+addresses before the connection is pinned. When the host has no approved address
+of the chosen family, the request is refused with
+:literal:`resolution_unverified`. This also holds for an IP address in the URL.
+Depending on the libcurl version, such a request went to an approved address of
+the other family before. The option went to libcurl, which from 7.86.0 to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
+family and asks the system resolver instead. When the DNS answer held only the
+other family, a guarded request could be sent to an address the policy never
+approved; the check of the connected address refused it only after it was sent,
+and only when the target answered. It now also covers a transfer without a
+response when libcurl names the address. This affects 0.1.0 to 0.1.5 where the
+option is set, for a request or for every request with
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
+reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
+
+A request whose approved addresses are all IPv6 addresses is refused with
+:literal:`transport_unsupported` when the installed libcurl was built without
+IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
+then drops the pin and asks the system resolver instead. A guarded request could
+be sent to an address the policy never approved; the check of the connected
+address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
+a build of libcurl; the range comes from reading the code, not from a test with
+such a build. See :ref:`security-attempt`.
+
+Each native handle switches the process-wide DNS cache of libcurl off. PHP
+8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
+7.59.x and 7.60.x, which the guard accepts, then dropped the
+:literal:`CURLOPT_RESOLVE` pin when the cache already held an entry for the
+host and port from an earlier curl request of the same process, with or
+without the guard. The connection used the address of an earlier guarded
+request, or libcurl asked the system resolver. A guarded request could be
+sent to an address the policy never approved; the check of the connected address
+refused it only after it was sent. A handle on which the option cannot be set
+is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
+were not affected. See :ref:`security-attempt`.
+
+In enforce mode the TYPO3 request factory refuses a request with
+:literal:`configuration_invalid` when the two handlers of the guard are not in
+place. An extension that replaces the whole array :literal:`HTTP.handler` after
+TYPO3 has booted also removes the handlers of the guard, for example when any
+extension is activated and every :file:`ext_localconf.php` runs again. Until
+that request or command ended, requests of the factory were then sent without
+any policy and without an error, in every release from 0.1.0 to 0.1.5. A request
+of the factory before the guard is registered while TYPO3 boots is refused as
+well; it could be sent unguarded. **This is a breaking change:** if the code
+that sends it catches neither :php:`GuzzleException` nor
+:php:`TransferException`, TYPO3 does not start. :php:`ConnectException` and
+:php:`RequestException`, which code commonly catches for an unreachable server,
+do not cover a refusal. Send such a request after booting; a listener for the
+:php:`BootCompletedEvent` that sends one needs the entry
+:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode send all
+these requests; once TYPO3 has booted, observe mode reports a request without
+the handlers of the guard as :literal:`would_deny` with
+:literal:`configuration_invalid`. As before, the factory refuses its requests in
+every mode when an extension adds a handler before or behind those of the guard
+after booting. See :ref:`security-coverage`.
+
+Every request of the HTTP client that TYPO3 keeps in its container is judged. In
+enforce mode it is refused with :literal:`configuration_invalid` while the two
+handlers of the guard are not in place. All services that ask the container for
+:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
+share this client, and it keeps the handlers that are registered when it is
+created. When something needed it before the guard was registered, such as a
+service that an :file:`ext_localconf.php` uses, an earlier listener for the
+:php:`BootCompletedEvent` or a log writer, all its requests were sent without
+any policy and without an error until the process ended, in every release from
+0.1.0 to 0.1.5. The client now looks up the handlers of the guard with each
+request, and so does every client that a project defines in the container with
+the client factory of the Core. The other handlers are still those that were
+registered when the client was created. A request before the registration is
+refused as well; what the previous paragraph says about such a request applies
+here too. Observe and disabled mode send a request without the handlers of the
+guard, and once TYPO3 has booted, observe mode reports it as well. The guard now
+also gets its logger with the first event instead of during the registration,
+because TYPO3 creates the log writers together with the logger. When a log
+writer cannot be created, for example because its log file belongs to another
+user, TYPO3 therefore starts and the guard judges every request, but logs none
+of its decisions: check after the setup that a refusal leaves an entry. Neither
+this check nor the previous one covers a client that code creates with the
+client factory of the Core, a request factory from :php:`new RequestFactory()`
+or of an own subclass, one that code creates with an argument before TYPO3 loads
+HTTP Guard, a client in the container that a project creates with a factory of
+its own or with an expression, or the clients of a class that a project puts in
+place of the client factory of the Core. See :ref:`security-coverage`.
+
+The requests of a log writer that sends the log entries with the HTTP client of
+the container are judged as well. **This is a breaking change:** such a writer
+often created the client before the guard was registered, so its requests were
+sent without any policy. In enforce mode a log server in the internal network
+now needs an endpoint profile, and the writer has to use the bound client of
+that profile. Each entry waits for the log server, and the client takes its time
+limits only from :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`:
+without a short limit, a log server that does not answer can stop the website.
+The guard logs its decisions about the requests of a writer too. It calls the
+log writers of TYPO3 only once more for such a request, whether or not the
+writer waits for the answer; up to 0.1.5 one refusal caused up to 60 entries
+when the policy refused the log server, and an endless chain when the guard also
+logged the permitted requests (:literal:`logging.allowedSampleRate` 1). A
+request that the writer sends later, such as from a promise callback or at the
+end of the web request, counts as one of the application. While the writer sends
+an entry, the log misses a refusal when a promise callback of the application
+starts a request to the same server and the policy refuses it for the same
+reason; the request is refused and counted. See
+:ref:`api-nested-requests-send`.
+
+A proxy variable counts only when the environment of the PHP process itself
+holds it. Under PHP-FPM the check also saw the variables of the current
+request, so an empty request variable hid a proxy variable of the process with
+the same name. PHP-FPM 8.2 from 8.2.17, 8.3 from 8.3.4 and every release from
+8.4 on also list an incoming :literal:`Proxy` header there as
+:literal:`HTTP_PROXY`. A client that sent this header had every guarded
+request of its web request refused with :literal:`proxy_unsupported`, unless
+the web server dropped the header. Earlier PHP-FPM releases list a copy of
+:php:`$_SERVER` or :php:`$_ENV`, from which PHP removes the header, so
+:literal:`HTTP_PROXY` there is always that of the process. FastCGI parameters
+no longer count as proxy variables. Guzzle still turns :literal:`HTTPS_PROXY`
+and :literal:`NO_PROXY` from :php:`$_SERVER` into a proxy option, which the
+guard refuses, but only for a client whose configuration has no
+:literal:`proxy` key, such as one built by the kernel without that option.
+TYPO3 passes its setting :literal:`HTTP.proxy`, null by default, to each
+client it creates, and the clients of this extension take it over. With that
+default the two parameters have no effect: a guarded request that was refused
+with :literal:`proxy_unsupported` when the web server set one of them is now
+sent without a proxy. :literal:`ALL_PROXY` and :literal:`http_proxy` as
+FastCGI parameters, which neither libcurl nor Guzzle reads, are no longer
+refused for any client. On Windows, where every spelling of a name finds the
+same variable, the doctor names each proxy variable once instead of under up
+to three spellings. See :ref:`security-proxy`.
+
+A transfer that its caller awaits synchronously waits up to 10 ms for socket
+activity instead of polling every millisecond, provided that no other transfer
+of the client is pending when it is prepared. Every other transfer keeps the
+1 ms poll. The interval is fixed at preparation, so a transfer that a callback
+starts later is driven up to 10 ms later in each round. While the connection
+of such an awaited transfer is idle, its :literal:`progress` callback runs
+correspondingly less often. The address classifier parses each allocated IPv6
+prefix once, and the internal native-warning marker is created only when a
+native warning occurs. A single backslash in a host is detected at the
+dedicated check; decisions are unchanged because later validation already
+rejected such hosts.
+
+:literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
+exit code 3, when a project has put a class of its own in place of the client
+factory of the Core and its clients leave out the handlers of the guard. Nothing
+judges the requests of the TYPO3 request factory and of the client in the
+container then, but the doctor answered with :literal:`protected: true`. It
+reports the same when Guzzle refuses the HTTP settings of TYPO3, such as a
+malformed :literal:`base_uri`, and creates no client: every request then fails.
+
+:literal:`http-guard:policy-check` applies the setting
+:literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
+printed :literal:`allow` for a host without an approved address of that family,
+although its requests are refused with :literal:`resolution_unverified`.
+
+.. _changelog-020-connections:
 
 Bound non-HTTP connections
 --------------------------
@@ -663,43 +693,44 @@ modes and decision events. :literal:`http-guard:connection-check` lists the
 profiles and evaluates one without opening a connection.
 
 The data connection of an FTP transfer goes only to the address of the
-control connection and, in :literal:`enforce` mode, to a port inside
-:literal:`dataPorts` of the profile. A :literal:`tls` profile needs its host
-name as a DNS entry of the certificate; the common name does not count.
+control connection and, in enforce mode, to a port inside
+:literal:`dataPorts` of the profile.
+A :literal:`tls` profile needs its host name as a DNS entry of the
+certificate; the common name does not count.
 :literal:`http-guard:config-check` and :literal:`http-guard:doctor` list
 connection profiles whose review is overdue, and :literal:`config-check`
 counts the profiles.
 
-Installations without connection profiles keep their behavior and policy
-revision. SFTP and SSH run through an SSH library on a guarded socket; HTTP
+Without connection profiles this feature changes neither the behavior nor the
+policy revision of an installation. SFTP and SSH run through an SSH library on a guarded socket; HTTP
 Guard ships no SSH implementation. No automated test contacts a real FTP or
 SSH server; the clients ran by hand against vsftpd 3.0.5 and, with phpseclib
 3.0.60, OpenSSH 10.0p2. To return to a release without connection profiles,
 remove the :literal:`connections` key first: such a release rejects the
-configuration. See :ref:`connections` and :ref:`adr-0019`.
+configuration. See
+:ref:`connections` and :ref:`adr-0019`.
 
 .. _changelog-015:
 
-Version 0.1.5 (2026-12-10)
+Version 0.1.5 (2026-12-09)
 ==========================
 
 This alpha maintenance release publishes the company rename and accepts more
 TYPO3 patch releases. HTTP protection behavior is unchanged.
 
 The extension now supports every TYPO3 13.4 release from 13.4.12 and every
-14.3 release: Composer requires :literal:`typo3/cms-core`
-:literal:`^13.4.12 || ^14.3` and the classic metadata declares
-:literal:`13.4.12-14.3.99`. Core 13.4.0 to 13.4.11 remain unsupported
-because their :php:`RequestFactory::request()` lacks the fourth parameter
-:php:`?string $context`. The runtime check of the Core parent API is
-unchanged.
+14.3 release: Composer requires ``typo3/cms-core`` ``^13.4.12 || ^14.3`` and
+the classic metadata declares ``13.4.12-14.3.99``. Core 13.4.0 to 13.4.11
+remain unsupported because their ``RequestFactory::request()`` lacks the
+fourth parameter ``?string $context``. The runtime check of the Core parent
+API is unchanged.
 
 Lufox Digital GmbH, formerly Netresearch DTT GmbH, is named as author and
-company in :file:`ext_emconf.php` and :file:`composer.json`, with a new
-contact address in :file:`ext_emconf.php` and links to the
-:literal:`lufox-digital` GitHub organization. Package name, PHP namespaces
-and extension key are unchanged. The extension icon and the heading
-underline of both manual languages follow the Lufox design.
+company in ``ext_emconf.php`` and ``composer.json``, with the contact address
+typo3@lufox.de in ``ext_emconf.php`` and links to the ``lufox-digital`` GitHub
+organisation. Package name, PHP namespaces and extension key are unchanged.
+The extension icon and the heading underline of both manual languages follow
+the Lufox design.
 
 CI runs the test matrix on PHP 8.6 as well and qualifies TYPO3 13.4.40 and
 14.3.12 with their Guzzle, Promises and PSR-7 releases. A DNS wire test retries
@@ -737,8 +768,7 @@ package boundary. The two documentation editor configuration files remain in
 the repository and are excluded from installable archives.
 
 Immutable source verification reads only their two explicit development-file
-declarations as data. Historical releases retain their recorded package
-contents.
+declarations as data. Historical releases retain their recorded package contents.
 
 .. _changelog-012:
 
@@ -765,11 +795,8 @@ restoration does not change runtime behavior or turn specified tests into runs.
 Current requirements and decisions live in this manual, tests in Tests and
 support tools in Build. Original drafts, obsolete runs and the foreign Vault
 reference overlay remain in immutable Git history. The extension remains one
-package with its embedded security core and English/German manual; the
-registered RequestFactory path receives default protection without a Vault
-migration.
-
-.. _changelog-011:
+package with its embedded security core and English/German manual; the registered
+RequestFactory path receives default protection without a Vault migration.
 
 Version 0.1.1 (2026-10-09)
 ==========================
@@ -777,8 +804,6 @@ Version 0.1.1 (2026-10-09)
 Corrected the shared DCO workflow's event selection for pull requests and main
 pushes. Its recorded published artifacts and verification are described under
 :ref:`release-provenance`.
-
-.. _changelog-010:
 
 Version 0.1.0 (2026-10-09)
 ==========================
@@ -789,7 +814,7 @@ The first tag's publisher was blocked before artifacts and TER publication;
 version 0.1.1 retained the protection behavior and corrected that workflow.
 
 The repository's `complete changelog
-<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
 keeps the original entries. Verification counts apply to their recorded source,
 not automatically to a later version. Alpha status does not establish human
 security review, an operator pilot, certification or external manual approval.

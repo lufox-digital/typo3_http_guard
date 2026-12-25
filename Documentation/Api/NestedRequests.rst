@@ -71,11 +71,11 @@ connection but does not answer can then stop the whole website. Set
 seconds. These values apply to every HTTP client of TYPO3 that sets none of its
 own.
 
-Configure a file writer of TYPO3 beside it: it keeps the entries that do not
-reach the log server. It does not name the cause when the profile is missing or,
-in :literal:`enforce` mode, has expired: :php:`forEndpoint()` refuses it before
-there is a request, so there is no decision to log. When the log server gets
-nothing, check the profile:
+Configure a file writer of TYPO3 beside it: it keeps the entries that the guard
+writes but that do not reach the log server. It does not name the cause when the
+profile is missing or, in :literal:`enforce` mode, has expired:
+:php:`forEndpoint()` refuses it before there is a request, so there is no
+decision to log. When the log server gets nothing, check the profile:
 
 .. code-block:: bash
     :caption: In a classic installation, replace the path of the command

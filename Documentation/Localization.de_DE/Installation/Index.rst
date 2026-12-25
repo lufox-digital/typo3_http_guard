@@ -30,13 +30,13 @@ sichere Konfiguration und Auditing.
 Mit Composer
 ============
 
-Die veröffentlichte 0.1-Reihe aus `Packagist
+Die veröffentlichte 0.2-Reihe aus `Packagist
 <https://packagist.org/packages/netresearch/nr-http-guard>`_ installieren:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -44,20 +44,19 @@ Die veröffentlichte 0.1-Reihe aus `Packagist
 
 Composer registriert die Extension automatisch. :literal:`extension:setup` legt
 die Tabelle der :ref:`control-center` an. Nach dem Neuaufbau der Caches gilt für
-gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. Version 0.1.5
+gewöhnliche RequestFactory-Aufrufe der geschützte Standardmodus. Version 0.2.0
 ist eine Alpha-Version zur Evaluierung. Vor dem Deployment die aufgelösten
 Dependencies mit
 :ref:`installation-requirements` abgleichen. Die Extension benötigt kein
 zusätzliches Paket :literal:`netresearch/http-guard`.
 
 .. note::
-    In einem neuen Projekt zuerst :literal:`typo3 setup` ausführen und HTTP
-    Guard danach installieren. Mit Versionen bis 0.1.5 bricht der Befehl mit
-    :literal:`Outbound HTTP policy: configuration_invalid` ab, solange die
-    Extension installiert ist. Der abgebrochene Lauf hat dann schon
-    :file:`config/system/settings.php` geschrieben und Datenbanktabellen
-    angelegt. Die Einrichtung ohne die Extension wiederholen. Dafür muss
-    die Datenbank leer sein, und :literal:`--force` überschreibt die
+    In einem neuen Projekt brechen Versionen bis 0.1.5 den Befehl
+    :literal:`typo3 setup` mit
+    :literal:`Outbound HTTP policy: configuration_invalid` ab. Der abgebrochene
+    Lauf hat dann schon :file:`config/system/settings.php` geschrieben und
+    Datenbanktabellen angelegt. Die Einrichtung ohne die Extension wiederholen.
+    Dafür muss die Datenbank leer sein, und :literal:`--force` überschreibt die
     Einstellungsdatei:
 
     .. code-block:: bash
@@ -65,7 +64,7 @@ zusätzliches Paket :literal:`netresearch/http-guard`.
 
         composer remove netresearch/nr-http-guard
         vendor/bin/typo3 setup --force
-        composer require netresearch/nr-http-guard:^0.1
+        composer require netresearch/nr-http-guard:^0.2
         vendor/bin/typo3 cache:flush
 
 .. _installation-classic:
@@ -285,9 +284,9 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Die Versionsbedingung :literal:`^0.1` aus :ref:`installation-composer`
-erlaubt nur Releases der Reihe 0.1.x: Composer installiert damit weder
-0.2.0 noch eine spätere Version und meldet eine solche beim Update nicht.
+Die Versionsbedingung :literal:`^0.2` aus :ref:`installation-composer`
+erlaubt nur Releases der Reihe 0.2.x: Composer installiert damit weder
+0.3.0 noch eine spätere Version und meldet eine solche beim Update nicht.
 :literal:`composer outdated netresearch/nr-http-guard` zeigt, ob es eine
 spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
 zuerst deren Changelog lesen und dann die Versionsbedingung mit

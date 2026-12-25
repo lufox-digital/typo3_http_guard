@@ -256,8 +256,9 @@ Redirects and TLS
         keep a project-specific :literal:`HTTP.allow_redirects` that permits
         redirects produce that event.
 
-    Versions up to 0.1.5 also produce this event, with every value below 5, for
-    each RequestFactory request that keeps TYPO3's default.
+    Up to version 0.2.0 each RequestFactory request that keeps TYPO3's default
+    produces this event as well when the value is from 1 to 4, up to version
+    0.1.5 also when it is 0.
 
     To find such calls before enforcement, set the lower value during the
     observation phase. An observation shows only code that ran: also search

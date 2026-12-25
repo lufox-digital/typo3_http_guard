@@ -122,7 +122,13 @@ automatically.
         extension added a handler behind the guard, which works from the next
         web request or command on, or an active extension replaces the whole
         array :literal:`HTTP.handler`. That extension has to add its own key
-        instead.
+        instead, and only while TYPO3 boots, for example in its
+        :file:`ext_localconf.php`. A key that is appended to the array later
+        stands behind the last handler of the guard. The RequestFactory, bound
+        clients and Public Fetch then refuse every request in every mode, the
+        HTTP client of the container only in :literal:`enforce` mode. The guard
+        accepts a later handler between its own two, but clients that already
+        exist do not use it.
 
 Guzzle checks some input itself before the guard runs. Guzzle 8 rejects
 options of a wrong type, for example :php:`'max' => '3'`,

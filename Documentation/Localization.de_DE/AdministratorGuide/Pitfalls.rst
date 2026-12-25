@@ -373,7 +373,7 @@ Checkliste für Updates der Extension
     :literal:`extension:setup` ausführen, die Caches neu aufbauen und
     :literal:`http-guard:config-check` sowie
     :literal:`http-guard:doctor` ausführen. Die Versionsbedingung
-    :literal:`^0.1` erlaubt nur Releases der Reihe 0.1.x; siehe
+    :literal:`^0.2` erlaubt nur Releases der Reihe 0.2.x; siehe
     :ref:`installation-update`.
 3.  Mit einer neuen :literal:`policyRevision` rechnen, wenn sich die
     Adressregeln geändert haben, auch bei unveränderter Policy.

@@ -154,7 +154,7 @@ extracts the JSON data of each event; the others reuse it.
         | sort | uniq -c | sort -rn | head
 
 For a refused redirect the host is the server that sent it, not the target of
-the redirect. In versions up to 0.1.5, events of HTTP requests about redirects,
+the redirect. In versions up to 0.2.0, events of HTTP requests about redirects,
 request options, a proxy and the transport carry no host and are missing from
 this list; see :ref:`operations-events-missing`.
 

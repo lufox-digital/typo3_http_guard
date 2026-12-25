@@ -154,7 +154,7 @@ continuous integration runs are listed in :ref:`compatibility`.
 Is HTTP Guard ready for production?
 -----------------------------------
 
-Version 0.1.5 is an alpha release for evaluation. No independent human
+Version 0.2.0 is an alpha release for evaluation. No independent human
 security review and no pilot with an operator's real endpoints are
 claimed. Assess it on a staging system before production use; see
 :ref:`security-alpha`.
@@ -188,7 +188,7 @@ Installation and configuration
 How do I install HTTP Guard?
 ----------------------------
 
-Run :literal:`composer require netresearch/nr-http-guard:^0.1` in a Composer
+Run :literal:`composer require netresearch/nr-http-guard:^0.2` in a Composer
 project, or install :literal:`nr_http_guard` from the TYPO3 Extension
 Repository in a classic installation. Then run
 :literal:`vendor/bin/typo3 extension:setup`, which creates the table of the
@@ -309,7 +309,7 @@ and where they went; see :ref:`control-center`. It records nothing until an
 administrator switches that on, and it changes neither the policy nor a
 request: policies remain PHP configuration. For a single request, use the
 decision events in the log; see :ref:`admin-auditing`. There is no widget for
-the TYPO3 dashboard. Versions up to 0.1.5 do not contain the module.
+the TYPO3 dashboard. Versions up to 0.2.0 do not contain the module.
 
 .. _faq-guzzle:
 

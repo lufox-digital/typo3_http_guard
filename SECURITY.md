@@ -4,7 +4,7 @@
 
 ## Supported scope
 
-HTTP Guard 0.1.5 is an alpha for evaluation. The published 0.1 series is available from
+HTTP Guard 0.2.0 is an alpha for evaluation. The published 0.2 series is available from
 [TER](https://extensions.typo3.org/extension/nr_http_guard) and
 [Packagist](https://packagist.org/packages/netresearch/nr-http-guard). There is no
 stable release yet. The [compatibility matrix](Documentation/Installation/Compatibility.rst)

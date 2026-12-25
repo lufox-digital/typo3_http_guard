@@ -174,7 +174,7 @@ extension starts in :literal:`enforce` mode:
 .. code-block:: bash
     :caption: Install the extension after the policy
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -272,7 +272,8 @@ Every line needs a decision before the switch to enforce:
         TYPO3 may then not start at all. Correct the code before the switch; see
         :ref:`developer-troubleshooting-configuration-invalid`. If the file is
         :file:`ext_localconf_<hash>.php` in TYPO3's cache, the comment above the
-        line names the extension. Versions up to 0.1.5 do not report this event.
+        line names the extension. Versions up to 0.1.5 do not report this event;
+        version 0.2.0 reports it only for requests after TYPO3 has booted.
     * - :literal:`would_deny redirect_forbidden`
       - The target answered with a redirect that enforce mode refuses,
         and the request followed it. An ordinary RequestFactory request
@@ -289,9 +290,10 @@ Every line needs a decision before the switch to enforce:
         :literal:`true` and an array without :literal:`max` count as five.
         With the default :literal:`redirects.max` of 5 only values above five
         produce the event; the option :literal:`true` and an array without
-        :literal:`max` then stay invisible; see step 5. Versions up to 0.1.5
-        also produce the event, with every value below 5, for each
-        RequestFactory request that keeps TYPO3's default.
+        :literal:`max` then stay invisible; see step 5. Up to version 0.2.0
+        each RequestFactory request that keeps TYPO3's default produces the
+        event as well when the value is from 1 to 4, up to version 0.1.5 also
+        when it is 0.
 
 .. warning::
     Observe mode shows only the redirects that targets answered with during
@@ -305,7 +307,7 @@ Every line needs a decision before the switch to enforce:
     :ref:`security-redirects`.
 
 For a refused redirect the command shows the server that sent it, not the target
-of the redirect. In versions up to 0.1.5, events of HTTP requests about request
+of the redirect. In versions up to 0.2.0, events of HTTP requests about request
 options, a proxy or redirects carry no host; there the file and line of the
 caller show which request they belong to. After every change of the policy,
 exercise the system again: the command then shows only decisions under the new

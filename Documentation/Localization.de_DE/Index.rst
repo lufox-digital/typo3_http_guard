@@ -27,7 +27,7 @@ und Redirects werden geprüft. Erlaubte Verbindungen werden an die geprüften
 IP-Adressen gebunden. Das schließt die Lücke für DNS-Rebinding zwischen
 Prüfung und Verbindungsaufbau.
 
-Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung; siehe
+Die Version 0.2.0 ist eine Alpha-Version zur Evaluierung; siehe
 :ref:`security-alpha`. Dieses Handbuch beschreibt den aktuellen Stand des
 Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
 Versionen abweichen.
@@ -45,13 +45,13 @@ Versionen abweichen.
 Installieren und aktivieren
 ===========================
 
-Im Composer-Projekt die veröffentlichte 0.1-Reihe installieren und die
+Im Composer-Projekt die veröffentlichte 0.2-Reihe installieren und die
 Caches neu aufbauen:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 

@@ -160,7 +160,8 @@ Entscheidungen und Logstufen
         eine Anfrage, die ohne den Guard gesendet wurde, weil sie vor dessen
         Registrierung kam oder weil eine Extension die Handler-Liste geändert
         hat (:literal:`configuration_invalid`); siehe :ref:`security-coverage`.
-        Versionen bis 0.1.5 melden keines der drei.
+        Versionen bis 0.1.5 melden keines der drei. Version 0.2.0 meldet den
+        Redirect, die Anfrage ohne den Guard aber nur nach dem Start von TYPO3.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
@@ -263,12 +264,12 @@ Wann Felder oder Ereignisse fehlen
 *   Schema, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
     Redirect ist das der Server, der ihn gesendet hat. Sie fehlen, wenn der
     Guard schon die URL ablehnt, mit :literal:`invalid_target` oder
-    :literal:`scheme_forbidden`. In Versionen bis 0.1.5 fehlen sie außerdem
+    :literal:`scheme_forbidden`. In Versionen bis 0.2.0 fehlen sie außerdem
     immer, wenn die Guard-Middlewares oder der Transport eine Anfrage ablehnen,
     zum Beispiel mit :literal:`redirect_forbidden` oder
     :literal:`option_forbidden`.
 *   Ein Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
-    Endpunktprofil nennt das Profil in :literal:`profileId`; Versionen bis 0.1.5
+    Endpunktprofil nennt das Profil in :literal:`profileId`; Versionen bis 0.2.0
     schreiben dort :literal:`null`. Ereignisse der Clients für
     Verbindungsprofile nennen immer das Profil, dessen Schema und dessen Port,
     auch wenn das Profil abgelaufen ist.

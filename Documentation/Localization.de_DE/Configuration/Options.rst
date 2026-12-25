@@ -300,8 +300,9 @@ Redirects und TLS
         Einstellung :literal:`HTTP.allow_redirects` behalten, die Redirects
         erlaubt.
 
-    Versionen bis 0.1.5 erzeugen dieses Ereignis bei jedem Wert unter 5
-    außerdem für jede RequestFactory-Anfrage, die den TYPO3-Standard behält.
+    Bis Version 0.2.0 erzeugt außerdem jede RequestFactory-Anfrage, die den
+    TYPO3-Standard behält, dieses Ereignis, wenn der Wert von 1 bis 4 reicht,
+    bis Version 0.1.5 auch bei 0.
 
     Um solche Aufrufe vor der Durchsetzung zu finden, den niedrigeren Wert
     schon in der Beobachtungsphase setzen. Eine Beobachtung zeigt nur Code, der
