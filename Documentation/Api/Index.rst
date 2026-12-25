@@ -199,7 +199,8 @@ While a writer waits for an answer, with whatever Guzzle client, Guzzle also
 runs the promise callbacks of other code. A request that starts in one of them,
 such as the next one of a pool, counts as one of the writer. When the guard
 makes the same decision about it, for the same server and port, as in the entry
-that is being written, it counts this decision but does not log it.
+that is being written, it counts this decision, and no log writer gets an entry
+about it.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile, see
@@ -214,13 +215,17 @@ boots, an uncaught one stops it. Therefore catch the exceptions of both calls:
     :language: php
     :caption: Classes/Log/LogServerWriter.php in a sitepackage
 
-Every entry waits for the answer of the log server. This client takes its time
-limits only from the HTTP settings of TYPO3, and the default of
-:literal:`HTTP.timeout` is no limit: a log server that accepts the connection
-but does not answer stops every page that writes an entry. Set short values for
-:literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`. They apply to all
-HTTP clients of TYPO3. If that is not possible, write the entries to a file and
-let a log shipper send them.
+Such a writer suits few entries. Each entry waits for the answer of the log
+server, several entries of one page add up, and the PHP processes that wait are
+missing for all other visitors. For more entries, write a file and let a log
+shipper send it.
+
+The client takes its time limits only from the HTTP settings of TYPO3, and the
+default of :literal:`HTTP.timeout` is no limit. A log server that accepts the
+connection but does not answer can then stop the whole website. Set
+:literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout` to one or two
+seconds. These values apply to every HTTP client of TYPO3 that sets none of its
+own.
 
 Configure a file writer of TYPO3 beside it: it keeps the entries that do not
 reach the log server. It does not name the cause when the profile is missing or,

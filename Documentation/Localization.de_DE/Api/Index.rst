@@ -202,8 +202,8 @@ Während ein Writer auf eine Antwort wartet, mit welchem Guzzle-Client auch
 immer, führt Guzzle auch die Promise-Callbacks von anderem Code aus. Ein
 Request, der darin beginnt, etwa der nächste eines Pools, zählt als Request des
 Writers. Trifft der Guard darüber dieselbe Entscheidung, für denselben Server
-und Port, wie in dem Eintrag, der gerade geschrieben wird, zählt er sie, loggt
-sie aber nicht.
+und Port, wie in dem Eintrag, der gerade geschrieben wird, zählt er sie, und
+kein Log-Writer erhält einen Eintrag darüber.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpoint-Profil gebunden ist, siehe
@@ -258,14 +258,17 @@ Deshalb sind die Exceptions beider Aufrufe zu fangen:
         }
     }
 
-Jeder Eintrag wartet auf die Antwort des Log-Servers. Dieser Client bezieht
-seine Zeitlimits nur aus den HTTP-Einstellungen von TYPO3, und der Standard von
-:literal:`HTTP.timeout` ist kein Limit: Ein Log-Server, der die Verbindung
-annimmt, aber nicht antwortet, hält jede Seite an, die einen Eintrag schreibt.
-Für :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind kurze Werte
-zu setzen. Sie gelten für alle HTTP-Clients von TYPO3. Ist das nicht möglich,
-sind die Einträge in eine Datei zu schreiben und von einem Log-Shipper zu
-senden.
+Ein solcher Writer eignet sich für wenige Einträge. Jeder Eintrag wartet auf die
+Antwort des Log-Servers, mehrere Einträge einer Seite summieren sich, und die
+wartenden PHP-Prozesse fehlen allen anderen Besuchern. Mehr Einträge sind besser
+in eine Datei zu schreiben, die ein Log-Shipper sendet.
+
+Seine Zeitlimits bezieht der Client nur aus den HTTP-Einstellungen von TYPO3,
+und der Standard von :literal:`HTTP.timeout` ist kein Limit. Ein Log-Server, der
+die Verbindung annimmt, aber nicht antwortet, kann dann die ganze Website
+anhalten. :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind auf
+ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
+TYPO3, der keine eigenen setzt.
 
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
 die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil

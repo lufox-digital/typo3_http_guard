@@ -255,18 +255,22 @@ des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
 Ein solcher Writer erzeugte den Client oft, bevor der Guard registriert war,
 sodass seine Requests ohne Policy gesendet wurden. Im Modus enforce braucht ein
 Log-Server im internen Netz jetzt ein Endpoint-Profil, und der Writer muss den
-gebundenen Client dieses Profils verwenden. Der Guard loggt auch seine
-Entscheidungen über die Requests eines Writers. Für einen solchen Request ruft
-er die Log-Writer von TYPO3 nur noch einmal auf, auch wenn der Writer nicht auf
-die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu 60 Einträge aus, wenn
-die Policy den Log-Server ablehnte, und eine endlose Kette, wenn der Guard auch
-die erlaubten Requests loggte (:literal:`logging.allowedSampleRate` 1). Ein
-Request, den der Writer später sendet, etwa aus einem Promise-Callback oder am
-Ende des Web-Requests, zählt als Request der Anwendung. Ein Request von anderem
-Code, den Guzzle startet, während ein Writer auf seine Antwort wartet, etwa der
-nächste eines Pools, zählt als Request des Writers: Dieselbe Entscheidung für
-denselben Server und Port wie in dem Eintrag, der gerade geschrieben wird, zählt
-der Guard, loggt sie aber nicht. Siehe :ref:`api-sdk-options`.
+gebundenen Client dieses Profils verwenden. Jeder Eintrag wartet auf den
+Log-Server, und der Client bezieht seine Zeitlimits nur aus
+:literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout`: Ohne ein kurzes
+Limit kann ein Log-Server, der nicht antwortet, die Website anhalten. Der Guard
+loggt auch seine Entscheidungen über die Requests eines Writers. Für einen
+solchen Request ruft er die Log-Writer von TYPO3 nur noch einmal auf, auch wenn
+der Writer nicht auf die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu
+60 Einträge aus, wenn die Policy den Log-Server ablehnte, und eine endlose
+Kette, wenn der Guard auch die erlaubten Requests loggte
+(:literal:`logging.allowedSampleRate` 1). Ein Request, den der Writer später
+sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests, zählt als
+Request der Anwendung. Ein Request von anderem Code, den Guzzle startet, während
+ein Writer auf seine Antwort wartet, etwa der nächste eines Pools, zählt als
+Request des Writers: Dieselbe Entscheidung für denselben Server und Port wie in
+dem Eintrag, der gerade geschrieben wird, zählt der Guard, loggt sie aber nicht.
+Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen

@@ -237,18 +237,20 @@ the container are judged as well. **This is a breaking change:** such a writer
 often created the client before the guard was registered, so its requests were
 sent without any policy. In enforce mode a log server in the internal network
 now needs an endpoint profile, and the writer has to use the bound client of
-that profile. The guard logs its decisions about the requests of a writer too.
-It calls the log writers of TYPO3 only once more for such a request, whether or
-not the writer waits for the answer; up to 0.1.5 one refusal caused up to 60
-entries when the policy refused the log server, and an endless chain when the
-guard also logged the permitted requests
-(:literal:`logging.allowedSampleRate` 1). A request that the writer sends later,
-such as from a promise callback or at the end of the web request, counts as one
-of the application. A request of other code that Guzzle starts while a writer
-waits for its answer, such as the next one of a pool, counts as one of the
-writer: the guard counts the same decision about the same server and port as in
-the entry that is being written, but does not log it. See
-:ref:`api-sdk-options`.
+that profile. Each entry waits for the log server, and the client takes its time
+limits only from :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`:
+without a short limit, a log server that does not answer can stop the website.
+The guard logs its decisions about the requests of a writer too. It calls the
+log writers of TYPO3 only once more for such a request, whether or not the
+writer waits for the answer; up to 0.1.5 one refusal caused up to 60 entries
+when the policy refused the log server, and an endless chain when the guard also
+logged the permitted requests (:literal:`logging.allowedSampleRate` 1). A
+request that the writer sends later, such as from a promise callback or at the
+end of the web request, counts as one of the application. A request of other
+code that Guzzle starts while a writer waits for its answer, such as the next
+one of a pool, counts as one of the writer: the guard counts the same decision
+about the same server and port as in the entry that is being written, but does
+not log it. See :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
