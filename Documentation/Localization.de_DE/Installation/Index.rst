@@ -179,6 +179,16 @@ Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.
 
+Ohne Composer behält TYPO3 nach einem Update der Extension den bisherigen
+Service-Container, auch nach einem Update im Extension Manager. Nach einem
+Update von 0.1.5 läuft die Website damit weiter, aber der Guard prüft den
+HTTP-Client im Container dann nur wie 0.1.5. Alle Caches sind deshalb direkt
+nach dem Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
+:guilabel:`Flush TYPO3 and PHP Cache` im Wartungsmodul
+(:guilabel:`System > Wartung` in TYPO3 14.3,
+:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4). Das Cache-Menü in der
+Kopfleiste des Backends leert den Service-Container nur im Development-Kontext.
+
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche
 Kontrolle des TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter

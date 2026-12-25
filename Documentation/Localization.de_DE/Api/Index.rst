@@ -273,15 +273,38 @@ Deshalb sind die Exceptions beider Aufrufe zu fangen:
                     (string) $record,
                 ));
             } catch (Throwable) {
-                // TYPO3 bootet noch, oder der Log-Server ist nicht erreichbar.
+                // TYPO3 bootet noch, das Profil fehlt oder ist abgelaufen,
+                // oder der Log-Server ist nicht erreichbar.
             }
 
             return $this;
         }
     }
 
+Jeder Eintrag wartet auf die Antwort des Log-Servers. Dieser Client bezieht
+seine Zeitlimits nur aus den HTTP-Einstellungen von TYPO3, und der Standard von
+:literal:`HTTP.timeout` ist kein Limit: Ein Log-Server, der die Verbindung
+annimmt, aber nicht antwortet, hält jede Seite an, die einen Eintrag schreibt.
+Für :literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout` sind kurze Werte
+zu setzen. Sie gelten für alle HTTP-Clients von TYPO3. Ist das nicht möglich,
+sind die Einträge in eine Datei zu schreiben und von einem Log-Shipper zu
+senden.
+
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen.
+die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil
+fehlt oder im Modus enforce abgelaufen ist: :php:`forEndpoint()` lehnt es ab,
+bevor es einen Request gibt, also gibt es keine Entscheidung zu loggen. Kommt
+beim Log-Server nichts an, ist das Profil zu prüfen:
+
+.. code-block:: bash
+    :caption: In einer klassischen Installation den Pfad des Befehls ersetzen
+
+    vendor/bin/typo3 http-guard:policy-check \
+        https://logs.internal.example/entries --endpoint log-server
+
+:literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
+Der Befehl prüft einen GET-Request, daher ist :literal:`endpoint_mismatch` die
+richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
 
 Ein Transfer kann nicht fortschreiten, solange er vorbereitet wird, was
 seinen Resolver, Decision-Reporter und Log-Writer einschließt, oder solange

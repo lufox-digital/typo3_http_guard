@@ -34,7 +34,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
     * - :literal:`doctor`
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
-        Enforce-Modus ohne Proxykonflikt.
+        Enforce-Modus ohne Proxykonflikt und nur, wenn die Clients aus der
+        Client-Factory von TYPO3 die Handler des Guards enthalten.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.

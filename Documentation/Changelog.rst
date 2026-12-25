@@ -303,7 +303,9 @@ do not cover a refusal. Send such a request after booting; a listener for the
 :literal:`after: 'nr-http-guard/register'`. Observe and disabled mode send all
 these requests; once TYPO3 has booted, observe mode reports a request without
 the handlers of the guard as :literal:`would_deny` with
-:literal:`configuration_invalid`. See :ref:`security-coverage`.
+:literal:`configuration_invalid`. As before, the factory refuses its requests in
+every mode when an extension adds a handler before or behind those of the guard
+after booting. See :ref:`security-coverage`.
 
 Every request of the HTTP client that TYPO3 keeps in its container is judged. In
 enforce mode it is refused with :literal:`configuration_invalid` while the two
@@ -327,10 +329,11 @@ writer cannot be created, for example because its log file belongs to another
 user, TYPO3 therefore starts and the guard judges every request, but logs none
 of its decisions: check after the setup that a refusal leaves an entry. Neither
 this check nor the previous one covers a client that code creates with the
-client factory of the Core, a request factory that code creates with an argument
-before TYPO3 loads HTTP Guard, or a client in the container that a project
-creates with a factory of its own or with an expression. See
-:ref:`security-coverage`.
+client factory of the Core, a request factory from :php:`new RequestFactory()`
+or of an own subclass, one that code creates with an argument before TYPO3 loads
+HTTP Guard, a client in the container that a project creates with a factory of
+its own or with an expression, or the clients of a class that a project puts in
+place of the client factory of the Core. See :ref:`security-coverage`.
 
 The requests of a log writer that sends the log entries with the HTTP client of
 the container are judged as well. **This is a breaking change:** such a writer
@@ -374,6 +377,12 @@ prefix once, and the internal native-warning marker is created only when a
 native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
+
+:literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
+exit code 3, when a project has put a class of its own in place of the client
+factory of the Core and its clients leave out the handlers of the guard. Nothing
+judges the requests of the TYPO3 request factory and of the client in the
+container then, but the doctor answered with :literal:`protected: true`.
 
 :literal:`http-guard:policy-check` applies the setting
 :literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command

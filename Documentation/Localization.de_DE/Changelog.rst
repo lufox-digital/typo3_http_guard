@@ -328,7 +328,9 @@ nicht. Ein solcher Request ist nach dem Boot zu senden; ein Listener für das
 :literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled senden
 alle diese Requests; nach dem Boot meldet der Modus observe einen Request ohne
 die Handler des Guards als :literal:`would_deny` mit
-:literal:`configuration_invalid`. Siehe :ref:`security-coverage`.
+:literal:`configuration_invalid`. Wie bisher lehnt die Factory ihre Requests in
+jedem Modus ab, wenn eine Extension nach dem Boot einen Handler vor oder hinter
+denen des Guards hinzufügt. Siehe :ref:`security-coverage`.
 
 Jeder Request des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus enforce wird er mit :literal:`configuration_invalid`
@@ -354,10 +356,12 @@ Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
 prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
 Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
 diese noch die vorige Prüfung erfasst einen Client, den Code mit der
-Client-Factory des Core erzeugt, eine Request-Factory, die Code mit einem
-Argument erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container,
-den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt.
-Siehe :ref:`security-coverage`.
+Client-Factory des Core erzeugt, eine Request-Factory aus
+:php:`new RequestFactory()` oder einer eigenen Unterklasse, eine, die Code mit
+einem Argument erzeugt, bevor TYPO3 HTTP Guard lädt, einen Client im Container,
+den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt,
+oder die Clients einer Klasse, die ein Projekt an die Stelle der Client-Factory
+des Core setzt. Siehe :ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
@@ -404,6 +408,12 @@ und der interne Marker für native Warnungen entsteht erst, wenn eine Warnung
 auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
+
+:literal:`http-guard:doctor` meldet :literal:`configuration_invalid` mit
+Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory
+des Core gesetzt hat und deren Clients die Handler des Guards auslassen. Dann
+prüft nichts die Requests der Request-Factory von TYPO3 und des Clients im
+Container, der Befehl antwortete aber mit :literal:`protected: true`.
 
 :literal:`http-guard:policy-check` wendet die Einstellung
 :literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab

@@ -9,12 +9,16 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Http;
 
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use InvalidArgumentException;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\Client\MiddlewarePair;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use WeakMap;
 use WeakReference;
 
@@ -167,6 +171,26 @@ final class MiddlewareRegistry
             if ($middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    /** Whether the clients of this factory contain the handlers of the guard. A project can put a class of its own in its place. */
+    public static function guardsClientsOf(GuzzleClientFactory $factory): bool
+    {
+        $client = $factory->getClient();
+        $stack  = $client instanceof Client ? $client->getConfig('handler') : null;
+        if (!$stack instanceof HandlerStack) {
+            return false;
+        }
+        $copy = clone $stack;
+        try {
+            foreach ([self::BOUNDARY, self::TERMINAL] as $layer) {
+                $copy->before($layer, static fn (callable $next): callable => $next);
+            }
+        } catch (InvalidArgumentException) {
+            return false;
         }
 
         return true;

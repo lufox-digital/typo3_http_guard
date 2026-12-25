@@ -15,9 +15,14 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Uri;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
+use Netresearch\NrHttpGuard\Client\PublicFetchClient;
+use Netresearch\NrHttpGuard\Http\CoreStackProvider;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -111,6 +116,44 @@ final class CoreCallsTest extends TestCase
         $handler = new MockHandler([new Response(204)]);
         self::assertSame('configuration_invalid', $this->refusal(GeneralUtility::makeInstance(RequestFactory::class, $this->clientFactory($handler)), 'https://api.example/'));
         self::assertCount(1, $handler);
+    }
+
+    /**
+     * Without Composer, TYPO3 keeps the service container of the former release after an update until somebody flushes the
+     * caches. These are the arguments that the one of release 0.1.5 passes. If a service does not accept them, every page
+     * that needs it answers with status 500.
+     */
+    public function testTheContainerOfRelease015StillCreatesTheServices(): void
+    {
+        $fixture = $this->start(['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]);
+        $clients = new GuzzleClientFactory();
+        $class   = RequestFactoryCompatibility::replacementClass();
+        $factory = new $class($clients, $fixture->loader, $fixture->registration, $fixture->engine, $fixture->policy, new RequestFactory($clients));
+        self::assertSame('address_forbidden', $this->refusal($factory, 'https://erp.test/'));
+        $bound = $fixture->library->contextFactory($fixture->engine, $fixture->config, $fixture->policy, new CoreStackProvider($clients, $fixture->middleware));
+        $calls = [
+            'endpoint_mismatch' => static fn (): mixed => (new EndpointClientFactory($bound))->forEndpoint('erp')->sendRequest(new Request('DELETE', 'https://erp.test/')),
+            'address_forbidden' => static fn (): mixed => (new PublicFetchClient($bound))->fetch(new Uri('https://erp.test/')),
+        ];
+        foreach ($calls as $reason => $call) {
+            try {
+                $call();
+                self::fail('The policy refuses this request.');
+            } catch (PolicyException $refused) {
+                self::assertSame($reason, $refused->reasonCode());
+            }
+        }
+    }
+
+    /** The manual names this limit: "new" always creates the class of the Core, which only the registered handlers guard. */
+    public function testAFactoryFromNewIsGuardedOnlyByTheHandlers(): void
+    {
+        $this->start();
+        $factory = new RequestFactory(new GuzzleClientFactory());
+        self::assertSame('address_forbidden', $this->refusal($factory, 'https://erp.test/'));
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['network' => static fn (callable $next): callable => static fn (): PromiseInterface => Create::promiseFor(new Response(204))];
+        self::assertSame(204, $factory->request('https://erp.test/')->getStatusCode());
+        self::assertSame('configuration_invalid', $this->refusal(GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory()), 'https://erp.test/'));
     }
 
     public function testTheClientFactoryClassOfTheContainerIsNoForeignOne(): void
@@ -221,7 +264,7 @@ final class CoreCallsTest extends TestCase
         $engine   = new PolicyEngine(new TargetNormalizer(), new AddressClassifier(), $resolver, $fixture->policy, $fixture->clock, $reporter);
         $class    = RequestFactoryCompatibility::replacementClass();
 
-        return new $class($clients, $fixture->loader, $fixture->registration, $engine, $fixture->policy, $fixture->boot, new RequestFactory($clients));
+        return new $class($clients, $fixture->loader, $fixture->registration, $engine, $fixture->policy, new RequestFactory($clients));
     }
 
     private function clientFactory(MockHandler $handler): GuzzleClientFactory

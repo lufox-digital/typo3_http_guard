@@ -222,10 +222,11 @@ bei seiner Erzeugung registriert sind, schlägt die des Guards aber bei jedem
 Request nach. Fehlen die Handler des Guards, lehnt der Modus enforce einen
 Request der Factory oder dieses Clients mit :literal:`configuration_invalid` ab.
 Die Modi observe und disabled senden ihn; nach dem Boot meldet der Modus observe
-ihn als :literal:`would_deny`.
-Bei widersprüchlichen Middlewarepositionen oder
-ABI-/Versionskonflikten wird der geschützte Pfad ausdrücklich abgelehnt.
-Bestehende Core-Kontextrestriktionen bleiben kumulativ.
+ihn als :literal:`would_deny`. Fügt eine andere Extension nach dem Boot einen
+Handler vor oder hinter denen des Guards hinzu, lehnt die Factory jeden Request
+in jedem Modus ab; für den Client des Containers ist das dasselbe wie fehlende
+Handler. Bei ABI- und Versionskonflikten wird der geschützte Pfad ausdrücklich
+abgelehnt. Bestehende Core-Kontextrestriktionen bleiben kumulativ.
 Eine flache Legacy-Hostliste für Vault erteilt dem öffentlichen Core-Client
 keine privaten Rechte.
 
@@ -259,10 +260,19 @@ Folgende Pfade benötigen eine eigene Integration:
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
   Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
   erzeugt.
-* Eine RequestFactory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
-  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
-  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Handler
-  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
+* Eine RequestFactory der Klasse des Core. Code erhält sie von
+  :php:`new RequestFactory()` und von einer eigenen Unterklasse jederzeit, von
+  :php:`GeneralUtility::makeInstance()` mit einem Argument, bevor TYPO3 HTTP
+  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Nur die
+  registrierten Handler schützen sie. In jedem Modus sendet sie ohne den Guard
+  vor der Registrierung, nachdem eine Extension das ganze Array
+  :literal:`HTTP.handler` ersetzt hat, und immer mit einer Client-Factory, die
+  die Handler auslässt.
+* Eine Klasse, die ein Projekt im Container an die Stelle der
+  :php:`GuzzleClientFactory` des Core setzt. Der Guard vertraut ihr. Lassen ihre
+  Clients die Handler aus, die TYPO3 konfiguriert, prüft in keinem Modus etwas
+  die Requests der RequestFactory und des Clients im Container;
+  :literal:`http-guard:doctor` meldet dann :literal:`configuration_invalid`.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

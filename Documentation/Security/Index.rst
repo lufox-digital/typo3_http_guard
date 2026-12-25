@@ -220,10 +220,12 @@ when it is created, but looks up those of the guard with each request. Without
 the handlers of the guard, enforce mode refuses a request of the factory or of
 this client with :literal:`configuration_invalid`. Observe and disabled mode
 send it; once TYPO3 has booted, observe mode reports it as
-:literal:`would_deny`. Inconsistent middleware positions or ABI and version
-conflicts explicitly reject the protected path. Existing Core context
-restrictions remain cumulative. A flat legacy Vault host list does not grant
-private access to the public Core client.
+:literal:`would_deny`. When another extension adds a handler before or behind
+those of the guard after TYPO3 has booted, the factory refuses each request in
+every mode; for the client of the container, this is the same as missing
+handlers. ABI and version conflicts explicitly reject the protected path.
+Existing Core context restrictions remain cumulative. A flat legacy Vault host
+list does not grant private access to the public Core client.
 
 In enforce mode the last handler of the guard sends the request itself, so a
 handler behind it does not run. Code that adds a handler to the stack of a
@@ -252,10 +254,20 @@ paths require their own integration:
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
   creates with a factory of its own or with an expression.
-* A RequestFactory that code creates with an argument before TYPO3 loads HTTP
-  Guard, for example in an :file:`ext_localconf.php`. It is the class of the
-  Core. In every mode it sends without the guard until the handlers are
-  registered, and with a client factory that leaves them out also afterwards.
+* A RequestFactory of the Core's own class. Code gets it from
+  :php:`new RequestFactory()` and from a subclass of its own at any time, and
+  from :php:`GeneralUtility::makeInstance()` with an argument before TYPO3 loads
+  HTTP Guard, for example in an :file:`ext_localconf.php`. Only the registered
+  handlers guard it. In every mode it sends without the guard before the
+  registration, after an extension has replaced the whole array
+  :literal:`HTTP.handler`, and always with a client factory that leaves the
+  handlers out.
+* A class that a project puts in place of the Core's
+  :php:`GuzzleClientFactory` in the container. The guard trusts it. When its
+  clients leave out the handlers that TYPO3 configures, nothing judges the
+  requests of the RequestFactory and of the client in the container, in any
+  mode; :literal:`http-guard:doctor` then reports
+  :literal:`configuration_invalid`.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
