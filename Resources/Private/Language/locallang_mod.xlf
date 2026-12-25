@@ -472,7 +472,7 @@
                 <source>What enforce mode would block</source>
             </trans-unit>
             <trans-unit id="violations.observe.text" resname="violations.observe.text">
-                <source>All requests counted under "Sent anyway", including those that could not be checked, as long as the cause persists. Not listed: requests that bypass the guard, jobs that did not run in this period, and redirects that enforce mode does not follow. Check 30 days so that monthly jobs are included.</source>
+                <source>All requests counted under "Sent anyway", including those that could not be checked, as long as the cause persists. Not listed: requests that bypass the guard, jobs that did not run in this period, and redirects if enforce mode follows none at all: with redirects.max 0 or a profile without redirects. Check 30 days so that monthly jobs are included.</source>
             </trans-unit>
             <trans-unit id="violations.observe.link" resname="violations.observe.link">
                 <source>Before you switch to enforce mode</source>
@@ -941,6 +941,9 @@
             </trans-unit>
             <trans-unit id="status.ok.next" resname="status.ok.next">
                 <source>Nothing to do.</source>
+            </trans-unit>
+            <trans-unit id="status.ok.violations.next" resname="status.ok.violations.next">
+                <source>No date is due, but requests through this profile were blocked, or enforce mode would block them. Open the policy violations of this profile: they show the cause and what to do.</source>
             </trans-unit>
             <trans-unit id="profile.notCountable" resname="profile.notCountable">
                 <source>not countable</source>

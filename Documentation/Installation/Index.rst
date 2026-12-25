@@ -112,8 +112,8 @@ components and Symfony.
 .. code-block:: bash
     :caption: Table of the control center and diagnostics in a classic project
 
-    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
