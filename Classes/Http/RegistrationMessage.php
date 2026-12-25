@@ -25,6 +25,12 @@ final class RegistrationMessage
 {
     public const HTTP = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP'] must be an array with names as keys.";
 
+    /** Something created the services of the guard before the last ext_localconf.php had set the policy. */
+    public const EARLY_POLICY = "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] changed after an extension had used a service of HTTP Guard, for example an endpoint client in its ext_localconf.php."
+        . ' Set the whole policy in config/system/additional.php, or use the service after TYPO3 has booted.';
+
+    public const CHANGED_POLICY = 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.';
+
     private const HANDLERS = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
 
     /** The first thing that is wrong with the handlers, before or after HTTP Guard has added its own. */

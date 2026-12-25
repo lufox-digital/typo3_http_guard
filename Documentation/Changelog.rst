@@ -369,6 +369,15 @@ Apart from names of options, profiles, handlers, classes and services, no text
 repeats anything from the configuration. See
 :ref:`operations-invalid-configuration`.
 
+A request that an extension sends in its :file:`ext_localconf.php` with the
+:php:`RequestFactory` of TYPO3 no longer fixes the policy, nor the log writers
+for the decisions of the guard, until the process ends. Settings that a later
+file made had no effect, and nothing said so. When an extension uses a service of
+HTTP Guard that early, such as an endpoint client, and the policy changes
+afterwards, TYPO3 stops with :literal:`configuration_invalid`. **This is a
+breaking change:** the decisions followed the policy from before the change. See
+:ref:`configuration`.
+
 The command :literal:`cache:flush` starts with an invalid policy or
 registration, so that a correction can be put into effect. It stopped after it
 had removed only a part of the caches. It now flushes all of them, refuses

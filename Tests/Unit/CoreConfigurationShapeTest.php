@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\Resolution;
 use Netresearch\HttpGuard\ResolverInterface;
 use Netresearch\HttpGuard\SystemClock;
 use Netresearch\HttpGuard\TargetNormalizer;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
@@ -145,7 +146,7 @@ final class CoreConfigurationShapeTest extends TestCase
 
         return new MiddlewareRegistry(
             new GuardedClientFactory($engine, $config, $policy),
-            $config,
+            new ConfigurationLoader(),
             new GlobalHttpDefaults(),
             $raw,
         );

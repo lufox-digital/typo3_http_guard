@@ -14,16 +14,9 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -37,22 +30,9 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
  * in the same process would send without the guard. A client from this factory therefore looks up the
  * layers of the guard with each request. All other handlers are the ones that TYPO3 gives the client.
  */
-final class ContainerClientFactory
+final readonly class ContainerClientFactory
 {
-    /** @var array<string, array{PolicyEngine, PolicyRegistry}> by the revision of the policy */
-    private array $early = [];
-
-    /**
-     * @param Closure(): PolicyEngine   $policyEngine
-     * @param Closure(): PolicyRegistry $policyRegistry
-     */
-    public function __construct(
-        private readonly DiagnosticBootState $boot,
-        private readonly LibraryServiceFactory $services,
-        private readonly ClockInterface $clock,
-        private readonly Closure $policyEngine,
-        private readonly Closure $policyRegistry,
-    ) {}
+    public function __construct(private ActivePolicy $policy) {}
 
     public function create(GuzzleClientFactory $factory, ?string ...$arguments): ClientInterface
     {
@@ -129,33 +109,12 @@ final class ContainerClientFactory
         try {
             return MiddlewareRegistry::guardLayers();
         } catch (PolicyException $error) {
-            $policy = (new ConfigurationLoader())->load();
-            if ($policy->mode !== 'enforce') {
+            if ($this->policy->load()->mode !== 'enforce') {
                 return null;
             }
-            [$engine, $registry] = $this->boot->registered
-                ? [($this->policyEngine)(), ($this->policyRegistry)()]
-                : $this->early[$policy->revision] ??= $this->engine($policy);
-            $engine->reportDiagnostic($registry->newContext(), 'deny', $error->reasonCode());
+            $this->policy->report('deny', $error);
             throw $error;
         }
-    }
-
-    /**
-     * The services of the guard keep their policy and their log writers until the process ends. An early request
-     * must not create them, because TYPO3 may still load an ext_localconf.php that sets one or the other.
-     *
-     * @return array{PolicyEngine, PolicyRegistry}
-     */
-    private function engine(GuardConfig $policy): array
-    {
-        $services = $this->services->withOwnLoggers();
-        $registry = $services->registry($policy, $this->clock);
-
-        return [
-            $services->engine($services->resolver($policy, $this->clock), $registry, $this->clock, $services->reporter($policy, $this->clock)),
-            $registry,
-        ];
     }
 
     private static function setting(string $name): mixed

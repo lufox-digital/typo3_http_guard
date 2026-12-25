@@ -21,11 +21,13 @@ use LogicException;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
+use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
@@ -62,6 +64,9 @@ final class ContainerClientTest extends TestCase
     private ?AdapterRuntimeFixture $fixture = null;
 
     private int $sent = 0;
+
+    /** Whether a request passes the handler that stands for the network */
+    private bool $online = false;
 
     private int $tokens = 0;
 
@@ -157,7 +162,9 @@ final class ContainerClientTest extends TestCase
      * As a handler that adds an access token and fetches it itself. TYPO3 creates the handler in an
      * ext_localconf.php, with the client of that time, which does not have the handler.
      */
-    #[DataProvider('modes')]
+    #[TestWith(['enforce'])]
+    #[TestWith(['observe'])]
+    #[TestWith(['disabled'])]
     public function testAHandlerMaySendItsOwnRequestWithTheClient(string $mode): void
     {
         $container = $this->container($mode, ['network' => $this->network()]);
@@ -209,16 +216,41 @@ final class ContainerClientTest extends TestCase
         $client->request('GET', self::ALLOWED, ['allow_redirects' => ['max' => 3]]);
     }
 
-    /** TYPO3 may load an ext_localconf.php that sets the policy after the one that sends the request. */
-    #[DataProvider('modes')]
-    public function testAnEarlyRequestDoesNotFixThePolicyOfTheProcess(string $mode): void
+    /**
+     * TYPO3 may load an ext_localconf.php that sets the policy, or the log writers, after the one that sends the request.
+     *
+     * @param class-string $service
+     */
+    #[DataProvider('earlyRequests')]
+    public function testAnEarlyRequestFixesNeitherThePolicyNorTheLogWriters(string $service, string $mode, bool $guardLoaded): void
     {
         $container = $this->container($mode, ['network' => $this->network()]);
-        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get(ClientInterface::class)));
-        $later = $mode === 'enforce' ? 'observe' : 'enforce';
-        $this->configurePolicy(['mode' => $later]);
+        $objects   = $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'];
+        if (!$guardLoaded) {
+            $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = [];
+        }
+        $refused = $mode === 'enforce' ? 'configuration_invalid' : null;
+        self::assertSame($refused, $this->refusal($container->get($service)));
+        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+
+        $this->configurePolicy(['deniedCidrs' => ['8.8.4.4/32']]);
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']                                         = $objects;
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [];
         $this->boot($container);
-        self::assertSame($later, $container->get(PolicyRegistry::class)->newContext()->mode);
+        $this->online = true;
+        self::assertSame((new ConfigurationLoader())->load()->revision, $container->get(PolicyRegistry::class)->newContext()->policyRevision);
+        self::assertSame('address_forbidden', $this->refusal($container->get($service)));
+        self::assertSame($refused === null ? [] : [$refused], ClientLogWriter::$reasons);
+    }
+
+    public static function earlyRequests(): iterable
+    {
+        foreach ([ClientInterface::class => 'client', RequestFactory::class => 'request factory'] as $service => $name) {
+            foreach (['enforce', 'observe', 'disabled'] as $mode) {
+                yield $name . ', ' . $mode . ', before ext_localconf.php of the guard' => [$service, $mode, false];
+                yield $name . ', ' . $mode . ', after it' => [$service, $mode, true];
+            }
+        }
     }
 
     #[DataProvider('unprotectedModes')]
@@ -232,24 +264,6 @@ final class ContainerClientTest extends TestCase
         $this->configurePolicy(['mode' => 'enforce']);
         $this->boot($container);
         self::assertSame('address_forbidden', $this->refusal($client));
-    }
-
-    public static function modes(): iterable
-    {
-        yield 'enforce' => ['enforce'];
-        yield 'observe' => ['observe'];
-        yield 'disabled' => ['disabled'];
-    }
-
-    public function testAnEarlyRefusalDoesNotFixTheLogWriters(): void
-    {
-        $container = $this->container('enforce');
-        $client    = $container->get(ClientInterface::class);
-        self::assertSame('configuration_invalid', $this->refusal($client));
-        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [];
-        $this->boot($container);
-        self::assertSame('address_forbidden', $this->refusal($client));
-        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
     }
 
     public function testTheRateLimitOfTheLogAppliesToEarlyRequests(): void
@@ -446,18 +460,17 @@ final class ContainerClientTest extends TestCase
     /** @return callable(callable): callable */
     private function network(): callable
     {
-        return fn (callable $next): callable => function () use ($next): PromiseInterface {
-            unset($next);
+        return fn (callable $next): callable => function (RequestInterface $request, array $options) use ($next): PromiseInterface {
             ++$this->sent;
 
-            return Create::promiseFor(new Response(204));
+            return $this->online ? $next($request, $options) : Create::promiseFor(new Response(204));
         };
     }
 
-    private function refusal(ClientInterface $client, string $uri = self::FORBIDDEN): ?string
+    private function refusal(ClientInterface|RequestFactory $client, string $uri = self::FORBIDDEN): ?string
     {
         try {
-            $client->sendRequest(new Request('GET', $uri));
+            $client instanceof RequestFactory ? $client->request($uri) : $client->sendRequest(new Request('GET', $uri));
         } catch (PolicyException $error) {
             return $error->reasonCode();
         }

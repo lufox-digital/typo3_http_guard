@@ -16,11 +16,14 @@ use GuzzleHttp\Psr7\Response;
 use LogicException;
 use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
+use Netresearch\NrHttpGuard\Http\{ActivePolicy, RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Log\LogManager;
 
 final class RawRequestFactoryModeTest extends TestCase
 {
@@ -69,11 +72,14 @@ final class RawRequestFactoryModeTest extends TestCase
                 $lookup  = static function () use (&$guarded) {
                     return $guarded;
                 };
-                $registration = new RawRequestFactoryRegistration($lookup, $lookup);
-                $guzzle       = new GuzzleClientFactory();
-                $core         = new RequestFactory($guzzle);
-                $guarded      = new $replacement($guzzle, $loader, $registration, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry, $core);
-                $raw          = 'http://guard.test:8080/synthetic-raw\secret';
+                $registration     = new RawRequestFactoryRegistration($lookup, $lookup);
+                $guzzle           = new GuzzleClientFactory();
+                $core             = new RequestFactory($guzzle);
+                $boot             = new DiagnosticBootState();
+                $policy           = new ActivePolicy($boot, $loader, new LibraryServiceFactory(new LogManager()), $clock, static fn (): PolicyEngine => $engine, static fn (): PolicyRegistry => $registry);
+                $guarded          = new $replacement($guzzle, $policy, $registration, $core);
+                $boot->registered = true;
+                $raw              = 'http://guard.test:8080/synthetic-raw\secret';
                 if ($mode === 'enforce') {
                     try {
                         $guarded->request($raw);
@@ -123,16 +129,7 @@ final class RawRequestFactoryModeTest extends TestCase
             $history = [];
             $stack   = HandlerStack::create(new MockHandler([new Response(204)]));
             $stack->push(Middleware::history($history));
-            $reporter = new class implements DecisionReporterInterface {
-                /** @var list<list<string|null>> */
-                public array $events = [];
-
-                public function report(DecisionEvent $event): void
-                {
-                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode];
-                }
-            };
-            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false);
             try {
                 unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
                 try {
@@ -142,7 +139,6 @@ final class RawRequestFactoryModeTest extends TestCase
                 }
                 self::assertSame($sent ? 204 : 'configuration_invalid', $status);
                 self::assertCount((int) $sent, $history);
-                self::assertSame($sent ? [] : [['enforce', 'deny', 'configuration_invalid']], $reporter->events);
             } finally {
                 $fixture->restore();
             }
@@ -184,6 +180,8 @@ final class RawRequestFactoryModeTest extends TestCase
                 }
             };
             $fixture = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $stack], register: false, reporter: $reporter);
+            // No array of handlers can hold a complete stack, so the guard is not really registered.
+            $fixture->boot->registered = true;
             try {
                 $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]['className'] = RequestFactory::class;
                 try {

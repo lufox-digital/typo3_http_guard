@@ -115,7 +115,7 @@ final class RegistrationExplanationTest extends TestCase
         self::assertSame(
             'The service ' . RequestFactory::class . ' was of the type ' . $foreign::class
                 . ' before HTTP Guard replaced it. It has to be the class of the TYPO3 Core: another extension defines or decorates this service.',
-            self::explanation(static fn (): RequestFactory => new $guarded(new GuzzleClientFactory(), $fixture->loader, $fixture->registration, static fn () => $fixture->engine, static fn () => $fixture->policy, $foreign)),
+            self::explanation(static fn (): RequestFactory => new $guarded(new GuzzleClientFactory(), $fixture->activePolicy(), $fixture->registration, $foreign)),
         );
     }
 

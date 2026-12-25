@@ -28,7 +28,7 @@ final class MiddlewareRegistry
 
     public function __construct(
         private readonly GuardedClientFactory $globalFactory,
-        private readonly \Netresearch\HttpGuard\GuardConfig $config,
+        private readonly ConfigurationLoader $configuration,
         private readonly \Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults $defaults,
         private readonly RawRequestFactoryRegistration $rawFactory,
     ) {}
@@ -63,7 +63,7 @@ final class MiddlewareRegistry
         }
         $registry = (self::$registrations[$boundary] ?? null)?->get();
 
-        return $registry instanceof self && $registry->config->revision === $this->config->revision ? $registry->pair : null;
+        return $registry instanceof self && $registry->configuration->load()->revision === $this->configuration->load()->revision ? $registry->pair : null;
     }
 
     /**
@@ -77,12 +77,12 @@ final class MiddlewareRegistry
         if (!is_array($registry) || ($registry[self::BOUNDARY] ?? null) !== $pair->boundary || ($registry[self::TERMINAL] ?? null) !== $pair->terminal) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
         }
-        if ((new ConfigurationLoader())->load()->revision !== $this->config->revision) {
-            throw new PolicyException('configuration_invalid', 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.');
+        if (!$this->configuration->isCurrent()) {
+            throw new PolicyException('configuration_invalid', RegistrationMessage::CHANGED_POLICY);
         }
         unset($registry[self::BOUNDARY], $registry[self::TERMINAL]);
         $this->assertForeignHandlers($registry);
-        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->config));
+        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->configuration->load()));
         $this->storeRegistry([self::BOUNDARY => $pair->boundary] + $registry + [self::TERMINAL => $pair->terminal]);
     }
 
@@ -92,6 +92,10 @@ final class MiddlewareRegistry
         $registry = self::httpConfiguration()['handler'] ?? [];
         if ($this->pair instanceof MiddlewarePair || !is_array($registry) || array_key_exists(self::BOUNDARY, $registry) || array_key_exists(self::TERMINAL, $registry)) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::handlers($registry));
+        }
+        if (!$this->configuration->isCurrent()) {
+            // The decisions would follow the policy from before the change.
+            throw new PolicyException('configuration_invalid', RegistrationMessage::EARLY_POLICY);
         }
         $this->assertForeignHandlers($registry);
         $pair      = $this->createPair();
@@ -171,7 +175,7 @@ final class MiddlewareRegistry
 
     private function createPair(): MiddlewarePair
     {
-        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->config));
+        $this->storeHttpConfiguration($this->defaults->apply(self::httpConfiguration(), $this->configuration->load()));
 
         return $this->globalFactory->middlewarePair();
     }

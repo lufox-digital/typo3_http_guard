@@ -394,6 +394,15 @@ Die Diagnosebefehle geben denselben Text als :literal:`message` aus und, außer
 den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
 Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
 
+Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
+:php:`RequestFactory` von TYPO3 sendet, legt die Policy und die Log-Writer für die
+Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
+Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
+darauf hin. Benutzt eine Extension so früh einen Service von HTTP Guard, etwa
+einen Endpoint-Client, und ändert sich die Policy danach, stoppt TYPO3 mit
+:literal:`configuration_invalid`. **Das ist eine inkompatible Änderung:** Die
+Entscheidungen folgten der Policy vor der Änderung. Siehe :ref:`configuration`.
+
 Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
 Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
 er nur einen Teil der Caches entfernt hatte. Jetzt leert er alle, lehnt jede

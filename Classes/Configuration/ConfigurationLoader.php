@@ -19,12 +19,16 @@ final class ConfigurationLoader
 
     private ?GuardConfig $loaded = null;
 
+    /** What load() has read, to notice a later change without checking the whole policy again */
+    private mixed $deployed = null;
+
     public function load(): GuardConfig
     {
         if ($this->loaded instanceof GuardConfig) {
             return $this->loaded;
         }
-        $policy = $this->policy() ?? [];
+        $this->deployed = $this->policy();
+        $policy         = $this->deployed ?? [];
         if (is_array($policy)) {
             try {
                 return $this->loaded = GuardConfig::fromArray($policy);
@@ -37,6 +41,14 @@ final class ConfigurationLoader
         }
 
         throw new PolicyException('configuration_invalid', $this->explanation($this->problems()));
+    }
+
+    /** Whether the configuration of TYPO3 still holds the policy that load() returns. */
+    public function isCurrent(): bool
+    {
+        $config = $this->load();
+
+        return $this->policy() === $this->deployed || (new self())->load()->revision === $config->revision;
     }
 
     /**
