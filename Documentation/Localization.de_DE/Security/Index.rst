@@ -245,7 +245,8 @@ Folgende Pfade benötigen eine eigene Integration:
   vor der Registrierung entstehen oder nachdem eine Extension das ganze Array
   :literal:`HTTP.handler` ersetzt hat. Eine Extension muss stattdessen einen
   eigenen Schlüssel im Array ergänzen. Dasselbe gilt für einen Client im
-  Container, den ein Projekt mit einer eigenen Factory erzeugt.
+  Container, den ein Projekt mit einer eigenen Factory oder mit einer Expression
+  erzeugt.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

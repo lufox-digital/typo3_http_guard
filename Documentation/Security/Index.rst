@@ -241,7 +241,7 @@ paths require their own integration:
   created before the registration, or after an extension has replaced the whole
   array :literal:`HTTP.handler`. An extension has to add its own key to the
   array instead. The same applies to a client in the container that a project
-  creates with a factory of its own.
+  creates with a factory of its own or with an expression.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.
