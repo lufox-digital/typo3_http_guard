@@ -81,8 +81,8 @@ Guzzle, PSR-Komponenten und Symfony bereit.
 .. code-block:: bash
     :caption: Tabelle der Schaltzentrale und Diagnose im klassischen Projekt
 
-    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
