@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Backend\View;
 
 use Netresearch\NrHttpGuard\Analysis\Destination;
+use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
 use Netresearch\NrHttpGuard\Analysis\Profile;
 use Netresearch\NrHttpGuard\Analysis\ProfileReport;
 use Netresearch\NrHttpGuard\Analysis\Reason;
@@ -56,7 +57,7 @@ final readonly class ListPresenter
             $rows[] = $this->tables->row(
                 [$this->tables->caller($row->key, $row->kind, $row->title, true), ...$this->subject($row)],
                 $this->wording->caller($row->key, $row->kind, $row->title)['name'],
-                $this->extension($row, $query),
+                $this->extension($row, $query, $page->facts),
             );
         }
 
@@ -83,7 +84,7 @@ final readonly class ListPresenter
             $rows[]                                  = $this->tables->row(
                 [$this->tables->destination($row->destination, true), $level, $this->tables->names($this->wording->ranking($this->callers($row->facts))), $blocked, $sent, $total, $last],
                 $this->wording->destination($row->destination)['name'],
-                $this->destination($row, $row->destination, $query),
+                $this->destination($row, $row->destination, $query, $page->facts),
             );
         }
         [$level, $blocked, $sent, $total, $last] = $this->columns($query, $view);
@@ -101,12 +102,11 @@ final readonly class ListPresenter
 
     /**
      * @param ResultPage<ViolationReport> $page
-     * @param int                         $oldest start of the oldest hour with counters, 0 without any
-     * @param bool                        $short  leaves out sorting and the time of the first violation, for the overview
+     * @param bool                        $short leaves out sorting and the time of the first violation, for the overview
      *
      * @return Table
      */
-    public function violations(ViewQuery $query, ResultPage $page, int $oldest = 0, bool $short = false): array
+    public function violations(ViewQuery $query, ResultPage $page, bool $short = false): array
     {
         $view = LinksInterface::VIEW_VIOLATIONS;
         $rows = [];
@@ -122,13 +122,13 @@ final readonly class ListPresenter
                 $this->tables->number($row->sentAnyway()),
             ];
             if (!$short) {
-                $cells[] = $this->first($row, $oldest);
+                $cells[] = $this->tables->time($row->firstSeen, detail: $this->ongoing($row->firstSeen, $page->facts) ? $this->labels->get('violation.earlier') : '');
             }
             $cells[] = $this->tables->time($row->lastSeen);
             $rows[]  = $this->tables->row(
                 $cells,
                 implode(', ', [$reason, $this->wording->caller($row->caller, $row->kind, $row->title)['name'], $this->wording->destination($row->destination)['name']]),
-                $this->violation($row, $query),
+                $this->violation($row, $query, $page->facts),
             );
         }
         $columns = $short ? [
@@ -177,7 +177,7 @@ final readonly class ListPresenter
                 $this->countable($row->facts->blocked, $countable),
                 $this->countable($row->facts->sentAnyway(), $countable),
                 $this->countable($row->facts->total, $countable),
-            ], $row->id, $this->profile($row, $query));
+            ], $row->id, $this->profile($row, $query, $page->facts));
         }
 
         return $this->tables->table('hg-profile', $this->labels->get('tab.profiles'), [
@@ -229,7 +229,7 @@ final readonly class ListPresenter
     }
 
     /** @return Details */
-    private function extension(SubjectReport $row, ViewQuery $query): array
+    private function extension(SubjectReport $row, ViewQuery $query, PeriodFacts $period): array
     {
         $name  = $this->wording->caller($row->key, $row->kind, $row->title)['name'];
         $links = [$this->tables->link($this->labels->format('link.destinationsOf', [$name]), LinksInterface::VIEW_DESTINATIONS, $this->only($query, ['caller' => $row->key]))];
@@ -239,33 +239,35 @@ final readonly class ListPresenter
         $destinations = count($row->facts->destinations);
         $facts        = $destinations === 0 ? [] : [$this->labels->format('fact.destinations', [$this->labels->number($destinations)])];
 
-        return ['blocks' => [$this->factors($row), $this->figures($row->facts, $facts)], 'links' => $links];
+        return ['blocks' => [$this->factors($row), $this->figures($row->facts, $period, $facts)], 'links' => $links];
     }
 
     /** @return Details */
-    private function destination(SubjectReport $row, Destination $destination, ViewQuery $query): array
+    private function destination(SubjectReport $row, Destination $destination, ViewQuery $query, PeriodFacts $period): array
     {
         $facts = $row->profiles === [] ? [] : [$this->labels->format('fact.bound', [implode(', ', $row->profiles)])];
         $links = [];
         if ($destination->named() && $row->facts->violations() > 0) {
-            $links[] = $this->tables->link($this->labels->get('link.violationsTo'), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['destination' => $destination->address(true)]));
+            $links[] = $this->tables->link($this->labels->get('link.violationsTo'), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['caller' => $query->caller, 'destination' => $destination->address(true)]));
         }
         foreach ($row->profiles as $profile) {
             $links[] = $this->tables->link($this->labels->format('link.profile', [$profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['profile' => $profile]));
         }
 
-        return ['blocks' => [$this->factors($row), $this->figures($row->facts, $facts)], 'links' => $links];
+        return ['blocks' => [$this->factors($row), $this->figures($row->facts, $period, $facts)], 'links' => $links];
     }
 
     /** @return Details */
-    private function violation(ViolationReport $row, ViewQuery $query): array
+    private function violation(ViolationReport $row, ViewQuery $query, PeriodFacts $period): array
     {
-        $facts = [$this->course($row)];
+        $facts = [$this->course($row, $period)];
         if ($row->wouldDeny > 0 && $row->unverifiable > 0) {
             $facts[] = $this->labels->format('fact.unverifiable', [$this->labels->number($row->unverifiable)]);
         }
         if ($row->profile !== '') {
             $facts[] = $this->labels->format('fact.profile', [$row->profile]);
+        } elseif ($row->profiles !== []) {
+            $facts[] = $this->labels->format('fact.unused', [implode(', ', $row->profiles)]);
         }
         if ($row->addressClass !== '') {
             $facts[] = $this->labels->format('fact.class', [$row->addressClass]);
@@ -280,8 +282,8 @@ final readonly class ListPresenter
         $connection = $row->destination->connection();
         $name       = $caller['name'];
         $links      = [$this->tables->link($this->labels->format('link.requestsOf', [$name]), LinksInterface::VIEW_DESTINATIONS, $this->only($query, ['caller' => $row->caller]))];
-        if ($row->profile !== '') {
-            $links[] = $this->tables->link($this->labels->format('link.profile', [$row->profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['profile' => $row->profile]));
+        foreach ($row->profile === '' ? $row->profiles : [$row->profile] as $profile) {
+            $links[] = $this->tables->link($this->labels->format('link.profile', [$profile]), LinksInterface::VIEW_PROFILES, $this->only($query, ['profile' => $profile]));
         }
         $links[] = $this->tables->manual('link.reason', $connection ? Manual::ConnectionReasons : Manual::Reasons);
 
@@ -296,7 +298,7 @@ final readonly class ListPresenter
     }
 
     /** @return Details */
-    private function profile(ProfileReport $row, ViewQuery $query): array
+    private function profile(ProfileReport $row, ViewQuery $query, PeriodFacts $period): array
     {
         $connection = $row->profile->kind === Profile::KIND_CONNECTION;
         $blocks     = [$this->tables->block('details.next', array_map(
@@ -308,11 +310,11 @@ final readonly class ListPresenter
             $blocks[] = $this->tables->block('details.profile', $connection ? [$this->labels->format('profile.test', [$row->id])] : [], $this->permissions($row->profile));
         }
         if ($row->countable() && $row->facts->total > 0) {
-            $blocks[] = $this->figures($row->facts, [$this->labels->format('fact.extensions', [$this->wording->ranking($this->callers($row->facts))])], false);
+            $blocks[] = $this->figures($row->facts, $period, [$this->labels->format('fact.extensions', [$this->wording->ranking($this->callers($row->facts))])], false);
         }
         $links = [];
         if ($row->facts->violations() > 0) {
-            $links[] = $this->tables->link($this->labels->format('link.violationsOf', [$row->id]), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['profile' => $row->id]));
+            $links[] = $this->tables->link($this->labels->format('link.violationsOf', [$row->id]), LinksInterface::VIEW_VIOLATIONS, $this->only($query, ['caller' => $query->caller, 'profile' => $row->id]));
         }
 
         $links[] = $connection ? $this->tables->manual('link.connections', Manual::Connections) : $this->tables->manual('link.endpoints', Manual::Endpoints);
@@ -353,7 +355,7 @@ final readonly class ListPresenter
      *
      * @return array{title:string,texts:list<string>,facts:list<string>}
      */
-    private function figures(UsageFacts $usage, array $facts, bool $profiles = true): array
+    private function figures(UsageFacts $usage, PeriodFacts $period, array $facts, bool $profiles = true): array
     {
         foreach (['cleartext' => $usage->cleartextSent, 'withoutProfile' => $usage->withoutProfile, 'unverifiable' => $usage->unverifiable] as $label => $count) {
             if ($count > 0) {
@@ -363,39 +365,43 @@ final readonly class ListPresenter
         if ($profiles && $usage->profiles !== []) {
             $facts[] = $this->labels->format('fact.profiles', [$this->wording->ranking($usage->profiles)]);
         }
-        foreach (['first' => $usage->firstSeen, 'last' => $usage->lastSeen] as $label => $time) {
-            if ($time > 0) {
-                $facts[] = $this->labels->format('fact.' . $label, [$this->labels->time($time)]);
-            }
+        if ($usage->firstSeen > 0) {
+            $facts[] = $this->labels->format('fact.first', [$this->since($usage->firstSeen, $period)]);
+        }
+        if ($usage->lastSeen > 0) {
+            $facts[] = $this->labels->format('fact.last', [$this->labels->time($usage->lastSeen)]);
         }
 
         return $this->tables->block('details.figures', [], $facts);
     }
 
     /** What became of the requests over time: blocked, sent, or one after the other when the mode was changed. */
-    private function course(ViolationReport $row): string
+    private function course(ViolationReport $row, PeriodFacts $period): string
     {
         $blocked = $this->labels->number($row->blocked);
         $sent    = $this->labels->number($row->sentAnyway());
 
         return match (true) {
             $row->sentAnyway() === 0              => $this->labels->format('fact.blocked', [$blocked, $this->labels->time($row->lastSeen)]),
-            $row->blocked === 0                   => $this->labels->format('fact.sent', [$sent, $this->labels->time($row->firstSeen)]),
+            $row->blocked === 0                   => $this->labels->format('fact.sent', [$sent, $this->since($row->firstSeen, $period)]),
             $row->sentSince >= $row->blockedUntil => $this->labels->format('fact.blockedThenSent', [$this->labels->time($row->blockedUntil), $blocked, $this->labels->time($row->sentSince), $sent]),
             default                               => $this->labels->format('fact.sentThenBlocked', [$this->labels->time($row->sentUntil), $sent, $this->labels->time($row->blockedUntil), $blocked]),
         };
     }
 
     /**
-     * The oldest counters may not hold the first violation: earlier ones were deleted or never recorded.
-     *
-     * @return Cell
+     * What falls into the first hour with counters may have begun before: earlier decisions lie
+     * outside the period, were deleted or were never recorded.
      */
-    private function first(ViolationReport $row, int $oldest): array
+    private function ongoing(int $first, PeriodFacts $period): bool
     {
-        $earlier = $oldest > 0 && $row->firstSeen < $oldest + 3600;
+        return $period->firstHour > 0 && $first < $period->firstHour + 3600;
+    }
 
-        return $this->tables->time($row->firstSeen, detail: $earlier ? $this->labels->get('violation.earlier') : '');
+    /** The time of a first decision for a sentence. */
+    private function since(int $first, PeriodFacts $period): string
+    {
+        return $this->labels->time($first) . ($this->ongoing($first, $period) ? ' ' . $this->labels->get('violation.earlier') : '');
     }
 
     /** @return Cell */

@@ -404,6 +404,24 @@ final class ControlCenterTest extends TestCase
         self::assertSame(['pay', ''], [$rows[3]->profile, $rows[4]->profile]);
     }
 
+    /** A profile for the destination has no effect until the extension uses it: the report tells both apart. */
+    public function testAViolationWithoutAProfileKnowsTheProfilesOfItsDestination(): void
+    {
+        $center = $this->controlCenter(['endpoints' => ['erp' => self::profile(['origin' => 'https://erp.test']), 'erp-write' => self::profile(['origin' => 'https://erp.test']), 'port' => self::profile(['origin' => 'https://erp.test:8443'])]]);
+        $denied = ['host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'address_forbidden', 'addressClass' => 'private_ipv4'];
+        $this->record(
+            $this->decided(0, $denied + ['caller' => 'news']),
+            $this->decided(0, $denied + ['caller' => 'shop', 'profileId' => 'erp']),
+            $this->decided(0, ['host' => 'other.test'] + $denied + ['caller' => 'core']),
+        );
+        $profiles = [];
+        foreach ($center->violations(new ViewQuery())->rows as $row) {
+            $profiles[$row->caller] = [$row->profile, $row->profiles];
+        }
+        ksort($profiles);
+        self::assertSame(['core' => ['', []], 'news' => ['', ['erp', 'erp-write']], 'shop' => ['erp', []]], $profiles);
+    }
+
     public function testViolationsFollowTheFilters(): void
     {
         $center = $this->controlCenter();

@@ -40,6 +40,14 @@ Drei Wege ändern das:
           Ziel.
         - ein Pseudonym genügt und kein Schlüssel verwaltet werden soll.
 
+Die Variable, die :literal:`logging.hostHmacKeyEnv` nennt, braucht jeder
+PHP-Prozess. PHP-FPM gibt eine Variable des Servers nur weiter, wenn die
+Konfiguration seines Pools eine Zeile wie
+:literal:`env[HTTP_GUARD_KEY] = $HTTP_GUARD_KEY` enthält. Ein Prozess ohne die
+Variable zählt seine Anfragen ohne ihr Ziel. Das Modul prüft das für den
+PHP-Prozess, der es anzeigt, und nennt einen fehlenden Schlüssel bei den offenen
+Punkten.
+
 Ein Pseudonym ist ein HMAC-SHA256-Wert mit Schlüssel. Er lässt sich nicht in
 einen Hostnamen zurückverwandeln, aber wer den Schlüssel hat, kann einen Namen
 prüfen: Das tut die Suche des Moduls bei einem vollständigen Hostnamen. Nach
@@ -245,7 +253,9 @@ Wann Zähler geschrieben werden
     sie einmal wiederholt.
 *   Zähler werden nie innerhalb einer offenen Datenbanktransaktion des
     aufrufenden Codes geschrieben. Endet ein Prozess mit offener Transaktion,
-    gehen sie verloren.
+    gehen sie verloren. Ausgenommen ist eine Transaktion, die der Code mit
+    reinem SQL begonnen hat: Der Treiber :literal:`mysqli` meldet sie nicht,
+    SQLite erst ab PHP 8.4.
 *   Eine Sperre auf der Tabelle, zum Beispiel während eines Backups, verzögert
     das Ende des Webaufrufs, bis die Sperre aufgehoben ist oder die Datenbank
     das Warten abbricht.

@@ -17,6 +17,8 @@ use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
 use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use Symfony\Component\Messenger\MessageBus;
 use Symfony\Component\Messenger\Worker;
@@ -26,6 +28,7 @@ use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Exception\InvalidRequestTokenException;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
+use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Imaging\IconRegistry;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -59,24 +62,33 @@ final class ControlCenterModuleTest extends FunctionalTestCase
     public function aBlockedRequestIsCountedThroughTheServicesOfTheContainer(): void
     {
         self::assertInstanceOf(RecordingDecisionReporter::class, $this->get(DecisionReporterInterface::class));
-        $reason = null;
-        try {
-            $this->get(RequestFactory::class)->request('http://127.0.0.1:9/private?token=must-not-be-stored');
-        } catch (Throwable $exception) {
-            self::assertInstanceOf(OutboundPolicyExceptionInterface::class, $exception);
-            $reason = $exception->reasonCode();
+        $uri      = 'http://127.0.0.1:9/private?token=must-not-be-stored';
+        $reasons  = [];
+        $requests = [
+            fn (): ResponseInterface => $this->get(RequestFactory::class)->request($uri),
+            // The client that an extension gets injected. The container may create it with its first request.
+            fn (): ResponseInterface => $this->get(ClientInterface::class)->sendRequest(new Request($uri)),
+        ];
+        foreach ($requests as $request) {
+            try {
+                $request();
+            } catch (Throwable $exception) {
+                self::assertInstanceOf(OutboundPolicyExceptionInterface::class, $exception);
+                $reasons[] = $exception->reasonCode();
+            }
         }
-        self::assertNotNull($reason, 'the request to a loopback address is blocked');
+        self::assertCount(2, $reasons, 'the requests to a loopback address are blocked');
+        $reason   = $reasons[0];
         $recorder = $this->get(DecisionRecorder::class);
-        self::assertSame(1, $recorder->metrics()['buffered']);
+        self::assertSame(1, $recorder->metrics()['buffered'], 'both are the same counter');
         $recorder->flush();
         self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $recorder->metrics());
 
         $rows = $this->getConnectionPool()->getConnectionForTable(self::TABLE)->select(['*'], self::TABLE)->fetchAllAssociative();
         self::assertCount(1, $rows);
         $row = $rows[0];
-        self::assertSame(['deny', $reason, 'http', 9, 1], [$row['decision'], $row['reason_code'], $row['scheme'], (int) $row['port'], (int) $row['hits']]);
-        // The request was started by this file, which belongs to the package of this extension.
+        self::assertSame(['deny', $reason, 'http', 9, 2], [$row['decision'], $row['reason_code'], $row['scheme'], (int) $row['port'], (int) $row['hits']]);
+        // Both requests were started by this file, which belongs to the package of this extension.
         self::assertSame('nr_http_guard', $row['caller']);
         self::assertStringNotContainsString('must-not-be-stored', json_encode($row, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString('private', (string) $row['host']);
@@ -266,6 +278,28 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringNotContainsString('name="destination"', $list);
     }
 
+    /** With an extension selected, the figures of a row count only this extension. The list behind its link has to show the same. */
+    #[Test]
+    public function aLinkKeepsTheSelectedExtension(): void
+    {
+        $this->setUpBackendUser(1);
+        $hour       = time() - time() % 3600;
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        foreach (['news' => 3, 'shop' => 5] as $caller => $hits) {
+            $connection->insert(self::TABLE, ['bucket' => $hour, 'key_hash' => hash('sha256', $caller), 'caller' => $caller, 'host' => 'api.example', 'host_mode' => 'plain', 'scheme' => 'https', 'port' => 443, 'guard_mode' => 'enforce', 'decision' => 'deny', 'reason_code' => 'endpoint_mismatch', 'profile_id' => 'gone', 'address_class' => 'unknown', 'hits' => $hits, 'first_seen' => $hour, 'last_seen' => $hour]);
+        }
+        foreach (['destinations' => 'destination', 'profiles' => 'profile'] as $view => $filter) {
+            foreach (['news' => 1, '' => 2] as $caller => $rows) {
+                $list = (string) $this->dispatch('system_httpguard.' . $view, array_filter(['period' => '24h', 'caller' => $caller], static fn (string $value): bool => $value !== ''))->getBody();
+                self::assertSame(1, preg_match('~href="([^"]*violations[^"]*[?;]' . $filter . '=[^"]*)"~', $list, $link), $view . ' ' . $caller);
+                parse_str((string) parse_url(html_entity_decode($link[1]), PHP_URL_QUERY), $query);
+                self::assertSame($caller, $query['caller'] ?? '', $view);
+                $page = (string) $this->dispatch('system_httpguard.violations', array_diff_key($query, ['token' => '']))->getBody();
+                self::assertStringContainsString('Rows 1 to ' . $rows . ' of ' . $rows, $page, $view . ' ' . $caller);
+            }
+        }
+    }
+
     #[Test]
     public function theFilterFormPostsToTheListAndTheExportSendsFormulaSafeCsv(): void
     {
@@ -330,7 +364,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
             self::assertSame(503, $export->getStatusCode());
             self::assertStringContainsString('nothing was exported', (string) $export->getBody());
         } finally {
-            // On MariaDB and MySQL the testing framework creates the tables once for all tests of a class.
+            // Only on SQLite does the testing framework give each test new tables.
             $connection->executeStatement(sprintf('ALTER TABLE %1$s_moved RENAME TO %1$s', self::TABLE));
         }
     }

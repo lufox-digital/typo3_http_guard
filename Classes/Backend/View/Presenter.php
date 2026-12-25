@@ -172,7 +172,7 @@ final readonly class Presenter
             'link'  => $this->tables->manual('violations.observe.link', Manual::Rollout),
         ]];
 
-        return $this->listing(LinksInterface::VIEW_VIOLATIONS, $query, $storage, $page, $this->lists->violations($query, $page, $storage['oldest'] ?? 0), [
+        return $this->listing(LinksInterface::VIEW_VIOLATIONS, $query, $storage, $page, $this->lists->violations($query, $page), [
             ...$this->exact(['profile' => $query->profile, 'destination' => $query->destination]),
             $this->callers($query, $callers),
             $this->decisions($query, false),

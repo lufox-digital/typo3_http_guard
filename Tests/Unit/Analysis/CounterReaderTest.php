@@ -55,6 +55,7 @@ final class CounterReaderTest extends TestCase
                 'maxRowsPerHour'     => 700,
                 'recordDestinations' => true,
                 'destinationSource'  => DestinationIdentifier::SOURCE_PLAIN,
+                'destinationKey'     => '',
                 'guardMode'          => 'enforce',
             ],
             $storage,
@@ -76,6 +77,18 @@ final class CounterReaderTest extends TestCase
         self::assertSame(DestinationIdentifier::SOURCE_NONE, $storage['destinationSource']);
         $storage = $this->controlCenter([], new StatisticsSettings(enabled: true, recordDestinations: false))->storage();
         self::assertSame([false, DestinationIdentifier::SOURCE_NONE], [$storage['recordDestinations'], $storage['destinationSource']]);
+    }
+
+    /** The module names the variable, so that the reader can look for it in the settings of PHP-FPM. */
+    public function testStorageNamesTheVariableWhoseKeyDoesNotArrive(): void
+    {
+        $settings = ['logging' => ['hostMode' => 'hash', 'hostHmacKeyEnv' => 'NO_SUCH_KEY']];
+        $source   = fn (array $extension, StatisticsSettings $statistics): array => array_values(array_intersect_key($this->controlCenter($extension, $statistics)->storage(), ['destinationSource' => '', 'destinationKey' => '']));
+        self::assertSame([DestinationIdentifier::SOURCE_KEY_MISSING, 'NO_SUCH_KEY'], $source($settings, new StatisticsSettings(enabled: true)));
+        // A key derived from the encryption key takes its place, and nothing is missing.
+        self::assertSame([DestinationIdentifier::SOURCE_DERIVED, 'NO_SUCH_KEY'], $source($settings, new StatisticsSettings(enabled: true, deriveDestinationKey: true)));
+        self::assertSame([DestinationIdentifier::SOURCE_NONE, 'NO_SUCH_KEY'], $source($settings, new StatisticsSettings(enabled: true, recordDestinations: false)));
+        self::assertSame([DestinationIdentifier::SOURCE_NONE, ''], $source($settings + ['unknownKey' => true], new StatisticsSettings(enabled: true)));
     }
 
     public function testStorageTellsModeAndRevisionOfThePolicy(): void

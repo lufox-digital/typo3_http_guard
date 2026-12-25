@@ -22,7 +22,7 @@ use Throwable;
  * Reads the stored counters for the control center. A query that fails gives an empty result,
  * and storage() then tells that the figures are not available: ask it last.
  *
- * @phpstan-type Storage array{enabled:bool,available:bool,table:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,guardMode:string,policyRevision:string}
+ * @phpstan-type Storage array{enabled:bool,available:bool,table:bool,rows:int,oldest:?int,newest:?int,retentionDays:int,maxRowsPerHour:int,recordDestinations:bool,destinationSource:string,destinationKey:string,guardMode:string,policyRevision:string}
  */
 final class CounterReader
 {
@@ -70,9 +70,10 @@ final class CounterReader
             $policy   = $this->loader->load();
             $mode     = $policy->mode;
             $revision = $policy->revision;
+            // The name of the variable that holds the key, not the key.
+            $key = $policy->data['logging']['hostHmacKeyEnv'] ?? '';
         } catch (Throwable) {
-            $mode     = '';
-            $revision = '';
+            [$mode, $revision, $key] = ['', '', ''];
         }
 
         return [
@@ -86,6 +87,7 @@ final class CounterReader
             'maxRowsPerHour'     => $settings->maxRowsPerHour,
             'recordDestinations' => $settings->recordDestinations,
             'destinationSource'  => $settings->recordDestinations ? $this->destinations->source() : DestinationIdentifier::SOURCE_NONE,
+            'destinationKey'     => $key,
             'guardMode'          => $mode,
             'policyRevision'     => $revision,
         ];

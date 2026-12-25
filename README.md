@@ -154,10 +154,10 @@ The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
 which outbound requests failed the policy and why, which extension sent them,
 where they went and what to do about it. It covers HTTP requests and the
 connections of connection profiles. Its lists name the figures per extension,
-destination and profile, with a risk level and its reasons, and can be exported
-as CSV. The calling extension is derived from the call stack, which is a
-heuristic, and a risk level says what to check first; it is not a security
-verdict.
+destination and profile and can be exported as CSV. Violations, extensions and
+destinations have a risk level with its reasons. The calling extension is
+derived from the call stack, which is a heuristic, and a risk level says what to
+check first; it is not a security verdict.
 
 Recording is off by default. After an administrator switched on the extension
 setting `statisticsEnabled`, policy decisions are counted in hourly, aggregated

@@ -78,6 +78,7 @@ final class ModuleData
                 'maxRowsPerHour'     => 500,
                 'recordDestinations' => true,
                 'destinationSource'  => DestinationIdentifier::SOURCE_PLAIN,
+                'destinationKey'     => '',
                 'guardMode'          => 'enforce',
                 'policyRevision'     => self::REVISION,
             ],

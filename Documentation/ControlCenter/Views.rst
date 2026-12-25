@@ -121,6 +121,9 @@ How a period is counted
 *   The charts show hours for 24 hours and days for longer periods. The first
     and the last column often cover only a part of their day. A line below the
     chart names these columns and the time that they cover.
+*   Times and figures concern the period only. "or earlier" stands next to the
+    time of a first request that falls into the first hour with counters: such
+    requests may have been sent before that hour as well.
 *   Days before the retention period are drawn with a dashed outline: their
     counters have been removed. The table shows "not countable" for them.
 *   After its expiry the use of an endpoint profile is "not countable". The

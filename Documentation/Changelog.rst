@@ -17,11 +17,12 @@ Control center
 The backend module :guilabel:`HTTP Guard` shows administrators how the guard
 decided on outbound HTTP requests and on the connections of connection
 profiles: what to check first, the policy violations with their causes and a
-remedy, and the figures per extension, destination and profile. Each row has a
-risk level with its reasons. Lists can be searched, filtered and sorted and
-exported as CSV files, one of them for Excel. The module needs TYPO3 13.4 or
-14.3 with the optional packages :literal:`typo3/cms-backend` and
-:literal:`typo3/cms-fluid`. See :ref:`control-center`.
+remedy, and the figures per extension, destination and profile. Violations,
+extensions and destinations have a risk level with its reasons, profiles have a
+status. Lists can be searched, filtered and sorted and exported as CSV files,
+one of them for Excel. The module needs TYPO3 13.4 or 14.3 with the optional
+packages :literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+:ref:`control-center`.
 
 Recording is off by default. After an administrator switched on the extension
 setting :literal:`statisticsEnabled`, every policy decision is counted in
