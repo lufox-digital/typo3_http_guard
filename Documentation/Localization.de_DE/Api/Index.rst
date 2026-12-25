@@ -191,16 +191,24 @@ wird dabei weder erneut vorbereitet noch ein zweites Mal gesendet und läuft
 weiter, sobald der verschachtelte Request beendet ist. Der verschachtelte
 Request nutzt denselben Resolver, Decision-Reporter und Log-Writer.
 
-Für Entscheidungen über Anfragen, die der Log-Writer selbst sendet, ruft der
-Guard ihn nicht auf, auch wenn er nicht auf sie wartet; er zählt sie nur. Lehnt
-die Policy das Log-System ab, steht diese Ablehnung daher in keinem Eintrag
-dieses Writers. Prüfen Sie die Adresse des Log-Systems vorher mit
-:literal:`http-guard:policy-check`. Der Guard erkennt diese Anfragen daran, dass
-sie beginnen, während der Log-Writer läuft. Eine Anfrage, die ein
-Promise-Callback der Anwendung startet, während der Log-Writer auf seine eigene
-wartet, wird deshalb ebenfalls nur gezählt. Ein Redirect, dem eine Anfrage erst
-nach der Rückkehr des Log-Writers folgt, ist eine neue Anfrage; das Log-System
-sollte daher ohne Redirect antworten.
+Entscheidungen über Anfragen, die ein Log-Writer sendet, während er einen
+Eintrag schreibt, zählt der Guard nur, ebenso Entscheidungen über Anfragen, die
+aus deren Antworten folgen, etwa durch einen Redirect. Sonst würde jeder Eintrag
+den nächsten verursachen. Einmal je Minute steht die Ablehnung einer solchen
+Anfrage im Log, damit zu erkennen ist, dass die Policy das Log-System ablehnt.
+Die Adresse des Log-Systems am besten vorher mit
+:literal:`http-guard:policy-check` prüfen.
+
+Während der Log-Writer auf seine Anfrage wartet, können Promise-Callbacks der
+Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Kann der
+Guard nicht feststellen, wessen Anfrage es ist, zählt er eine Erlaubnis nur.
+
+Ein Log-Writer, der seine Einträge sammelt und später sendet, zum Beispiel am
+Ende des Prozesses, sendet Anfragen wie jeder andere Code: Der Guard
+protokolliert die Entscheidungen darüber. Ein solcher Writer sollte einmal
+senden und nicht so lange, bis nichts mehr übrig ist, denn mit dem Wert 1 für
+:literal:`logging.allowedSampleRate` verursacht jede Anfrage den nächsten
+Eintrag.
 
 Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
 die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert

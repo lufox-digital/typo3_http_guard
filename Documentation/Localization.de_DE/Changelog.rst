@@ -83,14 +83,18 @@ Das Paket lässt sich neben Paketen installieren, die noch
 :literal:`psr/http-message` 1.1 brauchen, wie es TYPO3 13.4 und 14.3 zulassen.
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
-Ein Log-Writer wird für Entscheidungen über Anfragen, die er selbst sendet, nicht
-aufgerufen, auch wenn er nicht auf sie wartet. Ein Writer, der seine Einträge
-über HTTP an ein Log-System sendet, das die Policy ablehnt, wurde für jede
-Ablehnung erneut aufgerufen, bis die Obergrenze der Logeinträge je Minute
-erreicht war; mit dem Wert 1 für :literal:`logging.allowedSampleRate` rief sich
-ein solcher Writer ohne Ende selbst auf. Diese Entscheidungen werden nur noch
-gezählt. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
-:php:`nested` von :php:`DecisionEvent`. Siehe :ref:`api-sdk-options`.
+Ein Log-Writer wird nicht mehr für jede Entscheidung über eine Anfrage
+aufgerufen, die er selbst sendet, auch wenn er nicht auf die Antwort wartet. Ein
+Writer, der seine Einträge über HTTP an ein Log-System sendet, das die Policy
+ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die Obergrenze der
+Logeinträge je Minute erreicht war; mit dem Wert 1 für
+:literal:`logging.allowedSampleRate` rief sich ein solcher Writer ohne Ende
+selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine Ablehnung
+je Minute. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
+:php:`nested` von :php:`DecisionEvent`. Ablehnungen der Anwendung, zu denen es
+kommt, während der Log-Writer einen Eintrag sendet, zum Beispiel in einem Pool
+von Anfragen, stehen wie alle anderen im Log, mit dem Zeitpunkt der
+Entscheidung. Siehe :ref:`api-sdk-options`.
 
 Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
 des Guards die Anfrage wiederholt, zum Beispiel eine Retry-Middleware. Bisher

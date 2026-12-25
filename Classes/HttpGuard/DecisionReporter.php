@@ -22,8 +22,12 @@ final class DecisionReporter implements DecisionReporterInterface
     private array $counts       = [];
     private float $windowStart  = -1;
     private int $windowCount    = 0;
+    private bool $windowNested  = false;
     private int $loggerFailures = 0;
     private bool $logging       = false;
+
+    /** @var array<string,mixed>|null the record about a refused request of the log writer itself, until the writer has returned */
+    private ?array $nestedRecord = null;
 
     /** @param (Closure(array<string,mixed>): void)|null $logger */
     public function __construct(
@@ -50,9 +54,9 @@ final class DecisionReporter implements DecisionReporterInterface
         $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
-        if ($event->nested || $this->logging) {
-            // The log writer itself sends a request, for example to a central log system. Its decision is counted; logging
-            // it would call the writer again, for ever when the policy refuses the log system.
+        if ($event->nested ? $decision === 'allow' : $this->logging) {
+            // The log writer itself sends a request, for example to a central log system. Its permission is only counted,
+            // because each record would cause the next one.
             return;
         }
         $logging = $this->config->data['logging'];
@@ -64,20 +68,24 @@ final class DecisionReporter implements DecisionReporterInterface
         } else {
             $now = $this->clock->monotonic();
             if ($this->windowStart < 0 || $now - $this->windowStart >= 60) {
-                $this->windowStart = $now;
-                $this->windowCount = 0;
+                $this->windowStart  = $now;
+                $this->windowCount  = 0;
+                $this->windowNested = false;
             }
-            if ($this->windowCount >= $logging['denyRateLimitPerMinute']) {
+            // One record in this time says that the policy refuses the log system. A further one would cause the next.
+            if ($this->windowCount >= $logging['denyRateLimitPerMinute'] || $event->nested && $this->windowNested) {
                 return;
             }
             ++$this->windowCount;
+            $this->windowNested = $this->windowNested || $event->nested;
         }
         if (!$this->logger instanceof Closure) {
             return;
         }
         $row = [
-            'version'        => DecisionEvent::VERSION,
-            'time'           => $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
+            'version' => DecisionEvent::VERSION,
+            // An event of another request may have waited until the log writer had returned.
+            'time'           => preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d$/D', $event->time) === 1 ? $event->time : $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             'mode'           => $mode,
             'decision'       => $decision,
             'reasonCode'     => $reason,
@@ -104,9 +112,27 @@ final class DecisionReporter implements DecisionReporterInterface
                 }
             }
         }
+        if ($this->logging) {
+            $this->nestedRecord = $row;
+
+            return;
+        }
+        $this->write($this->logger, $row);
+        if ($this->nestedRecord !== null) {
+            [$row, $this->nestedRecord] = [$this->nestedRecord, null];
+            $this->write($this->logger, $row);
+        }
+    }
+
+    /**
+     * @param Closure(array<string,mixed>): void $logger
+     * @param array<string,mixed>                $record
+     */
+    private function write(Closure $logger, array $record): void
+    {
         $this->logging = true;
         try {
-            ($this->logger)($row);
+            $logger($record);
         } catch (Throwable) {
             ++$this->loggerFailures;
         } finally {

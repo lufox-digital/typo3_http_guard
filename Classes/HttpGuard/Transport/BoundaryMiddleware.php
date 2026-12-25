@@ -129,6 +129,7 @@ final class BoundaryMiddleware
                         }
                     },
                     function ($reason) use ($envelope, &$outer): void {
+                        $this->engine->ended($reason, $envelope->correlationId);
                         $this->invocations->close($envelope);
                         if ($this->published($outer)->getState() === PromiseInterface::PENDING) {
                             $this->published($outer)->reject($reason);
@@ -139,6 +140,7 @@ final class BoundaryMiddleware
                 return $outer;
             } catch (PolicyException $error) {
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $correlationId);
+                $this->engine->ended($error, $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -191,6 +193,7 @@ final class BoundaryMiddleware
         array $options,
         RequestEnvelope $envelope,
     ): ResponseInterface {
+        $this->engine->ended($response, $envelope->correlationId);
         try {
             if (!$response instanceof ResponseInterface) {
                 throw new PolicyException('transport_unsupported');
@@ -202,6 +205,7 @@ final class BoundaryMiddleware
             return $response;
         } catch (PolicyException $error) {
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $envelope->correlationId);
+            $this->engine->ended($error, $envelope->correlationId);
             throw $error;
         }
     }
@@ -232,6 +236,7 @@ final class BoundaryMiddleware
         }
         $observed->then(
             function (mixed $response) use ($request, $options, $observation): void {
+                $this->engine->ended($response, $observation->correlationId);
                 try {
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
@@ -249,6 +254,9 @@ final class BoundaryMiddleware
                 } catch (PolicyException $error) {
                     $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), correlationId: $observation->correlationId);
                 }
+            },
+            function (mixed $reason) use ($observation): void {
+                $this->engine->ended($reason, $observation->correlationId);
             },
         );
     }

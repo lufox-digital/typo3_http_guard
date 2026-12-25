@@ -322,10 +322,11 @@ final class ContainerClientTest extends TestCase
         $container = $this->container('enforce');
         $this->boot($container);
         ClientLogWriter::$sends = true;
-        for ($entry = 1; $entry <= 2; ++$entry) {
-            self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
-            self::assertCount($entry, ClientLogWriter::$reasons);
-        }
+        self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        self::assertSame(['address_forbidden', 'address_forbidden'], ClientLogWriter::$reasons);
+        // The refusal of the log server is logged once a minute.
+        self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        self::assertCount(3, ClientLogWriter::$reasons);
     }
 
     /** @param Closure(ContainerBuilder): mixed $project the services of a project */
