@@ -53,7 +53,7 @@ final class StatePresenterTest extends TestCase
     {
         yield 'the diagnosis failed' => [ModuleData::health(['available' => false, 'mode' => 'disabled']), 2, 'unavailable', ['[state.doctor]']];
 
-        yield 'invalid policy' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false]), 2, 'invalid', ['[state.invalid.text]']];
+        yield 'changed handlers' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false]), 2, 'invalid', ['[state.invalid.text]']];
 
         yield 'switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), 2, 'disabled', ['[state.disabled.text]']];
 
@@ -88,6 +88,25 @@ final class StatePresenterTest extends TestCase
         foreach (['wouldDeny', 'unverifiable'] as $kind) {
             $some = self::presenter()->state($health, ModuleData::totals(['30d' => [$kind => 1, 'total' => 1]]), $storage);
             self::assertSame(['url' => $url, 'label' => '[state.wouldBlock]', 'external' => false], $some['link']);
+        }
+    }
+
+    /** Observe mode sends every request, so what would stop the guard in enforce mode is no reason to report a failure. */
+    public function testObserveModeNamesWhatStandsInTheWayOfEnforceMode(): void
+    {
+        $totals  = ModuleData::totals(['7d' => ['wouldDeny' => 2, 'total' => 2], '30d' => ['wouldDeny' => 2, 'total' => 2]]);
+        $storage = ModuleData::storage(['guardMode' => 'observe']);
+        foreach (['proxy_unsupported', 'transport_unsupported'] as $reason) {
+            $state = self::presenter()->state(ModuleData::health(['mode' => 'observe', 'protected' => false, 'reasonCode' => $reason]), $totals, $storage);
+            self::assertSame(
+                [
+                    1,
+                    '[state.observe.title]',
+                    ['[state.sent|#0|#2|[state.week]]', '[state.obstacle]', '[reason.' . $reason . '.what]', '[reason.' . $reason . '.next]'],
+                    '/violations?period=30d&decision=sent_anyway',
+                ],
+                [$state['state'], $state['title'], $state['texts'], $state['link']['url'] ?? null],
+            );
         }
     }
 
@@ -205,7 +224,7 @@ final class StatePresenterTest extends TestCase
     public static function notices(): iterable
     {
         $facts   = new PeriodFacts(1000);
-        $notice  = static fn (int $state, string $key, string $argument = ''): array => [$state, '[notice.' . $key . '.title]', '[notice.' . $key . '.text|' . $argument . ']'];
+        $notice  = static fn (int $state, string $key, string $argument = '', string $text = 'text'): array => [$state, '[notice.' . $key . '.title]', '[notice.' . $key . '.' . $text . '|' . $argument . ']'];
         $keyless = ['destinationSource' => DestinationIdentifier::SOURCE_NONE];
         $derived = ['destinationSource' => DestinationIdentifier::SOURCE_DERIVED];
 
@@ -232,7 +251,12 @@ final class StatePresenterTest extends TestCase
 
         yield 'recording was switched off' => [LinksInterface::VIEW_OVERVIEW, Period::Day, ['enabled' => false, 'oldest' => 800], $facts, [$outdated]];
 
-        yield 'an incomplete analysis' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000')]];
+        // A shorter period helps, except on the shortest one.
+        yield 'an incomplete analysis of a day' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000', 'shortest')]];
+
+        yield 'an incomplete analysis of a week' => [LinksInterface::VIEW_EXTENSIONS, Period::Week, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000')]];
+
+        yield 'an incomplete analysis of 30 days' => [LinksInterface::VIEW_EXTENSIONS, Period::Month, [], new PeriodFacts(1000, 0, true), [$notice(1, 'truncated', '#20000')]];
 
         yield 'counters that begin late in the period' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, [], new PeriodFacts(1000, covered: false, firstHour: 800), [$notice(-1, 'startsLate', '@800')]];
 
@@ -256,7 +280,12 @@ final class StatePresenterTest extends TestCase
 
         yield 'missing destinations concern only their own list' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, $keyless, $facts, []];
 
-        yield 'clear text from before the switch to pseudonyms' => [LinksInterface::VIEW_VIOLATIONS, Period::Day, $derived, new PeriodFacts(1000, 0, false, true), [$notice(-1, 'destinationsPlainKept')]];
+        // With a key the module shows the pseudonym of such a name, and only the table still holds the name.
+        foreach ([DestinationIdentifier::SOURCE_DERIVED, DestinationIdentifier::SOURCE_ENV] as $source) {
+            yield 'clear text from before the switch to pseudonyms, key: ' . $source => [LinksInterface::VIEW_VIOLATIONS, Period::Day, ['destinationSource' => $source], new PeriodFacts(1000, 0, false, true), [$notice(-1, 'destinationsPlainKept', text: 'hidden')]];
+        }
+
+        yield 'clear text from before the destinations were switched off' => [LinksInterface::VIEW_VIOLATIONS, Period::Day, $keyless, new PeriodFacts(1000, 0, false, true), [$notice(-1, 'destinationsPlainKept')]];
 
         yield 'the list of extensions shows no host' => [LinksInterface::VIEW_EXTENSIONS, Period::Day, $derived, new PeriodFacts(1000, 0, false, true), []];
 

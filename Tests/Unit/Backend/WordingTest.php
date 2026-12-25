@@ -61,7 +61,7 @@ final class WordingTest extends TestCase
     {
         $wording = new Wording(new KeyLabels());
         $own     = static fn (callable $text, string $case): array => array_values(array_filter(Reason::ALL, static fn (string $reason): bool => str_contains((string) $text($reason), $case)));
-        $causes  = ['endpoint_mismatch', 'invalid_target', 'option_forbidden', 'transport_unsupported'];
+        $causes  = ['endpoint_mismatch', 'grant_invalid', 'invalid_target', 'option_forbidden', 'transport_unsupported', 'resolution_unverified'];
         self::assertSame($causes, $own(static fn (string $reason): string => $wording->happened($reason, true), '.connection.what'));
         self::assertSame($causes, $own(static fn (string $reason): string => $wording->advice($reason, true, true), '.connection.next'));
         foreach ([true, false] as $connection) {
@@ -69,6 +69,50 @@ final class WordingTest extends TestCase
         }
         self::assertSame([], $own(static fn (string $reason): string => $wording->happened($reason) . $wording->advice($reason), '.connection.'));
         self::assertSame([], $own(static fn (string $reason): string => $wording->advice($reason), '.bound.'));
+    }
+
+    /**
+     * A reason code can have several causes, and the reader sees only this text. It has to name
+     * each of them, or the search ends at the wrong place.
+     *
+     * @param list<string>               $what  words that the explanation contains in both languages
+     * @param list<string>               $next  words that the advice contains in both languages
+     * @param list<array{string,string}> $words further words of the explanation, English and German
+     */
+    #[DataProvider('causes')]
+    public function testEveryCauseOfAReasonIsNamed(string $reason, bool $connection, array $what, array $next, array $words = []): void
+    {
+        foreach (['en', 'de'] as $index => $language) {
+            $wording = new Wording(new FileLabels($language));
+            foreach ([...$what, ...array_column($words, $index)] as $word) {
+                self::assertStringContainsString($word, $wording->happened($reason, $connection), $language);
+            }
+            foreach ($next as $word) {
+                self::assertStringContainsString($word, $wording->advice($reason, $connection), $language);
+            }
+        }
+    }
+
+    /** @return iterable<string,array{0:string,1:bool,2:list<string>,3:list<string>,4?:list<array{string,string}>}> */
+    public static function causes(): iterable
+    {
+        $handlers = '$GLOBALS[\'TYPO3_CONF_VARS\'][\'HTTP\'][\'handler\']';
+
+        yield 'authority: header of the extension or handler of another one' => ['authority_mismatch', false, ['Host'], ['Host', $handlers], [['request handler', 'HTTP-Handler'], ['scheme, host or port', 'Schema, Host oder Port']]];
+
+        yield 'grant: expired or not recognized' => ['grant_invalid', false, [], ['expiresAt', $handlers], [['expired', 'abgelaufen'], ['request handler', 'HTTP-Handler']]];
+
+        yield 'grant of a connection: only expired' => ['grant_invalid', true, [], ['expiresAt'], [['expired', 'abgelaufen']]];
+
+        yield 'resolution: name server or address family' => ['resolution_unverified', false, ['force_ip_resolve', 'IPv6'], ['force_ip_resolve'], [['name server', 'Nameserver']]];
+
+        yield 'resolution for a connection: name server' => ['resolution_unverified', true, [], [], [['name server', 'Nameserver']]];
+
+        yield 'transport: environment or other address' => ['transport_unsupported', false, ['Guzzle'], ['http-guard:doctor', 'libcurl'], [['address', 'Adresse']]];
+
+        yield 'transport of a connection: environment or other address' => ['transport_unsupported', true, ['libcurl'], [], [['address', 'Adresse']]];
+
+        yield 'configuration: handlers, factory or too early' => ['configuration_invalid', false, ['RequestFactory', 'TYPO3'], ['http-guard:doctor', 'ext_localconf.php'], [['request handlers', 'HTTP-Handler']]];
     }
 
     public function testAReasonThatThisVersionDoesNotKnowIsShownByItsCode(): void

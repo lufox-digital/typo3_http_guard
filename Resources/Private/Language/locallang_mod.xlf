@@ -46,7 +46,7 @@
                 <source>Last 30 days</source>
             </trans-unit>
             <trans-unit id="state.observe.title" resname="state.observe.title">
-                <source>Observe mode: the guard reports violations but blocks nothing</source>
+                <source>Observe mode: the guard reports violations of HTTP requests, but does not block them</source>
             </trans-unit>
             <trans-unit id="state.enforce.title" resname="state.enforce.title">
                 <source>Enforce mode: the guard blocks violations</source>
@@ -55,13 +55,13 @@
                 <source>The guard is switched off</source>
             </trans-unit>
             <trans-unit id="state.disabled.text" resname="state.disabled.text">
-                <source>Requests are neither checked nor recorded.</source>
+                <source>Requests are neither checked nor recorded, except for those that the guard refuses because another extension has changed its request handlers.</source>
             </trans-unit>
             <trans-unit id="state.invalid.title" resname="state.invalid.title">
-                <source>The policy of HTTP Guard is invalid</source>
+                <source>HTTP Guard is not set up correctly</source>
             </trans-unit>
             <trans-unit id="state.invalid.text" resname="state.invalid.text">
-                <source>The guard refuses every request until the policy is corrected. Check it on the server with {typo3} http-guard:config-check.</source>
+                <source>Another extension has changed the request handlers of HTTP Guard or replaced its RequestFactory. Depending on the change, requests are refused or sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
             </trans-unit>
             <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
                 <source>The guard cannot protect requests in this environment</source>
@@ -91,7 +91,7 @@
                 <source>Sent anyway %2$s, while observe mode was on: %1$s.</source>
             </trans-unit>
             <trans-unit id="state.blockedBefore" resname="state.blockedBefore">
-                <source>Blocked %2$s, while enforce mode was on: %1$s.</source>
+                <source>Blocked %2$s: %1$s, by enforce mode or by a check that blocks in every mode.</source>
             </trans-unit>
             <trans-unit id="state.none" resname="state.none">
                 <source>No policy violation %1$s. Decisions in the last 24 hours: %2$s.</source>
@@ -113,6 +113,9 @@
             </trans-unit>
             <trans-unit id="state.wouldBlock" resname="state.wouldBlock">
                 <source>What enforce mode would block</source>
+            </trans-unit>
+            <trans-unit id="state.obstacle" resname="state.obstacle">
+                <source>Enforce mode would block every request at the moment:</source>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.title" resname="notice.storageUnavailable.title">
                 <source>Statistics table not available</source>
@@ -141,11 +144,14 @@
             <trans-unit id="notice.truncated.text" resname="notice.truncated.text">
                 <source>This period holds more than %s different counters, too many for one analysis. Requests that were sent anyway were read first, then blocked ones, then allowed decisions, each starting with the most frequent. Figures and lists may therefore be incomplete. A shorter period avoids this.</source>
             </trans-unit>
+            <trans-unit id="notice.truncated.shortest" resname="notice.truncated.shortest">
+                <source>The last 24 hours hold more than %s different counters, too many for one analysis. Requests that were sent anyway were read first, then blocked ones, then allowed decisions, each starting with the most frequent. Figures and lists may therefore be incomplete. For new decisions, a lower value of statisticsMaxRowsPerHour in the extension configuration avoids this: more destinations are then summed up as "Further destinations".</source>
+            </trans-unit>
             <trans-unit id="notice.guardDisabled.title" resname="notice.guardDisabled.title">
                 <source>The guard is switched off</source>
             </trans-unit>
             <trans-unit id="notice.guardDisabled.text" resname="notice.guardDisabled.text">
-                <source>Requests are neither checked nor recorded. This view shows what was recorded before.</source>
+                <source>Requests are neither checked nor recorded, except for those that the guard refuses because another extension has changed its request handlers. This view shows what was recorded.</source>
             </trans-unit>
             <trans-unit id="notice.observeBefore.title" resname="notice.observeBefore.title">
                 <source>This period includes observe mode</source>
@@ -179,6 +185,9 @@
             </trans-unit>
             <trans-unit id="notice.destinationsPlainKept.text" resname="notice.destinationsPlainKept.text">
                 <source>This period still holds host names that were recorded in clear text before the setting changed. This view and its export show them until the retention period removes them. {typo3} http-guard:statistics-prune --all deletes all statistics at once.</source>
+            </trans-unit>
+            <trans-unit id="notice.destinationsPlainKept.hidden" resname="notice.destinationsPlainKept.hidden">
+                <source>The table still holds host names of this period that were recorded in clear text before the setting changed. The module shows them as pseudonyms. The retention period removes them from the table; {typo3} http-guard:statistics-prune --all deletes all statistics at once.</source>
             </trans-unit>
             <trans-unit id="note.timeZone" resname="note.timeZone">
                 <source>Times are shown in the server time zone %s.</source>
@@ -994,22 +1003,28 @@
                 <source>Compare the profile with the server: IP addresses, host key, port range of the data connection. Ask the operator before you change it: an unexpected host key can also mean that another server answers.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.name" resname="reason.grant_invalid.name">
-                <source>Profile unknown or expired</source>
+                <source>Profile expired or request not recognized</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.what" resname="reason.grant_invalid.what">
-                <source>The extension uses a profile that the policy does not contain or that has expired.</source>
+                <source>The profile that the extension uses has expired. Or a request handler of another extension replaces the options of the request, so that the guard no longer recognizes it.</source>
             </trans-unit>
             <trans-unit id="reason.grant_invalid.next" resname="reason.grant_invalid.next">
-                <source>Compare the name of the profile in the extension with the policy: endpoints for HTTP, connections for FTP, SSH and others. Also check expiresAt. Extend an expired profile only after asking its owner.</source>
+                <source>Check expiresAt of the profile. Extend it only after asking its owner. If it has not expired, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that replaces the options.</source>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.connection.what" resname="reason.grant_invalid.connection.what">
+                <source>The connection profile that the extension uses has expired.</source>
+            </trans-unit>
+            <trans-unit id="reason.grant_invalid.connection.next" resname="reason.grant_invalid.connection.next">
+                <source>Check expiresAt of the profile. Extend it only after asking its owner.</source>
             </trans-unit>
             <trans-unit id="reason.authority_mismatch.name" resname="reason.authority_mismatch.name">
-                <source>Host header does not match the URL</source>
+                <source>Destination does not match the checked URL</source>
             </trans-unit>
             <trans-unit id="reason.authority_mismatch.what" resname="reason.authority_mismatch.what">
-                <source>The extension sets a Host header that names another host or port than the URL.</source>
+                <source>The Host header names another host or port than the URL, or a request handler of another extension changed scheme, host or port after the check.</source>
             </trans-unit>
             <trans-unit id="reason.authority_mismatch.next" resname="reason.authority_mismatch.next">
-                <source>Remove the Host header in the extension. It is derived from the URL.</source>
+                <source>Remove the Host header in the extension: it is derived from the URL. If the extension sets none, look in $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] for a handler that changes the request.</source>
             </trans-unit>
             <trans-unit id="reason.invalid_target.name" resname="reason.invalid_target.name">
                 <source>Invalid URL or path</source>
@@ -1063,10 +1078,10 @@
                 <source>Server environment not supported</source>
             </trans-unit>
             <trans-unit id="reason.transport_unsupported.what" resname="reason.transport_unsupported.what">
-                <source>PHP or a library on this server lacks something that the guard needs, for example the cURL extension or a supported version of Guzzle.</source>
+                <source>PHP or a library on this server lacks something that the guard needs, for example the cURL extension or a supported version of Guzzle. Or the connection reached an address that the guard had not checked.</source>
             </trans-unit>
             <trans-unit id="reason.transport_unsupported.next" resname="reason.transport_unsupported.next">
-                <source>Run {typo3} http-guard:doctor on the server. It checks the environment.</source>
+                <source>Run {typo3} http-guard:doctor on the server: it checks the environment. If it finds nothing, update libcurl, and have the network checked if the message returns.</source>
             </trans-unit>
             <trans-unit id="reason.transport_unsupported.connection.what" resname="reason.transport_unsupported.connection.what">
                 <source>PHP or libcurl on this server lacks something that this connection needs, for example support for the protocol. Or the connection reached an address that the guard had not checked.</source>
@@ -1075,13 +1090,19 @@
                 <source>The manual lists what each protocol needs from PHP and libcurl. The test below shows whether this server has it.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.name" resname="reason.resolution_unverified.name">
-                <source>Host name cannot be resolved (DNS)</source>
+                <source>No usable address for the host name (DNS)</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.what" resname="reason.resolution_unverified.what">
-                <source>The name server gave no usable answer, so the guard could not check the address.</source>
+                <source>The name server gave no usable answer, or force_ip_resolve demands IPv4 or IPv6 and the host has no address of that kind. The guard therefore had no address to check.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_unverified.next" resname="reason.resolution_unverified.next">
-                <source>Check on the server whether the host name can be resolved. Enforce mode blocks these requests.</source>
+                <source>Check on the server whether the host name can be resolved. Compare force_ip_resolve in the call and in $GLOBALS['TYPO3_CONF_VARS']['HTTP'] with the addresses of the host. Enforce mode blocks these requests.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.connection.what" resname="reason.resolution_unverified.connection.what">
+                <source>The name server gave no usable answer, so the guard could not check the address.</source>
+            </trans-unit>
+            <trans-unit id="reason.resolution_unverified.connection.next" resname="reason.resolution_unverified.connection.next">
+                <source>Check on the server whether the host name can be resolved. Enforce mode blocks these connections.</source>
             </trans-unit>
             <trans-unit id="reason.resolution_limit.name" resname="reason.resolution_limit.name">
                 <source>DNS answer too large or circular</source>
@@ -1096,10 +1117,10 @@
                 <source>Guard not set up correctly</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.what" resname="reason.configuration_invalid.what">
-                <source>The policy contains an error, or another extension has changed the order of the request handlers.</source>
+                <source>The guard was not completely in place when the request started: another extension has changed its request handlers or replaced its RequestFactory, or the request came before TYPO3 had finished starting.</source>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
-                <source>Run {typo3} http-guard:config-check and {typo3} http-guard:doctor on the server.</source>
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
                 <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change. Single requests are in the log channel Netresearch.HttpGuard.</source>

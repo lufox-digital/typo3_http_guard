@@ -59,19 +59,23 @@ final readonly class StatePresenter
             return $this->line(self::ERROR, 'unavailable', $doctor);
         }
         if (!$health['configurationValid']) {
+            // With an invalid policy TYPO3 does not start: the handlers or the factory of the guard were changed.
             return $this->line(self::ERROR, 'invalid', [$this->labels->get('state.invalid.text')]);
         }
         if ($health['mode'] === 'disabled') {
             return $this->line(self::ERROR, 'disabled', [$this->labels->get('state.disabled.text')]);
         }
-        if ($health['reasonCode'] !== '') {
-            return $this->line(self::ERROR, 'unsupported', [$this->wording->happened($health['reasonCode']), $this->wording->advice($health['reasonCode'])]);
+        $obstacle = $health['reasonCode'] === '' ? [] : [$this->wording->happened($health['reasonCode']), $this->wording->advice($health['reasonCode'])];
+        if ($obstacle !== [] && $health['mode'] === 'enforce') {
+            return $this->line(self::ERROR, 'unsupported', $obstacle);
         }
         $findings = $this->findings($health['mode'], $totals, $storage);
         if ($health['mode'] === 'observe') {
-            $month = $totals[Period::Month->value] ?? ['wouldDeny' => 0, 'unverifiable' => 0];
-            $query = new ViewQuery(Period::Month, decision: ViewQuery::DECISION_SENT_ANYWAY);
-            $link  = $month['wouldDeny'] + $month['unverifiable'] > 0 ? $this->tables->link($this->labels->get('state.wouldBlock'), LinksInterface::VIEW_VIOLATIONS, $query->arguments()) : null;
+            // Observe mode sends the requests all the same: what stands in the way concerns the switch to enforce mode.
+            $findings = $obstacle === [] ? $findings : [...$findings, $this->labels->get('state.obstacle'), ...$obstacle];
+            $month    = $totals[Period::Month->value] ?? ['wouldDeny' => 0, 'unverifiable' => 0];
+            $query    = new ViewQuery(Period::Month, decision: ViewQuery::DECISION_SENT_ANYWAY);
+            $link     = $month['wouldDeny'] + $month['unverifiable'] > 0 ? $this->tables->link($this->labels->get('state.wouldBlock'), LinksInterface::VIEW_VIOLATIONS, $query->arguments()) : null;
 
             return ['link' => $link] + $this->line(self::WARNING, 'observe', $findings);
         }
@@ -152,7 +156,8 @@ final readonly class StatePresenter
             ];
         }
         if ($facts->truncated) {
-            $notices[] = $this->notice(self::WARNING, 'truncated', [$this->labels->number(CounterReader::LIMIT)]);
+            // A shorter period would hold fewer counters, but there is none below a day.
+            $notices[] = $this->notice(self::WARNING, 'truncated', [$this->labels->number(CounterReader::LIMIT)], $period === Period::Day ? 'shortest' : 'text');
         }
         if ($storage['enabled'] && !$facts->covered && $facts->firstHour > 0) {
             $notices[] = $this->notice(self::INFO, 'startsLate', [$this->labels->time($facts->firstHour)]);
@@ -171,9 +176,10 @@ final readonly class StatePresenter
                 'link'  => $this->tables->manual('open.destinations.link', Manual::Destinations),
             ];
         }
-        // Names in clear text where the setting no longer allows them: only lists show them.
+        // Names in clear text where the setting no longer allows them. Without a key the lists show
+        // them, with one they show the pseudonym and only the table still holds the name.
         if ($facts->plainHosts && $storage['destinationSource'] !== DestinationIdentifier::SOURCE_PLAIN && in_array($view, [LinksInterface::VIEW_DESTINATIONS, LinksInterface::VIEW_VIOLATIONS], true)) {
-            $notices[] = $this->notice(self::INFO, 'destinationsPlainKept');
+            $notices[] = $this->notice(self::INFO, 'destinationsPlainKept', text: $storage['destinationSource'] === DestinationIdentifier::SOURCE_NONE ? 'text' : 'hidden');
         }
 
         return $notices;
@@ -322,15 +328,16 @@ final readonly class StatePresenter
 
     /**
      * @param list<int|string> $arguments
+     * @param string           $text      which text of the notice, for one that has several
      *
      * @return Notice
      */
-    private function notice(int $state, string $key, array $arguments = []): array
+    private function notice(int $state, string $key, array $arguments = [], string $text = 'text'): array
     {
         return [
             'state' => $state,
             'title' => $this->labels->get('notice.' . $key . '.title'),
-            'text'  => $this->labels->format('notice.' . $key . '.text', $arguments),
+            'text'  => $this->labels->format('notice.' . $key . '.' . $text, $arguments),
             'link'  => null,
         ];
     }
