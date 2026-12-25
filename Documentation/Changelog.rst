@@ -279,6 +279,12 @@ native warning occurs. A single backslash in a host is detected at the
 dedicated check; decisions are unchanged because later validation already
 rejected such hosts.
 
+:literal:`http-guard:doctor` reports :literal:`configuration_invalid`, with
+exit code 3, when a project has put a class of its own in place of the client
+factory of the Core and its clients leave out the handlers of the guard. Nothing
+judges the requests of the TYPO3 request factory and of the client in the
+container then, but the doctor answered with :literal:`protected: true`.
+
 :literal:`http-guard:policy-check` applies the setting
 :literal:`HTTP.force_ip_resolve` of TYPO3, as every request does. The command
 printed :literal:`allow` for a host without an approved address of that family,

@@ -25,6 +25,7 @@ use LogicException;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
@@ -372,6 +373,71 @@ final class ContainerClientTest extends TestCase
         self::assertSame($mode === 'disabled' ? [] : ['configuration_invalid', 'configuration_invalid'], ClientLogWriter::$reasons);
     }
 
+    /** The guard trusts the class that a project puts in place of the client factory, so the diagnosis has to look at its clients. */
+    #[DataProvider('clientFactories')]
+    public function testTheDoctorLooksAtTheClientsOfTheClientFactory(string $method, bool $protected): void
+    {
+        $container = $this->container('enforce', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
+        $this->boot($container);
+        $result = $container->get(DiagnosticsService::class)->doctor();
+        self::assertSame([$protected, $protected ? null : 'configuration_invalid'], [$result->payload['protected'], $result->payload['reasonCode']]);
+        self::assertSame($protected ? 0 : 3, $result->exitCode);
+    }
+
+    public static function clientFactories(): iterable
+    {
+        yield 'with the handlers of TYPO3' => ['usualClientFactory', true];
+        yield 'without the handlers of TYPO3' => ['ownClientFactory', false];
+        yield 'without the first handler of the guard' => ['clientFactoryWithoutTheFirstLayer', false];
+        yield 'without the last handler of the guard' => ['clientFactoryWithoutTheLastLayer', false];
+        yield 'without a stack of handlers' => ['plainClientFactory', false];
+    }
+
+    public static function usualClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory((new GuzzleClientFactory())->getClient(...));
+    }
+
+    public static function ownClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory(static fn (): Client => new Client());
+    }
+
+    public static function clientFactoryWithoutTheFirstLayer(): GuzzleClientFactory
+    {
+        return self::clientFactoryWithout('nr/http-guard-boundary');
+    }
+
+    public static function clientFactoryWithoutTheLastLayer(): GuzzleClientFactory
+    {
+        return self::clientFactoryWithout('nr/http-guard-terminal');
+    }
+
+    private static function clientFactoryWithout(string $handler): GuzzleClientFactory
+    {
+        return self::clientFactory(static function () use ($handler): GuzzleClientInterface {
+            $client = (new GuzzleClientFactory())->getClient();
+            self::assertInstanceOf(Client::class, $client);
+            $client->getConfig('handler')->remove($handler);
+
+            return $client;
+        });
+    }
+
+    public static function plainClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
+    }
+
+    private static function clientFactory(Closure $client): GuzzleClientFactory
+    {
+        $factory = self::createStub(GuzzleClientFactory::class);
+        $factory->method('getClient')->willReturnCallback($client);
+
+        return $factory;
+    }
+
+    /** Retry middleware of a project that repeats every failure of Guzzle also meets a refusal. */
     public function testARepeatedRequestKeepsTheReasonOfItsRefusal(): void
     {
         $attempts = 0;
@@ -594,6 +660,7 @@ final class ContainerClientTest extends TestCase
         $services->getDefinition(RegisterGuardListener::class)->setPublic(true);
         $services->getDefinition(PolicyRegistry::class)->setPublic(true);
         $services->getDefinition(DecisionReporterInterface::class)->setPublic(true);
+        $services->getDefinition(DiagnosticsService::class)->setPublic(true);
         if ($project instanceof Closure) {
             $project($services);
         }
