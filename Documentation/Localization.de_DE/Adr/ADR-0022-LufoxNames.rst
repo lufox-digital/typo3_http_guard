@@ -109,11 +109,12 @@ Geprüfte Alternativen
 Folgen
 ======
 
-Das erste Release mit den neuen Namen ist eine inkompatible Änderung. Weder
-Composer noch das TER kündigen es einer Installation von
-:literal:`nr_http_guard` an. Einstellungen, die nichts prüft, etwa ein
-Log-Writer für die frühere Komponente, verlieren ihre Wirkung ohne Meldung. Die
-Seite über den Umstieg nennt sie.
+Das erste Release mit den neuen Namen ist eine inkompatible Änderung. Das TER
+kündigt es einer Installation von :literal:`nr_http_guard` nie an, Composer erst,
+wenn das frühere Paket im letzten Schritt unten als aufgegeben gekennzeichnet
+ist. Einstellungen, die nichts prüft, etwa ein Log-Writer für die frühere
+Komponente, verlieren ihre Wirkung ohne Meldung. Die Seite über den Umstieg
+nennt sie.
 
 Packagist führt jeden Tag und jeden Branch eines Repositorys unter jedem Paket,
 das auf das Repository zeigt, gleich welcher Name in :file:`composer.json`
@@ -135,14 +136,18 @@ Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
     Push GitHub Actions abschalten, sonst starten die mitkopierten Workflows.
     Ein späteres Release der Reihe 0.1 bietet Packagist unter dem früheren Namen
     nur an, wenn dieses Repository dessen Tag enthält.
-3.  Zwischen Merge und Tag :literal:`lufox/lf-http-guard` bei Packagist
-    einreichen, das den Namen von :literal:`main` übernimmt, und den Schlüssel
-    :literal:`lf_http_guard` im TER registrieren. Sonst scheitern die Jobs für
-    beide Registries, nachdem das Release auf GitHub öffentlich ist.
-4.  Nach dem Upload ins TER die Freigabe des Handbuchs auf docs.typo3.org
+3.  Den Schlüssel :literal:`lf_http_guard` im TER registrieren. Das geht ohne
+    Upload und jederzeit, muss aber vor Schritt 4 geschehen: Das TER importiert
+    TYPO3-Pakete selbst von Packagist, und den Schlüssel eines solchen Pakets
+    kann danach niemand mehr registrieren.
+4.  Zwischen Merge und Tag :literal:`lufox/lf-http-guard` bei Packagist
+    einreichen, das den Namen von :literal:`main` übernimmt. Fehlt beim Tag der
+    Schlüssel oder das Paket, scheitert der Job für diese Registry, nachdem das
+    Release auf GitHub öffentlich ist.
+5.  Nach dem Upload ins TER die Freigabe des Handbuchs auf docs.typo3.org
     anfordern. Bis dahin verweist die Schaltzentrale auf Seiten, die es nicht
     gibt.
-5.  Danach :literal:`netresearch/nr-http-guard` auf Packagist als aufgegeben
+6.  Danach :literal:`netresearch/nr-http-guard` auf Packagist als aufgegeben
     kennzeichnen, mit :literal:`lufox/lf-http-guard` als Ersatz, und die Links
     auf Paket und Handbuch in :file:`.bestpractices.json` ändern, die zum
     veröffentlichten Release führen.

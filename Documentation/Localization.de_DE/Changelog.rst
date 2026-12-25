@@ -19,10 +19,10 @@ Composer-Paket :literal:`netresearch/nr-http-guard` heißt
 :literal:`lufox/lf-http-guard`, und die Namespaces beginnen mit :php:`Lufox`
 statt :php:`Netresearch`. Policy, Log-Einstellungen und eine Hostliste für HTTP
 Guard ziehen auf die neuen Namen um. Optionen, die nur unter dem früheren
-Schlüssel stehen, stoppen TYPO3 mit einer Meldung, die beide Schlüssel nennt.
-Befehle, Optionen, Ursachencodes und Policyrevisionen bleiben gleich. Diese
-Änderung ist für jede Installation nicht abwärtskompatibel: :ref:`rename-lufox`
-beschreibt den Umstieg, :ref:`adr-0022` die Gründe.
+Schlüssel stehen, stoppen TYPO3 mit einer Meldung, die sie nennt. Befehle,
+Optionen, Ursachencodes und Policyrevisionen bleiben gleich. Diese Änderung ist
+für jede Installation nicht abwärtskompatibel: :ref:`rename-lufox` beschreibt
+den Umstieg, :ref:`adr-0022` die Gründe.
 
 Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
 fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
@@ -459,8 +459,8 @@ den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
 Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
 
 Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
-:php:`RequestFactory` von TYPO3 sendet, legt die Policy und die Log-Writer für die
-Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
+:php:`RequestFactory` von TYPO3 sendet, legt die Policy und die Log-Writer für
+die Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
 Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
 darauf hin. Benutzt eine Extension so früh einen Service von HTTP Guard, etwa
 einen Endpoint-Client, und ändert sich die Policy danach, stoppt TYPO3 mit

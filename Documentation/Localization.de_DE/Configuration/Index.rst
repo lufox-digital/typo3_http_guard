@@ -105,6 +105,11 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
     :caption: Notfall-Policy ohne jede Option
 
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
+    unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']);
+
+Die zweite Zeile ist nur wichtig, solange das Projekt noch den Schlüssel der
+Releases 0.1 enthält, denn TYPO3 startet nicht, wenn dieser Schlüssel Optionen
+enthält, die im neuen fehlen; siehe :ref:`rename-lufox-refusal`.
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
 aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder

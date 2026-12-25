@@ -106,8 +106,9 @@ Alternatives considered
 Consequences
 ============
 
-The first release with the new names is a breaking change. Neither Composer nor
-TER announces it to an installation of :literal:`nr_http_guard`. Settings that
+The first release with the new names is a breaking change. TER never announces it
+to an installation of :literal:`nr_http_guard`, and Composer does so only once
+the former package is marked as abandoned, in the last step below. Settings that
 nothing checks, such as a log writer for the former component, lose their effect
 without a message. The page about the switch names them.
 
@@ -130,14 +131,18 @@ The first release therefore needs these steps, which no workflow does:
     the first push, otherwise the copied workflows start. Packagist offers a
     later 0.1 release under the former name only if that repository has its
     tag.
-3.  Between the merge and the tag, submit :literal:`lufox/lf-http-guard` to
-    Packagist, which takes the name from :literal:`main`, and register the key
-    :literal:`lf_http_guard` in TER. Otherwise the jobs for both registries fail
-    after the release on GitHub is public.
-4.  After the upload to TER, request the approval of the manual on
+3.  Register the key :literal:`lf_http_guard` in TER. This needs no upload and is
+    possible at any time, but it has to come before step 4: TER imports TYPO3
+    packages from Packagist by itself and does not let anybody register the key
+    of such a package.
+4.  Between the merge and the tag, submit :literal:`lufox/lf-http-guard` to
+    Packagist, which takes the name from :literal:`main`. If the key or the
+    package is missing at the tag, the job for that registry fails after the
+    release on GitHub is public.
+5.  After the upload to TER, request the approval of the manual on
     docs.typo3.org. Until then the control center links to pages that do not
     exist.
-5.  Then mark :literal:`netresearch/nr-http-guard` on Packagist as abandoned
+6.  Then mark :literal:`netresearch/nr-http-guard` on Packagist as abandoned
     with the replacement :literal:`lufox/lf-http-guard`, and change the links to
     package and manual in :file:`.bestpractices.json`, which lead to the
     published release.

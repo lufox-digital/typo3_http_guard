@@ -17,8 +17,8 @@ The extension has a new name. The extension key :literal:`nr_http_guard` is now
 :literal:`netresearch/nr-http-guard` is now :literal:`lufox/lf-http-guard`, and
 the namespaces begin with :php:`Lufox` instead of :php:`Netresearch`. The
 policy, the log settings and a host list for HTTP Guard move to the new names.
-Options that only the former key holds stop TYPO3 with a message that names both
-keys. Commands, options, reason codes and policy revisions stay the same. This
+Options that only the former key holds stop TYPO3 with a message that names
+them. Commands, options, reason codes and policy revisions stay the same. This
 change is breaking for every installation: :ref:`rename-lufox` describes the
 switch and :ref:`adr-0022` the reasons.
 
@@ -51,8 +51,8 @@ factory only creates request objects. See :ref:`adr-0016-decision`.
 In observe and disabled mode the TYPO3 request factory sends a request that an
 extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
 extension before HTTP Guard. It refused such a request with
-:literal:`configuration_invalid`, depending on the order in which TYPO3 loads the
-extensions. Enforce mode still refuses every request before the guard is
+:literal:`configuration_invalid`, depending on the order in which TYPO3 loads
+the extensions. Enforce mode still refuses every request before the guard is
 registered. See :ref:`security-coverage`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
@@ -418,8 +418,8 @@ repeats anything from the configuration. See
 A request that an extension sends in its :file:`ext_localconf.php` with the
 :php:`RequestFactory` of TYPO3 no longer fixes the policy, nor the log writers
 for the decisions of the guard, until the process ends. Settings that a later
-file made had no effect, and nothing said so. When an extension uses a service of
-HTTP Guard that early, such as an endpoint client, and the policy changes
+file made had no effect, and nothing said so. When an extension uses a service
+of HTTP Guard that early, such as an endpoint client, and the policy changes
 afterwards, TYPO3 stops with :literal:`configuration_invalid`. **This is a
 breaking change:** the decisions followed the policy from before the change. See
 :ref:`configuration`.

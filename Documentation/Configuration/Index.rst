@@ -100,6 +100,11 @@ apply, and requests to public targets remain possible and protected:
     :caption: Emergency policy without any option
 
     $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
+    unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']);
+
+The second line matters only while the project still has the key of the 0.1
+releases, because TYPO3 does not start while that key holds options that the new
+one lacks; see :ref:`rename-lufox-refusal`.
 
 The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
 nothing. Neither of the two contains a profile, so every client that is bound to

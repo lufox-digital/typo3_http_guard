@@ -81,16 +81,28 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
 
         vendor/bin/typo3 http-guard:config-check
 
-2.  Das Projekt nach den alten Namen durchsuchen. In einer klassischen
-    Installation liegen Einstellungen und Extensions unter
-    :file:`typo3conf/`:
+2.  Das Projekt nach den alten Namen durchsuchen:
 
     .. code-block:: bash
-        :caption: Code und Einstellungen des Projekts mit einem alten Namen
+        :caption: Code und Einstellungen eines Composer-Projekts mit altem Namen
 
         grep -rnE 'nr[-_/]http[-_]guard|Netresearch[^A-Za-z]+(Nr)?HttpGuard' \
             composer.json config packages
-        grep -rn "'Netresearch'" config
+        grep -rnE "['\"]Netresearch['\"]" config packages
+
+    In einer klassischen Installation liegen Einstellungen und Extensions unter
+    :file:`typo3conf/`. HTTP Guard selbst dabei auslassen, denn beide Versionen
+    enthalten alte Namen:
+
+    .. code-block:: bash
+        :caption: Dieselbe Suche in einer klassischen Installation
+
+        grep -rnE 'nr[-_/]http[-_]guard|Netresearch[^A-Za-z]+(Nr)?HttpGuard' \
+            --exclude-dir=nr_http_guard --exclude-dir=lf_http_guard \
+            typo3conf/system typo3conf/ext
+        grep -rnE "['\"]Netresearch['\"]" \
+            --exclude-dir=nr_http_guard --exclude-dir=lf_http_guard \
+            typo3conf/system typo3conf/ext
 
 3.  Die Policy unter dem neuen Schlüssel eintragen, meist in
     :file:`config/system/additional.php`. Ihr Inhalt bleibt gleich. Jede Version
@@ -100,8 +112,14 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     .. code-block:: php
         :caption: Unterhalb der Policy in config/system/additional.php
 
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] =
-            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'])) {
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] =
+                $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        }
+
+    In einem Projekt ohne eigene Policy haben diese Zeilen keine Wirkung. Bis
+    Schritt 8 eine Policy nur oberhalb dieser Zeilen ändern, unter dem alten
+    Schlüssel.
 
     Ergänzen andere Dateien einen Teil der Policy, etwa die
     :file:`ext_localconf.php` einer Extension, diesen Teil dort unter beiden
@@ -184,20 +202,26 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     wiederholen: Nur die Einstellungen aus den Schritten 3 und 4 dürfen noch
     einen alten Namen haben.
 
-8.  :literal:`nr_http_guard` in der Policy selbst in :literal:`lf_http_guard`
-    umbenennen und die Zeile aus Schritt 3 löschen, denn sie kopiert die Policy
-    nur. Die Teile unter dem alten Schlüssel aus anderen Dateien und die alten
-    Einstellungen aus Schritt 4 entfernen. :literal:`cache:flush` ausführen,
-    weil TYPO3 die Dateien :file:`ext_localconf.php` zwischenspeichert, und
-    danach :literal:`http-guard:config-check` noch einmal:
+8. :literal:`nr_http_guard` in der Policy selbst in :literal:`lf_http_guard`
+umbenennen und die Zeilen aus Schritt 3 löschen, denn sie kopieren die Policy
+nur. Die Teile unter dem alten Schlüssel aus anderen Dateien und die alten
+Einstellungen aus Schritt 4 entfernen. :literal:`cache:flush` ausführen, weil
+TYPO3 die Dateien :file:`ext_localconf.php` zwischenspeichert, und danach
+:literal:`http-guard:config-check` noch einmal:
 
-    *   :literal:`policySource` muss :literal:`EXTCONF.lf_http_guard` sein.
+    *   :literal:`policySource` muss :literal:`EXTCONF.lf_http_guard` sein, in
+        einem Projekt ohne eigene Policy :literal:`default`.
     *   :literal:`policyRevision` muss weiterhin den Wert aus Schritt 1 haben.
     *   :literal:`misplacedPolicies` muss leer sein. Bis dahin nannte die
         Warnung den alten Schlüssel.
 
     In einer klassischen Installation außerdem die inaktive Extension
     :literal:`nr_http_guard` im Extension Manager entfernen.
+
+Um zur alten Version zurückzukehren, die Extension, den eigenen Code und den
+Dependency-Lock gemeinsam wiederherstellen, wie :ref:`operations-rollback`
+beschreibt. Bis Schritt 8 sind die alten Einstellungen noch vorhanden, und die
+alte Version liest sie.
 
 .. _rename-lufox-refusal:
 
@@ -208,13 +232,23 @@ In zwei Fällen stoppt HTTP Guard TYPO3 mit :literal:`configuration_invalid`, un
 jede Seite endet mit dem Status 500:
 
 *   Der alte Schlüssel enthält eine Option, die im neuen fehlt oder dort einen
-    anderen Wert hat.
-*   Der neue Schlüssel hat keinen Wert, zum Beispiel weil die Zeile aus
-    Schritt 3 noch vorhanden ist, der alte Schlüssel aber nicht mehr.
+    anderen Wert hat. Die Reihenfolge in einer Liste zählt nicht, und eine
+    Option, die nur ihren Standardwert wiederholt, auch nicht.
+*   Der neue Schlüssel hat keinen Wert, zum Beispiel weil eine Zeile den alten
+    Schlüssel kopiert, obwohl es ihn nicht mehr gibt.
 
-Das TYPO3-Log und die Befehle nennen die Ursache. HTTP Guard startet weder mit
-dem Rest der Policy noch mit der Standardpolicy: Es fehlten Profile,
-:literal:`deniedCidrs` oder andere Regeln des Projekts, und niemand würde es
-bemerken. Alle Optionen wie in Schritt 3 oder Schritt 8 auf den neuen Schlüssel
-übertragen. Eine Änderung an :file:`config/system/additional.php` wirkt sofort,
-eine Änderung an einer :file:`ext_localconf.php` nach :literal:`cache:flush`.
+Die Meldung steht im TYPO3-Log, und die Befehle zeigen sie an. Sie nennt die
+ersten drei Optionen mit ihrem Pfad, zum Beispiel
+:literal:`endpoints.acme-feed`; :literal:`http-guard:config-check` listet alle
+auf. HTTP Guard startet weder mit dem Rest der Policy noch mit der
+Standardpolicy: Es fehlten Profile, :literal:`deniedCidrs` oder andere Regeln
+des Projekts, und niemand würde es bemerken.
+
+Die genannten Optionen auch unter dem neuen Schlüssel eintragen, und zwar in der
+Datei, die sie setzt: :file:`config/system/additional.php` oder die
+:file:`ext_localconf.php` einer Extension. Ist die Policy unter dem neuen
+Schlüssel schon vollständig, stattdessen den alten Schlüssel entfernen. Eine
+Änderung an :file:`config/system/additional.php` wirkt sofort, eine Änderung an
+einer :file:`ext_localconf.php` nach :literal:`cache:flush`. Muss TYPO3 wieder
+starten, bevor die Ursache gefunden ist, hilft die
+:ref:`Notfall-Policy <configuration-recovery>`.

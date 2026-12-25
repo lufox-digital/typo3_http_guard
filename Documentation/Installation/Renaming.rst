@@ -81,15 +81,28 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
 
         vendor/bin/typo3 http-guard:config-check
 
-2.  Search the project for the old names. A classic installation has its
-    settings and extensions below :file:`typo3conf/`:
+2.  Search the project for the old names:
 
     .. code-block:: bash
-        :caption: Code and settings of the project that use an old name
+        :caption: Code and settings of a Composer project that use an old name
 
         grep -rnE 'nr[-_/]http[-_]guard|Netresearch[^A-Za-z]+(Nr)?HttpGuard' \
             composer.json config packages
-        grep -rn "'Netresearch'" config
+        grep -rnE "['\"]Netresearch['\"]" config packages
+
+    A classic installation has its settings and extensions below
+    :file:`typo3conf/`. Leave out HTTP Guard itself, which contains old names in
+    both versions:
+
+    .. code-block:: bash
+        :caption: The same search in a classic installation
+
+        grep -rnE 'nr[-_/]http[-_]guard|Netresearch[^A-Za-z]+(Nr)?HttpGuard' \
+            --exclude-dir=nr_http_guard --exclude-dir=lf_http_guard \
+            typo3conf/system typo3conf/ext
+        grep -rnE "['\"]Netresearch['\"]" \
+            --exclude-dir=nr_http_guard --exclude-dir=lf_http_guard \
+            typo3conf/system typo3conf/ext
 
 3.  Store the policy under the new key, usually in
     :file:`config/system/additional.php`. Its content stays the same. Each
@@ -98,8 +111,13 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
     .. code-block:: php
         :caption: Below the policy in config/system/additional.php
 
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] =
-            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'])) {
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] =
+                $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        }
+
+    These lines have no effect in a project without a policy of its own. Until
+    step 8, change a policy only above them, under the old key.
 
     If other files add a part to the policy, for example the
     :file:`ext_localconf.php` of an extension, store this part under both keys
@@ -176,19 +194,24 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
     only the settings of steps 3 and 4 may still have an old name.
 
 8.  Rename :literal:`nr_http_guard` to :literal:`lf_http_guard` in the policy
-    itself, and delete the line from step 3, which only copies it. Remove the
+    itself, and delete the lines from step 3, which only copy it. Remove the
     parts under the old key from other files and the old settings from step 4.
     Run :literal:`cache:flush`, because TYPO3 caches the
     :file:`ext_localconf.php` files, and then :literal:`http-guard:config-check`
     again:
 
-    *   :literal:`policySource` must be :literal:`EXTCONF.lf_http_guard`.
+    *   :literal:`policySource` must be :literal:`EXTCONF.lf_http_guard`, or
+        :literal:`default` in a project without a policy of its own.
     *   :literal:`policyRevision` must still have the value from step 1.
     *   :literal:`misplacedPolicies`, which named the old key until now, must be
         empty.
 
     In a classic installation, also remove the inactive extension
     :literal:`nr_http_guard` in the Extension Manager.
+
+To return to the old version, restore the extension, your code and the
+dependency lock together, as :ref:`operations-rollback` describes. Until step 8
+the old settings are still there, and the old version reads them.
 
 .. _rename-lufox-refusal:
 
@@ -198,13 +221,23 @@ The old key stops TYPO3
 HTTP Guard stops TYPO3 with :literal:`configuration_invalid`, and every page
 ends with status 500, in these two cases:
 
-*   The old key holds an option that the new key lacks or sets differently.
-*   The new key has no value, for example because the line from step 3 is still
-    there and the old key is not.
+*   The old key holds an option that the new key lacks or sets differently. The
+    order of a list does not count, and neither does an option that repeats its
+    default.
+*   The new key has no value, for example because a line copies the old key
+    although it no longer exists.
 
-The TYPO3 log and the commands name the cause. HTTP Guard does not start with
-the rest of the policy or with the default policy: profiles,
-:literal:`deniedCidrs` or other rules of the project would be missing, and
-nobody would notice. Move all options to the new key as in step 3 or step 8. A
-change of :file:`config/system/additional.php` takes effect at once, a change of
-an :file:`ext_localconf.php` after :literal:`cache:flush`.
+The message stands in the TYPO3 log, and the commands show it. It names the
+first three options with their path, for example
+:literal:`endpoints.acme-feed`; :literal:`http-guard:config-check` lists all of
+them. HTTP Guard does not start with the rest of the policy or with the default
+policy: profiles, :literal:`deniedCidrs` or other rules of the project would be
+missing, and nobody would notice.
+
+Store the named options under the new key as well, in the file that sets them:
+:file:`config/system/additional.php` or the :file:`ext_localconf.php` of an
+extension. If the policy under the new key is already complete, remove the old
+key instead. A change of :file:`config/system/additional.php` takes effect at
+once, a change of an :file:`ext_localconf.php` after :literal:`cache:flush`. If
+TYPO3 has to start again before the cause is found, use the
+:ref:`emergency policy <configuration-recovery>`.
