@@ -38,6 +38,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LogLevel;
+use RuntimeException;
 use stdClass;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -413,6 +414,17 @@ final class ContainerClientTest extends TestCase
         yield 'without the first handler of the guard' => ['clientFactoryWithoutTheFirstLayer', false];
         yield 'without the last handler of the guard' => ['clientFactoryWithoutTheLastLayer', false];
         yield 'without a stack of handlers' => ['plainClientFactory', false];
+        yield 'without a client' => ['failingClientFactory', false];
+    }
+
+    /** Guzzle creates no client with such a setting, so every request fails. The command still has to answer. */
+    public function testTheDoctorAnswersWhenGuzzleRefusesTheHttpSettings(): void
+    {
+        $container = $this->container('enforce');
+        $this->boot($container);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['base_uri'] = 'http://:80';
+        $result                                         = $container->get(DiagnosticsService::class)->doctor();
+        self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
     }
 
     public static function usualClientFactory(): GuzzleClientFactory
@@ -449,6 +461,11 @@ final class ContainerClientTest extends TestCase
     public static function plainClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
+    }
+
+    public static function failingClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory(static fn (): never => throw new RuntimeException('no client'));
     }
 
     private static function clientFactory(Closure $client): GuzzleClientFactory

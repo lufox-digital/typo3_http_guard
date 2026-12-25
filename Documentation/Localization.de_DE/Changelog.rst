@@ -418,7 +418,10 @@ spätere Validierung solche Hosts schon bisher abgelehnt hat.
 Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory
 des Core gesetzt hat und deren Clients die Handler des Guards auslassen. Dann
 prüft nichts die Requests der Request-Factory von TYPO3 und des Clients im
-Container, der Befehl antwortete aber mit :literal:`protected: true`.
+Container, der Befehl antwortete aber mit :literal:`protected: true`. Dasselbe
+meldet er, wenn Guzzle die HTTP-Einstellungen von TYPO3 ablehnt, etwa eine
+fehlerhafte :literal:`base_uri`, und keinen Client erzeugt: Dann scheitert jeder
+Request.
 
 :literal:`http-guard:policy-check` wendet die Einstellung
 :literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab
