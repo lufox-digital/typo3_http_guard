@@ -162,9 +162,21 @@ client in use. Successful diagnostics do not qualify an arbitrary SDK path.
 Updates and removal
 ===================
 
-Update the project dependency lock within the supported ranges. A compatible
-dependency patch or minor does not require updating the extension. Review
-extension and address-rule updates separately when those components change.
+The constraint decides which versions of the extension Composer installs. With
+:literal:`^0.1`, which the manual named up to version 0.1.5,
+:literal:`composer update` stays on that version and does not name a later one;
+:literal:`composer outdated netresearch/nr-http-guard` does. Read the
+:ref:`changelog` first and then change the constraint:
+
+.. code-block:: bash
+    :caption: Change from 0.1.x to 0.2.x
+
+    composer require netresearch/nr-http-guard:^0.2
+
+Update the other packages in the project dependency lock within the supported
+ranges. A compatible dependency patch or minor does not require updating the
+extension. Review extension and address-rule updates separately when those
+components change.
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
