@@ -215,6 +215,12 @@ Install Tool, das sich trotzdem öffnet. Die Datei
 :guilabel:`Maintenance > Flush cache` wählen. Der letzte Ausweg ist, den Ordner
 :file:`typo3temp/var/cache/` zu löschen.
 
+Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
+zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
+mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
+Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
+auch :literal:`cache:flush`.
+
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche
 Kontrolle des TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter

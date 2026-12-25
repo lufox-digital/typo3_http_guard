@@ -17,7 +17,7 @@
 <!-- Row 1: CI and coverage -->
 <p align="center">
   <a href="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml"><img src="https://github.com/lufox-digital/typo3_http_guard/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status on main"></a>
-  <a href="https://app.codecov.io/gh/netresearch/typo3_http_guard"><img src="https://codecov.io/gh/netresearch/typo3_http_guard/graph/badge.svg" alt="Codecov service status"></a>
+  <a href="https://app.codecov.io/gh/lufox-digital/typo3_http_guard"><img src="https://codecov.io/gh/lufox-digital/typo3_http_guard/graph/badge.svg" alt="Codecov service status"></a>
 </p>
 
 <!-- Row 2: Verified security report and release provenance -->

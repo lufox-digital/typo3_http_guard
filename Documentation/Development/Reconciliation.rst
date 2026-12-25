@@ -160,10 +160,10 @@ The corrected public Codecov report on 9 October 2026 is bound to main
 service-processing error. The API's :literal:`branches=0` does not establish
 branch coverage or an absence of branches in the software. This report is
 separate from the frozen local 80.80% baseline. Consult the
-`actual public project <https://app.codecov.io/gh/netresearch/typo3_http_guard>`_.
+`actual public project <https://app.codecov.io/gh/lufox-digital/typo3_http_guard>`_.
 
 The `Scorecard API
-<https://api.securityscorecards.dev/projects/github.com/netresearch/typo3_http_guard>`_ is bound to its
+<https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard>`_ is bound to its
 stated source and date. Workflow success does not establish a particular score or a Best
 Practices/Baseline level. The supported exact repository-URL and project-name searches return an empty
 list. Registration metadata and evidence-backed answers are prepared, but authenticated registration

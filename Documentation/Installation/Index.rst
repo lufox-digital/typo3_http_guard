@@ -204,6 +204,12 @@ TYPO3 14.3 or :literal:`/typo3/install.php` on TYPO3 13.4, log in with the
 password of the Install Tool and choose :guilabel:`Maintenance > Flush cache`.
 The last resort is to delete the folder :file:`typo3temp/var/cache/`.
 
+If the policy has :ref:`connection profiles <connections>`, remove the key
+:literal:`connections` before you return to a version before 0.2.0, with and
+without Composer. Such a version rejects the key: every page and almost every
+command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
+included.
+
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
 TYPO3 HTTP path. Deployment and rollback steps are described in
