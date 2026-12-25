@@ -60,9 +60,11 @@ Guzzle wiederholt manche gescheiterten Requests selbst, zum Beispiel wenn ein
 Server seine Antwort innerhalb der Header abbricht. Die Schranke würde den
 zweiten Versuch ablehnen und den Fehler des Servers verdecken. Die Lease setzt
 deshalb die private Option :literal:`_curl_retries`, in der Guzzle seine
-Versuche zählt; Guzzle gibt dann auf und meldet diesen Fehler. Die Schranke
-hängt nicht von dieser Option ab: Ignoriert eine Version von Guzzle sie, wird
-das zweite Handle wie beschrieben abgelehnt.
+Versuche zählt; Guzzle gibt dann auf und meldet diesen Fehler. Guzzle schreibt
+dabei von drei Versuchen und nennt den Body des Requests als Ursache; die Lease
+setzt an die Stelle dieses Textes die wirkliche Ursache. Die Schranke hängt
+nicht von dieser Option ab: Ignoriert eine Version von Guzzle sie, wird das
+zweite Handle wie beschrieben abgelehnt.
 
 :literal:`RuntimeSupport::assertTransportContracts()` prüft zusätzlich die
 Form der privaten :literal:`HandlerStack.stack`-Inventarliste mit einem

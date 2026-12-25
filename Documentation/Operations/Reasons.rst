@@ -65,7 +65,9 @@ investigation; it does not permit an automatic replacement transport.
       - Schema error, inconsistent registry or middleware position, a request
         factory that code created with a client factory class of its own, or a
         request of the RequestFactory or of the container's HTTP client before
-        the guard is registered.
+        the guard is registered. Only from :literal:`doctor`: the client factory
+        in the container creates clients without the handlers of the guard, or
+        none at all.
       - Read the message, which names the cause, see
         :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, check whether an

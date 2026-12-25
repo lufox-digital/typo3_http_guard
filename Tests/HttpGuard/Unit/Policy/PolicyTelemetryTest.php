@@ -104,6 +104,36 @@ final class PolicyTelemetryTest extends TestCase
         self::assertSame(1, $broken->loggerFailureCount());
     }
 
+    /** A correlation ID of 28 digits says that the log writer may have sent the request itself. */
+    public function testARefusalOfUnclearOriginIsLoggedOnceAMinuteForEachReasonAndServer(): void
+    {
+        $clock    = new TelemetryTestClock();
+        $rows     = [];
+        $reporter = new DecisionReporter(
+            GuardConfig::fromArray(['logging' => ['hostMode' => 'plain']]),
+            $clock,
+            static function (array $row) use (&$rows): void {
+                $rows[] = [$row['reasonCode'], $row['scheme'], $row['host'], $row['port']];
+            },
+        );
+        $refusals = [
+            ['address_forbidden', 'https', 'one.example', 443],
+            ['resolution_unverified', 'https', 'one.example', 443],
+            ['address_forbidden', 'http', 'one.example', 443],
+            ['address_forbidden', 'https', 'two.example', 443],
+            ['address_forbidden', 'https', 'one.example', 8443],
+        ];
+        foreach ([0, 60] as $seconds) {
+            $clock->seconds = $seconds;
+            $rows           = [];
+            foreach ([...$refusals, ...$refusals] as [$reason, $scheme, $host, $port]) {
+                $reporter->report(new DecisionEvent(1, 'ignored', 'enforce', 'deny', $reason, null, 'ignored', null, $scheme, $port, null, str_repeat('a', 28), $host));
+            }
+            self::assertSame($refusals, $rows);
+        }
+        self::assertSame(20, array_sum(array_column($reporter->metrics(), 'count')));
+    }
+
     public function testObserveEvaluationReportsOneSafeWouldDenyEvent(): void
     {
         $config   = GuardConfig::fromArray(['mode' => 'observe']);

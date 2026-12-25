@@ -23,6 +23,7 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
 final class DiagnosticsContractTest extends TestCase
@@ -184,6 +185,7 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
         );
         foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
             self::assertSame(3, $result->exitCode);
@@ -463,6 +465,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => $engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
         self::assertSame($exit, $result->exitCode);
@@ -498,6 +501,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => throw new PolicyException('configuration_invalid', AddressClassifier::RULES_DAMAGED),
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
         );
         $result = $diagnostics->policyCheck('https://api.example/');
         self::assertSame(3, $result->exitCode);

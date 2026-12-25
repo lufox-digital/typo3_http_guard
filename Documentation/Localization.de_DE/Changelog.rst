@@ -99,13 +99,13 @@ Das Paket lässt sich neben Paketen installieren, die noch
 Bisher verlangte es Version 2.0, und Composer lehnte die Installation ab.
 
 Ein Log-Writer wird nicht mehr für jede Entscheidung über eine Anfrage
-aufgerufen, die er selbst sendet, auch wenn er nicht auf die Antwort wartet. Ein
-Writer, der seine Einträge über HTTP an ein Log-System sendet, das die Policy
-ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die Obergrenze der
-Logeinträge je Minute erreicht war; mit dem Wert 1 für
-:literal:`logging.allowedSampleRate` rief sich ein solcher Writer ohne Ende
-selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine Ablehnung
-je Minute. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
+aufgerufen, die er für ein Entscheidungsereignis des Guards sendet, auch wenn er
+nicht auf die Antwort wartet. Ein Writer, der seine Einträge über HTTP an ein
+Log-System sendet, das die Policy ablehnt, wurde für jede Ablehnung erneut
+aufgerufen, bis die Obergrenze der Logeinträge je Minute erreicht war; mit dem
+Wert 1 für :literal:`logging.allowedSampleRate` rief sich ein solcher Writer
+ohne Ende selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine
+Ablehnung je Minute. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
 Promise-Callback einen aus der Antwort gebildeten Wert erhält, etwa ein Token,
 steht eine Ablehnung je Server und Grund einmal pro Minute im Log. Ein eigener
 Decision-Reporter erkennt die Anfragen des Log-Writers an der neuen Eigenschaft
@@ -254,9 +254,9 @@ Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
 Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
 Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
 im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
-Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, wie mit einem
-neueren Guzzle, und wird weiterhin einmal gesendet. In den Modi observe und
-disabled wiederholt Guzzle ihn wie bisher.
+Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, die diese
+Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal gesendet.
+In den Modi observe und disabled wiederholt Guzzle ihn wie bisher.
 
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
 :literal:`deny` gemeldet, zum Beispiel die Prüfung der verbundenen Adresse nach
@@ -328,7 +328,9 @@ nicht. Ein solcher Request ist nach dem Boot zu senden; ein Listener für das
 :literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled senden
 alle diese Requests; nach dem Boot meldet der Modus observe einen Request ohne
 die Handler des Guards als :literal:`would_deny` mit
-:literal:`configuration_invalid`. Siehe :ref:`security-coverage`.
+:literal:`configuration_invalid`. Wie bisher lehnt die Factory ihre Requests in
+jedem Modus ab, wenn eine Extension nach dem Boot einen Handler vor oder hinter
+denen des Guards hinzufügt. Siehe :ref:`security-coverage`.
 
 Jeder Request des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus enforce wird er mit :literal:`configuration_invalid`
@@ -354,17 +356,23 @@ Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
 prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
 Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
 diese noch die vorige Prüfung erfasst einen Client, den Code mit der
-Client-Factory des Core erzeugt, eine Request-Factory, die Code mit einem
-Argument erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container,
-den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt.
-Siehe :ref:`security-coverage`.
+Client-Factory des Core erzeugt, eine Request-Factory aus
+:php:`new RequestFactory()` oder einer eigenen Unterklasse, eine, die Code mit
+einem Argument erzeugt, bevor TYPO3 HTTP Guard lädt, einen Client im Container,
+den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt,
+oder die Clients einer Klasse, die ein Projekt an die Stelle der Client-Factory
+des Core setzt. Siehe :ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
 Ein solcher Writer erzeugte den Client oft, bevor der Guard registriert war,
 sodass seine Requests ohne Policy gesendet wurden. Im Modus enforce braucht ein
 Log-Server im internen Netz jetzt ein Endpoint-Profil, und der Writer muss den
-gebundenen Client dieses Profils verwenden. Siehe :ref:`api-sdk-options`.
+gebundenen Client dieses Profils verwenden. Jeder Eintrag wartet auf den
+Log-Server, und der Client bezieht seine Zeitlimits nur aus
+:literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout`: Ohne ein kurzes
+Limit kann ein Log-Server, der nicht antwortet, die Website anhalten. Siehe
+:ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
@@ -518,6 +526,15 @@ auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
 :literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
 anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 
+:literal:`http-guard:doctor` meldet :literal:`configuration_invalid` mit
+Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory
+des Core gesetzt hat und deren Clients die Handler des Guards auslassen. Dann
+prüft nichts die Requests der Request-Factory von TYPO3 und des Clients im
+Container, der Befehl antwortete aber mit :literal:`protected: true`. Dasselbe
+meldet er, wenn Guzzle die HTTP-Einstellungen von TYPO3 ablehnt, etwa eine
+fehlerhafte :literal:`base_uri`, und keinen Client erzeugt: Dann scheitert jeder
+Request.
+
 :literal:`http-guard:policy-check` wendet die Einstellung
 :literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
@@ -566,6 +583,12 @@ Siehe :ref:`api-stability`.
 gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
 URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
 enthält. Siehe :ref:`api-raw-uri`.
+
+Nach einem Update ohne Composer, zum Beispiel im Extension Manager, sind sofort
+alle Caches zu leeren. TYPO3 behält den bisherigen Service-Container, der nicht
+zu den neuen Dateien passt; Website und Backend antworten bis dahin mit HTTP
+500. Der Befehl :literal:`cache:flush` und das Install Tool funktionieren
+weiterhin. Siehe :ref:`installation-update`.
 
 .. _changelog-unreleased-connections:
 

@@ -130,12 +130,14 @@ Handbuch
 Geltungsbereich
 ===============
 
-Die Extension ersetzt keine Netzwerk-Firewall. Sie kontrolliert den
-dokumentierten TYPO3-HTTP-Pfad nach ihrer Registrierung und die von ihren
-Factories erzeugten Clients. Eingehende PSR-15-Middleware, frühe
-Bootstrap-Anfragen, fremde SDK-Clients, direkte cURL-Aufrufe und eigene
-Socketverbindungen benötigen eine separate Integration. Die vollständige
-Abgrenzung steht unter :ref:`security-coverage`.
+Die Extension ersetzt keine Netzwerk-Firewall. Sie kontrolliert die
+RequestFactory von TYPO3, den HTTP-Client im Container von TYPO3 und die von
+ihren eigenen Factories erzeugten Clients. Während TYPO3 bootet, lehnt der Modus
+enforce die Requests der ersten beiden ab, die anderen Modi senden sie.
+Eingehende PSR-15-Middleware, andere Clients, die Code während des Boots
+erzeugt, fremde SDK-Clients, direkte cURL-Aufrufe und eigene Socketverbindungen
+benötigen eine separate Integration. Die vollständige Abgrenzung steht unter
+:ref:`security-coverage`.
 
 Die optionale nr-vault-Anpassung gehört zu einer gesonderten Migration;
 die globale Extension schützt Vault nicht automatisch. Das API-Kapitel

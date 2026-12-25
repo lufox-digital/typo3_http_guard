@@ -169,6 +169,19 @@ Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
 
+Without Composer, TYPO3 keeps its former service container after an update of
+the extension, also after one in the Extension Manager. That container does not
+fit the new files: the website and the backend answer with HTTP 500 until all
+caches are flushed. Run :literal:`cache:flush` right after the files have
+changed, also on the way back to an earlier version.
+
+Without a command line, use the Install Tool. It also opens while the website
+answers with HTTP 500. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
+open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+on TYPO3 13.4, log in with the password of the Install Tool and choose
+:guilabel:`Maintenance > Flush cache`. The last resort is to delete the folder
+:file:`typo3temp/var/cache/`.
+
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the
 TYPO3 HTTP path. Deployment and rollback steps are described in
