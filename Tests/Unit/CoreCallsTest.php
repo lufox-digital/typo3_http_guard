@@ -21,6 +21,8 @@ use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInt
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\RequestInterface;
@@ -94,6 +96,21 @@ final class CoreCallsTest extends TestCase
         yield 'enforce' => ['enforce', ['deny:configuration_invalid'], 0];
         yield 'observe' => ['observe', ['would_deny:configuration_invalid'], 1];
         yield 'disabled' => ['disabled', [], 1];
+    }
+
+    /** TYPO3 loads extensions that do not depend on each other in the order of their keys, and it keeps the class that it found first for a name. */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testAFactoryFromBeforeTheStartOfTheGuardLeavesNoLaterOneUnguarded(): void
+    {
+        $this->start();
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'] = [];
+        self::assertSame(RequestFactory::class, GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory())::class);
+        define('TYPO3', true);
+        require dirname(__DIR__, 2) . '/ext_localconf.php';
+        $handler = new MockHandler([new Response(204)]);
+        self::assertSame('configuration_invalid', $this->refusal(GeneralUtility::makeInstance(RequestFactory::class, $this->clientFactory($handler)), 'https://api.example/'));
+        self::assertCount(1, $handler);
     }
 
     public function testTheClientFactoryClassOfTheContainerIsNoForeignOne(): void
