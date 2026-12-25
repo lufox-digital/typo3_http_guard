@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Utils;
-use Netresearch\HttpGuard\PublicFetchLimitException;
-use Netresearch\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\PublicFetchLimitException;
+use Lufox\HttpGuard\PublicFetchLimits;
 use Psr\Http\Message\StreamInterface;
 use Throwable;
 

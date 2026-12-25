@@ -120,7 +120,7 @@ Pinning
 
 Policy
     Die validierte Konfiguration von HTTP Guard unter
-    :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`
     zusammen mit den eingebauten Adressregeln.
 
 Policyrevision (policy revision)

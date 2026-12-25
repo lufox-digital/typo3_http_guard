@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
 use RuntimeException;
 
 /** Labels read from a shipped language file. A key the file does not have is recorded. */

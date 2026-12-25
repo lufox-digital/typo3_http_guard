@@ -7,19 +7,19 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\NrHttpGuard\Analysis\ControlCenter;
-use Netresearch\NrHttpGuard\Analysis\CounterReader;
-use Netresearch\NrHttpGuard\Analysis\HealthInterface;
-use Netresearch\NrHttpGuard\Backend\View\ChartPresenter;
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
-use Netresearch\NrHttpGuard\Backend\View\ListPresenter;
-use Netresearch\NrHttpGuard\Backend\View\Presenter;
-use Netresearch\NrHttpGuard\Backend\View\StatePresenter;
-use Netresearch\NrHttpGuard\Backend\View\Tables;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Analysis\ControlCenter;
+use Lufox\LfHttpGuard\Analysis\CounterReader;
+use Lufox\LfHttpGuard\Analysis\HealthInterface;
+use Lufox\LfHttpGuard\Backend\View\ChartPresenter;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Backend\View\ListPresenter;
+use Lufox\LfHttpGuard\Backend\View\Presenter;
+use Lufox\LfHttpGuard\Backend\View\StatePresenter;
+use Lufox\LfHttpGuard\Backend\View\Tables;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
 
 /**
  * What the presenters of the module read, for a protected installation without findings.

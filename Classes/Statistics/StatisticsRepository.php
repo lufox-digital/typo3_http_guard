@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 use Closure;
 use Doctrine\DBAL\Exception\DeadlockException;
@@ -28,7 +28,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
  */
 final readonly class StatisticsRepository
 {
-    public const TABLE = 'tx_nrhttpguard_decision_stat';
+    public const TABLE = 'tx_lfhttpguard_decision_stat';
 
     /** Hour and decision pairs decisionsByHour() reads at most; 30 days hold up to 2880. */
     public const MAX_HOURLY_GROUPS = 10000;

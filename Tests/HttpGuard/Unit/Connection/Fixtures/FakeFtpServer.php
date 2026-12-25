@@ -53,7 +53,7 @@ $logFile = $config['log'];
 $tls     = $config['tls'] ?? 'none';
 $files   = is_array($config['files'] ?? null) ? $config['files'] : [];
 foreach (is_array($config['generate'] ?? null) ? $config['generate'] : [] as $path => $bytes) {
-    $files[$path] = Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess::generated((string) $path, (int) $bytes);
+    $files[$path] = Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess::generated((string) $path, (int) $bytes);
 }
 $dirs = ['/' => true];
 foreach (array_merge(array_keys($files), is_array($config['directories'] ?? null) ? array_map(static fn (string $d): string => $d . '/x', $config['directories']) : []) as $path) {

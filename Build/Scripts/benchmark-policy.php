@@ -8,15 +8,15 @@
 declare(strict_types=1);
 use Composer\InstalledVersions;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\Resolution;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\Resolution;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\TargetNormalizer;
 
 require_once dirname(__DIR__, 2) . '/Tests/bootstrap.php';
 $root     = dirname(__DIR__, 2);

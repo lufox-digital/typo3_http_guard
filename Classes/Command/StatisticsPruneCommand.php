@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Command;
+namespace Lufox\LfHttpGuard\Command;
 
 use Closure;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;

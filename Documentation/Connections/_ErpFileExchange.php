@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Service;
 
 use InvalidArgumentException;
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\TransferCredentials;
 use Psr\Log\LoggerInterface;
 
 final readonly class ErpFileExchange

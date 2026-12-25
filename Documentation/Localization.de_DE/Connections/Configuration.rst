@@ -8,7 +8,7 @@ Ein Verbindungsprofil benennt ein geprüftes Ziel, das kein HTTP spricht:
 Protokoll, Host und Port, die Netze, in denen seine Adressen liegen müssen,
 und wer dafür verantwortlich ist. Ohne Profil gibt es keine Verbindung.
 Profile stehen unter dem Schlüssel :literal:`connections` von
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, neben den
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`, neben den
 Optionen aus :ref:`configuration-options`.
 
 .. confval:: connections
@@ -47,7 +47,7 @@ ohne Fehlermeldung.
 
     // Hosts, Adressen und Host-Schlüssel durch die freigegebenen Produktionswerte ersetzen.
     // Nur der Schlüssel "connections" wird zugewiesen, alle anderen Optionen bleiben unverändert.
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['connections'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['connections'] = [
         'erp-files' => [
             'target' => 'ftpes://files.erp.internal.example',
             'allowedCidrs' => ['10.23.5.12/32'],

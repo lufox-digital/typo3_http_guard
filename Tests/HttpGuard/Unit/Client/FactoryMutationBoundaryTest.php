@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Client;
+namespace Lufox\HttpGuard\Tests\Unit\Client;
 
 use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, ResolverInterface, SystemClock, TargetNormalizer};
-use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
-use Netresearch\HttpGuard\Tests\Unit\Client\Fixtures\OuterMiddleware;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, ResolverInterface, SystemClock, TargetNormalizer};
+use Lufox\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
+use Lufox\HttpGuard\Tests\Unit\Client\Fixtures\OuterMiddleware;
+use Lufox\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -34,7 +34,7 @@ final class FactoryMutationBoundaryTest extends TestCase
             static function ($request, array $options) use ($response) {
                 self::assertSame('POST', $request->getMethod());
                 self::assertSame('payload', (string) $request->getBody());
-                self::assertFalse($options['nr_http_guard_envelope']->publicFetch);
+                self::assertFalse($options['lf_http_guard_envelope']->publicFetch);
 
                 return Create::promiseFor($response);
             }

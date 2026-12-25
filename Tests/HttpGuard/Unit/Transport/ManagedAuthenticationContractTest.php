@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\OptionSanitizer;
-use Netresearch\HttpGuard\Transport\RuntimeSupport;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\OptionSanitizer;
+use Lufox\HttpGuard\Transport\RuntimeSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

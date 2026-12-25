@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /** @internal Bounded DNS wire format parser; no resolver or transport fallback. */
 final class DnsPacketCodec

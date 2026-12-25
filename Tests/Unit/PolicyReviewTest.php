@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\NrHttpGuard\Diagnostics\PolicyReview;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\LfHttpGuard\Diagnostics\PolicyReview;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

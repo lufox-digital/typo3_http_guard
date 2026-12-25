@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use Closure;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use GuzzleHttp\Cookie\CookieJarInterface;
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
 

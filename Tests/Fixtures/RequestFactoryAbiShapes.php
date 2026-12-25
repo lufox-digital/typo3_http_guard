@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use LogicException;
 use Psr\Http\Message\ResponseInterface;

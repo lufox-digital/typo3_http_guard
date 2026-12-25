@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Command;
+namespace Lufox\LfHttpGuard\Command;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticResult;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticResult;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Symfony\Component\Console\Input\InputInterface;

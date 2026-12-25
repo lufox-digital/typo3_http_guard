@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use Closure;
 use DateTimeImmutable;
 use Error;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DnsAnswer, DnsQueryInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, StaticThenDnsResolver, TargetNormalizer};
+use Lufox\HttpGuard\{AddressClassifier, ClockInterface, DnsAnswer, DnsQueryInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, StaticThenDnsResolver, TargetNormalizer};
 use PHPUnit\Framework\TestCase;
 
 final class PolicyTestClock implements ClockInterface

@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Utils;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\OptionSanitizer;
-use Netresearch\HttpGuard\Transport\RequestEnvironmentProbe;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\OptionSanitizer;
+use Lufox\HttpGuard\Transport\RequestEnvironmentProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -394,16 +394,16 @@ final class OptionSanitizerContractTest extends TestCase
             'HTTP_PROXYS' => 'longer',
             'ALL_PROXY'   => 'socks5://param.invalid:1',
         ];
-        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('HTTP_PROXY'));
-        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('http_proxy'));
-        self::assertFalse(\Netresearch\HttpGuard\Transport\getenv('Http'));
-        self::assertSame('longer', \Netresearch\HttpGuard\Transport\getenv('HTTP_PROXYS'));
-        self::assertSame('socks5://param.invalid:1', \Netresearch\HttpGuard\Transport\getenv('ALL_PROXY'));
+        self::assertFalse(\Lufox\HttpGuard\Transport\getenv('HTTP_PROXY'));
+        self::assertFalse(\Lufox\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertFalse(\Lufox\HttpGuard\Transport\getenv('Http'));
+        self::assertSame('longer', \Lufox\HttpGuard\Transport\getenv('HTTP_PROXYS'));
+        self::assertSame('socks5://param.invalid:1', \Lufox\HttpGuard\Transport\getenv('ALL_PROXY'));
         foreach (array_keys(RequestEnvironmentProbe::$requestVariables) as $name) {
-            self::assertFalse(\Netresearch\HttpGuard\Transport\getenv($name, true));
+            self::assertFalse(\Lufox\HttpGuard\Transport\getenv($name, true));
         }
         putenv('http_proxy=http://process.invalid:1');
-        self::assertSame('http://process.invalid:1', \Netresearch\HttpGuard\Transport\getenv('http_proxy'));
+        self::assertSame('http://process.invalid:1', \Lufox\HttpGuard\Transport\getenv('http_proxy'));
     }
 
     #[RunInSeparateProcess]
@@ -442,7 +442,7 @@ final class OptionSanitizerContractTest extends TestCase
     {
         require_once __DIR__ . '/Fixtures/RequestEnvironment.php';
         // Before the first lookup of the constant in this process, which the namespace answers from now on.
-        define('Netresearch\\HttpGuard\\Transport\\PHP_OS_FAMILY', 'Windows');
+        define('Lufox\\HttpGuard\\Transport\\PHP_OS_FAMILY', 'Windows');
         RequestEnvironmentProbe::$windows = true;
         putenv('Https_Proxy=http://proxy.invalid:3128');
         putenv('NO_PROXY=localhost');

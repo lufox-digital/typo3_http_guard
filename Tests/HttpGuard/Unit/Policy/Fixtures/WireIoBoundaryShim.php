@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Policy\Fixtures;
 
 final class WireIoBoundaryState
 {
@@ -82,9 +82,9 @@ final class WireIoBoundaryState
     }
 }
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\WireIoBoundaryState as State;
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\WireIoBoundaryState as State;
 
 function stream_socket_client(
     string $address,

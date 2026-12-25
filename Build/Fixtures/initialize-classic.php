@@ -7,8 +7,8 @@
 
 declare(strict_types=1);
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\ClassLoadingInformation;
 use TYPO3\CMS\Core\Core\Environment;
@@ -17,13 +17,13 @@ use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Package\PackageManager;
 
 $fixture = realpath($argv[1] ?? '');
-if ($fixture === false || !is_dir($fixture . '/typo3conf/ext/nr_http_guard')) {
+if ($fixture === false || !is_dir($fixture . '/typo3conf/ext/lf_http_guard')) {
     throw new RuntimeException('A prepared classic extension fixture is required.');
 }
 putenv('TYPO3_PATH_ROOT=' . $fixture);
 putenv('TYPO3_PATH_APP=' . $fixture);
 $loader = require $fixture . '/vendor/autoload.php';
-// Netresearch review (2026-10-18): TYPO3 initialization, no command execution.
+// Reviewed on 2026-10-18: TYPO3 initialization, no command execution.
 // The rule mistakes the class name for the unanchored "system" function pattern.
 // nosemgrep: php.lang.security.exec-use.exec-use
 SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
@@ -37,16 +37,16 @@ $packageManager = $container->get(PackageManager::class);
 if (!$packageManager instanceof PackageManager) {
     throw new RuntimeException('Unexpected native package manager.');
 }
-if ($packageManager->isPackageActive('nr_http_guard')) {
+if ($packageManager->isPackageActive('lf_http_guard')) {
     throw new RuntimeException('Classic fixture must begin with the installed extension inactive.');
 }
-$packageManager->activatePackage('nr_http_guard');
+$packageManager->activatePackage('lf_http_guard');
 ClassLoadingInformation::dumpClassLoadingInformation();
 $packageStates = require $fixture . '/typo3conf/PackageStates.php';
-if (($packageStates['packages']['nr_http_guard']['packagePath'] ?? null) !== 'typo3conf/ext/nr_http_guard/') {
+if (($packageStates['packages']['lf_http_guard']['packagePath'] ?? null) !== 'typo3conf/ext/lf_http_guard/') {
     throw new RuntimeException('Native classic extension activation was not persisted.');
 }
-if (!$packageManager->isPackageActive('nr_http_guard') || !ClassLoadingInformation::isClassLoadingInformationAvailable() || !class_exists(RequestFactoryCompatibility::class) || !class_exists(GuardConfig::class)) {
+if (!$packageManager->isPackageActive('lf_http_guard') || !ClassLoadingInformation::isClassLoadingInformationAvailable() || !class_exists(RequestFactoryCompatibility::class) || !class_exists(GuardConfig::class)) {
     throw new RuntimeException('Native classic extension activation failed.');
 }
 echo json_encode(

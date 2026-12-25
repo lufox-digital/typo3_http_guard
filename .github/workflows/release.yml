@@ -119,9 +119,9 @@ jobs:
       id-token: write
       attestations: write
     with:
-      archive-prefix: nr-http-guard
-      package-name: netresearch/nr-http-guard
-      extension-key: nr_http_guard
+      archive-prefix: lf-http-guard
+      package-name: lufox/lf-http-guard
+      extension-key: lf_http_guard
       exclude-from-packaging: Build/ExcludeFromPackaging.php
       # Shared SBOM generation scans the checkout for a supplemental repository
       # inventory; it does not resolve the installed PHP/TYPO3 dependency graph.
@@ -170,7 +170,7 @@ jobs:
       - name: Derive the canonical package manifest without publishing another asset
         working-directory: verifier
         env:
-          CANONICAL_ZIP: ${{ runner.temp }}/nr-http-guard-canonical.zip
+          CANONICAL_ZIP: ${{ runner.temp }}/lf-http-guard-canonical.zip
           SOURCE_SHA: ${{ needs.verify-tag.outputs.source-sha }}
         shell: bash
         run: |
@@ -203,7 +203,7 @@ jobs:
           mkdir release-assets
           gh release download "$TAG" --repo "$REPO" --dir release-assets
           cd release-assets
-          PREFIX="nr-http-guard-${TAG#v}"
+          PREFIX="lf-http-guard-${TAG#v}"
           PAYLOADS=("$PREFIX.zip" "$PREFIX.tar.gz" "$PREFIX.sbom.spdx.json" "$PREFIX.sbom.cdx.json" checksums.txt)
           for payload in "${PAYLOADS[@]}"; do
             printf '%s\n' "$payload" "$payload.sigstore.json"
@@ -258,7 +258,7 @@ jobs:
               raise SystemExit('Empty canonical package manifest')
 
           def relative(name):
-              prefix = 'nr-http-guard/'
+              prefix = 'lf-http-guard/'
               if not name.startswith(prefix):
                   raise SystemExit('Unexpected archive root')
               name = name[len(prefix):]

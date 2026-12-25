@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\CsvExporter;
+use Lufox\LfHttpGuard\Analysis\CsvExporter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

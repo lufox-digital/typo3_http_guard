@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -26,16 +26,16 @@ final class RecordingSwitchedOffTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '7']],
+        'EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '7']],
     ];
 
     #[Test]
     public function aSiteThatSwitchedTheStatisticsOffRecordsNothing(): void
     {
-        $api      = $this->get(ExtensionConfiguration::class)->get('nr_http_guard');
+        $api      = $this->get(ExtensionConfiguration::class)->get('lf_http_guard');
         $settings = $this->get(StatisticsConfiguration::class)->settings();
         self::assertIsArray($api);
         self::assertSame(['0', '7'], [$api['statisticsEnabled'], $api['statisticsRetentionDays']]);
@@ -50,6 +50,6 @@ final class RecordingSwitchedOffTest extends FunctionalTestCase
         $recorder = $this->get(DecisionRecorder::class);
         self::assertSame(0, $recorder->metrics()['buffered']);
         $recorder->flush();
-        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('tx_nrhttpguard_decision_stat')->count('*', 'tx_nrhttpguard_decision_stat', []));
+        self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('tx_lfhttpguard_decision_stat')->count('*', 'tx_lfhttpguard_decision_stat', []));
     }
 }

@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Service;
 
 use GuzzleHttp\Exception\GuzzleException;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use RuntimeException;
 use TYPO3\CMS\Core\Http\RequestFactory;
 

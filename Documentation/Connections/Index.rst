@@ -93,7 +93,7 @@ First steps
 
     See :ref:`connections-operations` for the output and exit codes.
 3.  The developer injects
-    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` into a
+    :php:`Lufox\HttpGuard\ConnectionClientFactoryInterface` into a
     service and names the profile there: :ref:`connections-usage`. For SFTP
     and remote commands continue with :ref:`connections-ssh`.
 4.  Test one permitted operation and one denial through the real code path,

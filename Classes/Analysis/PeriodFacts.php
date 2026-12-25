@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /** @internal What holds for all decisions of a period, whatever filter a list has. */
 final readonly class PeriodFacts

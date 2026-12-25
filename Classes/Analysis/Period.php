@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
 
 /** @internal Reporting period of the control center, counted in whole hour buckets. */
 enum Period: string

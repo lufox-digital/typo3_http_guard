@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
 /** @internal Builds the addresses of the control center views. */
 interface LinksInterface

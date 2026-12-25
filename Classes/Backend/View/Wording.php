@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
-use Netresearch\NrHttpGuard\Analysis\RiskFactor;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Analysis\RiskAssessor;
+use Lufox\LfHttpGuard\Analysis\RiskFactor;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
 
 /**
  * Names and explanations of what the analysis reports: reasons, levels, extensions and

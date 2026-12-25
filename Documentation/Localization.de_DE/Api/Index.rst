@@ -4,7 +4,7 @@
 Client-API
 ==========
 
-Die öffentlichen Interfaces stehen unter :php:`Netresearch\HttpGuard` und
+Die öffentlichen Interfaces stehen unter :php:`Lufox\HttpGuard` und
 werden durch TYPO3-Services bereitgestellt. Anwendungen sollten sich
 gebundene PSR-18-Clients oder Public Fetch injizieren lassen. Der Guzzle-Client
 dahinter ist intern und keine öffentliche API.
@@ -62,7 +62,7 @@ des Guards weglassen. Der Modus :literal:`observe` meldet
 Gebundene Integrationsclients
 =============================
 
-.. php:class:: Netresearch\HttpGuard\EndpointClientFactoryInterface
+.. php:class:: Lufox\HttpGuard\EndpointClientFactoryInterface
 
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
@@ -102,9 +102,9 @@ Policyfehler niemals mit einem ungeschützten Ersatzclient umgehen.
 Public Fetch
 ============
 
-.. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
+.. php:class:: Lufox\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Lufox\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Akzeptiert ausschließlich GET oder HEAD und baut eine eigene
@@ -122,7 +122,7 @@ ohne dass Secrets der ursprünglichen Integrationsanfrage weitergegeben werden.
     :caption: Roh-URL vor Erstellung eines PSR-7-Objekts prüfen
 
     use GuzzleHttp\Psr7\Uri;
-    use Netresearch\HttpGuard\TargetNormalizer;
+    use Lufox\HttpGuard\TargetNormalizer;
 
     $url = TargetNormalizer::withoutFragment($rawUrl);
     (new TargetNormalizer())->assertRawUri($url);
@@ -178,7 +178,7 @@ Andere Grenzen werden beim Aufruf übergeben:
 .. code-block:: php
     :caption: Engere Grenzen für eine Linkvorschau
 
-    use Netresearch\HttpGuard\PublicFetchLimits;
+    use Lufox\HttpGuard\PublicFetchLimits;
 
     $response = $publicFetchClient->fetch(
         new Uri($url),
@@ -415,19 +415,19 @@ Was stabil bleibt
 Die öffentliche API besteht aus diesen Typen. Der Code kennzeichnet sie mit
 :php:`@api`:
 
-*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
-*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
-    :php:`Netresearch\HttpGuard\PublicFetchLimits` und
-    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   :php:`Lufox\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Lufox\HttpGuard\PublicFetchClientInterface`,
+    :php:`Lufox\HttpGuard\PublicFetchLimits` und
+    :php:`Lufox\HttpGuard\PublicFetchLimitException`
 *   Für :ref:`Verbindungen, die kein HTTP sprechen <connections-usage>`:
-    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
-    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
-    :php:`Netresearch\HttpGuard\TransferCredentials`,
-    :php:`Netresearch\HttpGuard\GuardedSocket` und
-    :php:`Netresearch\HttpGuard\OutboundConnectionException`
-*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` und
-    :php:`Netresearch\HttpGuard\PolicyException`
-*   :php:`Netresearch\HttpGuard\TargetNormalizer`, aber nur dessen Methoden
+    :php:`Lufox\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Lufox\HttpGuard\FileTransferClientInterface`,
+    :php:`Lufox\HttpGuard\TransferCredentials`,
+    :php:`Lufox\HttpGuard\GuardedSocket` und
+    :php:`Lufox\HttpGuard\OutboundConnectionException`
+*   :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface` und
+    :php:`Lufox\HttpGuard\PolicyException`
+*   :php:`Lufox\HttpGuard\TargetNormalizer`, aber nur dessen Methoden
     :php:`assertRawUri()` und :php:`withoutFragment()`
 
 Eine Änderung dieser Typen, an der eine Extension scheitern kann, ist im

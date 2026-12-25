@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Throwable;
 
 /**

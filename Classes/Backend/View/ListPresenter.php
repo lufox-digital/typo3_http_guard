@@ -7,19 +7,19 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\Profile;
-use Netresearch\NrHttpGuard\Analysis\ProfileReport;
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
-use Netresearch\NrHttpGuard\Analysis\RiskFactor;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Analysis\UsageFacts;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Analysis\ViolationReport;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\Profile;
+use Lufox\LfHttpGuard\Analysis\ProfileReport;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\RiskFactor;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Analysis\UsageFacts;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Analysis\ViolationReport;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
 
 /**
  * The tables of extensions, destinations, policy violations and profiles. A row shows

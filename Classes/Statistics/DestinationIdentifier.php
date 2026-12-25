@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Configuration\HostKey;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Configuration\HostKey;
 use Throwable;
 
 /**
@@ -32,7 +32,7 @@ final class DestinationIdentifier
     public const SOURCE_ENV     = 'env';
     public const SOURCE_DERIVED = 'derived';
     public const SOURCE_NONE    = 'none';
-    private const DERIVATION    = 'nr_http_guard/statistics/destination-identifier/v1';
+    private const DERIVATION    = 'lf_http_guard/statistics/destination-identifier/v1';
     private ?string $source     = null;
     private ?string $key        = null;
 

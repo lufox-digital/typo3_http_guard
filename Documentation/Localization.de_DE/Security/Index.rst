@@ -103,7 +103,7 @@ Netzwerkmaßnahme:
   Guard registriert seine Handler in einem Listener für
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener einer
   anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
-  Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
+  Anfragen, braucht er den Eintrag :literal:`after: 'lf-http-guard/register'`.
 * Anfragen, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das Install
   Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, deshalb
   sendet seine eigene :php:`RequestFactory` diese Anfragen.

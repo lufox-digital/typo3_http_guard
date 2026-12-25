@@ -80,7 +80,7 @@ printf 'extendedKeyUsage=clientAuth\n' > "$cert_dir/client.ext"
 openssl x509 -req -days 2 -in "$cert_dir/client.csr" -CA "$cert_dir/ca.crt" -CAkey "$cert_dir/ca.key" -CAcreateserial -out "$cert_dir/client.crt" -extfile "$cert_dir/client.ext" >> "$run_dir/certificate.log" 2>&1
 chmod 755 "$cert_dir"
 chmod 644 "$cert_dir/server.key" "$cert_dir/server.crt" "$cert_dir/ca.crt"
-label="org.netresearch.http-guard.run=$run_id"
+label="de.lufox.http-guard.run=$run_id"
 # Capture immutable IDs at creation; teardown never enumerates/deletes foreign
 # resources, including similarly named containers from another checkout.
 for spec in 'public 203.0.115.0/24' 'private 10.23.4.0/24'; do

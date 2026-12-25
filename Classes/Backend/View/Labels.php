@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
 use NumberFormatter;
 use Throwable;
@@ -27,7 +27,7 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
  */
 final class Labels implements LabelsInterface
 {
-    public const FILE = 'LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf:';
+    public const FILE = 'LLL:EXT:lf_http_guard/Resources/Private/Language/locallang_mod.xlf:';
 
     private ?LanguageService $service   = null;
     private ?NumberFormatter $formatter = null;
@@ -114,7 +114,7 @@ final class Labels implements LabelsInterface
     public function manualVersion(): string
     {
         try {
-            return ExtensionManagementUtility::getExtensionVersion('nr_http_guard');
+            return ExtensionManagementUtility::getExtensionVersion('lf_http_guard');
         } catch (Throwable) {
             return '';
         }

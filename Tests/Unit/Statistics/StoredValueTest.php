@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Statistics\StoredValue;
+use Lufox\LfHttpGuard\Statistics\StoredValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

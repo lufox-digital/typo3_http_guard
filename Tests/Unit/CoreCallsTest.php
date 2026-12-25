@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use ArrayObject;
 use GuzzleHttp\Client;
@@ -17,9 +17,9 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -209,7 +209,7 @@ final class CoreCallsTest extends TestCase
                 $this->reported[] = $event->decision . ':' . $event->reasonCode;
             }
         };
-        $resolver = $this->createStub(\Netresearch\HttpGuard\ResolverInterface::class);
+        $resolver = $this->createStub(\Lufox\HttpGuard\ResolverInterface::class);
         $engine   = new PolicyEngine(new TargetNormalizer(), new AddressClassifier(), $resolver, $fixture->policy, $fixture->clock, $reporter);
         $class    = RequestFactoryCompatibility::replacementClass();
 

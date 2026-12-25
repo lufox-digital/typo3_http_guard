@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\Transport\InvocationRegistry;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\Transport\InvocationRegistry;
 use PHPUnit\Framework\TestCase;
 use WeakReference;
 

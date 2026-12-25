@@ -7,24 +7,24 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use FilesystemIterator;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\GuardedSocket;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\PublicFetchLimitException;
-use Netresearch\HttpGuard\PublicFetchLimits;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\Client\GuardedConnectionFactory;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\GuardedSocket;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\PublicFetchLimitException;
+use Lufox\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -78,7 +78,7 @@ final class PublicApiTest extends TestCase
     {
         $text = (string) file_get_contents(self::root() . $page);
         self::assertSame(1, preg_match('/^\.\. _api-stability:$(.*?)^\.\. _/ms', $text, $section), 'The section about the public API is missing');
-        preg_match_all('/:php:`(Netresearch\\\\HttpGuard\\\\\w+)`/', $section[1], $names);
+        preg_match_all('/:php:`(Lufox\\\\HttpGuard\\\\\w+)`/', $section[1], $names);
         $listed = $names[1];
         sort($listed);
         self::assertSame(self::PUBLIC, $listed);

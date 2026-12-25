@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures;
 
 use GuzzleHttp\Psr7\Request;
 use Psr\Http\Message\RequestFactoryInterface;

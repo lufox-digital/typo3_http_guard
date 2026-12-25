@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\{Create, PromiseInterface, Utils};
 use GuzzleHttp\Psr7\{Request, Response};
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, PolicyEngine, PolicyException, PolicyRegistry, SystemClock, TargetNormalizer};
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecycleReporter, LifecycleResolver};
-use Netresearch\HttpGuard\Transport\{GuardedTransferFactory, InvocationRegistry, ObservedRequest, TerminalGuardMiddleware, TransferDriver};
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, PolicyEngine, PolicyException, PolicyRegistry, SystemClock, TargetNormalizer};
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecycleReporter, LifecycleResolver};
+use Lufox\HttpGuard\Transport\{GuardedTransferFactory, InvocationRegistry, ObservedRequest, TerminalGuardMiddleware, TransferDriver};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -124,9 +124,9 @@ final class TerminalMutationBoundaryTest extends TestCase
         $promise = $handle(
             new Request('GET', 'https://public.example'),
             [
-                'nr_http_guard_context'    => $context,
-                'nr_http_guard_envelope'   => $envelope,
-                'nr_http_guard_invocation' => $token,
+                'lf_http_guard_context'    => $context,
+                'lf_http_guard_envelope'   => $envelope,
+                'lf_http_guard_invocation' => $token,
             ],
         );
         $this->assertDenial($promise, 'transport_unsupported');
@@ -147,9 +147,9 @@ final class TerminalMutationBoundaryTest extends TestCase
         )(
             new Request($method, 'https://public.example', [], $body),
             [
-                'nr_http_guard_context'    => $context,
-                'nr_http_guard_envelope'   => $envelope,
-                'nr_http_guard_invocation' => $token,
+                'lf_http_guard_context'    => $context,
+                'lf_http_guard_envelope'   => $envelope,
+                'lf_http_guard_invocation' => $token,
             ]
         );
         $this->assertDenial($promise, 'option_forbidden');

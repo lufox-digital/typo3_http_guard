@@ -19,7 +19,7 @@ for name in ('core13g7', 'core13g8', 'core14g7', 'core14g8'):
     manifest = json.loads((package / 'Build/Fixtures' / name / 'composer.json').read_text())
     manifest['repositories'] = [
         {'type': 'path', 'url': str(package),
-         'options': {'symlink': True, 'versions': {'netresearch/nr-http-guard': 'dev-main'}}}
+         'options': {'symlink': True, 'versions': {'lufox/lf-http-guard': 'dev-main'}}}
     ]
     (destination / 'composer.json').write_text(json.dumps(manifest, indent=2) + '\n')
     config = destination / 'config'

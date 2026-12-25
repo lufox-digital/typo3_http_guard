@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\DependencyInjection;
+namespace Lufox\LfHttpGuard\DependencyInjection;
 
 use GuzzleHttp\Client;
-use Netresearch\NrHttpGuard\Http\ContainerClientCheck;
+use Lufox\LfHttpGuard\Http\ContainerClientCheck;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;

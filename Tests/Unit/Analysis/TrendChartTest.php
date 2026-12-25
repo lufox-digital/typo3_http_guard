@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\TrendChart;
-use Netresearch\NrHttpGuard\Analysis\TrendPoint;
+use Lufox\LfHttpGuard\Analysis\TrendChart;
+use Lufox\LfHttpGuard\Analysis\TrendPoint;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

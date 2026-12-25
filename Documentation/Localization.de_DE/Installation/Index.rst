@@ -31,12 +31,12 @@ Mit Composer
 ============
 
 Die veröffentlichte 0.1-Reihe aus `Packagist
-<https://packagist.org/packages/netresearch/nr-http-guard>`_ installieren:
+<https://packagist.org/packages/lufox/lf-http-guard>`_ installieren:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.1
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -63,9 +63,9 @@ zusätzliches Paket :literal:`netresearch/http-guard`.
     .. code-block:: bash
         :caption: Eine abgebrochene Einrichtung wiederholen
 
-        composer remove netresearch/nr-http-guard
+        composer remove lufox/lf-http-guard
         vendor/bin/typo3 setup --force
-        composer require netresearch/nr-http-guard:^0.1
+        composer require lufox/lf-http-guard:^0.1
         vendor/bin/typo3 cache:flush
 
 .. _installation-classic:
@@ -73,15 +73,15 @@ zusätzliches Paket :literal:`netresearch/http-guard`.
 Klassisch ohne Composer
 =======================
 
-:literal:`nr_http_guard` aus dem `TYPO3 Extension Repository
-<https://extensions.typo3.org/extension/nr_http_guard>`_ installieren.
+:literal:`lf_http_guard` aus dem `TYPO3 Extension Repository
+<https://extensions.typo3.org/extension/lf_http_guard>`_ installieren.
 Anschließend die Extension im Extension Manager aktivieren und die Caches neu
 aufbauen. Damit gilt der Standardschutz ohne eigene Policy.
 
 Das TER-Paket enthält die Extension-Dateien direkt auf der obersten Ebene des
 Archivs. Die Quellarchive aus den `GitHub-Releases
 <https://github.com/lufox-digital/typo3_http_guard/releases>`_ enthalten einen
-Ordner :file:`nr-http-guard/`. Keines der Archive enthält ein zusätzliches
+Ordner :file:`lf-http-guard/`. Keines der Archive enthält ein zusätzliches
 Vendor-Verzeichnis. Die offizielle TYPO3-Installation stellt Guzzle,
 PSR-Komponenten und Symfony bereit.
 
@@ -94,14 +94,14 @@ PSR-Komponenten und Symfony bereit.
    TYPO3 14.0 bis 14.2 die Extension nicht aktivieren, obwohl der
    Versionsbereich in :file:`ext_emconf.php` es erlaubt: Die Aktivierung bricht
    mit demselben Code ab, und TYPO3 startet erst wieder, wenn der Eintrag
-   :literal:`nr_http_guard` aus :file:`typo3conf/PackageStates.php` entfernt
+   :literal:`lf_http_guard` aus :file:`typo3conf/PackageStates.php` entfernt
    ist. Getestet ist der Guard mit den offiziellen Paketen von 13.4.42 und
    14.3.14, beide mit Guzzle 8.6.0, Promises 3.2.0 und PSR-7 3.6.0.
 2. Die Extension aus dem TER installieren oder das dort heruntergeladene
    ZIP im Extension Manager importieren. Für eine manuelle Installation
    aus einem GitHub-Release das Quellarchiv entpacken und den **Inhalt**
-   seines Ordners :file:`nr-http-guard/` nach
-   :file:`typo3conf/ext/nr_http_guard/` kopieren. Die
+   seines Ordners :file:`lf-http-guard/` nach
+   :file:`typo3conf/ext/lf_http_guard/` kopieren. Die
    :file:`composer.json` der Extension muss direkt in diesem Zielordner
    liegen. Anschließend die Extension im Extension Manager aktivieren.
 3. System- und Dependency-Injection-Caches neu aufbauen. Die mitgelieferte
@@ -264,7 +264,7 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
 .. code-block:: bash
     :caption: Update innerhalb der installierten Release-Reihe
 
-    composer update netresearch/nr-http-guard
+    composer update lufox/lf-http-guard
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -273,7 +273,7 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
 Die Versionsbedingung :literal:`^0.1` aus :ref:`installation-composer`
 erlaubt nur Releases der Reihe 0.1.x: Composer installiert damit weder
 0.2.0 noch eine spätere Version und meldet eine solche beim Update nicht.
-:literal:`composer outdated netresearch/nr-http-guard` zeigt, ob es eine
+:literal:`composer outdated lufox/lf-http-guard` zeigt, ob es eine
 spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
 zuerst deren Changelog lesen und dann die Versionsbedingung mit
 :literal:`composer require` ändern.
@@ -331,7 +331,7 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
     .. code-block:: bash
         :caption: Die Extension aus einem Composer-Projekt entfernen
 
-        composer remove netresearch/nr-http-guard
+        composer remove lufox/lf-http-guard
         vendor/bin/typo3 cache:flush
 
 .. toctree::

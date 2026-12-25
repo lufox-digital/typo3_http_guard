@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use CurlHandle;
 use LogicException;

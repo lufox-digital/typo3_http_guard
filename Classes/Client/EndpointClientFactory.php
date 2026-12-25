@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Client;
+namespace Lufox\LfHttpGuard\Client;
 
 use Closure;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
 use Psr\Http\Client\ClientInterface;
 
 /** @internal */

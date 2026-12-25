@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\RequestPolicyContext;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\RequestPolicyContext;
 use Psr\Http\Message\RequestInterface;
 
 /** @internal */

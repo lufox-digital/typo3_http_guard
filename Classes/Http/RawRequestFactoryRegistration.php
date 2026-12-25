@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use Closure;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /** @internal */

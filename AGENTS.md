@@ -3,7 +3,7 @@
 
 ## Overview
 
-HTTP Guard is one TYPO3 extension, `nr_http_guard`. It checks the outbound HTTP requests of TYPO3 and refuses internal targets (SSRF protection); its embedded security kernel does not depend on TYPO3.
+HTTP Guard is one TYPO3 extension, `lf_http_guard`. It checks the outbound HTTP requests of TYPO3 and refuses internal targets (SSRF protection); its embedded security kernel does not depend on TYPO3.
 Read the nearest scoped instruction and the user's request before changing a file.
 Explicit user authorization takes precedence over repository guidance.
 
@@ -27,7 +27,7 @@ Install Python build requirements in an isolated environment as described in [CO
 | Native controlled transport tests | `composer ci:test:php:functional` |
 | Booted TYPO3 with the guard and the backend module | `composer ci:test:php:backend` |
 | Build scripts, workflows, changelogs and packaging, with the Python requirements from above | `python3 -m unittest discover -s Tests/Build -p 'test_*.py'` |
-| Deterministic extension archive | `python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip` |
+| Deterministic extension archive | `python3 Build/Scripts/build-extension.py --output .Build/lf_http_guard.zip` |
 
 ```bash
 composer check:harness

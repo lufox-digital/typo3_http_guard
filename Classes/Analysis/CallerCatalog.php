@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
 use Throwable;
 use TYPO3\CMS\Core\Package\PackageManager;
 

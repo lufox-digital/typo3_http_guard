@@ -11,7 +11,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/bootstrap.php';
 $seed = (int) (getenv('HTTP_GUARD_FUZZ_SEED') ?: '104729');
 mt_srand($seed, MT_RAND_MT19937);
-$properties  = new Netresearch\NrHttpGuard\Tests\Fuzz\OfflineProperties();
+$properties  = new Lufox\LfHttpGuard\Tests\Fuzz\OfflineProperties();
 $targetCalls = 0;
 $config->setTarget(
     static function (string $input) use ($properties, &$targetCalls): void {

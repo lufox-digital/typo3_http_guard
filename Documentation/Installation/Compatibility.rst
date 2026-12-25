@@ -50,7 +50,7 @@ describes the current source.
 Declared version constraints
 ============================
 
-.. list-table:: Composer requirements of netresearch/nr-http-guard
+.. list-table:: Composer requirements of lufox/lf-http-guard
     :header-rows: 1
     :widths: 30 30 40
 

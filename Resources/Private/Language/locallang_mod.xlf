@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-    <file source-language="en" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf" date="2026-12-24T00:00:00Z" product-name="nr_http_guard">
+    <file source-language="en" datatype="plaintext" original="EXT:lf_http_guard/Resources/Private/Language/locallang_mod.xlf" date="2026-12-24T00:00:00Z" product-name="lf_http_guard">
         <header/>
         <body>
             <trans-unit id="mlang_tabs_tab" resname="mlang_tabs_tab">
@@ -130,7 +130,7 @@
                 <source>Statistics table not available</source>
             </trans-unit>
             <trans-unit id="notice.storageUnavailable.text" resname="notice.storageUnavailable.text">
-                <source>The table tx_nrhttpguard_decision_stat is missing or out of date. Until that is repaired, no decision is recorded and the module shows no figures. Repair it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
+                <source>The table tx_lfhttpguard_decision_stat is missing or out of date. Until that is repaired, no decision is recorded and the module shows no figures. Repair it with {typo3} extension:setup, or with "Analyze Database Structure" in the Maintenance module (for system maintainers; System &gt; Maintenance on TYPO3 14.3, Admin Tools &gt; Maintenance on TYPO3 13.4).</source>
             </trans-unit>
             <trans-unit id="notice.readFailed.title" resname="notice.readFailed.title">
                 <source>The figures could not be read</source>
@@ -142,10 +142,10 @@
                 <source>Recording is switched off</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.text" resname="notice.recordingDisabled.text">
-                <source>Nothing is recorded until a system maintainer switches it on: with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4. The first figures appear with the next request.</source>
+                <source>Nothing is recorded until a system maintainer switches it on: with statisticsEnabled in the extension configuration of lf_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4. The first figures appear with the next request.</source>
             </trans-unit>
             <trans-unit id="notice.recordingDisabled.outdated" resname="notice.recordingDisabled.outdated">
-                <source>New decisions are not recorded; the views show what was recorded before. A system maintainer switches recording on with statisticsEnabled in the extension configuration of nr_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4.</source>
+                <source>New decisions are not recorded; the views show what was recorded before. A system maintainer switches recording on with statisticsEnabled in the extension configuration of lf_http_guard, under System &gt; Settings in TYPO3 14.3 and under Admin Tools &gt; Settings in TYPO3 13.4.</source>
             </trans-unit>
             <trans-unit id="notice.truncated.title" resname="notice.truncated.title">
                 <source>Analysis shortened</source>
@@ -1138,7 +1138,7 @@
                 <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
-                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change. Single requests are in the log channel Netresearch.HttpGuard.</source>
+                <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']. Flush all caches after a change. Single requests are in the log channel Lufox.HttpGuard.</source>
             </trans-unit>
             <trans-unit id="reason.test" resname="reason.test">
                 <source>Test an address: {typo3} http-guard:policy-check &lt;URL&gt;, for a profile with --endpoint &lt;profile&gt;.</source>

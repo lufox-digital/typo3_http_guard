@@ -103,7 +103,7 @@ klassischen Installation stattdessen :file:`typo3conf/ext/` durchsuchen:
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
         -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
-        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
+        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "lufox/lf-http-guard") | "vendor/" + .name' composer.lock)
 
 PHP-Bibliotheken, die eine Extension verwendet, erfasst die Suche nicht,
 zum Beispiel das SDK eines Zahlungsanbieters.
@@ -167,7 +167,7 @@ Policy eintragen:
 
     // Beobachtungsphase: bewerten und protokollieren, abgelehnte Anfragen trotzdem senden, nicht binden.
     // Zusammen mit der Extension ausrollen, wenn der Start nicht im Modus enforce erfolgen soll.
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
         'schemaVersion' => 1,
         'mode' => 'observe',
         'logging' => [
@@ -195,7 +195,7 @@ schreibt nur Warnungen:
     // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
     // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
     // Die Klassennamen sind voll qualifiziert, damit sich die Zeilen an eine Datei mit eigenen use-Zeilen anfügen lassen.
-    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['writerConfiguration'] = [
         \Psr\Log\LogLevel::INFO => [
             \TYPO3\CMS\Core\Log\Writer\FileWriter::class => ['logFileInfix' => 'http_guard'],
         ],
@@ -213,7 +213,7 @@ Reihenfolge startet die Extension im Modus :literal:`enforce`:
 .. code-block:: bash
     :caption: Die Extension nach der Policy installieren
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.1
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -260,7 +260,7 @@ Anfragen gesendet hat:
             select(.policyRevision == $rev and .decision != "allow")
             | [.decision, .reasonCode, (.host // "-"), (.port // "-"),
                ([.backtrace[]? | select(.file) | select(.file
-                   | test("/(netresearch/nr-http-guard|nr_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
+                   | test("/(lufox/lf-http-guard|lf_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
                  | "\(.file):\(.line)"] | first // "-")] | @tsv' \
         | sort | uniq -c | sort -rn
 

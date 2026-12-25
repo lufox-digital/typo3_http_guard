@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\GuardConfig;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -218,7 +218,7 @@ final class GuardConfigProfileContractTest extends TestCase
     #[DataProvider('outOfRangeScalars')]
     public function testOrdinaryOutOfRangeConfigurationHasTheFixedPolicyError(array $input): void
     {
-        $this->expectException(\Netresearch\HttpGuard\PolicyException::class);
+        $this->expectException(\Lufox\HttpGuard\PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         GuardConfig::fromArray($input);
     }

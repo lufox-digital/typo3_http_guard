@@ -105,7 +105,7 @@ dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Danach nennt
 die Meldung die Ursache; sie steht im TYPO3-Log, und die fünf Diagnosebefehle,
 die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
 
-*   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
+*   Die Policy in :literal:`EXTCONF.lf_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
     seines Bereichs. Die Meldung nennt die Option; wie die Website wieder läuft,
     beschreibt :ref:`configuration-recovery`.
@@ -115,8 +115,8 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     überschreibt eine fremde Zuordnung nicht und läuft nicht neben ihr.
 *   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` enthält einen
     Eintrag, der nicht aufrufbar ist, oder einen Eintrag unter einem der
-    Schlüssel :literal:`nr/http-guard-boundary` und
-    :literal:`nr/http-guard-terminal`. Ein Eintrag, den Code nach dem Start
+    Schlüssel :literal:`lf/http-guard-boundary` und
+    :literal:`lf/http-guard-terminal`. Ein Eintrag, den Code nach dem Start
     von TYPO3, zum Beispiel in :file:`ext_tables.php`, vor den ersten oder
     hinter den letzten Guard-Eintrag setzt, lässt jede geschützte Anfrage
     mit diesem Code scheitern. Ersetzt Code das ganze Array, scheitern Anfragen
@@ -195,9 +195,9 @@ ist. Nach jeder Policyänderung PHP-FPM und alle langlebigen Worker neu
 starten.
 
 Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn eine Anfrage
-eine der Optionen :literal:`nr_http_guard_context`,
-:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation` oder
-:literal:`nr_http_guard_grant` übergibt. Diese Namen sind der Extension
+eine der Optionen :literal:`lf_http_guard_context`,
+:literal:`lf_http_guard_envelope`, :literal:`lf_http_guard_invocation` oder
+:literal:`lf_http_guard_grant` übergibt. Diese Namen sind der Extension
 vorbehalten.
 
 .. _developer-troubleshooting-redirect-forbidden:
@@ -282,7 +282,7 @@ Im Log erscheinen keine Entscheidungsereignisse
     standardmäßig nach :file:`var/log/typo3_<hash>.log` (in einer
     klassischen Installation nach
     :file:`typo3temp/var/log/typo3_<hash>.log`), mit der
-    Komponente :literal:`Netresearch.HttpGuard`.
+    Komponente :literal:`Lufox.HttpGuard`.
 *   Eine Ablehnung, die vor der Guard-Middleware entsteht, zum Beispiel
     :literal:`grant_invalid` aus :php:`forEndpoint()` mit einer
     unbekannten ID, erzeugt kein Ereignis; siehe

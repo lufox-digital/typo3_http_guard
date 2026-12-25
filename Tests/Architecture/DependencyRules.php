@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Architecture;
+namespace Lufox\LfHttpGuard\Tests\Architecture;
 
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
@@ -18,35 +18,35 @@ final class DependencyRules
     public function testKernelDoesNotDependOnTypo3(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\HttpGuard'))
+            ->classes(Selector::inNamespace('Lufox\HttpGuard'))
             ->shouldNot()
             ->dependOn()
-            ->classes(Selector::inNamespace('TYPO3'), Selector::inNamespace('Netresearch\NrHttpGuard'));
+            ->classes(Selector::inNamespace('TYPO3'), Selector::inNamespace('Lufox\LfHttpGuard'));
     }
 
     public function testPolicyDoesNotDependOnClientOrTransport(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\HttpGuard'))
+            ->classes(Selector::inNamespace('Lufox\HttpGuard'))
             ->excluding(
-                Selector::inNamespace('Netresearch\HttpGuard\Client'),
-                Selector::inNamespace('Netresearch\HttpGuard\Transport'),
+                Selector::inNamespace('Lufox\HttpGuard\Client'),
+                Selector::inNamespace('Lufox\HttpGuard\Transport'),
             )
             ->shouldNot()
             ->dependOn()
             ->classes(
-                Selector::inNamespace('Netresearch\HttpGuard\Client'),
-                Selector::inNamespace('Netresearch\HttpGuard\Transport'),
+                Selector::inNamespace('Lufox\HttpGuard\Client'),
+                Selector::inNamespace('Lufox\HttpGuard\Transport'),
             );
     }
 
     public function testPolicyDoesNotDependOnGuzzleHandlers(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\HttpGuard'))
+            ->classes(Selector::inNamespace('Lufox\HttpGuard'))
             ->excluding(
-                Selector::inNamespace('Netresearch\HttpGuard\Client'),
-                Selector::inNamespace('Netresearch\HttpGuard\Transport'),
+                Selector::inNamespace('Lufox\HttpGuard\Client'),
+                Selector::inNamespace('Lufox\HttpGuard\Transport'),
             )
             ->shouldNot()
             ->dependOn()
@@ -57,15 +57,15 @@ final class DependencyRules
     public function testOnlyTheModuleUsesTheModuleAndTheBackendPackages(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard'))
+            ->classes(Selector::inNamespace('Lufox\LfHttpGuard'))
             ->excluding(
-                Selector::inNamespace('Netresearch\NrHttpGuard\Backend'),
-                Selector::inNamespace('Netresearch\NrHttpGuard\Tests'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Backend'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Tests'),
             )
             ->shouldNot()
             ->dependOn()
             ->classes(
-                Selector::inNamespace('Netresearch\NrHttpGuard\Backend'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Backend'),
                 Selector::inNamespace('TYPO3\CMS\Backend'),
                 Selector::inNamespace('TYPO3\CMS\Fluid'),
                 Selector::inNamespace('TYPO3Fluid'),
@@ -77,33 +77,33 @@ final class DependencyRules
     {
         return PHPat::rule()
             ->classes(
-                Selector::inNamespace('Netresearch\NrHttpGuard\Http'),
-                Selector::inNamespace('Netresearch\NrHttpGuard\Client'),
-                Selector::inNamespace('Netresearch\NrHttpGuard\Configuration'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Http'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Client'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Configuration'),
             )
             ->shouldNot()
             ->dependOn()
             ->classes(
-                Selector::inNamespace('Netresearch\NrHttpGuard\Statistics'),
-                Selector::inNamespace('Netresearch\NrHttpGuard\Analysis'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Statistics'),
+                Selector::inNamespace('Lufox\LfHttpGuard\Analysis'),
             );
     }
 
     public function testStatisticsDoNotDependOnTheirAnalysis(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard\Statistics'))
+            ->classes(Selector::inNamespace('Lufox\LfHttpGuard\Statistics'))
             ->shouldNot()
             ->dependOn()
-            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard\Analysis'));
+            ->classes(Selector::inNamespace('Lufox\LfHttpGuard\Analysis'));
     }
 
     public function testCommandsDoNotDependOnNativeTransferInternals(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard\Command'))
+            ->classes(Selector::inNamespace('Lufox\LfHttpGuard\Command'))
             ->shouldNot()
             ->dependOn()
-            ->classes(Selector::inNamespace('Netresearch\HttpGuard\Transport'));
+            ->classes(Selector::inNamespace('Lufox\HttpGuard\Transport'));
     }
 }

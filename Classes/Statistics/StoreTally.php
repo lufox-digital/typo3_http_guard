@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 /**
  * What a call to StatisticsRepository::add() has done so far. The calling code creates it and

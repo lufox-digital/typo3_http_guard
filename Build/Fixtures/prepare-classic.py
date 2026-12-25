@@ -26,7 +26,7 @@ manifest_path = archive.with_suffix(archive.suffix + '.manifest.json')
 manifest = json.loads(manifest_path.read_text())
 if manifest['archive_sha256'] != hashlib.sha256(archive.read_bytes()).hexdigest():
     raise SystemExit('Extension archive differs from its builder manifest')
-if manifest['extension_key'] != 'nr_http_guard' or not manifest['single_package']:
+if manifest['extension_key'] != 'lf_http_guard' or not manifest['single_package']:
     raise SystemExit('Unexpected extension archive identity')
 with zipfile.ZipFile(archive) as extension:
     if extension.testzip() is not None or set(extension.namelist()) != set(manifest['files']):
@@ -58,7 +58,7 @@ with zipfile.ZipFile(archive) as extension:
                              ('vendor', source / 'vendor'), ('index.php', source / 'index.php')]:
             (site / name).symlink_to(target, target_is_directory=target.is_dir())
         shutil.copytree(ROOT / 'Build/Fixtures' / ('classic' + major) / 'typo3conf', site / 'typo3conf')
-        target = site / 'typo3conf/ext/nr_http_guard'
+        target = site / 'typo3conf/ext/lf_http_guard'
         target.mkdir(parents=True)
         extension.extractall(target)
         (site / 'support').mkdir()

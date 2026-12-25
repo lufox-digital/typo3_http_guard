@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /** @internal The policy violations of one extension with one destination for one reason. */
 final readonly class ViolationReport

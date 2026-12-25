@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use Closure;
 use Doctrine\DBAL\Types\StringType;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;

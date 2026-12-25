@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use JsonException;
-use Netresearch\NrHttpGuard\Command\AbstractGuardCommand;
-use Netresearch\NrHttpGuard\Command\ConfigCheckCommand;
-use Netresearch\NrHttpGuard\Command\DoctorCommand;
-use Netresearch\NrHttpGuard\Command\LegacyReportCommand;
-use Netresearch\NrHttpGuard\Command\PolicyCheckCommand;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticResult;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Command\AbstractGuardCommand;
+use Lufox\LfHttpGuard\Command\ConfigCheckCommand;
+use Lufox\LfHttpGuard\Command\DoctorCommand;
+use Lufox\LfHttpGuard\Command\LegacyReportCommand;
+use Lufox\LfHttpGuard\Command\PolicyCheckCommand;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticResult;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Exception\InvalidOptionException;

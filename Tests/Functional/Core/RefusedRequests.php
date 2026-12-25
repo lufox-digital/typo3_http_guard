@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 
 /** A request to this machine: one that the guard lets through by mistake finds a closed port and leaves nothing. */
 trait RefusedRequests

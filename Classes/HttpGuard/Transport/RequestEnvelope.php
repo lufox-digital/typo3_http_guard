@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use GuzzleHttp\HandlerStack;
 use LogicException;
@@ -17,10 +17,10 @@ final readonly class RequestEnvelope
 {
     /** Request options that only the guard may set, between its two handlers. */
     public const RESERVED_OPTIONS = [
-        'nr_http_guard_context'    => true,
-        'nr_http_guard_envelope'   => true,
-        'nr_http_guard_invocation' => true,
-        'nr_http_guard_grant'      => true,
+        'lf_http_guard_context'    => true,
+        'lf_http_guard_envelope'   => true,
+        'lf_http_guard_invocation' => true,
+        'lf_http_guard_grant'      => true,
     ];
 
     /** @param HandlerStack<covariant callable(\Psr\Http\Message\RequestInterface, array<array-key, mixed>): \GuzzleHttp\Promise\PromiseInterface>|null $expectedHandler */

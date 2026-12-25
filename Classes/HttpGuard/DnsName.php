@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /**
  * @internal Names inside DNS records and in the questions that follow from them. RFC 2181, section 11, permits more in them

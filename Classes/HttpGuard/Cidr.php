@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /** @internal Binary canonical network helper. IPv4-mapped candidates use IPv4 membership. */
 final readonly class Cidr

@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\RejectionException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ServiceOfAnotherExtension;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\LfHttpGuard\Tests\Fixtures\ServiceOfAnotherExtension;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -64,8 +64,8 @@ final class ServiceWiringTest extends TestCase
     public function testTheHostListOfTheCoreAppliesToTheBoundClientsOfTheContainer(): void
     {
         $this->container = new ExtensionContainer([
-            'EXTCONF' => ['nr_http_guard' => ['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()], 'resolver' => ['staticHosts' => ['erp.test' => ['10.23.5.12']]]]],
-            'HTTP'    => ['allowed_hosts' => ['nr_http_guard' => ['other.example']]],
+            'EXTCONF' => ['lf_http_guard' => ['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()], 'resolver' => ['staticHosts' => ['erp.test' => ['10.23.5.12']]]]],
+            'HTTP'    => ['allowed_hosts' => ['lf_http_guard' => ['other.example']]],
         ], static function (ContainerBuilder $container): void {
             $container->register(ServiceOfAnotherExtension::class)->setAutowired(true)->setPublic(true);
         });
@@ -94,7 +94,7 @@ final class ServiceWiringTest extends TestCase
         $answer = static fn (callable $next): callable => static fn (): FulfilledPromise => new FulfilledPromise(new Response(204));
 
         return new ExtensionContainer(
-            ['EXTCONF' => ['nr_http_guard' => $policy], 'HTTP' => ['handler' => ['project/answer' => $answer]]],
+            ['EXTCONF' => ['lf_http_guard' => $policy], 'HTTP' => ['handler' => ['project/answer' => $answer]]],
             static function (ContainerBuilder $container): void {
                 $container->register(ServiceOfAnotherExtension::class)->setAutowired(true)->setPublic(true);
             },

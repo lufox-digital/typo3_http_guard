@@ -425,7 +425,7 @@ a refused redirect names the server that sent it. See :ref:`operations-logging`.
 :literal:`http-guard:config-check` prints in :literal:`policySource` where the
 policy comes from. This command and :literal:`http-guard:doctor` warn about a
 policy in a place that HTTP Guard does not read, for example
-:literal:`EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy
+:literal:`EXTENSIONS.lf_http_guard` or a key with a typing error. Such a policy
 had no effect, and nothing said so.
 
 :literal:`http-guard:config-check` prints a fingerprint of the key for hosts as
@@ -521,7 +521,7 @@ Excel. The module needs TYPO3 13.4 or 14.3 with the optional packages
 Recording is off by default. After an administrator switched on the extension
 setting :literal:`statisticsEnabled`, every policy decision is counted in
 hourly, aggregated counters in the new table
-:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+:literal:`tx_lfhttpguard_decision_stat`. No URL, path, header, body or resolved
 address is stored; destinations follow :literal:`logging.hostMode`. In the
 default configuration, the mode :literal:`hash` without a key, no destination is
 recorded, as in the decision log. The counters are bounded per process, per hour

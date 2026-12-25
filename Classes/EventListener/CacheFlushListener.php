@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\EventListener;
+namespace Lufox\LfHttpGuard\EventListener;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
 use TYPO3\CMS\Core\Cache\Event\CacheFlushEvent;
 use TYPO3\CMS\Core\Information\Typo3Version;
 

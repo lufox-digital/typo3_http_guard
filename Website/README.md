@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # HTTP Guard policy explorer
 
-Standalone German/English GitHub Pages application for `netresearch/nr-http-guard`.
+Standalone German/English GitHub Pages application for `lufox/lf-http-guard`.
 The language control preserves inputs and selected views. `?lang=de` and
 `?lang=en` select a language explicitly; otherwise the browser language is used.
 Each view has an address of its own: `#explorer`, `#atlas`, `#validation` and

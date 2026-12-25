@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\Period;
 use PHPUnit\Framework\TestCase;
 
 final class PeriodTest extends TestCase

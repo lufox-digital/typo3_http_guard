@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
 use Closure;
 use Error;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\RemotePath;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
-use Netresearch\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\RemotePath;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\TraceProbe;
+use Lufox\HttpGuard\TransferCredentials;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -207,8 +207,8 @@ final class TransferInputTest extends TestCase
         self::assertSame(['second-account', '', 'transfer-account', 'fixture-secret-value'], [$other->username(), $other->password(), $credentials->username(), $credentials->password()]);
 
         // The forged payload is a literal: an object of the class without properties, and nothing a caller supplies.
-        self::assertSame('Netresearch\HttpGuard\TransferCredentials', TransferCredentials::class, 'The payload below names the class');
-        foreach ([static fn () => serialize($credentials), static fn () => unserialize('O:41:"Netresearch\HttpGuard\TransferCredentials":0:{}')] as $operation) {
+        self::assertSame('Lufox\HttpGuard\TransferCredentials', TransferCredentials::class, 'The payload below names the class');
+        foreach ([static fn () => serialize($credentials), static fn () => unserialize('O:35:"Lufox\HttpGuard\TransferCredentials":0:{}')] as $operation) {
             try {
                 $operation();
                 self::fail('Credentials took part in serialization');

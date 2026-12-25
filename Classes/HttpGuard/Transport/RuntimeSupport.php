@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use Composer\InstalledVersions;
 use GuzzleHttp\ClientInterface;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionProperty;

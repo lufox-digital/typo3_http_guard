@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
-use Netresearch\NrHttpGuard\Analysis\CounterReader;
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
-use Netresearch\NrHttpGuard\Analysis\ProfileReport;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Analysis\CounterReader;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\PeriodFacts;
+use Lufox\LfHttpGuard\Analysis\ProfileReport;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
 
 /**
  * What the guard does at the moment, what needs an action, and what limits the figures: the
@@ -22,9 +22,9 @@ use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
  *
  * @internal
  *
- * @phpstan-import-type Health from \Netresearch\NrHttpGuard\Analysis\HealthInterface
- * @phpstan-import-type Storage from \Netresearch\NrHttpGuard\Analysis\CounterReader
- * @phpstan-import-type Totals from \Netresearch\NrHttpGuard\Analysis\ControlCenter
+ * @phpstan-import-type Health from \Lufox\LfHttpGuard\Analysis\HealthInterface
+ * @phpstan-import-type Storage from \Lufox\LfHttpGuard\Analysis\CounterReader
+ * @phpstan-import-type Totals from \Lufox\LfHttpGuard\Analysis\ControlCenter
  * @phpstan-import-type Link from Tables
  *
  * @phpstan-type State array{state:int,title:string,texts:list<string>,cause:string,link:Link|null}

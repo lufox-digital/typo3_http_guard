@@ -126,7 +126,7 @@ Pinning (Pinning)
 
 Policy (Policy)
     The validated configuration of HTTP Guard under
-    :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
+    :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`
     together with the built-in address rules.
 
 Policy revision (Policyrevision)

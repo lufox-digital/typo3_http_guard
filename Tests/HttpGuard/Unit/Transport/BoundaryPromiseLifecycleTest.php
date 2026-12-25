@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\Promise;
@@ -16,17 +16,17 @@ use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use LogicException;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\InvocationRegistry;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\InvocationRegistry;
+use Lufox\HttpGuard\Transport\ObservedRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -49,9 +49,9 @@ final class BoundaryPromiseLifecycleTest extends TestCase
             static function (RequestInterface $request, array $options) use ($response, &$calls): PromiseInterface {
                 ++$calls;
                 self::assertSame('https://api.example/path', (string) $request->getUri());
-                self::assertArrayHasKey('nr_http_guard_context', $options);
-                self::assertArrayHasKey('nr_http_guard_envelope', $options);
-                self::assertArrayHasKey('nr_http_guard_invocation', $options);
+                self::assertArrayHasKey('lf_http_guard_context', $options);
+                self::assertArrayHasKey('lf_http_guard_envelope', $options);
+                self::assertArrayHasKey('lf_http_guard_invocation', $options);
 
                 return Create::promiseFor($response);
             },

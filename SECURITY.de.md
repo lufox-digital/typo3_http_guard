@@ -9,8 +9,8 @@ Diese Übersetzung dient dem Verständnis. Bei Abweichungen gilt die
 
 HTTP Guard 0.1.5 ist eine Alpha-Version zur Evaluierung. Die veröffentlichte
 0.1-Reihe ist über
-[TER](https://extensions.typo3.org/extension/nr_http_guard) und
-[Packagist](https://packagist.org/packages/netresearch/nr-http-guard) verfügbar.
+[TER](https://extensions.typo3.org/extension/lf_http_guard) und
+[Packagist](https://packagist.org/packages/lufox/lf-http-guard) verfügbar.
 Ein stabiles Release gibt es noch nicht. Die unterstützten Versionen von PHP,
 TYPO3 und Guzzle nennt die
 [Kompatibilitätsmatrix](Documentation/Localization.de_DE/Installation/Compatibility.rst).
@@ -115,8 +115,8 @@ Extension noch ein PHP-Paket. Getrennte Sicherheitsjobs für die Produktion
 erzeugen SBOMs der aufgelösten Dependencies, die GitHub nach 14 Tagen löscht.
 Der Herkunftsnachweis der Archive gilt nicht für die Release-SBOMs. Weder eine
 Zertifizierung nach SLSA Level 3 noch eine OpenSSF-Badge-Stufe wird beansprucht. Das
-[englische Handbuch](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
+[englische Handbuch](https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/)
 und das
-[deutsche Handbuch](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
+[deutsche Handbuch](https://docs.typo3.org/p/lufox/lf-http-guard/main/de-de/)
 sind auf docs.typo3.org veröffentlicht; beide Quellen sind auch in der Extension
 enthalten.

@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Configuration;
+namespace Lufox\LfHttpGuard\Configuration;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\Transport\ObservedRequest;
 
 /** @internal */
 final class GlobalHttpDefaults

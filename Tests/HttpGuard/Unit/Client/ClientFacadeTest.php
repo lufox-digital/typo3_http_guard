@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Client;
+namespace Lufox\HttpGuard\Tests\Unit\Client;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -16,14 +16,14 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
-use Netresearch\HttpGuard\Client\GuardedClientBinding;
-use Netresearch\HttpGuard\Client\Psr18Client;
-use Netresearch\HttpGuard\Client\PublicFetchClient;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\Transport\TransferDriver;
+use Lufox\HttpGuard\Client\GuardedClientBinding;
+use Lufox\HttpGuard\Client\Psr18Client;
+use Lufox\HttpGuard\Client\PublicFetchClient;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\Transport\TransferDriver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures as Shapes;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{TransferDriver, TransferLease};
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures as Shapes;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Transport\{TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 

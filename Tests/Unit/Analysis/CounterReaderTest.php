@@ -7,22 +7,22 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
 use Closure;
 use Doctrine\DBAL\Exception\DriverException;
-use Netresearch\NrHttpGuard\Analysis\ControlCenter;
-use Netresearch\NrHttpGuard\Analysis\CounterReader;
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
-use Netresearch\NrHttpGuard\Analysis\ProfileReport;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
-use Netresearch\NrHttpGuard\Analysis\TrendPoint;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ControlCenters;
+use Lufox\LfHttpGuard\Analysis\ControlCenter;
+use Lufox\LfHttpGuard\Analysis\CounterReader;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\PeriodFacts;
+use Lufox\LfHttpGuard\Analysis\ProfileReport;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\TrendPoint;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\ControlCenters;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

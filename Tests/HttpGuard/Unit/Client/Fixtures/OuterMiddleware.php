@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Client\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Client\Fixtures;
 
 use Stringable;
 

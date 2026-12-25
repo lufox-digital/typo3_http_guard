@@ -6,7 +6,7 @@ Allgemeine Optionen
 
 Diese Referenz beschreibt jede allgemeine Policy-Option von HTTP Guard
 mit Typ, Standardwert, erlaubtem Bereich, Wirkung und einem Beispiel.
-Alle Pfade sind relativ zu :literal:`EXTCONF.nr_http_guard`. Fehlende
+Alle Pfade sind relativ zu :literal:`EXTCONF.lf_http_guard`. Fehlende
 Felder verwenden die unten genannten Standardwerte. Ein Wert mit falschem
 Typ oder außerhalb des angegebenen Bereichs wird mit
 :literal:`configuration_invalid` abgelehnt; Werte werden nie umgewandelt
@@ -23,7 +23,7 @@ Verbindungsprofils für FTP, SSH oder einen Socket
     declare(strict_types=1);
 
     // Jede allgemeine Option mit ihrem Standardwert. Einen Schlüssel wegzulassen hat dieselbe Wirkung.
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
         'schemaVersion' => 1,
         'mode' => 'enforce',
         'deniedCidrs' => [],

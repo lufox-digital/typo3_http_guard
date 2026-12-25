@@ -7,20 +7,20 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use DateTimeImmutable;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\NrHttpGuard\Analysis\CallerCatalog;
-use Netresearch\NrHttpGuard\Analysis\ControlCenter;
-use Netresearch\NrHttpGuard\Analysis\CounterReader;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\LfHttpGuard\Analysis\CallerCatalog;
+use Lufox\LfHttpGuard\Analysis\ControlCenter;
+use Lufox\LfHttpGuard\Analysis\CounterReader;
+use Lufox\LfHttpGuard\Analysis\RiskAssessor;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
@@ -53,7 +53,7 @@ trait ControlCenters
         }
         $this->statistics?->close();
         $GLOBALS['TYPO3_CONF_VARS'] = [
-            'EXTCONF' => ['nr_http_guard' => $extension + ['logging' => ['hostMode' => 'plain']]],
+            'EXTCONF' => ['lf_http_guard' => $extension + ['logging' => ['hostMode' => 'plain']]],
             'SYS'     => ['encryptionKey' => 'installation secret'],
         ];
         $this->statistics           = StatisticsDatabase::create($withTable);

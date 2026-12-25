@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
-use Netresearch\NrHttpGuard\Analysis\RiskFactor;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\FileLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Analysis\RiskAssessor;
+use Lufox\LfHttpGuard\Analysis\RiskFactor;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Tests\Fixtures\FileLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

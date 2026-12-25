@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use DateTimeImmutable;
 use LogicException;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Command\PolicyCheckCommand;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Command\PolicyCheckCommand;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
@@ -56,7 +56,7 @@ final class AdapterInputShapeTest extends TestCase
         yield 'root scalar' => ['invalid'];
         yield 'EXTCONF scalar' => [['EXTCONF' => 'invalid']];
         yield 'EXTCONF false' => [['EXTCONF' => false]];
-        yield 'extension scalar' => [['EXTCONF' => ['nr_http_guard' => false]]];
+        yield 'extension scalar' => [['EXTCONF' => ['lf_http_guard' => false]]];
     }
 
     #[DataProvider('invalidHttp')]
@@ -161,7 +161,7 @@ final class AdapterInputShapeTest extends TestCase
         $original        = $_SERVER['argv'] ?? null;
         $failure         = new PolicyException('configuration_invalid');
         $state           = new DiagnosticBootState();
-        $listener        = new \Netresearch\NrHttpGuard\EventListener\RegisterGuardListener(static fn (): never => throw $failure, $state);
+        $listener        = new \Lufox\LfHttpGuard\EventListener\RegisterGuardListener(static fn (): never => throw $failure, $state);
         $_SERVER['argv'] = 'synthetic scalar argv';
         try {
             try {

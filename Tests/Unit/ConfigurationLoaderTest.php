@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -43,14 +43,14 @@ final class ConfigurationLoaderTest extends TestCase
         $config                     = $loader->load();
         self::assertSame('enforce', $config->mode);
         self::assertSame([], $config->data['endpoints']);
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['mode' => 'disabled'];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['mode' => 'disabled'];
         self::assertSame($config, $loader->load());
         self::assertSame('enforce', $loader->load()->mode);
     }
 
     public function testWrongDeployedTypeFailsClosed(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = 'disabled';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = 'disabled';
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         (new ConfigurationLoader())->load();
@@ -61,9 +61,9 @@ final class ConfigurationLoaderTest extends TestCase
         $loader                     = new ConfigurationLoader();
         $GLOBALS['TYPO3_CONF_VARS'] = [];
         self::assertSame([], $loader->problems());
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['mode' => 'private-mode'];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['mode' => 'private-mode'];
         self::assertSame(['mode must be enforce, observe or disabled'], $loader->problems());
-        foreach ([['EXTCONF' => ['nr_http_guard' => 'disabled']], ['EXTCONF' => ['nr_http_guard' => false]], ['EXTCONF' => 'disabled'], 'disabled'] as $configuration) {
+        foreach ([['EXTCONF' => ['lf_http_guard' => 'disabled']], ['EXTCONF' => ['lf_http_guard' => false]], ['EXTCONF' => 'disabled'], 'disabled'] as $configuration) {
             $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
             self::assertSame(['policy must be an array'], $loader->problems());
         }
@@ -75,14 +75,14 @@ final class ConfigurationLoaderTest extends TestCase
     public function testAnErrorOutsideOfThePolicyKeepsItsOwnExplanation(): void
     {
         self::assertFalse(class_exists(GuardConfig::class, false));
-        $directory = sys_get_temp_dir() . '/nr-http-guard-' . bin2hex(random_bytes(8));
+        $directory = sys_get_temp_dir() . '/lf-http-guard-' . bin2hex(random_bytes(8));
         $copy      = $directory . '/Classes/HttpGuard/GuardConfig.php';
         self::assertTrue(mkdir(dirname($copy), 0o700, true));
         try {
             // The class finds the rules by its own place, and there are none beside the copy.
             self::assertTrue(copy(dirname(__DIR__, 2) . '/Classes/HttpGuard/GuardConfig.php', $copy));
             require $copy;
-            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['mode' => 'observe']]];
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => ['mode' => 'observe']]];
             $loader                     = new ConfigurationLoader();
             $loader->load();
             self::fail('HTTP Guard must not start without its rules.');
@@ -102,7 +102,7 @@ final class ConfigurationLoaderTest extends TestCase
     #[DataProvider('refusedPolicies')]
     public function testARefusedPolicyIsExplainedWithItsPlaceAndWithoutAValue(mixed $policy, string $problems): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = $policy;
         try {
             (new ConfigurationLoader())->load();
             self::fail('The policy has to be refused.');
@@ -110,7 +110,7 @@ final class ConfigurationLoaderTest extends TestCase
             self::assertSame('configuration_invalid', $exception->reasonCode());
             self::assertSame(
                 'The policy of HTTP Guard is invalid: ' . $problems
-                    . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.",
+                    . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.",
                 $exception->explanation,
             );
         }
@@ -135,13 +135,13 @@ final class ConfigurationLoaderTest extends TestCase
     public function testTheSourceOfThePolicyIsNamed(): void
     {
         $loader = new ConfigurationLoader();
-        foreach ([[], ['EXTCONF' => []], ['EXTCONF' => ['nr_http_guard' => null]], ['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe']]]] as $configuration) {
+        foreach ([[], ['EXTCONF' => []], ['EXTCONF' => ['lf_http_guard' => null]], ['EXTENSIONS' => ['lf_http_guard' => ['mode' => 'observe']]]] as $configuration) {
             $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
             self::assertSame('default', $loader->source());
         }
         foreach ([[], ['mode' => 'observe'], 'invalid'] as $policy) {
-            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => $policy]];
-            self::assertSame('EXTCONF.nr_http_guard', $loader->source());
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => $policy]];
+            self::assertSame('EXTCONF.lf_http_guard', $loader->source());
         }
     }
 
@@ -162,26 +162,26 @@ final class ConfigurationLoaderTest extends TestCase
     public static function misplacedPolicies(): iterable
     {
         $policy = ['mode' => 'observe'];
-        yield 'settings of the extension' => [['EXTENSIONS' => ['nr_http_guard' => $policy]], ['EXTENSIONS.nr_http_guard']];
-        yield 'first level' => [['nr_http_guard' => $policy], ['nr_http_guard']];
-        foreach (['nr-http-guard', 'nr_httpguard', 'NrHttpGuard', 'nr_htpt_guard', 'nr_http_gard', 'nr_https_guard', 'http_guard', 'tx_nr_http_guard', 'typo3_http_guard'] as $key) {
+        yield 'settings of the extension' => [['EXTENSIONS' => ['lf_http_guard' => $policy]], ['EXTENSIONS.lf_http_guard']];
+        yield 'first level' => [['lf_http_guard' => $policy], ['lf_http_guard']];
+        foreach (['lf-http-guard', 'lf_httpguard', 'LfHttpGuard', 'lf_htpt_guard', 'lf_http_gard', 'lf_https_guard', 'http_guard', 'tx_lf_http_guard', 'typo3_http_guard'] as $key) {
             yield 'key ' . $key => [['EXTCONF' => [$key => $policy]], ['EXTCONF.' . $key]];
         }
         foreach (['schemaVersion' => 1, 'mode' => null, 'deniedCidrs' => [], 'endpoints' => [], 'connections' => [], 'resolver' => [], 'redirects' => [], 'tls' => [], 'logging' => 'x'] as $option => $value) {
-            yield 'option ' . $option => [['EXTENSIONS' => ['nr_http_guard' => ['other' => 1, $option => $value]]], ['EXTENSIONS.nr_http_guard']];
+            yield 'option ' . $option => [['EXTENSIONS' => ['lf_http_guard' => ['other' => 1, $option => $value]]], ['EXTENSIONS.lf_http_guard']];
         }
         yield 'several, next to the policy' => [
-            ['nr_http_guard' => $policy, 'EXTCONF' => ['nr_http_guard' => $policy, 'nr_http_gaurd' => $policy], 'SYS' => ['nr_http_guard' => $policy]],
-            ['nr_http_guard', 'EXTCONF.nr_http_gaurd', 'SYS.nr_http_guard'],
+            ['lf_http_guard' => $policy, 'EXTCONF' => ['lf_http_guard' => $policy, 'lf_http_gaurd' => $policy], 'SYS' => ['lf_http_guard' => $policy]],
+            ['lf_http_guard', 'EXTCONF.lf_http_gaurd', 'SYS.lf_http_guard'],
         ];
         yield 'names that could hold more than a name' => [
-            ['EXTCONF' => ['other' => [], "nr_http_guard\n" => $policy, 'nr http guard' => $policy], 'private section' => ['nr_http_guard' => $policy], 7 => ['nr_http_guard' => $policy]],
-            ['EXTCONF#2', 'EXTCONF#3', '#2.nr_http_guard', '#3.nr_http_guard'],
+            ['EXTCONF' => ['other' => [], "lf_http_guard\n" => $policy, 'nr http guard' => $policy], 'private section' => ['lf_http_guard' => $policy], 7 => ['lf_http_guard' => $policy]],
+            ['EXTCONF#2', 'EXTCONF#3', '#2.lf_http_guard', '#3.lf_http_guard'],
         ];
-        yield 'after settings that are no array' => [['private' => 'mode', 'EXTENSIONS' => ['nr_http_guard' => $policy]], ['EXTENSIONS.nr_http_guard']];
-        yield 'the policy itself' => [['EXTCONF' => ['nr_http_guard' => $policy]], []];
-        yield 'other settings of the extension' => [['EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']]], []];
-        yield 'no policy at all' => [['EXTENSIONS' => ['nr_http_guard' => []], 'EXTCONF' => ['nr-http-guard' => 'mode', 'nr_httpguard' => ['mode']]], []];
+        yield 'after settings that are no array' => [['private' => 'mode', 'EXTENSIONS' => ['lf_http_guard' => $policy]], ['EXTENSIONS.lf_http_guard']];
+        yield 'the policy itself' => [['EXTCONF' => ['lf_http_guard' => $policy]], []];
+        yield 'other settings of the extension' => [['EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']]], []];
+        yield 'no policy at all' => [['EXTENSIONS' => ['lf_http_guard' => []], 'EXTCONF' => ['lf-http-guard' => 'mode', 'lf_httpguard' => ['mode']]], []];
         yield 'other extensions' => [
             ['EXTCONF' => ['nr_guard' => $policy, 'http' => $policy, 'nr_vault' => $policy, 'nr_llm' => ['endpoints' => []], '' => $policy], 'HTTP' => ['mode' => 'x'], 'SYS' => $policy],
             [],
@@ -198,7 +198,7 @@ final class ConfigurationLoaderTest extends TestCase
 
     public function testUnknownFieldsAreConfigurationErrors(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['allowPrivate' => true];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['allowPrivate' => true];
         $this->expectException(PolicyException::class);
         (new ConfigurationLoader())->load();
     }

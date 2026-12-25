@@ -27,7 +27,7 @@ Ereignisse sammeln
 ==================
 
 Die Ereignisse gehen an das Logging-Framework von TYPO3 unter der
-Komponente :literal:`Netresearch.HttpGuard`. Ablehnungen haben die Stufe
+Komponente :literal:`Lufox.HttpGuard`. Ablehnungen haben die Stufe
 :literal:`warning`, Entscheidungen mit :literal:`allow` die Stufe
 :literal:`info`.
 
@@ -61,7 +61,7 @@ Existiert die Datei bereits, beim Anfügen die Zeilen :literal:`<?php` und
     // INFO erfasst auch die Stichprobe der "allow"-Ereignisse; Ablehnungen haben die Stufe WARNING.
     // Diese Komponentenkonfiguration ersetzt für diesen Kanal die globalen Writer.
     // Die Klassennamen sind voll qualifiziert, damit sich die Zeilen an eine Datei mit eigenen use-Zeilen anfügen lassen.
-    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['writerConfiguration'] = [
         \Psr\Log\LogLevel::INFO => [
             \TYPO3\CMS\Core\Log\Writer\FileWriter::class => ['logFileInfix' => 'http_guard'],
         ],
@@ -242,7 +242,7 @@ Logdatei:
 
     grep -o '"reasonCode":"[a-z_]*"' var/log/typo3_http_guard_*.log | sort | uniq -c | sort -rn
 
-    awk -F'[][]' '/Netresearch.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
+    awk -F'[][]' '/Lufox.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
         var/log/typo3_http_guard_*.log
 
 Für die Alarmierung im Logsystem die Ereignisse mit
@@ -282,7 +282,7 @@ die Zeilen :literal:`<?php` und :php:`declare(strict_types=1);` weglassen:
 
     // Nur für die Dauer einer Analyse: den Aufrufstapel an jede Ablehnung anhängen.
     // Er enthält Dateien, Zeilen, Klassen und Funktionen, aber keine Argumente.
-    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['processorConfiguration'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['processorConfiguration'] = [
         \Psr\Log\LogLevel::WARNING => [
             \TYPO3\CMS\Core\Log\Processor\IntrospectionProcessor::class => ['appendFullBackTrace' => true],
         ],
@@ -302,7 +302,7 @@ TYPO3:
             select(.policyRevision == $rev and .decision != "allow")
             | [.decision, .reasonCode, (.host // "-"), (.port // "-"),
                ([.backtrace[]? | select(.file) | select(.file
-                   | test("/(netresearch/nr-http-guard|nr_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
+                   | test("/(lufox/lf-http-guard|lf_http_guard|guzzlehttp|(cms-core|core)/Classes/(Http|Log|Utility))/") | not)
                  | "\(.file):\(.line)"] | first // "-")] | @tsv' \
         | sort | uniq -c | sort -rn
 

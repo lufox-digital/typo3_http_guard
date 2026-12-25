@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
-use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\RemotePath;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\HttpGuard\Transport\FileTransferOptions;
+use Lufox\HttpGuard\ConnectionProfile;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\RemotePath;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\Transport\FileTransferOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

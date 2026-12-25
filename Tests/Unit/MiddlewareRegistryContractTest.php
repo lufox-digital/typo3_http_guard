@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -82,8 +82,8 @@ final class MiddlewareRegistryContractTest extends TestCase
         $handlers = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
         yield 'nonarray' => ['nonarray', $handlers . ' must be an array of callables.'];
         yield 'noncallable' => ['noncallable', $handlers . "['foreign'] is not callable."];
-        yield 'reserved-boundary' => ['reserved-boundary', $handlers . "['nr/http-guard-boundary'] is not callable."];
-        yield 'reserved-terminal' => ['reserved-terminal', $handlers . "['nr/http-guard-terminal'] is not callable."];
+        yield 'reserved-boundary' => ['reserved-boundary', $handlers . "['lf/http-guard-boundary'] is not callable."];
+        yield 'reserved-terminal' => ['reserved-terminal', $handlers . "['lf/http-guard-terminal'] is not callable."];
         yield 'foreign-boundary' => ['foreign-boundary', $handlers . "['foreign'] is a handler of HTTP Guard under a foreign key."];
         yield 'foreign-terminal' => ['foreign-terminal', $handlers . "['foreign'] is a handler of HTTP Guard under a foreign key."];
     }
@@ -113,8 +113,8 @@ final class MiddlewareRegistryContractTest extends TestCase
         yield 'longest name' => [[str_repeat('n', 100) => null], $handlers . "['" . str_repeat('n', 100) . "'] is not callable."];
         yield 'longer than a name' => [[str_repeat('n', 101) => null], 'Entry 1 of ' . $handlers . ' is not callable.'];
         yield 'name with a line break' => [["name\n" => null], 'Entry 1 of ' . $handlers . ' is not callable.'];
-        yield 'foreign handler under the first key of the guard' => [[MiddlewareRegistry::BOUNDARY => $valid], $handlers . "['nr/http-guard-boundary'] is a foreign handler under a key of HTTP Guard."];
-        yield 'foreign handler under the last key of the guard' => [[MiddlewareRegistry::TERMINAL => $valid], $handlers . "['nr/http-guard-terminal'] is a foreign handler under a key of HTTP Guard."];
+        yield 'foreign handler under the first key of the guard' => [[MiddlewareRegistry::BOUNDARY => $valid], $handlers . "['lf/http-guard-boundary'] is a foreign handler under a key of HTTP Guard."];
+        yield 'foreign handler under the last key of the guard' => [[MiddlewareRegistry::TERMINAL => $valid], $handlers . "['lf/http-guard-terminal'] is a foreign handler under a key of HTTP Guard."];
     }
 
     #[DataProvider('registryDrifts')]

@@ -20,8 +20,8 @@ General
 What is HTTP Guard for TYPO3?
 -----------------------------
 
-HTTP Guard is a TYPO3 extension (extension key :literal:`nr_http_guard`,
-Composer package :literal:`netresearch/nr-http-guard`) that protects
+HTTP Guard is a TYPO3 extension (extension key :literal:`lf_http_guard`,
+Composer package :literal:`lufox/lf-http-guard`) that protects
 TYPO3's HTTP client against server-side request forgery (SSRF). It
 checks the requests that :php:`RequestFactory` sends through TYPO3's
 handler stack before a connection is opened and denies targets in private,
@@ -188,8 +188,8 @@ Installation and configuration
 How do I install HTTP Guard?
 ----------------------------
 
-Run :literal:`composer require netresearch/nr-http-guard:^0.1` in a Composer
-project, or install :literal:`nr_http_guard` from the TYPO3 Extension
+Run :literal:`composer require lufox/lf-http-guard:^0.1` in a Composer
+project, or install :literal:`lf_http_guard` from the TYPO3 Extension
 Repository in a classic installation. Then run
 :literal:`vendor/bin/typo3 extension:setup`, which creates the table of the
 :ref:`control-center`, :literal:`cache:flush` and :literal:`http-guard:doctor`;
@@ -331,7 +331,7 @@ Operation
 What happens when a request is denied?
 --------------------------------------
 
-The calling code receives a :php:`Netresearch\HttpGuard\PolicyException` with
+The calling code receives a :php:`Lufox\HttpGuard\PolicyException` with
 a stable reason code. For a request, a decision event is written to the log as
 well, at most :literal:`logging.denyRateLimitPerMinute` denials per minute and
 PHP process. Some calls throw before a request or a connection exists and
@@ -346,7 +346,7 @@ request is sent. See :ref:`operations-reasons` for the thirteen reason codes.
 Where do I see which requests were denied?
 ------------------------------------------
 
-In TYPO3's log, under the component :literal:`Netresearch.HttpGuard`.
+In TYPO3's log, under the component :literal:`Lufox.HttpGuard`.
 Denials have the level :literal:`warning`. See
 :ref:`admin-auditing-routing` for a separate log file and
 :ref:`operations-events` for the fields. Once recording is switched on, the
@@ -417,8 +417,8 @@ cause of a denial; see :ref:`admin-incident`.
 an invalid policy or a conflicting registration stops TYPO3 in every mode,
 including the backend and :literal:`extension:deactivate`. Correct the
 cause, or remove the extension with
-:literal:`composer remove netresearch/nr-http-guard`. In a classic
-installation, delete the folder :file:`typo3conf/ext/nr_http_guard/` and run
+:literal:`composer remove lufox/lf-http-guard`. In a classic
+installation, delete the folder :file:`typo3conf/ext/lf_http_guard/` and run
 :literal:`php typo3/sysext/core/bin/typo3 cache:flush`: without this command,
 web requests keep the cached list of extensions and still stop.
 
@@ -491,7 +491,7 @@ untrusted input. See :ref:`developer-which-api`.
 How do I catch a denial?
 ------------------------
 
-Catch :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` and
+Catch :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface` and
 read :php:`reasonCode()`. The exception is also a Guzzle exception and a PSR-18
 :php:`ClientExceptionInterface`, so catch it before these two. See
 :ref:`developer-howto-denial`.

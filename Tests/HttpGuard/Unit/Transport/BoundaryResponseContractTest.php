@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Promise;
@@ -15,9 +15,9 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
@@ -89,7 +89,7 @@ final class BoundaryResponseContractTest extends TestCase
 
     public static function reservedInputs(): iterable
     {
-        foreach (['nr_http_guard_context', 'nr_http_guard_envelope', 'nr_http_guard_invocation', 'nr_http_guard_grant'] as $key) {
+        foreach (['lf_http_guard_context', 'lf_http_guard_envelope', 'lf_http_guard_invocation', 'lf_http_guard_grant'] as $key) {
             yield $key => [$key];
         }
     }
@@ -132,10 +132,10 @@ final class BoundaryResponseContractTest extends TestCase
                 array $options,
             ) use (&$captured, $inner, $context, $invocations, $stack): PromiseInterface {
                 self::assertSame('https://public.example/path?q=value', (string) $request->getUri());
-                self::assertSame($context, $options['nr_http_guard_context']);
+                self::assertSame($context, $options['lf_http_guard_context']);
                 $envelope = $invocations->assert(
-                    $options['nr_http_guard_envelope'],
-                    $options['nr_http_guard_invocation'],
+                    $options['lf_http_guard_envelope'],
+                    $options['lf_http_guard_invocation'],
                     $context,
                     $context,
                 );
@@ -162,8 +162,8 @@ final class BoundaryResponseContractTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
         $invocations->assert(
-            $captured['nr_http_guard_envelope'],
-            $captured['nr_http_guard_invocation'],
+            $captured['lf_http_guard_envelope'],
+            $captured['lf_http_guard_invocation'],
             $context,
             $context,
         );
@@ -544,8 +544,8 @@ final class BoundaryResponseContractTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
         $invocations->assert(
-            $retained['nr_http_guard_envelope'],
-            $retained['nr_http_guard_invocation'],
+            $retained['lf_http_guard_envelope'],
+            $retained['lf_http_guard_invocation'],
             $context,
             $context,
         );
@@ -575,8 +575,8 @@ final class BoundaryResponseContractTest extends TestCase
         self::assertSame(0, $invocations->activeCount());
         try {
             $invocations->assert(
-                $retained['nr_http_guard_envelope'],
-                $retained['nr_http_guard_invocation'],
+                $retained['lf_http_guard_envelope'],
+                $retained['lf_http_guard_invocation'],
                 $context,
                 $context,
             );
@@ -607,8 +607,8 @@ final class BoundaryResponseContractTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('grant_invalid');
         $invocations->assert(
-            $retained['nr_http_guard_envelope'],
-            $retained['nr_http_guard_invocation'],
+            $retained['lf_http_guard_envelope'],
+            $retained['lf_http_guard_invocation'],
             $context,
             $context,
         );

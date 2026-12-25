@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -42,8 +42,8 @@ final class ServerOfRefusedRequestTest extends TestCase
     /** @return iterable<string,array{string,array<string,mixed>,string,string|null}> */
     public static function requests(): iterable
     {
-        yield 'option of the guard' => ['https://public.example/path', ['nr_http_guard_grant' => 'fixture'], 'grant_invalid', 'https://public.example:443'];
-        yield 'own port' => ['http://public.example:8080/path', ['nr_http_guard_grant' => 'fixture'], 'grant_invalid', 'http://public.example:8080'];
+        yield 'option of the guard' => ['https://public.example/path', ['lf_http_guard_grant' => 'fixture'], 'grant_invalid', 'https://public.example:443'];
+        yield 'own port' => ['http://public.example:8080/path', ['lf_http_guard_grant' => 'fixture'], 'grant_invalid', 'http://public.example:8080'];
         yield 'header of another host' => ['https://public.example/path', ['headers' => ['Host' => 'other.example']], 'authority_mismatch', 'https://public.example:443'];
         yield 'user name in the URL' => ['https://user@public.example/path', [], 'invalid_target', null];
         yield 'another scheme' => ['gopher://public.example/path', [], 'scheme_forbidden', null];

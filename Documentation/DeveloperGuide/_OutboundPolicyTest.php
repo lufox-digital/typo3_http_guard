@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Tests\Functional;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -14,11 +14,11 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class OutboundPolicyTest extends FunctionalTestCase
 {
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'vendor/site-package'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'vendor/site-package'];
 
     protected array $configurationToUseInTestInstance = [
         'EXTCONF' => [
-            'nr_http_guard' => [
+            'lf_http_guard' => [
                 'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],
                 'endpoints' => [
                     'erp-orders' => [

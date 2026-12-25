@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, RuntimeSupport};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -51,7 +51,7 @@ final class RedirectStatusParityTest extends TestCase
         );
         $mock  = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
-        $stack->push($boundary, 'nr/http-guard-boundary');
+        $stack->push($boundary, 'lf/http-guard-boundary');
 
         return [new Client(['handler' => $stack, 'http_errors' => false]), $mock, $policy, $invocations];
     }

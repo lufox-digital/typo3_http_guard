@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
 use DateTimeImmutable;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\NrHttpGuard\Command\StatisticsPruneCommand;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\LfHttpGuard\Command\StatisticsPruneCommand;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\CommandTester;

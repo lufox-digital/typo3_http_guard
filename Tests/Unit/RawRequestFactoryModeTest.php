@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Http\{RawRequestFactoryRegistration, RequestFactoryCompatibility};
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -37,7 +37,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 $GLOBALS['TYPO3_CONF_VARS'] = [
                     'SYS'     => ['Objects' => [RequestFactory::class => ['className' => $replacement]]],
                     'HTTP'    => ['verify' => true, 'allowed_hosts' => [], 'handler' => $stack],
-                    'EXTCONF' => ['nr_http_guard' => ['mode' => $mode]],
+                    'EXTCONF' => ['lf_http_guard' => ['mode' => $mode]],
                 ];
                 $loader   = new ConfigurationLoader();
                 $config   = $loader->load();

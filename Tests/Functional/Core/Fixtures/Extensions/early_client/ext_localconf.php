@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 

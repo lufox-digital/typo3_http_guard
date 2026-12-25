@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\{Request, Response};
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, NativeOperation, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, ResolverInterface, SystemClock, TargetNormalizer};
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, OptionSanitizer, RequestEnvelope, RuntimeSupport};
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, NativeOperation, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, ResolverInterface, SystemClock, TargetNormalizer};
+use Lufox\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, OptionSanitizer, RequestEnvelope, RuntimeSupport};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunInSeparateProcess, WithoutErrorHandler};
 use PHPUnit\Framework\TestCase;
 

@@ -21,9 +21,9 @@ Eine Extension, zwei interne Namespaces
     * - Pfad
       - Aufgabe
     * - :file:`Classes/`
-      - TYPO3-Adapter unter :php:`Netresearch\NrHttpGuard`.
+      - TYPO3-Adapter unter :php:`Lufox\LfHttpGuard`.
     * - :file:`Classes/HttpGuard/`
-      - Eingebetteter Sicherheitskern unter :php:`Netresearch\HttpGuard`.
+      - Eingebetteter Sicherheitskern unter :php:`Lufox\HttpGuard`.
     * - :file:`Configuration/`
       - TYPO3-Services, Aliasse und RequestFactory-Registrierung.
     * - :file:`Resources/Private/HttpGuard/data/`
@@ -247,7 +247,7 @@ Historie zu. Der :ref:`verification-report` trennt aktuelle Läufe von alten
 Messungen; diese Entwicklungsnachweise sind keine Laufzeitabhängigkeiten
 des TER-ZIP. Die deutschen Seiten fassen die datierten Nachweise zusammen;
 alle Messwerte enthält das `englische Handbuch
-<https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/Development/Index.html>`__.
+<https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/Development/Index.html>`__.
 
 Die Prüfungen umfassen insbesondere:
 

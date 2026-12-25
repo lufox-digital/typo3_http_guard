@@ -344,7 +344,7 @@ Checkliste für Updates der Extension
     Adressregeln, die Standardwerte oder die unterstützten Versionen
     ändern.
 2.  Auf Staging aktualisieren: in einem Composer-Projekt mit
-    :literal:`composer update netresearch/nr-http-guard`, in einer
+    :literal:`composer update lufox/lf-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
     Hochladen des neuen Archivs mit aktivierter Option
     :guilabel:`Overwrite` (vorhandene Extension überschreiben).

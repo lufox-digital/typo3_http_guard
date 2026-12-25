@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
 use DateTimeImmutable;
 use GuzzleHttp\ClientInterface;
 use LogicException;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\NrHttpGuard\Analysis\GuardHealth;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\LfHttpGuard\Analysis\GuardHealth;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -92,7 +92,7 @@ final class GuardHealthTest extends TestCase
 
     public function testObserveModeAndOptionalTlsVerificationAreReported(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
             'mode' => 'observe',
             'tls'  => ['requireVerification' => false],
         ];
@@ -116,10 +116,10 @@ final class GuardHealthTest extends TestCase
 
     public function testAnInvalidConfigurationIsReportedWithItsReason(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['mode' => 'sometimes'];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['mode' => 'sometimes'];
 
         $cause = 'The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in '
-            . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.";
+            . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
         self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid', 'cause' => $cause]), (new GuardHealth($this->service()))->report());
     }
 
@@ -128,7 +128,7 @@ final class GuardHealthTest extends TestCase
     public function testTheHttpSettingsThatBlockEveryRequestAreNamedWithoutTheirValues(string $mode, string $reason, array $settings): void
     {
         $GLOBALS['TYPO3_CONF_VARS'] = [
-            'EXTCONF' => ['nr_http_guard' => ['mode' => $mode]],
+            'EXTCONF' => ['lf_http_guard' => ['mode' => $mode]],
             'HTTP'    => ['verify' => true, 'debug' => '/secret/trace.log', 'allow_redirects' => ['strict' => 'secret']],
         ];
         $report = (new GuardHealth($this->service()))->report();
@@ -147,7 +147,7 @@ final class GuardHealthTest extends TestCase
 
     public function testAProxyOfTheProcessIsNamedWithoutItsValue(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['tls' => ['requireVerification' => true]];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['tls' => ['requireVerification' => true]];
         putenv('HTTPS_PROXY=http://user:secret@proxy.invalid:3128');
         $report = (new GuardHealth($this->service()))->report();
         self::assertFalse($report['tlsVerificationNotRequired']);

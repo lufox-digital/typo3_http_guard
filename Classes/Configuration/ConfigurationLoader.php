@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Configuration;
+namespace Lufox\LfHttpGuard\Configuration;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
 
 /** @internal */
 final class ConfigurationLoader
@@ -56,7 +56,7 @@ final class ConfigurationLoader
     /** Where the policy comes from: its place in the configuration of TYPO3, or "default" if there is none. */
     public function source(): string
     {
-        return $this->policy() === null ? 'default' : 'EXTCONF.nr_http_guard';
+        return $this->policy() === null ? 'default' : 'EXTCONF.lf_http_guard';
     }
 
     /**
@@ -82,7 +82,7 @@ final class ConfigurationLoader
             $inner = 0;
             foreach ($settings as $key => $value) {
                 ++$inner;
-                if ([$section, $key] !== ['EXTCONF', 'nr_http_guard'] && $this->resemblesPolicy($key, $value)) {
+                if ([$section, $key] !== ['EXTCONF', 'lf_http_guard'] && $this->resemblesPolicy($key, $value)) {
                     $key      = $this->place($key, $inner);
                     $places[] = $place . (str_starts_with($key, '#') ? $key : '.' . $key);
                 }
@@ -96,7 +96,7 @@ final class ConfigurationLoader
     {
         $name = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $key));
 
-        return (str_contains($name, 'httpguard') || levenshtein($name, 'nrhttpguard') <= 2)
+        return (str_contains($name, 'httpguard') || levenshtein($name, 'lfhttpguard') <= 2)
             && is_array($value)
             && array_intersect_key($value, GuardConfig::fromArray([])->data + ['connections' => []]) !== [];
     }
@@ -114,7 +114,7 @@ final class ConfigurationLoader
 
         return 'The policy of HTTP Guard is invalid: ' . implode('; ', array_slice($problems, 0, self::NAMED_PROBLEMS))
             . ($further > 0 ? sprintf('; further problems: %d, all of them are listed by the command http-guard:config-check', $further) : '')
-            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.";
+            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
     }
 
     /** The deployed policy, or null if there is none. */
@@ -123,6 +123,6 @@ final class ConfigurationLoader
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
         $extensions    = is_array($configuration) ? $configuration['EXTCONF'] ?? [] : $configuration;
 
-        return is_array($extensions) ? $extensions['nr_http_guard'] ?? null : $extensions;
+        return is_array($extensions) ? $extensions['lf_http_guard'] ?? null : $extensions;
     }
 }

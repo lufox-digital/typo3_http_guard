@@ -107,11 +107,11 @@ else:
 for name in declared_editor_config_exclusions(source_attributes):
     contents.pop(name, None)
 manifest = json.loads(contents['composer.json'])
-if manifest.get('name') != 'netresearch/nr-http-guard':
+if manifest.get('name') != 'lufox/lf-http-guard':
     raise SystemExit('Unexpected extension package identity')
 if 'netresearch/http-guard' in manifest.get('require', {}):
     raise SystemExit('The extension must not require a separate HTTP Guard package')
-if manifest.get('extra', {}).get('typo3/cms', {}).get('extension-key') != 'nr_http_guard':
+if manifest.get('extra', {}).get('typo3/cms', {}).get('extension-key') != 'lf_http_guard':
     raise SystemExit('Unexpected TYPO3 extension key')
 required = ('Classes/HttpGuard/AddressClassifier.php',
             'Classes/HttpGuard/GuardConfig.php',
@@ -133,7 +133,7 @@ with zipfile.ZipFile(output) as archive:
     for name, checksum in file_map.items():
         if hashlib.sha256(archive.read(name)).hexdigest() != checksum:
             raise SystemExit('ZIP content differs: ' + name)
-record = {'package': manifest['name'], 'extension_key': 'nr_http_guard',
+record = {'package': manifest['name'], 'extension_key': 'lf_http_guard',
           'composer_required_to_build': False,
           'single_package': True, 'file_count': len(file_map),
           'archive_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),

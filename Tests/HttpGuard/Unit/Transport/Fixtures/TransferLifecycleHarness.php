@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Transport\Fixtures;
 
 use Closure;
 use DateTimeImmutable;
@@ -17,8 +17,8 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\TransferStats;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, PolicyEngine, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
-use Netresearch\HttpGuard\Transport\RuntimeSupport;
+use Lufox\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, PolicyEngine, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
+use Lufox\HttpGuard\Transport\RuntimeSupport;
 use Psr\Http\Message\{RequestInterface, ResponseInterface};
 use Throwable;
 

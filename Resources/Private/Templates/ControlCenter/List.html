@@ -1,7 +1,7 @@
 <f:layout name="Module" />
 
 <f:section name="Content">
-    <f:be.pageRenderer includeCssFiles="{0: 'EXT:nr_http_guard/Resources/Public/Css/control-center.css'}" />
+    <f:be.pageRenderer includeCssFiles="{0: 'EXT:lf_http_guard/Resources/Public/Css/control-center.css'}" />
     <div class="hg">
         <f:render partial="ControlCenter/Frame" arguments="{_all}" />
         <p>{lead}<f:for each="{links}" as="link"> <f:render partial="ControlCenter/TextLink" arguments="{link: link, ui: ui}" /></f:for></p>

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Client;
+namespace Lufox\HttpGuard\Tests\Unit\Client;
 
 use Closure;
 use GuzzleHttp\Exception\ConnectException;
@@ -21,18 +21,18 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use InvalidArgumentException;
-use Netresearch\HttpGuard\Client\ClientStackConfiguration;
-use Netresearch\HttpGuard\Client\ClientStackProviderInterface;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\PublicFetchLimitException;
-use Netresearch\HttpGuard\PublicFetchLimits;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\LimitedBody;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\HttpGuard\Client\ClientStackConfiguration;
+use Lufox\HttpGuard\Client\ClientStackProviderInterface;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\PublicFetchLimitException;
+use Lufox\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\LimitedBody;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

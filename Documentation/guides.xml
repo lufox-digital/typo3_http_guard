@@ -3,7 +3,7 @@
         default-code-language="php">
     <extension class="\T3Docs\Typo3DocsTheme\DependencyInjection\Typo3DocsThemeExtension"
                typo3-core-preferred="14"
-               interlink-shortcode="netresearch/nr-http-guard"
+               interlink-shortcode="lufox/lf-http-guard"
                project-home="https://github.com/lufox-digital/typo3_http_guard"
                project-contact="https://github.com/lufox-digital/typo3_http_guard/issues"
                project-repository="https://github.com/lufox-digital/typo3_http_guard"

@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\DnsPacketCodec;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\DnsPacketCodec;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

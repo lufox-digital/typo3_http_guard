@@ -34,7 +34,7 @@ Guzzle-Exception abfangen, weil eine Ablehnung auch eine
     namespace Vendor\SitePackage\Service;
 
     use GuzzleHttp\Exception\GuzzleException;
-    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+    use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
     use RuntimeException;
     use TYPO3\CMS\Core\Http\RequestFactory;
 
@@ -126,13 +126,13 @@ Origins abdecken.
         class: Psr\Http\Client\ClientInterface
         # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
 :php:`forEndpoint()` wirft eine :php:`PolicyException` mit dem
@@ -168,11 +168,11 @@ der Antwort; das Beispiel setzt engere Grenzen als die Standardwerte, siehe
 
     use GuzzleHttp\Psr7\Uri;
     use InvalidArgumentException;
-    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-    use Netresearch\HttpGuard\PublicFetchClientInterface;
-    use Netresearch\HttpGuard\PublicFetchLimitException;
-    use Netresearch\HttpGuard\PublicFetchLimits;
-    use Netresearch\HttpGuard\TargetNormalizer;
+    use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+    use Lufox\HttpGuard\PublicFetchClientInterface;
+    use Lufox\HttpGuard\PublicFetchLimitException;
+    use Lufox\HttpGuard\PublicFetchLimits;
+    use Lufox\HttpGuard\TargetNormalizer;
     use Psr\Http\Client\ClientExceptionInterface;
     use RuntimeException;
 
@@ -236,7 +236,7 @@ Methode als :literal:`GET` oder :literal:`HEAD` wird mit
 Wie behandle ich eine abgelehnte Anfrage?
 =========================================
 
-:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen. Die
+:php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface` abfangen. Die
 Methode :php:`reasonCode()` liefert einen der stabilen Codes aus
 :ref:`operations-reasons`. Die Meldung der Exception beginnt mit
 :literal:`Outbound HTTP policy: <Ursachencode>`; ein Satz mit der Ursache kann
@@ -334,7 +334,7 @@ Jeder Loopback-Eintrag muss eine einzelne Adresse sein (/32 oder /128):
 .. code-block:: php
     :caption: Profil für einen lokalen Dienst in einem Entwicklungskontext
 
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['local-mock'] = [
         'origin' => 'http://localhost:8025',
         'allowedCidrs' => ['127.0.0.1/32'],
         'methods' => ['GET', 'POST'],
@@ -342,7 +342,7 @@ Jeder Loopback-Eintrag muss eine einzelne Adresse sein (/32 oder /128):
         'purpose' => 'Lokaler Mock des Benachrichtigungsdienstes',
         'owner' => 'Entwicklungsteam',
     ];
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['resolver']['staticHosts']['localhost'] = ['127.0.0.1'];
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['resolver']['staticHosts']['localhost'] = ['127.0.0.1'];
 
 Der Guard löst Hostnamen mit DNS-Abfragen an die Nameserver aus
 :file:`/etc/resolv.conf` auf. Er liest weder :file:`/etc/hosts` noch
@@ -429,7 +429,7 @@ Package neu definieren und einen gebundenen Client übergeben:
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
       # Service der Drittanbieter-Extension; sein Parameter heißt $client.
@@ -519,7 +519,7 @@ vorigen Rezept bleibt ohne Wirkung.
             class: Psr\Http\Client\ClientInterface
             lazy: Psr\Http\Client\ClientInterface
             public: true
-            factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+            factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
             arguments: ['solr']
 
 Das Rezept lief mit EXT:solr 13.1.7 auf TYPO3 13.4.42 und mit EXT:solr 14.0.4
@@ -566,7 +566,7 @@ Wie übertrage ich Dateien per FTP oder SFTP?
 ============================================
 
 HTTP-Clients decken diese Protokolle nicht ab. Dafür
-:php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` injizieren und
+:php:`Lufox\HttpGuard\ConnectionClientFactoryInterface` injizieren und
 ein Verbindungsprofil nennen. FTP und FTPS brauchen nichts weiter; für SFTP und
 Befehle über SSH ist eine SSH-Bibliothek nötig, die mit dem geschützten Stream
 arbeitet. Vollständige Klassen enthalten :ref:`connections-usage` und

@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Integration;
+namespace Lufox\HttpGuard\Tests\Integration;
 
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer};
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer};
+use Lufox\HttpGuard\Client\GuardedClientFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

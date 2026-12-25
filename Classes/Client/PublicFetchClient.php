@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Client;
+namespace Lufox\LfHttpGuard\Client;
 
 use Closure;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\PublicFetchLimits;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 

@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Service;
+namespace Lufox\LfHttpGuard\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\CoreStackProvider;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\CoreStackProvider;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Log\Logger;
@@ -160,7 +160,7 @@ final class LibraryServiceFactoryTest extends TestCase
     private function factory(): array
     {
         $manager = new LogManager();
-        $logger  = $manager->getLogger('Netresearch.HttpGuard');
+        $logger  = $manager->getLogger('Lufox.HttpGuard');
         self::assertInstanceOf(Logger::class, $logger);
         $writer = new FactoryRecordingWriter();
         $logger->addWriter('info', $writer);

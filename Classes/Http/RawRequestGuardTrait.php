@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use Closure;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;

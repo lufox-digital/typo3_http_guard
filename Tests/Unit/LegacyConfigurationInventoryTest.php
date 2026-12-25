@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use PHPUnit\Framework\TestCase;
 
 final class LegacyConfigurationInventoryTest extends TestCase

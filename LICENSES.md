@@ -1,6 +1,6 @@
 # License notices
 
-The single TYPO3 extension `netresearch/nr-http-guard` is supplied under
+The single TYPO3 extension `lufox/lf-http-guard` is supplied under
 GPL-2.0-or-later; see [LICENSE.txt](LICENSE.txt).
 
 The embedded security core under `Classes/HttpGuard/` was originally created

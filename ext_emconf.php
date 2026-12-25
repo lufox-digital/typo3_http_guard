@@ -12,8 +12,8 @@ $EM_CONF[$_EXTKEY] = [
     'version' => '0.1.5',
     'autoload' => [
         'psr-4' => [
-            'Netresearch\NrHttpGuard\\' => 'Classes/',
-            'Netresearch\HttpGuard\\' => 'Classes/HttpGuard/',
+            'Lufox\LfHttpGuard\\' => 'Classes/',
+            'Lufox\HttpGuard\\' => 'Classes/HttpGuard/',
         ],
     ],
     'constraints' => [

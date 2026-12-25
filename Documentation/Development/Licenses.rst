@@ -9,7 +9,7 @@ Licenses and data
 Extension and security core
 ===========================
 
-The single TYPO3 extension :literal:`netresearch/nr-http-guard` is supplied
+The single TYPO3 extension :literal:`lufox/lf-http-guard` is supplied
 under **GPL-2.0-or-later**. The complete GPLv2 text is in :file:`LICENSE.txt`
 at the extension root.
 

@@ -8,11 +8,11 @@
 declare(strict_types=1);
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Uri;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
-use Netresearch\NrHttpGuard\Client\PublicFetchClient;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ProbeState;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\LfHttpGuard\Client\EndpointClientFactory;
+use Lufox\LfHttpGuard\Client\PublicFetchClient;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Tests\Fixtures\ProbeState;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -76,7 +76,7 @@ function rejected(callable $operation, string $reason, string $check): void
     );
 }
 try {
-    // Netresearch review (2026-10-18): TYPO3 initialization, no command execution.
+    // Reviewed on 2026-10-18: TYPO3 initialization, no command execution.
     // The rule mistakes the class name for the unanchored "system" function pattern.
     // nosemgrep: php.lang.security.exec-use.exec-use
     SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
@@ -87,7 +87,7 @@ try {
         array_keys($GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']) === [MiddlewareRegistry::BOUNDARY, 'project/A', 'project/B', MiddlewareRegistry::TERMINAL],
         'first_boundary_last_terminal',
     );
-    $replacement = Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::replacementClass();
+    $replacement = Lufox\LfHttpGuard\Http\RequestFactoryCompatibility::replacementClass();
     record(
         $requestFactory::class === $replacement && GeneralUtility::makeInstance(RequestFactory::class) === $requestFactory && $container->get(Psr\Http\Message\RequestFactoryInterface::class) === $requestFactory,
         'real_core_di_makeinstance_psr17_same_validated_raw_factory',
@@ -123,7 +123,7 @@ try {
         'late_raw_factory_mapping_conflict_denied_before_http',
     );
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class] = $savedMapping;
-    $corpusPath                                                          = ($classic ? $fixture . '/typo3conf/ext/nr_http_guard' : dirname(__DIR__, 2)) . '/Resources/Private/HttpGuard/data/security-corpus/endpoint-cases.json';
+    $corpusPath                                                          = ($classic ? $fixture . '/typo3conf/ext/lf_http_guard' : dirname(__DIR__, 2)) . '/Resources/Private/HttpGuard/data/security-corpus/endpoint-cases.json';
     $corpus                                                              = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
     $cases                                                               = array_values(array_filter($corpus['cases'], static fn (array $case): bool => $case['id'] === 'EP-PRIVATE-UNBOUND'));
     if (count($cases) !== 1) {
@@ -145,7 +145,7 @@ try {
         $case['id'] . '-shared_corpus_denied',
     );
     record(
-        $driver->counters()['nativeConstructed'] === $beforeNative && $case['input']['registry_issued_client_binding'] === false && isset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['corpus-unbound']),
+        $driver->counters()['nativeConstructed'] === $beforeNative && $case['input']['registry_issued_client_binding'] === false && isset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['corpus-unbound']),
         'shared_normative_case_consumed_with_configured_but_unbound_endpoint',
         [
             'caseId'                  => $case['id'],
@@ -216,7 +216,7 @@ try {
     );
     ProbeState::$rewrite                                   = false;
     $registry                                              = $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
-    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['late'] = new Netresearch\NrHttpGuard\Tests\Fixtures\RecordingMiddleware('LATE');
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['late'] = new Lufox\LfHttpGuard\Tests\Fixtures\RecordingMiddleware('LATE');
     rejected(
         fn () => $requestFactory->request('http://guard.test:8080/a'),
         'configuration_invalid',
@@ -260,15 +260,15 @@ try {
         'endpoint_mismatch',
         'bound_endpoint_origin_denied_before_tcp',
     );
-    $savedAllowlist                                                       = $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['nr_http_guard'];
-    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['nr_http_guard'] = ['guard.test'];
+    $savedAllowlist                                                       = $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['lf_http_guard'];
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['lf_http_guard'] = ['guard.test'];
     $restrictedEndpoint                                                   = $endpointFactory->forEndpoint('erp-orders');
     rejected(
         fn () => $restrictedEndpoint->sendRequest(new Request('GET', 'http://erp.test:8080/a')),
         'is not allowed',
         'endpoint_factory_preserves_fixed_core_context',
     );
-    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['nr_http_guard'] = $savedAllowlist;
+    $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allowed_hosts']['lf_http_guard'] = $savedAllowlist;
     $before                                                               = wire();
     $response                                                             = $endpoint->sendRequest(new Request('GET', 'http://erp.test:8080/redirect'));
     record(

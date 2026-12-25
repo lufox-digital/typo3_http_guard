@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
 
 /**
  * Labels that show which key and arguments were asked for: "[key]", "[key|argument|…]",

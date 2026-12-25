@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Policy\Fixtures;
 
 use LogicException;
 
@@ -31,9 +31,9 @@ final class ReporterFunctionProbe
     }
 }
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
 
 function random_int(int $min, int $max): int
 {

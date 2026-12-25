@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\Client\MiddlewarePair;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\Client\MiddlewarePair;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use WeakMap;
 use WeakReference;
 
@@ -29,8 +29,8 @@ final class MiddlewareRegistry
 
     public function __construct(
         private readonly GuardedClientFactory $globalFactory,
-        private readonly \Netresearch\HttpGuard\GuardConfig $config,
-        private readonly \Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults $defaults,
+        private readonly \Lufox\HttpGuard\GuardConfig $config,
+        private readonly \Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults $defaults,
         private readonly RawRequestFactoryRegistration $rawFactory,
     ) {}
 

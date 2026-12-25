@@ -25,8 +25,8 @@ class ReleasedPackageDataTest(unittest.TestCase):
         self.source.mkdir()
         self.files = {
             'composer.json': json.dumps({
-                'name': 'netresearch/nr-http-guard',
-                'extra': {'typo3/cms': {'extension-key': 'nr_http_guard'}},
+                'name': 'lufox/lf-http-guard',
+                'extra': {'typo3/cms': {'extension-key': 'lf_http_guard'}},
             }).encode(),
             'ext_emconf.php': b'<?php // fixture\n',
             'ext_localconf.php': b'<?php // fixture\n',

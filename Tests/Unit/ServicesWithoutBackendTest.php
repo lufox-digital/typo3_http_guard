@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\LfHttpGuard\Backend\Controller\ControlCenterController;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -61,7 +61,7 @@ final class ServicesWithoutBackendTest extends TestCase
         foreach ($container->getDefinitions() as $id => $definition) {
             $class = $definition->getClass() ?? $id;
             // The loader marks what the YAML file excludes as abstract.
-            if ($definition->isAbstract() || !str_starts_with($class, 'Netresearch\\')) {
+            if ($definition->isAbstract() || !str_starts_with($class, 'Lufox\\')) {
                 continue;
             }
             self::assertTrue(class_exists($class), $class);

@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Cidr;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Cidr;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

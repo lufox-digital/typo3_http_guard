@@ -96,7 +96,7 @@ integration of their own or a network control:
   the PHP process ends. The guard registers its handlers in a listener for
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
   extension for the same event may run before it: give one that sends requests
-  the entry :literal:`after: 'nr-http-guard/register'`.
+  the entry :literal:`after: 'lf-http-guard/register'`.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   :php:`RequestFactory` sends them.

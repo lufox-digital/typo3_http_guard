@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
-use Netresearch\HttpGuard\SshHostKey;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\SshHostKey;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

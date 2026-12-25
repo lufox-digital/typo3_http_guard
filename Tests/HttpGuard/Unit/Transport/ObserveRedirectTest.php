@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use ArrayObject;
 use Closure;
@@ -18,11 +18,11 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\{FulfilledPromise, PromiseInterface, Utils};
 use GuzzleHttp\Psr7\{Request, Response};
 use GuzzleHttp\RedirectMiddleware;
-use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, ObservedRequest, RuntimeSupport, TerminalGuardMiddleware};
+use Lufox\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, ObservedRequest, RuntimeSupport, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -116,8 +116,8 @@ final class ObserveRedirectTest extends TestCase
         $policy = new LifecyclePolicy(null, false, 'observe');
         $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
         $stack  = HandlerStack::create(static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
-        $stack->push($pair->boundary, 'nr/http-guard-boundary');
-        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+        $stack->push($pair->boundary, 'lf/http-guard-boundary');
+        $stack->push($pair->terminal, 'lf/http-guard-terminal');
         Utils::queue()->run();
         $response = $send(new Client(['handler' => $stack]), $stack);
         self::assertSame(302, $response->getStatusCode());
@@ -581,8 +581,8 @@ final class ObserveRedirectTest extends TestCase
             public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration
             {
                 $stack = HandlerStack::create($this->mock);
-                $stack->push($boundary, 'nr/http-guard-boundary');
-                $stack->push($terminal, 'nr/http-guard-terminal');
+                $stack->push($boundary, 'lf/http-guard-boundary');
+                $stack->push($terminal, 'lf/http-guard-terminal');
 
                 return new ClientStackConfiguration($stack);
             }
@@ -607,8 +607,8 @@ final class ObserveRedirectTest extends TestCase
         );
         $mock  = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
-        $stack->push($pair->boundary, 'nr/http-guard-boundary');
-        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+        $stack->push($pair->boundary, 'lf/http-guard-boundary');
+        $stack->push($pair->terminal, 'lf/http-guard-terminal');
 
         return [new Client(['handler' => $stack, 'http_errors' => false]), $mock, $policy];
     }
@@ -634,7 +634,7 @@ final class ObserveRedirectTest extends TestCase
         );
         $mock  = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
-        $stack->push($boundary, 'nr/http-guard-boundary');
+        $stack->push($boundary, 'lf/http-guard-boundary');
         $client  = new Client(['handler' => $stack, 'http_errors' => false]);
         $outcome = $this->outcome(static fn () => $client->request('GET', $url, $options));
 

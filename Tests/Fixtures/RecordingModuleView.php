@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use GuzzleHttp\Psr7\Response;
-use Netresearch\NrHttpGuard\Backend\View\ModuleViewInterface;
-use Netresearch\NrHttpGuard\Backend\View\ViewHeader;
+use Lufox\LfHttpGuard\Backend\View\ModuleViewInterface;
+use Lufox\LfHttpGuard\Backend\View\ViewHeader;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 

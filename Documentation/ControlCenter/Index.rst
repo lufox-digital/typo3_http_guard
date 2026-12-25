@@ -66,7 +66,7 @@ The module needs the Core packages :literal:`typo3/cms-backend` and
 :literal:`typo3/cms-fluid`. HTTP Guard does not require them: without them
 the guard and the recording work as before and only the module is absent.
 
-1.  Create the table :literal:`tx_nrhttpguard_decision_stat` after installing
+1.  Create the table :literal:`tx_lfhttpguard_decision_stat` after installing
     or updating the extension:
 
     .. code-block:: bash

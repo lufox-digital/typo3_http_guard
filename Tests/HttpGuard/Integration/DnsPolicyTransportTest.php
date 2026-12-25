@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Integration;
+namespace Lufox\HttpGuard\Tests\Integration;
 
 use Closure;
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DnsAnswer, DnsPacketCodec, DnsQueryInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, StaticThenDnsResolver, TargetNormalizer};
-use Netresearch\HttpGuard\Client\{GuardedClientBinding, GuardedClientFactory};
+use Lufox\HttpGuard\{AddressClassifier, ClockInterface, DnsAnswer, DnsPacketCodec, DnsQueryInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, StaticThenDnsResolver, TargetNormalizer};
+use Lufox\HttpGuard\Client\{GuardedClientBinding, GuardedClientFactory};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Throwable;

@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\EventListener;
+namespace Lufox\LfHttpGuard\EventListener;
 
 use Closure;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 
 /** @internal */
@@ -19,14 +19,14 @@ final readonly class RegisterGuardListener
     /** @param Closure(): MiddlewareRegistry $registry */
     public function __construct(
         private Closure $registry,
-        private \Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState $boot,
+        private \Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState $boot,
     ) {}
 
     public function __invoke(BootCompletedEvent $event): void
     {
         try {
             ($this->registry)()->bootCompleted();
-        } catch (\Netresearch\HttpGuard\PolicyException $exception) {
+        } catch (\Lufox\HttpGuard\PolicyException $exception) {
             $argv = $_SERVER['argv'] ?? [];
             if (!is_array($argv) || !$this->boot->isDiagnosticInvocation($argv) || !in_array(
                 $exception->reasonCode(),

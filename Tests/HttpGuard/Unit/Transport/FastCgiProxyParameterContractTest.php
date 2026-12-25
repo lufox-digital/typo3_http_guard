@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Handler\CurlMultiHandler;
-use Netresearch\HttpGuard\Client\GuardedClientBinding;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{OptionSanitizer, RequestEnvironmentProbe};
+use Lufox\HttpGuard\Client\GuardedClientBinding;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
+use Lufox\HttpGuard\Transport\{OptionSanitizer, RequestEnvironmentProbe};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 

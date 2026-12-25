@@ -144,7 +144,7 @@ commands of this page output it as :literal:`message`:
 
     The policy of HTTP Guard is invalid: mode must be enforce, observe or
     disabled. The policy is in
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in
     config/system/additional.php.
 
 The message names up to three mistakes of a policy. All of these commands
@@ -332,7 +332,7 @@ endpoint and connection profiles and warnings. Its only option is
 .. code-block:: json
     :caption: Output for a policy with a wrong mode, exit code 3
 
-    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
+    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
 
 :ref:`configuration-recovery` describes the way back from an invalid policy.
 An overdue review of an endpoint profile appears as
@@ -341,7 +341,7 @@ profile under :literal:`overdueConnectionReviews`. The exit code stays 0. A
 pipeline that should stop uses
 :literal:`--fail-on-warning=overdueEndpointReviews`.
 
-:literal:`policySource` is :literal:`EXTCONF.nr_http_guard`, or
+:literal:`policySource` is :literal:`EXTCONF.lf_http_guard`, or
 :literal:`default` without a policy in the right place.
 :literal:`hostKeyFingerprint` is :literal:`null` without a key. Exit code 0
 confirms a valid policy. It says nothing about the mode or the transport; use

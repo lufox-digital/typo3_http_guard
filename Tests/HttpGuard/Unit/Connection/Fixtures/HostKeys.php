@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Connection\Fixtures;
 
 /** Builds syntactically valid SSH public key blobs. They belong to no real server. */
 final class HostKeys

@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\HostKey;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\LfHttpGuard\Configuration\HostKey;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -45,7 +45,7 @@ final class HostKeyTest extends TestCase
             $fingerprints[$key] = $fingerprint;
         }
         self::assertCount(4, array_unique($fingerprints));
-        self::assertSame('ba0f1e84', $fingerprints['key-of-server-A'], 'Servers with different releases have to be comparable.');
+        self::assertSame('14018bf8', $fingerprints['key-of-server-A'], 'Servers with different releases have to be comparable.');
     }
 
     /** @param array<string,mixed> $logging */

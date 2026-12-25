@@ -467,7 +467,7 @@ nennt den Server, der ihn gesendet hat. Siehe :ref:`operations-logging`.
 :literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
 die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
 einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
-:literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
+:literal:`EXTENSIONS.lf_http_guard` oder ein Schlüssel mit Tippfehler. Eine
 solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
 
 :literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint`
@@ -570,7 +570,7 @@ mit den optionalen Paketen :literal:`typo3/cms-backend` und
 Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
 Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede
 Policy-Entscheidung in stündlichen, aggregierten Zählern in der neuen Tabelle
-:literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
+:literal:`tx_lfhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
 Body oder aufgelöste Adresse werden gespeichert; Ziele folgen
 :literal:`logging.hostMode`. In der Standardkonfiguration, dem Modus
 :literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im

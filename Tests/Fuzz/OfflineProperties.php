@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fuzz;
+namespace Lufox\LfHttpGuard\Tests\Fuzz;
 
 use Closure;
 use GuzzleHttp\Psr7\Request;
 use LogicException;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Cidr;
-use Netresearch\HttpGuard\DnsPacketCodec;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Cidr;
+use Lufox\HttpGuard\DnsPacketCodec;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\TargetNormalizer;
 
 /** Offline properties: no resolver, client, socket, DNS or HTTP operation is instantiated. */
 final class OfflineProperties

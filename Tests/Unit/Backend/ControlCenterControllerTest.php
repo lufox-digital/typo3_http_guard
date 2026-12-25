@@ -7,23 +7,23 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\ServerRequest;
-use Netresearch\NrHttpGuard\Analysis\ControlCenter;
-use Netresearch\NrHttpGuard\Analysis\CsvExporter;
-use Netresearch\NrHttpGuard\Analysis\HealthInterface;
-use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
-use Netresearch\NrHttpGuard\Backend\View\ExportPresenter;
-use Netresearch\NrHttpGuard\Backend\View\ViewHeader;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ControlCenters;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ModuleData;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingModuleView;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RouteLinks;
+use Lufox\LfHttpGuard\Analysis\ControlCenter;
+use Lufox\LfHttpGuard\Analysis\CsvExporter;
+use Lufox\LfHttpGuard\Analysis\HealthInterface;
+use Lufox\LfHttpGuard\Backend\Controller\ControlCenterController;
+use Lufox\LfHttpGuard\Backend\View\ExportPresenter;
+use Lufox\LfHttpGuard\Backend\View\ViewHeader;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\ControlCenters;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\ModuleData;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecordingModuleView;
+use Lufox\LfHttpGuard\Tests\Fixtures\RouteLinks;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;

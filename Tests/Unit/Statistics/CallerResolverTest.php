@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -22,7 +22,7 @@ final class CallerResolverTest extends TestCase
     use PackageStubs;
 
     private const ROOT  = '/var/www/site';
-    private const GUARD = self::ROOT . '/vendor/netresearch/nr-http-guard';
+    private const GUARD = self::ROOT . '/vendor/lufox/lf-http-guard';
 
     /**
      * @param list<array{file?:string,class?:string,function?:string}> $frames
@@ -44,14 +44,14 @@ final class CallerResolverTest extends TestCase
         $vendor = self::ROOT . '/vendor';
         // Innermost frames of every recorded decision: recorder, reporter, engine, lease.
         $inner = [
-            $guard('Netresearch\NrHttpGuard\Statistics\CallerResolver', 'attribute', 'Statistics/CallerResolver.php'),
-            $guard('Netresearch\NrHttpGuard\Statistics\CallerResolver', 'resolve', 'Statistics/DecisionRecorder.php'),
-            $guard('Netresearch\NrHttpGuard\Statistics\DecisionRecorder', 'record', 'Statistics/RecordingDecisionReporter.php'),
-            $guard('Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter', 'report', 'HttpGuard/PolicyEngine.php'),
-            $guard('Netresearch\HttpGuard\PolicyEngine', 'reportDiagnostic', 'HttpGuard/PolicyEngine.php'),
-            $guard('Netresearch\HttpGuard\PolicyEngine', 'plan', 'HttpGuard/Transport/TransferLease.php'),
-            $guard('Netresearch\HttpGuard\Transport\TransferLease', 'tick', 'HttpGuard/Transport/TransferDriver.php'),
-            ['file' => $vendor . '/guzzlehttp/promises/src/Promise.php', 'class' => 'Netresearch\HttpGuard\Transport\TransferDriver', 'function' => 'waitFor'],
+            $guard('Lufox\LfHttpGuard\Statistics\CallerResolver', 'attribute', 'Statistics/CallerResolver.php'),
+            $guard('Lufox\LfHttpGuard\Statistics\CallerResolver', 'resolve', 'Statistics/DecisionRecorder.php'),
+            $guard('Lufox\LfHttpGuard\Statistics\DecisionRecorder', 'record', 'Statistics/RecordingDecisionReporter.php'),
+            $guard('Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter', 'report', 'HttpGuard/PolicyEngine.php'),
+            $guard('Lufox\HttpGuard\PolicyEngine', 'reportDiagnostic', 'HttpGuard/PolicyEngine.php'),
+            $guard('Lufox\HttpGuard\PolicyEngine', 'plan', 'HttpGuard/Transport/TransferLease.php'),
+            $guard('Lufox\HttpGuard\Transport\TransferLease', 'tick', 'HttpGuard/Transport/TransferDriver.php'),
+            ['file' => $vendor . '/guzzlehttp/promises/src/Promise.php', 'class' => 'Lufox\HttpGuard\Transport\TransferDriver', 'function' => 'waitFor'],
             ['file' => $vendor . '/guzzlehttp/promises/src/Promise.php', 'class' => 'GuzzleHttp\Promise\Promise', 'function' => 'invokeWaitFn'],
             ['file' => $vendor . '/guzzlehttp/promises/src/Promise.php', 'class' => 'GuzzleHttp\Promise\Promise', 'function' => 'waitIfPending'],
             ['file' => $vendor . '/guzzlehttp/guzzle/src/Client.php', 'class' => 'GuzzleHttp\Promise\Promise', 'function' => 'wait'],
@@ -108,7 +108,7 @@ final class CallerResolverTest extends TestCase
         yield 'a third-party Guzzle middleware in the handler stack is not the caller' => [
             [
                 ...array_slice($inner, 0, 7),
-                ['file' => $vendor . '/acme/http-logger/src/LogMiddleware.php', 'class' => 'Netresearch\HttpGuard\Transport\TerminalGuardMiddleware', 'function' => 'Netresearch\HttpGuard\Transport\{closure}'],
+                ['file' => $vendor . '/acme/http-logger/src/LogMiddleware.php', 'class' => 'Lufox\HttpGuard\Transport\TerminalGuardMiddleware', 'function' => 'Lufox\HttpGuard\Transport\{closure}'],
                 ['file' => $vendor . '/guzzlehttp/guzzle/src/PrepareBodyMiddleware.php', 'class' => 'Acme\HttpLogger\LogMiddleware', 'function' => '{closure}'],
                 ['file' => $vendor . '/guzzlehttp/guzzle/src/Client.php', 'class' => 'GuzzleHttp\HandlerStack', 'function' => '__invoke'],
                 ['file' => $vendor . '/acme/shop/Classes/Api/Gateway.php', 'class' => 'GuzzleHttp\Client', 'function' => 'requestAsync'],
@@ -150,8 +150,8 @@ final class CallerResolverTest extends TestCase
             [
                 ...$inner,
                 $guard('GuzzleHttp\Client', 'send', 'HttpGuard/Client/Psr18Client.php'),
-                $guard('Netresearch\HttpGuard\Client\Psr18Client', 'sendRequest', 'Client/PublicFetchClient.php'),
-                ['file' => $vendor . '/acme/shop/Classes/Feed/Reader.php', 'class' => 'Netresearch\NrHttpGuard\Client\PublicFetchClient', 'function' => 'sendRequest'],
+                $guard('Lufox\HttpGuard\Client\Psr18Client', 'sendRequest', 'Client/PublicFetchClient.php'),
+                ['file' => $vendor . '/acme/shop/Classes/Feed/Reader.php', 'class' => 'Lufox\LfHttpGuard\Client\PublicFetchClient', 'function' => 'sendRequest'],
                 ...$dispatch,
             ],
             'shop',
@@ -169,7 +169,7 @@ final class CallerResolverTest extends TestCase
         yield 'without an entry frame the first frame outside the plumbing is used' => [
             [
                 ...array_slice($inner, 0, 7),
-                ['file' => $vendor . '/acme/http-logger/src/LogMiddleware.php', 'class' => 'Netresearch\HttpGuard\Transport\TerminalGuardMiddleware', 'function' => '{closure}'],
+                ['file' => $vendor . '/acme/http-logger/src/LogMiddleware.php', 'class' => 'Lufox\HttpGuard\Transport\TerminalGuardMiddleware', 'function' => '{closure}'],
             ],
             'acme/http-logger',
         ];
@@ -181,9 +181,9 @@ final class CallerResolverTest extends TestCase
         yield 'policy-check diagnostics are not requests' => [
             [
                 ...array_slice($inner, 0, 5),
-                $guard('Netresearch\HttpGuard\PolicyEngine', 'evaluate', 'Diagnostics/DiagnosticsService.php'),
+                $guard('Lufox\HttpGuard\PolicyEngine', 'evaluate', 'Diagnostics/DiagnosticsService.php'),
                 $guard(DiagnosticsService::class, 'policyCheck', 'Command/PolicyCheckCommand.php'),
-                ['file' => $vendor . '/symfony/console/Command/Command.php', 'class' => 'Netresearch\NrHttpGuard\Command\PolicyCheckCommand', 'function' => 'execute'],
+                ['file' => $vendor . '/symfony/console/Command/Command.php', 'class' => 'Lufox\LfHttpGuard\Command\PolicyCheckCommand', 'function' => 'execute'],
             ],
             null,
         ];
@@ -209,7 +209,7 @@ final class CallerResolverTest extends TestCase
 
     public function testPrefersTheLongestPackagePathAndResolvesSymlinkedPackages(): void
     {
-        $base = sys_get_temp_dir() . '/nr-http-guard-caller-' . bin2hex(random_bytes(6));
+        $base = sys_get_temp_dir() . '/lf-http-guard-caller-' . bin2hex(random_bytes(6));
         mkdir($base . '/packages/site_package/Classes', 0o700, true);
         mkdir($base . '/vendor/acme', 0o700, true);
         symlink($base . '/packages/site_package', $base . '/vendor/acme/site-package');
@@ -244,9 +244,9 @@ final class CallerResolverTest extends TestCase
     public function testResolvesTheRealCallStackAndSurvivesAFailingPackageManager(): void
     {
         $root     = dirname(__DIR__, 3);
-        $resolver = new CallerResolver($this->packageManager(['nr_http_guard' => ['path' => $root]]));
+        $resolver = new CallerResolver($this->packageManager(['lf_http_guard' => ['path' => $root]]));
         // This test file is outside Classes/, so it is the first frame that calls into the guard.
-        self::assertSame('nr_http_guard', $resolver->resolve());
+        self::assertSame('lf_http_guard', $resolver->resolve());
 
         $failing = $this->createStub(PackageManager::class);
         $failing->method('getActivePackages')->willThrowException(new RuntimeException('package states unavailable'));
@@ -276,7 +276,7 @@ final class CallerResolverTest extends TestCase
                     'news'          => ['path' => $vendor . '/georgringer/news'],
                     'shop'          => ['path' => $vendor . '/acme/shop'],
                     'queue'         => ['path' => $vendor . '/acme/queue'],
-                    'nr_http_guard' => ['path' => self::GUARD],
+                    'lf_http_guard' => ['path' => self::GUARD],
                 ],
             ),
             self::GUARD . '/Classes',

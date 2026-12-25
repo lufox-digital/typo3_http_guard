@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
-use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\NativeOperation;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\RemotePath;
-use Netresearch\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\ConnectionProfile;
+use Lufox\HttpGuard\NativeOperation;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\RemotePath;
+use Lufox\HttpGuard\TransferCredentials;
 use SensitiveParameter;
 
 /**

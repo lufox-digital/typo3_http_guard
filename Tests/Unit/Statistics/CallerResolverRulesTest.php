@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -30,7 +30,7 @@ final class CallerResolverRulesTest extends TestCase
 
     private const ROOT    = '/var/www/site';
     private const VENDOR  = self::ROOT . '/vendor';
-    private const GUARD   = self::VENDOR . '/netresearch/nr-http-guard';
+    private const GUARD   = self::VENDOR . '/lufox/lf-http-guard';
     private const SHOP    = self::VENDOR . '/acme/shop/Classes/Api.php';
     private const QUEUE   = self::VENDOR . '/acme/queue/Classes/Worker.php';
     private const NEWS    = self::VENDOR . '/georgringer/news/Classes/Import.php';
@@ -58,11 +58,11 @@ final class CallerResolverRulesTest extends TestCase
         yield 'Guzzle client' => [self::CLIENT, 'request'];
         yield 'Guzzle client, asynchronous' => [self::CLIENT, 'sendAsync'];
         yield 'PSR-18 client' => ['Psr\Http\Client\ClientInterface', 'sendRequest'];
-        yield 'guard kernel' => ['Netresearch\HttpGuard\Client\GuardedClient', 'request'];
-        yield 'guard kernel, file transfer' => ['Netresearch\HttpGuard\Transport\CurlFileTransferClient', 'upload'];
-        yield 'guard kernel, socket' => ['Netresearch\HttpGuard\Transport\SocketConnector', 'connect'];
-        yield 'guard adapter' => ['Netresearch\NrHttpGuard\Http\GuardedRequestFactory', 'request'];
-        yield 'guard adapter, connections' => ['Netresearch\NrHttpGuard\Client\ConnectionClientFactory', 'openSocket'];
+        yield 'guard kernel' => ['Lufox\HttpGuard\Client\GuardedClient', 'request'];
+        yield 'guard kernel, file transfer' => ['Lufox\HttpGuard\Transport\CurlFileTransferClient', 'upload'];
+        yield 'guard kernel, socket' => ['Lufox\HttpGuard\Transport\SocketConnector', 'connect'];
+        yield 'guard adapter' => ['Lufox\LfHttpGuard\Http\GuardedRequestFactory', 'request'];
+        yield 'guard adapter, connections' => ['Lufox\LfHttpGuard\Client\ConnectionClientFactory', 'openSocket'];
         yield 'Core client factory' => ['TYPO3\CMS\Core\Http\Client\GuzzleClientFactory', 'getClient'];
         yield 'Core request factory' => [RequestFactory::class, 'request'];
         yield 'Core PSR-18 client' => ['TYPO3\CMS\Core\Http\Client', 'sendRequest'];
@@ -209,7 +209,7 @@ final class CallerResolverRulesTest extends TestCase
             );
             // A sibling directory is ordinary code of the extension.
             self::assertSame(
-                'nr_http_guard',
+                'lf_http_guard',
                 $resolver->attribute([self::call(self::GUARD . '/ClassesExtra/Tool.php', self::CLIENT, 'request'), $caller]),
                 $root,
             );
@@ -279,7 +279,7 @@ final class CallerResolverRulesTest extends TestCase
         }
         $resolver = new CallerResolver(
             $this->packageManager(['shop' => ['path' => 'C:/site/vendor/acme/shop']]),
-            'C:/site/vendor/netresearch/nr-http-guard/Classes',
+            'C:/site/vendor/lufox/lf-http-guard/Classes',
         );
         self::assertSame('shop', $resolver->attribute([self::call('C:/site/vendor/acme/shop/Classes/Api.php', self::CLIENT, 'request')]));
         self::assertSame(CallerResolver::PROJECT, $resolver->attribute([self::call('C:\site\vendor\acme\shop\Classes\Api.php', self::CLIENT, 'request')]));
@@ -329,7 +329,7 @@ final class CallerResolverRulesTest extends TestCase
                     'news'          => ['path' => self::VENDOR . '/georgringer/news'],
                     'shop'          => ['path' => self::VENDOR . '/acme/shop'],
                     'queue'         => ['path' => self::VENDOR . '/acme/queue'],
-                    'nr_http_guard' => ['path' => self::GUARD],
+                    'lf_http_guard' => ['path' => self::GUARD],
                 ],
             ),
             $ownRoot,

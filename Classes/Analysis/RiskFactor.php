@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /** @internal One reason for the level of a subject, with the decisions behind it. */
 final readonly class RiskFactor

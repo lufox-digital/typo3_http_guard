@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
 use DateTimeImmutable;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\ConnectionPolicyContext;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Resolution;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\ConnectionPolicyContext;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Resolution;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

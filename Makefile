@@ -34,5 +34,5 @@ performance: ## Measure the policy evaluation
 native: ## Run the native transport tests (same as test-functional)
 	composer ci:test:php:functional
 
-package: ## Build the extension archive .Build/nr_http_guard.zip
-	python3 Build/Scripts/build-extension.py --output .Build/nr_http_guard.zip
+package: ## Build the extension archive .Build/lf_http_guard.zip
+	python3 Build/Scripts/build-extension.py --output .Build/lf_http_guard.zip

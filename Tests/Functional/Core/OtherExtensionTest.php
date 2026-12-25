@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory;
-use Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\RequestAfterTheBoot;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory;
+use Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures\RequestAfterTheBoot;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -23,7 +23,7 @@ final class OtherExtensionTest extends FunctionalTestCase
 {
     use RefusedRequests;
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Core/Fixtures/Extensions/other_extension'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'typo3conf/ext/lf_http_guard/Tests/Functional/Core/Fixtures/Extensions/other_extension'];
 
     protected function setUp(): void
     {

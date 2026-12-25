@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use CurlHandle;
@@ -17,9 +17,9 @@ use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\EasyHandle;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\CurlOptionProbe;
-use Netresearch\HttpGuard\Transport\SingleUseCurlFactory;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\CurlOptionProbe;
+use Lufox\HttpGuard\Transport\SingleUseCurlFactory;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;

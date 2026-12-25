@@ -12,7 +12,7 @@ festzulegen, die Standardwerte zu verschärfen oder einen anderen Modus zu
 wählen.
 
 Die Policy wird ausschließlich in
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`
 konfiguriert. Ein Client behält die Policy, mit der er erzeugt wurde; siehe
 :ref:`admin-pitfalls-processes`. Änderungen an :literal:`HTTP.allowed_hosts`
 oder an den Hostlisten der Extension nr-vault geben in HTTP Guard keinen
@@ -39,7 +39,7 @@ Diagnosebefehle von HTTP Guard.
 
 Die meisten Policy-Beispiele in diesem Handbuch sind vollständige Policys: Sie
 weisen das ganze Array
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [...]` zu.
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [...]` zu.
 Einige setzen nur einen einzelnen Schlüssel, etwa :ref:`das Beispiel für
 Verbindungsprofile <connections-configuration-example>`. Eine spätere
 Zuweisung des ganzen Arrays ersetzt eine frühere ohne Fehlermeldung; von zwei
@@ -47,7 +47,7 @@ vollständigen Beispielen in einer Datei gilt also nur das letzte. Von einem
 Beispiel ausgehen und weitere Schlüssel, zum Beispiel zusätzliche
 :literal:`endpoints` oder Einträge in :literal:`resolver.staticHosts`, in
 dieses eine Array einfügen. Zeilen, die einen einzelnen Schlüssel setzen, etwa
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['local-mock']
 = [...]`, müssen nach der Zuweisung des ganzen Arrays stehen.
 
 .. warning::
@@ -104,7 +104,7 @@ Standardwerte, und Anfragen an öffentliche Ziele bleiben möglich und geschütz
 .. code-block:: php
     :caption: Notfall-Policy ohne jede Option
 
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
 
 Auch mit der Policy :php:`['mode' => 'disabled']` startet TYPO3, sie schützt
 aber nichts. Keine der beiden enthält ein Profil, deshalb scheitert jeder
@@ -117,7 +117,7 @@ denn diese stoppen TYPO3 in jedem Modus.
 Aufbau der Policy
 =================
 
-.. list-table:: Schlüssel der obersten Ebene von EXTCONF.nr_http_guard
+.. list-table:: Schlüssel der obersten Ebene von EXTCONF.lf_http_guard
     :header-rows: 1
     :widths: 25 50 25
 
@@ -158,9 +158,9 @@ Jeder Schlüssel ist optional. Unbekannte Schlüssel werden abgelehnt,
 damit ein Tippfehler darin die Policy nicht unbemerkt schwächen kann.
 
 :literal:`http-guard:config-check` nennt in :literal:`policySource`, woher die
-Policy stammt: :literal:`EXTCONF.nr_http_guard` oder :literal:`default`, wenn es
+Policy stammt: :literal:`EXTCONF.lf_http_guard` oder :literal:`default`, wenn es
 dieses Array nicht gibt. Eine Policy an einer anderen Stelle, zum Beispiel
-:literal:`EXTENSIONS.nr_http_guard`, oder unter einem Schlüssel mit Tippfehler
+:literal:`EXTENSIONS.lf_http_guard`, oder unter einem Schlüssel mit Tippfehler
 wirkt nicht. Ohne Policy an der richtigen Stelle verwendet HTTP Guard die
 Standardpolicy. :literal:`config-check` und :literal:`doctor` nennen die falsche
 Stelle in der Warnung :literal:`misplacedPolicies`.
@@ -183,7 +183,7 @@ bindet.
     declare(strict_types=1);
 
     // Diesen synthetischen Endpunkt durch den freigegebenen produktiven Origin und seine Adresse ersetzen.
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
         'schemaVersion' => 1,
         'mode' => 'enforce',
         'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],

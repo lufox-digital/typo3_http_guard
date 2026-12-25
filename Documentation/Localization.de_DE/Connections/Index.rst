@@ -101,7 +101,7 @@ Erste Schritte
 
     Ausgabe und Exitcodes beschreibt :ref:`connections-operations`.
 3.  Entwicklung:
-    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` in einen
+    :php:`Lufox\HttpGuard\ConnectionClientFactoryInterface` in einen
     Service injizieren und dort das Profil nennen, siehe
     :ref:`connections-usage`. SFTP und Befehle über SSH beschreibt
     :ref:`connections-ssh`.

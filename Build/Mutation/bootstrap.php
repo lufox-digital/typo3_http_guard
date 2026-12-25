@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/Tests/Architecture/bootstrap.php';
 $parent             = new ReflectionClass(TYPO3\CMS\Core\Http\RequestFactory::class);
-$unavailableFactory = $parent->isReadOnly() ? Netresearch\NrHttpGuard\Http\GuardedRequestFactory13::class : Netresearch\NrHttpGuard\Http\GuardedRequestFactory14::class;
+$unavailableFactory = $parent->isReadOnly() ? Lufox\LfHttpGuard\Http\GuardedRequestFactory13::class : Lufox\LfHttpGuard\Http\GuardedRequestFactory14::class;
 // Infection reflects every source class before generating mutants. The adapters
 // have mutually exclusive parent ABIs. Its ReflectionException fallback uses the
 // real parent metadata without loading the incompatible child; neither source

@@ -68,7 +68,7 @@ Das Modul braucht die Core-Pakete :literal:`typo3/cms-backend` und
 arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
 
 1.  Nach der Installation oder einem Update der Extension die Tabelle
-    :literal:`tx_nrhttpguard_decision_stat` anlegen:
+    :literal:`tx_lfhttpguard_decision_stat` anlegen:
 
     .. code-block:: bash
         :caption: Statistiktabelle anlegen und Caches leeren

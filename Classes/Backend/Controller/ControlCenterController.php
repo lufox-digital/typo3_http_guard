@@ -7,21 +7,21 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\Controller;
+namespace Lufox\LfHttpGuard\Backend\Controller;
 
 use Closure;
-use Netresearch\NrHttpGuard\Analysis\ControlCenter;
-use Netresearch\NrHttpGuard\Analysis\CsvExporter;
-use Netresearch\NrHttpGuard\Analysis\HealthInterface;
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Backend\View\ExportPresenter;
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
-use Netresearch\NrHttpGuard\Backend\View\ModuleViewInterface;
-use Netresearch\NrHttpGuard\Backend\View\Presenter;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Analysis\ControlCenter;
+use Lufox\LfHttpGuard\Analysis\CsvExporter;
+use Lufox\LfHttpGuard\Analysis\HealthInterface;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Backend\View\ExportPresenter;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\ModuleViewInterface;
+use Lufox\LfHttpGuard\Backend\View\Presenter;
+use Lufox\LfHttpGuard\Backend\View\Wording;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;

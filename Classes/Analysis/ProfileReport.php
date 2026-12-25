@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /** @internal A profile of the policy with its review state and its use, or a profile that only the counters name. */
 final readonly class ProfileReport

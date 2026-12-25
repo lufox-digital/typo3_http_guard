@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ModuleData;
+use Lufox\LfHttpGuard\Analysis\PeriodFacts;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\ModuleData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -75,8 +75,8 @@ final class LanguageFilesTest extends TestCase
         $german  = self::document('de.' . $file);
         self::assertSame(['en', ''], [(string) $english->file['source-language'], (string) $english->file['target-language']]);
         self::assertSame(['en', 'de'], [(string) $german->file['source-language'], (string) $german->file['target-language']]);
-        self::assertSame('nr_http_guard', (string) $english->file['product-name']);
-        self::assertSame('nr_http_guard', (string) $german->file['product-name']);
+        self::assertSame('lf_http_guard', (string) $english->file['product-name']);
+        self::assertSame('lf_http_guard', (string) $german->file['product-name']);
     }
 
     public function testNoTextPutsACountInFrontOfAPluralNoun(): void
@@ -94,13 +94,13 @@ final class LanguageFilesTest extends TestCase
     public function testEveryConfigurationOptionHasALabelInBothLanguages(): void
     {
         $template = (string) file_get_contents(self::ROOT . '/ext_conf_template.txt');
-        self::assertSame(5, preg_match_all('/^# cat=[^;]+; type=[^;]+; label=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:(\w+)\R(\w+) = /m', $template, $matches));
+        self::assertSame(5, preg_match_all('/^# cat=[^;]+; type=[^;]+; label=LLL:EXT:lf_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:(\w+)\R(\w+) = /m', $template, $matches));
         self::assertSame($matches[1], $matches[2], 'the label of an option is named like the option');
-        self::assertSame(3, preg_match_all('/^# custom(?:sub)?category=(\w+)=LLL:EXT:nr_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:category\.(\w+)$/m', $template, $groups));
+        self::assertSame(3, preg_match_all('/^# custom(?:sub)?category=(\w+)=LLL:EXT:lf_http_guard\/Resources\/Private\/Language\/locallang_conf\.xlf:category\.(\w+)$/m', $template, $groups));
         self::assertSame($groups[1], $groups[2]);
         // The form refuses what the extension would not use: TYPO3 prints and enforces these ranges.
-        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_RETENTION_DAYS . '-' . StatisticsSettings::MAX_RETENTION_DAYS . ']; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRetentionDays', $template);
-        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_MAX_ROWS_PER_HOUR . '-' . StatisticsSettings::MAX_MAX_ROWS_PER_HOUR . ']; label=LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsMaxRowsPerHour', $template);
+        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_RETENTION_DAYS . '-' . StatisticsSettings::MAX_RETENTION_DAYS . ']; label=LLL:EXT:lf_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsRetentionDays', $template);
+        self::assertStringContainsString('type=int+[' . StatisticsSettings::MIN_MAX_ROWS_PER_HOUR . '-' . StatisticsSettings::MAX_MAX_ROWS_PER_HOUR . ']; label=LLL:EXT:lf_http_guard/Resources/Private/Language/locallang_conf.xlf:statisticsMaxRowsPerHour', $template);
         self::assertSame([...array_map(static fn (string $group): string => 'category.' . $group, $groups[1]), ...$matches[1]], array_keys(self::units('locallang_conf.xlf')));
         self::assertSame(
             ['statisticsEnabled', 'statisticsRecordDestinations', 'statisticsDeriveDestinationKey', 'statisticsRetentionDays', 'statisticsMaxRowsPerHour'],
@@ -113,8 +113,8 @@ final class LanguageFilesTest extends TestCase
         $modules = require self::ROOT . '/Configuration/Backend/Modules.php';
         self::assertSame(['system_httpguard'], array_keys($modules));
         $module = $modules['system_httpguard'];
-        self::assertSame(['system', 'admin', '/module/system/http-guard', 'module-nr-http-guard'], [$module['parent'], $module['access'], $module['path'], $module['iconIdentifier']]);
-        self::assertSame('LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf', $module['labels']);
+        self::assertSame(['system', 'admin', '/module/system/http-guard', 'module-lf-http-guard'], [$module['parent'], $module['access'], $module['path'], $module['iconIdentifier']]);
+        self::assertSame('LLL:EXT:lf_http_guard/Resources/Private/Language/locallang_mod.xlf', $module['labels']);
         $units = self::units('locallang_mod.xlf');
         foreach (['mlang_tabs_tab', 'mlang_labels_tabdescr', 'mlang_labels_tablabel'] as $id) {
             self::assertArrayHasKey($id, $units);
@@ -134,13 +134,13 @@ final class LanguageFilesTest extends TestCase
     public function testTheModuleIconIsASpriteWithAFallbackFile(): void
     {
         $icons = require self::ROOT . '/Configuration/Icons.php';
-        self::assertSame(['module-nr-http-guard'], array_keys($icons));
-        $icon = $icons['module-nr-http-guard'];
+        self::assertSame(['module-lf-http-guard'], array_keys($icons));
+        $icon = $icons['module-lf-http-guard'];
         self::assertSame(SvgSpriteIconProvider::class, $icon['provider']);
         [$sprite, $symbol] = explode('#', $icon['sprite']);
         foreach ([$sprite, $icon['source']] as $path) {
-            self::assertStringStartsWith('EXT:nr_http_guard/Resources/Public/Icons/', $path);
-            $svg = (string) file_get_contents(self::ROOT . '/' . substr($path, strlen('EXT:nr_http_guard/')));
+            self::assertStringStartsWith('EXT:lf_http_guard/Resources/Public/Icons/', $path);
+            $svg = (string) file_get_contents(self::ROOT . '/' . substr($path, strlen('EXT:lf_http_guard/')));
             self::assertInstanceOf(SimpleXMLElement::class, simplexml_load_string($svg), $path);
             self::assertDoesNotMatchRegularExpression('/<script|\bon[a-z]+\s*=|href\s*=\s*["\']?(?:https?:)?\/\//i', $svg);
             // The glyph takes the text colour, so that it stays visible in every colour scheme.

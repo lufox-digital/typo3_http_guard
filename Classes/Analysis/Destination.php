@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
 
 /**
  * Where a request went or was meant to go: the recorded form of the host, scheme and port.

@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Diagnostics;
+namespace Lufox\LfHttpGuard\Diagnostics;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Cidr;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Cidr;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\TargetNormalizer;
 
 /**
  * What an administrator should look at in a valid policy: profiles that have expired or soon will, overdue

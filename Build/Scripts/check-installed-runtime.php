@@ -24,6 +24,6 @@ foreach ([
     require_once $sourceRoot . $source;
 }
 
-Netresearch\HttpGuard\Transport\RuntimeSupport::assertSupported();
-Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::assertSupported();
+Lufox\HttpGuard\Transport\RuntimeSupport::assertSupported();
+Lufox\LfHttpGuard\Http\RequestFactoryCompatibility::assertSupported();
 echo "Resolved Composer graph matches the qualified runtime contracts.\n";

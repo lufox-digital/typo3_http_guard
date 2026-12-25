@@ -8,7 +8,7 @@
 declare(strict_types=1);
 $corpus = json_decode(
     file_get_contents(
-        dirname(__DIR__) . '/ext/nr_http_guard/Resources/Private/HttpGuard/data/security-corpus/endpoint-cases.json',
+        dirname(__DIR__) . '/ext/lf_http_guard/Resources/Private/HttpGuard/data/security-corpus/endpoint-cases.json',
     ),
     true,
     flags: JSON_THROW_ON_ERROR,
@@ -35,11 +35,11 @@ return [
         'allowed_hosts' => [
             0               => 'erp.test',
             'request'       => ['guard.test', 'erp.test', $unboundHost],
-            'nr_http_guard' => ['guard.test', 'guard2.test', 'erp.test'],
+            'lf_http_guard' => ['guard.test', 'guard2.test', 'erp.test'],
         ],
     ],
     'EXTCONF' => [
-        'nr_http_guard' => [
+        'lf_http_guard' => [
             'schemaVersion' => 1,
             'resolver'      => [
                 'staticHosts' => [

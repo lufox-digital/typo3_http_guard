@@ -23,26 +23,26 @@ try {
         }
     }
     $headerPresent = $incomingHeader === 'http://10.23.4.12:8080';
-    $proxyNames    = Netresearch\HttpGuard\Transport\OptionSanitizer::processProxyNames();
-    $config        = Netresearch\HttpGuard\GuardConfig::fromArray(['resolver' => ['staticHosts' => ['guard.test' => ['203.0.115.100']]]]);
-    $clock         = new Netresearch\HttpGuard\SystemClock();
-    $registry      = new Netresearch\HttpGuard\PolicyRegistry($config, $clock);
-    $query         = new class implements Netresearch\HttpGuard\DnsQueryInterface {
-        public function query(string $absoluteFqdn, int $qtype): Netresearch\HttpGuard\DnsAnswer
+    $proxyNames    = Lufox\HttpGuard\Transport\OptionSanitizer::processProxyNames();
+    $config        = Lufox\HttpGuard\GuardConfig::fromArray(['resolver' => ['staticHosts' => ['guard.test' => ['203.0.115.100']]]]);
+    $clock         = new Lufox\HttpGuard\SystemClock();
+    $registry      = new Lufox\HttpGuard\PolicyRegistry($config, $clock);
+    $query         = new class implements Lufox\HttpGuard\DnsQueryInterface {
+        public function query(string $absoluteFqdn, int $qtype): Lufox\HttpGuard\DnsAnswer
         {
             throw new LogicException('Static fixture must not query DNS');
         }
     };
-    $resolver = new Netresearch\HttpGuard\StaticThenDnsResolver($config, $query, $clock);
-    $engine   = new Netresearch\HttpGuard\PolicyEngine(
-        new Netresearch\HttpGuard\TargetNormalizer(),
-        new Netresearch\HttpGuard\AddressClassifier(),
+    $resolver = new Lufox\HttpGuard\StaticThenDnsResolver($config, $query, $clock);
+    $engine   = new Lufox\HttpGuard\PolicyEngine(
+        new Lufox\HttpGuard\TargetNormalizer(),
+        new Lufox\HttpGuard\AddressClassifier(),
         $resolver,
         $registry,
         $clock,
-        new Netresearch\HttpGuard\NullDecisionReporter(),
+        new Lufox\HttpGuard\NullDecisionReporter(),
     );
-    $factory  = new Netresearch\HttpGuard\Client\GuardedClientFactory($engine, $config, $registry);
+    $factory  = new Lufox\HttpGuard\Client\GuardedClientFactory($engine, $config, $registry);
     $binding  = $factory->createTransport();
     $response = $binding->client->request('GET', 'http://guard.test:8090/echo');
     $echo     = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);

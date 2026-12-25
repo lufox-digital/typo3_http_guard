@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;

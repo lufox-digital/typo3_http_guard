@@ -100,7 +100,7 @@ names from :file:`composer.lock`; in a classic installation, search
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
         -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
-        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
+        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "lufox/lf-http-guard") | "vendor/" + .name' composer.lock)
 
 The search does not cover PHP libraries that an extension uses, for
 example the SDK of a payment provider.
@@ -174,7 +174,7 @@ extension starts in :literal:`enforce` mode:
 .. code-block:: bash
     :caption: Install the extension after the policy
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require lufox/lf-http-guard:^0.1
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check

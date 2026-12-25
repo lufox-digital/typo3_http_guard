@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Client;
+namespace Lufox\HttpGuard\Client;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\PublicFetchLimitException;
-use Netresearch\HttpGuard\PublicFetchLimits;
-use Netresearch\HttpGuard\Transport\LimitedBody;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\PublicFetchLimitException;
+use Lufox\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\Transport\LimitedBody;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 /** @internal Names the code that started the request a policy decision belongs to. */
 interface CallerResolverInterface

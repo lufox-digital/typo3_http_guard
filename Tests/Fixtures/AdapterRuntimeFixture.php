@@ -7,30 +7,30 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use Closure;
 use DateTimeImmutable;
 use LogicException;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\DnsAnswer;
-use Netresearch\HttpGuard\DnsQueryInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\StaticThenDnsResolver;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
-use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\DnsAnswer;
+use Lufox\HttpGuard\DnsQueryInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\StaticThenDnsResolver;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
@@ -80,7 +80,7 @@ final class AdapterRuntimeFixture
             'LOG'     => [],
             'SYS'     => ['Objects' => [RequestFactory::class => ['className' => $replacement]]],
             'HTTP'    => array_replace(['verify' => true, 'allowed_hosts' => [], 'handler' => []], $http),
-            'EXTCONF' => ['nr_http_guard' => $extension],
+            'EXTCONF' => ['lf_http_guard' => $extension],
         ];
         $this->loader = new ConfigurationLoader();
         $this->config = $this->loader->load();

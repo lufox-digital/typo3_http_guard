@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -51,7 +51,7 @@ final class InvalidInstallationTest extends TestCase
     public function testAnInvalidPolicyIsExplainedByEveryMeans(array $settings, array $problems): void
     {
         $message = 'The policy of HTTP Guard is invalid: ' . implode('; ', $problems)
-            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.";
+            . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
         $this->assertExplained($settings, $message, $problems);
     }
 
@@ -91,7 +91,7 @@ final class InvalidInstallationTest extends TestCase
             $warnings,
         );
         self::assertSame($expected, $result->payload['warnings']);
-        self::assertSame(isset($settings['EXTCONF']['nr_http_guard']) ? 'EXTCONF.nr_http_guard' : 'default', $result->payload['policySource']);
+        self::assertSame(isset($settings['EXTCONF']['lf_http_guard']) ? 'EXTCONF.lf_http_guard' : 'default', $result->payload['policySource']);
         $doctor = $this->container->diagnostics()->doctor();
         self::assertSame($expected + ['refusedHttpSettings' => $refused === null ? [] : [$refused]], $doctor->payload['warnings']);
         self::assertSame($refused === null ? 0 : 3, $doctor->exitCode);
@@ -111,7 +111,7 @@ final class InvalidInstallationTest extends TestCase
         yield 'type-int-as-string' => [self::policy(['redirects' => ['max' => '3']]), ['redirects.max must be an integer from 0 to 10']];
         yield 'type-schemaVersion-string' => [self::policy(['schemaVersion' => '1']), ['schemaVersion must be the integer 1']];
         yield 'type-cidr-string' => [self::profile(['allowedCidrs' => '10.23.4.12/32']), ['endpoints.erp-orders.allowedCidrs must be a list with at least one network']];
-        yield 'type-policy-string' => [['EXTCONF' => ['nr_http_guard' => 'enforce']], ['policy must be an array']];
+        yield 'type-policy-string' => [['EXTCONF' => ['lf_http_guard' => 'enforce']], ['policy must be an array']];
         yield 'range-redirects' => [self::policy(['redirects' => ['max' => 11]]), ['redirects.max must be an integer from 0 to 10']];
         yield 'range-ratelimit' => [self::policy(['logging' => ['denyRateLimitPerMinute' => 0]]), ['logging.denyRateLimitPerMinute must be an integer from 1 to 10000']];
         yield 'range-cidr' => [self::profile(['allowedCidrs' => ['10.0.0.0/8']]), ['endpoints.erp-orders.allowedCidrs#1 must be /24 or narrower for IPv4 and /64 or narrower for IPv6']];
@@ -146,7 +146,7 @@ final class InvalidInstallationTest extends TestCase
     {
         yield 'ok-default' => [[]];
         yield 'ok-profile' => [self::profile()];
-        yield 'missing-schemaVersion' => [['EXTCONF' => ['nr_http_guard' => ['mode' => 'enforce']]]];
+        yield 'missing-schemaVersion' => [['EXTCONF' => ['lf_http_guard' => ['mode' => 'enforce']]]];
         yield 'expired-profile' => [self::profile(['expiresAt' => '2026-01-01T00:00:00Z', 'reviewAfter' => null]), ['expiredEndpoints' => ['erp-orders']]];
         yield 'expiring-profile' => [self::profile(['expiresAt' => '2027-01-15T00:00:00Z', 'reviewAfter' => null]), ['expiringEndpoints' => ['erp-orders']]];
         yield 'expired-review' => [self::profile(['reviewAfter' => '2026-01-01']), ['overdueEndpointReviews' => ['erp-orders']]];
@@ -188,12 +188,12 @@ final class InvalidInstallationTest extends TestCase
             'HTTP.allow_redirects.max must be an integer from 0 to 5, the limit in redirects.max of the policy',
         ];
         yield 'policy-in-EXTENSIONS' => [
-            ['EXTENSIONS' => ['nr_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]],
-            ['misplacedPolicies' => ['EXTENSIONS.nr_http_guard']],
+            ['EXTENSIONS' => ['lf_http_guard' => ['mode' => 'observe', 'logging' => ['hostMode' => 'plain']]]],
+            ['misplacedPolicies' => ['EXTENSIONS.lf_http_guard']],
         ];
         yield 'policy-key-typo' => [
-            ['EXTCONF' => ['nr-http-guard' => ['schemaVersion' => 1, 'mode' => 'observe']]],
-            ['misplacedPolicies' => ['EXTCONF.nr-http-guard']],
+            ['EXTCONF' => ['lf-http-guard' => ['schemaVersion' => 1, 'mode' => 'observe']]],
+            ['misplacedPolicies' => ['EXTCONF.lf-http-guard']],
         ];
     }
 
@@ -236,7 +236,7 @@ final class InvalidInstallationTest extends TestCase
      */
     private static function policy(array $options = []): array
     {
-        return ['EXTCONF' => ['nr_http_guard' => $options + ['schemaVersion' => 1, 'mode' => 'enforce']]];
+        return ['EXTCONF' => ['lf_http_guard' => $options + ['schemaVersion' => 1, 'mode' => 'enforce']]];
     }
 
     /**

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
@@ -16,13 +16,13 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\RejectionException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\Client\GuardedClientBinding;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\Client\PublicFetchClient;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Http\CoreStackProvider;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\Client\GuardedClientBinding;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\Client\PublicFetchClient;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\CoreStackProvider;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -126,7 +126,7 @@ final class CoreStackProviderContractTest extends TestCase
     /** The host list that TYPO3 itself offers for a context applies in front of the guard. */
     public function testTheHostListOfTheCoreAppliesToAGuardedClient(): void
     {
-        $this->fixture = new AdapterRuntimeFixture([], ['allowed_hosts' => ['nr_http_guard' => ['api.example']]]);
+        $this->fixture = new AdapterRuntimeFixture([], ['allowed_hosts' => ['lf_http_guard' => ['api.example']]]);
         $binding       = $this->clientFactory($this->fixture)->createTransport();
         $handler       = $binding->client->getConfig('handler');
         self::assertInstanceOf(HandlerStack::class, $handler);

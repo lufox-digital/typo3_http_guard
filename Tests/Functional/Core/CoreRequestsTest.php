@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\EventListener\CacheFlushListener;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\EventListener\CacheFlushListener;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
@@ -33,7 +33,7 @@ final class CoreRequestsTest extends FunctionalTestCase
 {
     use RefusedRequests;
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
 
     #[Test]
     public function aMissingPageKeepsItsStatusWhenItsErrorPageIsRefused(): void
