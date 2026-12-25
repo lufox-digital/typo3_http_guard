@@ -27,7 +27,8 @@ addresses. The guard applies it before it binds them and does not pass it
 to libcurl, which from 7.86.0 to 8.19.0 drops a pin without an address of
 the chosen family and asks the system resolver instead. Without an
 approved address of that family the request is refused with
-:literal:`resolution_unverified`, before anything is sent.
+:literal:`resolution_unverified`, before anything is sent. This also holds for
+an IP address in the URL.
 
 With a libcurl that was built without IPv6 support, a request whose approved
 addresses are all IPv6 addresses is refused with
@@ -43,9 +44,9 @@ connection state. A hidden SDK rewind retry cannot bypass the terminal.
 
 Each native handle also leaves the process-wide DNS cache of libcurl,
 which PHP 8.2 and 8.3 without thread safety switch on for every handle.
-With libcurl 7.59.x and 7.60.x, which the guard accepts, an address that
-other curl code of the same process had cached for the host and port
-took the place of the pin. A handle on which the option cannot be set is
+With libcurl 7.59.x and 7.60.x, which the guard accepts, an entry that an
+earlier curl request of the same process left there for the host and port
+would displace the pin. A handle on which the option cannot be set is
 refused with :literal:`transport_unsupported`. libcurl 7.61.0 replaces
 such an entry with the pin, from 7.62.0 the option no longer enables a
 shared cache, and PHP 8.4 ignores it.
@@ -253,7 +254,9 @@ paths require their own integration:
 * A RequestFactory that code creates with an argument before TYPO3 loads HTTP
   Guard, for example in an :file:`ext_localconf.php`. It is the class of the
   Core. In every mode it sends without the guard until the handlers are
-  registered, and with a client factory that leaves them out also afterwards.
+  registered. Afterwards it still does so when another extension has replaced
+  the whole array :literal:`HTTP.handler`, or with a client factory that leaves
+  the handlers out.
 * Independent Guzzle clients, external SDKs and direct cURL or socket calls.
 * A request-specific Guzzle handler replacing the stack before the first
   middleware entry.

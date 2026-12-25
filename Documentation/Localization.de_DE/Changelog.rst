@@ -28,7 +28,9 @@ powermail enthalten solche Aufrufe. Hatte eine Extension, die TYPO3 vor HTTP
 Guard lädt, schon in ihrer :file:`ext_localconf.php` eine Request-Factory
 erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core. Deren URLs
 wurden nicht streng geprüft, und sie sendete ohne Policy, wenn eine Extension
-das Array :literal:`HTTP.handler` ersetzt hatte. Siehe :ref:`api-core`.
+das Array :literal:`HTTP.handler` ersetzt hatte oder die übergebene
+Client-Factory die Handler des Guards ausließ. Betroffen sind 0.1.0 bis 0.1.5.
+Siehe :ref:`api-core`.
 
 In den Modi observe und disabled sendet die Request-Factory von TYPO3 einen
 Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch
@@ -37,8 +39,10 @@ nach Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im
 Modus enforce lehnt die Factory ihn jetzt in jeder Reihenfolge ab; bis 0.1.5
 sendete sie ihn ohne Policy, wenn TYPO3 die Extension nach HTTP Guard lud. Eine
 Request-Factory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP Guard
-lädt, ist die Klasse des Core und sendet in jedem Modus ohne den Guard. Siehe
-:ref:`security-coverage`.
+lädt, ist die Klasse des Core. Sie sendet ohne den Guard, bis dessen Handler
+registriert sind, und später dann, wenn eine andere Extension das Array
+:literal:`HTTP.handler` ersetzt hat oder ihre Client-Factory die Handler
+auslässt. Siehe :ref:`security-coverage`.
 
 Ein Aufruf von :php:`forEndpoint()` oder :php:`fetch()`, bevor der Guard
 registriert ist, legt die Policy nicht mehr fest, zum Beispiel aus einem
@@ -165,13 +169,16 @@ synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
 Die Request-Option :literal:`force_ip_resolve` wählt unter den genehmigten
 Adressen aus, bevor die Verbindung gepinnt wird. Hat der Host keine genehmigte
 Adresse der gewählten Familie, wird der Request mit
-:literal:`resolution_unverified` abgelehnt. Die Option ging an libcurl, das von
+:literal:`resolution_unverified` abgelehnt. Das gilt auch für eine IP-Adresse in
+der URL. Je nach Version von libcurl ging ein solcher Request bisher an eine
+genehmigte Adresse der anderen Familie. Die Option ging an libcurl, das von
 7.86.0 bis 8.19.0 einen :literal:`CURLOPT_RESOLVE`-Pin ohne Adresse dieser
 Familie verwirft und stattdessen den System-Resolver fragt. Enthielt die
 DNS-Antwort nur die andere Familie, konnte ein geschützter Request so an eine
 Adresse gehen, die die Policy nie genehmigt hatte; die Prüfung der verbundenen
 Adresse lehnte ihn erst nach dem Versand ab, und nur wenn das Ziel antwortete.
-Sie erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind 0.1.0 bis 0.1.5,
+Sie erfasst nun auch eine Übertragung ohne Antwort, wenn libcurl die Adresse
+nennt. Betroffen sind 0.1.0 bis 0.1.5,
 sofern die Option gesetzt ist, für einen Request oder mit
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']` für alle. Der
 Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
@@ -183,14 +190,17 @@ IPv6-Unterstützung hat. Ein solches libcurl übergeht diese Adressen, und vor
 7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Ein
 geschützter Request konnte so an eine Adresse gehen, die die Policy nie
 genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
-Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl. Siehe
-:ref:`security-attempt`.
+Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl; der
+Bereich ergibt sich aus dem Lesen des Codes, nicht aus einem Test mit einem
+solchen libcurl. Siehe :ref:`security-attempt`.
 
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
 8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
-libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
-Adresse, die anderer curl-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Ein
+libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, verwarfen dann den
+:literal:`CURLOPT_RESOLVE`-Pin, wenn der Cache für Host und Port schon einen
+Eintrag aus einem früheren curl-Request desselben Prozesses enthielt, mit oder
+ohne Guard. Die Verbindung nutzte die Adresse eines früheren geschützten
+Requests, oder libcurl fragte den System-Resolver. Ein
 geschützter Request konnte so an eine Adresse gehen, die die Policy nie
 genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
 Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit

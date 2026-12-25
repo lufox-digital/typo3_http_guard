@@ -153,8 +153,9 @@ dar.
 Sprachpakete und der Scheduler
 ==============================
 
-Unter TYPO3 13.4 scheitert ein Scheduler-Task, der den Befehl
-:literal:`language:update` ausführt, mit :literal:`configuration_invalid`.
+Unter TYPO3 13.4 und 14.3.0 bis 14.3.7 scheitert ein Scheduler-Task, der den
+Befehl :literal:`language:update` ausführt, mit
+:literal:`configuration_invalid`.
 Der Befehl baut dann im laufenden Prozess einen zweiten Service-Container
 auf, und der Guard akzeptiert nur die Registrierung des ersten. Der Befehl
 ist stattdessen direkt auszuführen, zum Beispiel über die Cron-Tabelle des
@@ -165,7 +166,7 @@ Systems:
 
     vendor/bin/typo3 language:update
 
-Unter TYPO3 14.3 funktioniert der Task.
+Ab TYPO3 14.3.8 funktioniert der Task.
 
 .. _operations-rollback:
 

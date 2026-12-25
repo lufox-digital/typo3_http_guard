@@ -27,7 +27,8 @@ aus. Der Guard wendet sie an, bevor er die Adressen bindet, und gibt sie
 nicht an libcurl weiter, das von 7.86.0 bis 8.19.0 einen Pin ohne Adresse
 der gewählten Familie verwirft und stattdessen den System-Resolver fragt.
 Ohne genehmigte Adresse dieser Familie wird der Request mit
-:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird.
+:literal:`resolution_unverified` abgelehnt, bevor etwas gesendet wird. Das gilt
+auch für eine IP-Adresse in der URL.
 
 Mit einem libcurl ohne IPv6-Unterstützung wird ein Request, dessen genehmigte
 Adressen alle IPv6-Adressen sind, mit :literal:`transport_unsupported`
@@ -43,9 +44,9 @@ Ein versteckter SDK-Rewind-Retry kann den Terminalpfad nicht umgehen.
 
 Jedes native Handle verlässt außerdem den prozessweiten DNS-Cache von
 libcurl, den PHP 8.2 und 8.3 ohne Thread-Sicherheit für jedes Handle
-einschalten. Mit libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, trat
-eine Adresse, die anderer curl-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte, an die Stelle des Pins. Ein Handle, auf dem sich
+einschalten. Mit libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, würde
+ein Eintrag, den ein früherer curl-Request desselben Prozesses dort für Host
+und Port hinterlassen hat, den Pin verdrängen. Ein Handle, auf dem sich
 die Option nicht setzen lässt, wird mit :literal:`transport_unsupported`
 abgelehnt. libcurl 7.61.0 ersetzt einen solchen Eintrag durch den Pin, ab
 7.62.0 schaltet die Option keinen gemeinsamen Cache mehr ein, und PHP 8.4
@@ -260,7 +261,9 @@ Folgende Pfade benötigen eine eigene Integration:
 * Eine RequestFactory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
   Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
   Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Handler
-  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
+  registriert sind. Danach tut sie es weiterhin, wenn eine andere Extension das
+  ganze Array :literal:`HTTP.handler` ersetzt hat oder wenn ihre Client-Factory
+  die Handler auslässt.
 * Unabhängige Guzzle-Clients, fremde SDKs, direkte cURL- oder Socketaufrufe.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.

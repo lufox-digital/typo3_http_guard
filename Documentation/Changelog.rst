@@ -28,7 +28,8 @@ powermail contain such calls. When an extension that TYPO3 loads before HTTP
 Guard had already created a request factory in its :file:`ext_localconf.php`,
 such calls got the factory of the Core instead, whose URLs were not checked
 strictly and which sent without any policy when an extension had replaced the
-array :literal:`HTTP.handler`. See :ref:`api-core`.
+array :literal:`HTTP.handler` or when the passed client factory left out the
+handlers of the guard. This affects 0.1.0 to 0.1.5. See :ref:`api-core`.
 
 In observe and disabled mode the TYPO3 request factory sends a request that an
 extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
@@ -37,8 +38,10 @@ extension before HTTP Guard. It refused such a request with
 the extensions. In enforce mode the factory now refuses it in either order; up
 to 0.1.5 it sent it without any policy when TYPO3 loaded the extension after
 HTTP Guard. A request factory that code creates with an argument before TYPO3
-loads HTTP Guard is the class of the Core, which sends without the guard in
-every mode. See :ref:`security-coverage`.
+loads HTTP Guard is the class of the Core. It sends without the guard until the
+handlers of the guard are registered, and later when another extension has
+replaced the array :literal:`HTTP.handler` or when its client factory leaves
+the handlers out. See :ref:`security-coverage`.
 
 A call of :php:`forEndpoint()` or :php:`fetch()` that comes before the guard is
 registered no longer fixes the policy, for example a call from a log writer that
@@ -154,14 +157,15 @@ synchronous wait for whichever transfer the caller awaited. See
 The request option :literal:`force_ip_resolve` selects among the approved
 addresses before the connection is pinned. When the host has no approved address
 of the chosen family, the request is refused with
-:literal:`resolution_unverified`. The option went to libcurl, which from 7.86.0
-to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
+:literal:`resolution_unverified`. This also holds for an IP address in the URL.
+Depending on the libcurl version, such a request went to an approved address of
+the other family before. The option went to libcurl, which from 7.86.0 to 8.19.0 drops a :literal:`CURLOPT_RESOLVE` pin without an address of that
 family and asks the system resolver instead. When the DNS answer held only the
 other family, a guarded request could be sent to an address the policy never
 approved; the check of the connected address refused it only after it was sent,
-and only when the target answered. It now also covers a connection without an
-answer. This affects 0.1.0 to 0.1.5 where the option is set, for a request or for every
-request with
+and only when the target answered. It now also covers a transfer without a
+response when libcurl names the address. This affects 0.1.0 to 0.1.5 where the
+option is set, for a request or for every request with
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']`. Observe mode
 reports such a request as :literal:`unverifiable`. See :ref:`security-attempt`.
 
@@ -171,14 +175,17 @@ IPv6 support. Such a libcurl skips these addresses, and a release before 7.78.0
 then drops the pin and asks the system resolver instead. A guarded request could
 be sent to an address the policy never approved; the check of the connected
 address refused it only after it was sent. This affects 0.1.0 to 0.1.5 with such
-a build of libcurl. See :ref:`security-attempt`.
+a build of libcurl; the range comes from reading the code, not from a test with
+such a build. See :ref:`security-attempt`.
 
 Each native handle switches the process-wide DNS cache of libcurl off. PHP
 8.2 and 8.3 without thread safety switch it on for every handle, and libcurl
-7.59.x and 7.60.x, which the guard accepts, then kept an address that other
-curl code of the same process had cached for the host and port instead of
-the :literal:`CURLOPT_RESOLVE` pin. A guarded request could be sent to an
-address the policy never approved; the check of the connected address
+7.59.x and 7.60.x, which the guard accepts, then dropped the
+:literal:`CURLOPT_RESOLVE` pin when the cache already held an entry for the
+host and port from an earlier curl request of the same process, with or
+without the guard. The connection used the address of an earlier guarded
+request, or libcurl asked the system resolver. A guarded request could be
+sent to an address the policy never approved; the check of the connected address
 refused it only after it was sent. A handle on which the option cannot be set
 is refused with :literal:`transport_unsupported`. libcurl 7.61.0 and later
 were not affected. See :ref:`security-attempt`.
