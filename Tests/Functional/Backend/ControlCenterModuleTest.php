@@ -313,20 +313,26 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertStringContainsString('No decisions recorded yet.', $overview);
         self::assertStringNotContainsString('id="hg-figures"', $overview);
 
-        $this->getConnectionPool()->getConnectionForTable(self::TABLE)->executeStatement('DROP TABLE ' . self::TABLE);
-        foreach (['system_httpguard', 'system_httpguard.violations', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.profiles'] as $route) {
-            $response = $this->dispatch($route);
-            self::assertSame(200, $response->getStatusCode(), $route);
-            self::assertStringContainsString('is missing or out of date', (string) $response->getBody(), $route);
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE);
+        $connection->executeStatement(sprintf('ALTER TABLE %1$s RENAME TO %1$s_moved', self::TABLE));
+        try {
+            foreach (['system_httpguard', 'system_httpguard.violations', 'system_httpguard.extensions', 'system_httpguard.destinations', 'system_httpguard.profiles'] as $route) {
+                $response = $this->dispatch($route);
+                self::assertSame(200, $response->getStatusCode(), $route);
+                self::assertStringContainsString('is missing or out of date', (string) $response->getBody(), $route);
+            }
+            $overview = (string) $this->dispatch('system_httpguard')->getBody();
+            foreach (['id="hg-first"', 'id="hg-figures"', 'id="hg-totals"'] as $figures) {
+                self::assertStringNotContainsString($figures, $overview);
+            }
+            self::assertStringContainsString('id="hg-status"', $overview);
+            $export = $this->dispatch('system_httpguard.export', ['view' => 'violations']);
+            self::assertSame(503, $export->getStatusCode());
+            self::assertStringContainsString('nothing was exported', (string) $export->getBody());
+        } finally {
+            // On MariaDB and MySQL the testing framework creates the tables once for all tests of a class.
+            $connection->executeStatement(sprintf('ALTER TABLE %1$s_moved RENAME TO %1$s', self::TABLE));
         }
-        $overview = (string) $this->dispatch('system_httpguard')->getBody();
-        foreach (['id="hg-first"', 'id="hg-figures"', 'id="hg-totals"'] as $figures) {
-            self::assertStringNotContainsString($figures, $overview);
-        }
-        self::assertStringContainsString('id="hg-status"', $overview);
-        $export = $this->dispatch('system_httpguard.export', ['view' => 'violations']);
-        self::assertSame(503, $export->getStatusCode());
-        self::assertStringContainsString('nothing was exported', (string) $export->getBody());
     }
 
     #[Test]

@@ -198,8 +198,8 @@ violation.
     *   - :literal:`statisticsMaxRowsPerHour` rows with a destination per hour
           and kind
         - Further ones are summed up. From twice this number on, new rows are
-          not stored. Processes that write at the same moment can exceed the
-          limit slightly.
+          not stored. Processes that write at the same moment do not see each
+          other's new rows and can exceed the limit by these.
     *   - 20000 counters per view
         - A view reads requests that were sent anyway first, then blocked,
           then allowed ones, the largest counters first. If there are more,
@@ -210,10 +210,11 @@ violation.
 Size of the table
 -----------------
 
-An hour holds at most four times :literal:`statisticsMaxRowsPerHour` rows. With
-the defaults that is at most 1.44 million rows for 30 days; usual are a few
-rows per hour. Lower :literal:`statisticsMaxRowsPerHour` or
-:literal:`statisticsRetentionDays` if the table has to stay smaller.
+An hour holds at most four times :literal:`statisticsMaxRowsPerHour` rows. Only
+processes that write at the same moment can exceed that. With the defaults this
+is 1.44 million rows for 30 days; usual are a few rows per hour. Lower
+:literal:`statisticsMaxRowsPerHour` or :literal:`statisticsRetentionDays` if the
+table has to stay smaller.
 
 .. _control-center-writes:
 
@@ -227,6 +228,9 @@ When counters are written
     memory limit loses what it has not written. No log entry states that loss.
 *   In the usual case a web request ends with one :literal:`UPDATE`. A new
     counter takes four statements.
+*   Processes that add to the same counters at the same moment wait for each
+    other for a short time. If the database ends a statement because of a
+    deadlock, it is repeated once.
 *   Counters are never written inside an open database transaction of the
     calling code. A process that ends with the transaction open loses them.
 *   A lock on the table, for example during a backup, delays the end of the

@@ -15,6 +15,7 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Lufox\HttpGuard\PolicyException;
 use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
 use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
@@ -382,8 +383,7 @@ final class StatisticsRepositoryTest extends TestCase
 
     public function testEveryValueOfSeveralNewCountersIsBoundWithItsType(): void
     {
-        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
-        self::assertInstanceOf(RecordingConnection::class, $connection);
+        $connection        = $this->connection();
         $connection->bound = [];
         $this->repository->add([Entries::entry(['host' => 'a.example']), Entries::entry(['host' => 'b.example'])], 1000);
         self::assertCount(1, $connection->bound);
@@ -397,9 +397,8 @@ final class StatisticsRepositoryTest extends TestCase
 
     public function testAStatementThatADeadlockEndedRunsOnceMore(): void
     {
-        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
-        self::assertInstanceOf(RecordingConnection::class, $connection);
-        $entries = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
+        $connection = $this->connection();
+        $entries    = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
         // The first call creates the counters, the second one adds to them.
         foreach ([5, 10] as $expected) {
             $connection->deadlocks = 1;
@@ -409,6 +408,65 @@ final class StatisticsRepositoryTest extends TestCase
         $connection->deadlocks = 2;
         $this->expectException(DeadlockException::class);
         $this->repository->add($entries, 1000);
+    }
+
+    /**
+     * PostgreSQL locks the rows of an UPDATE in the order in which it finds them. Two processes
+     * that add to the same counters could then each hold a row that the other one needs.
+     */
+    public function testOnPostgreSqlTheCountersAreLockedInTheOrderOfTheirKeys(): void
+    {
+        $connection = $this->connection();
+        $entries    = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
+        $this->repository->add($entries, 1000);
+        // Another hour has the same counters.
+        $this->repository->add([Entries::entry(['bucket' => 3600, 'host' => 'a.example', 'hits' => 7])], 1000);
+        self::assertSame(['SELECT', 'UPDATE'], $this->sent(fn (): int => $this->repository->add($entries, 1000)));
+
+        $connection->claimed = new PostgreSQLPlatform();
+        $before              = count($connection->statements);
+        self::assertSame(0, $this->repository->add($entries, 1000));
+        [, $begin, $lock, $update, $commit] = array_slice($connection->statements, $before);
+        self::assertCount($before + 5, $connection->statements);
+        self::assertSame(['BEGIN', 'COMMIT'], [$begin, $commit]);
+        self::assertStringStartsWith('UPDATE ', $update);
+        self::assertSame(
+            'SELECT "key_hash" FROM "' . StatisticsRepository::TABLE . '" WHERE ("bucket" = ?) AND ("key_hash" IN (?)) ORDER BY "key_hash" FOR UPDATE',
+            preg_replace('/:dcValue[0-9]+/', '?', $lock),
+        );
+        self::assertSame([[0, 6], [0, 9], [3600, 7]], array_map(static fn (array $row): array => [(int) $row['bucket'], (int) $row['hits']], $this->database->rows()));
+    }
+
+    public function testOnPostgreSqlASingleCounterNeedsNoLockOfItsOwn(): void
+    {
+        $this->repository->add([$this->entry(['hits' => 2])], 1000);
+        $this->connection()->claimed = new PostgreSQLPlatform();
+        self::assertSame(['UPDATE'], $this->sent(fn (): int => $this->repository->add([$this->entry(['hits' => 3])], 1000)));
+        self::assertSame([5], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
+    }
+
+    public function testOnPostgreSqlTheLockIsTakenAgainAfterADeadlock(): void
+    {
+        $connection = $this->connection();
+        $entries    = [Entries::entry(['host' => 'a.example', 'hits' => 2]), Entries::entry(['host' => 'b.example', 'hits' => 3])];
+        $this->repository->add($entries, 1000);
+        $connection->claimed   = new PostgreSQLPlatform();
+        $connection->deadlocks = 1;
+        self::assertSame(
+            ['SELECT', 'BEGIN', 'SELECT', 'UPDATE', 'ROLLBACK', 'BEGIN', 'SELECT', 'UPDATE', 'COMMIT'],
+            $this->sent(fn (): int => $this->repository->add($entries, 1000)),
+        );
+        self::assertSame([4, 6], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
+
+        // The second deadlock reaches the calling code, and no transaction stays open.
+        $connection->deadlocks = 2;
+        try {
+            $this->repository->add($entries, 1000);
+            self::fail('The second deadlock must not be hidden by the repository');
+        } catch (DeadlockException) {
+            self::assertFalse($connection->isTransactionActive());
+        }
+        self::assertSame([4, 6], array_map(static fn (array $row): int => (int) $row['hits'], $this->database->rows()));
     }
 
     public function testAnOpenTransactionOfTheCallingCodeIsReported(): void
@@ -678,7 +736,15 @@ final class StatisticsRepositoryTest extends TestCase
         }
     }
 
-    /** @return list<string> the kind of each statement sent while the work ran: SELECT, INSERT, UPDATE or DELETE */
+    private function connection(): RecordingConnection
+    {
+        $connection = $this->database->getConnectionForTable(StatisticsRepository::TABLE);
+        self::assertInstanceOf(RecordingConnection::class, $connection);
+
+        return $connection;
+    }
+
+    /** @return list<string> the kind of each statement sent while the work ran: SELECT, INSERT, UPDATE, DELETE, BEGIN, COMMIT or ROLLBACK */
     private function sent(callable $work): array
     {
         $before = count($this->database->statements());

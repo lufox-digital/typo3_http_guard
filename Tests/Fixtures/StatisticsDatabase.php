@@ -71,15 +71,7 @@ final class StatisticsDatabase extends ConnectionPool
      */
     public static function create(bool $withTable = true, bool $caseInsensitive = false): self
     {
-        $pool                       = new self();
-        $pool->hadGlobals           = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
-        $pool->originalGlobals      = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $configuration              = is_array($pool->originalGlobals) ? $pool->originalGlobals : [];
-        $configuration['DB']        = ['Connections' => ['Default' => ['driver' => 'pdo_sqlite', 'path' => ':memory:', 'charset' => 'utf8', 'wrapperClass' => RecordingConnection::class]]];
-        $configuration['SYS']       = (is_array($configuration['SYS'] ?? null) ? $configuration['SYS'] : []) + ['Objects' => []];
-        $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
-        $pool->resetConnections();
-        GeneralUtility::addInstance(DriverMiddlewareService::class, new DriverMiddlewareService(new DependencyOrderingService()));
+        $pool       = self::at(['driver' => 'pdo_sqlite', 'path' => ':memory:', 'charset' => 'utf8']);
         $connection = $pool->getConnectionForTable(StatisticsRepository::TABLE);
         if ($withTable) {
             // The shipped table definition, read by the Core schema parser as the database
@@ -103,6 +95,26 @@ final class StatisticsDatabase extends ConnectionPool
                 $connection->executeStatement($statement);
             }
         }
+
+        return $pool;
+    }
+
+    /**
+     * The pool on a database that exists, for a process that has not started TYPO3.
+     *
+     * @param array<string,mixed> $settings the connection as TYPO3 configures it
+     */
+    public static function at(array $settings): self
+    {
+        $pool                       = new self();
+        $pool->hadGlobals           = array_key_exists('TYPO3_CONF_VARS', $GLOBALS);
+        $pool->originalGlobals      = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $configuration              = is_array($pool->originalGlobals) ? $pool->originalGlobals : [];
+        $configuration['DB']        = ['Connections' => ['Default' => ['wrapperClass' => RecordingConnection::class] + $settings]];
+        $configuration['SYS']       = (is_array($configuration['SYS'] ?? null) ? $configuration['SYS'] : []) + ['Objects' => []];
+        $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
+        $pool->resetConnections();
+        GeneralUtility::addInstance(DriverMiddlewareService::class, new DriverMiddlewareService(new DependencyOrderingService()));
 
         return $pool;
     }

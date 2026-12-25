@@ -144,8 +144,12 @@ Native Tests benötigen eigene Docker-Ziele und müssen nacheinander laufen, wen
 sie sich TCP-/HTTP-Zähler teilen. Sie dürfen keine produktiven Endpunkte
 kontaktieren. Offline-Unit-Tests benötigen keinen Datenbankserver; die Tests der
 Schaltzentrale verwenden eine SQLite-Datenbank im Speicher und die PHP-Extension
-`pdo_sqlite`, die `require-dev` nennt. Das englische und das deutsche Handbuch
-mit dem
+`pdo_sqlite`, die `require-dev` nennt. Auch die Suite, die TYPO3 startet, nutzt
+SQLite; die CI führt sie zusätzlich auf MySQL und PostgreSQL aus. Die Variablen
+für einen anderen Datenbankserver nennt der Kommentar in
+`Build/phpunit-backend.xml`.
+
+Das englische und das deutsche Handbuch mit dem
 [dokumentierten Renderer](Documentation/Localization.de_DE/Development/Index.rst)
 rendern. Das Extension-ZIP zweimal bauen und die Archive vergleichen.
 Entwicklungswerkzeuge, Agentenanweisungen, Nachweise und synthetische private

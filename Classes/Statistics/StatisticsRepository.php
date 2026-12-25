@@ -15,6 +15,7 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -78,7 +79,8 @@ final readonly class StatisticsRepository
      * separately, to the counters of all other decisions. Each of the two kinds keeps at most
      * $maxRowsPerHour counters with a destination; counters without one do not count towards
      * that. Further new counters lose destination and port, and beyond twice the limit of
-     * counters of a kind, with or without destination, they are not stored at all.
+     * counters of a kind, with or without destination, they are not stored at all. Processes that
+     * write at the same moment do not see each other's new counters and exceed the limit by them.
      *
      * @param array<StatisticsEntry> $entries
      * @param StoreTally|null        $tally   receives what was stored, also when the call fails
@@ -511,7 +513,41 @@ final readonly class StatisticsRepository
                 $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
             );
 
-        return $this->afterDeadlock(static fn (): int => $query->executeStatement());
+        return $this->afterDeadlock(fn (): int => $this->inKeyOrder($bucket, $keys, static fn (): int => $query->executeStatement()));
+    }
+
+    /**
+     * Runs an UPDATE of counters so that two processes lock their rows in the same order. If each
+     * held a counter that the other one needs, the database would have to end one of them.
+     *
+     * MySQL, MariaDB and SQLite walk along the primary key. PostgreSQL takes the rows as it finds
+     * them, and every UPDATE moves them, so there the rows are locked by key first. That takes a
+     * transaction; add() is not called while the calling code has one open.
+     *
+     * @param non-empty-list<string> $keys
+     * @param Closure(): int         $update
+     */
+    private function inKeyOrder(int $bucket, array $keys, Closure $update): int
+    {
+        $connection = ($this->connections)()->getConnectionForTable(self::TABLE);
+        if (count($keys) === 1 || !$connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            return $update();
+        }
+        $query = $this->select();
+        $query
+            ->select('key_hash')
+            ->from(self::TABLE)
+            ->where(
+                $query->expr()->eq('bucket', $query->createNamedParameter($bucket, Connection::PARAM_INT)),
+                $query->expr()->in('key_hash', $query->createNamedParameter($keys, Connection::PARAM_STR_ARRAY)),
+            )
+            ->orderBy('key_hash');
+
+        return $connection->transactional(static function () use ($connection, $query, $update): int {
+            $connection->executeQuery($query->getSQL() . ' FOR UPDATE', $query->getParameters(), $query->getParameterTypes())->fetchFirstColumn();
+
+            return $update();
+        });
     }
 
     /**
@@ -568,11 +604,12 @@ final readonly class StatisticsRepository
             $values[] = $entry->lastSeen;
             array_push($types, ...$rowTypes);
         }
-        $row = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
-        $sql = sprintf(
+        $row      = '(' . implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ')';
+        $platform = $connection->getDatabasePlatform();
+        $sql      = sprintf(
             'INSERT INTO %s (%s) VALUES %s',
-            $connection->quoteIdentifier(self::TABLE),
-            implode(', ', array_map($connection->quoteIdentifier(...), self::COLUMNS)),
+            $platform->quoteSingleIdentifier(self::TABLE),
+            implode(', ', array_map($platform->quoteSingleIdentifier(...), self::COLUMNS)),
             implode(', ', array_fill(0, count($counters), $row)),
         );
         $this->afterDeadlock(static fn (): int|string => $connection->executeStatement($sql, $values, $types));

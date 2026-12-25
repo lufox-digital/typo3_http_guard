@@ -134,6 +134,7 @@ Core 13/14 and Guzzle 7/8 rows resolve compatible updates on pull requests
 and weekly schedules. They run on PHP 8.2, 8.3, 8.4 and 8.6; the two fixed
 native rows run on PHP 8.5. The 20 fixed PHP CI cells are a separate matrix:
 each PHP version from 8.2 to 8.6 runs with each of the four Core/SDK sets.
+Two more jobs run the suite that boots TYPO3 on MySQL and on PostgreSQL.
 See :ref:`verification-semantic-support` for recorded
 versions and :ref:`assessment-reconciliation` for current remediation.
 
