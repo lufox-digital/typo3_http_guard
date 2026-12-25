@@ -77,7 +77,8 @@ final readonly class StatisticsRepository
      * separately, to the counters of all other decisions. Each of the two kinds keeps at most
      * $maxRowsPerHour counters with a destination; counters without one do not count towards
      * that. Further new counters lose destination and port, and beyond twice the limit of
-     * counters of a kind, with or without destination, they are not stored at all.
+     * counters of a kind, with or without destination, they are not stored at all. Processes that
+     * write at the same moment do not see each other's new counters and exceed the limit by them.
      *
      * @param array<StatisticsEntry> $entries
      * @param StoreTally|null        $tally   receives what was stored, also when the call fails
