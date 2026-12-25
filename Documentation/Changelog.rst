@@ -341,7 +341,10 @@ the container are judged as well. **This is a breaking change:** such a writer
 often created the client before the guard was registered, so its requests were
 sent without any policy. In enforce mode a log server in the internal network
 now needs an endpoint profile, and the writer has to use the bound client of
-that profile. See :ref:`api-sdk-options`.
+that profile. Each entry waits for the log server, and the client takes its time
+limits only from :literal:`HTTP.timeout` and :literal:`HTTP.connect_timeout`:
+without a short limit, a log server that does not answer can stop the website.
+See :ref:`api-sdk-options`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current

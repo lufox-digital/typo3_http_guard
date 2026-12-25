@@ -164,8 +164,9 @@ Rollback
 ========
 
 For a deliberate rollback, restore the previous policy, extension and
-dependency lock together. Rebuild caches, restart workers and repeat
-functional and audit checks. Alternatively, explicitly deploy
+dependency lock together. Rebuild caches (without Composer as described in
+:ref:`installation-update`), restart workers and repeat functional and audit
+checks. Alternatively, explicitly deploy
 :literal:`observe` or :literal:`disabled`. Both reduce the additional
 protection and must be identified operationally as unprotected.
 :literal:`doctor` reports the deliberately unprotected mode with exit

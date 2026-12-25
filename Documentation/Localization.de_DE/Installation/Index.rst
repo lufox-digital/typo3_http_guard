@@ -188,6 +188,8 @@ nach dem Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
 (:guilabel:`System > Wartung` in TYPO3 14.3,
 :guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4). Das Cache-Menü in der
 Kopfleiste des Backends leert den Service-Container nur im Development-Kontext.
+Der Weg zurück zu einer früheren Version braucht dasselbe: Bis dahin endet jeder
+Request des HTTP-Clients im Container mit einem Fehler.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

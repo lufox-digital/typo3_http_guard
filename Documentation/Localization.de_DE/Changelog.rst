@@ -369,7 +369,11 @@ des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
 Ein solcher Writer erzeugte den Client oft, bevor der Guard registriert war,
 sodass seine Requests ohne Policy gesendet wurden. Im Modus enforce braucht ein
 Log-Server im internen Netz jetzt ein Endpoint-Profil, und der Writer muss den
-gebundenen Client dieses Profils verwenden. Siehe :ref:`api-sdk-options`.
+gebundenen Client dieses Profils verwenden. Jeder Eintrag wartet auf den
+Log-Server, und der Client bezieht seine Zeitlimits nur aus
+:literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout`: Ohne ein kurzes
+Limit kann ein Log-Server, der nicht antwortet, die Website anhalten. Siehe
+:ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
