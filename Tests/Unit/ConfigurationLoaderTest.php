@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfigurationLoaderTest extends TestCase
 {
-    /** The extension had this key up to version 0.1.5. */
+    /** The releases 0.1.x of the extension have this key. */
     private const FORMER_KEY = 'nr_http_guard';
 
     private mixed $original;
@@ -59,10 +59,11 @@ final class ConfigurationLoaderTest extends TestCase
         (new ConfigurationLoader())->load();
     }
 
-    #[DataProvider('formerPolicies')]
-    public function testAPolicyUnderTheFormerKeyIsRefusedAndNotReplacedByTheDefault(mixed $policy): void
+    /** @param array<string,mixed> $extensions */
+    #[DataProvider('policiesLeftBehind')]
+    public function testOptionsThatOnlyTheFormerKeyHoldsAreRefusedAndNotDropped(array $extensions): void
     {
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => $policy]];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => $extensions];
         $loader                     = new ConfigurationLoader();
         self::assertSame(['policy must be under EXTCONF.lf_http_guard, not under EXTCONF.' . self::FORMER_KEY], $loader->problems());
         try {
@@ -70,39 +71,69 @@ final class ConfigurationLoaderTest extends TestCase
             self::fail('The guard must not start without the rules of the project.');
         } catch (PolicyException $exception) {
             self::assertSame('configuration_invalid', $exception->reasonCode());
-            self::assertStringContainsString("rename \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['lf_http_guard']", $exception->explanation);
+            self::assertSame(
+                "HTTP Guard does not read a policy under its former name: move all options from \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY
+                    . "'] to ['lf_http_guard'], usually in config/system/additional.php.",
+                $exception->explanation,
+            );
         }
-        // An empty policy at the new place is a policy: the project has decided for the default.
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
+        self::assertSame(['EXTCONF' => $extensions], $GLOBALS['TYPO3_CONF_VARS']);
+    }
+
+    /** @return iterable<string,array{array<string,mixed>}> */
+    public static function policiesLeftBehind(): iterable
+    {
+        $policy = ['mode' => 'observe', 'deniedCidrs' => ['203.0.113.0/24', '198.51.100.0/24']];
+        yield 'the whole policy' => [[self::FORMER_KEY => $policy]];
+        yield 'no array' => [[self::FORMER_KEY => 'private-policy']];
+        yield 'no array beside a policy' => [[self::FORMER_KEY => 'private-policy', 'lf_http_guard' => $policy]];
+        yield 'an empty policy at the new place' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => []]];
+        yield 'one option' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => ['deniedCidrs' => $policy['deniedCidrs']]]];
+        yield 'another value' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => ['mode' => 'enforce'] + $policy]];
+        yield 'a denied network' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => ['deniedCidrs' => ['203.0.113.0/24']] + $policy]];
+        yield 'a profile' => [[
+            self::FORMER_KEY => ['endpoints' => ['first' => ['id' => 'first']]],
+            'lf_http_guard'  => ['endpoints' => ['second' => ['id' => 'second']]],
+        ]];
+    }
+
+    /**
+     * @param array<string,mixed> $extensions
+     * @param list<string>        $misplaced
+     */
+    #[DataProvider('policiesWithNothingLeftBehind')]
+    public function testAFormerKeyWithoutAnOptionOfItsOwnDoesNotStopTheGuard(array $extensions, string $mode, array $misplaced = []): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => $extensions];
+        $loader                     = new ConfigurationLoader();
         self::assertSame([], $loader->problems());
-        self::assertSame('enforce', $loader->load()->mode);
+        self::assertSame($mode, $loader->load()->mode);
+        self::assertSame($misplaced, $loader->misplacedPolicies());
+    }
+
+    /** @return iterable<string,array{0:array<string,mixed>,1:string,2?:list<string>}> */
+    public static function policiesWithNothingLeftBehind(): iterable
+    {
+        $policy = ['mode' => 'observe', 'deniedCidrs' => ['203.0.113.0/24']];
+        $former = ['EXTCONF.' . self::FORMER_KEY];
+        yield 'no value' => [[self::FORMER_KEY => null], 'enforce'];
+        yield 'an empty policy' => [[self::FORMER_KEY => []], 'enforce'];
+        yield 'no value beside a policy' => [[self::FORMER_KEY => null, 'lf_http_guard' => $policy], 'observe'];
+        yield 'the same policy' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => $policy], 'observe', $former];
+        yield 'the same options in another order' => [[self::FORMER_KEY => $policy, 'lf_http_guard' => array_reverse($policy)], 'observe', $former];
+        yield 'fewer options' => [[self::FORMER_KEY => ['mode' => 'observe', 'deniedCidrs' => []], 'lf_http_guard' => $policy], 'observe', $former];
+    }
+
+    /** A key without a value is no decision for the default policy: its source is missing, as after the last step of a switch gone wrong. */
+    public function testAKeyWithoutAValueIsRefused(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => null]];
+        $loader                     = new ConfigurationLoader();
+        self::assertSame(['policy must be an array'], $loader->problems());
         self::assertSame('EXTCONF.lf_http_guard', $loader->source());
-    }
-
-    /** @return iterable<string,array{mixed}> */
-    public static function formerPolicies(): iterable
-    {
-        yield 'rules of the project' => [['mode' => 'observe', 'deniedCidrs' => ['203.0.113.0/24']]];
-        yield 'empty' => [[]];
-        yield 'no array' => ['private-policy'];
-    }
-
-    public function testNoValueUnderTheFormerKeyIsNoPolicy(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => null]];
-        $loader                     = new ConfigurationLoader();
-        self::assertSame([], $loader->problems());
-        self::assertSame('enforce', $loader->load()->mode);
-        self::assertSame('default', $loader->source());
-    }
-
-    public function testThePolicyUnderTheNewKeyWinsAndTheFormerOneIsNamed(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => [self::FORMER_KEY => ['mode' => 'disabled'], 'lf_http_guard' => ['mode' => 'observe']]];
-        $loader                     = new ConfigurationLoader();
-        self::assertSame('observe', $loader->load()->mode);
-        self::assertSame([], $loader->problems());
-        self::assertSame(['EXTCONF.' . self::FORMER_KEY], $loader->misplacedPolicies());
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('configuration_invalid');
+        $loader->load();
     }
 
     public function testProblemsAreReadFromTheDeployedPolicy(): void
@@ -184,12 +215,16 @@ final class ConfigurationLoaderTest extends TestCase
     public function testTheSourceOfThePolicyIsNamed(): void
     {
         $loader = new ConfigurationLoader();
-        foreach ([[], ['EXTCONF' => []], ['EXTCONF' => ['lf_http_guard' => null]], ['EXTENSIONS' => ['lf_http_guard' => ['mode' => 'observe']]]] as $configuration) {
+        foreach ([[], ['EXTCONF' => null], ['EXTCONF' => []], ['EXTCONF' => [self::FORMER_KEY => []]], ['EXTENSIONS' => ['lf_http_guard' => ['mode' => 'observe']]]] as $configuration) {
             $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
             self::assertSame('default', $loader->source());
         }
-        foreach ([[], ['mode' => 'observe'], 'invalid'] as $policy) {
+        foreach ([[], ['mode' => 'observe'], 'invalid', null] as $policy) {
             $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => $policy]];
+            self::assertSame('EXTCONF.lf_http_guard', $loader->source());
+        }
+        foreach (['invalid', ['EXTCONF' => 'invalid'], ['EXTCONF' => false]] as $configuration) {
+            $GLOBALS['TYPO3_CONF_VARS'] = $configuration;
             self::assertSame('EXTCONF.lf_http_guard', $loader->source());
         }
     }

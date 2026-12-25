@@ -20,7 +20,7 @@ final class ConfigurationLoader
 
     private const KEY = 'lf_http_guard';
 
-    /** The extension had this key up to version 0.1.5. */
+    /** The releases 0.1.x of the extension have this key. */
     private const FORMER_KEY = 'nr_http_guard';
 
     private ?GuardConfig $loaded = null;
@@ -30,13 +30,13 @@ final class ConfigurationLoader
         if ($this->loaded instanceof GuardConfig) {
             return $this->loaded;
         }
-        if ($this->isUnderFormerKey()) {
-            // The default policy instead would drop the rules of the project, and nobody would notice.
-            throw new PolicyException('configuration_invalid', 'HTTP Guard does not read the policy, because the extension has a new name: rename '
-                . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['" . self::KEY . "'], usually in config/system/additional.php.");
-        }
-        $policy = $this->policy() ?? [];
+        $policy = $this->policy();
         if (is_array($policy)) {
+            if ($this->isLeftBehind($policy)) {
+                // Without these options the policy would lose rules of the project, and nobody would notice.
+                throw new PolicyException('configuration_invalid', 'HTTP Guard does not read a policy under its former name: move all options from '
+                    . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] to ['" . self::KEY . "'], usually in config/system/additional.php.");
+            }
             try {
                 return $this->loaded = GuardConfig::fromArray($policy);
             } catch (PolicyException $exception) {
@@ -58,18 +58,22 @@ final class ConfigurationLoader
      */
     public function problems(): array
     {
-        if ($this->isUnderFormerKey()) {
-            return ['policy must be under EXTCONF.' . self::KEY . ', not under EXTCONF.' . self::FORMER_KEY];
+        $policy = $this->policy();
+        if (!is_array($policy)) {
+            return ['policy must be an array'];
         }
-        $policy = $this->policy() ?? [];
 
-        return is_array($policy) ? GuardConfig::problems($policy) : ['policy must be an array'];
+        return $this->isLeftBehind($policy)
+            ? ['policy must be under EXTCONF.' . self::KEY . ', not under EXTCONF.' . self::FORMER_KEY]
+            : GuardConfig::problems($policy);
     }
 
     /** Where the policy comes from: its place in the configuration of TYPO3, or "default" if there is none. */
     public function source(): string
     {
-        return $this->policy() === null ? 'default' : 'EXTCONF.' . self::KEY;
+        $extensions = $this->extensions();
+
+        return is_array($extensions) && !array_key_exists(self::KEY, $extensions) ? 'default' : 'EXTCONF.' . self::KEY;
     }
 
     /**
@@ -130,18 +134,34 @@ final class ConfigurationLoader
             . ". The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::KEY . "'], usually in config/system/additional.php.";
     }
 
-    /** A policy that was not renamed with the extension. With a policy in the right place, the former one does not matter. */
-    private function isUnderFormerKey(): bool
+    /**
+     * Whether the former key holds an option that the policy lacks or sets differently.
+     *
+     * @param array<array-key,mixed> $policy
+     */
+    private function isLeftBehind(array $policy): bool
     {
-        return $this->policy() === null && $this->policy(self::FORMER_KEY) !== null;
+        $extensions = $this->extensions();
+        $former     = is_array($extensions) ? $extensions[self::FORMER_KEY] ?? null : null;
+
+        return $former !== null && (!is_array($former) || array_replace_recursive($policy, $former) !== $policy);
     }
 
-    /** The deployed policy, or null if there is none. */
-    private function policy(string $key = self::KEY): mixed
+    /** The deployed policy: empty if there is none, and no array if its key exists without a value. */
+    private function policy(): mixed
+    {
+        $extensions = $this->extensions();
+        if (!is_array($extensions)) {
+            return $extensions;
+        }
+
+        return array_key_exists(self::KEY, $extensions) ? $extensions[self::KEY] : [];
+    }
+
+    private function extensions(): mixed
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? [];
-        $extensions    = is_array($configuration) ? $configuration['EXTCONF'] ?? [] : $configuration;
 
-        return is_array($extensions) ? $extensions[$key] ?? null : $extensions;
+        return is_array($configuration) ? $configuration['EXTCONF'] ?? [] : $configuration;
     }
 }

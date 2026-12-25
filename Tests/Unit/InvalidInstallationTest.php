@@ -57,12 +57,12 @@ final class InvalidInstallationTest extends TestCase
         $this->assertExplained($settings, $message, $problems);
     }
 
-    /** The extension had another name up to version 0.1.5. Its policy must not lose its effect without a word. */
+    /** The releases 0.1.x of the extension have another name. A policy for them must not lose its effect without a word. */
     public function testAPolicyUnderTheFormerKeyIsExplainedByEveryMeans(): void
     {
         $this->assertExplained(
             ['EXTCONF' => [self::FORMER_KEY => ['schemaVersion' => 1, 'mode' => 'enforce', 'deniedCidrs' => ['203.0.113.0/24']]]],
-            "HTTP Guard does not read the policy, because the extension has a new name: rename \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY
+            "HTTP Guard does not read a policy under its former name: move all options from \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY
                 . "'] to ['lf_http_guard'], usually in config/system/additional.php.",
             ['policy must be under EXTCONF.lf_http_guard, not under EXTCONF.' . self::FORMER_KEY],
         );
@@ -205,7 +205,7 @@ final class InvalidInstallationTest extends TestCase
             ['misplacedPolicies' => ['EXTENSIONS.lf_http_guard']],
         ];
         yield 'policy-also-under-the-former-key' => [
-            ['EXTCONF' => self::policy()['EXTCONF'] + [self::FORMER_KEY => ['schemaVersion' => 1, 'mode' => 'disabled']]],
+            ['EXTCONF' => self::policy()['EXTCONF'] + [self::FORMER_KEY => ['schemaVersion' => 1, 'mode' => 'enforce']]],
             ['misplacedPolicies' => ['EXTCONF.' . self::FORMER_KEY]],
         ];
         yield 'policy-key-typo' => [
