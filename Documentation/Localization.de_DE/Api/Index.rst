@@ -205,7 +205,11 @@ Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
 
 *   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
     Adressen, einen Redirect oder die Methode ab. Im Modus :literal:`enforce`
-    lehnt sie auch einen Redirect auf eine ungültige URL ab.
+    lehnt sie auch einen Redirect auf eine ungültige URL ab und einen Hostnamen,
+    den der Guard nicht auflösen kann, dann mit dem Ursachencode
+    :literal:`resolution_unverified`. Ein Tippfehler im Hostnamen führt dazu,
+    aber auch ein DNS-Server, der kurz ausfällt; ein späterer Versuch kann also
+    gelingen.
 *   :php:`PublicFetchLimitException`: Die Antwort ist zu groß oder mehrfach
     komprimiert, oder der Abruf dauert zu lange.
 *   Eine Exception von Guzzle: Der Server bricht seine Antwort ab oder leitet zu
@@ -213,9 +217,10 @@ Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
     :php:`connectSeconds` erreichbar. Dasselbe gilt, wenn sich die Antwort nicht
     speichern lässt, zum Beispiel weil die Festplatte voll ist, und in den Modi
     :literal:`observe` und :literal:`disabled` für einen Redirect auf eine
-    ungültige URL. Kam keine Verbindung zustande, implementiert die Exception
-    auch :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die
-    URL enthalten; zeigen Sie sie deshalb nicht den Besuchern.
+    ungültige URL und für einen Hostnamen ohne Adresse. Kam keine Verbindung
+    zustande, implementiert die Exception auch
+    :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die URL
+    enthalten; zeigen Sie sie deshalb nicht den Besuchern.
 
 Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
 implementiert auch dieses Interface.

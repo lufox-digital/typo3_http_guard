@@ -22,7 +22,8 @@ interface PublicFetchClientInterface
 {
     /**
      * Follows redirects, also to another host, as long as each of them leads to a public address. An error status such
-     * as 404 is a response, not an exception.
+     * as 404 is a response, not an exception. A host name without an address is a refusal of the policy in enforce mode
+     * (PolicyException::RESOLUTION_UNVERIFIED) and a server that cannot be reached in the other modes.
      *
      * @param UriInterface $uri    check the string with TargetNormalizer::assertRawUri() before this object is created from it
      * @param string       $method GET or HEAD
