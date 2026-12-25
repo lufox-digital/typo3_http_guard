@@ -20,15 +20,28 @@ own attempt. The transfer that triggered it is neither prepared nor sent
 a second time, and it continues once the nested request has finished.
 The nested request uses the same resolver, decision reporter and log writer.
 
-The guard does not call the log writer for the decisions on requests that the
-log writer itself sends, whether it waits for them or not; it only counts them.
-When the policy refuses the log system, this refusal therefore appears in no
-entry of that writer. Check the address of the log system with
-:literal:`http-guard:policy-check` first. The guard recognizes these requests
-because they start while the log writer runs. A request that a promise callback
-of the application starts while the log writer waits for its own is therefore
-only counted as well. A redirect that a request follows after the log writer has
-returned is a new request, so the log system should answer without one.
+The guard only counts the decisions on requests that a log writer sends while it
+writes a record, and on the requests that follow from their answers, such as a
+redirect. Otherwise each record would cause the next one. Once a minute it logs
+a refusal of such a request, so that the log shows when the policy refuses the
+log system. Check the address of the log system with
+:literal:`http-guard:policy-check` first.
+
+While the log writer waits for its request, promise callbacks of the application
+can send further requests. Their refusals are logged. When the guard cannot tell
+whose request it is, it only counts a permission.
+
+A log writer that collects its records and sends them later, for example at the
+end of the process, sends requests like any other code: the guard logs the
+decisions on them. Such a writer should send once and not until nothing is left,
+because with :literal:`logging.allowedSampleRate` set to 1 each request causes
+the next record.
+
+A log writer that sends the log entries to a server in the internal network
+needs the client that is bound to an endpoint profile; see :ref:`api-endpoint`.
+This client exists only after TYPO3 has booted: ask for it with the first entry,
+not in the constructor of the writer. Catch the exceptions of its requests,
+because TYPO3 passes them on to the code that writes the log entry.
 
 A decision reporter of your own that sends a request for every event has to skip
 the events whose property :php:`nested` is :php:`true`. A resolver of your own

@@ -1,0 +1,129 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+namespace Netresearch\NrHttpGuard\Http;
+
+use Closure;
+use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
+use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
+use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
+
+/**
+ * Creates the HTTP clients of the TYPO3 Core for the container.
+ *
+ * A client keeps the handlers that are registered when it is created, and the container hands the same
+ * one to everybody who asks for GuzzleHttp\ClientInterface or Psr\Http\Client\ClientInterface. If a
+ * service needs it before the guard is registered, for example in an ext_localconf.php, every later user
+ * in the same process would send without the guard. A client from this factory therefore looks up the
+ * layers of the guard with each request. All other handlers are the ones that TYPO3 gives the client.
+ *
+ * @internal
+ */
+final readonly class ContainerClientFactory
+{
+    public function __construct(private ActivePolicy $policy) {}
+
+    public function create(GuzzleClientFactory $factory, ?string ...$arguments): ClientInterface
+    {
+        $client = $factory->getClient(...$arguments);
+        $stack  = $client instanceof Client ? $client->getConfig('handler') : null;
+        if (!$client instanceof Client || !$stack instanceof HandlerStack) {
+            throw new PolicyException('configuration_invalid');
+        }
+        $boundary = fn (callable $next): Closure => $this->layer(0, $next);
+        $terminal = fn (callable $next): Closure => $this->layer(1, $next);
+        $handlers = self::setting('handler');
+        $others   = is_array($handlers) ? array_diff(array_keys($handlers), [MiddlewareRegistry::BOUNDARY, MiddlewareRegistry::TERMINAL]) : [];
+        $stack->remove(MiddlewareRegistry::BOUNDARY);
+        $stack->remove(MiddlewareRegistry::TERMINAL);
+        if ($others === []) {
+            $stack->push($boundary, MiddlewareRegistry::BOUNDARY);
+        } else {
+            $stack->before((string) reset($others), $boundary, MiddlewareRegistry::BOUNDARY);
+        }
+        $stack->push($terminal, MiddlewareRegistry::TERMINAL);
+        $default = $client->getConfig('allow_redirects');
+        $former  = self::setting('allow_redirects');
+        $stack->unshift(fn (callable $next): Closure => $this->redirects($next, $default, $former), 'nr/http-guard-redirects');
+
+        return $client;
+    }
+
+    /**
+     * @param 0|1                                                                   $position in MiddlewareRegistry::guardLayers()
+     * @param callable(RequestInterface, array<array-key, mixed>): PromiseInterface $next
+     *
+     * @return Closure(RequestInterface, array<array-key, mixed>): PromiseInterface
+     */
+    private function layer(int $position, callable $next): Closure
+    {
+        return function (RequestInterface $request, array $options) use ($next, $position): PromiseInterface {
+            try {
+                $layer = $this->layers()[$position] ?? null;
+            } catch (PolicyException $error) {
+                return Create::rejectionFor($error);
+            }
+
+            return ($layer === null ? $next : $layer($next))($request, $options);
+        };
+    }
+
+    /**
+     * The guard adapts the redirect setting of TYPO3 to the policy when it is registered. A client that
+     * exists already has the former setting, which the policy may refuse.
+     *
+     * @param callable(RequestInterface, array<array-key, mixed>): PromiseInterface $next
+     *
+     * @return Closure(RequestInterface, array<array-key, mixed>): PromiseInterface
+     */
+    private function redirects(callable $next, mixed $default, mixed $former): Closure
+    {
+        return static function (RequestInterface $request, array $options) use ($next, $default, $former): PromiseInterface {
+            $present = self::setting('allow_redirects');
+            if ($present !== $former && ($options['allow_redirects'] ?? null) === $default) {
+                $options['allow_redirects'] = $present;
+            }
+
+            return $next($request, $options);
+        };
+    }
+
+    /**
+     * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it.
+     *
+     * @return array{BoundaryMiddleware, TerminalGuardMiddleware}|null
+     */
+    private function layers(): ?array
+    {
+        try {
+            return MiddlewareRegistry::guardLayers();
+        } catch (PolicyException $error) {
+            if ($this->policy->load()->mode !== 'enforce') {
+                return null;
+            }
+            $this->policy->report('deny', $error);
+            throw $error;
+        }
+    }
+
+    private static function setting(string $name): mixed
+    {
+        $configuration = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
+        $http          = is_array($configuration) ? $configuration['HTTP'] ?? null : null;
+
+        return is_array($http) ? $http[$name] ?? null : null;
+    }
+}

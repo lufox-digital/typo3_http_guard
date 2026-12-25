@@ -78,8 +78,10 @@ Ein Log-Writer, der seine Einträge über HTTP sendet, ist ein Client wie jeder
 andere: Die Policy beurteilt seine Anfragen. Ein gewöhnlicher Client erreicht im
 Modus :literal:`enforce` keinen internen Logserver; ein solcher Writer braucht
 einen gebundenen Client oder ein Protokoll, das kein HTTP verwendet. Lehnt die
-Policy den Logserver ab, kann kein Logeintrag darauf hinweisen. Die Adresse
-deshalb zuerst mit :literal:`http-guard:policy-check` prüfen.
+Policy den Logserver ab, kann nur ein zweiter Log-Writer das zeigen, zum
+Beispiel eine Datei: Der Guard protokolliert eine solche Ablehnung je Minute;
+siehe :ref:`api-nested-requests-send`. Die Adresse deshalb zuerst mit
+:literal:`http-guard:policy-check` prüfen.
 
 Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
 beide in die Logdatei schreiben können, auch wenn ein Befehl oder die

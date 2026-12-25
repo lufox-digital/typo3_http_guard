@@ -197,7 +197,6 @@ final class TransferLease
         } finally {
             $this->driving = $outer;
         }
-        $this->limited()?->headers($this->factory?->headerBytes() ?? 0);
     }
 
     /** The body of a Public Fetch, which knows the limits of the fetch. */
@@ -246,7 +245,7 @@ final class TransferLease
         }
         self::assertReachable($plan->addresses);
         $this->request = $plan->target->canonicalRequest;
-        $factory       = new SingleUseCurlFactory(new CurlFactory(0));
+        $factory       = new SingleUseCurlFactory(new CurlFactory(0), $this->limited());
         $this->factory = $factory;
         $handler       = new CurlMultiHandler(
             [

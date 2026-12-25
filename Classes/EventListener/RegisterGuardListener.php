@@ -26,6 +26,7 @@ final readonly class RegisterGuardListener
     {
         try {
             ($this->registry)()->bootCompleted();
+            $this->boot->registered = true;
         } catch (\Netresearch\HttpGuard\PolicyException $exception) {
             $argv = $_SERVER['argv'] ?? [];
             if (!is_array($argv) || !$this->boot->isDiagnosticInvocation($argv) || !in_array(

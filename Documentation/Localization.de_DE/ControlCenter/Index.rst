@@ -113,7 +113,9 @@ Entscheidungen, nicht Anfragen
     Verbindungsprofil ist jede Dateioperation und jeder Socket eine
     Entscheidung; ein abgelehnter SSH-Host-Schlüssel oder eine abgelehnte
     FTP-Antwort ist eine zweite. :literal:`http-guard:policy-check` und
-    :literal:`http-guard:connection-check` werden nicht gezählt.
+    :literal:`http-guard:connection-check` werden nicht gezählt. Auch
+    Ablehnungen, bevor der Guard am Ende des Starts von TYPO3 registriert ist,
+    werden nicht gezählt; sie stehen nur im Entscheidungsprotokoll.
 
 Code am Guard vorbei bleibt unsichtbar
     Direkte cURL-Aufrufe, Sockets, Stream-Wrapper und HTTP-Clients fremder

@@ -70,16 +70,18 @@ gebunden.
 Was HTTP Guard nicht abdeckt
 ============================
 
-Nach der Aktivierung prüft HTTP Guard die Anfragen der :php:`RequestFactory`
-und jedes anderen Clients, den die HTTP-Client-Factory von TYPO3 erzeugt,
-außerdem die Anfragen der gebundenen Clients und von Public Fetch. Zu diesen
-Clients gehört der, den TYPO3 in seinem Service-Container als
+Nach der Aktivierung prüft HTTP Guard die Anfragen der :php:`RequestFactory` und
+jedes anderen Clients, den die HTTP-Client-Factory von TYPO3 erzeugt, außerdem
+die Anfragen der gebundenen Clients und von Public Fetch. Zu diesen Clients
+gehört der, den TYPO3 in seinem Service-Container als
 :php:`Psr\Http\Client\ClientInterface` und :php:`GuzzleHttp\ClientInterface`
-anbietet; alle Services eines PHP-Prozesses teilen ihn sich. HTTP Guard prüft
-auch die Verbindungen, die Code über die Verbindungs-Factory für ein
-Verbindungsprofil öffnet. Einschränkungen durch TYPO3 selbst gelten zusätzlich.
-Ein Eintrag in :literal:`HTTP.allowed_hosts`, auch eine flache Hostliste für
-nr-vault, gibt keinen Zugriff auf interne Adressen.
+anbietet. Alle Services eines PHP-Prozesses teilen ihn sich. Er behält die
+Handler, die bei seiner Erzeugung registriert sind, schlägt die des Guards aber
+bei jeder Anfrage nach. HTTP Guard prüft auch die Verbindungen, die Code über
+die Verbindungs-Factory für ein Verbindungsprofil öffnet. Einschränkungen durch
+TYPO3 selbst gelten zusätzlich. Ein Eintrag in :literal:`HTTP.allowed_hosts`,
+auch eine flache Hostliste für nr-vault, gibt keinen Zugriff auf interne
+Adressen.
 
 Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
 Position, werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Wird die
@@ -95,12 +97,10 @@ nicht abgedeckt. Sie benötigen eine eigene Integration oder eine
 Netzwerkmaßnahme:
 
 * Anfragen, die gesendet werden, bevor der Guard am Ende des Starts von TYPO3
-  registriert ist. Im Modus :literal:`enforce` lehnen die
-  :php:`RequestFactory` und der HTTP-Client des Containers sie mit
-  :literal:`configuration_invalid` ab. In den Modi :literal:`observe` und
-  :literal:`disabled` werden sie ohne Ereignis gesendet, und der Client des
-  Containers arbeitet danach bis zum Ende des PHP-Prozesses ohne den Guard. Der
-  Guard registriert seine Handler in einem Listener für
+  registriert ist. Im Modus :literal:`enforce` lehnen die :php:`RequestFactory`
+  und der HTTP-Client des Containers sie mit :literal:`configuration_invalid`
+  ab. In den Modi :literal:`observe` und :literal:`disabled` werden sie ohne
+  Ereignis gesendet. Der Guard registriert seine Handler in einem Listener für
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener einer
   anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
   Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
@@ -124,11 +124,12 @@ Netzwerkmaßnahme:
   TYPO3, oder nachdem Projektcode
   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` ein neues Array
   zugewiesen hat, zum Beispiel in :file:`ext_tables.php` oder in einem
-  Event-Listener. Ein solcher Client behält die Handler dieses Moments.
-  Dasselbe gilt für einen Client, den ein Projekt mit einer eigenen Factory in
-  den Container legt. In den Modi :literal:`observe` und :literal:`disabled`
-  gilt es auch für die :php:`RequestFactory` und den HTTP-Client des
-  Containers.
+  Event-Listener. Ein solcher Client behält die Handler dieses Moments. Dasselbe
+  gilt für einen Client, den ein Projekt mit einer eigenen Factory oder mit
+  einer Expression in den Container legt. In den Modi :literal:`observe` und
+  :literal:`disabled` senden auch die :php:`RequestFactory` und der HTTP-Client
+  des Containers ohne den Guard, solange seine Middlewares nicht registriert
+  sind.
 * Verbindungen für E-Mail, Datenbanken, LDAP oder Redis sowie FTP-, SSH- und
   Socketcode, der keinen Client eines
   :ref:`Verbindungsprofils <connections>` verwendet. In einem HTTP-Client wird

@@ -31,9 +31,16 @@ powermail contain such calls. See :ref:`api-core`.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
-own. Every guarded request failed with :literal:`configuration_invalid` then, in
-all three modes, although such a factory only creates request objects. See
-:ref:`adr-0016-decision`.
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+In observe and disabled mode the TYPO3 request factory sends a request that an
+extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
+extension before HTTP Guard. It refused such a request with
+:literal:`configuration_invalid`, depending on the order in which TYPO3 loads the
+extensions. Enforce mode still refuses every request before the guard is
+registered. See :ref:`security-coverage`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -78,14 +85,16 @@ The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
 version 2.0 before, so Composer refused the installation.
 
-A log writer is not called for decisions on requests that it sends itself,
-whether it waits for them or not. A writer that sends its records over HTTP to a
-log system that the policy refuses was called again for each refusal, until the
-limit of log entries per minute was reached; with
+A log writer is not called for each decision on a request that it sends itself,
+whether it waits for the answer or not. A writer that sends its records over
+HTTP to a log system that the policy refuses was called again for each refusal,
+until the limit of log entries per minute was reached; with
 :literal:`logging.allowedSampleRate` set to 1, a writer called itself without
-end. Such decisions are only counted. A decision reporter of your own recognizes
-them by the new property :php:`nested` of :php:`DecisionEvent`. See
-:ref:`api-nested-requests-send`.
+end. Such decisions are only counted, except for one refusal per minute. A
+decision reporter of your own recognizes them by the new property :php:`nested`
+of :php:`DecisionEvent`. Refusals of the application that happen while the log
+writer sends a record, for example in a pool of requests, are logged like all
+others, with the time of the decision. See :ref:`api-nested-requests-send`.
 
 A refusal keeps its reason when a handler between the two handlers of the guard
 repeats the request, such as retry middleware. The repeated request failed with
@@ -271,28 +280,41 @@ when any extension is activated and every :file:`ext_localconf.php` runs
 again. Until that request or command ended, requests of the factory were
 then sent without any policy and without an error, in every release from
 0.1.0 to 0.1.5. A request of the factory before the guard is registered
-while TYPO3 boots is refused as well; it could be sent unguarded. Send such
-a request after booting. Observe and disabled mode are unchanged. See
+while TYPO3 boots is refused as well; it could be sent unguarded. If the code
+that sends it does not catch the exceptions of Guzzle, TYPO3 does not start.
+Send such a request after booting; a listener for the
+:php:`BootCompletedEvent` that sends one needs the entry
+:literal:`after: 'nr-http-guard/register'`. Observe and disabled mode are
+unchanged. See :ref:`security-coverage`.
+
+Every request of the HTTP client that TYPO3 keeps in its container is judged.
+In enforce mode it is refused with :literal:`configuration_invalid` while the
+two handlers of the guard are not in place. All services that ask the
+container for :php:`Psr\Http\Client\ClientInterface` or
+:php:`GuzzleHttp\ClientInterface` share this client, and it keeps the handlers
+that are registered when it is created. When something needed it before the
+guard was registered, such as a service that an :file:`ext_localconf.php`
+uses, an earlier listener for the :php:`BootCompletedEvent` or a log writer,
+all its requests were sent without any policy and without an error until the
+process ended, in every release from 0.1.0 to 0.1.5. The client now looks up
+the handlers of the guard with each request, and so does every client that a
+project defines in the container with the client factory of the Core. The other
+handlers are still those that were registered when the client was created. A
+request before the registration is refused as well; what the previous paragraph
+says about such a request applies here too. Observe and disabled mode still
+send it. The guard now also gets its logger with the first event instead of
+during the registration, because TYPO3 creates the log writers together with
+the logger. Neither this check nor the previous one covers a client that code
+creates with the client factory of the Core, or one in the container that a
+project creates with a factory of its own or with an expression. See
 :ref:`security-coverage`.
 
-The HTTP client that TYPO3 keeps in its container is created with its first
-request. In enforce mode this request is refused with
-:literal:`configuration_invalid` when the two handlers of the guard are not in
-place. All services that ask the container for
-:php:`Psr\Http\Client\ClientInterface` or :php:`GuzzleHttp\ClientInterface`
-share this client, and it keeps the handlers that are registered when it is
-created. When something needed it before the guard was registered, such as a
-service that an :file:`ext_localconf.php` uses, an earlier listener for the
-:php:`BootCompletedEvent` or a log writer, all its requests were sent without
-any policy and without an error until the process ended, in every release from
-0.1.0 to 0.1.5. A request of this client before the registration is now refused;
-send it after booting. The guard now also gets its logger with the first event
-instead of during the registration, because TYPO3 creates the log writers
-together with the logger. Observe and disabled mode still send an early request,
-and the client then stays without the guard. Neither this check nor the previous
-one covers a client that code creates with the client factory of the Core, or
-one in the container that a project creates with its own factory. See
-:ref:`security-coverage`.
+The requests of a log writer that sends the log entries with the HTTP client of
+the container are judged as well. **This is a breaking change:** such a writer
+often created the client before the guard was registered, so its requests were
+sent without any policy. In enforce mode a log server in the internal network
+now needs an endpoint profile, and the writer has to use the bound client of
+that profile. See :ref:`api-nested-requests-send`.
 
 A proxy variable counts only when the environment of the PHP process itself
 holds it. Under PHP-FPM the check also saw the variables of the current
@@ -380,6 +402,15 @@ Apart from names of options, profiles, handlers, classes and services, no text
 repeats anything from the configuration. See
 :ref:`operations-invalid-configuration`.
 
+A request that an extension sends in its :file:`ext_localconf.php` with the
+:php:`RequestFactory` of TYPO3 no longer fixes the policy, nor the log writers
+for the decisions of the guard, until the process ends. Settings that a later
+file made had no effect, and nothing said so. When an extension uses a service of
+HTTP Guard that early, such as an endpoint client, and the policy changes
+afterwards, TYPO3 stops with :literal:`configuration_invalid`. **This is a
+breaking change:** the decisions followed the policy from before the change. See
+:ref:`configuration`.
+
 The command :literal:`cache:flush` starts with an invalid policy or
 registration, so that a correction can be put into effect. It stopped after it
 had removed only a part of the caches. It now flushes all of them, refuses
@@ -460,10 +491,12 @@ of a URL that somebody else supplied decided alone how much it sent: 300 KB of
 compressed data became 300 MB on disk, and an answer could go on without end. By
 default, the body may have 10 MiB after it was decompressed, the fetch with its
 name lookups and redirects may take 30 seconds, and establishing a connection
-may take 10 seconds. In :literal:`enforce` mode, the header lines of an answer
-may have 256 KiB. A fetch that is too large or takes too long ends with
-:php:`PublicFetchLimitException`; a server that does not accept a connection in
-time causes the :php:`ConnectException` of Guzzle, as an unreachable one does.
+may take 10 seconds. In :literal:`enforce` mode, an answer may have 2000 header
+lines with 256 KiB. An answer that is compressed more than once is refused,
+because unpacking a few kilobytes of it could take minutes. A fetch that exceeds
+a limit ends with :php:`PublicFetchLimitException`; a server that does not
+accept a connection in time causes an exception of Guzzle that implements
+:php:`Psr\Http\Client\NetworkExceptionInterface`, as an unreachable one does.
 **This is a breaking change:** code that retrieves larger documents or waits
 longer has to pass :php:`PublicFetchLimits` to :php:`fetch()`, and a class of
 your own that implements :php:`PublicFetchClientInterface`, such as a test
@@ -471,6 +504,11 @@ double, needs the new third parameter. See :ref:`api-public-fetch-limits`.
 
 The setting :literal:`HTTP.stream` of TYPO3 no longer applies to a Public Fetch.
 In :literal:`enforce` mode it made the guard refuse every fetch.
+
+In :literal:`observe` and :literal:`disabled` mode, a redirect to an invalid URL
+ends a Public Fetch with an exception of Guzzle. With Guzzle 7, it was an
+:php:`InvalidArgumentException`, which code for :php:`ClientExceptionInterface`
+does not catch.
 
 The code marks the types of the public API with :php:`@api` and all other
 classes with :php:`@internal`. Nothing said which classes an extension may use.

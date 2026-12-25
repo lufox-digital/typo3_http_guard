@@ -11,10 +11,16 @@ namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\CurlMultiHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Pool;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\DecisionEvent;
 use Netresearch\HttpGuard\DecisionReporter;
@@ -25,6 +31,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /** A log writer can send its records over HTTP, for example to a central log system, with the client of the application. */
 #[RunTestsInSeparateProcesses]
@@ -44,8 +52,13 @@ final class ReporterRequestsTest extends TestCase
     {
         require_once __DIR__ . '/Fixtures/TransferLifecycleHarness.php';
         self::assertTrue(class_alias(OfflineCurlMultiHandler::class, CurlMultiHandler::class));
-        $this->policy = new LifecyclePolicy();
-        $this->client = (new GuardedClientFactory($this->policy->engine, $this->policy->config, $this->policy->registry))->createTransport()->client;
+        $this->use(new LifecyclePolicy());
+    }
+
+    private function use(LifecyclePolicy $policy): void
+    {
+        $this->policy = $policy;
+        $this->client = $this->client();
         // Every host below internal.example has an address that the policy refuses.
         $this->policy->resolver->duringResolve = function (): void {
             $host                              = (string) end($this->policy->resolver->calls);
@@ -65,15 +78,19 @@ final class ReporterRequestsTest extends TestCase
             ['one', 'two', 'three'],
         );
         self::assertSame(['rejected', 'rejected', 'rejected'], array_column(Utils::settle($promises)->wait(), 'state'));
-        self::assertSame(['deny one.internal.example', 'deny two.internal.example', 'deny three.internal.example'], $this->records);
+        self::assertSame(['deny one.internal.example', 'deny two.internal.example', 'deny three.internal.example'], $this->recordsOfTheApplication());
+        self::assertSame($decision === 'allow' ? [] : ['deny logs.internal.example'], $this->recordsOfTheLogWriter());
+        $request = [$decision, parse_url($logSystem, PHP_URL_HOST), true];
         self::assertSame(
             [
                 ['deny', 'one.internal.example', false],
-                [$decision, parse_url($logSystem, PHP_URL_HOST), true],
+                $request,
+                // A refused log system gets a record about its own refusal, which causes one more request.
+                ...($decision === 'allow' ? [] : [$request]),
                 ['deny', 'two.internal.example', false],
-                [$decision, parse_url($logSystem, PHP_URL_HOST), true],
+                $request,
                 ['deny', 'three.internal.example', false],
-                [$decision, parse_url($logSystem, PHP_URL_HOST), true],
+                $request,
             ],
             $this->events(),
         );
@@ -89,11 +106,187 @@ final class ReporterRequestsTest extends TestCase
         });
         self::assertSame(200, $this->client->request('GET', 'https://public.example/')->getStatusCode());
         self::assertSame([$decision === 'allow' ? 'fulfilled' : 'rejected'], array_column(Utils::settle($started)->wait(), 'state'));
-        self::assertSame(['allow public.example'], $this->records);
+        self::assertSame(['allow public.example'], $this->recordsOfTheApplication());
+        self::assertSame($decision === 'allow' ? [] : ['deny logs.internal.example'], $this->recordsOfTheLogWriter());
+        // The record about the refusal of its request makes it start a second one, which nobody has waited for yet.
+        self::assertCount($decision === 'allow' ? 1 : 2, $started);
         self::assertSame(
             [['allow', 'public.example', false], [$decision, parse_url($logSystem, PHP_URL_HOST), true]],
             $this->events(),
         );
+    }
+
+    /** A pool sends the next request from the callback of a finished one, also while the log writer waits. */
+    #[DataProvider('pools')]
+    public function testNoRefusalInsideAPoolIsMissingInTheLog(int $concurrency, bool $ownClient, string $logSystem, bool $refusedLogSystem): void
+    {
+        $writer = $ownClient ? $this->client() : $this->client;
+        $this->log(static function () use ($writer, $logSystem): void {
+            $writer->request('POST', $logSystem);
+        });
+        $hosts    = array_map(static fn (int $number): string => 'h' . $number . '.internal.example', range(1, 20));
+        $requests = (static function () use ($hosts): iterable {
+            foreach ($hosts as $host) {
+                yield new Request('GET', 'https://' . $host . '/');
+            }
+        })();
+        $refused = 0;
+        (new Pool($this->client, $requests, ['concurrency' => $concurrency, 'rejected' => static function () use (&$refused): void {
+            ++$refused;
+        }]))->promise()->wait();
+        self::assertSame(20, $refused);
+        $expected = array_map(static fn (string $host): string => 'deny ' . $host, $hosts);
+        self::assertEqualsCanonicalizing($expected, $this->recordsOfTheApplication());
+        self::assertSame($refusedLogSystem ? ['deny logs.internal.example'] : [], $this->recordsOfTheLogWriter());
+    }
+
+    /** @return iterable<string,array{int,bool,string,bool}> */
+    public static function pools(): iterable
+    {
+        foreach ([1, 5, 20] as $concurrency) {
+            foreach (['shared client' => false, 'own client' => true] as $client => $ownClient) {
+                foreach (self::logSystems() as $name => [$logSystem, $decision]) {
+                    yield $concurrency . ' at once, ' . $client . ', ' . $name => [$concurrency, $ownClient, $logSystem, $decision === 'deny'];
+                }
+            }
+        }
+    }
+
+    /** Without its record nobody would learn why the log system receives nothing. */
+    public function testTheRefusalOfTheLogSystemIsLoggedOnceAMinute(): void
+    {
+        $this->log(function (): void {
+            $this->client->request('POST', 'https://logs.internal.example/collect');
+        });
+        foreach ([0, 59, 60, 119, 120] as $second) {
+            $this->policy->clock->seconds = $second;
+            self::assertFalse($this->isSent('https://one.internal.example/'));
+        }
+        self::assertSame(
+            ['deny one', 'deny logs', 'deny one', 'deny one', 'deny logs', 'deny one', 'deny one', 'deny logs'],
+            array_map(static fn (string $record): string => strstr($record, '.', true) ?: $record, $this->records),
+        );
+    }
+
+    /** The redirect middleware sends the next request when the first one is answered, whoever waits at that moment. */
+    #[DataProvider('modes')]
+    public function testTheRequestAfterARedirectBelongsToWhoeverStartedTheFirstOne(string $mode, string $refusal): void
+    {
+        $this->use(new LifecyclePolicy(mode: $mode, maxRedirects: 3));
+        $answer = static fn (RequestInterface $request): ResponseInterface => $request->getUri()->getPath() === '/moved'
+            ? new Response(307, ['Location' => (string) $request->getUri()->withPath('/new')])
+            : new Response();
+        OfflineCurlMultiHandler::$duringInvoke = static function (OfflineCurlMultiHandler $handler) use ($answer): void {
+            $handler->response = $answer($handler->request ?? new Request('GET', '/'));
+        };
+        $stack = $this->client->getConfig('handler');
+        self::assertInstanceOf(HandlerStack::class, $stack);
+        // Observe mode leaves the transfer to the handler of the client.
+        $stack->setHandler(static fn (RequestInterface $request): PromiseInterface => Create::promiseFor($answer($request)));
+        $lookups = [];
+        // The second lookup of each of these two hosts gives an address that the policy refuses.
+        $this->policy->resolver->duringResolve = function () use (&$lookups): void {
+            $host                              = (string) end($this->policy->resolver->calls);
+            $lookups[$host]                    = ($lookups[$host] ?? 0) + 1;
+            $refused                           = in_array($host, ['public.example', 'logs.example'], true) && $lookups[$host] % 2 === 0 || str_ends_with($host, 'internal.example');
+            $this->policy->resolver->addresses = [$refused ? '10.1.2.3' : '8.8.8.8'];
+        };
+        $redirects = ['allow_redirects' => ['max' => 3]];
+        $this->log(function () use ($redirects): void {
+            $this->client->request('POST', 'https://logs.example/moved', $redirects);
+        }, sampleRate: 0);
+        $promises = [
+            $this->client->requestAsync('GET', 'https://public.example/moved', $redirects),
+            $this->client->requestAsync('GET', 'https://one.internal.example/'),
+        ];
+        Utils::settle($promises)->wait();
+        self::assertEqualsCanonicalizing([$refusal . ' one.internal.example', $refusal . ' public.example'], $this->recordsOfTheApplication());
+        self::assertSame([$refusal . ' logs.example'], $this->recordsOfTheLogWriter());
+        // Each of the three records takes two requests, and all six are requests of the log writer.
+        self::assertSame(
+            ['allow' => 3, $refusal => 3],
+            array_count_values(array_column(array_filter($this->events(), static fn (array $event): bool => $event[1] === 'logs.example' && $event[2]), 0)),
+        );
+    }
+
+    /** @return iterable<string,array{string,string}> */
+    public static function modes(): iterable
+    {
+        yield 'enforce' => ['enforce', 'deny'];
+        yield 'observe' => ['observe', 'would_deny'];
+    }
+
+    /** A log writer may try a second log system when the first one refuses or fails. All its requests are its own. */
+    #[DataProvider('failures')]
+    public function testAFurtherRequestOfTheLogWriterIsStillItsOwn(string $first, int $status, bool $refused): void
+    {
+        OfflineCurlMultiHandler::$duringInvoke = static function (OfflineCurlMultiHandler $handler) use ($first, $status): void {
+            if ((string) $handler->request?->getUri() === $first) {
+                $handler->response = new Response($status);
+            }
+        };
+        $started = [];
+        $this->log(function () use ($first, &$started): void {
+            $second    = fn (): PromiseInterface => $this->client->requestAsync('POST', 'https://logs2.example/collect');
+            $started[] = $this->client->requestAsync('POST', $first)->then($second, $second);
+        });
+        self::assertTrue($this->isSent('https://public.example/'));
+        self::assertCount(1, $started);
+        // The record about a refused log system starts a second pair of requests.
+        while ($started !== []) {
+            array_shift($started)->wait();
+        }
+        self::assertSame(['allow public.example'], $this->recordsOfTheApplication());
+        self::assertSame(
+            $refused ? ['logs.internal.example' => 2, 'logs2.example' => 2] : ['logs.example' => 1, 'logs2.example' => 1],
+            array_count_values(array_column(array_filter($this->events(), static fn (array $event): bool => $event[2]), 1)),
+        );
+    }
+
+    /** @return iterable<string,array{string,int,bool}> */
+    public static function failures(): iterable
+    {
+        yield 'an answer' => [self::LOG_SYSTEM, 200, false];
+        yield 'an error status' => [self::LOG_SYSTEM, 503, false];
+        yield 'a refusal' => ['https://logs.internal.example/collect', 200, true];
+    }
+
+    /** The handler of Guzzle returns a promise that is already settled for a request that it sends at once. */
+    public function testInObserveModeARequestAfterOneThatFailedAtOnceIsStillItsOwn(): void
+    {
+        $this->use(new LifecyclePolicy(mode: 'observe'));
+        $stack = $this->client->getConfig('handler');
+        self::assertInstanceOf(HandlerStack::class, $stack);
+        $stack->setHandler(static fn (RequestInterface $request): PromiseInterface => $request->getUri()->getHost() === 'logs.example'
+            ? Create::rejectionFor(new ConnectException('No connection', $request))
+            : Create::promiseFor(new Response()));
+        $started = [];
+        $this->log(function () use (&$started): void {
+            $second    = fn (): PromiseInterface => $this->client->requestAsync('POST', 'https://logs2.example/collect');
+            $started[] = $this->client->requestAsync('POST', self::LOG_SYSTEM)->then($second, $second);
+        });
+        self::assertTrue($this->isSent('https://public.example/'));
+        self::assertCount(1, $started);
+        self::assertInstanceOf(ResponseInterface::class, $started[0]->wait());
+        self::assertSame(['allow public.example'], $this->records);
+        self::assertSame([['allow', 'public.example', false], ['allow', 'logs.example', true], ['allow', 'logs2.example', true]], $this->events());
+    }
+
+    /** The time in the record is that of the decision, not that of the moment when the log writer was free again. */
+    public function testARecordThatWaitedForTheLogWriterKeepsItsTime(): void
+    {
+        $times = [];
+        $this->log(function () use (&$times): void {
+            $this->client->request('POST', self::LOG_SYSTEM);
+            $this->policy->clock->seconds += 30;
+        }, $times);
+        $promises = array_map(
+            fn (string $host): PromiseInterface => $this->client->requestAsync('GET', 'https://' . $host . '.internal.example/'),
+            ['one', 'two', 'three'],
+        );
+        Utils::settle($promises)->wait();
+        self::assertSame(['2026-10-10T00:00:00.000+00:00', '2026-10-10T00:00:00.000+00:00', '2026-10-10T00:00:00.000+00:00'], $times);
+        self::assertSame(90, $this->policy->clock->seconds);
     }
 
     /** @return iterable<string,array{string,string}> */
@@ -103,15 +296,45 @@ final class ReporterRequestsTest extends TestCase
         yield 'refused log system' => ['https://logs.internal.example/collect', 'deny'];
     }
 
-    /** @param Closure(): void $send what the log writer does with a record */
-    private function log(Closure $send): void
+    private function client(): Client
+    {
+        return (new GuardedClientFactory($this->policy->engine, $this->policy->config, $this->policy->registry))->createTransport()->client;
+    }
+
+    private function isSent(string $uri): bool
+    {
+        try {
+            return $this->client->request('GET', $uri)->getStatusCode() === 200;
+        } catch (GuzzleException) {
+            return false;
+        }
+    }
+
+    /** @return list<string> */
+    private function recordsOfTheApplication(): array
+    {
+        return array_values(array_filter($this->records, static fn (string $record): bool => !str_contains($record, ' logs')));
+    }
+
+    /** @return list<string> */
+    private function recordsOfTheLogWriter(): array
+    {
+        return array_values(array_filter($this->records, static fn (string $record): bool => str_contains($record, ' logs')));
+    }
+
+    /**
+     * @param Closure(): void $send  what the log writer does with a record
+     * @param list<string>    $times the time in each record
+     */
+    private function log(Closure $send, array &$times = [], float $sampleRate = 1): void
     {
         $reporter = new DecisionReporter(
-            GuardConfig::fromArray(['logging' => ['allowedSampleRate' => 1, 'hostMode' => 'plain']]),
+            GuardConfig::fromArray(['logging' => ['allowedSampleRate' => $sampleRate, 'hostMode' => 'plain']]),
             $this->policy->clock,
-            function (array $record) use ($send): void {
+            function (array $record) use ($send, &$times): void {
                 $this->records[] = $record['decision'] . ' ' . $record['host'];
-                if (count($this->records) > 20) {
+                $times[]         = $record['time'];
+                if (count($this->records) > 40) {
                     self::fail('The log writer calls itself');
                 }
                 try {

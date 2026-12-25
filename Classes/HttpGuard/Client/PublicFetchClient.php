@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Client;
 
+use GuzzleHttp\Exception\InvalidArgumentException as GuzzleInvalidArgumentException;
 use GuzzleHttp\Psr7\Request;
+use InvalidArgumentException;
 use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
@@ -47,11 +49,15 @@ final readonly class PublicFetchClient implements PublicFetchClientInterface
                     'allow_redirects' => ['max' => $this->maxRedirects, 'strict' => true, 'referer' => false, 'protocols' => ['http', 'https']],
                     'sink'            => $body,
                     // The setting HTTP.stream of TYPO3 would let Guzzle return the answer without the sink and its limits.
-                    'stream' => false,
+                    'stream'     => false,
+                    'on_headers' => $body->assertOneCoding(...),
                 ],
             );
         } catch (OutboundPolicyExceptionInterface $refusal) {
             throw $refusal;
+        } catch (InvalidArgumentException $failure) {
+            // Guzzle 7 passes on what its URL object says about the invalid Location of a redirect, which is no exception of a client.
+            throw $body->violation($failure) ?? new GuzzleInvalidArgumentException('Public Fetch: ' . $failure->getMessage(), 0, $failure);
         } catch (ClientExceptionInterface $failure) {
             throw $body->violation($failure) ?? $failure;
         }

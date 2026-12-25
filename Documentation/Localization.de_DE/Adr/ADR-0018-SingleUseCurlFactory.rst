@@ -67,6 +67,18 @@ geändert oder hat sie eine unbekannte Form, lehnt der Guard die Anfrage vor dem
 geschützten Transfer ab. Diese Abhängigkeit vom SDK bleibt ausdrücklich Teil
 der Kompatibilitätsprüfung.
 
+Public Fetch hängt von zwei weiteren Interna von Guzzle ab, und nur Public
+Fetch. Seine Grenzen gelten für die Header-Zeilen einer Antwort, auch für die
+nach dem Body. Nur die Funktion, die Guzzle an libcurl übergibt, sieht sie alle.
+:literal:`SingleUseCurlFactory` lässt sie sich deshalb von der privaten Methode
+:literal:`CurlFactory::createHeaderFn()` geben und stellt ihr die Grenzen voran.
+Fehlt einer Guzzle-Version diese Methode, wird Public Fetch mit
+:literal:`transport_unsupported` abgelehnt; alle anderen Anfragen funktionieren
+weiter. In den Modi :literal:`observe` und :literal:`disabled`, in denen Guzzle
+die Anfrage sendet, setzt Public Fetch die private Option
+:literal:`_curl_retries`: Guzzle wiederholt eine Anfrage dann nicht von sich aus
+mit der ganzen Zeit.
+
 .. _adr-0018-alternatives:
 
 Verworfene Alternativen

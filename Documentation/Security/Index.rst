@@ -66,16 +66,16 @@ to a :ref:`connection profile <connections>`.
 What HTTP Guard does not cover
 ==============================
 
-After activation, HTTP Guard checks the requests of :php:`RequestFactory` and
-of every other client that TYPO3's HTTP client factory creates, and the
-requests of bound clients and Public Fetch. One of these clients is the one
-that TYPO3 offers in its service container as
-:php:`Psr\Http\Client\ClientInterface` and :php:`GuzzleHttp\ClientInterface`;
-all services of a PHP process share it. HTTP Guard also checks the connections
-that code obtains from the connection factory for a connection profile.
-Restrictions of TYPO3 itself apply in addition. An entry in
-:literal:`HTTP.allowed_hosts`, including a flat host list for nr-vault, gives
-no access to internal addresses.
+After activation, HTTP Guard checks the requests of :php:`RequestFactory` and of
+every other client that TYPO3's HTTP client factory creates, and the requests of
+bound clients and Public Fetch. One of these clients is the one that TYPO3
+offers in its service container as :php:`Psr\Http\Client\ClientInterface` and
+:php:`GuzzleHttp\ClientInterface`. All services of a PHP process share it. It
+keeps the handlers that are registered when it is created, but looks up those of
+the guard with each request. HTTP Guard also checks the connections that code
+obtains from the connection factory for a connection profile. Restrictions of
+TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
+including a flat host list for nr-vault, gives no access to internal addresses.
 
 If one of the two guard middlewares is missing or not at its position, HTTP
 requests on these paths are denied. If the installed Guzzle or cURL version is
@@ -88,12 +88,11 @@ HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
 integration of their own or a network control:
 
-* Requests before the guard is registered at the end of TYPO3's boot process.
-  In :literal:`enforce` mode, :php:`RequestFactory` and the HTTP client of the
+* Requests before the guard is registered at the end of TYPO3's boot process. In
+  :literal:`enforce` mode, :php:`RequestFactory` and the HTTP client of the
   container refuse them with :literal:`configuration_invalid`. In
   :literal:`observe` and :literal:`disabled` mode they are sent without an
-  event, and the client of the container then works without the guard until
-  the PHP process ends. The guard registers its handlers in a listener for
+  event. The guard registers its handlers in a listener for
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
   extension for the same event may run before it: give one that sends requests
   the entry :literal:`after: 'nr-http-guard/register'`.
@@ -118,9 +117,10 @@ integration of their own or a network control:
   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`, for example in
   :file:`ext_tables.php` or in an event listener. Such a client keeps the
   handlers of that moment. The same applies to a client that a project puts into
-  the container with a factory of its own. In the modes :literal:`observe` and
-  :literal:`disabled`, it also applies to :php:`RequestFactory` and to the HTTP
-  client of the container.
+  the container with a factory of its own or with an expression. In the modes
+  :literal:`observe` and :literal:`disabled`, :php:`RequestFactory` and the HTTP
+  client of the container also send without the guard as long as its middlewares
+  are not registered.
 * Connections for e-mail, databases, LDAP or Redis, and FTP, SSH and socket
   code that does not use a client of a :ref:`connection profile <connections>`.
   In an HTTP client a URL with another scheme than HTTP or HTTPS is denied with

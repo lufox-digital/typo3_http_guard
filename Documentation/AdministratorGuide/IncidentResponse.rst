@@ -156,17 +156,19 @@ Step 3a: contain a suspected attack
 
 The denied requests were not sent to the denied target. Three codes need a
 closer look. With :literal:`endpoint_mismatch` for a connection profile, the
-guard may already have been connected: it compares an SSH host key after the
-key exchange and before the login, and the address and port of an FTP data
+guard may already have been connected: it compares an SSH host key after the key
+exchange and before the login, and the address and port of an FTP data
 connection after the login. With :literal:`redirect_forbidden`, either the
 original request was sent and answered and only the redirect was not followed,
 or the request was refused before it was sent because its
 :literal:`allow_redirects` option is invalid or exceeds
 :literal:`redirects.max`; the event does not show which.
 :literal:`transport_unsupported` can be raised after a response when the
-connected address does not match the checked addresses. The task is to find
-the function that accepts the attacker's input, because the same function may
-reach permitted targets or use an unguarded path.
+connected address does not match the checked addresses, or when the server broke
+off its answer within the headers and a Guzzle before 7.17.3 or 8.6.3 tries to
+send the request again. The task is to find the function that accepts the
+attacker's input, because the same function may reach permitted targets or use
+an unguarded path.
 
 1.  Keep the mode :literal:`enforce`. Do not change the policy.
 2.  Secure the evidence: copy the decision log, the TYPO3 log and the

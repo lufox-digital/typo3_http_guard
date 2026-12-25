@@ -76,6 +76,11 @@ services:
     arguments:
       $globalFactory: '@nr_http_guard.global_factory'
 
+  Netresearch\NrHttpGuard\Http\ActivePolicy:
+    arguments:
+      $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+
   Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration:
     arguments:
       $factory: !service_closure '@TYPO3\CMS\Core\Http\RequestFactory'

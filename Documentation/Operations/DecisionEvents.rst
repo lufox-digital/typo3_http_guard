@@ -94,7 +94,10 @@ Fields
         likewise all events of one file transfer operation or one socket
         call. A redirect that is followed is a request of its own, with an
         identifier of its own. The guard generates the value and never takes
-        it from the request.
+        it from the request. The identifier has 24 hexadecimal digits. The one
+        of a request that a log writer sends has 26, and one of 28 digits
+        belongs to a request that may be one of the log writer; see
+        :ref:`api-nested-requests-send`.
     * - :literal:`host`
       - string, optional
       - Target host: an HMAC-SHA256 value with
@@ -134,9 +137,10 @@ Decisions and log levels
         its :literal:`allow_redirects` option is invalid or exceeds
         :literal:`redirects.max`. The event does not show which.
         :literal:`transport_unsupported` can follow a response when the
-        connected address does not match the checked addresses; versions
-        up to 0.1.5 log at most the :literal:`allow` event of such a
-        request.
+        connected address does not match the checked addresses, or when the
+        server broke off its answer within the headers and a Guzzle before
+        7.17.3 or 8.6.3 tries to send the request again; versions up to 0.1.5
+        log at most the :literal:`allow` event of such a request.
     * - :literal:`would_deny`
       - warning
       - Mode :literal:`observe`: the request would be denied in
@@ -248,8 +252,8 @@ When fields or events are missing
     redirect, this is the server that sent it. They are missing in two cases:
     the guard refuses the URL itself, with :literal:`invalid_target` or
     :literal:`scheme_forbidden`, or it refuses the HTTP client of TYPO3's
-    container with :literal:`configuration_invalid`, because TYPO3 has not
-    finished booting or the handler list was changed. In versions up to 0.1.5
+    container with :literal:`configuration_invalid`, because the guard is not
+    registered yet or the handler list was changed. In versions up to 0.1.5
     they are also missing whenever the guard middlewares or the transport refuse
     a request, for example with :literal:`redirect_forbidden` or
     :literal:`option_forbidden`.
@@ -285,11 +289,10 @@ When fields or events are missing
     :literal:`logging.denyRateLimitPerMinute` per minute and PHP process
     are dropped. The counters still include them; see
     :ref:`operations-events-counters`.
-*   The guard counts the decisions on requests that a log writer itself sends,
-    whether it waits for them or not, but does not write them to the log: the
-    writer would otherwise call itself without end. When the policy refuses
-    the log server, no entry says so. Check its address with
-    :literal:`http-guard:policy-check`.
+*   The guard only counts the decisions on requests that a log writer sends
+    while it writes an event: the writer would otherwise call itself without
+    end. When the policy refuses the log server, one refusal per minute is
+    logged; see :ref:`api-nested-requests-send`.
 *   A log writer that fails never changes a decision, neither while it writes an
     event nor if TYPO3 cannot create it, for example because the log file cannot
     be opened. The event is lost, the error is only counted inside the reporter,

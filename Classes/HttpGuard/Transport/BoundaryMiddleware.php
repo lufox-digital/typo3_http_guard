@@ -130,6 +130,7 @@ final class BoundaryMiddleware
                         }
                     },
                     function ($reason) use ($envelope, &$outer): void {
+                        $this->engine->ended($reason, $envelope->correlationId);
                         $this->invocations->close($envelope);
                         if ($this->published($outer)->getState() === PromiseInterface::PENDING) {
                             $this->published($outer)->reject($reason);
@@ -140,6 +141,7 @@ final class BoundaryMiddleware
                 return $outer;
             } catch (PolicyException $error) {
                 $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), (new TargetNormalizer())->named($request), correlationId: $correlationId);
+                $this->engine->ended($error, $correlationId);
 
                 return Create::rejectionFor($error);
             }
@@ -192,6 +194,7 @@ final class BoundaryMiddleware
         array $options,
         RequestEnvelope $envelope,
     ): ResponseInterface {
+        $this->engine->ended($response, $envelope->correlationId);
         try {
             if (!$response instanceof ResponseInterface) {
                 throw new PolicyException('transport_unsupported');
@@ -203,6 +206,7 @@ final class BoundaryMiddleware
             return $response;
         } catch (PolicyException $error) {
             $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), $target, correlationId: $envelope->correlationId);
+            $this->engine->ended($error, $envelope->correlationId);
             throw $error;
         }
     }
@@ -225,14 +229,24 @@ final class BoundaryMiddleware
      */
     private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options, ObservedRequest $observation): void
     {
+        // A synchronous request returns a settled promise. A callback for it stays in Guzzle's queue, with the request and
+        // its outcome, until something above waits on a promise that is still pending. Nothing does after a failure, and
+        // nothing does after a response whose redirect is not followed.
+        if ($observed->getState() === PromiseInterface::REJECTED) {
+            try {
+                $observed->wait();
+            } catch (Throwable $failure) {
+                $this->engine->ended($failure, $observation->correlationId);
+            }
+
+            return;
+        }
         if (!$this->followsRedirects($options['allow_redirects'] ?? false)) {
-            // Nothing above waits on a branch of this promise either. A synchronous request returns a settled one,
-            // and its callback would stay in Guzzle's queue with the request and the response: sendRequest() never
-            // runs that queue.
             return;
         }
         $observed->then(
             function (mixed $response) use ($request, $options, $observation): void {
+                $this->engine->ended($response, $observation->correlationId);
                 try {
                     if ($observation->refused || !$response instanceof ResponseInterface || !$this->isFollowed($response, $options)) {
                         return;
@@ -250,6 +264,9 @@ final class BoundaryMiddleware
                 } catch (PolicyException $error) {
                     $this->engine->reportDiagnostic($this->context, 'would_deny', $error->reasonCode(), $target, correlationId: $observation->correlationId);
                 }
+            },
+            function (mixed $reason) use ($observation): void {
+                $this->engine->ended($reason, $observation->correlationId);
             },
         );
     }
@@ -295,15 +312,16 @@ final class BoundaryMiddleware
      * Mirrors the two settings with which the redirect middleware passes every response on
      * unfollowed: an empty one, and a maximum that is empty for it. Of the maxima the option
      * check accepts these are zero and null: null stays in place when Guzzle merges its
-     * defaults. A setting without a maximum gets Guzzle's default of five.
+     * defaults. Observe mode also sends requests with other empty values, such as "0", which
+     * Guzzle 7 accepts. A setting without a maximum gets Guzzle's default of five.
      */
     private function followsRedirects(mixed $setting): bool
     {
-        if (in_array($setting, [false, []], true)) {
+        if (!(bool) $setting) {
             return false;
         }
 
-        return !is_array($setting) || !array_key_exists('max', $setting) || !in_array($setting['max'], [0, null], true);
+        return !is_array($setting) || !array_key_exists('max', $setting) || (bool) $setting['max'];
     }
 
     /**

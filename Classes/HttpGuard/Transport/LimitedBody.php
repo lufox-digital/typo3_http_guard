@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard\Transport;
 
+use Closure;
+use CurlHandle;
 use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Utils;
 use Netresearch\HttpGuard\PublicFetchLimitException;
 use Netresearch\HttpGuard\PublicFetchLimits;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use Throwable;
 
@@ -22,16 +25,22 @@ final class LimitedBody implements StreamInterface
     use StreamDecoratorTrait;
 
     /**
-     * Far more than an answer needs. libcurl stops at 300 KiB from version 8.3.0 on. An older one takes header lines
-     * without end, and Guzzle keeps all of them in memory.
+     * Far more than an answer needs. libcurl has a limit of its own only from version 8.3.0 on, and none for the lines
+     * that a server sends after the body. libcurl or Guzzle keeps all of them in memory.
      */
     private const MAX_HEADER_BYTES = 262_144;
+
+    /** Guzzle 8 copies the response for each header name, so 40,000 short ones keep it busy for half a minute. */
+    private const MAX_HEADER_LINES = 2_000;
 
     private StreamInterface $stream;
     private readonly float $end;
     private int $size        = 0;
     private int $headerBytes = 0;
-    private bool $exceeded   = false;
+    private int $headerLines = 0;
+
+    /** What is wrong with the answer, null as long as it keeps the limits. */
+    private ?string $excess = null;
 
     public function __construct(private readonly PublicFetchLimits $limits)
     {
@@ -52,7 +61,8 @@ final class LimitedBody implements StreamInterface
         $this->stream      = $this->storage();
         $this->size        = 0;
         $this->headerBytes = 0;
-        $this->exceeded    = false;
+        $this->headerLines = 0;
+        $this->excess      = null;
 
         return $this->shorten($options);
     }
@@ -88,15 +98,48 @@ final class LimitedBody implements StreamInterface
     }
 
     /**
-     * Takes the size of the header lines that have arrived so far.
+     * Counts each header line before Guzzle takes it. libcurl offers the lines after the body here as well, and no other
+     * place knows their size.
      *
-     * @throws PublicFetchLimitException if they are too large
+     * @param callable(CurlHandle, string): int $next
+     *
+     * @return Closure(CurlHandle, string): int
      */
-    public function headers(int $bytes): void
+    public function countHeaders(callable $next): Closure
     {
-        $this->headerBytes = $bytes;
-        if ($bytes > self::MAX_HEADER_BYTES) {
-            throw $this->tooManyHeaders();
+        return function (CurlHandle $handle, string $line) use ($next): int {
+            $this->headerBytes += strlen($line);
+            ++$this->headerLines;
+            if ($this->headerBytes > self::MAX_HEADER_BYTES) {
+                $this->excess ??= sprintf('Public Fetch: the headers of the answer are larger than %d bytes', self::MAX_HEADER_BYTES);
+            } elseif ($this->headerLines > self::MAX_HEADER_LINES) {
+                $this->excess ??= sprintf('Public Fetch: the answer has more than %d header lines', self::MAX_HEADER_LINES);
+            }
+
+            // libcurl ends the transfer when it gets another number than the length of the line.
+            return $this->excess === null ? $next($handle, $line) : -1;
+        };
+    }
+
+    /**
+     * Refuses an answer that is compressed more than once. libcurl unpacks all layers of the bytes that it has received
+     * before it looks at the clock again, so a few kilobytes can take minutes.
+     *
+     * @throws PublicFetchLimitException
+     */
+    public function assertOneCoding(ResponseInterface $response): void
+    {
+        $codings = [];
+        // Guzzle renames Content-Encoding. Guzzle 7 leaves a second line there whose name is written in another way.
+        // libcurl before 8.1.0 unpacks what Transfer-Encoding names as well.
+        foreach (['x-encoded-content-encoding', 'Content-Encoding', 'Transfer-Encoding'] as $name) {
+            $codings = [...$codings, ...$response->getHeader($name)];
+        }
+        $codings = array_map(trim(...), explode(',', strtolower(implode(',', $codings))));
+        if (count(array_diff($codings, ['', 'chunked', 'identity'])) > 1) {
+            $this->excess = 'Public Fetch: the answer is compressed more than once';
+
+            throw new PublicFetchLimitException($this->excess);
         }
     }
 
@@ -104,7 +147,7 @@ final class LimitedBody implements StreamInterface
     public function write(string $string): int
     {
         if (strlen($string) > $this->limits->maxBytes - $this->size) {
-            $this->exceeded = true;
+            $this->excess ??= sprintf('Public Fetch: the answer is larger than %d bytes', $this->limits->maxBytes);
 
             return 0;
         }
@@ -114,26 +157,18 @@ final class LimitedBody implements StreamInterface
         return $written;
     }
 
-    /** The limit that ended the fetch, null when it was none. */
+    /** The limit that the fetch exceeds, null when it keeps all of them. */
     public function violation(?Throwable $failure = null): ?PublicFetchLimitException
     {
         if ($failure instanceof PublicFetchLimitException) {
             return $failure;
         }
-        if ($this->headerBytes > self::MAX_HEADER_BYTES) {
-            return $this->tooManyHeaders($failure);
-        }
-        if ($this->exceeded) {
-            return new PublicFetchLimitException(sprintf('Public Fetch: the answer is larger than %d bytes', $this->limits->maxBytes), 0, $failure);
+        if ($this->excess !== null) {
+            return new PublicFetchLimitException($this->excess, 0, $failure);
         }
 
         // libcurl measures the time with a clock of its own, so its timeout can come a little early.
-        return $failure instanceof Throwable && $this->end - $this->now() < 0.05 ? $this->late($failure) : null;
-    }
-
-    private function tooManyHeaders(?Throwable $failure = null): PublicFetchLimitException
-    {
-        return new PublicFetchLimitException(sprintf('Public Fetch: the headers of the answer are larger than %d bytes', self::MAX_HEADER_BYTES), 0, $failure);
+        return $this->end - $this->now() < ($failure instanceof Throwable ? 0.05 : 0.0) ? $this->late($failure) : null;
     }
 
     private function late(?Throwable $failure = null): PublicFetchLimitException

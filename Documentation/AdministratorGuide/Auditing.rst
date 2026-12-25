@@ -58,8 +58,10 @@ requests.
 A log writer that sends its records over HTTP is a client like any other: the
 policy judges its requests. An ordinary client reaches no internal log server in
 :literal:`enforce` mode; such a writer needs a bound client, or a protocol that
-does not use HTTP. When the policy refuses the log server, no log entry can say
-so. Check the address with :literal:`http-guard:policy-check` first.
+does not use HTTP. When the policy refuses the log server, only a second log
+writer, for example a file, can show it: the guard logs one such refusal per
+minute; see :ref:`api-nested-requests-send`. Check the address with
+:literal:`http-guard:policy-check` first.
 
 The web server user and the command line user must both be able to write the
 log file, also when a command or the log rotation creates the file first. If

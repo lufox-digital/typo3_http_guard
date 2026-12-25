@@ -9,13 +9,9 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Http;
 
-use Closure;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -25,12 +21,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /** @internal Preserve the Core send signature and validate strings before PSR-7 parsing. */
 trait RawRequestGuardTrait
 {
-    private readonly ConfigurationLoader $configuration;
+    private readonly ActivePolicy $policy;
     private readonly RawRequestFactoryRegistration $registration;
-    /** @var Closure(): PolicyEngine */
-    private readonly Closure $policyEngine;
-    /** @var Closure(): PolicyRegistry */
-    private readonly Closure $policyRegistry;
     private readonly RequestFactory $originalFactory;
     private readonly string $clientFactoryClass;
     private readonly bool $foreignClientFactory;
@@ -43,38 +35,29 @@ trait RawRequestGuardTrait
      *
      * An invalid policy refuses the requests of this object, not its construction: a service that needs it
      * would otherwise keep the diagnostic commands from starting.
-     *
-     * @param (Closure(): PolicyEngine)|null   $policyEngine
-     * @param (Closure(): PolicyRegistry)|null $policyRegistry
      */
     public function __construct(
         GuzzleClientFactory $guzzleFactory,
-        ?ConfigurationLoader $configuration = null,
+        ?ActivePolicy $policy = null,
         ?RawRequestFactoryRegistration $registration = null,
-        ?Closure $policyEngine = null,
-        ?Closure $policyRegistry = null,
         ?RequestFactory $originalFactory = null,
     ) {
         $foreign = false;
-        if (!$configuration instanceof ConfigurationLoader || !$registration instanceof RawRequestFactoryRegistration || !$policyEngine instanceof Closure || !$policyRegistry instanceof Closure || !$originalFactory instanceof RequestFactory) {
+        if (!$policy instanceof ActivePolicy || !$registration instanceof RawRequestFactoryRegistration || !$originalFactory instanceof RequestFactory) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);
             if (!$service instanceof self) {
                 throw new PolicyException('configuration_invalid', RegistrationMessage::factory($service, self::class));
             }
-            $configuration   = $service->configuration;
+            $policy          = $service->policy;
             $registration    = $service->registration;
-            $policyEngine    = $service->policyEngine;
-            $policyRegistry  = $service->policyRegistry;
             $originalFactory = new RequestFactory($guzzleFactory);
             $foreign         = !in_array($guzzleFactory::class, [GuzzleClientFactory::class, $service->clientFactoryClass], true);
         }
         if ($originalFactory::class !== RequestFactory::class) {
             throw new PolicyException('configuration_invalid', RegistrationMessage::original($originalFactory));
         }
-        $this->configuration        = $configuration;
+        $this->policy               = $policy;
         $this->registration         = $registration;
-        $this->policyEngine         = $policyEngine;
-        $this->policyRegistry       = $policyRegistry;
         $this->originalFactory      = $originalFactory;
         $this->clientFactoryClass   = $guzzleFactory::class;
         $this->foreignClientFactory = $foreign;
@@ -91,10 +74,14 @@ trait RawRequestGuardTrait
         try {
             $this->registration->assertValid();
         } catch (PolicyException $error) {
+            if ($this->registration->outstanding() && $this->policy->load()->mode !== 'enforce') {
+                // Another extension sends it while TYPO3 loads the ext_localconf.php files. Once TYPO3 has booted, the handlers refuse it.
+                return $this->originalFactory->request($uri, $method, $options, $context);
+            }
             $this->report('deny', $error, $uri);
             throw $error;
         }
-        $mode = $this->configuration->load()->mode;
+        $mode = $this->policy->load()->mode;
         if ($mode !== 'disabled') {
             $target = TargetNormalizer::withoutFragment($uri);
             try {
@@ -137,6 +124,6 @@ trait RawRequestGuardTrait
         } catch (Throwable) {
             // The refusal itself says what is wrong.
         }
-        ($this->policyEngine)()->reportDiagnostic(($this->policyRegistry)()->newContext(), $decision, $error->reasonCode(), $target);
+        $this->policy->report($decision, $error, $target);
     }
 }

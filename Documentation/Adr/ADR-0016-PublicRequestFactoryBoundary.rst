@@ -40,6 +40,12 @@ instance. So must the PSR-17 alias
 of the Core. Another package may take that alias over with a factory of its own:
 such a factory only creates request objects and sends nothing.
 
+While TYPO3 loads the :file:`ext_localconf.php` files, the mapping can still be
+missing for an extension that TYPO3 loads before HTTP Guard. Observe and
+Disabled mode send its request, like every other request before the guard is
+registered; Enforce mode refuses it. Once the guard is registered, its handlers
+refuse a request without the mapping in every mode.
+
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
 and constructor before loading the replacement class. The parent's
