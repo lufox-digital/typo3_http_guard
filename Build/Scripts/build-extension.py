@@ -14,6 +14,8 @@ FILES = ('composer.json', 'ext_emconf.php', 'ext_localconf.php', 'README.md',
 # TYPO3 reads these root files when they exist. Releases before the control center have none.
 OPTIONAL_FILES = ('ext_conf_template.txt', 'ext_tables.sql')
 DIRECTORIES = ('Classes', 'Configuration', 'Documentation', 'Resources')
+# Extension keys by package name. The releases 0.1.x have the former names, and release.yml has to read their source too.
+PACKAGES = {'lufox/lf-http-guard': 'lf_http_guard', 'netresearch/nr-http-guard': 'nr_http_guard'}
 CORPUS = 'Resources/Private/HttpGuard/data/security-corpus/'
 CORPUS_FILES = {'address-rules.json', 'address-cases.json', 'endpoint-cases.json',
                 'uri-cases.json', 'scenario-cases.json', 'sources.json', 'README.md'}
@@ -107,11 +109,12 @@ else:
 for name in declared_editor_config_exclusions(source_attributes):
     contents.pop(name, None)
 manifest = json.loads(contents['composer.json'])
-if manifest.get('name') != 'lufox/lf-http-guard':
+if manifest.get('name') not in PACKAGES:
     raise SystemExit('Unexpected extension package identity')
 if {'lufox/http-guard', 'netresearch/http-guard'} & set(manifest.get('require', {})):
     raise SystemExit('The extension must not require a separate HTTP Guard package')
-if manifest.get('extra', {}).get('typo3/cms', {}).get('extension-key') != 'lf_http_guard':
+extension_key = PACKAGES[manifest['name']]
+if manifest.get('extra', {}).get('typo3/cms', {}).get('extension-key') != extension_key:
     raise SystemExit('Unexpected TYPO3 extension key')
 required = ('Classes/HttpGuard/AddressClassifier.php',
             'Classes/HttpGuard/GuardConfig.php',
@@ -133,7 +136,7 @@ with zipfile.ZipFile(output) as archive:
     for name, checksum in file_map.items():
         if hashlib.sha256(archive.read(name)).hexdigest() != checksum:
             raise SystemExit('ZIP content differs: ' + name)
-record = {'package': manifest['name'], 'extension_key': 'lf_http_guard',
+record = {'package': manifest['name'], 'extension_key': extension_key,
           'composer_required_to_build': False,
           'single_package': True, 'file_count': len(file_map),
           'archive_sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
