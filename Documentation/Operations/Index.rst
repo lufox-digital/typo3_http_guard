@@ -312,7 +312,7 @@ also there when the profile has expired.
 
 Scheme, host and port name the server of the request; for a refused redirect,
 this is the server that sent it. They are missing if the guard cannot read the
-URL, and if it refuses the HTTP client of the container before TYPO3 has booted.
+URL.
 
 Bodies, headers, cookies, credentials, queries, complete URLs,
 certificate or key paths and request objects are not part of the event
@@ -329,9 +329,11 @@ are rate limited per reporter and time window; counters continue to record
 every decision with bounded labels. These counters end with the PHP
 process: :php:`DecisionReporter::metrics()` returns them to code of the
 same process, and an evaluation over a longer time needs the log. Logger
-failures do not change authorization. A middleware between the two guard
-layers that waits synchronously for the request can cause two events for
-one refusal.
+failures do not change authorization. When a log writer cannot be created, for
+example because its log file belongs to another user, the guard logs none of its
+decisions, and no message names the cause: check after the setup that a refused
+request leaves an entry. A middleware between the two guard layers that waits
+synchronously for the request can cause two events for one refusal.
 
 In :literal:`observe` mode, :literal:`would_deny` indicates a detected
 policy violation. This includes a redirect response that

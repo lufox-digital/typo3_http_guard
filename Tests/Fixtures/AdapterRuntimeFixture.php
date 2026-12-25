@@ -122,8 +122,8 @@ final class AdapterRuntimeFixture
             return $guarded;
         };
         $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
-        $core               = new GuzzleClientFactory();
         $this->boot         = new DiagnosticBootState();
+        $core               = new GuzzleClientFactory();
         $guarded            = new $replacement(
             $core,
             $this->activePolicy(),

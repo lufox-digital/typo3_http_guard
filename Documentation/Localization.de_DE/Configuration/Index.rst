@@ -26,11 +26,11 @@ Stelle in der Warnung :literal:`misplacedPolicies`.
 Bis zum Ende des Prozesses gilt die Policy, die feststeht, wenn TYPO3 alle
 Dateien :file:`ext_localconf.php` geladen hat. Der Guard behält die Policy schon
 früher bei, wenn eine Extension dort einen seiner Services benutzt, zum Beispiel
-einen Endpoint-Client. Ändert danach eine andere Datei die Policy, stoppt HTTP
-Guard TYPO3 mit :literal:`configuration_invalid`, weil seine Entscheidungen sonst
-der Policy vor der Änderung folgen würden. TYPO3 lädt die Projektkonfiguration vor
-diesen Dateien; dorthin gehören die Policy und die Log-Writer für die
-Entscheidungen des Guards.
+einen Verbindungsclient. Ändert danach eine andere Datei die Policy, stoppt HTTP
+Guard TYPO3 mit :literal:`configuration_invalid`, weil seine Entscheidungen
+sonst der Policy vor der Änderung folgen würden. TYPO3 lädt die
+Projektkonfiguration vor diesen Dateien; dorthin gehören die Policy und die
+Log-Writer für die Entscheidungen des Guards.
 
 .. _configuration-example:
 

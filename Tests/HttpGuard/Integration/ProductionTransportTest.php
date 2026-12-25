@@ -1617,6 +1617,29 @@ final class ProductionTransportTest extends TestCase
         $this->zeroContact(fn () => $factory->createTransport(), 'configuration_invalid');
     }
 
+    /**
+     * TYPO3 creates its client with the handlers of the guard, and a project can add one to that client with push().
+     * It then stands behind the guard, which sends an enforced transfer itself.
+     */
+    public function testAHandlerBehindTheGuardRunsOnlyWhereNothingIsEnforced(): void
+    {
+        foreach (['enforce' => 'nobody', 'observe' => 'project', 'disabled' => 'project'] as $mode => $expected) {
+            [$factory] = $this->fixture(['mode' => $mode]);
+            $pair      = $factory->middlewarePair();
+            $ran       = 'nobody';
+            $leaf      = static fn (): PromiseInterface => Create::promiseFor(new Response(204));
+            $stack     = HandlerStack::create($leaf);
+            $stack->push($pair->boundary, 'nr/http-guard-boundary');
+            $stack->push($pair->terminal, 'nr/http-guard-terminal');
+            $stack->push(Middleware::tap(static function () use (&$ran): void {
+                $ran = 'project';
+            }), 'project');
+            $response = (new Client(['handler' => $stack]))->request('GET', 'http://guard.test:8090/echo');
+            self::assertSame($mode === 'enforce' ? 200 : 204, $response->getStatusCode(), $mode);
+            self::assertSame($expected, $ran, $mode);
+        }
+    }
+
     public function testLargeResponseUsesCallerSinkWithoutGuardBodyCopy(): void
     {
         [$factory] = $this->fixture();

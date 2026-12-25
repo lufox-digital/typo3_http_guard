@@ -145,11 +145,20 @@ final class RawRequestFactoryModeTest extends TestCase
         }
     }
 
-    /** Once TYPO3 has booted, an entry that disappears is a change like any other. */
+    /** Once TYPO3 has booted, an entry that disappears is a change like any other. The log holds the refusal once. */
     public function testAfterTheRegistrationAMissingEntryIsRefusedInEveryMode(): void
     {
         foreach (['enforce', 'observe', 'disabled'] as $mode) {
-            $fixture = new AdapterRuntimeFixture(['mode' => $mode]);
+            $reporter = new class implements DecisionReporterInterface {
+                /** @var list<list<string|int|null>> */
+                public array $events = [];
+
+                public function report(DecisionEvent $event): void
+                {
+                    $this->events[] = [$event->mode, $event->decision, $event->reasonCode, $event->host, $event->port];
+                }
+            };
+            $fixture = new AdapterRuntimeFixture(['mode' => $mode, 'logging' => ['hostMode' => 'plain']], reporter: $reporter);
             try {
                 unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
                 try {
@@ -158,6 +167,7 @@ final class RawRequestFactoryModeTest extends TestCase
                 } catch (PolicyException $failure) {
                     self::assertSame('configuration_invalid', $failure->reasonCode());
                 }
+                self::assertSame([[$mode, 'deny', 'configuration_invalid', 'guard.test', 8080]], $reporter->events);
             } finally {
                 $fixture->restore();
             }
