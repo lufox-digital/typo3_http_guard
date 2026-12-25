@@ -28,9 +28,16 @@ powermail enthalten solche Aufrufe. Siehe :ref:`api-core`.
 
 Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
-übernehmen. Bisher scheiterte dann jede geschützte Anfrage mit
-:literal:`configuration_invalid`, in allen drei Modi, obwohl eine solche Factory
-nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
+endete mit :literal:`configuration_invalid`, in allen drei Modi, obwohl eine
+solche Factory nur Anfrage-Objekte erzeugt. Siehe :ref:`adr-0016-callers`.
+
+In den Modi observe und disabled sendet die Request-Factory von TYPO3 einen
+Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch dann,
+wenn TYPO3 diese Extension vor HTTP Guard lädt. Bisher lehnte sie ihn je nach
+Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im Modus
+enforce lehnt sie weiterhin jeden Request vor der Registrierung des Guards ab.
+Siehe :ref:`security-coverage`.
 
 Das Kommando :literal:`language:update` läuft als Scheduler-Aufgabe. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach es mit :literal:`configuration_invalid`

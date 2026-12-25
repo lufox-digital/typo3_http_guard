@@ -28,9 +28,16 @@ powermail contain such calls. See :ref:`api-core`.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
-own. Every guarded request failed with :literal:`configuration_invalid` then, in
-all three modes, although such a factory only creates request objects. See
-:ref:`adr-0016-callers`.
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-callers`.
+
+In observe and disabled mode the TYPO3 request factory sends a request that an
+extension makes in its :file:`ext_localconf.php`, also when TYPO3 loads this
+extension before HTTP Guard. It refused such a request with
+:literal:`configuration_invalid`, depending on the order in which TYPO3 loads the
+extensions. Enforce mode still refuses every request before the guard is
+registered. See :ref:`security-coverage`.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
