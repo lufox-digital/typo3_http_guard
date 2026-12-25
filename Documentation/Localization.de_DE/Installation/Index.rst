@@ -292,6 +292,15 @@ spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
 zuerst deren Changelog lesen und dann die Versionsbedingung mit
 :literal:`composer require` ändern.
 
+Bis Version 0.1.5 nannte dieses Handbuch die Versionsbedingung :literal:`^0.1`.
+Mit ihr installiert Composer 0.2.0 nie. In einem Projekt mit dieser
+Versionsbedingung ist sie einmal zu ändern:
+
+.. code-block:: bash
+    :caption: Von 0.1.x auf 0.2.x wechseln
+
+    composer require netresearch/nr-http-guard:^0.2
+
 In einer klassischen Installation wird die Extension im Extension Manager
 aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
 aktivierter Option :guilabel:`Overwrite` (vorhandene Extension

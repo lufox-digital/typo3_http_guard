@@ -392,9 +392,13 @@ Socket-Verbindungen über Verbindungsprofile. Es enthält inkompatible
 Bereich, betreffen die beschriebenen Wege an der Policy vorbei jedes Release von
 0.1.0 bis 0.1.5. Die Extension bleibt eine Alpha-Version zur Evaluierung.
 
-Nach einem Update ohne Composer sind sofort alle Caches zu leeren. Bis dahin
-behält TYPO3 den Service-Container des bisherigen Releases, und der Guard prüft
-den HTTP-Client im Container nur wie dieses. Siehe :ref:`installation-update`.
+Ein Composer-Projekt mit einer Versionsbedingung wie :literal:`^0.1` erhält
+diese Version nicht, und :literal:`composer update` weist nicht darauf hin.
+Dafür ist :literal:`composer require netresearch/nr-http-guard:^0.2`
+auszuführen. Nach einem Update ohne Composer sind sofort alle Caches zu leeren.
+Bis dahin behält TYPO3 den Service-Container des bisherigen Releases, und der
+Guard prüft den HTTP-Client im Container nur wie dieses. Siehe
+:ref:`installation-update`.
 
 Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
 fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
@@ -438,6 +442,16 @@ Log-Writer, der einen Eintrag erhält, während TYPO3 die Dateien
 bisher ab, behielt aber die Policy und die Log-Writer dieses Moments: Was eine
 :file:`ext_localconf.php` danach setzte, blieb bis zum Ende des Prozesses ohne
 Wirkung.
+
+TYPO3 startet auch dann, wenn sich ein Log-Writer für die Entscheidungen des
+Guards nicht erzeugen lässt, zum Beispiel weil seine Logdatei einem anderen
+Benutzer gehört. Bisher endete jeder Webaufruf und fast jeder Befehl mit diesem
+Fehler, in jedem Modus und in jedem Release von 0.1.0 bis 0.1.5, weil der Guard
+die Log-Writer beim Booten von TYPO3 erzeugte. Sie entstehen nun erst beim
+ersten Eintrag. Solange das scheitert, prüft der Guard jeden Request wie sonst,
+loggt aber keine seiner Entscheidungen, und keine Meldung weist darauf hin: Nach
+jeder Änderung der Log-Konfiguration ist deshalb zu prüfen, ob eine Ablehnung
+einen Eintrag hinterlässt.
 
 Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
 des Guards den Request wiederholt, zum Beispiel eine Retry-Middleware. Bisher
@@ -636,12 +650,8 @@ Request sagt, gilt auch hier. Die Modi observe und disabled senden einen Request
 ohne die Handler des Guards, und nach dem Boot meldet der Modus observe ihn
 ebenfalls. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
 statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
-erzeugt. Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine
-Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
-prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
-Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
-diese noch die vorige Prüfung erfasst einen Client, den Code mit der
-Client-Factory des Core erzeugt, eine Request-Factory aus
+erzeugt. Weder diese noch die vorige Prüfung erfasst einen Client, den Code mit
+der Client-Factory des Core erzeugt, eine Request-Factory aus
 :php:`new RequestFactory()` oder einer eigenen Unterklasse, eine, die Code mit
 einem Argument erzeugt, bevor TYPO3 HTTP Guard lädt, einen Client im Container,
 den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt,
@@ -707,6 +717,10 @@ und der interne Marker für native Warnungen entsteht erst, wenn eine Warnung
 auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
+
+Public Fetch nennt im Header :literal:`User-Agent` die aktuelle Release-Reihe,
+:literal:`HTTP-Guard-PublicFetch/0.2`. Der Betreiber eines Servers kann eine
+Regel für den bisherigen Wert :literal:`HTTP-Guard-PublicFetch/0.1` haben.
 
 :literal:`http-guard:doctor` meldet :literal:`configuration_invalid` mit
 Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory

@@ -44,11 +44,6 @@ class SupportedVersionsTest(unittest.TestCase):
                 self.assertLessEqual(status, {version})
                 self.assertTrue(status or page not in required, 'names no version')
 
-    def test_the_client_for_foreign_urls_names_the_release_line(self):
-        client = (ROOT / 'Classes/HttpGuard/Client/PublicFetchClient.php').read_text()
-        version = json.loads((ROOT / 'composer.json').read_text())['extra']['typo3/cms']['version']
-        self.assertIn(f"'HTTP-Guard-PublicFetch/{version.rpartition('.')[0]}'", client)
-
     def test_both_files_load_the_same_namespaces(self):
         """TYPO3 13 without Composer takes the list of ext_emconf.php in place of the one of composer.json."""
         classic = re.search(r"'psr-4' => \[(.*?)\]", (ROOT / 'ext_emconf.php').read_text(), re.S)

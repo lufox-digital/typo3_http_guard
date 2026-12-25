@@ -281,6 +281,15 @@ later version exists. To change to another release series, read its
 changelog first and then change the constraint with
 :literal:`composer require`.
 
+Up to version 0.1.5 this manual named the constraint :literal:`^0.1`. With it,
+Composer never installs 0.2.0. A project that has this constraint changes it
+once:
+
+.. code-block:: bash
+    :caption: Change from 0.1.x to 0.2.x
+
+    composer require netresearch/nr-http-guard:^0.2
+
 In a classic installation, update the extension in the Extension Manager,
 from the TER or by uploading the new archive with the option
 :guilabel:`Overwrite`. Run :literal:`cache:flush` right after the files have
