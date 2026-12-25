@@ -7,7 +7,10 @@ import {translate} from '../../.Build/pages/i18n.mjs';
 test('Scenario export/import roundtrip preserves inputs',()=>{
  assert.deepEqual(parseScenario(JSON.stringify({kind:'lf-http-guard-scenario',version:1,input:DEFAULTS})),DEFAULTS);
 });
-for(const value of [null,[],{kind:'lf-http-guard-scenario',version:1,input:[]},{kind:'lf-http-guard-scenario',version:1,input:{bound:'false'}}])test('Malformed scenario gives a translated format error: '+JSON.stringify(value),()=>{
+test('A scenario that was exported under the former name of the extension still opens',()=>{
+ assert.deepEqual(parseScenario(JSON.stringify({kind:'nr-http-guard-scenario',version:1,input:DEFAULTS})),DEFAULTS);
+});
+for(const value of [null,[],{kind:'other-scenario',version:1,input:DEFAULTS},{kind:'lf-http-guard-scenario',version:1,input:[]},{kind:'lf-http-guard-scenario',version:1,input:{bound:'false'}}])test('Malformed scenario gives a translated format error: '+JSON.stringify(value),()=>{
  let caught;try{parseScenario(JSON.stringify(value));}catch(error){caught=error;}
  assert.ok(caught);assert.notEqual(translate(caught.message,'de'),caught.message);
 });
