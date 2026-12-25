@@ -17,6 +17,8 @@
         </testsuite>
     </testsuites>
     <php>
+        <!-- The default of PHP is 128 MB, and the suite boots TYPO3 several times in one process. -->
+        <ini name="memory_limit" value="1G"/>
         <env name="TYPO3_CONTEXT" value="Testing"/>
     </php>
 </phpunit>

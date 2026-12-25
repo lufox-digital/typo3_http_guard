@@ -69,8 +69,8 @@ versioniert. Kurzlebige Fixtures für die Kompatibilitätsprüfungen haben eigen
 reproduzierbare Dependency-Graphen.
 
 Die Python-Prüfungen für den Build und die Normalisierung der Coverage benötigen
-zusätzlich die Entwicklungs-Dependencies aus `Build/requirements.txt`. Diese
-in einer isolierten Umgebung installieren:
+zusätzlich `jq` und die Entwicklungs-Dependencies aus `Build/requirements.txt`.
+Letztere in einer isolierten Umgebung installieren:
 
 ```bash
 python3 -m venv .Build/python
@@ -231,6 +231,14 @@ Sicherheitsmeldung behandeln:
 (englisch) beschreibt, wie die Register erneuert werden.
 
 ## Veröffentlichung und Produktivbetrieb
+
+Ein Release mit einem eigenen Pull Request vorbereiten. Er setzt die neue
+Version in `composer.json` und in den anderen Dateien, die sie nennen; die
+Python-Tests vergleichen diese Stellen. In `CHANGELOG.md` und auf beiden
+Changelog-Seiten des Handbuchs bekommt der Abschnitt mit den unveröffentlichten
+Änderungen die Version und das Datum. Der Release-Workflow bricht ab, wenn
+`composer.json` eine andere Version nennt als der Tag; Packagist bietet den Tag
+trotzdem an.
 
 Einen Git-Tag bekommt nur der letzte Commit eines Pushs auf `main`, und erst
 dann, wenn CI, Verification, Security und CodeQL für diesen Push erfolgreich

@@ -58,8 +58,9 @@ Development tools are installed in `.Build/vendor/`; they are excluded
 from the extension package. The library root does not track `composer.lock`.
 Disposable qualification fixtures keep their own reproducible graphs.
 
-Python build controls and coverage normalization also require the development
-dependencies in `Build/requirements.txt`. Install them in an isolated environment:
+Python build controls and coverage normalization also require `jq` and the
+development dependencies in `Build/requirements.txt`. Install the latter in an
+isolated environment:
 
 ```bash
 python3 -m venv .Build/python
