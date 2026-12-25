@@ -14,7 +14,7 @@ const PRODUCT='HTTP Guard for TYPO3';
 const $=id=>document.getElementById(id);
 const preferred=new URL(location.href).searchParams.get('lang');
 const translator=createTranslator(document,preferred==='de'||preferred!=='en'&&navigator.language.startsWith('de')?'de':'en');
-let current,rendered='',validation=[],toastTimer;
+let current,rendered='',validation=[],toastTimer,languageChosen=false;
 
 function read(){
  const input=Object.fromEntries(keys.map(k=>[k,$(k).value]));
@@ -55,6 +55,12 @@ function openView(view){
 function followAddress(){
  const view=location.hash.slice(1);
  if(view===''||Object.hasOwn(VIEWS,view))showView(view||'explorer');
+}
+/** Names the chosen language in the address, so that a reload and a copied link keep it. */
+function nameLanguage(){
+ const url=new URL(location.href);
+ url.searchParams.set('lang',translator.language);
+ history.replaceState(null,'',url);
 }
 function inspect(input){apply(input);openView('explorer');$('target').focus();}
 
@@ -176,9 +182,8 @@ function renderValidation(){
 
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{
  translator.setLanguage(b.dataset.language);
- const url=new URL(location.href);
- url.searchParams.set('lang',translator.language);
- history.replaceState(null,'',url);
+ languageChosen=true;
+ nameLanguage();
  renderAtlas();
 }));
 $('theme').addEventListener('click',()=>{
@@ -252,4 +257,8 @@ $('corpus-revision').textContent='Corpus revision: '+CORPUS.revision;
 apply(DEFAULTS);
 renderAtlas();
 followAddress();
-addEventListener('hashchange',followAddress);
+// "hashchange" does not report a step back or forward between two addresses with different languages.
+addEventListener('popstate',()=>{
+ followAddress();
+ if(languageChosen)nameLanguage();
+});
