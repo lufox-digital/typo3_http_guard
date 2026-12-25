@@ -175,10 +175,21 @@ beliebigen SDK-Pfad.
 Updates und Deinstallation
 =========================
 
-Der Dependency-Lock des Projekts wird innerhalb der unterstützten Bereiche
-aktualisiert. Ein kompatibles Patch- oder Minor-Update benötigt keine neue
-Extension-Version. Änderungen an Extension und Adressregeln werden geprüft,
-wenn diese Komponenten aktualisiert werden.
+Welche Versionen der Extension Composer installiert, entscheidet die
+Versionsbedingung. Mit :literal:`^0.1`, das dieses Handbuch bis Version 0.1.5
+nannte, bleibt :literal:`composer update` bei dieser Version und nennt keine
+spätere; :literal:`composer outdated netresearch/nr-http-guard` nennt sie.
+Zuerst den :ref:`changelog` lesen, dann die Versionsbedingung ändern:
+
+.. code-block:: bash
+    :caption: Von 0.1.x auf 0.2.x wechseln
+
+    composer require netresearch/nr-http-guard:^0.2
+
+Die anderen Pakete im Dependency-Lock des Projekts werden innerhalb der
+unterstützten Bereiche aktualisiert. Ein kompatibles Patch- oder Minor-Update
+benötigt keine neue Extension-Version. Änderungen an Extension und Adressregeln
+werden geprüft, wenn diese Komponenten aktualisiert werden.
 Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.
