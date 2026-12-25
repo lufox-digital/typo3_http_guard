@@ -119,10 +119,10 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
     These lines have no effect in a project without a policy of its own. Until
     step 8, change a policy only above them, under the old key.
 
-    If other files add a part to the policy, for example the
+    If other files add or change a part of the policy, for example the
     :file:`ext_localconf.php` of an extension, store this part under both keys
     there. The new version does not start while the old key holds an option that
-    the new one lacks; see :ref:`rename-lufox-refusal`.
+    the new one lacks or sets differently; see :ref:`rename-lufox-refusal`.
 
 4.  Store these settings under the new name as well. The new version ignores the
     old ones, and **nothing reports this**:
@@ -187,11 +187,13 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
         vendor/bin/typo3 http-guard:config-check
         vendor/bin/typo3 http-guard:doctor
 
-    :literal:`policyRevision` must have the value from step 1, and
-    :literal:`doctor` must end with exit code 0 in :literal:`enforce` mode.
-    Then :ref:`send two real requests <installation-check-request>` and look
-    for the refused one in the decision log. Repeat the search from step 2:
-    only the settings of steps 3 and 4 may still have an old name.
+    :literal:`policyRevision` must have the value from step 1. With another
+    value, a file still changes the policy only under the old key, for example
+    by removing a profile. :literal:`doctor` must end with exit code 0 in
+    :literal:`enforce` mode. Then
+    :ref:`send two real requests <installation-check-request>` and look for the
+    refused one in the decision log. Repeat the search from step 2: only the
+    settings of steps 3 and 4 may still have an old name.
 
 8.  Rename :literal:`nr_http_guard` to :literal:`lf_http_guard` in the policy
     itself, and delete the lines from step 3, which only copy it. Remove the
@@ -211,7 +213,12 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
 
 To return to the old version, restore the extension, your code and the
 dependency lock together, as :ref:`operations-rollback` describes. Until step 8
-the old settings are still there, and the old version reads them.
+the old settings are still there, and the old version reads them. In a classic
+installation, go through step 6 backwards in the Extension Manager: deactivate
+your own extensions, deactivate :literal:`lf_http_guard`, activate
+:literal:`nr_http_guard`, restore your code, activate your extensions again and
+run :literal:`cache:flush`. If only the files are copied back, every page ends
+with status 500.
 
 .. _rename-lufox-refusal:
 
@@ -226,6 +233,9 @@ ends with status 500, in these two cases:
     default.
 *   The new key has no value, for example because a line copies the old key
     although it no longer exists.
+
+What only the new key holds, for example a further profile, does not stop TYPO3.
+Only :literal:`policyRevision` shows it, which step 7 compares.
 
 The message stands in the TYPO3 log, and the commands show it. It names the
 first three options with their path, for example

@@ -65,7 +65,7 @@ final class InvalidInstallationTest extends TestCase
             "HTTP Guard does not read a policy under its former name. \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['" . self::FORMER_KEY . "'] holds options that ['lf_http_guard'] lacks"
                 . ' or sets differently: the whole policy. Store them under the new key in the file that sets them: config/system/additional.php or the ext_localconf.php of an extension.'
                 . ' Remove the former key if the policy under the new key is already complete.',
-            ['the whole policy must be under EXTCONF.lf_http_guard as well, or no longer under EXTCONF.' . self::FORMER_KEY],
+            ['the whole policy must be the same under EXTCONF.lf_http_guard, or no longer under EXTCONF.' . self::FORMER_KEY],
         );
     }
 

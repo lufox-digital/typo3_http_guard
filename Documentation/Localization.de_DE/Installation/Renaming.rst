@@ -121,11 +121,11 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
     Schritt 8 eine Policy nur oberhalb dieser Zeilen ändern, unter dem alten
     Schlüssel.
 
-    Ergänzen andere Dateien einen Teil der Policy, etwa die
+    Ergänzen oder ändern andere Dateien einen Teil der Policy, etwa die
     :file:`ext_localconf.php` einer Extension, diesen Teil dort unter beiden
     Schlüsseln eintragen. Die neue Version startet nicht, solange der alte
-    Schlüssel eine Option enthält, die im neuen fehlt; siehe
-    :ref:`rename-lufox-refusal`.
+    Schlüssel eine Option enthält, die im neuen fehlt oder dort einen anderen
+    Wert hat; siehe :ref:`rename-lufox-refusal`.
 
 4.  Diese Einstellungen auch unter dem neuen Namen eintragen. Die neue Version
     beachtet die alten nicht, und **nichts meldet das**:
@@ -195,19 +195,22 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
         vendor/bin/typo3 http-guard:config-check
         vendor/bin/typo3 http-guard:doctor
 
-    :literal:`policyRevision` muss den Wert aus Schritt 1 haben, und
-    :literal:`doctor` muss im Modus :literal:`enforce` mit dem Exitcode 0 enden.
-    Danach :ref:`zwei echte Anfragen senden <installation-check-request>` und
-    die abgelehnte im Entscheidungsprotokoll suchen. Die Suche aus Schritt 2
+    :literal:`policyRevision` muss den Wert aus Schritt 1 haben. Bei einem
+    anderen Wert ändert noch eine Datei die Policy nur unter dem alten
+    Schlüssel, zum Beispiel indem sie ein Profil entfernt. :literal:`doctor`
+    muss im Modus :literal:`enforce` mit dem Exitcode 0 enden. Danach
+    :ref:`zwei echte Anfragen senden <installation-check-request>` und die
+    abgelehnte im Entscheidungsprotokoll suchen. Die Suche aus Schritt 2
     wiederholen: Nur die Einstellungen aus den Schritten 3 und 4 dürfen noch
     einen alten Namen haben.
 
-8. :literal:`nr_http_guard` in der Policy selbst in :literal:`lf_http_guard`
-umbenennen und die Zeilen aus Schritt 3 löschen, denn sie kopieren die Policy
-nur. Die Teile unter dem alten Schlüssel aus anderen Dateien und die alten
-Einstellungen aus Schritt 4 entfernen. :literal:`cache:flush` ausführen, weil
-TYPO3 die Dateien :file:`ext_localconf.php` zwischenspeichert, und danach
-:literal:`http-guard:config-check` noch einmal:
+8.  :literal:`nr_http_guard` in der Policy selbst in :literal:`lf_http_guard`
+    umbenennen und die Zeilen aus Schritt 3 löschen, denn sie kopieren die
+    Policy nur. Die Teile unter dem alten Schlüssel aus anderen Dateien und die
+    alten Einstellungen aus Schritt 4 entfernen. :literal:`cache:flush`
+    ausführen, weil TYPO3 die Dateien :file:`ext_localconf.php`
+    zwischenspeichert, und danach :literal:`http-guard:config-check` noch
+    einmal:
 
     *   :literal:`policySource` muss :literal:`EXTCONF.lf_http_guard` sein, in
         einem Projekt ohne eigene Policy :literal:`default`.
@@ -221,7 +224,12 @@ TYPO3 die Dateien :file:`ext_localconf.php` zwischenspeichert, und danach
 Um zur alten Version zurückzukehren, die Extension, den eigenen Code und den
 Dependency-Lock gemeinsam wiederherstellen, wie :ref:`operations-rollback`
 beschreibt. Bis Schritt 8 sind die alten Einstellungen noch vorhanden, und die
-alte Version liest sie.
+alte Version liest sie. In einer klassischen Installation Schritt 6 im Extension
+Manager rückwärts durchführen: die eigenen Extensions deaktivieren,
+:literal:`lf_http_guard` deaktivieren, :literal:`nr_http_guard` aktivieren, den
+eigenen Code wiederherstellen, die eigenen Extensions wieder aktivieren und
+:literal:`cache:flush` ausführen. Werden die Dateien nur zurückkopiert, endet
+jede Seite mit dem Status 500.
 
 .. _rename-lufox-refusal:
 
@@ -236,6 +244,10 @@ jede Seite endet mit dem Status 500:
     Option, die nur ihren Standardwert wiederholt, auch nicht.
 *   Der neue Schlüssel hat keinen Wert, zum Beispiel weil eine Zeile den alten
     Schlüssel kopiert, obwohl es ihn nicht mehr gibt.
+
+Was nur der neue Schlüssel enthält, zum Beispiel ein weiteres Profil, stoppt
+TYPO3 nicht. Das zeigt nur die :literal:`policyRevision`, die Schritt 7
+vergleicht.
 
 Die Meldung steht im TYPO3-Log, und die Befehle zeigen sie an. Sie nennt die
 ersten drei Optionen mit ihrem Pfad, zum Beispiel

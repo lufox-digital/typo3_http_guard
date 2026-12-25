@@ -68,7 +68,7 @@ final class ConfigurationLoader
     {
         $policy = $this->policy();
         $lost   = array_map(
-            static fn (string $option): string => $option . ' must be under EXTCONF.' . self::KEY . ' as well, or no longer under EXTCONF.' . FormerPolicy::KEY,
+            static fn (string $option): string => $option . ' must be the same under EXTCONF.' . self::KEY . ', or no longer under EXTCONF.' . FormerPolicy::KEY,
             (new FormerPolicy($this->former()))->missingIn($policy),
         );
         if (is_array($policy)) {

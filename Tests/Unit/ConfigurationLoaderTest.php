@@ -68,7 +68,7 @@ final class ConfigurationLoaderTest extends TestCase
     {
         $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => $extensions];
         $loader                     = new ConfigurationLoader();
-        $problems                   = array_map(static fn (string $option): string => $option . ' must be under EXTCONF.lf_http_guard as well, or no longer under EXTCONF.' . self::FORMER_KEY, $options);
+        $problems                   = array_map(static fn (string $option): string => $option . ' must be the same under EXTCONF.lf_http_guard, or no longer under EXTCONF.' . self::FORMER_KEY, $options);
         self::assertSame($problems, array_slice($loader->problems(), 0, count($problems)));
         try {
             $loader->load();
@@ -123,6 +123,15 @@ final class ConfigurationLoaderTest extends TestCase
             [self::FORMER_KEY => $present, 'lf_http_guard' => ['endpoints' => ['erp' => ['allowedCidrs' => ['10.23.4.12/32'], 'methods' => ['POST']] + $profile]]],
             ['endpoints.erp.allowedCidrs', 'endpoints.erp.methods'],
         ];
+        yield 'an address and a method that only the new key permits' => [
+            [self::FORMER_KEY => ['endpoints' => ['erp' => ['allowedCidrs' => ['10.23.4.12/32'], 'methods' => ['GET']] + $profile]], 'lf_http_guard' => $present],
+            ['endpoints.erp.allowedCidrs', 'endpoints.erp.methods'],
+        ];
+        $files = ['target' => 'ftp://files.example.org', 'allowedCidrs' => ['10.23.4.12/32'], 'dataPorts' => [50000, 50000], 'purpose' => 'Orders', 'owner' => 'ERP team'];
+        yield 'data ports that only the new key permits' => [
+            [self::FORMER_KEY => ['connections' => ['files' => $files]], 'lf_http_guard' => ['connections' => ['files' => ['dataPorts' => [50000, 60000]] + $files]]],
+            ['connections.files.dataPorts'],
+        ];
         yield 'an option of a profile' => [[self::FORMER_KEY => ['endpoints' => ['erp' => $profile + ['redirects' => 'same-origin']]], 'lf_http_guard' => $present], ['endpoints.erp.redirects']];
         yield 'keys that could hold a value' => [
             [
@@ -131,6 +140,13 @@ final class ConfigurationLoaderTest extends TestCase
             ],
             ['resolver.staticHosts#2', 'policy#2', 'endpoints#1', 'endpoints#2'],
             ' and others',
+        ];
+        yield 'the name of an internal server and its address' => [
+            [
+                self::FORMER_KEY => ['resolver' => ['staticHosts' => ['intranet' => ['10.23.4.11'], 'payroll-db' => ['10.23.4.12']]]],
+                'lf_http_guard'  => ['resolver' => ['staticHosts' => ['intranet' => ['10.23.4.11', '10.23.4.13']]]],
+            ],
+            ['resolver.staticHosts#1', 'resolver.staticHosts#2'],
         ];
     }
 
@@ -173,6 +189,12 @@ final class ConfigurationLoaderTest extends TestCase
             $former,
         ];
         $profile = ['origin' => 'https://erp.example.org', 'allowedCidrs' => ['10.23.4.12/32'], 'methods' => ['GET'], 'purpose' => 'Orders', 'owner' => 'ERP team'];
+        // Until cache:flush the former key still holds what an ext_localconf.php adds to a profile of the project.
+        yield 'a method that an extension adds to a profile' => [
+            [self::FORMER_KEY => ['endpoints' => ['erp' => ['methods' => ['POST']]]], 'lf_http_guard' => ['endpoints' => ['erp' => ['methods' => ['GET', 'POST']] + $profile]]],
+            'enforce',
+            $former,
+        ];
         yield 'defaults of a profile' => [
             [self::FORMER_KEY => ['endpoints' => ['erp' => $profile + ['redirects' => 'none', 'allowLoopback' => false, 'expiresAt' => null]]], 'lf_http_guard' => ['endpoints' => ['erp' => $profile]]],
             'enforce',

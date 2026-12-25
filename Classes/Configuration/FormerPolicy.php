@@ -24,6 +24,8 @@ final readonly class FormerPolicy
 
     private const EVERYTHING = 'the whole policy';
 
+    private const STATIC_HOSTS = 'resolver.staticHosts';
+
     public function __construct(private mixed $policy) {}
 
     /**
@@ -61,7 +63,7 @@ final readonly class FormerPolicy
             if (!is_array($value) || !is_array($other)) {
                 $complete = $value === $other;
             } elseif (array_is_list($value)) {
-                $complete = array_filter($value, static fn (mixed $entry): bool => !in_array($entry, $other, true)) === [];
+                $complete = $this->contains($other, $value) && ($this->mayBeLonger($path, $former) || $this->contains($value, $other));
             } else {
                 $options  = [...$options, ...$this->differences($value, $other, is_array($default) ? $default : [], $option)];
                 $complete = true;
@@ -75,12 +77,34 @@ final readonly class FormerPolicy
     }
 
     /**
-     * The path of an option as GuardConfig names it: a key that is more than a plain name could hold a value, so its position stands for it.
+     * @param array<array-key,mixed> $list
+     * @param array<array-key,mixed> $entries
+     */
+    private function contains(array $list, array $entries): bool
+    {
+        return array_filter($entries, static fn (mixed $entry): bool => !in_array($entry, $list, true)) === [];
+    }
+
+    /**
+     * Whether the present list may have more entries than the former one. In most lists a further entry permits more, and
+     * the project may have removed it in a file that still knows only the former key. More denied networks are stricter,
+     * though, and an ext_localconf.php may add only its own part to a profile, which is all that the former key still
+     * holds once the policy itself has moved.
+     *
+     * @param array<array-key,mixed> $section the options beside the list, under the former key
+     */
+    private function mayBeLonger(string $path, array $section): bool
+    {
+        return $path === '' || $path !== self::STATIC_HOSTS && !isset($section['origin']) && !isset($section['target']);
+    }
+
+    /**
+     * The path of an option as GuardConfig names it: a static host and a key that is more than a plain name could hold a value, so the position stands for it.
      */
     private function option(string $path, int|string $key, int $position): string
     {
         $name = in_array($path, ['endpoints', 'connections'], true) ? GuardConfig::PROFILE_ID : '/^[A-Za-z][A-Za-z0-9_-]{0,29}$/D';
-        if (is_int($key) || preg_match($name, $key) !== 1) {
+        if (is_int($key) || $path === self::STATIC_HOSTS || preg_match($name, $key) !== 1) {
             return ($path === '' ? 'policy' : $path) . '#' . $position;
         }
 
