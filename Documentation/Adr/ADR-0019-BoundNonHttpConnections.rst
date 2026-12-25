@@ -123,7 +123,8 @@ Two transports consume that plan:
   peer. libcurl does not rely on the size a server states, because it would
   end a download there and could report success. The client asks for the size
   itself, reads it from the opening reply otherwise, and fails a download that
-  delivers another number of bytes than a stated size above 0.
+  delivers another number of bytes than a stated size above 0. libcurl before
+  7.87.0 still ends a download at the size in the opening reply.
 * **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh` and
   :literal:`sftp` profiles. In enforce mode the connector dials approved IP
   literals only and accepts the stream only when the connected peer is the

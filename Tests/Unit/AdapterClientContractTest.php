@@ -139,7 +139,7 @@ final class AdapterClientContractTest extends TestCase
         self::assertSame('https://8.8.8.8/get', (string) $request->getUri());
         self::assertFalse($request->hasHeader('Authorization'));
         self::assertFalse($request->hasHeader('Cookie'));
-        self::assertSame('HTTP-Guard-PublicFetch/0.1', $request->getHeaderLine('User-Agent'));
+        self::assertSame('HTTP-Guard-PublicFetch/0.2', $request->getHeaderLine('User-Agent'));
         self::assertSame(204, $fetch->fetch(new Uri('https://8.8.8.8/head'), 'HEAD')->getStatusCode());
         self::assertSame('HEAD', $leaf->getLastRequest()?->getMethod());
         self::assertSame(0, count($leaf));
