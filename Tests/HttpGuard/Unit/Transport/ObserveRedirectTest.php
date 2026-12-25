@@ -10,11 +10,13 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use ArrayObject;
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\TooManyRedirectsException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Promise\{FulfilledPromise, PromiseInterface, Utils};
+use GuzzleHttp\Psr7\{Request, Response};
 use GuzzleHttp\RedirectMiddleware;
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory};
 use Netresearch\HttpGuard\DecisionEvent;
@@ -23,8 +25,10 @@ use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, InvocationRegistry, ObservedRequest, RuntimeSupport, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use Throwable;
+use WeakReference;
 
 /**
  * Observe mode has to report every redirect response that enforce mode refuses, without changing what
@@ -96,6 +100,40 @@ final class ObserveRedirectTest extends TestCase
         yield 'maximum of zero' => [302, 'https://other.example/next', ['max' => 0], false, 1];
         yield 'maximum of null' => [302, 'https://other.example/next', ['max' => null], false, null];
         yield 'ordinary response with Location' => [200, 'https://other.example/next', true, false, 1];
+    }
+
+    /**
+     * The native handler returns a settled promise for a synchronous request. A callback of the guard on that
+     * promise would wait in Guzzle's queue, which these calls never run, and would keep the request and the
+     * response until the process ends. MockHandler runs the queue itself and cannot show this.
+     *
+     * @param Closure(Client,HandlerStack): ResponseInterface $send
+     */
+    #[DataProvider('callsThatFollowNoRedirect')]
+    public function testACallThatFollowsNoRedirectLeavesNothingInTheQueue(Closure $send): void
+    {
+        $policy = new LifecyclePolicy(null, false, 'observe');
+        $pair   = (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry))->middlewarePair(null, false);
+        $stack  = HandlerStack::create(static fn (): PromiseInterface => new FulfilledPromise(new Response(302, ['Location' => 'https://other.example/next'])));
+        $stack->push($pair->boundary, 'nr/http-guard-boundary');
+        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+        Utils::queue()->run();
+        $response = $send(new Client(['handler' => $stack]), $stack);
+        self::assertSame(302, $response->getStatusCode());
+        self::assertTrue(Utils::queue()->isEmpty());
+        $kept = WeakReference::create($response);
+        unset($response);
+        self::assertNull($kept->get(), 'Observe mode keeps the response of a finished call');
+        self::assertSame(['allow:-'], $this->events($policy));
+    }
+
+    /** @return iterable<string,array{Closure(Client,HandlerStack): ResponseInterface}> */
+    public static function callsThatFollowNoRedirect(): iterable
+    {
+        yield 'PSR-18' => [static fn (Client $client): ResponseInterface => $client->sendRequest(new Request('GET', 'https://public.example/path'))];
+        yield 'Guzzle without redirects' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => false, 'http_errors' => false])];
+        yield 'Guzzle with a maximum of zero' => [static fn (Client $client): ResponseInterface => $client->request('GET', 'https://public.example/path', ['allow_redirects' => ['max' => 0], 'http_errors' => false])];
+        yield 'handler stack without a client, which sets no option' => [static fn (Client $client, HandlerStack $stack): ResponseInterface => $stack(new Request('GET', 'https://public.example/path'), [])->wait()];
     }
 
     public function testStatus300IsReportedOnlyWhereTheInstalledGuzzleFollowsIt(): void
@@ -552,7 +590,7 @@ final class ObserveRedirectTest extends TestCase
         return [$this->outcome(static fn () => $client->request('GET', 'https://public.example/path', $options)), count($mock)];
     }
 
-    /** @param callable(): \Psr\Http\Message\ResponseInterface $request */
+    /** @param callable(): ResponseInterface $request */
     private function outcome(callable $request): string
     {
         try {
