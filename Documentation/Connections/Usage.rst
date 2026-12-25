@@ -103,15 +103,24 @@ create the client in the methods and catch the exception there.
 A download is complete or it fails with :literal:`transfer_failed`: the client
 asks the server for the size of the file and compares it with the bytes that
 arrived. A file that changes while it is transferred can fail for this reason.
-If a server states no size, or 0, a transfer that is cut short but confirmed
-as finished cannot be told from a complete one. This also applies to a
-directory listing, which never has a stated size.
-
 Over :literal:`ftps` and :literal:`ftpes` a download also fails when the server
 ends the data connection without the TLS closure alert, even if every byte
-arrived. libcurl 7.87.0 to 8.14.0 does not notice a missing alert when it uses
-OpenSSL, for example on Ubuntu 24.04 and Debian 12. With such a libcurl only
-the size shows that a download was cut short, as over :literal:`ftp`.
+arrived. The client cannot notice an incomplete file in these cases:
+
+*   The server states no size, or 0, and confirms a transfer that was cut
+    short. A directory listing never has a stated size.
+*   libcurl is older than 7.87.0, for example on Ubuntu 22.04, Debian 11 and
+    RHEL 9. It ends a download at the size that the server names when it opens
+    the transfer. If more bytes follow, because the file grows or that size is
+    wrong, they can be missing.
+*   libcurl does not notice that the closure alert is missing. Then only the
+    size shows that a download was cut short, as over :literal:`ftp`. This
+    applies to libcurl 7.87.0 to 8.14.0 with OpenSSL 3, for example on Ubuntu
+    24.04 and Debian 12, to every version before 8.15.0 with OpenSSL 1.1.1, for
+    example on Debian 11 and RHEL 8, and to the package of RHEL 9.
+
+If an incomplete file would do harm, let the server also provide a checksum and
+compare it after the download.
 
 Every call is one policy decision and one connection of its own with a new
 login; no connection is kept or reused. In :literal:`enforce` mode the host is

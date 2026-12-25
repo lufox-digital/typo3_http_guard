@@ -135,7 +135,8 @@ Zwei Transporte verwenden diesen Plan:
   weil libcurl einen Download sonst dort beenden würde und Erfolg melden
   könnte. Der Client fragt die Größe selbst ab, liest sie sonst aus der
   Antwort, die den Transfer eröffnet, und lässt einen Download scheitern, der
-  eine andere Zahl von Bytes liefert als eine genannte Größe über 0.
+  eine andere Zahl von Bytes liefert als eine genannte Größe über 0. libcurl
+  vor 7.87.0 beendet einen Download trotzdem bei der Größe in dieser Antwort.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Im Modus enforce verbindet sich der
   Connector ausschließlich mit freigegebenen IP-Literalen und übernimmt den
