@@ -70,6 +70,7 @@ jobs:
       - workflow-lint
       - dco
       - quality
+      - databases
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -87,9 +88,10 @@ jobs:
         run: |
           set -euo pipefail
           jq -e --arg event "$EVENT_NAME" '
-            keys == ["dco", "documentation", "php", "quality", "workflow-lint"]
+            keys == ["databases", "dco", "documentation", "php", "quality", "workflow-lint"]
             and .php.result == "success"
             and .quality.result == "success"
+            and .databases.result == "success"
             and .documentation.result == "success"
             and .["workflow-lint"].result == "success"
             and .dco.result == (
@@ -164,3 +166,68 @@ jobs:
           path: .Build/reports/policy-performance.json
           if-no-files-found: error
           retention-days: 14
+  databases:
+    name: Backend suite on ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The other jobs use SQLite, which lets only one process write at a time. These two
+        # servers belong to the image of the runner.
+        include:
+          - name: MySQL
+            service: mysql
+            driver: mysqli
+            user: root
+          - name: PostgreSQL
+            service: postgresql
+            driver: pdo_pgsql
+            user: postgres
+    env:
+      CAPTAINHOOK_DISABLE: "true"
+      # The TYPO3 testing framework reads these variables. The image documents the password of
+      # its MySQL account. Both servers end with the job.
+      typo3DatabaseDriver: ${{ matrix.driver }}
+      typo3DatabaseHost: 127.0.0.1
+      typo3DatabaseName: http_guard
+      typo3DatabaseUsername: ${{ matrix.user }}
+      typo3DatabasePassword: root
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up reference PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: curl, dom, intl, mbstring, mysqli, pdo_pgsql, pdo_sqlite, sodium, xml
+          coverage: none
+          tools: composer:v2
+      - name: Resolve Composer cache
+        id: composer-cache
+        run: echo "path=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache downloaded packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: ${{ runner.os }}-quality-php85-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-quality-php85-
+      - name: Install development dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+      - name: Start the database server
+        run: sudo systemctl start "$SERVICE.service"
+        env:
+          SERVICE: ${{ matrix.service }}
+      - name: Give the PostgreSQL account a password
+        if: matrix.service == 'postgresql'
+        run: sudo -u postgres psql --command "ALTER ROLE postgres PASSWORD '$typo3DatabasePassword'"
+      - name: Run the suite that boots TYPO3
+        run: composer ci:test:php:backend

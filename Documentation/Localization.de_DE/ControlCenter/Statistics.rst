@@ -206,8 +206,9 @@ Anfragen können einen Verstoß deshalb nicht verdrängen.
           nächsten Schreiben nicht gezählt.
     *   - :literal:`statisticsMaxRowsPerHour` Zeilen mit Ziel je Stunde und Art
         - Weitere werden zusammengefasst. Ab dem Doppelten werden neue Zeilen
-          nicht gespeichert. Prozesse, die gleichzeitig schreiben, können die
-          Obergrenze geringfügig überschreiten.
+          nicht gespeichert. Prozesse, die im selben Moment schreiben, sehen die
+          neuen Zeilen der anderen nicht und können die Obergrenze um diese
+          überschreiten.
     *   - 20000 Zähler je Ansicht
         - Eine Ansicht liest zuerst trotzdem gesendete, dann blockierte, dann
           erlaubte Anfragen, jeweils die größten Zähler zuerst. Gibt es mehr,
@@ -220,8 +221,9 @@ Größe der Tabelle
 -----------------
 
 Eine Stunde belegt höchstens viermal :literal:`statisticsMaxRowsPerHour` Zeilen.
-Mit den Standardwerten sind das höchstens 1,44 Millionen Zeilen für 30 Tage;
-üblich sind wenige Zeilen je Stunde. Soll die Tabelle kleiner bleiben,
+Nur Prozesse, die im selben Moment schreiben, können das überschreiten. Mit den
+Standardwerten sind das 1,44 Millionen Zeilen für 30 Tage; üblich sind wenige
+Zeilen je Stunde. Soll die Tabelle kleiner bleiben,
 :literal:`statisticsMaxRowsPerHour` oder :literal:`statisticsRetentionDays`
 senken.
 
@@ -238,6 +240,9 @@ Wann Zähler geschrieben werden
     Kein Log-Eintrag nennt diesen Verlust.
 *   Im Regelfall endet ein Webaufruf mit einem :literal:`UPDATE`. Ein neuer
     Zähler braucht vier Datenbankabfragen.
+*   Prozesse, die im selben Moment zu denselben Zählern addieren, warten kurz
+    aufeinander. Beendet die Datenbank eine Abfrage wegen eines Deadlocks, wird
+    sie einmal wiederholt.
 *   Zähler werden nie innerhalb einer offenen Datenbanktransaktion des
     aufrufenden Codes geschrieben. Endet ein Prozess mit offener Transaktion,
     gehen sie verloren.
