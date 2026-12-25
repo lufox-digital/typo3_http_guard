@@ -7,8 +7,10 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -128,6 +130,18 @@ class BundledDataTest(unittest.TestCase):
         self.assertEqual({'status: ALLOCATED', 'status: RESERVED'}, set(status))
         self.assertEqual(status['status: ALLOCATED'], {rule['cidr'] for rule in self.rules['ipv6_allocated_global_prefixes']})
         self.assertEqual(status['status: RESERVED'], {rule['cidr'] for rule in self.rules['ipv6_reserved_global_prefixes']})
+
+    def test_the_generator_writes_the_bundled_cases(self):
+        """The README tells a maintainer to run it after a change of the rules, with whatever Python is installed."""
+        with tempfile.TemporaryDirectory(prefix='http-guard-corpus-') as temporary:
+            copy = Path(temporary)
+            (copy / 'scripts').mkdir()
+            for name in ('address-rules.json', 'scripts/generate-corpus.py'):
+                shutil.copyfile(CORPUS / name, copy / name)
+            subprocess.run([sys.executable, str(copy / 'scripts/generate-corpus.py')], check=True, capture_output=True, timeout=30)
+            for name in ('address-cases.json', 'uri-cases.json', 'endpoint-cases.json'):
+                with self.subTest(file=name):
+                    self.assertEqual((CORPUS / name).read_text(encoding='utf-8'), (copy / name).read_text(encoding='utf-8'))
 
     def test_the_recorded_hashes_fit_the_files(self):
         entries = json.loads((CORPUS / 'derived-hashes.json').read_text())
