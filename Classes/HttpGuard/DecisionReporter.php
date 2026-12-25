@@ -14,7 +14,7 @@ use DateTimeInterface;
 use SensitiveParameter;
 use Throwable;
 
-final class DecisionReporter implements DecisionReporterInterface
+final class DecisionReporter implements LogWriterAwareReporterInterface
 {
     /**
      * @var array<string,array{labels:array{mode:string,decision:string,reasonCode:?string,profileId:?string},count:int}>
@@ -40,18 +40,11 @@ final class DecisionReporter implements DecisionReporterInterface
         }
     }
 
-    /**
-     * The decisions that the logger writes at this moment. A request that starts now is one of the log writer, but the
-     * guard may decide about it only when the writer has returned. This list then belongs to its decision.
-     *
-     * @return array<string,true>
-     */
     public function writing(): array
     {
         return $this->writing;
     }
 
-    /** @param array<string,true>|null $writing the list of writing() at the start of the request, null for the current one */
     public function report(DecisionEvent $event, ?array $writing = null): void
     {
         $writing ??= $this->writing;

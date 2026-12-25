@@ -38,14 +38,14 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
     }
 
     /**
-     * What a log writer records at this moment, see DecisionReporter::writing(). Whoever decides about a request later than
+     * What a log writer records at this moment, see LogWriterAwareReporterInterface::writing(). Whoever decides about a request later than
      * it starts takes this list at the start.
      *
      * @return array<string,true>
      */
     public function writing(): array
     {
-        return $this->reporter instanceof DecisionReporter ? $this->reporter->writing() : [];
+        return $this->reporter instanceof LogWriterAwareReporterInterface ? $this->reporter->writing() : [];
     }
 
     /**
@@ -254,7 +254,7 @@ final class PolicyEngine implements OutboundPolicyEvaluatorInterface
             $target?->host,
         );
         try {
-            if ($this->reporter instanceof DecisionReporter) {
+            if ($this->reporter instanceof LogWriterAwareReporterInterface) {
                 $this->reporter->report($event, $writing);
             } else {
                 $this->reporter->report($event);

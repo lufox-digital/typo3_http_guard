@@ -66,6 +66,40 @@ final class RecordingDecisionReporterTest extends TestCase
         (new RecordingDecisionReporter($inner, $harness->recorder))->report($event);
         self::assertSame([$event], $inner->events);
         self::assertSame(1, $harness->recorder->metrics()['buffered']);
+        self::assertSame([], (new RecordingDecisionReporter($inner, $harness->recorder))->writing());
+    }
+
+    /**
+     * A log writer sends each record with a guarded request and does not wait. The guard decides about that request when
+     * the writer has returned, so only the list from its start tells that the decision belongs to the writer.
+     */
+    public function testTheDecisionLogLearnsWhichRequestsAreThoseOfALogWriter(): void
+    {
+        $harness = $this->harness();
+        $fixture = $this->fixture;
+        self::assertInstanceOf(AdapterRuntimeFixture::class, $fixture);
+        $writing  = [];
+        $reporter = new RecordingDecisionReporter(
+            new \Netresearch\HttpGuard\DecisionReporter(
+                $fixture->config,
+                $fixture->clock,
+                static function () use (&$reporter, &$writing): void {
+                    $writing[] = $reporter->writing();
+                },
+            ),
+            $harness->recorder,
+        );
+        $server = RecorderHarness::event('deny', 'logs.example', 'address_forbidden');
+        $reporter->report(RecorderHarness::event('deny', 'erp.test', 'address_forbidden'));
+        self::assertSame([1], array_map(count(...), $writing));
+        // The request of the writer for the first record is a decision as well, but its own record gets none.
+        $reporter->report($server, $writing[0]);
+        self::assertSame([1, 2], array_map(count(...), $writing));
+        $reporter->report($server, $writing[1]);
+        self::assertCount(2, $writing);
+        self::assertSame([], $reporter->writing());
+        $harness->shutdown();
+        self::assertSame([1, 2], array_map(static fn (array $row): int => (int) $row['hits'], $harness->rows()));
     }
 
     public function testAFailingDecisionLogStillRaisesItsErrorAfterTheDecisionWasCounted(): void
