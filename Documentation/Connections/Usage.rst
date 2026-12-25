@@ -7,8 +7,8 @@ Using file transfers and sockets
 The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
 are provided through TYPO3 services, like the HTTP clients in :ref:`api`.
 Inject :php:`ConnectionClientFactoryInterface`; do not construct the clients
-yourself. The examples of this chapter were last executed on 2026-12-24 with
-the code of commit :literal:`e8ffb14`, on TYPO3 13.4.42 and 14.3.14, against
+yourself. The examples of this chapter were last executed on 2026-12-25 with
+the code of commit :literal:`de52552`, on TYPO3 13.4.42 and 14.3.14, against
 local test servers for FTPS, SFTP and TLS.
 
 .. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
