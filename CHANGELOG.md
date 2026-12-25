@@ -58,7 +58,7 @@ After an update without Composer, for example in the Extension Manager, flush al
 ### Removed
 
 - `PolicyEngine::hostAllowed()`, `OutboundPolicyEvaluatorInterface` and `GuardedClientFactory::publicClient()`. Nothing used them, and no page of the manual named them. `PolicyEngine::evaluate()` answers the question of the first for a complete request, and `new Psr18Client($factory->createTransport())` is what the last returned.
-- The alias for `Netresearch\HttpGuard\Client\GuardedClientFactory` in the service container. With it, TYPO3 injected this internal class into other extensions. Ask for `EndpointClientFactoryInterface` or `PublicFetchClientInterface` instead.
+- The services `Netresearch\HttpGuard\Client\GuardedClientFactory` and `Netresearch\HttpGuard\Client\GuardedConnectionFactory`. With them, TYPO3 injected these internal classes into other extensions. Instead of the first, ask for `EndpointClientFactoryInterface` or `PublicFetchClientInterface`, and instead of the second for `ConnectionClientFactoryInterface`.
 
 ## [0.2.0] - 2026-12-26
 
