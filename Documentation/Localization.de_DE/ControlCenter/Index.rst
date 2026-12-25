@@ -210,9 +210,8 @@ Fehlersuche
     *   - Als Ziel steht „Nicht aufgezeichnet“.
         - So ist es standardmäßig. Siehe :ref:`control-center-destinations`.
     *   - Als Ziel steht „Unbekannt“.
-        - Der Guard konnte die URL der Anfrage nicht lesen, oder er hat den
-          HTTP-Client des Containers abgelehnt: TYPO3 startete noch, oder eine
-          andere Extension hat die HTTP-Handler verändert.
+        - Der Guard hat schon die URL abgelehnt: Sie ist ungültig, oder ihr
+          Schema ist weder HTTP noch HTTPS.
     *   - Als Ziel steht „Weitere Ziele“, oder die Zahlen sind niedriger als
           erwartet.
         - Eine Obergrenze wurde erreicht. Siehe :ref:`control-center-limits`

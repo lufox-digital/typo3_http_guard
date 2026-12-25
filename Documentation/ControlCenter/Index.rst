@@ -201,9 +201,8 @@ Troubleshooting
     *   - The destination is "Not recorded".
         - This is the default. See :ref:`control-center-destinations`.
     *   - The destination is "Unknown".
-        - The guard could not read the URL of the request, or it refused the
-          HTTP client of the container: TYPO3 was still starting, or another
-          extension has changed the request handlers.
+        - The guard refused the URL itself: it is invalid, or its scheme is
+          neither HTTP nor HTTPS.
     *   - The destination is "Further destinations", or figures are lower than
           expected.
         - A limit was reached. See :ref:`control-center-limits` and look for

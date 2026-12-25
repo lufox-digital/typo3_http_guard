@@ -165,8 +165,9 @@ Extension muss den Handler in ihrer :file:`ext_localconf.php` hinzufügen.
 :literal:`configuration_invalid` und Exitcode 3, wenn sie auch auf der
 Kommandozeile auftreten. Der Kasten in der :ref:`control-center` zeigt sie, wenn
 sie in Aufrufen des Backends auftreten. Eine Änderung, die nur im Frontend
-geschieht, sehen beide nicht: Dann nennt die Meldung der Exception, zum Beispiel
-im TYPO3-Log, die Ursache.
+geschieht, sehen beide nicht. Dann nennt die Meldung der Exception, zum Beispiel
+im TYPO3-Log, die Ursache. Wird eine Anfrage gesendet und nur gemeldet, die
+Extensions nach :literal:`['HTTP']['handler']` durchsuchen.
 
 Diese Lücken mit Netzwerkmaßnahmen schließen: Egress-Filter auf dem Host
 oder im Netz einrichten und keine Route vom Webserver zu Systemen zulassen,

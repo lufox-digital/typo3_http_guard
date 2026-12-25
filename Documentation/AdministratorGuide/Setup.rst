@@ -425,7 +425,8 @@ Step 6: operate
     overdue, it ends with exit code 5. With the default value of
     :literal:`tls.requireVerification` it always ends with this code; restrict
     the option to single warnings then, see :ref:`operations-warnings`.
-*   Renew a profile before its :literal:`expiresAt`. In :literal:`enforce`
+*   Renew a profile before its :literal:`expiresAt`, then restart all workers: a
+    running worker keeps the date that it read at its start. In :literal:`enforce`
     mode an expired endpoint profile makes :php:`forEndpoint()` throw without
     a decision event; see :ref:`admin-incident-classify`. Alert on
     :literal:`grant_invalid` in the TYPO3 log as well.

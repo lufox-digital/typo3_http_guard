@@ -261,7 +261,8 @@ Wann Felder oder Ereignisse fehlen
     Adressklasse nennt, wenn es eines gibt.
 *   Schema, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
     Redirect ist das der Server, der ihn gesendet hat. Sie fehlen, wenn der
-    Guard die URL nicht lesen kann. In Versionen bis 0.1.5 fehlen sie außerdem
+    Guard schon die URL ablehnt, mit :literal:`invalid_target` oder
+    :literal:`scheme_forbidden`. In Versionen bis 0.1.5 fehlen sie außerdem
     immer, wenn die Guard-Middlewares oder der Transport eine Anfrage ablehnen,
     zum Beispiel mit :literal:`redirect_forbidden` oder
     :literal:`option_forbidden`.

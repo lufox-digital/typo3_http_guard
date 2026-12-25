@@ -490,11 +490,12 @@ Schritt 6: Betreiben
     Standardwert von :literal:`tls.requireVerification` endet er immer so; dann
     die Option auf einzelne Warnungen beschränken, siehe
     :ref:`operations-warnings`.
-*   Ein Profil vor seinem :literal:`expiresAt` verlängern. Im Modus
-    :literal:`enforce` wirft :php:`forEndpoint()` bei einem abgelaufenen
-    Endpunktprofil eine Exception, ohne ein Entscheidungsereignis zu schreiben;
-    siehe :ref:`admin-incident-classify`. Zusätzlich bei
-    :literal:`grant_invalid` im TYPO3-Log alarmieren.
+*   Ein Profil vor seinem :literal:`expiresAt` verlängern und danach alle Worker
+    neu starten: Ein laufender Worker behält das Datum, das er beim Start
+    gelesen hat. Im Modus :literal:`enforce` wirft :php:`forEndpoint()` bei
+    einem abgelaufenen Endpunktprofil eine Exception, ohne ein
+    Entscheidungsereignis zu schreiben; siehe :ref:`admin-incident-classify`.
+    Zusätzlich bei :literal:`grant_invalid` im TYPO3-Log alarmieren.
 *   :literal:`http-guard:config-check` und :literal:`http-guard:doctor`
     bei jedem Deployment ausführen.
 *   Zeichnet die Schaltzentrale auf, täglich

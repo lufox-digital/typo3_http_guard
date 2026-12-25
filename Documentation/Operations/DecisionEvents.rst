@@ -251,9 +251,10 @@ When fields or events are missing
     the address class, if there is one.
 *   Scheme, host and port name the server of the request; for a refused
     redirect, this is the server that sent it. They are missing when the guard
-    cannot read the URL. In versions up to 0.1.5 they are also missing whenever
-    the guard middlewares or the transport refuse a request, for example with
-    :literal:`redirect_forbidden` or :literal:`option_forbidden`.
+    refuses the URL itself, with :literal:`invalid_target` or
+    :literal:`scheme_forbidden`. In versions up to 0.1.5 they are also missing
+    whenever the guard middlewares or the transport refuse a request, for
+    example with :literal:`redirect_forbidden` or :literal:`option_forbidden`.
 *   A :literal:`grant_invalid` event for an expired endpoint profile names the
     profile in :literal:`profileId`; versions up to 0.1.5 write
     :literal:`null` there. Events of the clients for connection profiles

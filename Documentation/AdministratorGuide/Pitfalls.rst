@@ -162,8 +162,9 @@ sends in the modes :literal:`observe` and :literal:`disabled`, unchecked; mode
 :literal:`configuration_invalid` and exit code 3 when they also occur on the
 command line. The box in the :ref:`control-center` shows them when they occur in
 requests of the backend. Neither sees a change that is made only in the
-frontend: the message of the exception, for example in the TYPO3 log, then names
-the cause.
+frontend. The message of the exception, for example in the TYPO3 log, then names
+the cause. Where a request is sent and only reported, search the extensions for
+:literal:`['HTTP']['handler']`.
 
 Close these gaps with network measures: egress filtering on the host or
 the network, and no route from the web server to systems it does not
