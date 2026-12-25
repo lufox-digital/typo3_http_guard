@@ -228,10 +228,19 @@ final class BoundaryMiddleware
      */
     private function observeRedirect(PromiseInterface $observed, RequestInterface $request, array $options, ObservedRequest $observation): void
     {
+        // A synchronous request returns a settled promise. A callback for it stays in Guzzle's queue, with the request and
+        // its outcome, until something above waits on a promise that is still pending. Nothing does after a failure, and
+        // nothing does after a response whose redirect is not followed.
+        if ($observed->getState() === PromiseInterface::REJECTED) {
+            try {
+                $observed->wait();
+            } catch (Throwable $failure) {
+                $this->engine->ended($failure, $observation->correlationId);
+            }
+
+            return;
+        }
         if (!$this->followsRedirects($options['allow_redirects'] ?? false)) {
-            // Nothing above waits on a branch of this promise either. A synchronous request returns a settled one,
-            // and its callback would stay in Guzzle's queue with the request and the response: sendRequest() never
-            // runs that queue.
             return;
         }
         $observed->then(
