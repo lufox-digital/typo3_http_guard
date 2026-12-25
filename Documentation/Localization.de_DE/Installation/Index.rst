@@ -206,6 +206,13 @@ einen gebundenen Client oder Public Fetch benötigen. Benötigt eine Extension
 einen davon bei jedem Start von TYPO3, betrifft das die gesamte Website. Der
 Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand.
 
+Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
+Website mit einem Fehler antwortet. Die Datei
+:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
+:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
+öffnen, mit dem Passwort des Install Tools anmelden und
+:guilabel:`Maintenance > Flush cache` wählen.
+
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche
 Kontrolle des TYPO3-HTTP-Pfads. Deployment- und Rollback-Schritte stehen unter
