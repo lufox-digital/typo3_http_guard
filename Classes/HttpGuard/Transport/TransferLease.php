@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Transport;
 
 use Closure;
+use Exception;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Promise\Promise;
@@ -24,6 +26,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RequestPolicyContext;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use ReflectionProperty;
 use Throwable;
 
 /**
@@ -33,6 +36,9 @@ use Throwable;
  */
 final class TransferLease
 {
+    /** What Guzzle writes when it gives up a request that it would otherwise repeat. */
+    private const ATTEMPTS_USED_UP = '/The cURL request was retried 3 times .+? for more information\./';
+
     private ?CurlMultiHandler $handler = null;
     private ?PromiseInterface $inner   = null;
     private readonly PromiseInterface $outer;
@@ -308,12 +314,30 @@ final class TransferLease
     private function fail(mixed $reason): void
     {
         if ($this->outer->getState() === PromiseInterface::PENDING) {
-            $this->outer->reject($reason);
+            $this->outer->reject(self::withItsCause($reason));
         }
         $this->release();
         if ($reason instanceof PolicyException) {
             $this->reportPolicyFailure($reason);
         }
+    }
+
+    /**
+     * The lease makes Guzzle give up after the only attempt. Guzzle then writes that it has sent the request three times,
+     * that most likely its body is the cause, and that the debug option shows more. The text has to say what happened.
+     */
+    private static function withItsCause(mixed $reason): mixed
+    {
+        if ($reason instanceof RequestException && preg_match(self::ATTEMPTS_USED_UP, $reason->getMessage()) === 1) {
+            // Error 65: the server asked for the body once more, for example with a new nonce for a digest login.
+            $cause = str_starts_with($reason->getMessage(), 'cURL error 65:')
+                ? 'cURL had to send the body of the request once more and was unable to rewind it'
+                : 'The connection closed before a complete response header block was received';
+            $text = new ReflectionProperty(Exception::class, 'message');
+            $text->setValue($reason, preg_replace(self::ATTEMPTS_USED_UP, $cause, $reason->getMessage()));
+        }
+
+        return $reason;
     }
 
     private function release(): void
