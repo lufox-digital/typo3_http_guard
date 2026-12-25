@@ -138,9 +138,10 @@ final class ObserveRedirectTest extends TestCase
     {
         $policy  = new LifecyclePolicy(null, false, 'observe');
         $client  = new Client(['handler' => $this->settledRedirect($policy)]);
-        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => $setting]));
-        self::assertSame($this->plainOutcome([new Response(302, ['Location' => 'https://other.example/next'])], ['allow_redirects' => $setting])[0], $outcome);
+        $outcome = $this->outcome(static fn () => $client->request('GET', 'https://public.example/path', ['allow_redirects' => $setting, 'http_errors' => false]));
+        // Before the plain request, which runs the queue. The error middleware of Guzzle would run it, too.
         self::assertTrue(Utils::queue()->isEmpty());
+        self::assertSame($this->plainOutcome([new Response(302, ['Location' => 'https://other.example/next'])], ['allow_redirects' => $setting])[0], $outcome);
         // The option check of enforce mode refuses the setting itself. No redirect is reported.
         self::assertSame(RuntimeSupport::major() === 8 ? [] : ['allow:-', 'unverifiable:redirect_forbidden'], $this->events($policy));
     }
