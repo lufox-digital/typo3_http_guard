@@ -27,7 +27,7 @@ use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
  * @phpstan-import-type Totals from \Netresearch\NrHttpGuard\Analysis\ControlCenter
  * @phpstan-import-type Link from Tables
  *
- * @phpstan-type State array{state:int,title:string,texts:list<string>,link:Link|null}
+ * @phpstan-type State array{state:int,title:string,texts:list<string>,cause:string,link:Link|null}
  * @phpstan-type Point array{priority:string,label:string,text:string,link:Link|null}
  * @phpstan-type Notice array{state:int,title:string,text:string,link:Link|null}
  * @phpstan-type Fact array{label:string,value:string,code:bool,detail:string,copy:string}
@@ -62,7 +62,8 @@ final readonly class StatePresenter
         }
         if (!$health['configurationValid']) {
             // With an invalid policy TYPO3 does not start: the handlers or the factory of the guard were changed.
-            return $this->line(self::ERROR, 'invalid', [$this->labels->get('state.invalid.text')]);
+            // A command does not see what only a web request changes, so the cause stands here.
+            return ['cause' => $health['cause']] + $this->line(self::ERROR, 'invalid', [$this->labels->get('state.invalid.text'), ...($health['cause'] === '' ? $doctor : [])]);
         }
         if ($health['mode'] === 'disabled') {
             return $this->line(self::ERROR, 'disabled', [$this->labels->get('state.disabled.text')]);
@@ -322,7 +323,7 @@ final readonly class StatePresenter
      */
     private function line(int $state, string $key, array $texts): array
     {
-        return ['state' => $state, 'title' => $this->labels->get('state.' . $key . '.title'), 'texts' => $texts, 'link' => null];
+        return ['state' => $state, 'title' => $this->labels->get('state.' . $key . '.title'), 'texts' => $texts, 'cause' => '', 'link' => null];
     }
 
     /**

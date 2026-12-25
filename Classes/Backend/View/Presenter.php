@@ -41,7 +41,7 @@ final readonly class Presenter
 {
     /** Labels that the templates print unchanged. */
     private const STATIC_LABELS = [
-        'views', 'period', 'first.title', 'first.all', 'open.title', 'figures.title', 'chart.table', 'totals.title', 'status.title', 'status.copy',
+        'views', 'period', 'state.cause', 'first.title', 'first.all', 'open.title', 'figures.title', 'chart.table', 'totals.title', 'status.title', 'status.copy',
         'column.details', 'sort.by', 'manual.opens', 'filter.label', 'filter.search', 'filter.apply', 'filter.reset', 'pagination.label',
         'note.figures', 'note.level', 'profiles.step.1', 'profiles.step.2', 'provided.by',
     ];

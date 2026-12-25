@@ -35,6 +35,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class StatePresenterTest extends TestCase
 {
+    /** Another extension has changed the handlers after TYPO3 had started. */
+    private const CHANGED = ['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false];
+
     /**
      * @param Health            $health
      * @param list<string>      $texts
@@ -53,7 +56,7 @@ final class StatePresenterTest extends TestCase
     {
         yield 'the diagnosis failed' => [ModuleData::health(['available' => false, 'mode' => 'disabled']), 2, 'unavailable', ['[state.doctor]']];
 
-        yield 'changed handlers' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'reasonCode' => 'configuration_invalid', 'protected' => false]), 2, 'invalid', ['[state.invalid.text]']];
+        yield 'changed handlers' => [ModuleData::health(self::CHANGED), 2, 'invalid', ['[state.invalid.text]', '[state.doctor]']];
 
         yield 'switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), 2, 'disabled', ['[state.disabled.text]']];
 
@@ -72,6 +75,14 @@ final class StatePresenterTest extends TestCase
         ];
 
         yield 'not protected for a reason that has no code' => [ModuleData::health(['protected' => false]), 1, 'unprotected', ['[state.doctor]', '[state.blocked|#0|#7|[state.week]]']];
+    }
+
+    /** A command may find nothing: a handler that only web requests add does not exist there. */
+    public function testTheCauseOfAChangedRegistrationStandsInTheOverview(): void
+    {
+        $state = self::presenter()->state(ModuleData::health(['cause' => 'A handler was changed.'] + self::CHANGED), [], ModuleData::storage());
+        self::assertSame([['[state.invalid.text]'], 'A handler was changed.'], [$state['texts'], $state['cause']]);
+        self::assertSame('', self::presenter()->state(ModuleData::health(), [], ModuleData::storage())['cause']);
     }
 
     public function testObserveModeSaysThatNothingIsBlockedAndLinksToWhatWouldBe(): void

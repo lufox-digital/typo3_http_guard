@@ -32,6 +32,7 @@ final class GuardHealthTest extends TestCase
         'policyRevision'             => '',
         'protected'                  => false,
         'reasonCode'                 => '',
+        'cause'                      => '',
         'tlsVerificationNotRequired' => false,
         'proxyVariables'             => [],
         'refusedHttpSettings'        => [],
@@ -79,6 +80,7 @@ final class GuardHealthTest extends TestCase
                 'policyRevision'             => $service->doctor()->payload['policyRevision'],
                 'protected'                  => true,
                 'reasonCode'                 => '',
+                'cause'                      => '',
                 'tlsVerificationNotRequired' => true,
                 'proxyVariables'             => [],
                 'refusedHttpSettings'        => [],
@@ -103,6 +105,7 @@ final class GuardHealthTest extends TestCase
                 'mode'                       => 'observe',
                 'protected'                  => false,
                 'reasonCode'                 => '',
+                'cause'                      => '',
                 'tlsVerificationNotRequired' => true,
                 'proxyVariables'             => [],
                 'refusedHttpSettings'        => [],
@@ -115,7 +118,9 @@ final class GuardHealthTest extends TestCase
     {
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['mode' => 'sometimes'];
 
-        self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid']), (new GuardHealth($this->service()))->report());
+        $cause = 'The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in '
+            . "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.";
+        self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid', 'cause' => $cause]), (new GuardHealth($this->service()))->report());
     }
 
     /** @param list<string> $settings */
@@ -171,6 +176,7 @@ final class GuardHealthTest extends TestCase
                 'policyRevision' => 'rev',
                 'protected'      => true,
                 'reasonCode'     => 'proxy_unsupported',
+                'message'        => 'The module has a text of its own for this.',
                 'warnings'       => ['tlsVerificationPolicyNotRequired' => true, 'refusedHttpSettings' => ['HTTP.debug must be false', 'HTTP.proxy']],
                 'proxy'          => ['processVariablesPresent' => ['HTTP_PROXY', 'no_proxy']],
             ],
@@ -192,10 +198,15 @@ final class GuardHealthTest extends TestCase
                 'policyRevision' => 7,
                 'protected'      => 'yes',
                 'reasonCode'     => null,
+                'message'        => ['A handler was changed.'],
                 'warnings'       => ['tlsVerificationPolicyNotRequired' => 1, 'refusedHttpSettings' => 'HTTP.debug must be false'],
                 'proxy'          => ['processVariablesPresent' => 'HTTP_PROXY'],
             ],
             [],
+        ];
+        yield 'the cause of a changed registration' => [
+            ['registryValid' => false, 'reasonCode' => 'configuration_invalid', 'message' => 'A handler was changed.', 'problems' => []],
+            ['reasonCode' => 'configuration_invalid', 'cause' => 'A handler was changed.'],
         ];
         yield 'sections of the wrong type' => [['warnings' => 'tlsVerificationPolicyNotRequired', 'proxy' => true, 'registryValid' => 'true', 'protected' => 1], []];
         yield 'only texts are listed, in their order and renumbered' => [

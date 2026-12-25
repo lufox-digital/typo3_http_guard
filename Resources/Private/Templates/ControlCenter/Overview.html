@@ -7,6 +7,7 @@
 
         <f:be.infobox title="{state.title}" state="{state.state}">
             <f:for each="{state.texts}" as="text"><p>{text}</p></f:for>
+            <f:if condition="{state.cause}"><p>{ui.state_cause} <span lang="en">{state.cause}</span></p></f:if>
             <f:if condition="{state.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: state.link, ui: ui}" /></p></f:if>
         </f:be.infobox>
 

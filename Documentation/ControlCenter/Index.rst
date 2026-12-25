@@ -177,6 +177,12 @@ Troubleshooting
         - The user is no administrator, the caches were not flushed after the
           update, or :literal:`typo3/cms-backend` or
           :literal:`typo3/cms-fluid` is not installed.
+    *   - "HTTP Guard is not set up correctly"
+        - Another extension has changed the request handlers of the guard or
+          replaced its RequestFactory. The box names the handler or the class.
+          The check runs in the web request of the module. The command
+          :literal:`http-guard:doctor` finds nothing if an extension changes
+          the handlers only in web requests.
     *   - "Statistics table not available"
         - The table was not created, or an update added a column and
           :literal:`extension:setup` did not run after it. See
@@ -193,8 +199,9 @@ Troubleshooting
     *   - The destination is "Not recorded".
         - This is the default. See :ref:`control-center-destinations`.
     *   - The destination is "Unknown".
-        - The guard refused the request before it had read the target, for
-          example because of an invalid URL or an unsupported option.
+        - The guard could not read the URL of the request, or it refused the
+          HTTP client of the container: TYPO3 was still starting, or another
+          extension has changed the request handlers.
     *   - The destination is "Further destinations", or figures are lower than
           expected.
         - A limit was reached. See :ref:`control-center-limits` and look for

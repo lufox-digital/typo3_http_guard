@@ -394,7 +394,7 @@ final class PresenterTest extends TestCase
 
         yield 'guard switched off' => [ModuleData::health(['mode' => 'disabled', 'protected' => false]), ModuleData::storage(['guardMode' => 'disabled']), new PeriodFacts(), false];
 
-        yield 'invalid policy' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'policyRevision' => '', 'reasonCode' => 'configuration_invalid']), ModuleData::storage(['guardMode' => '', 'policyRevision' => '']), new PeriodFacts(), false];
+        yield 'changed handlers' => [ModuleData::health(['configurationValid' => false, 'mode' => '', 'policyRevision' => '', 'reasonCode' => 'configuration_invalid', 'cause' => 'A handler was changed.']), ModuleData::storage(['guardMode' => '', 'policyRevision' => '']), new PeriodFacts(), false];
 
         yield 'diagnosis and table unavailable' => [ModuleData::health(['available' => false]), ModuleData::storage(['available' => false]), new PeriodFacts(), false];
 

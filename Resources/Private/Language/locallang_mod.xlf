@@ -61,7 +61,7 @@
                 <source>HTTP Guard is not set up correctly</source>
             </trans-unit>
             <trans-unit id="state.invalid.text" resname="state.invalid.text">
-                <source>Another extension has changed the request handlers of HTTP Guard or replaced its RequestFactory. Depending on the change, requests are refused or sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
+                <source>Another extension has changed the request handlers of HTTP Guard or replaced its RequestFactory. Depending on the change, requests are refused or sent unchecked.</source>
             </trans-unit>
             <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
                 <source>The guard cannot protect requests in this environment</source>
@@ -80,6 +80,9 @@
             </trans-unit>
             <trans-unit id="state.doctor" resname="state.doctor">
                 <source>Find the cause on the server with {typo3} http-guard:doctor.</source>
+            </trans-unit>
+            <trans-unit id="state.cause" resname="state.cause">
+                <source>The check reports:</source>
             </trans-unit>
             <trans-unit id="state.week" resname="state.week">
                 <source>in the last 7 days</source>

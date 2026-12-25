@@ -47,14 +47,17 @@ final readonly class GuardHealth implements HealthInterface
     {
         $warnings = is_array($payload['warnings'] ?? null) ? $payload['warnings'] : [];
         $proxy    = is_array($payload['proxy'] ?? null) ? $payload['proxy'] : [];
+        $valid    = ($payload['registryValid'] ?? null) === true;
 
         return [
-            'available'                  => $available,
-            'configurationValid'         => ($payload['registryValid'] ?? null) === true,
-            'mode'                       => self::text($payload['mode'] ?? null),
-            'policyRevision'             => self::text($payload['policyRevision'] ?? null),
-            'protected'                  => ($payload['protected'] ?? null) === true,
-            'reasonCode'                 => self::text($payload['reasonCode'] ?? null),
+            'available'          => $available,
+            'configurationValid' => $valid,
+            'mode'               => self::text($payload['mode'] ?? null),
+            'policyRevision'     => self::text($payload['policyRevision'] ?? null),
+            'protected'          => ($payload['protected'] ?? null) === true,
+            'reasonCode'         => self::text($payload['reasonCode'] ?? null),
+            // For every other state the module has a text of its own, in the language of the user.
+            'cause'                      => $valid ? '' : self::text($payload['message'] ?? null),
             'tlsVerificationNotRequired' => ($warnings['tlsVerificationPolicyNotRequired'] ?? null) === true,
             'proxyVariables'             => self::texts($proxy['processVariablesPresent'] ?? null),
             // Each text begins with the name of a setting. What it has to be follows in English, for the command line.

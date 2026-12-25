@@ -49,6 +49,7 @@ final class ModuleData
                 'policyRevision'             => self::REVISION,
                 'protected'                  => true,
                 'reasonCode'                 => '',
+                'cause'                      => '',
                 'tlsVerificationNotRequired' => false,
                 'proxyVariables'             => [],
                 'refusedHttpSettings'        => [],

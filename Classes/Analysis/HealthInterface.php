@@ -14,12 +14,13 @@ namespace Netresearch\NrHttpGuard\Analysis;
  *
  * @internal
  *
- * @phpstan-type Health array{available:bool,configurationValid:bool,mode:string,policyRevision:string,protected:bool,reasonCode:string,tlsVerificationNotRequired:bool,proxyVariables:list<string>,refusedHttpSettings:list<string>}
+ * @phpstan-type Health array{available:bool,configurationValid:bool,mode:string,policyRevision:string,protected:bool,reasonCode:string,cause:string,tlsVerificationNotRequired:bool,proxyVariables:list<string>,refusedHttpSettings:list<string>}
  */
 interface HealthInterface
 {
     /**
      * "available" is false when the diagnostic itself failed; the other values are then empty.
+     * "cause" says in English what is wrong with the registration of the guard, if anything is.
      *
      * @return Health
      */

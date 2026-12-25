@@ -184,6 +184,12 @@ Fehlersuche
         - Die Person hat keine Administratorrechte, die Caches wurden nach dem
           Update nicht geleert, oder :literal:`typo3/cms-backend` oder
           :literal:`typo3/cms-fluid` ist nicht installiert.
+    *   - „HTTP Guard ist nicht korrekt eingerichtet“
+        - Eine andere Extension hat die HTTP-Handler des Guards verändert oder
+          seine RequestFactory ersetzt. Der Kasten nennt auf Englisch den Handler
+          oder die Klasse. Die Prüfung läuft im Webaufruf des Moduls. Der Befehl
+          :literal:`http-guard:doctor` findet nichts, wenn eine Extension die
+          Handler nur in Webaufrufen verändert.
     *   - „Statistiktabelle nicht verfügbar“
         - Die Tabelle wurde nicht angelegt, oder ein Update brachte eine neue
           Spalte mit, und :literal:`extension:setup` lief danach nicht. Siehe
@@ -201,9 +207,9 @@ Fehlersuche
     *   - Als Ziel steht „Nicht aufgezeichnet“.
         - So ist es standardmäßig. Siehe :ref:`control-center-destinations`.
     *   - Als Ziel steht „Unbekannt“.
-        - Der Guard hat die Anfrage abgelehnt, bevor er das Ziel gelesen hatte,
-          zum Beispiel wegen einer ungültigen URL oder einer nicht
-          unterstützten Option.
+        - Der Guard konnte die URL der Anfrage nicht lesen, oder er hat den
+          HTTP-Client des Containers abgelehnt: TYPO3 startete noch, oder eine
+          andere Extension hat die HTTP-Handler verändert.
     *   - Als Ziel steht „Weitere Ziele“, oder die Zahlen sind niedriger als
           erwartet.
         - Eine Obergrenze wurde erreicht. Siehe :ref:`control-center-limits`
