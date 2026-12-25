@@ -74,14 +74,18 @@ Beispiel ein Syslog-Writer, der ein zentrales Logsystem beliefert. Bei
 Installationen mit mehreren Servern die Ereignisse zentral sammeln: Jeder
 Server kennt nur seine eigenen Anfragen.
 
-Ein Log-Writer, der seine Einträge über HTTP sendet, ist ein Client wie jeder
-andere: Die Policy beurteilt seine Anfragen. Ein gewöhnlicher Client erreicht im
-Modus :literal:`enforce` keinen internen Logserver; ein solcher Writer braucht
-einen gebundenen Client oder ein Protokoll, das kein HTTP verwendet. Lehnt die
-Policy den Logserver ab, kann nur ein zweiter Log-Writer das zeigen, zum
-Beispiel eine Datei: Der Guard protokolliert eine solche Ablehnung je Minute;
-siehe :ref:`api-nested-requests-send`. Die Adresse deshalb zuerst mit
-:literal:`http-guard:policy-check` prüfen.
+Um die Ereignisse über HTTP an einen Logserver zu senden, ist ein File-Writer
+mit einem Log-Shipper vorzuziehen, der die Datei liest. Bei einem Log-Writer,
+der seine Einträge selbst sendet, wartet jeder Eintrag auf die Antwort des
+Logservers: Ohne kurze Zeitlimits kann ein Logserver, der nicht antwortet, die
+Website anhalten. Ein solcher Writer ist außerdem ein Client wie jeder andere,
+also beurteilt die Policy seine Anfragen. Ein gewöhnlicher Client erreicht im
+Modus :literal:`enforce` keinen internen Logserver; der Writer braucht einen
+gebundenen Client oder ein Protokoll, das kein HTTP verwendet. Lehnt die Policy
+den Logserver ab, kann nur ein zweiter Log-Writer das zeigen, zum Beispiel eine
+Datei: Der Guard protokolliert eine solche Ablehnung je Minute.
+:ref:`api-nested-requests-send` zeigt einen Writer und die nötigen Limits. Die
+Adresse zuerst mit :literal:`http-guard:policy-check` prüfen.
 
 Der Benutzer des Webservers und der Benutzer der Kommandozeile müssen
 beide in die Logdatei schreiben können, auch wenn ein Befehl oder die

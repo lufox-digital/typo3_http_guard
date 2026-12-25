@@ -196,6 +196,9 @@ final class ExportPresenterTest extends TestCase
         );
         $expired = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 100, ['GET'], 'none'), [ProfileReport::STATUS_EXPIRED], new UsageFacts(), false));
         self::assertSame([''], array_values(array_unique(array_slice($expired, 13))));
+        // A profile that is in force and was not used has figures: zeros.
+        $unused = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('idle', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 0, ['GET'], 'none'), [ProfileReport::STATUS_UNUSED], new UsageFacts()));
+        self::assertSame(['unused', 0, 0, 0], [$unused['status'], $unused['decisions'], $unused['allowed'], $unused['blocked']]);
         // What was counted before the expiry is exported.
         $before = self::row(LinksInterface::VIEW_PROFILES, new ProfileReport('gone', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test', 'Team', 'Orders', '', 100, ['GET'], 'none'), [ProfileReport::STATUS_EXPIRED], $facts, false));
         self::assertSame(['expired', 9, 9, 0], [$before['status'], $before['decisions'], $before['allowed'], $before['blocked']]);

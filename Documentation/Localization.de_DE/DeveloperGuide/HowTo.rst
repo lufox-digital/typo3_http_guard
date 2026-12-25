@@ -191,7 +191,9 @@ der Antwort; das Beispiel setzt engere Grenzen als die Standardwerte, siehe
                 // Der Transfer endet bei 2 MiB nach dem Entpacken oder nach 10 Sekunden.
                 $response = $this->publicFetch->fetch(new Uri($url), limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 10));
             } catch (OutboundPolicyExceptionInterface $exception) {
-                // Zum Beispiel invalid_target, address_forbidden oder redirect_forbidden.
+                // Zum Beispiel invalid_target, address_forbidden,
+                // redirect_forbidden oder bei einem Hostnamen ohne Adresse
+                // resolution_unverified.
                 throw new InvalidArgumentException('This URL cannot be fetched: ' . $exception->reasonCode(), 1765000011, $exception);
             } catch (PublicFetchLimitException $exception) {
                 throw new RuntimeException('The document is too large or takes too long.', 1765000013, $exception);
@@ -224,6 +226,9 @@ der Antwort; das Beispiel setzt engere Grenzen als die Standardwerte, siehe
       - Die Seite, ohne :literal:`#section` angefragt
     * - :literal:`file:///etc/passwd` oder :literal:`ftp://example.org/`
       - :literal:`scheme_forbidden`
+    * - Ein Hostname, den es nicht gibt
+      - :literal:`resolution_unverified`; dasselbe, wenn der DNS-Server kurz
+        ausfällt
 
 Public Fetch darf Redirects auf andere öffentliche Origins folgen, auch
 dem Wechsel von HTTP zu HTTPS. Einem Redirect von HTTPS zu HTTP folgt der

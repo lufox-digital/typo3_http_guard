@@ -230,7 +230,8 @@ Its only option is :literal:`--fail-on-warning`; see
     * - :literal:`protected`
       - :literal:`true` only in :literal:`enforce` mode with a supported
         runtime, without a proxy and without an HTTP setting that makes every
-        request fail.
+        request fail. The clients of TYPO3's client factory must also contain
+        the handlers of the guard.
     * - :literal:`reasonCode`
       - :literal:`null`, :literal:`proxy_unsupported`,
         :literal:`transport_unsupported`, :literal:`configuration_invalid` or,
@@ -302,7 +303,9 @@ exception of Guzzle instead.
 In the modes :literal:`observe` and :literal:`disabled`, HTTP Guard does not
 stop these requests. There, only the warning :literal:`refusedHttpSettings`
 names the settings, so that they can be corrected before the mode changes to
-:literal:`enforce`. A proxy leads to exit code 3 in every mode.
+:literal:`enforce`. A proxy leads to exit code 3 in every mode, and so does a
+setting with which Guzzle creates no client at all, for example a malformed
+:literal:`base_uri`.
 
 The command reads files such as the one in :literal:`HTTP.verify` as the user of
 the command line. PHP-FPM can have other permissions. If the environment of the

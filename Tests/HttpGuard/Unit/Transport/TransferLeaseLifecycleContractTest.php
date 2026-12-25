@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
@@ -1097,6 +1099,41 @@ final class TransferLeaseLifecycleContractTest extends TestCase
             self::assertSame($leftTick ? 1 : 0, OfflineCurlMultiHandler::$instances[0]->cancellations);
         }
         $this->assertReleased($lease, $driver, $stage === 'constructor' ? 0 : 1);
+    }
+
+    /** Guzzle writes of three attempts, blames the body and advises to use the debug option. The lease has sent the request once. */
+    #[DataProvider('failuresOfTheOnlyAttempt')]
+    public function testTheTextOfAFailureNamesItsCause(int $errno, ?string $cause): void
+    {
+        $native      = new CurlFactory(0);
+        $easy        = $native->create(new Request('POST', 'http://public.example/orders', [], 'order'), ['proxy' => '', '_curl_retries' => 2]);
+        $easy->errno = $errno;
+        $failure     = null;
+        CurlFactory::finish(static fn (): never => self::fail('Guzzle repeats the request'), $easy, $native)
+            ->then(null, static function (mixed $error) use (&$failure): void {
+                $failure = $error;
+            });
+        Utils::queue()->run();
+        self::assertInstanceOf(RequestException::class, $failure);
+        $text = $failure->getMessage();
+        self::assertSame($cause !== null, str_contains($text, 'was retried 3 times'), $text);
+        OfflineCurlMultiHandler::$reject = true;
+        OfflineCurlMultiHandler::$reason = $failure;
+        [$lease, $driver]                = $this->lease(new LifecyclePolicy());
+        $driver->tick();
+        self::assertSame($failure, $this->rejectReason($lease));
+        self::assertSame(
+            $cause === null ? $text : 'cURL error ' . $errno . ': ' . $cause . ' (see https://curl.se/libcurl/c/libcurl-errors.html) for http://public.example/orders',
+            $failure->getMessage(),
+        );
+        $this->assertReleased($lease, $driver);
+    }
+
+    public static function failuresOfTheOnlyAttempt(): iterable
+    {
+        yield 'the server broke off its answer' => [0, 'The connection closed before a complete response header block was received'];
+        yield 'the body was asked for again' => [65, 'cURL had to send the body of the request once more and was unable to rewind it'];
+        yield 'any other failure' => [CURLE_WRITE_ERROR, null];
     }
 
     public static function nativeFailures(): iterable

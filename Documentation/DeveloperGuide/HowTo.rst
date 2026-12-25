@@ -130,6 +130,9 @@ the default, see :ref:`api-public-fetch-limits`.
       - The page, requested without :literal:`#section`
     * - :literal:`file:///etc/passwd` or :literal:`ftp://example.org/`
       - :literal:`scheme_forbidden`
+    * - A host name that does not exist
+      - :literal:`resolution_unverified`; the same when the DNS server fails for
+        a moment
 
 Public Fetch may follow redirects to other public origins, including the
 upgrade from HTTP to HTTPS. It never follows a redirect from HTTPS to

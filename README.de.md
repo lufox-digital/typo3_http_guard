@@ -358,10 +358,12 @@ enthalten.
 
 - **Alpha-Status.** Jede veröffentlichte Version ist für die Evaluierung gedacht.
 - **Nur der HTTP-Pfad von TYPO3.** Der Guard deckt den registrierten
-  `RequestFactory`-Pfad, von der Factory erzeugte Clients, gebundene Clients und
-  Public Fetch ab. Mit `new \GuzzleHttp\Client()` erzeugte Clients, direkte
-  cURL- oder Socket-Aufrufe, SDKs von Drittanbietern mit eigenem HTTP-Stack und
-  Anfragen im frühen Bootstrap erfasst er nicht; ein
+  `RequestFactory`-Pfad, den HTTP-Client im Container von TYPO3, von der Factory
+  erzeugte Clients, gebundene Clients und Public Fetch ab. Während TYPO3 startet,
+  lehnt der Modus `enforce` die Anfragen der ersten beiden ab, und die anderen
+  Modi senden sie. Mit `new \GuzzleHttp\Client()` erzeugte Clients, andere
+  Clients, die Code während des Starts erzeugt, direkte cURL- oder Socket-Aufrufe
+  und SDKs von Drittanbietern mit eigenem HTTP-Stack erfasst er nicht; ein
   [Rezept](Documentation/Localization.de_DE/DeveloperGuide/HowTo.rst#developer-howto-migrate)
   beschreibt die Umstellung eines eigenen Guzzle-Clients. Übergibt eine Anfrage
   mit Guzzle 7 eine eigene Anfrageoption `handler`, ersetzt sie damit den

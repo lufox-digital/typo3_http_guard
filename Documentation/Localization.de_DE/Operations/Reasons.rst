@@ -80,9 +80,8 @@ HTTP-Client senden.
       - cURL oder cURL-Multi fehlt, eine Dependency mit nicht unterstützter
         Hauptversion oder zu alter Version, eine inkompatible API von TYPO3
         oder Guzzle, ein Host mit ausschließlich IPv6-Adressen bei einem libcurl
-        ohne IPv6-Unterstützung, ein Transfer, den Guzzle von sich aus
-        wiederholt, oder eine Verbindung zu einer anderen als den geprüften
-        Adressen.
+        ohne IPv6-Unterstützung oder eine Verbindung zu einer anderen als den
+        geprüften Adressen.
       - :literal:`http-guard:doctor` ausführen und Versionen, APIs und
         PHP-Funktionen mit :ref:`compatibility-runtime` vergleichen.
     * - :literal:`proxy_unsupported`
@@ -116,7 +115,8 @@ HTTP-Client senden.
         HTTP-Clients aus dem Container, bevor der Guard registriert ist,
         eine andere Extension, die die :php:`RequestFactory` ersetzt, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
-        erzeugt hat.
+        erzeugt hat. Nur von :literal:`doctor`: Die Client-Factory im Container
+        erzeugt Clients ohne die Handler des Guards oder gar keine.
       - Die Meldung lesen: Sie nennt die Ursache; siehe
         :ref:`operations-invalid-configuration`. Eine Anfrage, die zu früh
         kommt, erst nach dem Start von TYPO3 senden; :ref:`security-coverage`

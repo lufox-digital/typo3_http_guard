@@ -399,6 +399,20 @@ final class ListPresenterTest extends TestCase
         self::assertSame([Manual::Endpoints->url('en')], array_column($table['rows'][2]['details']['links'] ?? [], 'url'));
     }
 
+    /** "Nothing to do" would hide that the profile no longer works. */
+    public function testAProfileWithoutADueDateStillPointsToItsViolations(): void
+    {
+        $next = static fn (string $decision, string $status = ProfileReport::STATUS_OK): mixed => self::presenter()->profiles(
+            new ViewQuery(),
+            self::page([new ProfileReport('erp', true, new Profile(Profile::KIND_ENDPOINT, 'https://erp.test'), [$status], new UsageFacts([Entries::entry(['profileId' => 'erp', 'decision' => $decision])]))]),
+        )['rows'][0]['details']['blocks'][0]['texts'] ?? null;
+        self::assertSame(['[status.ok.next]'], $next('allow'));
+        foreach (['deny', 'would_deny', 'unverifiable'] as $decision) {
+            self::assertSame(['[status.ok.violations.next]'], $next($decision), $decision);
+        }
+        self::assertSame(['[status.review_due.next]'], $next('deny', ProfileReport::STATUS_REVIEW_DUE));
+    }
+
     public function testConnectionProfilesShowTheirPortsTheirTestAndTheirUseAfterTheExpiry(): void
     {
         $use   = static fn (string $scheme, int $port): UsageFacts => new UsageFacts([Entries::entry(['scheme' => $scheme, 'port' => $port, 'profileId' => 'files', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'hits' => 3])]);
@@ -420,6 +434,8 @@ final class ListPresenterTest extends TestCase
         self::assertSame(['title' => '[details.profile]', 'texts' => ['[profile.test|files]'], 'facts' => ['[fact.kind.connection]', '[fact.dataPorts|50000|50100]']], $blocks[1]);
         self::assertSame('[details.figures]', $blocks[2]['title']);
         self::assertSame(['[fact.kind.connection]'], $table['rows'][1]['details']['blocks'][1]['facts'] ?? null);
+        // A profile that is in force and was not used shows zeros, not "not countable".
+        self::assertSame(['#0', '#0', '#0'], array_column(array_slice($table['rows'][1]['cells'], 5), 'text'));
         self::assertSame(['/violations?period=24h&profile=files', Manual::Connections->url('en')], array_column($table['rows'][0]['details']['links'] ?? [], 'url'));
         self::assertSame([Manual::Connections->url('en')], array_column($table['rows'][1]['details']['links'] ?? [], 'url'));
         // Of a removed profile its counters tell the kind.

@@ -30,7 +30,8 @@ final class LogServerWriter extends AbstractWriter
                 (string) $record,
             ));
         } catch (Throwable) {
-            // TYPO3 is still booting, or the log server cannot be reached.
+            // TYPO3 is still booting, the profile is missing or has expired,
+            // or the log server cannot be reached.
         }
 
         return $this;

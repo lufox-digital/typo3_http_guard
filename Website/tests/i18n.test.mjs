@@ -39,6 +39,11 @@ test('Every view has a page title in both languages and a link that opens it',()
  }
  assert.ok(html.includes(`<title>${views[0][2]} · HTTP Guard for TYPO3</title>`));
 });
+test('The page follows the address also when only its language differs',()=>{
+ const app=readFileSync(new URL('../../.Build/pages/app.mjs',import.meta.url),'utf8');
+ assert.match(app,/addEventListener\('popstate',\(\)=>\{\n followAddress\(\);/);
+ assert.doesNotMatch(app,/addEventListener\('hashchange'/);
+});
 test('Counted texts use the singular for one',()=>{
  assert.equal(translate('1 operator deny rule · public client','de'),'1 betreiberweite Sperrregel · öffentlicher Client');
  assert.equal(translate('0 operator deny rules · bound endpoint','de'),'0 betreiberweite Sperrregeln · gebundener Endpunkt');

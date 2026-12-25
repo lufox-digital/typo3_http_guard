@@ -206,16 +206,20 @@ that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
 
 *   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
     its addresses, a redirect or the method. In :literal:`enforce` mode, it also
-    refuses a redirect to an invalid URL.
+    refuses a redirect to an invalid URL and a host name that the guard cannot
+    resolve. The reason code of the latter is :literal:`resolution_unverified`.
+    A typing error in the host name causes it, but also a DNS server that fails
+    for a moment, so a later attempt can succeed.
 *   :php:`PublicFetchLimitException`: the answer is too large or compressed more
     than once, or the fetch takes too long.
 *   An exception of Guzzle: the server breaks off its answer or redirects too
     often, or it cannot be reached, or not within :php:`connectSeconds`. The
     same applies when the answer cannot be stored, for example because the disk
     is full, and in :literal:`observe` and :literal:`disabled` mode to a
-    redirect to an invalid URL. Without a connection, the exception also
-    implements :php:`Psr\Http\Client\NetworkExceptionInterface`. Its message can
-    contain the URL, so do not show it to visitors.
+    redirect to an invalid URL and to a host name without an address. Without a
+    connection, the exception also implements
+    :php:`Psr\Http\Client\NetworkExceptionInterface`. Its message can contain
+    the URL, so do not show it to visitors.
 
 Catch the first one before :php:`ClientExceptionInterface`, because it
 implements that interface as well.

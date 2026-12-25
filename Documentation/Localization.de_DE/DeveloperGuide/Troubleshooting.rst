@@ -102,8 +102,9 @@ TYPO3 stoppt mit configuration_invalid
 Bei einer ungültigen Policy oder Registrierung stoppt die Extension TYPO3,
 statt ungeschützt weiterzulaufen (fail closed). Webaufrufe und Befehle enden
 dann mit :literal:`Outbound HTTP policy: configuration_invalid`. Danach nennt
-die Meldung die Ursache; sie steht im TYPO3-Log, und die fünf Diagnosebefehle,
-die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
+die Meldung die Ursache; sie steht im TYPO3-Log. Die fünf Diagnosebefehle laufen
+weiterhin und geben sie aus, außer wenn Code eine Anfrage sendet, bevor TYPO3
+vollständig gestartet ist. Das sind die möglichen Ursachen:
 
 *   Die Policy in :literal:`EXTCONF.lf_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
@@ -130,7 +131,14 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     dem HTTP-Client des Containers eine Anfrage, bevor TYPO3 vollständig
     gestartet ist, zum Beispiel in :file:`ext_localconf.php`. Die Anfrage erst
     nach dem Start senden. Der Modus :literal:`observe` kündigt eine solche
-    Anfrage als :literal:`would_deny` an.
+    Anfrage als :literal:`would_deny` an. Fängt der Code die Ablehnung nicht ab,
+    startet kein Befehl, auch kein Diagnosebefehl, und die Meldung nennt die
+    Extension nicht. Um sie zu finden,
+    :literal:`vendor/bin/typo3 cache:flush -v` ausführen: Dieser Befehl endet
+    mit derselben Meldung, gibt aber auch den Aufrufstapel mit der Datei der
+    Extension aus. Bis die Extension korrigiert ist, lässt der Modus
+    :literal:`observe` TYPO3 starten; diese Anfrage geht dann ohne den Guard
+    hinaus.
 *   Code erzeugt mit
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     eine eigene Request-Factory und übergibt eine Client-Factory-Klasse, die der

@@ -85,14 +85,15 @@ Adressen.
 
 Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
 Position, werden die HTTP-Anfragen auf diesen Pfaden mit
-:literal:`configuration_invalid` abgelehnt. In den Modi :literal:`observe` und
-:literal:`disabled` gibt es eine Ausnahme: Der HTTP-Client des Containers sendet
-dann ohne den Guard, und wenn beide Middlewares fehlen, auch die
-:php:`RequestFactory`. Der Modus :literal:`observe` meldet jede dieser Anfragen
-als :literal:`would_deny`. Fehlen beide, können andere Clients in jedem Modus
-ungeschützt sein; die folgende Liste nennt sie. Wird die installierte Version
-von Guzzle oder cURL nicht unterstützt, werden Anfragen im Modus
-:literal:`enforce` abgelehnt.
+:literal:`configuration_invalid` abgelehnt. An die falsche Position gerät sie,
+wenn eine andere Extension nach dem Start von TYPO3 einen Handler davor oder
+dahinter hinzufügt. In den Modi :literal:`observe` und :literal:`disabled` gibt
+es eine Ausnahme: Der HTTP-Client des Containers sendet dann ohne den Guard, und
+wenn beide Middlewares fehlen, auch die :php:`RequestFactory`. Der Modus
+:literal:`observe` meldet jede dieser Anfragen als :literal:`would_deny`. Fehlen
+beide, können andere Clients in jedem Modus ungeschützt sein; die folgende Liste
+nennt sie. Wird die installierte Version von Guzzle oder cURL nicht unterstützt,
+werden Anfragen im Modus :literal:`enforce` abgelehnt.
 
 HTTP Guard ersetzt keine Netzwerk-Firewall: Die Extension kann nicht
 verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
@@ -131,10 +132,19 @@ Netzwerkmaßnahme:
   Event-Listener. Ein solcher Client behält die Handler dieses Moments. Dasselbe
   gilt für einen Client, den ein Projekt mit einer eigenen Factory oder mit
   einer Expression in den Container legt.
-* Eine :php:`RequestFactory`, die Code mit einem Argument erzeugt, bevor TYPO3
-  HTTP Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
-  Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Middlewares
-  registriert sind, und mit einer Client-Factory, die sie auslässt, auch danach.
+* Eine :php:`RequestFactory` der Klasse des Core. Code erhält sie von
+  :php:`new RequestFactory()` und von einer eigenen Unterklasse jederzeit, von
+  :php:`GeneralUtility::makeInstance()` mit einem Argument, bevor TYPO3 HTTP
+  Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Nur die
+  registrierten Middlewares schützen sie. In jedem Modus sendet sie ohne den
+  Guard vor der Registrierung, nachdem eine Extension das ganze Array
+  :literal:`HTTP.handler` ersetzt hat, und immer mit einer Client-Factory, die
+  die Middlewares auslässt.
+* Eine Klasse, die ein Projekt im Container an die Stelle der
+  :php:`GuzzleClientFactory` des Core setzt. Der Guard vertraut ihr. Lassen ihre
+  Clients die Handler aus, die TYPO3 konfiguriert, prüft in keinem Modus etwas
+  die Anfragen der :php:`RequestFactory` und des Clients im Container;
+  :literal:`http-guard:doctor` meldet dann :literal:`configuration_invalid`.
 * Verbindungen für E-Mail, Datenbanken, LDAP oder Redis sowie FTP-, SSH- und
   Socketcode, der keinen Client eines
   :ref:`Verbindungsprofils <connections>` verwendet. In einem HTTP-Client wird
@@ -150,7 +160,8 @@ diesen Pfaden kein Entscheidungsereignis. Wie sich diese Lücken schließen
 lassen, beschreibt :ref:`admin-pitfalls-coverage`.
 
 Im Modus :literal:`enforce` sendet der letzte Handler des Guards die Anfrage
-selbst, daher läuft ein Handler dahinter nicht. Code, der dem Stack eines
+selbst, daher läuft ein Handler dahinter nicht und auch keiner, den Code mit
+:php:`setHandler()` setzt. Code, der dem Stack eines
 Clients mit :php:`push()` einen Handler hinzufügt, etwa um jede Anfrage zu
 signieren oder zu protokollieren, setzt ihn dorthin. In den Modi
 :literal:`observe` und :literal:`disabled` läuft ein solcher Handler und kann

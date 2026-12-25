@@ -53,8 +53,10 @@ Guzzle repeats some failed requests itself, for example when a server breaks
 off its answer within the headers. The boundary would refuse the second attempt
 and hide the failure of the server. The lease therefore sets the private option
 :literal:`_curl_retries`, in which Guzzle counts its attempts, so that Guzzle
-gives up and reports that failure. The bound does not depend on this option: if
-a version of Guzzle ignores it, the second handle is refused as described.
+gives up and reports that failure. Guzzle then writes of three attempts and
+blames the body of the request; the lease puts the cause in place of this text.
+The bound does not depend on this option: if a version of Guzzle ignores it, the
+second handle is refused as described.
 
 Middleware ordering has a separate, deliberate dependency on the private
 :literal:`HandlerStack.stack` inventory. :literal:`RuntimeSupport` probes

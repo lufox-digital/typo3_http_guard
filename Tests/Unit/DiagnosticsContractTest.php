@@ -24,6 +24,7 @@ use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
 final class DiagnosticsContractTest extends TestCase
@@ -186,6 +187,7 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
@@ -466,6 +468,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => $engine,
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
@@ -502,6 +505,7 @@ final class DiagnosticsContractTest extends TestCase
             static fn () => throw new PolicyException('configuration_invalid', AddressClassifier::RULES_DAMAGED),
             fn () => $this->fixture->policy,
             $this->fixture->clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/');

@@ -48,6 +48,8 @@ final class GuardedSocket
      * The open stream. The socket object keeps ownership: call close() when the protocol is done.
      *
      * @return resource
+     *
+     * @throws LogicException after close()
      */
     public function stream()
     {

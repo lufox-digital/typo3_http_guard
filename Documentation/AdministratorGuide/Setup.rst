@@ -189,7 +189,8 @@ compare the number with the lists from step 1.
 
 If you prefer the backend to the command line, also switch on the recording of
 the :ref:`control-center <control-center-setup>` now. With the policy above it
-shows the host names as well.
+shows the host names as well. One kind of denial stands only in the log; step 3
+names it.
 
 .. warning::
     In :literal:`observe` mode a denied request is sent anyway,
@@ -229,7 +230,9 @@ requests, provided that requests were logged at all; to count the events, run
 :literal:`grep -c "Outbound HTTP policy decision" var/log/typo3_*.log`.
 If the control center records, its view :guilabel:`Policy violations` also shows
 the decisions for each extension, but for the whole selected period: violations
-from before a change of the policy stay in the list.
+from before a change of the policy stay in the list. It does not show requests
+that an extension sends before TYPO3 has booted: only the command lists them, as
+:literal:`would_deny configuration_invalid`.
 
 Every line needs a decision before the switch to enforce:
 
@@ -267,8 +270,9 @@ Every line needs a decision before the switch to enforce:
       - The code sent the request before TYPO3 had booted, or an extension has
         changed the list of handlers. Enforce mode refuses such a request, and
         TYPO3 may then not start at all. Correct the code before the switch; see
-        :ref:`developer-troubleshooting-configuration-invalid`. Versions up to
-        0.1.5 do not report this event.
+        :ref:`developer-troubleshooting-configuration-invalid`. If the file is
+        :file:`ext_localconf_<hash>.php` in TYPO3's cache, the comment above the
+        line names the extension. Versions up to 0.1.5 do not report this event.
     * - :literal:`would_deny redirect_forbidden`
       - The target answered with a redirect that enforce mode refuses,
         and the request followed it. An ordinary RequestFactory request
@@ -406,7 +410,9 @@ itself.
 To return to the last working state, restore the previous policy, the
 extension and the dependency lock together. Rebuild the caches, restart
 PHP-FPM and all long-running workers and repeat the three test requests from
-step 5. Changing only the mode to :literal:`observe` or :literal:`disabled`
+step 5. In an installation without Composer, the website answers with HTTP 500
+until the caches are flushed; see :ref:`installation-update`. Changing only the
+mode to :literal:`observe` or :literal:`disabled`
 is possible as well, but removes the protection: treat the system as
 unprotected until the next switch. :literal:`http-guard:doctor` then ends
 with exit code 2, or with 3 when something else is invalid. The mode does not

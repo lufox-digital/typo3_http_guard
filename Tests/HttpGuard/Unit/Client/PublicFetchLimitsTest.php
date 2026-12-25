@@ -568,6 +568,29 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertSame($full, $this->assertLimit('Public Fetch takes longer than 0.08 seconds', $fetch)->getPrevious());
     }
 
+    /** In the other modes the client looks the name up itself, as it does without the guard. */
+    public function testAHostNameWithoutAnAddressIsARefusalInEnforceModeOnly(): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $unknown = null;
+            $leaf    = static function (RequestInterface $request) use (&$unknown): PromiseInterface {
+                return Create::rejectionFor($unknown = new ConnectException('cURL error 6: Could not resolve host', $request));
+            };
+            $client = $this->client($mode, $leaf, lookup: static fn (): never => throw new PolicyException('resolution_unverified'));
+            try {
+                $client->fetch(new Uri('https://typing-error.example/'));
+                self::fail('A host name without an address was fetched');
+            } catch (ConnectException $failure) {
+                self::assertNotSame('enforce', $mode);
+                self::assertSame($unknown, $failure);
+            } catch (PolicyException $refusal) {
+                self::assertSame('enforce', $mode);
+                self::assertSame('resolution_unverified', $refusal->reasonCode());
+                self::assertNull($unknown);
+            }
+        }
+    }
+
     #[DataProvider('modesWithoutTransportOfTheGuard')]
     public function testAnotherFailureKeepsItsException(string $mode): void
     {

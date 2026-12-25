@@ -240,7 +240,9 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
     * - :literal:`protected`
       - :literal:`true` nur im Modus :literal:`enforce` mit
         unterstützter Laufzeitumgebung, ohne Proxy und ohne eine
-        HTTP-Einstellung, mit der jede Anfrage scheitert.
+        HTTP-Einstellung, mit der jede Anfrage scheitert. Die Clients der
+        Client-Factory von TYPO3 müssen außerdem die Handler des Guards
+        enthalten.
     * - :literal:`reasonCode`
       - :literal:`null`, :literal:`proxy_unsupported`,
         :literal:`transport_unsupported`, :literal:`configuration_invalid` oder,
@@ -315,7 +317,9 @@ stattdessen mit einer Exception von Guzzle.
 In den Modi :literal:`observe` und :literal:`disabled` hält HTTP Guard diese
 Anfragen nicht auf. Dort nennt nur die Warnung :literal:`refusedHttpSettings`
 die Einstellungen, damit sie korrigiert werden können, bevor der Modus zu
-:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3.
+:literal:`enforce` wechselt. Ein Proxy führt in jedem Modus zu Exitcode 3,
+ebenso eine Einstellung, mit der Guzzle gar keinen Client erzeugt, zum Beispiel
+eine fehlerhafte :literal:`base_uri`.
 
 Der Befehl liest Dateien wie die in :literal:`HTTP.verify` als Benutzer der
 Kommandozeile. PHP-FPM kann andere Rechte haben. Nennt die Umgebung des Befehls

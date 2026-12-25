@@ -62,7 +62,9 @@ Guzzle wiederholt manche gescheiterten Anfragen selbst, zum Beispiel wenn ein
 Server seine Antwort innerhalb der Header abbricht. Die Sperre würde den zweiten
 Versuch ablehnen und den Fehler des Servers verdecken. Die Lease setzt deshalb
 die private Option :literal:`_curl_retries`, in der Guzzle seine Versuche zählt;
-Guzzle gibt dann auf und meldet diesen Fehler. Die Sperre hängt nicht von dieser
+Guzzle gibt dann auf und meldet diesen Fehler. Guzzle schreibt dabei von drei
+Versuchen und nennt den Body der Anfrage als Ursache; die Lease setzt an die
+Stelle dieses Textes die wirkliche Ursache. Die Sperre hängt nicht von dieser
 Option ab: Ignoriert eine Version von Guzzle sie, wird das zweite Handle wie
 beschrieben abgelehnt.
 

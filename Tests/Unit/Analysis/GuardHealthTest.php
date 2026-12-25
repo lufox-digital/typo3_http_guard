@@ -18,10 +18,12 @@ use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
 use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
 use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class GuardHealthTest extends TestCase
 {
@@ -46,7 +48,7 @@ final class GuardHealthTest extends TestCase
     protected function setUp(): void
     {
         $this->original             = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true]];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true, 'handler' => self::handlers()]];
         foreach (self::proxyVariables() as $key => $value) {
             $this->proxyEnvironment[$key] = $value;
             putenv($key);
@@ -123,13 +125,36 @@ final class GuardHealthTest extends TestCase
         self::assertSame(array_replace(self::UNKNOWN, ['reasonCode' => 'configuration_invalid', 'cause' => $cause]), (new GuardHealth($this->service()))->report());
     }
 
+    /** The policy and the handlers are valid then, but nothing judges a request, or none can be sent. */
+    #[DataProvider('clients')]
+    public function testClientsWithoutTheGuardAreReportedWithTheirCause(array $http, string $cause, array $settings): void
+    {
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => ['mode' => $mode]], 'HTTP' => $http + ['verify' => true]];
+            $report                     = (new GuardHealth($this->service()))->report();
+            self::assertSame(
+                [false, $mode, false, 'configuration_invalid', $settings],
+                [$report['configurationValid'], $report['mode'], $report['protected'], $report['reasonCode'], $report['refusedHttpSettings']],
+            );
+            self::assertStringStartsWith($cause, $report['cause']);
+        }
+    }
+
+    /** @return iterable<string,array{array<string,mixed>,string,list<string>}> */
+    public static function clients(): iterable
+    {
+        // The registry of this test accepts everything, so this is what a client factory of the project leaves out.
+        yield 'the clients have no handlers' => [['handler' => []], 'The service ' . GuzzleClientFactory::class . ' is of the type ' . GuzzleClientFactory::class . '. Its clients do not contain the handlers', []];
+        yield 'TYPO3 can create no client' => [['handler' => ['broken' => 'no callable']], 'TYPO3 cannot create an HTTP client, so every request fails in every mode.', []];
+    }
+
     /** @param list<string> $settings */
     #[DataProvider('modes')]
     public function testTheHttpSettingsThatBlockEveryRequestAreNamedWithoutTheirValues(string $mode, string $reason, array $settings): void
     {
         $GLOBALS['TYPO3_CONF_VARS'] = [
             'EXTCONF' => ['lf_http_guard' => ['mode' => $mode]],
-            'HTTP'    => ['verify' => true, 'debug' => '/secret/trace.log', 'allow_redirects' => ['strict' => 'secret']],
+            'HTTP'    => ['verify' => true, 'handler' => self::handlers(), 'debug' => '/secret/trace.log', 'allow_redirects' => ['strict' => 'secret']],
         ];
         $report = (new GuardHealth($this->service()))->report();
         self::assertSame([true, false, $reason, $settings], [$report['configurationValid'], $report['protected'], $report['reasonCode'], $report['refusedHttpSettings']]);
@@ -204,6 +229,10 @@ final class GuardHealthTest extends TestCase
             ],
             [],
         ];
+        yield 'the cause of clients without the guard' => [
+            ['registryValid' => true, 'mode' => 'observe', 'reasonCode' => 'configuration_invalid', 'message' => 'The clients leave out the guard.'],
+            ['mode' => 'observe', 'reasonCode' => 'configuration_invalid', 'cause' => 'The clients leave out the guard.'],
+        ];
         yield 'the cause of a changed registration' => [
             ['registryValid' => false, 'reasonCode' => 'configuration_invalid', 'message' => 'A handler was changed.', 'problems' => []],
             ['reasonCode' => 'configuration_invalid', 'cause' => 'A handler was changed.'],
@@ -243,6 +272,14 @@ final class GuardHealthTest extends TestCase
         return $variables;
     }
 
+    /** @return array<string,callable> */
+    private static function handlers(): array
+    {
+        $layer = static fn (callable $next): callable => $next;
+
+        return [MiddlewareRegistry::BOUNDARY => $layer, MiddlewareRegistry::TERMINAL => $layer];
+    }
+
     /** @param (callable(): object)|null $registry */
     private function service(?callable $registry = null): DiagnosticsService
     {
@@ -268,6 +305,7 @@ final class GuardHealthTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

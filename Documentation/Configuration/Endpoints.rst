@@ -224,8 +224,9 @@ and compared with IPv4 networks. A configuration such as
 :literal:`::ffff:10.23.4.12/128` is invalid; use
 :literal:`10.23.4.12/32` instead.
 
-A changed profile takes effect only in a new PHP process. The next web request
-uses it, but a worker that is already running keeps the old profile, also for
-the clients that it creates later: restart the worker to withdraw or extend a
-permission. A hit in the DNS cache bypasses neither the checks of the profile
+Web requests use a changed profile after a few seconds or, if OPcache does not
+check file timestamps, after a reload of PHP-FPM. A worker or a command that is
+already running keeps the old profile, also for the clients that it creates
+later. To withdraw or extend a permission at once, reload PHP-FPM and restart
+the workers. A hit in the DNS cache bypasses neither the checks of the profile
 nor :literal:`expiresAt`.

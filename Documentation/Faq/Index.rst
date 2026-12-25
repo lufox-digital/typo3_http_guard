@@ -360,7 +360,8 @@ In TYPO3's log, under the component :literal:`Lufox.HttpGuard`.
 Denials have the level :literal:`warning`. See
 :ref:`admin-auditing-routing` for a separate log file and
 :ref:`operations-events` for the fields. Once recording is switched on, the
-:ref:`control-center` also lists them under :guilabel:`Policy violations`.
+:ref:`control-center` also lists them under :guilabel:`Policy violations`,
+except for requests that are sent before TYPO3 has booted.
 
 .. _faq-typo3-news:
 
@@ -423,14 +424,19 @@ Set :literal:`'mode' => 'disabled'` or deactivate the extension. In
 :literal:`http-guard:doctor` returns exit code 2. Prefer correcting the
 cause of a denial; see :ref:`admin-incident`.
 
-:literal:`disabled` does not help against :literal:`configuration_invalid`:
-an invalid policy or a conflicting registration stops TYPO3 in every mode,
-including the backend and :literal:`extension:deactivate`. Correct the
-cause, or remove the extension with
+:literal:`disabled` does not help against every
+:literal:`configuration_invalid`: an invalid policy, a foreign class in place of
+the request factory or a handler that is not callable stops TYPO3 in every mode,
+including the backend and :literal:`extension:deactivate`. Correct the cause, or
+remove the extension with
 :literal:`composer remove lufox/lf-http-guard`. In a classic
 installation, delete the folder :file:`typo3conf/ext/lf_http_guard/` and run
 :literal:`php typo3/sysext/core/bin/typo3 cache:flush`: without this command,
 web requests keep the cached list of extensions and still stop.
+
+A request that an extension sends before TYPO3 has booted stops TYPO3 only in
+:literal:`enforce` mode. The other modes let TYPO3 start and send this request
+without the guard; see :ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _faq-personal-data:
 
@@ -456,8 +462,9 @@ production: its entry for an uncaught denial names the URL of the page and a
 file of HTTP Guard. Let TYPO3 add the call stack to the denials while you
 search; :ref:`admin-auditing-caller` shows the setting and a command that
 lists the callers. For a command, the option :literal:`-v` prints the call
-stack of an uncaught denial. For an overview of all HTTP clients, search the
-code; see :ref:`admin-setup-inventory`.
+stack of an uncaught denial. If the denial stops TYPO3 while it boots, only
+:literal:`cache:flush -v` prints it. For an overview of all HTTP clients, search
+the code; see :ref:`admin-setup-inventory`.
 
 .. _faq-performance:
 

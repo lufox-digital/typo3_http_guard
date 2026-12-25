@@ -79,13 +79,14 @@ including a flat host list for nr-vault, gives no access to internal addresses.
 
 If one of the two guard middlewares is missing or not at its position, HTTP
 requests on these paths are denied with :literal:`configuration_invalid`. The
-modes :literal:`observe` and :literal:`disabled` have an exception: the HTTP
-client of the container then sends without the guard, and so does
-:php:`RequestFactory` when both middlewares are missing. Mode :literal:`observe`
-reports each of these requests as :literal:`would_deny`. When both are missing,
-other clients can be unguarded in every mode; the list below names them. If the
-installed Guzzle or cURL version is not supported, requests are denied in
-:literal:`enforce` mode.
+latter happens when another extension adds a handler before or behind them after
+TYPO3 has booted. The modes :literal:`observe` and :literal:`disabled` have an
+exception: the HTTP client of the container then sends without the guard, and so
+does :php:`RequestFactory` when both middlewares are missing. Mode
+:literal:`observe` reports each of these requests as :literal:`would_deny`. When
+both are missing, other clients can be unguarded in every mode; the list below
+names them. If the installed Guzzle or cURL version is not supported, requests
+are denied in :literal:`enforce` mode.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
@@ -122,10 +123,20 @@ integration of their own or a network control:
   :file:`ext_tables.php` or in an event listener. Such a client keeps the
   handlers of that moment. The same applies to a client that a project puts into
   the container with a factory of its own or with an expression.
-* A :php:`RequestFactory` that code creates with an argument before TYPO3 loads
-  HTTP Guard, for example in an :file:`ext_localconf.php`. It is the class of
-  the Core. In every mode it sends without the guard until the middlewares are
-  registered, and with a client factory that leaves them out also afterwards.
+* A :php:`RequestFactory` of the Core's own class. Code gets it from
+  :php:`new RequestFactory()` and from a subclass of its own at any time, and
+  from :php:`GeneralUtility::makeInstance()` with an argument before TYPO3 loads
+  HTTP Guard, for example in an :file:`ext_localconf.php`. Only the registered
+  middlewares guard it. In every mode it sends without the guard before the
+  registration, after an extension has replaced the whole array
+  :literal:`HTTP.handler`, and always with a client factory that leaves the
+  middlewares out.
+* A class that a project puts in place of the Core's
+  :php:`GuzzleClientFactory` in the container. The guard trusts it. When its
+  clients leave out the handlers that TYPO3 configures, nothing judges the
+  requests of the :php:`RequestFactory` and of the client in the container, in
+  any mode; :literal:`http-guard:doctor` then reports
+  :literal:`configuration_invalid`.
 * Connections for e-mail, databases, LDAP or Redis, and FTP, SSH and socket
   code that does not use a client of a :ref:`connection profile <connections>`.
   In an HTTP client a URL with another scheme than HTTP or HTTPS is denied with
@@ -139,7 +150,8 @@ no decision event. :ref:`admin-pitfalls-coverage` describes how to close these
 gaps.
 
 In :literal:`enforce` mode the last handler of the guard sends the request
-itself, so a handler behind it does not run. Code that adds a handler to the
+itself, so a handler behind it does not run, and neither does one that code sets
+with :php:`setHandler()`. Code that adds a handler to the
 stack of a client with :php:`push()`, for example to sign or to log each
 request, puts it there. In :literal:`observe` and :literal:`disabled` mode such
 a handler runs, and it can change the request after the guard has judged it. Add

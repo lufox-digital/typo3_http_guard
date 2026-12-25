@@ -105,8 +105,8 @@ PSR-Komponenten und Symfony bereit.
 .. code-block:: bash
     :caption: Tabelle der Schaltzentrale und Diagnose im klassischen Projekt
 
-    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 cache:flush
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
@@ -284,9 +284,22 @@ zuerst deren Changelog lesen und dann die Versionsbedingung mit
 In einer klassischen Installation wird die Extension im Extension Manager
 aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit
 aktivierter Option :guilabel:`Overwrite` (vorhandene Extension
-überschreiben). Danach die Befehle aus :ref:`installation-classic` ausführen.
+überschreiben). Direkt nach dem Austausch der Dateien :literal:`cache:flush`
+ausführen, auch auf dem Weg zurück zu einer früheren Version: TYPO3 behält den
+bisherigen Service-Container, der nicht zu den neuen Dateien passt, deshalb
+antworten Website und Backend mit HTTP 500, bis alle Caches geleert sind. Danach
+die übrigen Befehle aus :ref:`installation-classic` ausführen.
 :literal:`extension:setup` ergänzt die Tabelle der :ref:`control-center` um das,
 was eine neue Version braucht.
+
+Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
+Website mit HTTP 500 antwortet. Die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL`
+anlegen, in TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
+:literal:`/typo3/install.php` öffnen, mit dem Passwort des Install Tools
+anmelden und :guilabel:`Maintenance > Flush cache` wählen. An die Stelle von
+:literal:`extension:setup` tritt dort :guilabel:`Analyze Database Structure`.
+Der letzte Ausweg für die Caches ist, den Ordner :file:`typo3temp/var/cache/` zu
+löschen.
 
 Nach jeder Policy- oder Paketänderung die Caches neu aufbauen und langlebige
 Worker neu starten: Ein Client behält die Policy, mit der er erzeugt wurde.
@@ -318,9 +331,10 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
     :php:`ConnectionClientFactoryInterface` oder
     :php:`PublicFetchClientInterface` injizieren oder :php:`TargetNormalizer`
     verwenden, benötigen einen eigenen Ersatz. Auch ein injiziertes Interface
-    der Extension verhindert, dass TYPO3 seinen Service-Container baut.
-    :php:`catch`-Blöcke für :php:`OutboundPolicyExceptionInterface` dürfen
-    bleiben.
+    der Extension verhindert, dass TYPO3 seinen Service-Container baut. Auch
+    :php:`before('lf/http-guard-terminal', ...)` ersetzen: Fehlt dieser Handler,
+    wirft Guzzle eine Exception. :php:`catch`-Blöcke für
+    :php:`OutboundPolicyExceptionInterface` dürfen bleiben.
 3.  Hat die :ref:`control-center` Entscheidungen aufgezeichnet, ihre Zähler
     mit :literal:`http-guard:statistics-prune --all` löschen. Nach dem
     Entfernen bietet :guilabel:`Analyze Database Structure` im Wartungsmodul

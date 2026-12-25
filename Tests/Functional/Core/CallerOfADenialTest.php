@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LogLevel;
-use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\Processor\IntrospectionProcessor;
 use TYPO3\CMS\Core\Log\Writer\FileWriter;
@@ -24,6 +23,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 /** The administrator guide has a command that finds the code behind a denied request in the log. Here is its filter, applied to a real record. */
 final class CallerOfADenialTest extends FunctionalTestCase
 {
+    use CallersInTheLog;
     use RefusedRequests;
 
     private const LOG = 'typo3temp/var/log/denials.log';
@@ -51,10 +51,9 @@ final class CallerOfADenialTest extends FunctionalTestCase
     {
         self::assertSame($reason, self::refusal(fn () => $request($this)));
 
-        $files = $this->filesOfTheLastDenial();
-        foreach ($this->filters() as $page => $filter) {
-            $others = array_values(array_filter($files, static fn (string $file): bool => preg_match($filter, $file) === 0));
-            self::assertSame(__FILE__, $others[0] ?? null, $page);
+        $events = self::events(self::LOG);
+        foreach (self::callers($events[count($events) - 1]) as $page => $file) {
+            self::assertSame(__FILE__, $file, $page);
         }
     }
 
@@ -63,38 +62,5 @@ final class CallerOfADenialTest extends FunctionalTestCase
         yield 'request factory' => [PolicyException::ADDRESS_FORBIDDEN, static fn (self $test): mixed => $test->get(RequestFactory::class)->request(self::REFUSED)];
         yield 'client of the container' => [PolicyException::ADDRESS_FORBIDDEN, static fn (self $test): mixed => $test->get(ClientInterface::class)->sendRequest(new Request('GET', self::REFUSED))];
         yield 'lazy bound client' => [PolicyException::ENDPOINT_MISMATCH, static fn (self $test): mixed => $test->get('other_extension.orders')->sendRequest(new Request('DELETE', 'https://erp.example.org/orders/1'))];
-    }
-
-    /** @return list<string> */
-    private function filesOfTheLastDenial(): array
-    {
-        $records = file(Environment::getPublicPath() . '/' . self::LOG, FILE_IGNORE_NEW_LINES);
-        self::assertIsArray($records);
-        self::assertSame(1, preg_match('/Outbound HTTP policy decision - (\{.*\})$/', $records[count($records) - 1], $match));
-        $event = json_decode($match[1] ?? '', true, 512, JSON_THROW_ON_ERROR);
-        self::assertIsArray($event);
-        self::assertIsArray($event['backtrace'] ?? null);
-        $files = [];
-        foreach ($event['backtrace'] as $frame) {
-            $file = is_array($frame) ? ($frame['file'] ?? null) : null;
-            if (is_string($file)) {
-                // The filter knows the directory of the installed package, not the one of this repository.
-                $files[] = str_replace(dirname(__DIR__, 3) . '/Classes/', '/vendor/lufox/lf-http-guard/Classes/', $file);
-            }
-        }
-
-        return $files;
-    }
-
-    /** @return array<string, string> the regular expression in each copy of the command */
-    private function filters(): array
-    {
-        $filters = [];
-        foreach (['AdministratorGuide/_ListDenials.sh', 'Localization.de_DE/AdministratorGuide/Setup.rst', 'Localization.de_DE/AdministratorGuide/Auditing.rst'] as $page) {
-            self::assertSame(1, preg_match('/\| test\("([^"]+)"\) \| not/', (string) file_get_contents(dirname(__DIR__, 3) . '/Documentation/' . $page), $match), $page);
-            $filters[$page] = '~' . ($match[1] ?? '') . '~';
-        }
-
-        return $filters;
     }
 }

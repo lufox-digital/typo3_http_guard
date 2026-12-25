@@ -119,9 +119,11 @@ vergleichen, bevor sie als Angriff behandelt werden.
         :literal:`transport_unsupported`
       - Die Meldung im TYPO3-Log lesen und :literal:`http-guard:doctor`
         ausführen: Sie nennen die Ursache von
-        :literal:`configuration_invalid`. Die installierten Versionen und
-        die Policy mit dem letzten funktionierenden Release vergleichen; die
-        Änderung zurückrollen.
+        :literal:`configuration_invalid`. Startet auch dieser Befehl nicht,
+        sendet eine Extension eine Anfrage zu früh; wie sie zu finden ist,
+        beschreibt :ref:`developer-troubleshooting-configuration-invalid`. Die
+        installierten Versionen und die Policy mit dem letzten funktionierenden
+        Release vergleichen; die Änderung zurückrollen.
     * - :literal:`endpoint_mismatch`
       - Bei einer HTTP-Anfrage: Das Zielsystem ist umgezogen, oder der Code
         ruft einen anderen Origin oder eine andere Methode auf. Mit dem Profil
@@ -224,9 +226,14 @@ Schritt 3b: Eine unterbrochene Integration reparieren
     Änderung zurückzurollen. Lässt sich ein ungeschützter Modus nicht
     vermeiden, sollte es :literal:`observe` sein, damit weiterhin Ereignisse
     geschrieben werden. In diesem Fall den Zeitraum begrenzen und die
-    Entscheidung festhalten. Gegen :literal:`configuration_invalid` hilft
-    keiner der beiden Modi: Eine ungültige Policy oder eine kollidierende
-    Registrierung stoppt TYPO3 in jedem Modus.
+    Entscheidung festhalten. Keiner der beiden Modi hilft, wenn eine ungültige
+    Policy, eine fremde Klasse anstelle der Request-Factory oder ein nicht
+    aufrufbarer Handler TYPO3 mit :literal:`configuration_invalid` stoppt: Das
+    geschieht in jedem Modus. Eine Anfrage, die eine Extension zu früh sendet,
+    stoppt TYPO3 nur im Modus :literal:`enforce`. In den anderen Modi startet
+    TYPO3, aber diese Anfrage geht ohne den Guard hinaus: die Extension
+    korrigieren und dann zurückschalten; siehe
+    :ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _admin-incident-avoid:
 

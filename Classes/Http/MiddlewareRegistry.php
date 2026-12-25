@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Lufox\LfHttpGuard\Http;
 
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\HandlerStack;
+use InvalidArgumentException;
 use Lufox\HttpGuard\Client\GuardedClientFactory;
 use Lufox\HttpGuard\Client\MiddlewarePair;
 use Lufox\HttpGuard\PolicyException;
@@ -172,6 +176,25 @@ final class MiddlewareRegistry
             if ($middleware instanceof BoundaryMiddleware || $middleware instanceof TerminalGuardMiddleware) {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    /** Whether a client contains the handlers of the guard. A project can put a class of its own in place of the client factory of the Core. */
+    public static function guards(ClientInterface $client): bool
+    {
+        $stack = $client instanceof Client ? $client->getConfig('handler') : null;
+        if (!$stack instanceof HandlerStack) {
+            return false;
+        }
+        $copy = clone $stack;
+        try {
+            foreach ([self::BOUNDARY, self::TERMINAL] as $layer) {
+                $copy->before($layer, static fn (callable $next): callable => $next);
+            }
+        } catch (InvalidArgumentException) {
+            return false;
         }
 
         return true;
