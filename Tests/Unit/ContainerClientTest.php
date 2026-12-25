@@ -25,8 +25,11 @@ use LogicException;
 use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
+use Netresearch\HttpGuard\SystemClock;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PhpToken;
@@ -157,6 +160,25 @@ final class ContainerClientTest extends TestCase
             static fn (ContainerBuilder $services): mixed => $services->register('own', Client::class)
                 ->setFactory([new Definition(GuzzleClientFactory::class), 'getClient'])->setPublic(true),
         ];
+    }
+
+    /** The guard has to put its layers into the handler stack of the client. */
+    #[DataProvider('clientsWithoutAStack')]
+    public function testAClientThatCannotTakeTheLayersOfTheGuardIsRefused(bool $guzzle): void
+    {
+        $client  = $guzzle ? new Client(['handler' => static fn (): never => throw new LogicException('No request is sent')]) : $this->createStub(GuzzleClientInterface::class);
+        $clients = $this->createStub(GuzzleClientFactory::class);
+        $clients->method('getClient')->willReturn($client);
+        $unused  = static fn (): never => throw new LogicException('Nothing is reported');
+        $factory = new ContainerClientFactory(new DiagnosticBootState(), new LibraryServiceFactory(new LogManager()), new SystemClock(), $unused, $unused);
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        $factory->create($clients);
+    }
+
+    public static function clientsWithoutAStack(): iterable
+    {
+        yield 'the client of Guzzle with a handler that is no stack' => [true];
+        yield 'another client' => [false];
     }
 
     public function testTheConfiguratorOfAProjectGetsAGuardedClient(): void
