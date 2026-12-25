@@ -24,9 +24,12 @@ use GuzzleHttp\Psr7\Uri;
 use LogicException;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
+use Netresearch\HttpGuard\SystemClock;
+use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
+use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PhpToken;
@@ -160,6 +163,25 @@ final class ContainerClientTest extends TestCase
             static fn (ContainerBuilder $services): mixed => $services->register('own', Client::class)
                 ->setFactory([new Definition(GuzzleClientFactory::class), 'getClient'])->setPublic(true),
         ];
+    }
+
+    /** The guard has to put its layers into the handler stack of the client. */
+    #[DataProvider('clientsWithoutAStack')]
+    public function testAClientThatCannotTakeTheLayersOfTheGuardIsRefused(bool $guzzle): void
+    {
+        $client  = $guzzle ? new Client(['handler' => static fn (): never => throw new LogicException('No request is sent')]) : $this->createStub(GuzzleClientInterface::class);
+        $clients = $this->createStub(GuzzleClientFactory::class);
+        $clients->method('getClient')->willReturn($client);
+        $unused  = static fn (): never => throw new LogicException('Nothing is reported');
+        $factory = new ContainerClientFactory(new DiagnosticBootState(), new LibraryServiceFactory(new LogManager()), new SystemClock(), $unused, $unused);
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        $factory->create($clients);
+    }
+
+    public static function clientsWithoutAStack(): iterable
+    {
+        yield 'the client of Guzzle with a handler that is no stack' => [true];
+        yield 'another client' => [false];
     }
 
     public function testTheConfiguratorOfAProjectGetsAGuardedClient(): void
@@ -484,21 +506,6 @@ final class ContainerClientTest extends TestCase
         yield 'without a client' => ['failingClientFactory', false];
     }
 
-    /** The guard adds its layers to the stack of handlers. A client without one would send past them, so nobody gets it. */
-    #[DataProvider('clientFactoriesWithoutAStack')]
-    public function testTheContainerGivesNobodyAClientWithoutAStackOfHandlers(string $method): void
-    {
-        $container = $this->container('observe', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
-        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
-        $container->get(ClientInterface::class);
-    }
-
-    public static function clientFactoriesWithoutAStack(): iterable
-    {
-        yield 'a client of Guzzle with a function in its place' => ['plainClientFactory'];
-        yield 'a client of another class' => ['otherClientFactory'];
-    }
-
     /** Guzzle creates no client with such a setting, so every request fails. The command still has to answer. */
     public function testTheDoctorAnswersWhenGuzzleRefusesTheHttpSettings(): void
     {
@@ -543,11 +550,6 @@ final class ContainerClientTest extends TestCase
     public static function plainClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
-    }
-
-    public static function otherClientFactory(): GuzzleClientFactory
-    {
-        return self::clientFactory(static fn (): GuzzleClientInterface => self::createStub(GuzzleClientInterface::class));
     }
 
     public static function failingClientFactory(): GuzzleClientFactory
