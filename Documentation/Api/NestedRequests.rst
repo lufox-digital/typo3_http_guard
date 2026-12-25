@@ -28,20 +28,34 @@ log system. Check the address of the log system with
 :literal:`http-guard:policy-check` first.
 
 While the log writer waits for its request, promise callbacks of the application
-can send further requests. Their refusals are logged. When the guard cannot tell
-whose request it is, it only counts a permission.
+can send further requests. Their refusals are logged. The guard recognizes whose
+request a callback sends when the callback gets the response or the failure
+itself. It cannot tell when the callback gets a value made from them, such as a
+token or the list of :php:`Utils::settle()`. Then it only counts a permission,
+and it logs a refusal once a minute for each server and reason.
 
 A log writer that collects its records and sends them later, for example at the
 end of the process, sends requests like any other code: the guard logs the
-decisions on them. Such a writer should send once and not until nothing is left,
-because with :literal:`logging.allowedSampleRate` set to 1 each request causes
-the next record.
+decisions on them. The same holds for a request that such a callback sends after
+the writer has returned. Such a writer should send once and not until nothing is
+left, because with :literal:`logging.allowedSampleRate` set to 1 each request
+causes the next record.
 
 A log writer that sends the log entries to a server in the internal network
 needs the client that is bound to an endpoint profile; see :ref:`api-endpoint`.
-This client exists only after TYPO3 has booted: ask for it with the first entry,
-not in the constructor of the writer. Catch the exceptions of its requests,
-because TYPO3 passes them on to the code that writes the log entry.
+This client exists only after TYPO3 has booted, in every mode: ask for it when
+an entry is written, not in the constructor of the writer. An entry can also
+come earlier, for example for a PHP warning in an :file:`ext_localconf.php`;
+:php:`forEndpoint()` then throws. TYPO3 passes every exception of a writer on to
+the code that writes the log entry, and while TYPO3 boots, an uncaught one stops
+it. Therefore catch the exceptions of both calls:
+
+.. literalinclude:: _LogServerWriter.php
+    :language: php
+    :caption: Classes/Log/LogServerWriter.php in a sitepackage
+
+Configure a file writer of TYPO3 beside it: it keeps the entries that do not
+reach the log server.
 
 A decision reporter of your own that sends a request for every event has to skip
 the events whose property :php:`nested` is :php:`true`. A resolver of your own

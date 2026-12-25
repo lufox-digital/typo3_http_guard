@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Integration;
 
 use Closure;
+use Composer\InstalledVersions;
 use DateTimeImmutable;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\{ConnectException, GuzzleException, TooManyRedirectsException};
@@ -23,7 +24,7 @@ use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, GuardConfig, NullDecisionReporter, OutboundPolicyExceptionInterface, PolicyEngine, PolicyException, PolicyRegistry, PublicFetchLimitException, PublicFetchLimits, Resolution, ResolverInterface, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, NullDecisionReporter, OutboundPolicyExceptionInterface, PolicyEngine, PolicyException, PolicyRegistry, PublicFetchLimitException, PublicFetchLimits, Resolution, ResolverInterface, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory, Psr18Client};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunInSeparateProcess};
@@ -141,6 +142,7 @@ final class ProductionTransportTest extends TestCase
         ?TransportResolver $resolver = null,
         ?TransportStackProvider $provider = null,
         ?TransportClock $clock = null,
+        ?DecisionReporterInterface $reporter = null,
     ): array {
         $config = GuardConfig::fromArray($input);
         $clock ??= new TransportClock();
@@ -152,7 +154,7 @@ final class ProductionTransportTest extends TestCase
             $resolver,
             $registry,
             $clock,
-            new NullDecisionReporter(),
+            $reporter ?? new NullDecisionReporter(),
         );
 
         return [new GuardedClientFactory($engine, $config, $registry, $provider), $resolver, $clock, $registry];
@@ -590,7 +592,19 @@ final class ProductionTransportTest extends TestCase
         // This answer needs 0.6 seconds.
         self::assertSame('answer with 17 bytes', $refusal('/slow', new PublicFetchLimits()));
         self::assertSame('Public Fetch takes longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
-        self::assertSame('Public Fetch: the answer is compressed more than once', $refusal('/nested', new PublicFetchLimits()));
+        $packed = 'Public Fetch: the answer is compressed more than once';
+        self::assertSame($packed, $refusal('/nested', new PublicFetchLimits()));
+        // The transport of enforce mode reads each header line itself. The other modes have only what Guzzle makes of them:
+        // it lost the lines before 7.17.4 and 8.6.4, and refuses such an answer since then.
+        try {
+            $hidden = $refusal('/hidden-codings', new PublicFetchLimits());
+        } catch (GuzzleException) {
+            $hidden = 'refused by Guzzle';
+        }
+        $guzzle = (string) InstalledVersions::getVersion('guzzlehttp/guzzle');
+        $loses  = version_compare($guzzle, version_compare($guzzle, '8', '<') ? '7.17.4' : '8.6.4', '<');
+        self::assertSame($mode === 'enforce' ? $packed : ($loses ? 'answer with 4 bytes' : 'refused by Guzzle'), $hidden);
+        self::assertSame($mode === 'enforce' ? 'answer with 4 bytes' : $packed, $refusal('/forwarded-coding', new PublicFetchLimits()));
         foreach (['/trailers/5', '/names/1900'] as $path) {
             self::assertSame('answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
         }
@@ -615,10 +629,7 @@ final class ProductionTransportTest extends TestCase
             self::fail('An answer without its headers was accepted');
         } catch (ClientExceptionInterface $failure) {
             self::assertNotInstanceOf(PublicFetchLimitException::class, $failure);
-            if ($failure instanceof OutboundPolicyExceptionInterface) {
-                // The guard has refused the second attempt, although the server has got the first one.
-                self::assertSame(['enforce', 'transport_unsupported'], [$mode, $failure->reasonCode()]);
-            }
+            self::assertNotInstanceOf(OutboundPolicyExceptionInterface::class, $failure);
         }
         self::assertSame(1, $requests() - $before);
     }
@@ -631,6 +642,7 @@ final class ProductionTransportTest extends TestCase
             ':9/'         => ConnectException::class,
             ':8090/loop'  => TooManyRedirectsException::class,
             ':8090/reset' => GuzzleException::class,
+            ':8090/cut'   => GuzzleException::class,
         ] as $target => $class) {
             try {
                 $factory->publicFetch()->fetch(new Uri('http://203.0.115.100' . $target));
@@ -717,6 +729,34 @@ final class ProductionTransportTest extends TestCase
         }
         self::assertSame(0, $binding->driver->counters()['active']);
         $this->assertConnectionClosed($this->connectionForPath($path), $path);
+    }
+
+    /** Guzzle repeats such a request itself, which one decision does not permit. The policy allows the server, so it is no refusal. */
+    public function testAnAnswerThatBreaksOffIsAFailureOfTheServer(): void
+    {
+        $reporter = new class implements DecisionReporterInterface {
+            /** @var list<string> */
+            public array $decisions = [];
+
+            public function report(DecisionEvent $event): void
+            {
+                $this->decisions[] = $event->decision;
+            }
+        };
+        [$factory] = $this->fixture(reporter: $reporter);
+        $client    = $factory->createTransport()->client;
+        $requests  = fn (): int => $this->counters()['public-a']['paths']['/cut'] ?? 0;
+        foreach (['GET' => null, 'POST' => 'order'] as $method => $body) {
+            $before = $requests();
+            try {
+                $client->request($method, 'http://guard.test:8090/cut', ['body' => $body]);
+                self::fail('An answer without its headers was accepted');
+            } catch (GuzzleException $failure) {
+                self::assertNotInstanceOf(PolicyException::class, $failure);
+            }
+            self::assertSame(1, $requests() - $before, $method);
+        }
+        self::assertSame(['allow', 'allow'], $reporter->decisions);
     }
 
     public function testParallelSameAuthorityPlansCannotContaminate(): void
@@ -1617,6 +1657,29 @@ final class ProductionTransportTest extends TestCase
         $this->zeroContact(fn () => $factory->createTransport(), 'configuration_invalid');
     }
 
+    /**
+     * TYPO3 creates its client with the handlers of the guard, and a project can add one to that client with push().
+     * It then stands behind the guard, which sends an enforced transfer itself.
+     */
+    public function testAHandlerBehindTheGuardRunsOnlyWhereNothingIsEnforced(): void
+    {
+        foreach (['enforce' => 'nobody', 'observe' => 'project', 'disabled' => 'project'] as $mode => $expected) {
+            [$factory] = $this->fixture(['mode' => $mode]);
+            $pair      = $factory->middlewarePair();
+            $ran       = 'nobody';
+            $leaf      = static fn (): PromiseInterface => Create::promiseFor(new Response(204));
+            $stack     = HandlerStack::create($leaf);
+            $stack->push($pair->boundary, 'nr/http-guard-boundary');
+            $stack->push($pair->terminal, 'nr/http-guard-terminal');
+            $stack->push(Middleware::tap(static function () use (&$ran): void {
+                $ran = 'project';
+            }), 'project');
+            $response = (new Client(['handler' => $stack]))->request('GET', 'http://guard.test:8090/echo');
+            self::assertSame($mode === 'enforce' ? 200 : 204, $response->getStatusCode(), $mode);
+            self::assertSame($expected, $ran, $mode);
+        }
+    }
+
     public function testLargeResponseUsesCallerSinkWithoutGuardBodyCopy(): void
     {
         [$factory] = $this->fixture();
@@ -1640,10 +1703,10 @@ final class ProductionTransportTest extends TestCase
         $config   = GuardConfig::fromArray(['mode' => 'observe']);
         $clock    = new TransportClock();
         $registry = new PolicyRegistry($config, $clock);
-        $reporter = new class implements \Netresearch\HttpGuard\DecisionReporterInterface {
+        $reporter = new class implements DecisionReporterInterface {
             public array $events = [];
 
-            public function report(\Netresearch\HttpGuard\DecisionEvent $event): void
+            public function report(DecisionEvent $event): void
             {
                 $this->events[] = $event;
             }

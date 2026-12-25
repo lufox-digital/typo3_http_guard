@@ -84,12 +84,15 @@ auch eine flache Hostliste für nr-vault, gibt keinen Zugriff auf interne
 Adressen.
 
 Fehlt eine der beiden Guard-Middlewares oder steht sie nicht an ihrer
-Position, werden die HTTP-Anfragen auf diesen Pfaden abgelehnt. Wird die
-installierte Version von Guzzle oder cURL nicht unterstützt, geschieht das im
-Modus :literal:`enforce`. Fehlen beide Middlewares, lehnen die
-:php:`RequestFactory` und der HTTP-Client des Containers ihre Anfragen im Modus
-:literal:`enforce` mit :literal:`configuration_invalid` ab; welche Clients dann
-ungeschützt senden, nennt die folgende Liste.
+Position, werden die HTTP-Anfragen auf diesen Pfaden mit
+:literal:`configuration_invalid` abgelehnt. In den Modi :literal:`observe` und
+:literal:`disabled` gibt es eine Ausnahme: Der HTTP-Client des Containers sendet
+dann ohne den Guard, und wenn beide Middlewares fehlen, auch die
+:php:`RequestFactory`. Der Modus :literal:`observe` meldet jede dieser Anfragen
+als :literal:`would_deny`. Fehlen beide, können andere Clients in jedem Modus
+ungeschützt sein; die folgende Liste nennt sie. Wird die installierte Version
+von Guzzle oder cURL nicht unterstützt, werden Anfragen im Modus
+:literal:`enforce` abgelehnt.
 
 HTTP Guard ersetzt keine Netzwerk-Firewall: Die Extension kann nicht
 verhindern, dass PHP-Code eigene Verbindungen aufbaut. Folgende Pfade sind
@@ -99,8 +102,9 @@ Netzwerkmaßnahme:
 * Anfragen, die gesendet werden, bevor der Guard am Ende des Starts von TYPO3
   registriert ist. Im Modus :literal:`enforce` lehnen die :php:`RequestFactory`
   und der HTTP-Client des Containers sie mit :literal:`configuration_invalid`
-  ab. In den Modi :literal:`observe` und :literal:`disabled` werden sie ohne
-  Ereignis gesendet. Der Guard registriert seine Handler in einem Listener für
+  ab. Im Modus :literal:`observe` werden sie gesendet und als
+  :literal:`would_deny` gemeldet, im Modus :literal:`disabled` ohne Ereignis
+  gesendet. Der Guard registriert seine Handler in einem Listener für
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener einer
   anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
   Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
@@ -126,10 +130,7 @@ Netzwerkmaßnahme:
   zugewiesen hat, zum Beispiel in :file:`ext_tables.php` oder in einem
   Event-Listener. Ein solcher Client behält die Handler dieses Moments. Dasselbe
   gilt für einen Client, den ein Projekt mit einer eigenen Factory oder mit
-  einer Expression in den Container legt. In den Modi :literal:`observe` und
-  :literal:`disabled` senden auch die :php:`RequestFactory` und der HTTP-Client
-  des Containers ohne den Guard, solange seine Middlewares nicht registriert
-  sind.
+  einer Expression in den Container legt.
 * Eine :php:`RequestFactory`, die Code mit einem Argument erzeugt, bevor TYPO3
   HTTP Guard lädt, zum Beispiel in einer :file:`ext_localconf.php`. Sie ist die
   Klasse des Core. In jedem Modus sendet sie ohne den Guard, bis die Middlewares
@@ -144,8 +145,18 @@ Netzwerkmaßnahme:
 * Die Extension nr-vault, solange der optionale Adapter-Patch nicht
   eingespielt ist; siehe :ref:`api-vault`.
 
-Anfragen auf diesen Pfaden hinterlassen kein Entscheidungsereignis. Wie sich
-diese Lücken schließen lassen, beschreibt :ref:`admin-pitfalls-coverage`.
+Abgesehen von den frühen Anfragen im ersten Punkt hinterlassen Anfragen auf
+diesen Pfaden kein Entscheidungsereignis. Wie sich diese Lücken schließen
+lassen, beschreibt :ref:`admin-pitfalls-coverage`.
+
+Im Modus :literal:`enforce` sendet der letzte Handler des Guards die Anfrage
+selbst, daher läuft ein Handler dahinter nicht. Code, der dem Stack eines
+Clients mit :php:`push()` einen Handler hinzufügt, etwa um jede Anfrage zu
+signieren oder zu protokollieren, setzt ihn dorthin. In den Modi
+:literal:`observe` und :literal:`disabled` läuft ein solcher Handler und kann
+die Anfrage ändern, nachdem der Guard sie beurteilt hat. Stattdessen ist er mit
+:php:`before('nr/http-guard-terminal', ...)` oder :php:`unshift()`
+hinzuzufügen.
 
 Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung aufbauen
 darf. Die Größe einer HTTP-Antwort und die Gesamtdauer einer Anfrage begrenzt

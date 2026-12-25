@@ -31,22 +31,75 @@ Die Adresse des Log-Systems am besten vorher mit
 :literal:`http-guard:policy-check` prüfen.
 
 Während der Log-Writer auf seine Anfrage wartet, können Promise-Callbacks der
-Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Kann der
-Guard nicht feststellen, wessen Anfrage es ist, zählt er eine Erlaubnis nur.
+Anwendung weitere Anfragen senden. Deren Ablehnungen stehen im Log. Der Guard
+erkennt, wessen Anfrage ein Callback sendet, wenn der Callback die Antwort oder
+den Fehler selbst erhält. Erhält der Callback einen daraus gebildeten Wert, etwa
+ein Token oder die Liste von :php:`Utils::settle()`, erkennt der Guard das
+nicht. Dann zählt er eine Erlaubnis nur, und eine Ablehnung steht je Server und
+Grund einmal pro Minute im Log.
 
 Ein Log-Writer, der seine Einträge sammelt und später sendet, zum Beispiel am
 Ende des Prozesses, sendet Anfragen wie jeder andere Code: Der Guard
-protokolliert die Entscheidungen darüber. Ein solcher Writer sollte einmal
-senden und nicht so lange, bis nichts mehr übrig ist, denn mit dem Wert 1 für
-:literal:`logging.allowedSampleRate` verursacht jede Anfrage den nächsten
-Eintrag.
+protokolliert die Entscheidungen darüber. Das gilt auch für eine Anfrage, die
+ein solcher Callback sendet, nachdem der Writer zurückgekehrt ist. Ein solcher
+Writer sollte einmal senden und nicht so lange, bis nichts mehr übrig ist, denn
+mit dem Wert 1 für :literal:`logging.allowedSampleRate` verursacht jede Anfrage
+den nächsten Eintrag.
 
 Ein Log-Writer, der die Log-Einträge an einen Server im internen Netz sendet,
 braucht den Client, der an ein Endpunktprofil gebunden ist; siehe
-:ref:`api-endpoint`. Diesen Client gibt es erst, wenn TYPO3 gestartet ist: Er
-ist mit dem ersten Eintrag anzufordern, nicht im Konstruktor des Writers. Der
-Writer muss die Exceptions seiner Anfragen fangen, weil TYPO3 sie an den Code
-weitergibt, der den Log-Eintrag schreibt.
+:ref:`api-endpoint`. Diesen Client gibt es in jedem Modus erst, wenn TYPO3
+gestartet ist: Er ist beim Schreiben eines Eintrags anzufordern, nicht im
+Konstruktor des Writers. Ein Eintrag kann auch früher kommen, zum Beispiel für
+eine PHP-Warnung in einer :file:`ext_localconf.php`; :php:`forEndpoint()` wirft
+dann eine Exception. TYPO3 gibt jede Exception eines Writers an den Code weiter,
+der den Log-Eintrag schreibt, und während TYPO3 startet, beendet sie den Start,
+wenn niemand sie fängt. Deshalb sind die Exceptions beider Aufrufe zu fangen:
+
+.. code-block:: php
+    :caption: Classes/Log/LogServerWriter.php in einem Sitepackage
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace Vendor\SitePackage\Log;
+
+    use GuzzleHttp\Psr7\Request;
+    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Psr\Http\Client\ClientInterface;
+    use Throwable;
+    use TYPO3\CMS\Core\Log\LogRecord;
+    use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
+    use TYPO3\CMS\Core\Log\Writer\WriterInterface;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    final class LogServerWriter extends AbstractWriter
+    {
+        private ?ClientInterface $client = null;
+
+        public function writeLog(LogRecord $record): WriterInterface
+        {
+            try {
+                $this->client ??= GeneralUtility::makeInstance(
+                    EndpointClientFactoryInterface::class,
+                )->forEndpoint('log-server');
+                $this->client->sendRequest(new Request(
+                    'POST',
+                    'https://logs.internal.example/entries',
+                    [],
+                    (string) $record,
+                ));
+            } catch (Throwable) {
+                // TYPO3 startet noch, oder der Log-Server ist nicht erreichbar.
+            }
+
+            return $this;
+        }
+    }
+
+Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
+die den Log-Server nicht erreichen.
 
 Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
 die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert

@@ -210,24 +210,26 @@ hinzugefügt, geändert oder umbenannt wurden. Die durch NUL-Zeichen getrennte
 Dateiliste von Git wird geprüft und in Form von Pfadargumenten an Infection
 übergeben. Infection mutiert die vollständigen Dateien einschließlich
 unveränderter Funktionen, direkt unter :file:`Classes/` und in
-Unterverzeichnissen. Für MSI und Covered MSI gilt weiterhin die Schwelle von
-jeweils 90 %; Standardmutatoren, nicht abgedeckte Mutanten und gemessene
-Fehler bleiben im Prüfumfang.
+Unterverzeichnissen. Eine Datei, in der sich gegenüber dem Basiscommit nur
+Kommentare oder das Layout unterscheiden, entfällt, denn sie enthält dieselben
+Mutanten. Für MSI und Covered MSI gilt weiterhin die Schwelle von jeweils 90 %;
+Standardmutatoren, nicht abgedeckte Mutanten und gemessene Fehler bleiben im
+Prüfumfang.
 
 Die Zusammenfassung des Jobs nennt jeden Mutanten, den kein Test bemerkt hat,
 zuerst die auf geänderten Zeilen. Bis zu zehn geänderte Zeilen erhalten im
 Pull Request eine Anmerkung. Die Liste entscheidet nichts; ein Mutant, der
 nichts ändert, braucht keinen Test.
 
-Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien wird die
-Mutationsmessung ausdrücklich als übersprungen dokumentiert. Unit-Tests und
-native Verhaltensprüfungen laufen weiterhin; daraus ergibt sich kein
-Mutationswert. Zeitgesteuerte Läufe, Pushes auf :literal:`main` und manuelle
-Aufrufe prüfen das gesamte Verzeichnis :file:`Classes/` ohne Auswahl
-geänderter Dateien. Die vollständige Prüfung der Alpha-Version wird
-gesondert dokumentiert, mit dem tatsächlich gemessenen Wert und dem
-zugehörigen Quellstand. Eine konfigurierte Schwelle belegt noch keinen
-erfolgreichen Lauf.
+Ohne hinzugefügte, geänderte oder umbenannte produktive PHP-Dateien, oder wenn
+sich nur deren Kommentare oder Layout geändert haben, wird die Mutationsmessung
+ausdrücklich als übersprungen dokumentiert. Unit-Tests und native
+Verhaltensprüfungen laufen weiterhin; daraus ergibt sich kein Mutationswert.
+Zeitgesteuerte Läufe, Pushes auf :literal:`main` und manuelle Aufrufe prüfen das
+gesamte Verzeichnis :file:`Classes/` ohne Auswahl geänderter Dateien. Die
+vollständige Prüfung der Alpha-Version wird gesondert dokumentiert, mit dem
+tatsächlich gemessenen Wert und dem zugehörigen Quellstand. Eine konfigurierte
+Schwelle belegt noch keinen erfolgreichen Lauf.
 
 .. _development-evidence:
 

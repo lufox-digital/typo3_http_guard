@@ -109,9 +109,9 @@ Decisions, not requests
     redirect is followed. With a connection profile every file operation and
     every socket is one decision; a refused SSH host key or FTP reply is a
     second one. :literal:`http-guard:policy-check` and
-    :literal:`http-guard:connection-check` are not counted. Refusals before the
-    guard is registered at the end of TYPO3's boot process are not counted
-    either; they are only in the decision log.
+    :literal:`http-guard:connection-check` are not counted. Decisions on
+    requests before the guard is registered at the end of TYPO3's boot process
+    are not counted either; they are only in the decision log.
 
 Code that bypasses the guard is invisible
     Direct cURL calls, sockets, stream wrappers and HTTP clients of

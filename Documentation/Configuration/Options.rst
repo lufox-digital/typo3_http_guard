@@ -68,9 +68,12 @@ Mode and addresses
         * - Denied request
           - Fails with :php:`PolicyException`.
           - Is sent anyway, except with an invalid policy or registration
-            (:literal:`configuration_invalid`).
+            (:literal:`configuration_invalid`). With an invalid registration,
+            some clients send without the guard, which is reported; see
+            :ref:`security-coverage`.
           - Is sent anyway, except with an invalid policy or registration
-            (:literal:`configuration_invalid`).
+            (:literal:`configuration_invalid`). With an invalid registration,
+            some clients send without the guard; see :ref:`security-coverage`.
         * - Connection bound to verified addresses
           - Yes.
           - No.

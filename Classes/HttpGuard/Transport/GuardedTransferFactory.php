@@ -31,7 +31,7 @@ final readonly class GuardedTransferFactory
 
     /**
      * @param array<string,mixed> $leafOptions
-     * @param string|null         $correlationId the identifier that the events of this request share
+     * @param string|null         $correlationId the identifier that the events of this request share, null for a new one
      */
     public function send(RequestInterface $request, array $leafOptions, ?string $correlationId = null): PromiseInterface
     {

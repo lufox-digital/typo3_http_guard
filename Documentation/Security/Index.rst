@@ -78,11 +78,14 @@ TYPO3 itself apply in addition. An entry in :literal:`HTTP.allowed_hosts`,
 including a flat host list for nr-vault, gives no access to internal addresses.
 
 If one of the two guard middlewares is missing or not at its position, HTTP
-requests on these paths are denied. If the installed Guzzle or cURL version is
-not supported, they are denied in :literal:`enforce` mode. If both middlewares
-are missing, :php:`RequestFactory` and the HTTP client of the container refuse
-their requests in :literal:`enforce` mode with :literal:`configuration_invalid`;
-the list below names the clients that are then unguarded.
+requests on these paths are denied with :literal:`configuration_invalid`. The
+modes :literal:`observe` and :literal:`disabled` have an exception: the HTTP
+client of the container then sends without the guard, and so does
+:php:`RequestFactory` when both middlewares are missing. Mode :literal:`observe`
+reports each of these requests as :literal:`would_deny`. When both are missing,
+other clients can be unguarded in every mode; the list below names them. If the
+installed Guzzle or cURL version is not supported, requests are denied in
+:literal:`enforce` mode.
 
 HTTP Guard does not replace a network firewall: it cannot stop PHP code that
 opens its own connections. The following paths are not covered. They need an
@@ -91,8 +94,9 @@ integration of their own or a network control:
 * Requests before the guard is registered at the end of TYPO3's boot process. In
   :literal:`enforce` mode, the :php:`RequestFactory` and the HTTP client of the
   container refuse them with :literal:`configuration_invalid`. In
-  :literal:`observe` and :literal:`disabled` mode they are sent without an
-  event. The guard registers its handlers in a listener for
+  :literal:`observe` mode they are sent and reported as :literal:`would_deny`,
+  in :literal:`disabled` mode they are sent without an event. The guard
+  registers its handlers in a listener for
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
   extension for the same event may run before it: give one that sends requests
   the entry :literal:`after: 'nr-http-guard/register'`.
@@ -117,10 +121,7 @@ integration of their own or a network control:
   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']`, for example in
   :file:`ext_tables.php` or in an event listener. Such a client keeps the
   handlers of that moment. The same applies to a client that a project puts into
-  the container with a factory of its own or with an expression. In the modes
-  :literal:`observe` and :literal:`disabled`, :php:`RequestFactory` and the HTTP
-  client of the container also send without the guard as long as its middlewares
-  are not registered.
+  the container with a factory of its own or with an expression.
 * A :php:`RequestFactory` that code creates with an argument before TYPO3 loads
   HTTP Guard, for example in an :file:`ext_localconf.php`. It is the class of
   the Core. In every mode it sends without the guard until the middlewares are
@@ -133,8 +134,17 @@ integration of their own or a network control:
 * The extension nr-vault without the optional adapter patch; see
   :ref:`api-vault`.
 
-Requests on these paths leave no decision event.
-:ref:`admin-pitfalls-coverage` describes how to close these gaps.
+Apart from the early requests in the first point, requests on these paths leave
+no decision event. :ref:`admin-pitfalls-coverage` describes how to close these
+gaps.
+
+In :literal:`enforce` mode the last handler of the guard sends the request
+itself, so a handler behind it does not run. Code that adds a handler to the
+stack of a client with :php:`push()`, for example to sign or to log each
+request, puts it there. In :literal:`observe` and :literal:`disabled` mode such
+a handler runs, and it can change the request after the guard has judged it. Add
+it with :php:`before('nr/http-guard-terminal', ...)` or :php:`unshift()`
+instead.
 
 The guard decides where a request may connect. Only
 :ref:`Public Fetch <api-public-fetch-limits>` limits the size of an HTTP

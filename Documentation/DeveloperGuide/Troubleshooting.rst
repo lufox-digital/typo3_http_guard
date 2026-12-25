@@ -116,11 +116,13 @@ which still run, print it. These are the possible causes:
     :file:`ext_tables.php`, before the first or after the last guard entry makes
     every guarded request fail with this code; in the modes :literal:`observe`
     and :literal:`disabled` the HTTP client of the container then sends
-    unchecked. When code replaces the whole array, requests fail in the same
-    way, but more clients send unchecked; see :ref:`admin-pitfalls-coverage`.
+    unchecked, which mode :literal:`observe` reports. When code replaces the
+    whole array, requests fail in the same way, but more clients send unchecked;
+    see :ref:`admin-pitfalls-coverage`.
 *   In :literal:`enforce` mode, code sends a request with
     :php:`RequestFactory` or the HTTP client of the container before TYPO3 has
     booted, for example in :file:`ext_localconf.php`. Send it after the boot.
+    Mode :literal:`observe` announces such a request as :literal:`would_deny`.
 *   Code creates a request factory of its own with
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     and passes a client factory class that the container does not use. In

@@ -120,13 +120,14 @@ die weiterhin laufen, geben sie aus. Das sind die möglichen Ursachen:
     :file:`ext_tables.php`, vor den ersten oder hinter den letzten Guard-Eintrag
     setzt, lässt jede geschützte Anfrage mit diesem Code scheitern; in den Modi
     :literal:`observe` und :literal:`disabled` sendet der HTTP-Client des
-    Containers dann ungeprüft. Ersetzt Code das ganze Array, scheitern Anfragen
-    auf dieselbe Weise, aber mehr Clients senden ungeprüft; siehe
-    :ref:`admin-pitfalls-coverage`.
+    Containers dann ungeprüft, was der Modus :literal:`observe` meldet. Ersetzt
+    Code das ganze Array, scheitern Anfragen auf dieselbe Weise, aber mehr
+    Clients senden ungeprüft; siehe :ref:`admin-pitfalls-coverage`.
 *   Im Modus :literal:`enforce` sendet Code mit der :php:`RequestFactory` oder
     dem HTTP-Client des Containers eine Anfrage, bevor TYPO3 vollständig
     gestartet ist, zum Beispiel in :file:`ext_localconf.php`. Die Anfrage erst
-    nach dem Start senden.
+    nach dem Start senden. Der Modus :literal:`observe` kündigt eine solche
+    Anfrage als :literal:`would_deny` an.
 *   Code erzeugt mit
     :php:`GeneralUtility::makeInstance(RequestFactory::class, $clientFactory)`
     eine eigene Request-Factory und übergibt eine Client-Factory-Klasse, die der

@@ -142,9 +142,7 @@ Entscheidungen und Logstufen
         :literal:`redirects.max` überschreitet. Das Ereignis zeigt nicht,
         welcher Fall vorliegt. :literal:`transport_unsupported` kann auf
         eine Antwort folgen, wenn die verbundene Adresse nicht zu den
-        geprüften Adressen passt oder wenn der Server seine Antwort innerhalb
-        der Header abgebrochen hat und ein Guzzle vor 7.17.3 oder 8.6.3 die
-        Anfrage noch einmal senden will; Versionen bis 0.1.5 protokollieren für
+        geprüften Adressen passt; Versionen bis 0.1.5 protokollieren für
         eine solche Anfrage höchstens das Ereignis :literal:`allow`.
     * - :literal:`would_deny`
       - warning
@@ -157,8 +155,11 @@ Entscheidungen und Logstufen
         der Modus :literal:`enforce` sie ablehnt: anderer Origin
         (:literal:`authority_mismatch`), ersetzte Optionen
         (:literal:`grant_invalid`) oder eine Methode, ein Body oder ein Header,
-        den Public Fetch nicht erlaubt (:literal:`option_forbidden`). Versionen
-        bis 0.1.5 melden beides nicht.
+        den Public Fetch nicht erlaubt (:literal:`option_forbidden`). Ebenso
+        eine Anfrage, die ohne den Guard gesendet wurde, weil sie vor dessen
+        Registrierung kam oder weil eine Extension die Handler-Liste geändert
+        hat (:literal:`configuration_invalid`); siehe :ref:`security-coverage`.
+        Versionen bis 0.1.5 melden keines der drei.
     * - :literal:`unverifiable`
       - warning
       - Die Entscheidung ließ sich nicht abschließen. Modus
@@ -259,14 +260,11 @@ Wann Felder oder Ereignisse fehlen
     :literal:`correlationId` führt zu dem Ereignis derselben Anfrage, das die
     Adressklasse nennt, wenn es eines gibt.
 *   Schema, Host und Port nennen den Server der Anfrage; bei einem abgelehnten
-    Redirect ist das der Server, der ihn gesendet hat. Sie fehlen in zwei
-    Fällen: wenn der Guard schon die URL mit :literal:`invalid_target` oder
-    :literal:`scheme_forbidden` ablehnt, und wenn er den HTTP-Client aus dem
-    Container von TYPO3 mit :literal:`configuration_invalid` ablehnt, weil der
-    Guard noch nicht registriert ist oder die Handler-Liste geändert wurde.
-    In Versionen bis 0.1.5 fehlen sie außerdem immer, wenn die Guard-Middlewares
-    oder der Transport eine Anfrage ablehnen, zum Beispiel mit
-    :literal:`redirect_forbidden` oder :literal:`option_forbidden`.
+    Redirect ist das der Server, der ihn gesendet hat. Sie fehlen, wenn der
+    Guard die URL nicht lesen kann. In Versionen bis 0.1.5 fehlen sie außerdem
+    immer, wenn die Guard-Middlewares oder der Transport eine Anfrage ablehnen,
+    zum Beispiel mit :literal:`redirect_forbidden` oder
+    :literal:`option_forbidden`.
 *   Ein Ereignis mit :literal:`grant_invalid` für ein abgelaufenes
     Endpunktprofil nennt das Profil in :literal:`profileId`; Versionen bis 0.1.5
     schreiben dort :literal:`null`. Ereignisse der Clients für
@@ -279,7 +277,7 @@ Wann Felder oder Ereignisse fehlen
         :literal:`enforce` ein abgelaufenes Profil mit :literal:`grant_invalid`
         ab.
     *   :php:`forEndpoint()` oder Public Fetch kann seinen Client nicht
-        erzeugen, weil die Handler-Liste geändert wurde
+        erzeugen, weil TYPO3 noch startet oder die Handler-Liste geändert wurde
         (:literal:`configuration_invalid`).
     *   Public Fetch lehnt eine andere Methode als :literal:`GET` oder
         :literal:`HEAD` ab.
@@ -306,14 +304,18 @@ Wann Felder oder Ereignisse fehlen
 *   Entscheidungen über Anfragen, die ein Log-Writer sendet, während er ein
     Ereignis schreibt, zählt der Guard nur: Der Writer würde sich sonst ohne
     Ende selbst aufrufen. Lehnt die Policy den Log-Server ab, steht eine
-    Ablehnung je Minute im Log; siehe :ref:`api-nested-requests-send`.
+    Ablehnung je Minute im Log. Eine andere Grenze gilt, wenn der Guard nicht
+    erkennt, ob eine Anfrage vom Log-Writer stammt; siehe
+    :ref:`api-nested-requests-send`.
 *   Ein Log-Writer, der fehlschlägt, ändert nie eine Entscheidung, weder beim
     Schreiben eines Ereignisses noch, wenn TYPO3 ihn nicht erzeugen kann, zum
-    Beispiel weil sich die Logdatei nicht öffnen lässt. Das Ereignis geht
+    Beispiel weil die Logdatei einem anderen Benutzer gehört. Das Ereignis geht
     verloren, der Fehler wird nur im Reporter gezählt, und beim nächsten
-    Ereignis folgt ein neuer Versuch; siehe :ref:`admin-auditing-routing`. In
-    Versionen bis 0.1.5 stoppt ein Log-Writer, der sich nicht erzeugen lässt,
-    TYPO3; siehe :ref:`security-versions`.
+    Ereignis folgt ein neuer Versuch. Keine Meldung nennt die Ursache: Nach der
+    Einrichtung prüfen, ob eine abgelehnte Anfrage einen Eintrag hinterlässt;
+    siehe :ref:`admin-auditing-routing`. In Versionen bis 0.1.5 stoppt ein
+    Log-Writer, der sich nicht erzeugen lässt, TYPO3; siehe
+    :ref:`security-versions`.
 
 .. _operations-events-counters:
 

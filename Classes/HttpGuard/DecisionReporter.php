@@ -27,6 +27,9 @@ final class DecisionReporter implements DecisionReporterInterface
     private int $loggerFailures = 0;
     private bool $logging       = false;
 
+    /** @var array<string,true> the refusals whose origin the guard cannot tell and that have a record in this window */
+    private array $windowUnclear = [];
+
     /** @var array<string,mixed>|null the record about a refused request of the log writer itself, until the writer has returned */
     private ?array $nestedRecord = null;
 
@@ -69,9 +72,15 @@ final class DecisionReporter implements DecisionReporterInterface
         } else {
             $now = $this->clock->monotonic();
             if ($this->windowStart < 0 || $now - $this->windowStart >= 60) {
-                $this->windowStart  = $now;
-                $this->windowCount  = 0;
-                $this->windowNested = false;
+                $this->windowStart   = $now;
+                $this->windowCount   = 0;
+                $this->windowNested  = false;
+                $this->windowUnclear = [];
+            }
+            // The log writer can have sent this request. One record in this time then names the server that it did not reach.
+            $unclear = DecisionEventQueue::isUnclear($event->correlationId) ? implode(' ', [$reason, $event->scheme, $event->host, $event->port]) : null;
+            if ($unclear !== null && isset($this->windowUnclear[$unclear])) {
+                return;
             }
             // One record in this time says that the policy refuses the log system. A further one would cause the next.
             if ($this->windowCount >= $logging['denyRateLimitPerMinute'] || $event->nested && $this->windowNested) {
@@ -79,6 +88,9 @@ final class DecisionReporter implements DecisionReporterInterface
             }
             ++$this->windowCount;
             $this->windowNested = $this->windowNested || $event->nested;
+            if ($unclear !== null) {
+                $this->windowUnclear[$unclear] = true;
+            }
         }
         if (!$this->logger instanceof Closure) {
             return;

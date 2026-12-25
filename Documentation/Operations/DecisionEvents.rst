@@ -137,10 +137,8 @@ Decisions and log levels
         its :literal:`allow_redirects` option is invalid or exceeds
         :literal:`redirects.max`. The event does not show which.
         :literal:`transport_unsupported` can follow a response when the
-        connected address does not match the checked addresses, or when the
-        server broke off its answer within the headers and a Guzzle before
-        7.17.3 or 8.6.3 tries to send the request again; versions up to 0.1.5
-        log at most the :literal:`allow` event of such a request.
+        connected address does not match the checked addresses; versions up
+        to 0.1.5 log at most the :literal:`allow` event of such a request.
     * - :literal:`would_deny`
       - warning
       - Mode :literal:`observe`: the request would be denied in
@@ -151,8 +149,11 @@ Decisions and log levels
         handlers of the guard changes in a way that :literal:`enforce` mode
         refuses: another origin (:literal:`authority_mismatch`), replaced
         options (:literal:`grant_invalid`), or a method, body or header that
-        Public Fetch does not permit (:literal:`option_forbidden`). Versions
-        up to 0.1.5 report neither.
+        Public Fetch does not permit (:literal:`option_forbidden`). Also a
+        request that was sent without the guard, because it came before the
+        guard was registered or because an extension has changed the list of
+        handlers (:literal:`configuration_invalid`); see
+        :ref:`security-coverage`. Versions up to 0.1.5 report none of the three.
     * - :literal:`unverifiable`
       - warning
       - The decision could not be completed. Mode :literal:`observe`:
@@ -249,14 +250,10 @@ When fields or events are missing
     :literal:`correlationId` leads to the event of the same request that names
     the address class, if there is one.
 *   Scheme, host and port name the server of the request; for a refused
-    redirect, this is the server that sent it. They are missing in two cases:
-    the guard refuses the URL itself, with :literal:`invalid_target` or
-    :literal:`scheme_forbidden`, or it refuses the HTTP client of TYPO3's
-    container with :literal:`configuration_invalid`, because the guard is not
-    registered yet or the handler list was changed. In versions up to 0.1.5
-    they are also missing whenever the guard middlewares or the transport refuse
-    a request, for example with :literal:`redirect_forbidden` or
-    :literal:`option_forbidden`.
+    redirect, this is the server that sent it. They are missing when the guard
+    cannot read the URL. In versions up to 0.1.5 they are also missing whenever
+    the guard middlewares or the transport refuse a request, for example with
+    :literal:`redirect_forbidden` or :literal:`option_forbidden`.
 *   A :literal:`grant_invalid` event for an expired endpoint profile names the
     profile in :literal:`profileId`; versions up to 0.1.5 write
     :literal:`null` there. Events of the clients for connection profiles
@@ -268,7 +265,8 @@ When fields or events are missing
     *   :php:`forEndpoint()` rejects an unknown profile, or in
         :literal:`enforce` mode an expired one, with :literal:`grant_invalid`.
     *   :php:`forEndpoint()` or Public Fetch cannot create its client because
-        the handler list was changed (:literal:`configuration_invalid`).
+        TYPO3 has not completed booting or the handler list was changed
+        (:literal:`configuration_invalid`).
     *   Public Fetch rejects a method other than :literal:`GET` or
         :literal:`HEAD`.
     *   The connection factory rejects an unknown profile, or
@@ -292,13 +290,15 @@ When fields or events are missing
 *   The guard only counts the decisions on requests that a log writer sends
     while it writes an event: the writer would otherwise call itself without
     end. When the policy refuses the log server, one refusal per minute is
-    logged; see :ref:`api-nested-requests-send`.
+    logged. Another limit applies when the guard cannot tell whether a request
+    belongs to the log writer; see :ref:`api-nested-requests-send`.
 *   A log writer that fails never changes a decision, neither while it writes an
-    event nor if TYPO3 cannot create it, for example because the log file cannot
-    be opened. The event is lost, the error is only counted inside the reporter,
-    and the next event is tried again; see :ref:`admin-auditing-routing`. In
-    versions up to 0.1.5, a log writer that cannot be created stops TYPO3; see
-    :ref:`security-versions`.
+    event nor if TYPO3 cannot create it, for example because the log file
+    belongs to another user. The event is lost, the error is only counted inside
+    the reporter, and the next event is tried again. No message names the cause:
+    check after the setup that a refused request leaves an entry; see
+    :ref:`admin-auditing-routing`. In versions up to 0.1.5, a log writer that
+    cannot be created stops TYPO3; see :ref:`security-versions`.
 
 .. _operations-events-counters:
 

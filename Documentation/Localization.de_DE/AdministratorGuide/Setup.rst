@@ -317,6 +317,13 @@ Jede Zeile erfordert vor der Umstellung auf enforce eine Maßnahme:
         kontrollierte Transport nicht unterstützt. Im Durchsetzungsmodus
         schlägt sie fehl. Die erlaubten Optionen nennt
         :ref:`api-sdk-options`.
+    * - :literal:`would_deny configuration_invalid`
+      - Der Code hat die Anfrage gesendet, bevor TYPO3 gestartet war, oder eine
+        Extension hat die Handler-Liste geändert. Der Durchsetzungsmodus lehnt
+        eine solche Anfrage ab, und dann startet TYPO3 unter Umständen gar
+        nicht. Den Code vor der Umstellung korrigieren; siehe
+        :ref:`developer-troubleshooting-configuration-invalid`. Versionen bis
+        0.1.5 melden dieses Ereignis nicht.
     * - :literal:`would_deny redirect_forbidden`
       - Das Ziel hat mit einem Redirect geantwortet, den der
         Durchsetzungsmodus ablehnt, und die Anfrage ist ihm gefolgt.

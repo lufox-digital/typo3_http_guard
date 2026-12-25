@@ -30,8 +30,9 @@ erzeugt, ist ebenfalls geschützt. Jeder solche Aufruf endete mit einem
 :php:`ArgumentCountError`, in allen drei Modi; die Extensions crawler und
 powermail enthalten solche Aufrufe. Hatte eine Extension, die TYPO3 vor HTTP
 Guard lädt, schon in ihrer :file:`ext_localconf.php` eine Request-Factory
-erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core, deren URLs
-nicht streng geprüft wurden. Siehe :ref:`api-core`.
+erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core. Deren URLs
+wurden nicht streng geprüft, und sie sendete ohne Policy, wenn eine Extension
+das Array :literal:`HTTP.handler` ersetzt hatte. Siehe :ref:`api-core`.
 
 Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
@@ -44,8 +45,19 @@ In den Modi :literal:`observe` und :literal:`disabled` sendet die
 :file:`ext_localconf.php` stellt, auch dann, wenn TYPO3 diese Extension vor HTTP
 Guard lädt. Bisher lehnte sie die Anfrage je nach Ladereihenfolge der Extensions
 mit :literal:`configuration_invalid` ab. Im Modus :literal:`enforce` lehnt sie
-weiterhin jede Anfrage vor der Registrierung des Guards ab. Siehe
-:ref:`security-coverage`.
+die Anfrage jetzt in jeder Reihenfolge ab; bis 0.1.5 sendete sie die Anfrage
+ohne Policy, wenn TYPO3 die Extension nach HTTP Guard lud. Eine
+:php:`RequestFactory`, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP
+Guard lädt, ist die Klasse des Core und sendet in jedem Modus ohne den Guard.
+Siehe :ref:`security-coverage`.
+
+Ein Aufruf von :php:`forEndpoint()` oder :php:`fetch()`, bevor der Guard
+registriert ist, legt die Policy nicht mehr fest, zum Beispiel aus einem
+Log-Writer, der einen Eintrag erhält, während TYPO3 die Dateien
+:file:`ext_localconf.php` lädt. Der Guard lehnte einen solchen Aufruf auch
+bisher ab, behielt aber die Policy und die Log-Writer dieses Moments: Was eine
+:file:`ext_localconf.php` danach setzte, blieb bis zum Ende des Prozesses ohne
+Wirkung.
 
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`
@@ -101,25 +113,28 @@ ablehnt, wurde für jede Ablehnung erneut aufgerufen, bis die Obergrenze der
 Logeinträge je Minute erreicht war; mit dem Wert 1 für
 :literal:`logging.allowedSampleRate` rief sich ein solcher Writer ohne Ende
 selbst auf. Diese Entscheidungen werden nur noch gezählt, bis auf eine Ablehnung
-je Minute. Ein eigener Decision-Reporter erkennt sie an der neuen Eigenschaft
+je Minute. Erkennt der Guard nicht, wessen Anfrage es ist, weil ein
+Promise-Callback einen aus der Antwort gebildeten Wert erhält, etwa ein Token,
+steht eine Ablehnung je Server und Grund einmal pro Minute im Log. Ein eigener
+Decision-Reporter erkennt die Anfragen des Log-Writers an der neuen Eigenschaft
 :php:`nested` von :php:`DecisionEvent`. Ablehnungen der Anwendung, zu denen es
 kommt, während der Log-Writer einen Eintrag sendet, zum Beispiel in einem Pool
 von Anfragen, stehen wie alle anderen im Log, mit dem Zeitpunkt der
 Entscheidung. Siehe :ref:`api-nested-requests-send`.
 
 Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
-des Guards die Anfrage wiederholt, zum Beispiel eine Retry-Middleware. Bisher
-scheiterte die wiederholte Anfrage mit :literal:`grant_invalid` und verursachte
+des Guards den Request wiederholt, zum Beispiel eine Retry-Middleware. Bisher
+scheiterte der wiederholte Request mit :literal:`grant_invalid` und verursachte
 weitere Ereignisse.
+
+Ein Request, dessen Request-Factory nicht mehr die geschützte ist, zum Beispiel
+weil eine Extension den Eintrag in :literal:`SYS.Objects` ersetzt hat, wird
+weiterhin in allen drei Modi abgelehnt. Das Entscheidungsprotokoll nennt ihn nun
+als :literal:`deny` mit :literal:`configuration_invalid`.
 
 Die Zahl :php:`1.0` wird als HTTP-Version akzeptiert, wie von Guzzle allein. Mit
 ihr als Wert von :literal:`HTTP.version` scheiterte jede geschützte Anfrage mit
 :literal:`option_forbidden`.
-
-Eine Anfrage, deren RequestFactory nicht mehr die geschützte ist, zum Beispiel
-weil eine Extension den Eintrag in :literal:`SYS.Objects` ersetzt hat, wird
-weiterhin in allen drei Modi abgelehnt. Das Entscheidungsprotokoll nennt sie nun
-als :literal:`deny` mit :literal:`configuration_invalid`.
 
 Alle Ereignisse, die eine Anfrage verursacht, tragen im Entscheidungsprotokoll
 dieselbe Korrelations-ID, ebenso die Ereignisse einer Operation zur
@@ -251,19 +266,25 @@ oder darauf wartet, einen solchen Fehler. Er beendet den Transfer, der in
 diesem Moment läuft oder auf den gewartet wird, auch wenn der fehlgeschlagene
 Callback zu einem anderen gehört. Siehe :ref:`api-nested-requests`.
 
+Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
+Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
+Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
+im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
+Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, wie mit einem
+neueren Guzzle, und wird weiterhin einmal gesendet. In den Modi observe und
+disabled wiederholt Guzzle ihn wie bisher.
+
 Eine Ablehnung, die der Guard selbst im nativen Handler auslöst, wird als
-:literal:`deny` gemeldet: die Prüfung der verbundenen Adresse nach einer
-Antwort und die Ablehnung eines zweiten nativen Handles, wenn Guzzle einen
-Transfer wiederholt. Bisher scheiterte die Anfrage mit der
-:php:`PolicyException`, gemeldet wurde aber nur ihre Entscheidung
-:literal:`allow`. Eine :php:`PolicyException`, die ein Callback des Aufrufers
-in einen laufenden Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor
-Guzzle 7.17.5 verließ eine solche Exception den nativen Tick, wenn sie aus
-:literal:`progress`, einem gestreamten Body der Anfrage oder einem Sink kam;
-das ergab ein :literal:`deny`. Eine Middleware zwischen den beiden Schichten
-des Guards, die synchron auf die Anfrage wartet, kann zwei Logereignisse für
-eine Ablehnung verursachen, bei der Prüfung der aufgelösten Adresse wie
-bisher.
+:literal:`deny` gemeldet, zum Beispiel die Prüfung der verbundenen Adresse nach
+einer Antwort. Bisher scheiterte die Anfrage mit der :php:`PolicyException`,
+gemeldet wurde aber nur ihre Entscheidung :literal:`allow`. Eine
+:php:`PolicyException`, die ein Callback des Aufrufers in einen laufenden
+Transfer wirft, ergibt kein Ereignis dieses Transfers. Vor Guzzle 7.17.5 verließ
+eine solche Exception den nativen Tick, wenn sie aus :literal:`progress`, einem
+gestreamten Body der Anfrage oder einem Sink kam; das ergab ein :literal:`deny`.
+Eine Middleware zwischen den beiden Schichten des Guards, die synchron auf die
+Anfrage wartet, kann zwei Logereignisse für eine Ablehnung verursachen, bei der
+Prüfung der aufgelösten Adresse wie bisher.
 
 Ein Transfer, den eine Ablehnung durch die Policy vor dem Senden stoppt, etwa
 mit :literal:`proxy_unsupported`, wird abgeschlossen, bevor die Ablehnung
@@ -316,12 +337,18 @@ jede :file:`ext_localconf.php` noch einmal läuft. In jedem Release von 0.1.0
 bis 0.1.5 wurden Anfragen der Factory dann bis zum Ende dieses Webaufrufs oder
 dieses Befehls ohne Policy und ohne Fehlermeldung gesendet. Eine Anfrage, die
 die Factory sendet, bevor der Guard beim Start von TYPO3 registriert ist, wird
-ebenfalls abgelehnt; bisher konnte sie ungeschützt gesendet werden. Fängt der
-Code, der sie sendet, die Exceptions von Guzzle nicht, startet TYPO3 nicht. Eine
+ebenfalls abgelehnt; bisher konnte sie ungeschützt gesendet werden. **Das ist
+eine inkompatible Änderung:** Fängt der Code, der sie sendet, weder
+:php:`GuzzleException` noch :php:`TransferException`, startet TYPO3 nicht.
+:php:`ConnectException` und :php:`RequestException`, die Code üblicherweise für
+einen nicht erreichbaren Server fängt, erfassen eine Ablehnung nicht. Eine
 solche Anfrage erst nach dem Start senden; ein Listener für das
 :php:`BootCompletedEvent`, der eine sendet, braucht den Eintrag
 :literal:`after: 'nr-http-guard/register'`. Die Modi :literal:`observe` und
-:literal:`disabled` sind unverändert. Siehe :ref:`security-coverage`.
+:literal:`disabled` senden alle diese Anfragen; nach dem Start von TYPO3 meldet
+der Modus :literal:`observe` eine Anfrage ohne die Handler des Guards als
+:literal:`would_deny` mit :literal:`configuration_invalid`. Siehe
+:ref:`security-coverage`.
 
 Jede Anfrage des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus :literal:`enforce` wird sie mit
@@ -339,12 +366,18 @@ Client, den ein Projekt im Container mit der Client-Factory des Core definiert.
 Die anderen Handler sind weiterhin die, die bei der Erzeugung des Clients
 registriert waren. Eine Anfrage vor der Registrierung wird ebenfalls abgelehnt;
 was der vorige Absatz über eine solche Anfrage sagt, gilt auch hier. Die Modi
-:literal:`observe` und :literal:`disabled` senden sie weiterhin. Der Guard holt
-außerdem seinen Logger erst mit dem ersten Ereignis statt bei der Registrierung,
-weil TYPO3 die Log-Writer zusammen mit dem Logger erzeugt. Weder diese noch die
-vorige Prüfung erfasst einen Client, den Code mit der Client-Factory des Core
-erzeugt, oder einen Client im Container, den ein Projekt mit einer eigenen
-Factory oder mit einer Expression erzeugt. Siehe
+:literal:`observe` und :literal:`disabled` senden eine Anfrage ohne die Handler
+des Guards, und nach dem Start von TYPO3 meldet der Modus :literal:`observe` sie
+ebenfalls. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
+statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
+erzeugt. Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine
+Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
+prüft jede Anfrage, protokolliert aber keine seiner Entscheidungen: Nach der
+Einrichtung prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder diese
+noch die vorige Prüfung erfasst einen Client, den Code mit der Client-Factory
+des Core erzeugt, eine :php:`RequestFactory`, die Code mit einem Argument
+erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container, den ein
+Projekt mit einer eigenen Factory oder mit einer Expression erzeugt. Siehe
 :ref:`security-coverage`.
 
 Auch die Anfragen eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
@@ -452,9 +485,16 @@ Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
 Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
 Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
 darauf hin. Benutzt eine Extension so früh einen Service von HTTP Guard, etwa
-einen Endpoint-Client, und ändert sich die Policy danach, stoppt TYPO3 mit
+einen Verbindungsclient, und ändert sich die Policy danach, stoppt TYPO3 mit
 :literal:`configuration_invalid`. **Das ist eine inkompatible Änderung:** Die
 Entscheidungen folgten der Policy vor der Änderung. Siehe :ref:`configuration`.
+
+Der Modus observe meldet einen Request, den eine Extension vor der Registrierung
+des Guards sendet, etwa in ihrer :file:`ext_localconf.php`, als
+:literal:`would_deny` mit :literal:`configuration_invalid`. Der Modus enforce
+lehnt einen solchen Request der :php:`RequestFactory` oder des HTTP-Clients aus
+dem Container ab, und im Modus observe wies nichts darauf hin. Siehe
+:ref:`security-coverage`.
 
 Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
 Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
@@ -542,10 +582,12 @@ Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen und Redirec
 darf 30 Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Im Modus
 :literal:`enforce` darf eine Antwort 2000 Header-Zeilen mit 256 KiB haben. Eine
 mehrfach komprimierte Antwort wird abgelehnt, weil es Minuten dauern konnte,
-wenige Kilobyte davon zu entpacken. Ein Abruf, der eine Grenze überschreitet,
-endet mit :php:`PublicFetchLimitException`; ein Server, der eine Verbindung
-nicht rechtzeitig annimmt, führt wie ein nicht erreichbarer zu einer Exception
-von Guzzle, die :php:`Psr\Http\Client\NetworkExceptionInterface` implementiert.
+wenige Kilobyte davon zu entpacken; in den anderen Modi braucht das Guzzle
+7.17.4 oder 8.6.4, denn vor einer älteren Version kann ein Server es verbergen.
+Ein Abruf, der eine Grenze überschreitet, endet mit
+:php:`PublicFetchLimitException`; ein Server, der eine Verbindung nicht
+rechtzeitig annimmt, führt wie ein nicht erreichbarer zu einer Exception von
+Guzzle, die :php:`Psr\Http\Client\NetworkExceptionInterface` implementiert.
 **Diese Änderung ist nicht abwärtskompatibel:** Code, der größere Dokumente
 abruft oder länger wartet, muss :php:`PublicFetchLimits` an :php:`fetch()`
 übergeben, und eine eigene Klasse, die :php:`PublicFetchClientInterface`
@@ -556,9 +598,11 @@ Die Einstellung :literal:`HTTP.stream` von TYPO3 gilt nicht mehr für Public
 Fetch. Im Modus :literal:`enforce` lehnte der Guard damit jeden Abruf ab.
 
 In den Modi :literal:`observe` und :literal:`disabled` beendet ein Redirect auf
-eine ungültige URL einen Public Fetch mit einer Exception von Guzzle. Mit Guzzle
-7 war es eine :php:`InvalidArgumentException`, die Code für
-:php:`ClientExceptionInterface` nicht fängt.
+eine ungültige URL einen Public Fetch mit einer Exception von Guzzle, in jedem
+Modus auch eine Antwort, die sich nicht speichern lässt, zum Beispiel weil die
+Festplatte voll ist. Mit Guzzle 7 war es eine :php:`InvalidArgumentException`
+oder eine :php:`RuntimeException`, die Code für :php:`ClientExceptionInterface`
+nicht fängt.
 
 Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
 anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen

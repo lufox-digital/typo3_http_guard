@@ -170,10 +170,8 @@ dem Senden abgelehnt, weil ihre Option :literal:`allow_redirects` ungültig ist
 oder :literal:`redirects.max` überschreitet; das Ereignis zeigt nicht, welcher
 Fall vorliegt. :literal:`transport_unsupported` kann auch nach einer Antwort
 gemeldet werden, wenn die verbundene Adresse nicht zu den geprüften Adressen
-passt oder wenn der Server seine Antwort innerhalb der Header abgebrochen hat
-und ein Guzzle vor 7.17.3 oder 8.6.3 die Anfrage noch einmal senden will. Als
-Nächstes die Funktion finden, die die Eingabe des Angreifers annimmt: Sie kann
-auch erlaubte Ziele erreichen oder einen ungeschützten Pfad verwenden.
+passt. Als Nächstes die Funktion finden, die die Eingabe des Angreifers annimmt:
+Sie kann auch erlaubte Ziele erreichen oder einen ungeschützten Pfad verwenden.
 
 1.  Den Modus :literal:`enforce` beibehalten. Die Policy nicht ändern.
 2.  Die Spuren sichern: das Entscheidungsprotokoll, das TYPO3-Log und das

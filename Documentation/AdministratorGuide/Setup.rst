@@ -263,6 +263,12 @@ Every line needs a decision before the switch to enforce:
       - The request uses options or a proxy that the controlled
         transport does not support. It will fail in enforce mode.
         :ref:`api-sdk-options` lists the accepted options.
+    * - :literal:`would_deny configuration_invalid`
+      - The code sent the request before TYPO3 had booted, or an extension has
+        changed the list of handlers. Enforce mode refuses such a request, and
+        TYPO3 may then not start at all. Correct the code before the switch; see
+        :ref:`developer-troubleshooting-configuration-invalid`. Versions up to
+        0.1.5 do not report this event.
     * - :literal:`would_deny redirect_forbidden`
       - The target answered with a redirect that enforce mode refuses,
         and the request followed it. An ordinary RequestFactory request
