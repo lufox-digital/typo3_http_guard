@@ -159,14 +159,24 @@ Modus des Guards:
 
 Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
 HTTP-Einstellungen von TYPO3 gilt weiterhin. Die Übertragung endet an der Grenze,
-und nichts darüber wird gespeichert. Nur eine Namensauflösung des Guards wird
-nicht unterbrochen: Läuft die Zeit währenddessen ab, endet der Abruf nach ihr.
-Wie lange eine Auflösung dauern kann, steht unter :ref:`security-dns`.
+und nichts darüber wird gespeichert. Nur eine Namensauflösung wird nicht
+unterbrochen: Läuft die Zeit währenddessen ab, endet der Abruf nach ihr. Wie
+lange eine Auflösung des Guards dauern kann, steht unter :ref:`security-dns`. In
+den Modi :literal:`observe` und :literal:`disabled` löst auch libcurl den Namen
+auf, mit dem Resolver des Systems.
 
-Für die Headerzeilen einer Antwort gilt eine eigene Grenze. Im Modus
-:literal:`enforce` sind es 256 KiB. In den anderen Modi sendet Guzzle die
-Anfrage, und nur libcurl begrenzt sie: ab Version 8.3.0 auf 300 KiB. Ältere
-Versionen haben keine Grenze.
+Eine mehrfach komprimierte Antwort wird abgelehnt. Schon wenige Kilobyte davon
+zu entpacken kann Minuten dauern, und nichts kann libcurl dabei unterbrechen.
+
+Für die Headerzeilen einer Antwort gelten eigene Grenzen, einschließlich der
+Zeilen nach dem Body und derer vorläufiger Antworten. Im Modus
+:literal:`enforce` sind es 256 KiB und 2000 Zeilen. In den anderen Modi sendet
+Guzzle die Anfrage, und nur libcurl setzt Grenzen: 300 KiB vor dem Body ab
+Version 8.3.0 und 5000 Zeilen ab Version 8.14.0. Mit einem älteren libcurl
+beschäftigen viele tausend kurze Zeilen Guzzle 8 länger, als die Zeit erlaubt.
+
+Die Grenzen hängen von den Guzzle-Optionen :literal:`sink` und
+:literal:`on_headers` ab. Ein eigener Handler darf sie nicht ersetzen.
 
 Andere Grenzen übergeben Sie beim Aufruf:
 
@@ -188,12 +198,14 @@ Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
 
 *   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
     Adressen, einen Redirect oder die Methode ab.
-*   :php:`PublicFetchLimitException`: Die Antwort ist zu groß, oder der Abruf
-    dauert zu lange.
-*   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
-    :php:`TooManyRedirectsException`: Der Server ist nicht oder nicht innerhalb
-    von :php:`connectSeconds` erreichbar, oder er leitet zu oft weiter. Ihre
-    Meldung kann die URL enthalten; zeigen Sie sie deshalb nicht den Besuchern.
+*   :php:`PublicFetchLimitException`: Die Antwort ist zu groß oder mehrfach
+    komprimiert, oder der Abruf dauert zu lange.
+*   Eine Exception von Guzzle: Der Server bricht seine Antwort ab, leitet zu oft
+    oder an eine ungültige URL weiter, oder er ist nicht oder nicht innerhalb
+    von :php:`connectSeconds` erreichbar. Kam keine Verbindung zustande,
+    implementiert die Exception auch
+    :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die URL
+    enthalten; zeigen Sie sie deshalb nicht den Besuchern.
 
 Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
 implementiert auch dieses Interface.
@@ -244,7 +256,11 @@ Requests gehören nicht in einen ergänzenden Fehlerlog.
 Meist kommt eine Ablehnung, bevor etwas gesendet wurde. Der Server kann die
 Anfrage aber verarbeitet haben, wenn seine Antwort ein Redirect war, den die
 Policy nicht erlaubt, oder wenn die letzte Prüfung hinter der Verbindung eine
-andere Adresse gefunden hat als die freigegebenen.
+andere Adresse gefunden hat als die freigegebenen. Dasselbe gilt, wenn er seine
+Antwort innerhalb der Header abgebrochen hat: Guzzle vor 7.17.3 und 8.6.3
+versucht dann, die Anfrage noch einmal zu senden, und der Guard lehnt das mit
+:literal:`transport_unsupported` ab. Eine Anfrage, die nicht zweimal ankommen
+darf, ist deshalb nicht zu wiederholen.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder

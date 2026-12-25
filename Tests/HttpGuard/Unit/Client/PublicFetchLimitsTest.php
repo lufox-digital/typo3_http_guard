@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Client;
 
 use Closure;
+use CurlHandle;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\CurlMultiHandler;
@@ -153,20 +155,87 @@ final class PublicFetchLimitsTest extends TestCase
         (new LimitedBody(new PublicFetchLimits(seconds: 2.5)))->next(['delay' => 2500]);
     }
 
-    public function testHeadersHaveALimitOfTheirOwn(): void
+    /** @param list<string> $lines the header lines that are accepted together, before the last one breaks the limit */
+    #[DataProvider('headersAtTheirLimit')]
+    public function testHeadersHaveLimitsOfTheirOwn(array $lines, string $last, string $message): void
+    {
+        $body    = new LimitedBody(new PublicFetchLimits());
+        $taken   = [];
+        $handle  = curl_init();
+        $receive = $body->countHeaders(static function (CurlHandle $native, string $line) use (&$taken, $handle): int {
+            self::assertSame($handle, $native);
+            $taken[] = $line;
+
+            return strlen($line);
+        });
+        foreach ([1, 2] as $answer) {
+            $taken = [];
+            foreach ($lines as $line) {
+                self::assertSame(strlen($line), $receive($handle, $line));
+            }
+            self::assertNull($body->violation());
+            // libcurl ends the transfer when the function does not take the whole line.
+            self::assertSame(-1, $receive($handle, $last));
+            self::assertSame(-1, $receive($handle, ''));
+            self::assertSame($lines, $taken, 'Guzzle got a line above the limit');
+            $failure = new RuntimeException('fixture');
+            self::assertSame($message, $body->violation($failure)?->getMessage());
+            self::assertSame($failure, $body->violation($failure)?->getPrevious());
+            // Each answer has headers of its own.
+            $body->next([]);
+            self::assertNull($body->violation());
+        }
+    }
+
+    /** @return iterable<string,array{list<string>,string,string}> */
+    public static function headersAtTheirLimit(): iterable
+    {
+        yield 'size' => [[str_repeat('x', 262_143), "\n"], "\n", 'Public Fetch: the headers of the answer are larger than 262144 bytes'];
+        yield 'number' => [array_fill(0, 2_000, "a:\r\n"), "\r\n", 'Public Fetch: the answer has more than 2000 header lines'];
+        yield 'size and number' => [array_fill(0, 2_000, "a:\r\n"), str_repeat('x', 262_144), 'Public Fetch: the headers of the answer are larger than 262144 bytes'];
+    }
+
+    public function testGuzzleCanEndTheTransferAsWell(): void
     {
         $body = new LimitedBody(new PublicFetchLimits());
-        $body->headers(262_144);
-        self::assertNull($body->violation());
-        $message = 'Public Fetch: the headers of the answer are larger than 262144 bytes';
-        $this->assertLimit($message, static fn () => $body->headers(262_145));
-        // libcurl may have ended the transfer for the same reason.
-        $failure = new RuntimeException('fixture');
-        self::assertSame($message, $body->violation($failure)?->getMessage());
-        self::assertSame($failure, $body->violation($failure)?->getPrevious());
-        // Each answer has headers of its own.
+        self::assertSame(-1, $body->countHeaders(static fn (): int => -1)(curl_init(), "a: b\r\n"));
+        self::assertNull($body->violation(), 'The failure of Guzzle is no limit');
+    }
+
+    /** @param array<string,string|list<string>> $headers */
+    #[DataProvider('codings')]
+    public function testAnAnswerIsCompressedOnceAtMost(array $headers, bool $accepted): void
+    {
+        $body   = new LimitedBody(new PublicFetchLimits());
+        $answer = new Response(200, $headers);
+        if ($accepted) {
+            $body->assertOneCoding($answer);
+            self::assertNull($body->violation());
+
+            return;
+        }
+        $message = 'Public Fetch: the answer is compressed more than once';
+        $this->assertLimit($message, static fn () => $body->assertOneCoding($answer));
+        // Guzzle passes an exception of its own on.
+        self::assertSame($message, $body->violation(new RuntimeException('fixture'))?->getMessage());
         $body->next([]);
         self::assertNull($body->violation());
+    }
+
+    /** @return iterable<string,array{array<string,string|list<string>>,bool}> */
+    public static function codings(): iterable
+    {
+        yield 'none' => [[], true];
+        yield 'one' => [['x-encoded-content-encoding' => 'gzip'], true];
+        yield 'one that Guzzle does not unpack' => [['Content-Encoding' => 'br'], true];
+        yield 'one, sent in pieces' => [['x-encoded-content-encoding' => 'gzip', 'Transfer-Encoding' => 'Chunked'], true];
+        yield 'one and names that change nothing' => [['x-encoded-content-encoding' => ['Identity, gzip', ' ,']], true];
+        yield 'two in one line' => [['x-encoded-content-encoding' => 'gzip,gzip'], false];
+        yield 'two different ones' => [['x-encoded-content-encoding' => 'deflate, br'], false];
+        yield 'two lines' => [['x-encoded-content-encoding' => ['gzip', 'gzip']], false];
+        yield 'two spellings of the name on Guzzle 7' => [['x-encoded-content-encoding' => 'gzip', 'content-encoding' => 'gzip'], false];
+        yield 'one of the transfer and one of the content' => [['x-encoded-content-encoding' => 'gzip', 'Transfer-Encoding' => 'gzip, chunked'], false];
+        yield 'two of the transfer' => [['Transfer-Encoding' => 'gzip, gzip, chunked'], false];
     }
 
     public function testABodyTakesTheLimitAndNotOneByteMore(): void
@@ -186,7 +255,7 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertSame('abcdefghij', (string) $body);
     }
 
-    public function testOnlyAFailureAtTheEndOfTheTimeIsATimeViolation(): void
+    public function testAFailureAtTheEndOfTheTimeAndAnAnswerAfterItAreTimeViolations(): void
     {
         $failure = new RuntimeException('fixture');
         $body    = new LimitedBody(new PublicFetchLimits(seconds: 0.25));
@@ -194,8 +263,9 @@ final class PublicFetchLimitsTest extends TestCase
         // libcurl may stop a little before the clock of PHP reaches the end.
         usleep(215_000);
         self::assertSame($failure, $body->violation($failure)?->getPrevious());
+        self::assertNull($body->violation(), 'The answer arrived in time');
         usleep(40_000);
-        self::assertNull($body->violation(), 'An answer that arrived is not late');
+        self::assertSame('Public Fetch takes longer than 0.25 seconds', $body->violation()?->getMessage());
         try {
             $body->next([]);
             self::fail('A request was prepared after the time was over');
@@ -210,6 +280,15 @@ final class PublicFetchLimitsTest extends TestCase
      * @param array<string,mixed>                                                        $defaults
      */
     private function client(string $mode, Closure|MockHandler $leaf, ?Closure $between = null, array $defaults = [], ?Closure $lookup = null): PublicFetchClientInterface
+    {
+        return $this->factory($mode, $leaf, $between, $defaults, $lookup)->publicFetch();
+    }
+
+    /**
+     * @param Closure(RequestInterface,array<string,mixed>):PromiseInterface|MockHandler $leaf
+     * @param array<string,mixed>                                                        $defaults
+     */
+    private function factory(string $mode, Closure|MockHandler $leaf, ?Closure $between = null, array $defaults = [], ?Closure $lookup = null): GuardedClientFactory
     {
         $policy                          = new LifecyclePolicy(mode: $mode);
         $policy->resolver->duringResolve = $lookup;
@@ -230,7 +309,7 @@ final class PublicFetchLimitsTest extends TestCase
             }
         };
 
-        return (new GuardedClientFactory($policy->engine, $policy->config, $policy->registry, $provider))->publicFetch();
+        return new GuardedClientFactory($policy->engine, $policy->config, $policy->registry, $provider);
     }
 
     /** @return iterable<string,array{string}> */
@@ -335,6 +414,83 @@ final class PublicFetchLimitsTest extends TestCase
         $fetch  = static fn (): ResponseInterface => $client->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(20));
         $this->assertLimit('Public Fetch: the answer is larger than 20 bytes', $fetch);
         self::assertSame(200, $fetch()->getStatusCode());
+    }
+
+    /** libcurl does not look at the clock while it unpacks an answer. */
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testAnAnswerThatIsCompleteAfterTheTimeIsRefused(string $mode): void
+    {
+        $leaf = static function (RequestInterface $request, array $options): PromiseInterface {
+            usleep(30_000);
+
+            return Create::promiseFor(new Response(200, [], $options['sink']));
+        };
+        $this->assertLimit('Public Fetch takes longer than 0.02 seconds', fn (): ResponseInterface => $this->client($mode, $leaf)->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(seconds: 0.02)));
+    }
+
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testAnAnswerThatIsCompressedTwiceIsRefusedBeforeItIsUnpacked(string $mode): void
+    {
+        $client = $this->client($mode, new MockHandler([new Response(200, ['Content-Encoding' => 'gzip, gzip'], 'packed'), new Response(200, ['Content-Encoding' => 'gzip'], 'packed')]));
+        $fetch  = static fn (): ResponseInterface => $client->fetch(new Uri('https://public.example/'));
+        $this->assertLimit('Public Fetch: the answer is compressed more than once', $fetch);
+        self::assertSame(200, $fetch()->getStatusCode());
+    }
+
+    /** Guzzle repeats a request itself when the server broke off its answer. Each attempt would have the whole time again. */
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testGuzzleDoesNotRepeatAPublicFetchOnItsOwn(string $mode): void
+    {
+        $counters = [];
+        $leaf     = static function (RequestInterface $request, array $options) use (&$counters): PromiseInterface {
+            $counters[] = $options['_curl_retries'] ?? null;
+
+            return Create::promiseFor(new Response(200, [], $options['sink'] ?? 'answer'));
+        };
+        $factory = $this->factory($mode, $leaf);
+        self::assertSame(200, $factory->publicFetch()->fetch(new Uri('https://public.example/'))->getStatusCode());
+        // Guzzle gives up at this number. Other requests keep the behaviour of Guzzle.
+        self::assertSame(200, $factory->createTransport()->client->request('GET', 'https://public.example/')->getStatusCode());
+        self::assertSame([2, null], $counters);
+    }
+
+    /** Guzzle 7 lets the exception of its URL object through, which is no exception of a client. */
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testARedirectToAnInvalidUrlIsAFailureOfTheClient(string $mode): void
+    {
+        foreach (['http:///x', 'http://a:99999/'] as $location) {
+            try {
+                $this->client($mode, new MockHandler([new Response(302, ['Location' => $location])]))->fetch(new Uri('https://public.example/'));
+                self::fail('The redirect to ' . $location . ' was accepted');
+            } catch (GuzzleException $failure) {
+                self::assertNotInstanceOf(PublicFetchLimitException::class, $failure);
+                self::assertNotSame('', $failure->getMessage());
+                self::assertInstanceOf(InvalidArgumentException::class, $failure->getPrevious());
+                self::assertStringContainsString($failure instanceof BadResponseException ? $location : $failure->getPrevious()->getMessage(), $failure->getMessage());
+            }
+        }
+    }
+
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testAnInvalidArgumentIsAFailureOfTheClientOrOfALimit(string $mode): void
+    {
+        $wrong = new InvalidArgumentException('Wrong value');
+        $late  = false;
+        $leaf  = static function () use ($wrong, &$late): never {
+            usleep($late ? 30_000 : 0);
+
+            throw $wrong;
+        };
+        $fetch = fn (): ResponseInterface => $this->client($mode, $leaf)->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(seconds: 0.08));
+        try {
+            $fetch();
+            self::fail('The failure was lost');
+        } catch (GuzzleException $failure) {
+            self::assertSame('Public Fetch: Wrong value', $failure->getMessage());
+            self::assertSame($wrong, $failure->getPrevious());
+        }
+        $late = true;
+        self::assertSame($wrong, $this->assertLimit('Public Fetch takes longer than 0.08 seconds', $fetch)->getPrevious());
     }
 
     #[DataProvider('modesWithoutTransportOfTheGuard')]

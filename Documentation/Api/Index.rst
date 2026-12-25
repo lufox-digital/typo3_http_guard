@@ -155,14 +155,23 @@ end. Every fetch therefore has limits, in every mode of the guard:
 
 A shorter :literal:`timeout` or :literal:`connect_timeout` in the HTTP settings
 of TYPO3 stays in force. The transfer stops at the limit, and nothing above it
-is stored. Only a name lookup of the guard is not interrupted: if the time ends
-during a lookup, the fetch ends after it. :ref:`security-dns` states how long a
-lookup can take.
+is stored. Only a name lookup is not interrupted: if the time ends during a
+lookup, the fetch ends after it. :ref:`security-dns` states how long a lookup of
+the guard can take. In :literal:`observe` and :literal:`disabled` mode, libcurl
+also looks up the name itself, with the resolver of the system.
 
-The header lines of an answer have a limit of their own. In :literal:`enforce`
-mode it is 256 KiB. In the other modes Guzzle sends the request, and only
-libcurl limits them: to 300 KiB from version 8.3.0 on. Older versions have no
-limit.
+An answer that is compressed more than once is refused. Unpacking a few
+kilobytes of it can take minutes, and nothing can interrupt libcurl meanwhile.
+
+The header lines of an answer have limits of their own, which include the lines
+after the body and those of interim answers. In :literal:`enforce` mode, they
+are 256 KiB and 2000 lines. In the other modes Guzzle sends the request, and
+only libcurl sets limits: 300 KiB before the body from version 8.3.0 on, and
+5000 lines from version 8.14.0 on. With an older libcurl, many thousand short
+lines keep Guzzle 8 busy for longer than the time allows.
+
+The limits depend on the options :literal:`sink` and :literal:`on_headers` of
+Guzzle. A handler of your own must not replace them.
 
 Pass other limits with the call:
 
@@ -184,12 +193,13 @@ that implements :php:`Psr\Http\Client\ClientExceptionInterface`:
 
 *   :php:`OutboundPolicyExceptionInterface`: the policy refuses the URL, one of
     its addresses, a redirect or the method.
-*   :php:`PublicFetchLimitException`: the answer is too large, or the fetch
-    takes too long.
-*   An exception of Guzzle, for example :php:`ConnectException` or
-    :php:`TooManyRedirectsException`: the server cannot be reached, or not
-    within :php:`connectSeconds`, or it redirects too often. Its message can
-    contain the URL, so do not show it to visitors.
+*   :php:`PublicFetchLimitException`: the answer is too large or compressed more
+    than once, or the fetch takes too long.
+*   An exception of Guzzle: the server breaks off its answer, redirects too
+    often or to an invalid URL, or it cannot be reached, or not within
+    :php:`connectSeconds`. Without a connection, the exception also implements
+    :php:`Psr\Http\Client\NetworkExceptionInterface`. Its message can contain
+    the URL, so do not show it to visitors.
 
 Catch the first one before :php:`ClientExceptionInterface`, because it
 implements that interface as well.
@@ -238,7 +248,10 @@ or complete requests in supplementary error logs.
 In most cases, a refusal comes before anything was sent. The server may have
 processed the request when its answer was a redirect that the policy does not
 permit, or when the last check found another address behind the connection than
-the approved ones.
+the approved ones. The same applies when it broke off its answer within the
+headers: Guzzle before 7.17.3 and 8.6.3 then tries to send the request again,
+and the guard refuses that with :literal:`transport_unsupported`. Do not repeat
+a request that must not arrive twice.
 
 The exception extends :php:`GuzzleHttp\Exception\TransferException`. Code that
 is prepared for an unreachable server and catches this class or
