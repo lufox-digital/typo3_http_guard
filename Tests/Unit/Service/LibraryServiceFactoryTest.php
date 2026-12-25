@@ -11,6 +11,7 @@ namespace Lufox\LfHttpGuard\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Request;
 use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporter;
 use Lufox\HttpGuard\GuardConfig;
 use Lufox\HttpGuard\PolicyException;
 use Lufox\HttpGuard\SystemClock;
@@ -21,6 +22,8 @@ use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
 use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
 use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LogLevel;
+use RuntimeException;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Log\Logger;
 use TYPO3\CMS\Core\Log\LogManager;
@@ -35,6 +38,29 @@ final class FactoryRecordingWriter implements WriterInterface
     public function writeLog(LogRecord $record): WriterInterface
     {
         $this->records[] = $record;
+
+        return $this;
+    }
+}
+
+/** A writer whose log file the process may not open, until somebody corrects that. */
+final class FactoryUnavailableWriter implements WriterInterface
+{
+    public static bool $available = false;
+
+    /** @var list<LogRecord> */
+    public static array $records = [];
+
+    public function __construct()
+    {
+        if (!self::$available) {
+            throw new RuntimeException('The log file cannot be opened.');
+        }
+    }
+
+    public function writeLog(LogRecord $record): WriterInterface
+    {
+        self::$records[] = $record;
 
         return $this;
     }
@@ -101,6 +127,23 @@ final class LibraryServiceFactoryTest extends TestCase
         $factory->reporter(GuardConfig::fromArray([]), new SystemClock())->report($this->event('deny'));
         self::assertCount(1, $writer->records);
         self::assertArrayNotHasKey('host', $writer->records[0]->getData());
+    }
+
+    /** The reporter is built while TYPO3 boots, and TYPO3 creates the writers of a component together with its logger. */
+    public function testALogWriterThatCannotBeCreatedCostsOnlyTheEntry(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [FactoryUnavailableWriter::class => []]];
+        FactoryUnavailableWriter::$available                                            = false;
+        FactoryUnavailableWriter::$records                                              = [];
+        $reporter                                                                       = (new LibraryServiceFactory(new LogManager()))->reporter(GuardConfig::fromArray([]), new SystemClock());
+        self::assertInstanceOf(DecisionReporter::class, $reporter);
+        $reporter->report($this->event('deny'));
+        self::assertSame(1, $reporter->loggerFailureCount());
+        FactoryUnavailableWriter::$available = true;
+        $reporter->report($this->event('deny'));
+        self::assertSame(1, $reporter->loggerFailureCount());
+        self::assertCount(1, FactoryUnavailableWriter::$records);
+        self::assertSame([2], array_column($reporter->metrics(), 'count'));
     }
 
     public function testCompositionSharesStaticResolverRegistryAndDecisionReporter(): void

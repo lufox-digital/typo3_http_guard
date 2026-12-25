@@ -179,7 +179,7 @@ jobs:
           # old release is read as package data, including no scripts or hooks.
           python3 Build/Scripts/build-extension.py --source-revision "$SOURCE_SHA" --output "$CANONICAL_ZIP"
           jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$CANONICAL_ZIP.manifest.json" > expected-runtime.sha256
-          # The archives have the name of the package, and the releases 0.1.x have the former one.
+          # The archives have the name of the package, and the releases 0.1.x and 0.2.x have the former one.
           jq -er '.package | split("/")[1]' "$CANONICAL_ZIP.manifest.json" > archive-name.txt
       - name: Verify exact assets, signatures, checksums and two archive attestations
         working-directory: verifier

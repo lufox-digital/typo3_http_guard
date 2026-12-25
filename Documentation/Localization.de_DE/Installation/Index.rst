@@ -36,7 +36,7 @@ Die Extension von `Packagist
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require lufox/lf-http-guard:^0.2
+    composer require lufox/lf-http-guard:^0.3
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -51,7 +51,7 @@ abgleichen. Die Extension enthält ihren Sicherheitskern und benötigt kein
 weiteres Paket.
 
 .. note::
-    Die Releases der Reihe 0.1 heißen :literal:`nr_http_guard`, als
+    Die Releases der Reihen 0.1 und 0.2 heißen :literal:`nr_http_guard`, als
     Composer-Paket :literal:`netresearch/nr-http-guard`. Eine solche
     Installation erhält kein Update auf den neuen Namen; siehe
     :ref:`rename-lufox`.
@@ -273,13 +273,18 @@ In einem Composer-Projekt wird die Extension so aktualisiert:
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Die Versionsbedingung :literal:`^0.2` aus :ref:`installation-composer`
-erlaubt nur Releases der Reihe 0.2.x: Composer installiert damit weder
-0.3.0 noch eine spätere Version und meldet eine solche beim Update nicht.
+Die Versionsbedingung :literal:`^0.3` aus :ref:`installation-composer`
+erlaubt nur Releases der Reihe 0.3.x: Composer installiert damit weder
+0.4.0 noch eine spätere Version und meldet eine solche beim Update nicht.
 :literal:`composer outdated lufox/lf-http-guard` zeigt, ob es eine
 spätere Version gibt. Für einen Wechsel in eine andere Release-Reihe
 zuerst deren Changelog lesen und dann die Versionsbedingung mit
 :literal:`composer require` ändern.
+
+Die Releases der Reihen 0.1 und 0.2 haben den Paketnamen
+:literal:`netresearch/nr-http-guard`. Weder Composer noch der Extension Manager
+aktualisiert sie auf 0.3.0 oder eine spätere Version; den Umstieg beschreibt
+:ref:`rename-lufox`.
 
 In einer klassischen Installation wird die Extension im Extension Manager
 aktualisiert, aus dem TER oder durch Hochladen des neuen Archivs mit

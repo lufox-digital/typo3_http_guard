@@ -161,7 +161,7 @@ stehen unter :ref:`compatibility`.
 Ist HTTP Guard reif für den Produktivbetrieb?
 ---------------------------------------------
 
-Version 0.1.5 ist eine Alpha-Version zur Evaluierung. Weder eine
+Version 0.2.0 ist eine Alpha-Version zur Evaluierung. Weder eine
 unabhängige menschliche Sicherheitsprüfung noch ein Pilotbetrieb mit den
 echten Endpunkten eines Betreibers ist abgeschlossen. Vor dem Einsatz im
 Produktivbetrieb die Extension auf einem Staging-System bewerten; siehe
@@ -198,7 +198,7 @@ Wie installiere ich HTTP Guard?
 -------------------------------
 
 In einem Composer-Projekt
-:literal:`composer require lufox/lf-http-guard:^0.2` ausführen, in einer
+:literal:`composer require lufox/lf-http-guard:^0.3` ausführen, in einer
 klassischen Installation :literal:`lf_http_guard` aus dem TYPO3 Extension
 Repository installieren. Danach
 :literal:`vendor/bin/typo3 extension:setup`, das die Tabelle der
@@ -212,10 +212,11 @@ sie meist mit :literal:`php typo3/sysext/core/bin/typo3`. Siehe
 Was wurde aus nr_http_guard?
 ----------------------------
 
-Es ist dieselbe Extension unter ihrem früheren Namen. Die Releases der Reihe 0.1
-heißen :literal:`nr_http_guard`, ab Version 0.2.0 heißt die Extension
-:literal:`lf_http_guard`. Eine Installation mit dem früheren Namen erhält keine
-Version ab 0.2.0, bis das Projekt umsteigt; siehe :ref:`rename-lufox`.
+Es ist dieselbe Extension unter ihrem früheren Namen. Die Releases der Reihen
+0.1 und 0.2 heißen :literal:`nr_http_guard`, ab Version 0.3.0 heißt die
+Extension :literal:`lf_http_guard`. Eine Installation mit dem früheren Namen
+erhält keine Version ab 0.3.0, bis das Projekt umsteigt; siehe
+:ref:`rename-lufox`.
 
 .. _faq-configure:
 
@@ -333,7 +334,7 @@ sie gesendet hat und wohin sie gingen; siehe :ref:`control-center`. Es zeichnet
 nichts auf, bis ein Administrator das einschaltet, und es ändert weder die
 Policy noch eine Anfrage: Policys bleiben PHP-Konfiguration. Eine einzelne
 Anfrage zeigen die Entscheidungsereignisse im Log; siehe :ref:`admin-auditing`.
-Ein Widget für das TYPO3-Dashboard gibt es nicht. Versionen bis 0.1.5 enthalten
+Ein Widget für das TYPO3-Dashboard gibt es nicht. Versionen bis 0.2.0 enthalten
 das Modul nicht.
 
 .. _faq-guzzle:

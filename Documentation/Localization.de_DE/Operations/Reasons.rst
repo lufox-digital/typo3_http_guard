@@ -121,19 +121,26 @@ HTTP-Client senden.
         :ref:`operations-invalid-configuration`. Eine Anfrage, die zu früh
         kommt, erst nach dem Start von TYPO3 senden; :ref:`security-coverage`
         nennt den Eintrag, den ein Listener für das :php:`BootCompletedEvent`
-        braucht. Scheitert nur
-        :literal:`typo3 setup`, ist bis Version 0.1.5 HTTP Guard selbst die
-        Ursache; siehe :ref:`developer-troubleshooting-configuration-invalid`.
-        In späteren Versionen prüfen, ob eine :file:`ext_localconf.php` es
-        nicht verträgt, zweimal zu laufen, zum Beispiel weil sie das ganze
-        Array :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu
-        ergänzen, oder die Policy beim zweiten Lauf mit
-        :php:`array_merge_recursive()` verändert. Erscheint der Code direkt
-        nach dem Aktivieren einer Extension, hat entweder die neue Extension
-        einen Handler hinter dem Guard ergänzt, was ab dem nächsten Webaufruf
-        oder dem nächsten Befehl funktioniert, oder eine aktive Extension
-        ersetzt das ganze Array :literal:`HTTP.handler`. Diese muss
-        stattdessen einen eigenen Schlüssel ergänzen.
+        braucht. Scheitert nur :literal:`typo3 setup`, ist bis Version 0.1.5
+        HTTP Guard selbst die Ursache; siehe
+        :ref:`developer-troubleshooting-configuration-invalid`. In späteren
+        Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht verträgt,
+        zweimal zu laufen, zum Beispiel weil sie das ganze Array
+        :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu ergänzen, oder
+        die Policy beim zweiten Lauf mit :php:`array_merge_recursive()`
+        verändert. Erscheint der Code direkt nach dem Aktivieren einer
+        Extension, hat entweder die neue Extension einen Handler hinter dem
+        Guard ergänzt, was ab dem nächsten Webaufruf oder dem nächsten Befehl
+        funktioniert, oder eine aktive Extension ersetzt das ganze Array
+        :literal:`HTTP.handler`. Diese muss stattdessen einen eigenen Schlüssel
+        ergänzen, und zwar nur, während TYPO3 startet, zum Beispiel in ihrer
+        :file:`ext_localconf.php`. Ein Schlüssel, der erst später an das Array
+        angehängt wird, steht hinter dem letzten Handler des Guards. Die
+        RequestFactory, gebundene Clients und Public Fetch lehnen dann in jedem
+        Modus jede Anfrage ab, der HTTP-Client des Containers nur im Modus
+        :literal:`enforce`. Zwischen seinen beiden eigenen Handlern akzeptiert
+        der Guard auch einen späteren, aber bereits vorhandene Clients verwenden
+        ihn nicht.
 
 Guzzle prüft einen Teil der Eingaben selbst, bevor der Guard läuft. Guzzle 8
 lehnt Optionen mit falschem Typ, zum Beispiel :php:`'max' => '3'`,

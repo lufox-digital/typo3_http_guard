@@ -251,7 +251,7 @@ seine fehlgeschlagenen Jobs und danach den Release-Workflow erneut starten.
 Vor einem Release die Aussagen in `.bestpractices.json` über Einstellungen und
 Releases mit GitHub vergleichen und die Daten dieser Einträge erneuern.
 
-Das erste Release mit den Namen von Lufox, Version 0.2.0, benötigt weitere
+Das erste Release mit den Namen von Lufox, Version 0.3.0, benötigt weitere
 Schritte auf Packagist, im TER und auf docs.typo3.org, einige davon, bevor die
 Namen `main` erreichen.
 [ADR-0022](Documentation/Localization.de_DE/Adr/ADR-0022-LufoxNames.rst#adr-0022-consequences)

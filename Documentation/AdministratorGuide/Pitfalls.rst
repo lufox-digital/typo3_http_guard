@@ -349,8 +349,8 @@ Checklist for extension updates
     then the website can answer with HTTP 500. Run
     :literal:`extension:setup`, rebuild the caches and run
     :literal:`http-guard:config-check` and
-    :literal:`http-guard:doctor`. The constraint :literal:`^0.2` permits
-    0.2.x releases only; see :ref:`installation-update`.
+    :literal:`http-guard:doctor`. The constraint :literal:`^0.3` permits
+    0.3.x releases only; see :ref:`installation-update`.
 3.  Expect a new :literal:`policyRevision` when the address rules
     changed, even with an unchanged policy.
 4.  Repeat the three test requests of the go-live checklist.

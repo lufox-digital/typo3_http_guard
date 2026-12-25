@@ -183,7 +183,7 @@ weiter.
         | sort | uniq -c | sort -rn | head
 
 Bei einem abgelehnten Redirect ist der Host der Server, der ihn gesendet hat,
-nicht das Ziel des Redirects. In Versionen bis 0.1.5 enthalten Ereignisse zu
+nicht das Ziel des Redirects. In Versionen bis 0.2.0 enthalten Ereignisse zu
 Redirects, Anfrageoptionen, einem Proxy und dem Transport bei HTTP-Anfragen
 keinen Host und fehlen in dieser Liste; siehe :ref:`operations-events-missing`.
 

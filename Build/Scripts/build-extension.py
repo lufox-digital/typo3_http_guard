@@ -14,7 +14,7 @@ FILES = ('composer.json', 'ext_emconf.php', 'ext_localconf.php', 'README.md',
 # TYPO3 reads these root files when they exist. Releases before the control center have none.
 OPTIONAL_FILES = ('ext_conf_template.txt', 'ext_tables.sql')
 DIRECTORIES = ('Classes', 'Configuration', 'Documentation', 'Resources')
-# Extension keys by package name. The releases 0.1.x have the former names, and release.yml has to read their source too.
+# Extension keys by package name. The releases 0.1.x and 0.2.x have the former names, and release.yml has to read their source too.
 PACKAGES = {'lufox/lf-http-guard': 'lf_http_guard', 'netresearch/nr-http-guard': 'nr_http_guard'}
 CORPUS = 'Resources/Private/HttpGuard/data/security-corpus/'
 CORPUS_FILES = {'address-rules.json', 'address-cases.json', 'endpoint-cases.json',

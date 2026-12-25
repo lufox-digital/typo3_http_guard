@@ -59,9 +59,9 @@ wählt:
       - :literal:`nr/http-guard-…`
       - :literal:`lf/http-guard-…`
 
-*   Das erste Release mit diesen Namen ist Version 0.2.0. Die Releases der Reihe
-    0.1 behalten die früheren Namen, damit eine Versionsnummer immer für einen
-    Namen steht.
+*   Das erste Release mit diesen Namen ist Version 0.3.0. Die Releases der Reihen
+    0.1 und 0.2 behalten die früheren Namen, damit eine Versionsnummer immer für
+    einen Namen steht.
 *   Befehle, Optionen der Policy, Ursachencodes und die Felder eines
     Entscheidungsereignisses bleiben gleich. Sie enthalten keinen Firmennamen.
 *   Der Guard lehnt mit :literal:`configuration_invalid` ab, solange der frühere
@@ -121,13 +121,13 @@ Packagist führt jeden Tag und jeden Branch eines Repositorys unter jedem Paket,
 das auf das Repository zeigt, gleich welcher Name in :file:`composer.json`
 steht. Deshalb dürfen nicht beide Pakete auf dieses Repository zeigen: Sonst
 böte :literal:`netresearch/nr-http-guard` den neuen Code unter dem früheren
-Namen an. Das neue Paket führt auch die Releases der Reihe 0.1 mit dem früheren
-Code, deshalb nennt das Handbuch die Versionsbedingung :literal:`^0.2`.
+Namen an. Das neue Paket führt auch die Releases der Reihen 0.1 und 0.2 mit dem
+früheren Code, deshalb nennt das Handbuch die Versionsbedingung :literal:`^0.3`.
 
 Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
 
-1.  Das letzte Release der Reihe 0.1 veröffentlichen. Es kann das neue Paket
-    schon nennen: Die Beschreibung im TER gehört zu einer hochgeladenen Version,
+1.  Das letzte Release mit den früheren Namen veröffentlichen. Es kann das neue
+    Paket schon nennen: Die Beschreibung im TER gehört zu einer hochgeladenen Version,
     und docs.typo3.org rendert ein Handbuch unter dem Paketnamen in
     :file:`composer.json`. Beides lässt sich später nur mit einem weiteren
     Release ändern.
@@ -135,8 +135,8 @@ Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
     :literal:`netresearch/nr-http-guard` auf Packagist auf ein eigenes
     Repository zeigen lassen, das mit diesem Release endet. Dort vor dem ersten
     Push GitHub Actions abschalten, sonst starten die mitkopierten Workflows.
-    Ein späteres Release der Reihe 0.1 bietet Packagist unter dem früheren Namen
-    nur an, wenn dieses Repository dessen Tag enthält.
+    Ein späteres Release mit den früheren Namen bietet Packagist unter dem
+    früheren Paketnamen nur an, wenn dieses Repository dessen Tag enthält.
 3.  Den Schlüssel :literal:`lf_http_guard` im TER registrieren. Das geht ohne
     Upload und jederzeit, muss aber vor Schritt 4 geschehen: Das TER importiert
     TYPO3-Pakete selbst von Packagist, und den Schlüssel eines solchen Pakets

@@ -72,6 +72,26 @@ final class CoreCallsTest extends TestCase
         GeneralUtility::makeInstance(RequestFactory::class, new GuzzleClientFactory());
     }
 
+    /** A factory that gets only a part of its arguments takes all of them from the container and is guarded like every other one. */
+    #[DataProvider('arguments')]
+    public function testAFactoryThatLacksAnArgumentIsGuardedAsWell(int $missing): void
+    {
+        $fixture             = $this->start();
+        $clients             = new GuzzleClientFactory();
+        $class               = RequestFactoryCompatibility::replacementClass();
+        $arguments           = [$fixture->activePolicy(), $fixture->registration, new RequestFactory($clients)];
+        $arguments[$missing] = null;
+        self::assertSame('address_forbidden', $this->refusal(new $class($clients, ...$arguments), 'https://erp.test/'));
+    }
+
+    /** @return iterable<string,array{int}> */
+    public static function arguments(): iterable
+    {
+        foreach (['policy', 'registration', 'factory of the Core'] as $position => $name) {
+            yield $name => [$position];
+        }
+    }
+
     /** @param list<string> $events */
     #[DataProvider('modes')]
     public function testAClientFactoryOfAnotherClassIsUsedOnlyWhereNothingIsEnforced(string $mode, array $events, int $sent): void
@@ -105,6 +125,29 @@ final class CoreCallsTest extends TestCase
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid. This request factory was created with a client factory of the type ' . $clients::class . '. ');
         GeneralUtility::makeInstance(RequestFactory::class, $clients)->request('https://api.example/');
+    }
+
+    /**
+     * The handlers of the guard are in place here, but this client factory leaves them out.
+     *
+     * @param list<string> $events
+     */
+    #[DataProvider('modes')]
+    public function testSuchAClientFactoryIsReportedAlsoWhenTheEntryOfTheGuardIsMissing(string $mode, array $events, int $sent): void
+    {
+        $fixture  = $this->start(['mode' => $mode]);
+        $handler  = new MockHandler([new Response(204)]);
+        $reported = [];
+        $this->provide($this->guarded($fixture, new GuzzleClientFactory(), $reported));
+        $factory = GeneralUtility::makeInstance(RequestFactory::class, $this->clientFactory($handler));
+        unset($GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects'][RequestFactory::class]);
+        if ($sent === 0) {
+            self::assertSame('configuration_invalid', $this->refusal($factory, 'https://api.example/'));
+        } else {
+            self::assertSame(204, $factory->request('https://api.example/')->getStatusCode());
+        }
+        self::assertCount(1 - $sent, $handler);
+        self::assertSame($events, $reported);
     }
 
     /** TYPO3 loads extensions that do not depend on each other in the order of their keys, and it keeps the class that it found first for a name. */

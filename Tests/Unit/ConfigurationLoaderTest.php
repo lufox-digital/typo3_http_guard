@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfigurationLoaderTest extends TestCase
 {
-    /** The releases 0.1.x of the extension have this key. */
+    /** The releases 0.1.x and 0.2.x of the extension have this key. */
     private const FORMER_KEY = 'nr_http_guard';
 
     private mixed $original;

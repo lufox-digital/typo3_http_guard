@@ -57,8 +57,8 @@ The extension has the names of Lufox in every place where it chooses the name:
       - :literal:`nr/http-guard-…`
       - :literal:`lf/http-guard-…`
 
-*   The first release with these names is version 0.2.0. The 0.1 releases keep
-    the former ones, so a version number always stands for one name.
+*   The first release with these names is version 0.3.0. The 0.1 and 0.2 releases
+    keep the former ones, so a version number always stands for one name.
 *   Commands, options of the policy, reason codes and the fields of a decision
     event stay the same. They contain no company name.
 *   The guard refuses with :literal:`configuration_invalid` while the former key
@@ -117,21 +117,21 @@ Packagist lists every tag and branch of a repository under each package that
 points to it, whatever name :file:`composer.json` contains. The two packages
 must therefore not both point to this repository: otherwise
 :literal:`netresearch/nr-http-guard` would offer the new code under the former
-name. The new package lists the 0.1 releases with the former code, so the manual
-names the constraint :literal:`^0.2`.
+name. The new package lists the 0.1 and 0.2 releases with the former code, so
+the manual names the constraint :literal:`^0.3`.
 
 The first release therefore needs these steps, which no workflow does:
 
-1.  Publish the last 0.1 release. It can already name the new package: the
-    description in TER belongs to an uploaded version, and docs.typo3.org
-    renders a manual under the package name in :file:`composer.json`. Neither
-    can change later without another release.
+1.  Publish the last release with the former names. It can already name the new
+    package: the description in TER belongs to an uploaded version, and
+    docs.typo3.org renders a manual under the package name in
+    :file:`composer.json`. Neither can change later without another release.
 2.  Then, and before the new names reach the branch :literal:`main`, let
     :literal:`netresearch/nr-http-guard` on Packagist point to a repository of
     its own that ends with this release. Switch GitHub Actions off there before
     the first push, otherwise the copied workflows start. Packagist offers a
-    later 0.1 release under the former name only if that repository has its
-    tag.
+    later release with the former names under the former package name only if
+    that repository has its tag.
 3.  Register the key :literal:`lf_http_guard` in TER. This needs no upload and is
     possible at any time, but it has to come before step 4: TER imports TYPO3
     packages from Packagist by itself and does not let anybody register the key

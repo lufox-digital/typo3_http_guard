@@ -86,8 +86,8 @@ Guard stops and describes how it checks a request.
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
 | Extension key and package | `lf_http_guard`, Composer package `lufox/lf-http-guard` |
-| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, for the 0.1 releases; see [how to switch](Documentation/Installation/Renaming.rst) |
-| Release status | Version 0.1.5, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.1.5](Documentation/Security/Index.rst#security-versions) |
+| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, for the 0.1 and 0.2 releases; see [how to switch](Documentation/Installation/Renaming.rst) |
+| Release status | Version 0.2.0, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.2.0](Documentation/Security/Index.rst#security-versions) |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
@@ -115,12 +115,12 @@ Install the extension from
 [Packagist](https://packagist.org/packages/lufox/lf-http-guard):
 
 ```bash
-composer require lufox/lf-http-guard:^0.2
+composer require lufox/lf-http-guard:^0.3
 ```
 
 Composer registers the extension automatically. An installation of
-`nr_http_guard`, the former name of the 0.1 releases, is not updated to the
-new name: [Switch from nr_http_guard to
+`nr_http_guard`, the former name of the 0.1 and 0.2 releases, is not updated to
+the new name: [Switch from nr_http_guard to
 lf_http_guard](Documentation/Installation/Renaming.rst).
 
 ### Classic TYPO3
@@ -180,7 +180,7 @@ which outbound requests violated the policy and why, which extension sent them,
 where they went and what to do about it. It covers HTTP requests and the
 connections of connection profiles. Its lists give the figures per extension,
 destination and profile, for extensions and destinations with a risk level and
-the reasons for it, and can be exported as CSV. Versions up to 0.1.5 do not
+the reasons for it, and can be exported as CSV. Versions up to 0.2.0 do not
 contain the module.
 
 - **Off by default.** The module records nothing until an administrator switches
@@ -402,7 +402,7 @@ exact version ranges, the checks at runtime and the tested combinations.
 
 ## Security and release status
 
-Version 0.1.5 is an alpha for evaluation. Neither a human security review nor an
+Version 0.2.0 is an alpha for evaluation. Neither a human security review nor an
 operator pilot has been completed; both are recommended before production use.
 [SECURITY.md](SECURITY.md) describes how changes are reviewed during the alpha
 phase.

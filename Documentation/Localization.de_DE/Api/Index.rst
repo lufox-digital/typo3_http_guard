@@ -291,7 +291,9 @@ der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
 Fehlerseiten-Handler des Core antwortet mit seiner eigenen Meldung und Status
 404, wenn die konfigurierte Fehlerseite abgelehnt wird. Wer eine Ablehnung von
 anderen Fehlern unterscheiden will, fängt
-:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle.
+:php:`OutboundPolicyExceptionInterface` vor den Exceptions von Guzzle. Von
+:php:`getUrl()` prüft der Guard nur URLs, deren Schema kleingeschrieben ist;
+siehe :ref:`security-coverage`.
 
 Eine Ablehnung ist keine :php:`ConnectException`, weil Retry-Middleware diese
 üblicherweise wiederholt, und keine :php:`RequestException`. Code, der nur diese
@@ -359,8 +361,10 @@ Fetch nehmen keine Anfrageoptionen an.
     * - :literal:`force_ip_resolve`
       - Erlaubt: :literal:`v4` oder :literal:`v6`. Die Option wählt unter den
         genehmigten Adressen aus: Jede Adresse der Antwort wird weiterhin
-        geprüft, und ohne genehmigte Adresse der gewählten Familie wird die
-        Anfrage mit :literal:`resolution_unverified` abgelehnt.
+        geprüft. Ohne genehmigte Adresse der gewählten Familie lehnt der Modus
+        :literal:`enforce` die Anfrage mit :literal:`resolution_unverified` ab;
+        der Modus :literal:`observe` meldet sie als :literal:`unverifiable` und
+        sendet sie.
     * - :literal:`stream`, :literal:`debug`, :literal:`idn_conversion` mit
         jedem Wert außer :php:`false`
       - :literal:`option_forbidden`

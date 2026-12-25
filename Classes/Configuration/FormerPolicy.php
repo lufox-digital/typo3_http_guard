@@ -13,8 +13,8 @@ use Lufox\HttpGuard\GuardConfig;
 use Lufox\HttpGuard\PolicyException;
 
 /**
- * A policy under the key that the releases 0.1.x of the extension read. Nobody reads it there any more: a rule of the
- * project that stands only there would be lost, and nobody would notice.
+ * A policy under the key that the releases 0.1.x and 0.2.x of the extension read. Nobody reads it there any more: a rule
+ * of the project that stands only there would be lost, and nobody would notice.
  *
  * @internal
  */

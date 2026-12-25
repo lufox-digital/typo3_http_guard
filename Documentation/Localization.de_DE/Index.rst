@@ -27,7 +27,7 @@ und Redirects werden geprüft. Erlaubte Verbindungen werden an die geprüften
 IP-Adressen gebunden. Das schließt die Lücke für DNS-Rebinding zwischen
 Prüfung und Verbindungsaufbau.
 
-Die Version 0.1.5 ist eine Alpha-Version zur Evaluierung; siehe
+Die Version 0.2.0 ist eine Alpha-Version zur Evaluierung; siehe
 :ref:`security-alpha`. Dieses Handbuch beschreibt den aktuellen Stand des
 Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
 Versionen abweichen. Sie tragen den früheren Namen :literal:`nr_http_guard`;
@@ -52,7 +52,7 @@ aufbauen:
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require lufox/lf-http-guard:^0.2
+    composer require lufox/lf-http-guard:^0.3
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 

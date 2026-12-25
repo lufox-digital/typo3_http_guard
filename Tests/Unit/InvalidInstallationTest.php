@@ -57,7 +57,7 @@ final class InvalidInstallationTest extends TestCase
         $this->assertExplained($settings, $message, $problems);
     }
 
-    /** The releases 0.1.x of the extension have another name. A policy for them must not lose its effect without a word. */
+    /** The releases 0.1.x and 0.2.x of the extension have another name. A policy for them must not lose its effect without a word. */
     public function testAPolicyUnderTheFormerKeyIsExplainedByEveryMeans(): void
     {
         $this->assertExplained(

@@ -4,15 +4,15 @@
 Switch from nr_http_guard to lf_http_guard
 ==========================================
 
-HTTP Guard has a new name. The 0.1 releases are called
+HTTP Guard has a new name. The 0.1 and 0.2 releases are called
 :literal:`netresearch/nr-http-guard` and have the extension key
-:literal:`nr_http_guard`. From version 0.2.0 on, the package is called
+:literal:`nr_http_guard`. From version 0.3.0 on, the package is called
 :literal:`lufox/lf-http-guard` and has the extension key
 :literal:`lf_http_guard`.
 
 For Composer and the TYPO3 Extension Repository (TER), the new name is another
 extension. An installation of :literal:`nr_http_guard` therefore receives no
-version from 0.2.0 on, security fixes included, until the project switches.
+version from 0.3.0 on, security fixes included, until the project switches.
 This page describes the switch. A new installation starts with
 :ref:`installation`.
 
@@ -26,8 +26,8 @@ Old and new names
     :widths: 28 36 36
 
     * - Name
-      - 0.1 releases
-      - From 0.2.0 on
+      - 0.1 and 0.2 releases
+      - From 0.3.0 on
     * - Composer package
       - :literal:`netresearch/nr-http-guard`
       - :literal:`lufox/lf-http-guard`
@@ -152,7 +152,7 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
         :caption: Exchange the package in a Composer project
 
         composer remove --no-update netresearch/nr-http-guard
-        composer require lufox/lf-http-guard:^0.2
+        composer require lufox/lf-http-guard:^0.3
         vendor/bin/typo3 extension:setup
         vendor/bin/typo3 cache:flush
 

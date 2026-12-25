@@ -252,6 +252,27 @@ final class ContainerClientTest extends TestCase
         $client->request('GET', self::ALLOWED, ['allow_redirects' => ['max' => 3]]);
     }
 
+    /** The option means the same to the caller, whatever the setting of TYPO3 was when the client was created. */
+    #[DataProvider('modes')]
+    public function testACallWithoutRedirectsFollowsNoneWhenTheSettingChanges(string $mode): void
+    {
+        $moved = fn (callable $next): Closure => function () use ($next): PromiseInterface {
+            unset($next);
+            ++$this->sent;
+
+            return Create::promiseFor(new Response(302, ['Location' => '/next']));
+        };
+        $container                                             = $this->container($mode, ['moved' => $moved]);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allow_redirects'] = false;
+        $client                                                = $container->get(GuzzleClientInterface::class);
+        self::assertInstanceOf(Client::class, $client);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allow_redirects'] = ['max' => 5, 'strict' => false];
+        $this->boot($container);
+        self::assertSame(302, $client->sendRequest(new Request('GET', self::ALLOWED))->getStatusCode());
+        self::assertSame(302, $client->request('GET', self::ALLOWED, ['allow_redirects' => false])->getStatusCode());
+        self::assertSame(2, $this->sent);
+    }
+
     /**
      * TYPO3 may load an ext_localconf.php that sets the policy, or the log writers, after the one that sends the request.
      *
@@ -345,6 +366,50 @@ final class ContainerClientTest extends TestCase
         self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
         // The policy stands for the rest of the process now, so its reporter counts the refusal.
         self::assertSame([1], array_column($container->get('lf_http_guard.decision_log')->metrics(), 'count'));
+    }
+
+    /**
+     * The registered policy stands until the process ends, for the request factory and for the client.
+     *
+     * @param mixed $settings what an extension writes into the policy after booting
+     */
+    #[DataProvider('laterPolicies')]
+    public function testAPolicyThatChangesAfterTheRegistrationHasNoEffect(mixed $settings): void
+    {
+        foreach (['enforce' => 'deny', 'observe' => 'would_deny'] as $mode => $decision) {
+            $this->sent = 0;
+            $container  = $this->container($mode);
+            $client     = $container->get(ClientInterface::class);
+            $this->boot($container);
+            $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = $settings;
+            $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']          = ['network' => $this->network()];
+            $client->getConfig('handler')->setHandler($this->network()(static fn (): null => null));
+            $senders = [
+                'request factory' => static fn (): mixed => $container->get(RequestFactory::class)->request(self::FORBIDDEN),
+                'client'          => static fn (): mixed => $client->sendRequest(new Request('GET', self::FORBIDDEN)),
+            ];
+            foreach ($senders as $sender => $send) {
+                try {
+                    $send();
+                    $reason = null;
+                } catch (PolicyException $error) {
+                    $reason = $error->reasonCode();
+                }
+                self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $reason, $mode . ', ' . $sender);
+            }
+            self::assertSame($mode === 'enforce' ? 0 : 2, $this->sent, $mode);
+            $metrics = $container->get('lf_http_guard.decision_log')->metrics();
+            self::assertSame([[$mode, $decision, 'configuration_invalid', 2]], array_map(static fn (array $metric): array => [$metric['labels']['mode'], $metric['labels']['decision'], $metric['labels']['reasonCode'], $metric['count']], $metrics));
+            $this->fixture?->restore();
+        }
+    }
+
+    public static function laterPolicies(): iterable
+    {
+        yield 'disabled' => [['mode' => 'disabled']];
+        yield 'observe' => [['mode' => 'observe']];
+        yield 'enforce' => [['mode' => 'enforce']];
+        yield 'an invalid one' => ['no array'];
     }
 
     /**
@@ -450,6 +515,21 @@ final class ContainerClientTest extends TestCase
         yield 'without a client' => ['failingClientFactory', 'TYPO3 cannot create an HTTP client, so every request fails in every mode.'];
     }
 
+    /** The guard adds its layers to the stack of handlers. A client without one would send past them, so nobody gets it. */
+    #[DataProvider('clientFactoriesWithoutAStack')]
+    public function testTheContainerGivesNobodyAClientWithoutAStackOfHandlers(string $method): void
+    {
+        $container = $this->container('observe', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(GuzzleClientFactory::class)->setFactory([self::class, $method]));
+        $this->expectExceptionObject(new PolicyException('configuration_invalid'));
+        $container->get(ClientInterface::class);
+    }
+
+    public static function clientFactoriesWithoutAStack(): iterable
+    {
+        yield 'a client of Guzzle with a function in its place' => ['plainClientFactory'];
+        yield 'a client of another class' => ['otherClientFactory'];
+    }
+
     /** Guzzle creates no client with such a setting, so every request fails, also in the modes in which the guard stops none. */
     #[DataProvider('modes')]
     public function testTheDoctorNamesASettingWithWhichGuzzleCreatesNoClient(string $mode): void
@@ -497,6 +577,11 @@ final class ContainerClientTest extends TestCase
     public static function plainClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory(static fn (): Client => new Client(['handler' => static fn (): PromiseInterface => Create::promiseFor(new Response(204))]));
+    }
+
+    public static function otherClientFactory(): GuzzleClientFactory
+    {
+        return self::clientFactory(static fn (): GuzzleClientInterface => self::createStub(GuzzleClientInterface::class));
     }
 
     public static function failingClientFactory(): GuzzleClientFactory

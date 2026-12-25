@@ -118,10 +118,11 @@ ein bis zwei Sekunden zu setzen. Diese Werte gelten für jeden HTTP-Client von
 TYPO3, der keine eigenen setzt.
 
 Daneben ist ein File-Writer von TYPO3 zu konfigurieren: Er behält die Einträge,
-die den Log-Server nicht erreichen. Die Ursache nennt er nicht, wenn das Profil
-fehlt oder im Modus :literal:`enforce` abgelaufen ist: :php:`forEndpoint()`
-lehnt es ab, bevor es eine Anfrage gibt, also gibt es keine Entscheidung zu
-protokollieren. Kommt beim Log-Server nichts an, ist das Profil zu prüfen:
+die der Guard schreibt, die aber den Log-Server nicht erreichen. Die Ursache
+nennt er nicht, wenn das Profil fehlt oder im Modus :literal:`enforce`
+abgelaufen ist: :php:`forEndpoint()` lehnt es ab, bevor es eine Anfrage gibt,
+also gibt es keine Entscheidung zu protokollieren. Kommt beim Log-Server nichts
+an, ist das Profil zu prüfen:
 
 .. code-block:: bash
     :caption: In einer klassischen Installation den Pfad des Befehls ersetzen

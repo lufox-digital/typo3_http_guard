@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 /** The code for config/system/additional.php that the manual prints for the switch from nr_http_guard, run below the policy of a project. */
 final class DocumentedSwitchTest extends TestCase
 {
-    /** The releases 0.1.x of the extension have this key. */
+    /** The releases 0.1.x and 0.2.x of the extension have this key. */
     private const FORMER_KEY = 'nr_http_guard';
 
     private const POLICY = [
