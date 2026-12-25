@@ -153,8 +153,8 @@ Modus des Guards:
       - Den Body, gezählt nach dem Entpacken
     * - :php:`seconds`
       - 30
-      - Den ganzen Abruf mit seinen Redirects; eine Namensauflösung kann
-        hinzukommen
+      - Den ganzen Abruf mit seinen Namensauflösungen, Redirects und
+        wiederholten Anfragen
     * - :php:`connectSeconds`
       - 10
       - Den Aufbau einer Verbindung
@@ -186,8 +186,8 @@ implementiert:
 * :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine
   ihrer
     Adressen, einen Redirect oder die Methode ab.
-*   :php:`PublicFetchLimitException`: Die Antwort ist größer oder dauert länger,
-    als die Grenzen erlauben.
+*   :php:`PublicFetchLimitException`: Die Antwort ist zu groß, oder der Abruf
+    dauert zu lange.
 *   Eine Exception von Guzzle, zum Beispiel :php:`ConnectException` oder
     :php:`TooManyRedirectsException`: Der Server ist nicht erreichbar oder
     leitet zu oft weiter. Ihre Meldung kann die URL enthalten und ist deshalb
@@ -240,6 +240,11 @@ Exception-Meldungen enthalten weder URLs noch Zugangsdaten noch den Body der
 Anfrage. Anwendungen können den Code für eine verständliche Fehlermeldung
 verwenden; Secrets oder vollständige Anfragen gehören nicht in ein
 zusätzliches Fehlerlog.
+
+Meist kommt eine Ablehnung, bevor etwas gesendet wurde. Der Server kann die
+Anfrage aber verarbeitet haben, wenn seine Antwort ein Redirect war, den die
+Policy nicht erlaubt, oder wenn die letzte Prüfung hinter der Verbindung eine
+andere Adresse gefunden hat als die freigegebenen.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder

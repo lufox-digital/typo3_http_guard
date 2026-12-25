@@ -197,7 +197,7 @@ final class OptionSanitizerContractTest extends TestCase
         yield 'numeric option key' => [[0 => true], 'option_forbidden'];
         yield 'untrusted handler without expected identity' => [['handler' => HandlerStack::create()], 'option_forbidden'];
         yield 'explicit null handler is not absence' => [['handler' => null], 'option_forbidden'];
-        foreach (['3', '3.0', 3, 1.0, false, [], new stdClass()] as $i => $value) {
+        foreach (['3', '3.0', 3, 3.0, 1, '1', 1.5, NAN, '', null, false, [], new stdClass()] as $i => $value) {
             yield 'version:bad:' . $i => [['version' => $value], 'option_forbidden'];
         }
         foreach ([
@@ -235,7 +235,7 @@ final class OptionSanitizerContractTest extends TestCase
                 yield $name . ':' . $value => [[$name => $value]];
             }
         }
-        foreach (['1.0', '1.1', '2', '2.0', 2, 1.1, 2.0] as $i => $value) {
+        foreach (['1.0', '1.1', '2', '2.0', 2, 1.0, 1.1, 2.0] as $i => $value) {
             yield 'version:' . $i => [['version' => $value]];
         }
         foreach (['', null, []] as $i => $value) {
@@ -250,6 +250,14 @@ final class OptionSanitizerContractTest extends TestCase
         yield 'higher layer basic authentication' => [['auth' => ['synthetic-user', 'synthetic-pass', 'basic']]];
         yield 'unspecified authentication mode' => [['auth' => ['synthetic-user', 'synthetic-pass']]];
         yield 'base URI cannot reroute a resolved request' => [['base_uri' => 'https://ignored.test']];
+    }
+
+    /** A request names a version of its own, which counts when no option replaces it. */
+    public function testTheVersionOfTheRequestIsCheckedAsWell(): void
+    {
+        self::assertSame(['proxy' => '', 'protocols' => ['http', 'https']], (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test', version: '1.0'), []));
+        $this->expectExceptionObject(new PolicyException('option_forbidden'));
+        (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test', version: '3'), []);
     }
 
     #[DataProvider('redirectSettings')]

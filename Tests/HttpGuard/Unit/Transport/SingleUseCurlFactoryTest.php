@@ -15,6 +15,7 @@ use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlFactoryInterface;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\EasyHandle;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\Transport\CurlOptionProbe;
@@ -189,6 +190,43 @@ final class SingleUseCurlFactoryTest extends TestCase
     public function testRealNativeHiddenRetryIsRejectedBeforeAnotherHandleWithoutPrivateCounters(): void
     {
         $this->nativeHiddenRetry(true);
+    }
+
+    /** Public Fetch asks for this size after every tick. The native handle is gone as soon as the transfer has ended. */
+    public function testTheSizeOfTheHeadersIsKnownDuringTheTransferAndAfterIt(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        $factory = new SingleUseCurlFactory(new CurlFactory(0));
+        self::assertSame(0, $factory->headerBytes());
+        $handler = new CurlMultiHandler(['handle_factory' => $factory, 'transport_sharing' => 'none', 'select_timeout' => 0.01]);
+        $promise = $handler(new Request('GET', 'http://' . stream_socket_get_name($server, false) . '/'), ['proxy' => '']);
+        $drive   = static function (Closure $reached) use ($handler): void {
+            for ($i = 0; $i < 500 && !$reached(); ++$i) {
+                $handler->tick();
+            }
+            self::assertTrue($reached());
+        };
+        $peer = false;
+        $drive(static function () use ($server, &$peer): bool {
+            $waiting = [$server];
+            $none    = null;
+            if (stream_select($waiting, $none, $none, 0) === 1) {
+                $peer = stream_socket_accept($server);
+            }
+
+            return $peer !== false;
+        });
+        self::assertIsResource($peer);
+        $first = "HTTP/1.1 200 OK\r\nX-Filler: " . str_repeat('x', 1000) . "\r\n";
+        $last  = "Content-Length: 4\r\n\r\n";
+        fwrite($peer, $first);
+        $drive(static fn (): bool => $factory->headerBytes() > 0);
+        self::assertSame(strlen($first), $factory->headerBytes());
+        fwrite($peer, $last . 'body');
+        $drive(static fn (): bool => $promise->getState() !== PromiseInterface::PENDING);
+        self::assertSame(PromiseInterface::FULFILLED, $promise->getState());
+        self::assertSame(strlen($first . $last), $factory->headerBytes(), 'The body is no header');
     }
 
     private function nativeHiddenRetry(bool $guarded): void

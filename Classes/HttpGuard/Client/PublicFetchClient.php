@@ -46,6 +46,8 @@ final readonly class PublicFetchClient implements PublicFetchClientInterface
                     'http_errors'     => false,
                     'allow_redirects' => ['max' => $this->maxRedirects, 'strict' => true, 'referer' => false, 'protocols' => ['http', 'https']],
                     'sink'            => $body,
+                    // The setting HTTP.stream of TYPO3 would let Guzzle return the answer without the sink and its limits.
+                    'stream' => false,
                 ],
             );
         } catch (OutboundPolicyExceptionInterface $refusal) {

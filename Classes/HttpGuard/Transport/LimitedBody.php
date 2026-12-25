@@ -21,10 +21,17 @@ final class LimitedBody implements StreamInterface
 {
     use StreamDecoratorTrait;
 
+    /**
+     * Far more than an answer needs. libcurl stops at 300 KiB from version 8.3.0 on. An older one takes header lines
+     * without end, and Guzzle keeps all of them in memory.
+     */
+    private const MAX_HEADER_BYTES = 262_144;
+
     private StreamInterface $stream;
     private readonly float $end;
-    private int $size      = 0;
-    private bool $exceeded = false;
+    private int $size        = 0;
+    private int $headerBytes = 0;
+    private bool $exceeded   = false;
 
     public function __construct(private readonly PublicFetchLimits $limits)
     {
@@ -34,8 +41,7 @@ final class LimitedBody implements StreamInterface
 
     /**
      * Prepares the options for the next answer. Every redirect and every repeated request brings an answer of its
-     * own: the body of the one before is dropped, and only the time that is left counts. A shorter time in the
-     * options stays.
+     * own: the body of the one before is dropped, and only the time that is left counts.
      *
      * @param array<array-key,mixed> $options
      *
@@ -43,14 +49,33 @@ final class LimitedBody implements StreamInterface
      */
     public function next(array $options): array
     {
-        $left = $this->end - $this->now();
+        $this->stream      = $this->storage();
+        $this->size        = 0;
+        $this->headerBytes = 0;
+        $this->exceeded    = false;
+
+        return $this->shorten($options);
+    }
+
+    /**
+     * Limits the timeouts to the time that is left. A shorter one in the options stays. libcurl measures its time from the
+     * start of a transfer, so this has to happen again after a name lookup, which can take long.
+     *
+     * @param array<array-key,mixed> $options
+     *
+     * @return array<array-key,mixed>
+     *
+     * @throws PublicFetchLimitException if no time is left
+     */
+    public function shorten(array $options): array
+    {
+        // A handler that repeats a request can let it wait first, for as long as the server asks for.
+        $delay = $options['delay'] ?? 0;
+        $left  = $this->end - $this->now() - (is_numeric($delay) ? max(0.0, (float) $delay) / 1000 : 0.0);
         if ($left < 0.001) {
             // Less than a millisecond would become 0 below, which means no limit.
             throw $this->late();
         }
-        $this->stream   = $this->storage();
-        $this->size     = 0;
-        $this->exceeded = false;
         foreach (['timeout' => $left, 'connect_timeout' => min($left, $this->limits->connectSeconds)] as $name => $limit) {
             $value = $options[$name] ?? 0;
             // 0 means no limit. The option check judges a value that is no number.
@@ -60,6 +85,19 @@ final class LimitedBody implements StreamInterface
         }
 
         return $options;
+    }
+
+    /**
+     * Takes the size of the header lines that have arrived so far.
+     *
+     * @throws PublicFetchLimitException if they are too large
+     */
+    public function headers(int $bytes): void
+    {
+        $this->headerBytes = $bytes;
+        if ($bytes > self::MAX_HEADER_BYTES) {
+            throw $this->tooManyHeaders();
+        }
     }
 
     /** Takes nothing that exceeds the limit. libcurl ends the transfer when a sink takes less than it offers. */
@@ -82,6 +120,9 @@ final class LimitedBody implements StreamInterface
         if ($failure instanceof PublicFetchLimitException) {
             return $failure;
         }
+        if ($this->headerBytes > self::MAX_HEADER_BYTES) {
+            return $this->tooManyHeaders($failure);
+        }
         if ($this->exceeded) {
             return new PublicFetchLimitException(sprintf('Public Fetch: the answer is larger than %d bytes', $this->limits->maxBytes), 0, $failure);
         }
@@ -90,9 +131,14 @@ final class LimitedBody implements StreamInterface
         return $failure instanceof Throwable && $this->end - $this->now() < 0.05 ? $this->late($failure) : null;
     }
 
+    private function tooManyHeaders(?Throwable $failure = null): PublicFetchLimitException
+    {
+        return new PublicFetchLimitException(sprintf('Public Fetch: the headers of the answer are larger than %d bytes', self::MAX_HEADER_BYTES), 0, $failure);
+    }
+
     private function late(?Throwable $failure = null): PublicFetchLimitException
     {
-        return new PublicFetchLimitException(sprintf('Public Fetch: the answer took longer than %s seconds', $this->limits->seconds), 0, $failure);
+        return new PublicFetchLimitException(sprintf('Public Fetch takes longer than %s seconds', $this->limits->seconds), 0, $failure);
     }
 
     private function storage(): StreamInterface

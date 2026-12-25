@@ -22,8 +22,11 @@ use Netresearch\NrHttpGuard\Backend\View\Presenter;
 use Netresearch\NrHttpGuard\Backend\View\StatePresenter;
 use Netresearch\NrHttpGuard\Backend\View\Tables;
 use Netresearch\NrHttpGuard\Backend\View\Wording;
+use Netresearch\NrHttpGuard\DependencyInjection\DeferredClientPass;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -31,7 +34,7 @@ use TYPO3\CMS\Core\Http\RequestFactory;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
-return static function (ContainerConfigurator $container): void {
+return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services    = $container->services();
     $replacement = RequestFactoryCompatibility::replacementClass();
     $inner       = $replacement . '.inner';
@@ -45,6 +48,7 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$policyRegistry', service_closure(PolicyRegistry::class))
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
+    $builder->addCompilerPass(new DeferredClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
 
     // The control center needs the backend package, which this extension does not require.
     // Without it the module classes stay out of the container.

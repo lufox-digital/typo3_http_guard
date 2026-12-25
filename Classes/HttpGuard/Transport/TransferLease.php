@@ -22,6 +22,7 @@ use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyEngine;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RequestPolicyContext;
+use Netresearch\HttpGuard\Target;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
@@ -196,6 +197,15 @@ final class TransferLease
         } finally {
             $this->driving = $outer;
         }
+        $this->limited()?->headers($this->factory?->headerBytes() ?? 0);
+    }
+
+    /** The body of a Public Fetch, which knows the limits of the fetch. */
+    private function limited(): ?LimitedBody
+    {
+        $sink = $this->options['sink'] ?? null;
+
+        return $sink instanceof LimitedBody ? $sink : null;
     }
 
     /**
@@ -227,12 +237,14 @@ final class TransferLease
         if ($this->stopCancelled()) {
             return;
         }
-        $plan       = $this->planRequest($request);
-        $this->plan = $plan;
+        $plan          = $this->planRequest($request);
+        $this->plan    = $plan;
+        $this->options = $this->limited()?->shorten($this->options) ?? $this->options;
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
             return;
         }
+        self::assertReachable($plan->addresses);
         $this->request = $plan->target->canonicalRequest;
         $factory       = new SingleUseCurlFactory(new CurlFactory(0));
         $this->factory = $factory;
@@ -301,12 +313,14 @@ final class TransferLease
     /** The one way in which an attempt fails. The report comes last: whatever it does, the attempt is settled and released. */
     private function fail(mixed $reason): void
     {
+        // The release drops the plan.
+        $target = $this->plan?->target;
         if ($this->outer->getState() === PromiseInterface::PENDING) {
             $this->outer->reject($reason);
         }
         $this->release();
         if ($reason instanceof PolicyException) {
-            $this->reportPolicyFailure($reason);
+            $this->reportPolicyFailure($reason, $target);
         }
     }
 
@@ -353,6 +367,22 @@ final class TransferLease
         return static function () use ($callback): void {
             $callback();
         };
+    }
+
+    /**
+     * A libcurl without IPv6 support uses only the IPv4 addresses of a pin. When there is none, a release before
+     * 7.78.0 drops the pin and asks the system resolver, so the request could go to an address nobody checked.
+     *
+     * @param list<string> $approved
+     */
+    private static function assertReachable(array $approved): void
+    {
+        foreach ($approved as $address) {
+            if (!str_contains($address, ':')) {
+                return;
+            }
+        }
+        ConnectionRuntime::assertPinSupported($approved);
     }
 
     private static function pin(ConnectionPlan $plan): string
@@ -419,14 +449,14 @@ final class TransferLease
      * A failure of the report cannot change the settled attempt; it must not leave the tick either, where
      * it would end the wait for another transfer.
      */
-    private function reportPolicyFailure(PolicyException $error): void
+    private function reportPolicyFailure(PolicyException $error, ?Target $target): void
     {
         if ($this->policyFailureReported || $this->startedNetwork && $this->factory?->refusedWith($error) !== true) {
             return;
         }
         $this->policyFailureReported = true;
         try {
-            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), correlationId: $this->correlationId);
+            $this->engine->reportDiagnostic($this->context, 'deny', $error->reasonCode(), $target, correlationId: $this->correlationId);
         } catch (Throwable) {
             // The refusal already settled the attempt; see above.
         }

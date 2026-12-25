@@ -16,6 +16,9 @@ use WeakMap;
 /** @internal */
 final class PolicyEngine
 {
+    /** The number of requests whose origin in the reporter is remembered. Older ones have long been judged. */
+    private const NESTED_REQUESTS = 1000;
+
     /**
      * @var WeakMap<ConnectionPlan,RequestPolicyContext>
      */
@@ -25,6 +28,14 @@ final class PolicyEngine
      * @var WeakMap<PinnedConnectionPlan,ConnectionPolicyContext>
      */
     private WeakMap $connectionPlans;
+
+    private bool $reporting = false;
+
+    /** @var array<string,true> Identifiers of the latest requests that started while the reporter handled an event */
+    private array $nestedRequests = [];
+
+    /** @var list<DecisionEvent> Events of other requests that wait until the reporter has returned */
+    private array $waitingEvents = [];
 
     public function __construct(
         private readonly TargetNormalizer $normalizer,
@@ -179,7 +190,8 @@ final class PolicyEngine
         ?string $correlationId = null,
     ): void {
         $profile = $this->registry->issuedConnectionProfile($context);
-        $event   = new DecisionEvent(
+        $correlationId ??= $this->newCorrelationId();
+        $this->report(new DecisionEvent(
             DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
@@ -191,14 +203,10 @@ final class PolicyEngine
             $profile?->scheme,
             $profile?->port,
             $resolverSource,
-            $correlationId ?? DecisionEvent::newCorrelationId(),
+            $correlationId,
             $profile?->host,
-        );
-        try {
-            $this->reporter->report($event);
-        } catch (Throwable) {
-            // A reporter of the caller that fails loses this event; the decision stands as it is.
-        }
+            isset($this->nestedRequests[$correlationId]),
+        ));
     }
 
     /** @param string|null $correlationId the identifier that the events of one request share, null for a new one */
@@ -211,7 +219,8 @@ final class PolicyEngine
         string $addressClass = 'unknown',
         ?string $correlationId = null,
     ): void {
-        $event = new DecisionEvent(
+        $correlationId ??= $this->newCorrelationId();
+        $this->report(new DecisionEvent(
             DecisionEvent::VERSION,
             $this->clock->now()->format(DateTimeInterface::RFC3339_EXTENDED),
             $context->mode,
@@ -223,9 +232,53 @@ final class PolicyEngine
             $target?->scheme,
             $target?->port,
             $resolverSource,
-            $correlationId ?? DecisionEvent::newCorrelationId(),
+            $correlationId,
             $target?->host,
-        );
+            isset($this->nestedRequests[$correlationId]),
+        ));
+    }
+
+    /** An identifier for the events of one request or operation, taken when it starts. */
+    public function newCorrelationId(): string
+    {
+        $correlationId = DecisionEvent::newCorrelationId();
+        if ($this->reporting) {
+            // An asynchronous request is judged only after the reporter has returned.
+            $this->nestedRequests[$correlationId] = true;
+            if (count($this->nestedRequests) > self::NESTED_REQUESTS) {
+                unset($this->nestedRequests[array_key_first($this->nestedRequests)]);
+            }
+        }
+
+        return $correlationId;
+    }
+
+    /**
+     * The reporter can send a request of its own while it handles an event, for example with a log writer that sends
+     * its records to a central log system. Waiting for this request also drives the other requests of the same client.
+     * Their events follow when the reporter has returned, so that no log writer runs a second time inside itself.
+     */
+    private function report(DecisionEvent $event): void
+    {
+        if ($this->reporting) {
+            if ($event->nested) {
+                $this->pass($event);
+            } else {
+                $this->waitingEvents[] = $event;
+            }
+
+            return;
+        }
+        $this->reporting = true;
+        do {
+            $this->pass($event);
+            $event = array_shift($this->waitingEvents);
+        } while ($event instanceof DecisionEvent);
+        $this->reporting = false;
+    }
+
+    private function pass(DecisionEvent $event): void
+    {
         try {
             $this->reporter->report($event);
         } catch (Throwable) {

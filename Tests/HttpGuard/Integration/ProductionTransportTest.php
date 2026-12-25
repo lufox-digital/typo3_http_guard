@@ -589,7 +589,9 @@ final class ProductionTransportTest extends TestCase
         self::assertSame('Public Fetch: the answer is larger than 10485760 bytes', $refusal('/compressed', new PublicFetchLimits()));
         // This answer needs 0.6 seconds.
         self::assertSame('answer with 17 bytes', $refusal('/slow', new PublicFetchLimits()));
-        self::assertSame('Public Fetch: the answer took longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
+        self::assertSame('Public Fetch takes longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
+        // Only the transport of enforce mode counts the headers. The other modes leave the request to Guzzle and libcurl.
+        self::assertSame($mode === 'enforce' ? 'Public Fetch: the headers of the answer are larger than 262144 bytes' : 'answer with 4 bytes', $refusal('/long-headers', new PublicFetchLimits()));
     }
 
     /** The documented example relies on this: one catch for the policy, one for everything else. */

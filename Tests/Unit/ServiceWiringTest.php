@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\FulfilledPromise;
+use GuzzleHttp\Promise\RejectionException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
@@ -18,8 +19,10 @@ use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ServiceOfAnotherExtension;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use TYPO3\CMS\Core\Http\RequestFactory;
 
 /** The services as the container of TYPO3 builds them from the service files of this extension. */
 final class ServiceWiringTest extends TestCase
@@ -55,6 +58,34 @@ final class ServiceWiringTest extends TestCase
         foreach (self::requests($service) as $name => $request) {
             self::assertSame(204, $request()->getStatusCode(), $name);
         }
+    }
+
+    /** An administrator can restrict the hosts of the bound clients with a setting of TYPO3. */
+    public function testTheHostListOfTheCoreAppliesToTheBoundClientsOfTheContainer(): void
+    {
+        $this->container = new ExtensionContainer([
+            'EXTCONF' => ['nr_http_guard' => ['endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()], 'resolver' => ['staticHosts' => ['erp.test' => ['10.23.5.12']]]]],
+            'HTTP'    => ['allowed_hosts' => ['nr_http_guard' => ['other.example']]],
+        ], static function (ContainerBuilder $container): void {
+            $container->register(ServiceOfAnotherExtension::class)->setAutowired(true)->setPublic(true);
+        });
+        $service = $this->service();
+        $this->container->boot('scheduler:run');
+        $this->expectExceptionMessageMatches('/erp\.test/');
+        $this->expectException(RejectionException::class);
+        $service->endpointClients->forEndpoint('erp')->sendRequest(new Request('GET', 'https://erp.test/'));
+    }
+
+    /** An unguarded request factory behind the PSR-17 interface would send requests past the guard. */
+    public function testAnUnguardedFactoryBehindThePsr17InterfaceStopsTheRegistration(): void
+    {
+        $this->container = new ExtensionContainer([], static function (ContainerBuilder $container): void {
+            $container->register('project.request_factory', RequestFactory::class)->setAutowired(true);
+            $container->setAlias(RequestFactoryInterface::class, 'project.request_factory')->setPublic(true);
+        });
+        $this->expectException(PolicyException::class);
+        $this->expectExceptionMessage('configuration_invalid');
+        $this->container->boot('scheduler:run');
     }
 
     /** @param array<string,mixed> $policy */

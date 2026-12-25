@@ -12,7 +12,9 @@ namespace Netresearch\HttpGuard;
 use Psr\Http\Client\ClientExceptionInterface;
 
 /**
- * HTTP Guard has refused a request. Nothing was sent, or the answer was a redirect that the policy does not permit.
+ * HTTP Guard has refused a request, in most cases before anything was sent. A request may have reached a server when
+ * its answer was a redirect that the policy does not permit, or when the last check found another address behind the
+ * connection than the approved ones. So do not send a request again that must not arrive twice.
  *
  * @api
  */

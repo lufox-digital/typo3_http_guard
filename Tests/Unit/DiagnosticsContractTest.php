@@ -22,6 +22,7 @@ use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
@@ -590,9 +591,12 @@ final class DiagnosticsContractTest extends TestCase
         yield 'empty context' => [['context' => []], 0, 1, 0, 0];
     }
 
-    public function testProcessProxyPresenceIsReportedWithItsValueRedacted(): void
+    #[TestWith(['enforce'])]
+    #[TestWith(['observe'])]
+    #[TestWith(['disabled'])]
+    public function testProcessProxyPresenceIsReportedWithItsValueRedacted(string $mode): void
     {
-        $this->fixture = new AdapterRuntimeFixture();
+        $this->fixture = new AdapterRuntimeFixture(['mode' => $mode]);
         $name          = 'HTTPS_PROXY';
         try {
             putenv($name . '=http://private-process-value.invalid');
@@ -601,6 +605,8 @@ final class DiagnosticsContractTest extends TestCase
             self::assertSame('proxy_unsupported', $result->payload['reasonCode']);
             self::assertFalse($result->payload['protected']);
             self::assertSame([$name], $result->payload['proxy']['processVariablesPresent']);
+            self::assertNull($result->payload['warnings']['refusedHttpSettings']);
+            self::assertStringContainsString($name, $result->payload['message']);
             self::assertStringNotContainsString(
                 'private-process-value',
                 json_encode($result->payload, JSON_THROW_ON_ERROR),

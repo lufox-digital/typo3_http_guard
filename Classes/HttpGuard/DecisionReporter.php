@@ -51,7 +51,7 @@ final class DecisionReporter implements DecisionReporterInterface
         $key        = json_encode($labels, JSON_THROW_ON_ERROR);
         $this->counts[$key] ??= ['labels' => $labels, 'count' => 0];
         ++$this->counts[$key]['count'];
-        if ($this->logging) {
+        if ($event->nested || $this->logging) {
             // The log writer itself sends a request, for example to a central log system. Its decision is counted; logging
             // it would call the writer again, for ever when the policy refuses the log system.
             return;

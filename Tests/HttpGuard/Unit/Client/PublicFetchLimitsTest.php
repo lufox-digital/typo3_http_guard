@@ -11,6 +11,7 @@ namespace Netresearch\HttpGuard\Tests\Unit\Client;
 
 use Closure;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
@@ -54,12 +56,19 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertSame([10_485_760, 30.0, 10.0], [$limits->maxBytes, $limits->seconds, $limits->connectSeconds]);
     }
 
+    public function testCodeThatCatchesAnUnreachableServerCatchesALimit(): void
+    {
+        $interfaces = class_implements(PublicFetchLimitException::class);
+        self::assertContains(GuzzleException::class, $interfaces);
+        self::assertContains(ClientExceptionInterface::class, $interfaces);
+    }
+
     /** @param array<string,int|float> $values */
     #[DataProvider('limitsThatLimitNothing')]
-    public function testALimitHasToBeAFiniteNumberAboveZero(array $values): void
+    public function testALimitHasToLimitSomething(array $values): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Every limit of a Public Fetch must be a finite number above 0');
+        $this->expectExceptionMessage('The limits of a Public Fetch must be finite: at least 1 byte and 0.001 seconds');
         new PublicFetchLimits(...$values);
     }
 
@@ -70,6 +79,8 @@ final class PublicFetchLimitsTest extends TestCase
         foreach (['seconds', 'connectSeconds'] as $name) {
             yield $name . ' zero' => [[$name => 0.0]];
             yield $name . ' negative' => [[$name => -1.0]];
+            // Guzzle 7 makes 0 of it, which means no limit. Guzzle 8 refuses it with an exception of its own.
+            yield $name . ' below a millisecond' => [[$name => 0.0009]];
             yield $name . ' infinite' => [[$name => INF]];
             yield $name . ' not a number' => [[$name => NAN]];
         }
@@ -114,6 +125,50 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertSame($prepared['timeout'], $prepared['connect_timeout']);
     }
 
+    /** The option says how long a handler lets a request wait that it repeats. Often the server chose that time. */
+    #[DataProvider('waits')]
+    public function testAWaitBeforeARequestBelongsToTheFetch(int|float|string $delay, float $left): void
+    {
+        $prepared = (new LimitedBody(new PublicFetchLimits(seconds: 60.0)))->next(['delay' => $delay]);
+        self::assertSame($delay, $prepared['delay']);
+        self::assertGreaterThan($left - 5.0, $prepared['timeout']);
+        self::assertLessThanOrEqual($left, $prepared['timeout']);
+    }
+
+    /** @return iterable<string,array{int|float|string,float}> */
+    public static function waits(): iterable
+    {
+        yield 'none' => [0, 60.0];
+        yield 'whole milliseconds' => [20_000, 40.0];
+        yield 'parts of a millisecond' => [20_000.5, 39.9995];
+        yield 'text, which Guzzle 7 takes for a number' => ['20000', 40.0];
+        // The option check refuses these.
+        yield 'negative' => [-20_000, 60.0];
+        yield 'no number' => ['soon', 60.0];
+    }
+
+    public function testAWaitThatEndsAfterTheTimeIsNotStarted(): void
+    {
+        $this->expectExceptionObject(new PublicFetchLimitException('Public Fetch takes longer than 2.5 seconds'));
+        (new LimitedBody(new PublicFetchLimits(seconds: 2.5)))->next(['delay' => 2500]);
+    }
+
+    public function testHeadersHaveALimitOfTheirOwn(): void
+    {
+        $body = new LimitedBody(new PublicFetchLimits());
+        $body->headers(262_144);
+        self::assertNull($body->violation());
+        $message = 'Public Fetch: the headers of the answer are larger than 262144 bytes';
+        $this->assertLimit($message, static fn () => $body->headers(262_145));
+        // libcurl may have ended the transfer for the same reason.
+        $failure = new RuntimeException('fixture');
+        self::assertSame($message, $body->violation($failure)?->getMessage());
+        self::assertSame($failure, $body->violation($failure)?->getPrevious());
+        // Each answer has headers of its own.
+        $body->next([]);
+        self::assertNull($body->violation());
+    }
+
     public function testABodyTakesTheLimitAndNotOneByteMore(): void
     {
         $body = new LimitedBody(new PublicFetchLimits(10));
@@ -145,17 +200,22 @@ final class PublicFetchLimitsTest extends TestCase
             $body->next([]);
             self::fail('A request was prepared after the time was over');
         } catch (PublicFetchLimitException $late) {
-            self::assertSame('Public Fetch: the answer took longer than 0.25 seconds', $late->getMessage());
+            self::assertSame('Public Fetch takes longer than 0.25 seconds', $late->getMessage());
             self::assertSame($late, $body->violation($late));
         }
     }
 
-    /** @param Closure(RequestInterface,array<string,mixed>):PromiseInterface|MockHandler $leaf */
-    private function client(string $mode, Closure|MockHandler $leaf, ?Closure $between = null): PublicFetchClientInterface
+    /**
+     * @param Closure(RequestInterface,array<string,mixed>):PromiseInterface|MockHandler $leaf
+     * @param array<string,mixed>                                                        $defaults
+     */
+    private function client(string $mode, Closure|MockHandler $leaf, ?Closure $between = null, array $defaults = [], ?Closure $lookup = null): PublicFetchClientInterface
     {
-        $policy   = new LifecyclePolicy(mode: $mode);
-        $provider = new class ($leaf, $between) implements ClientStackProviderInterface {
-            public function __construct(private readonly Closure|MockHandler $leaf, private readonly ?Closure $between) {}
+        $policy                          = new LifecyclePolicy(mode: $mode);
+        $policy->resolver->duringResolve = $lookup;
+        $provider                        = new class ($leaf, $between, $defaults) implements ClientStackProviderInterface {
+            /** @param array<string,mixed> $defaults */
+            public function __construct(private readonly Closure|MockHandler $leaf, private readonly ?Closure $between, private readonly array $defaults) {}
 
             public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration
             {
@@ -166,7 +226,7 @@ final class PublicFetchLimitsTest extends TestCase
                 }
                 $stack->push($terminal);
 
-                return new ClientStackConfiguration($stack, ['timeout' => 0, 'connect_timeout' => 10]);
+                return new ClientStackConfiguration($stack, $this->defaults + ['timeout' => 0, 'connect_timeout' => 10]);
             }
         };
 
@@ -199,7 +259,7 @@ final class PublicFetchLimitsTest extends TestCase
         self::assertLessThan($times[0] - 0.015, $times[1]);
         // The time counts for the whole fetch: the second request does not start any more.
         $times = [];
-        $this->assertLimit('Public Fetch: the answer took longer than 0.015 seconds', static fn (): ResponseInterface => $client->fetch(new Uri('https://public.example/first'), limits: new PublicFetchLimits(30, 0.015)));
+        $this->assertLimit('Public Fetch takes longer than 0.015 seconds', static fn (): ResponseInterface => $client->fetch(new Uri('https://public.example/first'), limits: new PublicFetchLimits(30, 0.015)));
         self::assertCount(1, $times);
     }
 
@@ -213,6 +273,58 @@ final class PublicFetchLimitsTest extends TestCase
             static fn (): int => 0,
         );
         self::assertSame('document', (string) $this->client($mode, $leaf, $retry)->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(20))->getBody());
+    }
+
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testAServerCannotLetTheFetchWait(string $mode): void
+    {
+        $asked = 0;
+        $leaf  = static function (RequestInterface $request, array $options) use (&$asked): PromiseInterface {
+            ++$asked;
+
+            return Create::promiseFor(new Response(503, ['Retry-After' => '3600']));
+        };
+        $this->assertLimit('Public Fetch takes longer than 30 seconds', fn (): ResponseInterface => $this->client($mode, $leaf, $this->retryAfter())->fetch(new Uri('https://public.example/')));
+        self::assertSame(1, $asked);
+    }
+
+    /** A handler of a project that waits as long as the server asks for. */
+    private function retryAfter(): Closure
+    {
+        return Middleware::retry(
+            static fn (int $retries, RequestInterface $request, ?ResponseInterface $response): bool => $response?->getStatusCode() === 503,
+            static fn (int $retries, ResponseInterface $response): int => 1000 * (int) $response->getHeaderLine('Retry-After'),
+        );
+    }
+
+    /** Observe mode looks the name up as enforce mode does. The caller waits for that as well. */
+    public function testANameLookupInObserveModeCounts(): void
+    {
+        $times = [];
+        $leaf  = static function (RequestInterface $request, array $options) use (&$times): PromiseInterface {
+            $times[] = $options['timeout'];
+
+            return Create::promiseFor(new Response(200, [], $options['sink']));
+        };
+        $client = $this->client('observe', $leaf, lookup: static fn () => usleep(30_000));
+        self::assertSame(200, $client->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(seconds: 5.0))->getStatusCode());
+        self::assertLessThan(4.971, $times[0]);
+        $this->assertLimit('Public Fetch takes longer than 0.02 seconds', static fn (): ResponseInterface => $client->fetch(new Uri('https://public.example/'), limits: new PublicFetchLimits(seconds: 0.02)));
+        self::assertCount(1, $times);
+    }
+
+    /** The setting HTTP.stream of TYPO3 lets Guzzle return an answer that nobody has read yet, so nothing would count it. */
+    #[DataProvider('modesWithoutTransportOfTheGuard')]
+    public function testTheSettingForStreamsDoesNotSwitchTheLimitsOff(string $mode): void
+    {
+        $settings = [];
+        $leaf     = static function (RequestInterface $request, array $options) use (&$settings): PromiseInterface {
+            $settings[] = $options['stream'];
+
+            return Create::promiseFor(new Response(200, [], $options['sink']));
+        };
+        self::assertSame(200, $this->client($mode, $leaf, defaults: ['stream' => true])->fetch(new Uri('https://public.example/'))->getStatusCode());
+        self::assertSame([false], $settings);
     }
 
     #[DataProvider('modesWithoutTransportOfTheGuard')]
@@ -275,7 +387,31 @@ final class PublicFetchLimitsTest extends TestCase
         }
     }
 
-    /** @param Closure():ResponseInterface $fetch */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testEnforceModeCountsLookupsAndWaits(): void
+    {
+        self::assertTrue(class_alias(OfflineCurlMultiHandler::class, CurlMultiHandler::class));
+        $times                                 = [];
+        $status                                = 200;
+        OfflineCurlMultiHandler::$duringInvoke = static function (OfflineCurlMultiHandler $handler) use (&$times, &$status): void {
+            $times[]           = $handler->leaf['timeout'];
+            $handler->response = new Response($status, ['Retry-After' => '3600'], $handler->leaf['sink']);
+        };
+        // The setting HTTP.stream of TYPO3 made enforce mode refuse every fetch.
+        $client = $this->client('enforce', new MockHandler(), $this->retryAfter(), ['stream' => true], static fn () => usleep(30_000));
+        $fetch  = static fn (PublicFetchLimits $limits): ResponseInterface => $client->fetch(new Uri('https://public.example/'), limits: $limits);
+        self::assertSame(200, $fetch(new PublicFetchLimits(seconds: 5.0))->getStatusCode());
+        self::assertGreaterThan(3.0, $times[0]);
+        self::assertLessThan(4.971, $times[0]);
+        $this->assertLimit('Public Fetch takes longer than 0.02 seconds', static fn (): ResponseInterface => $fetch(new PublicFetchLimits(seconds: 0.02)));
+        self::assertCount(1, $times, 'A request was sent after the time was over');
+        $status = 503;
+        $this->assertLimit('Public Fetch takes longer than 30 seconds', static fn (): ResponseInterface => $fetch(new PublicFetchLimits()));
+        self::assertCount(2, $times);
+    }
+
+    /** @param Closure():mixed $fetch */
     private function assertLimit(string $message, Closure $fetch): PublicFetchLimitException
     {
         try {

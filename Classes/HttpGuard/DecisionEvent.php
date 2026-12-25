@@ -29,6 +29,8 @@ final readonly class DecisionEvent
         public ?string $resolverSource,
         public string $correlationId,
         public ?string $host = null,
+        /** The request started while the decision reporter handled another event, so it is most likely one of its log writer. */
+        public bool $nested = false,
     ) {}
 
     /** A random identifier for the events of one request. It tells nothing about the request. */

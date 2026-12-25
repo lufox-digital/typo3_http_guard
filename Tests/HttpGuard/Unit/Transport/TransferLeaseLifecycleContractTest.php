@@ -18,7 +18,7 @@ use GuzzleHttp\TransferStats;
 use LogicException;
 use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
 use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
+use Netresearch\HttpGuard\Transport\{RuntimeCapabilityProbe, RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;
@@ -217,6 +217,47 @@ final class TransferLeaseLifecycleContractTest extends TestCase
     {
         yield 'IPv4 with an IPv6 answer' => ['v4', '2606:4700:4700::1111'];
         yield 'IPv6 with an IPv4 answer' => ['v6', '8.8.8.8'];
+    }
+
+    /**
+     * A libcurl without IPv6 support skips the IPv6 addresses of a pin. When no other is left, a release before
+     * 7.78.0 drops the pin and asks the system resolver.
+     *
+     * @param list<string>         $addresses
+     * @param array<string,string> $options
+     */
+    #[DataProvider('targetsForALibcurlWithoutIpv6')]
+    public function testALibcurlWithoutIpv6NeedsAnApprovedIpv4Address(string $host, array $addresses, array $options, bool $sent): void
+    {
+        require_once __DIR__ . '/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides  = ['curl_version' => ['version_number' => 0x074D00, 'features' => CURL_VERSION_SSL]];
+        OfflineCurlMultiHandler::$primaryIp = '8.8.8.8';
+        $policy                             = new LifecyclePolicy();
+        $policy->resolver->addresses        = $addresses;
+        [$lease, $driver]                   = $this->lease($policy, $options, 'https://' . $host . '/path');
+        if ($sent) {
+            self::assertInstanceOf(Response::class, $this->complete($lease, $driver));
+            $this->assertReleased($lease, $driver);
+
+            return;
+        }
+        $driver->tick();
+        $reason = $this->rejectReason($lease);
+        self::assertInstanceOf(PolicyException::class, $reason);
+        self::assertSame('transport_unsupported', $reason->reasonCode());
+        self::assertSame([], OfflineCurlMultiHandler::$instances);
+        self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
+        self::assertSame([null, 'transport_unsupported'], array_column($policy->reporter->events, 'reasonCode'));
+        $this->assertReleased($lease, $driver, 0);
+    }
+
+    public static function targetsForALibcurlWithoutIpv6(): iterable
+    {
+        yield 'only IPv6 addresses' => ['public.example', ['2606:4700:4700::1111', '2606:4700:4700::1001'], [], false];
+        yield 'IPv6 chosen by the request' => ['public.example', ['8.8.8.8', '2606:4700:4700::1111'], ['force_ip_resolve' => 'v6'], false];
+        yield 'IPv6 literal' => ['[2606:4700:4700::1111]', [], [], false];
+        yield 'both families' => ['public.example', ['2606:4700:4700::1111', '8.8.8.8'], [], true];
+        yield 'only IPv4 addresses' => ['public.example', ['8.8.8.8'], [], true];
     }
 
     public static function dnsPins(): iterable
@@ -817,8 +858,8 @@ final class TransferLeaseLifecycleContractTest extends TestCase
                 },
             ],
         );
-        // The delay lets the outer attempt be prepared after the first one has failed.
-        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 5]);
+        // The delay lets the outer attempt be prepared after the first one has failed, on a busy machine as well.
+        $outer    = new TransferLease($driver, $policy->engine, $policy->registry->newContext(), new Request('GET', 'https://public.example/outer'), ['delay' => 100]);
         $response = $outer->promise()->wait();
         self::assertCount(2, OfflineCurlMultiHandler::$instances);
         [$firstHandler, $outerHandler] = OfflineCurlMultiHandler::$instances;
