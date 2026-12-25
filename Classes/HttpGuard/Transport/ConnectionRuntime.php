@@ -80,45 +80,14 @@ final class ConnectionRuntime
     ];
 
     /**
-     * Proxy variables in the environment of the process. Names only: values never enter diagnostics.
-     *
-     * The list of names PHP returns is not that environment. PHP-FPM 8.2 from 8.2.17, 8.3 from
-     * 8.3.4 and every release from 8.4 on add the variables of the current request to it, where
-     * the request header "Proxy" appears as HTTP_PROXY, and an entry of the request replaces a
-     * process variable of the same name. Earlier releases return a copy of $_SERVER or $_ENV,
-     * which misses a later putenv(). The list therefore only proposes spellings, next to the two
-     * spellings libcurl reads. What counts is the value in the environment of the process itself.
+     * Proxy variables in the environment of the process, with those that only a file transfer reads. Names only:
+     * values never enter diagnostics.
      *
      * @return list<string>
      */
     public static function processProxyNames(): array
     {
-        $candidates = [];
-        foreach (self::listedNames() as $name) {
-            $candidates[] = (string) $name;
-        }
-        foreach (self::PROXY_VARIABLES as $name) {
-            $candidates[] = $name;
-            $candidates[] = strtoupper($name);
-        }
-        $names = [];
-        foreach (array_unique($candidates) as $name) {
-            if (in_array(strtolower($name), self::PROXY_VARIABLES, true) && !in_array(getenv($name, true), [false, ''], true)) {
-                $names[] = $name;
-            }
-        }
-
-        return $names;
-    }
-
-    /**
-     * PHP normalizes numeric environment names to integer array keys.
-     *
-     * @return list<array-key>
-     */
-    private static function listedNames(): array
-    {
-        return array_keys(getenv());
+        return OptionSanitizer::processProxyNames(self::PROXY_VARIABLES);
     }
 
     /**
