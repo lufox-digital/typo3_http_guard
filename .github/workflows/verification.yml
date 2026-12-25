@@ -154,6 +154,19 @@ jobs:
           extensions: curl, dom, intl, mbstring, pdo_sqlite, sodium, xml
           coverage: ${{ matrix.coverage-id == 'fixed-core14-g8' && 'xdebug' || 'pcov' }}
           tools: composer:v2
+      - name: Resolve Composer cache
+        id: composer-cache
+        run: echo "path=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache downloaded packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.path }}
+          key: ${{ runner.os }}-native-${{ matrix.coverage-id }}-${{ hashFiles('composer.json') }}
+          # Composer names every archive after its commit, so the archives of another job fit as well.
+          restore-keys: |
+            ${{ runner.os }}-native-${{ matrix.coverage-id }}-
+            ${{ runner.os }}-native-
+            ${{ runner.os }}-quality-
       - name: Install dependency combination
         env:
           CAPTAINHOOK_DISABLE: 'true'
@@ -169,7 +182,18 @@ jobs:
             "guzzlehttp/psr7:$TEST_PSR7"
           composer config --no-plugins allow-plugins.typo3/cms-composer-installers true
           composer config --no-plugins allow-plugins.typo3/class-alias-loader true
-          composer install --prefer-dist --no-progress --no-interaction
+          # GitHub refuses downloads of its archives for a while when there were many (HTTP 429). Composer repeats
+          # other failed downloads by itself, but gives up on this one.
+          for pause in 60 180 none; do
+            if composer install --prefer-dist --no-progress --no-interaction 2>&1 | tee "$RUNNER_TEMP/composer-install.log"; then
+              break
+            fi
+            if [[ "$pause" == none ]] || ! grep -qE 'HTTP/[0-9.]+ 429' "$RUNNER_TEMP/composer-install.log"; then
+              exit 1
+            fi
+            printf 'GitHub limits the downloads at the moment. Next attempt in %s seconds.\n' "$pause"
+            sleep "$pause"
+          done
       - name: Analyze resolved kernel and TYPO3 signatures
         env:
           TEST_CORE: ${{ matrix.core }}
