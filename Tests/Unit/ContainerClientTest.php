@@ -15,6 +15,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -538,6 +539,16 @@ final class ContainerClientTest extends TestCase
         self::assertSame(4, $this->sent);
         self::assertSame($mode === 'observe' ? array_fill(0, 4, 'configuration_invalid') : [], ClientLogWriter::$reasons);
         self::assertSame($mode === 'observe' ? [7001, 443, 7001, 443] : [], ClientLogWriter::$ports);
+    }
+
+    /** Such a request passes both layers of the guard. */
+    public function testObserveModeReportsAnEarlyRequestOnce(): void
+    {
+        $client = $this->container('observe')->get(ClientInterface::class);
+        self::assertInstanceOf(Client::class, $client);
+        $client->getConfig('handler')->setHandler(new MockHandler([new Response()]));
+        self::assertNull($this->refusal($client));
+        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
     }
 
     public static function unprotectedModes(): iterable
