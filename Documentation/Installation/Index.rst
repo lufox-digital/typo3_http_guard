@@ -175,15 +175,22 @@ snapshot until they are replaced.
 
 Without Composer, TYPO3 keeps its former service container after an update of
 the extension, also after one in the Extension Manager. After an update from
-0.1.5 the site keeps running with it, but the guard then judges the HTTP client
-in the container only as 0.1.5 did. Flush all caches right after the update,
-with the command :literal:`cache:flush` or with
-:guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module
-(:guilabel:`System > Maintenance` on TYPO3 14.3,
-:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
-header of the backend flushes the service container only in the development
-context. The way back to an earlier version needs the same flush: until then,
-each request of the HTTP client in the container ends with an error.
+0.1.5 or 0.2.0 the site keeps running with it, but the guard then judges the
+HTTP client in the container only as that release did, and the commands of HTTP
+Guard end with an error. Flush all caches right after the update, with the
+command :literal:`cache:flush` or with :guilabel:`Flush TYPO3 and PHP Cache` in
+the Maintenance module (:guilabel:`System > Maintenance` on TYPO3 14.3,
+:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4), and run
+:literal:`extension:setup` afterwards. The cache menu in the header of the
+backend flushes the service container only in the development context.
+
+The way back to a version without the control center needs the same flush: until
+then, the website and the backend answer with HTTP 500. Without a command line,
+use the Install Tool, which still opens. Create the file
+:file:`typo3conf/ENABLE_INSTALL_TOOL`, open :literal:`/?__typo3_install` on
+TYPO3 14.3 or :literal:`/typo3/install.php` on TYPO3 13.4, log in with the
+password of the Install Tool and choose :guilabel:`Maintenance > Flush cache`.
+The last resort is to delete the folder :file:`typo3temp/var/cache/`.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the

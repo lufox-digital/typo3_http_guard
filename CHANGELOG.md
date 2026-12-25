@@ -4,6 +4,8 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
+After an update without Composer, flush all caches at once and then run `extension:setup`. Until the flush TYPO3 keeps the service container of the former release, and the commands of HTTP Guard end with an error. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
+
 ### Added
 
 - Control center: the backend module **HTTP Guard** (System > HTTP Guard, administrators only, TYPO3 13.4 and 14.3) shows what to check first, the policy violations with their causes and a remedy, and the recorded decisions per extension, destination and profile. It covers HTTP requests and the connections of connection profiles. Violations, extensions and destinations have a risk level with its reasons, profiles have a status. Lists can be searched, filtered, sorted and exported as CSV, one variant for Excel. It needs `typo3/cms-backend` and `typo3/cms-fluid`, which stay optional.
@@ -13,7 +15,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 - Command `http-guard:statistics-prune` to remove counters older than the retention period, or all of them with `--all`. Run it regularly: a request only removes a few expired hours in passing.
 - Manual chapter "Control center" in English and German, including what the module cannot know, and ADR-0021.
 
-Policy decisions, the decision log and the security core in `Classes/HttpGuard` are unchanged. The module only sees requests that pass through the guard; it cannot detect connections that bypass it.
+The control center changes no policy decision and no entry of the decision log. The module only sees requests that pass through the guard; it cannot detect connections that bypass it.
 
 ## [0.2.0] - 2026-12-26
 

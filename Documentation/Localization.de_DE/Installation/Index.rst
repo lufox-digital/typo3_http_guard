@@ -185,15 +185,24 @@ unveränderlichen Konfigurationsstand bis zum Austausch.
 
 Ohne Composer behält TYPO3 nach einem Update der Extension den bisherigen
 Service-Container, auch nach einem Update im Extension Manager. Nach einem
-Update von 0.1.5 läuft die Website damit weiter, aber der Guard prüft den
-HTTP-Client im Container dann nur wie 0.1.5. Alle Caches sind deshalb direkt
-nach dem Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
+Update von 0.1.5 oder 0.2.0 läuft die Website damit weiter, aber der Guard prüft
+den HTTP-Client im Container dann nur wie dieses Release, und die Befehle von
+HTTP Guard enden mit einem Fehler. Alle Caches sind deshalb direkt nach dem
+Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
 :guilabel:`Flush TYPO3 and PHP Cache` im Wartungsmodul
 (:guilabel:`System > Wartung` in TYPO3 14.3,
-:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4). Das Cache-Menü in der
-Kopfleiste des Backends leert den Service-Container nur im Development-Kontext.
-Der Weg zurück zu einer früheren Version braucht dasselbe: Bis dahin endet jeder
-Request des HTTP-Clients im Container mit einem Fehler.
+:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4); danach ist
+:literal:`extension:setup` auszuführen. Das Cache-Menü in der Kopfleiste des
+Backends leert den Service-Container nur im Development-Kontext.
+
+Der Weg zurück zu einer Version ohne die Schaltzentrale braucht dasselbe: Bis
+dahin antworten Website und Backend mit HTTP 500. Ohne Kommandozeile hilft das
+Install Tool, das sich trotzdem öffnet. Die Datei
+:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
+:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
+öffnen, mit dem Passwort des Install Tools anmelden und
+:guilabel:`Maintenance > Flush cache` wählen. Der letzte Ausweg ist, den Ordner
+:file:`typo3temp/var/cache/` zu löschen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

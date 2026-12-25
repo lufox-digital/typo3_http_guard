@@ -31,8 +31,8 @@ Entscheidungsprotokoll darf. Der Sicherheitskern in
 Entscheidung
 ============
 
-Der TYPO3-Adapter zählt Entscheidungen; der Sicherheitskern wird nicht
-geändert.
+Der TYPO3-Adapter zählt Entscheidungen; der Sicherheitskern entscheidet wie
+bisher.
 
 *   :php:`RecordingDecisionReporter` implementiert das
     :php:`DecisionReporterInterface` des Kerns, reicht jedes Ereignis

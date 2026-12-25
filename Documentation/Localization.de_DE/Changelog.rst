@@ -34,7 +34,8 @@ Body oder aufgelöste Adresse werden gespeichert; Ziele folgen
 Entscheidungsprotokoll. Die Zähler sind je Prozess, je Stunde und durch eine
 Aufbewahrungsfrist von 30 Tagen begrenzt, getrennt für erlaubte Entscheidungen
 und für alle anderen. **Nach der Installation dieser Version**
-:literal:`vendor/bin/typo3 extension:setup` **ausführen**: Das legt die Tabelle
+:literal:`vendor/bin/typo3 extension:setup` **ausführen**, ohne Composer nach
+dem Leeren aller Caches (siehe :ref:`installation-update`): Das legt die Tabelle
 an. Fehlt sie bei eingeschalteter Aufzeichnung, protokolliert jeder Prozess, der
 eine Anfrage sendet, eine Warnung und zählt nichts; Anfragen sind davon nicht
 betroffen. Lassen sich die Zähler nicht lesen, sagen das Modul und sein Export
@@ -51,9 +52,9 @@ Neu sind die Extension-Einstellungen :literal:`statisticsEnabled`,
 :literal:`http-guard:doctor` hat den neuen Eintrag :literal:`statistics` mit
 :literal:`enabled` und :literal:`tableAvailable`.
 
-Policy-Entscheidungen, das Entscheidungsprotokoll und der Sicherheitskern sind
-unverändert. Das Modul sieht nur Anfragen, die durch den Guard laufen;
-Verbindungen am Guard vorbei kann es nicht erkennen.
+Die Schaltzentrale ändert keine Policy-Entscheidung und keinen Eintrag des
+Entscheidungsprotokolls. Das Modul sieht nur Anfragen, die durch den Guard
+laufen; Verbindungen am Guard vorbei kann es nicht erkennen.
 
 .. _changelog-020:
 

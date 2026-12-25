@@ -32,11 +32,12 @@ address is stored; destinations follow :literal:`logging.hostMode`. In the
 default configuration, the mode :literal:`hash` without a key, no destination is
 recorded, as in the decision log. The counters are bounded per process, per hour
 and by a retention period of 30 days, separately for allowed decisions and for
-all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup` **after
-installing this version**: it creates the table. If recording is on without the
-table, each process that sends a request logs a warning and counts nothing;
-requests are not affected. If the counters cannot be read, the module and its
-export say so instead of showing figures of zero. Also run
+all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup`
+**after installing this version**, without Composer after a flush of all caches
+(see :ref:`installation-update`): it creates the table. If recording is on
+without the table, each process that sends a request logs a warning and counts
+nothing; requests are not affected. If the counters cannot be read, the module
+and its export say so instead of showing figures of zero. Also run
 :literal:`http-guard:statistics-prune` daily.
 
 New are the extension settings :literal:`statisticsEnabled`,
@@ -49,7 +50,7 @@ with :literal:`--all`, all of them, and :ref:`adr-0021`. The output of
 :literal:`http-guard:doctor` has the new entry :literal:`statistics` with
 :literal:`enabled` and :literal:`tableAvailable`.
 
-Policy decisions, the decision log and the security core are unchanged.
+The control center changes no policy decision and no entry of the decision log.
 The module only sees requests that pass through the guard; it cannot detect
 connections that bypass it.
 

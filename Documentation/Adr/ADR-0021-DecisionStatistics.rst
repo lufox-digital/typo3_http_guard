@@ -30,7 +30,7 @@ decision log is allowed to. The security core in
 Decision
 ========
 
-The TYPO3 adapter counts decisions; the security core is not changed.
+The TYPO3 adapter counts decisions; the security core decides as before.
 
 *   :php:`RecordingDecisionReporter` implements the core's
     :php:`DecisionReporterInterface`, passes every event unchanged to the
