@@ -143,7 +143,7 @@ final readonly class ExportPresenter
             $row->profile->reviewAfter,
             $this->instant($row->profile->expiresAt),
             $this->counts($row->facts->callers),
-            // After its expiry an endpoint profile cannot be counted: an empty field says so, a zero would not.
+            // An expired endpoint profile without a decision in the period: an empty field says that nobody can tell, a zero would not.
             ...($row->countable() ? $this->figures($row->facts) : array_fill(0, count(self::FIGURES), '')),
         ];
     }

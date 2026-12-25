@@ -51,11 +51,12 @@ final readonly class ProfileReport
 
     /**
      * After its expiry no decision names an endpoint profile any more: the guard refuses the grant
-     * before it evaluates the request. Its figures then say nothing about its use. The decisions
-     * about a connection still name the profile that has expired.
+     * before it evaluates the request. Without a decision from the time before, a zero would say
+     * that nobody uses the profile. The decisions about a connection still name the profile that
+     * has expired.
      */
     public function countable(): bool
     {
-        return $this->profile->kind === Profile::KIND_CONNECTION || !in_array(self::STATUS_EXPIRED, $this->statuses, true);
+        return $this->profile->kind === Profile::KIND_CONNECTION || $this->facts->total > 0 || !in_array(self::STATUS_EXPIRED, $this->statuses, true);
     }
 }

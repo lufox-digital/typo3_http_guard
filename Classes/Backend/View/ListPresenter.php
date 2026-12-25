@@ -290,7 +290,7 @@ final readonly class ListPresenter
         return [
             'blocks' => [
                 $this->tables->block('details.what', [$this->wording->happened($row->reason, $connection)], $facts),
-                $this->tables->block('details.next', [$this->wording->advice($row->reason, $connection, $row->profile !== '')]),
+                $this->tables->block('details.next', [$this->wording->advice($row->reason, $connection, $row->profile !== '', $row->addressClass)]),
                 $this->tables->block('details.where', [$this->labels->get('reason.where'), $connection ? $this->labels->format('profile.test', [$row->profile]) : $this->labels->get('reason.test')]),
             ],
             'links' => $links,

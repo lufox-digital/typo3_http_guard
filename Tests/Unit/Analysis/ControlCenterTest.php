@@ -611,6 +611,8 @@ final class ControlCenterTest extends TestCase
             // A client bound to an expired profile: the guard rejects the grant before it names the
             // profile, so the decision carries none. This is how the engine records such a call.
             $this->decided(0, ['profileId' => '', 'host' => 'erp.test', 'decision' => 'deny', 'reasonCode' => 'grant_invalid', 'addressClass' => 'unknown', 'hits' => 2]),
+            // It has just expired, and the period holds what was sent before.
+            $this->decided(3, ['profileId' => 'gone', 'host' => 'erp.test', 'hits' => 5]),
             $this->decided(0, ['profileId' => 'removed', 'host' => 'gone.example', 'hits' => 3]),
             $this->decided(0, ['profileId' => '', 'host' => 'public.example', 'hits' => 50]),
             // Recording reaches back over the period: only then "unused" can be told.
@@ -621,7 +623,7 @@ final class ControlCenterTest extends TestCase
             [
                 // Use after the expiry cannot be told: an expired profile is never reported as unused.
                 ['archive', true, ['expired', 'review_overdue'], 0, false],
-                ['gone', true, ['expired'], 0, false],
+                ['gone', true, ['expired'], 5, true],
                 ['soon', true, ['expires_soon', 'unused'], 0, true],
                 ['legacy', true, ['review_overdue', 'unused'], 0, true],
                 ['removed', false, ['not_configured'], 3, true],
@@ -651,7 +653,7 @@ final class ControlCenterTest extends TestCase
         self::assertSame([], $ids(new ViewQuery(search: 'erphttps')));
         self::assertSame(['soon'], $ids(new ViewQuery(search: 'migration')));
         self::assertSame(['later'], $ids(new ViewQuery(search: 'later.example:8443')));
-        self::assertSame(['erp', 'removed', 'archive'], array_slice($ids(new ViewQuery(sort: 'total')), 0, 3));
+        self::assertSame(['erp', 'gone', 'removed', 'archive'], array_slice($ids(new ViewQuery(sort: 'total')), 0, 4));
         self::assertSame(['erp', 'archive', 'calm'], array_slice($ids(new ViewQuery(sort: 'blocked')), 0, 3));
         // With an extension selected the list holds the profiles that this extension used.
         self::assertSame([], $ids(new ViewQuery(caller: 'nobody')));

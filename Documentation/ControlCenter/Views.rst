@@ -126,10 +126,11 @@ How a period is counted
     requests may have been sent before that hour as well.
 *   Days before the retention period are drawn with a dashed outline: their
     counters have been removed. The table shows "not countable" for them.
-*   After its expiry the use of an endpoint profile is "not countable". The
-    guard refuses the requests without naming the profile, so that nobody can
-    tell from the statistics whether it is still needed. Ask its owner. The use
-    of a connection profile is counted after its expiry too.
+*   After its expiry the use of an endpoint profile cannot be counted: the
+    guard refuses the requests without naming the profile. The list then shows
+    what was counted in the period before the expiry, and "not countable" if
+    there is nothing. It does not tell whether the profile is still needed; ask
+    its owner. The use of a connection profile is counted after its expiry too.
 
 .. _control-center-export:
 

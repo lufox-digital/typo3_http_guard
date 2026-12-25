@@ -129,11 +129,12 @@ So wird ein Zeitraum gezählt
     Anfragen kann es auch vor dieser Stunde gegeben haben.
 *   Tage vor der Aufbewahrungsfrist sind gestrichelt umrandet: Ihre Zähler
     wurden entfernt. In der Tabelle steht dafür „nicht zählbar“.
-*   Nach dem Ablauf ist die Nutzung eines Endpunktprofils „nicht zählbar“. Der
-    Guard lehnt die Anfragen ab, ohne das Profil zu nennen. Ob es noch gebraucht
-    wird, lässt sich deshalb aus der Statistik nicht erkennen. Das weiß nur die
-    verantwortliche Stelle. Die Nutzung eines Verbindungsprofils wird auch nach
-    seinem Ablauf gezählt.
+*   Nach dem Ablauf lässt sich die Nutzung eines Endpunktprofils nicht zählen:
+    Der Guard lehnt die Anfragen ab, ohne das Profil zu nennen. Die Liste zeigt
+    dann, was im Zeitraum vor dem Ablauf gezählt wurde, und „nicht zählbar“,
+    wenn es nichts gibt. Ob das Profil noch gebraucht wird, zeigt sie nicht. Das
+    weiß nur die verantwortliche Stelle. Die Nutzung eines Verbindungsprofils
+    wird auch nach seinem Ablauf gezählt.
 
 .. _control-center-export:
 

@@ -1204,16 +1204,16 @@
                 <target>In Ordnung</target>
             </trans-unit>
             <trans-unit id="status.expired.next" resname="status.expired.next">
-                <source>Enforce mode refuses every request through this profile. Since the expiry its use cannot be counted: the module cannot tell whether it is still needed. Ask the owner before you delete it.</source>
-                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Seit dem Ablauf lässt sich seine Nutzung nicht zählen: Das Modul kann nicht erkennen, ob es noch gebraucht wird. Vor dem Löschen bei der verantwortlichen Stelle nachfragen.</target>
+                <source>Enforce mode refuses every request through this profile. Its use after the expiry cannot be counted, so the figures do not tell whether it is still needed. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
+                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Seine Nutzung nach dem Ablauf lässt sich nicht zählen. Die Zahlen zeigen also nicht, ob es noch gebraucht wird. Bei der verantwortlichen Stelle nachfragen. Wird es gebraucht, expiresAt neu setzen und alle Worker neu starten. Wenn nicht, das Profil löschen.</target>
             </trans-unit>
             <trans-unit id="status.expired.connection.next" resname="status.expired.connection.next">
-                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still needed. Ask the owner before you delete it.</source>
-                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Versuche werden weiter gezählt: Die Zahlen zeigen, ob es noch gebraucht wird. Vor dem Löschen bei der verantwortlichen Stelle nachfragen.</target>
+                <source>Enforce mode refuses every request through this profile. Attempts are still counted, so the figures show whether it is still used. Ask its owner. If it is needed, set a new expiresAt and restart all workers. If not, delete it.</source>
+                <target>Der Modus enforce lehnt jede Anfrage über dieses Profil ab. Versuche werden weiter gezählt: Die Zahlen zeigen, ob es noch verwendet wird. Bei der verantwortlichen Stelle nachfragen. Wird es gebraucht, expiresAt neu setzen und alle Worker neu starten. Wenn nicht, das Profil löschen.</target>
             </trans-unit>
             <trans-unit id="status.expires_soon.next" resname="status.expires_soon.next">
-                <source>The profile expires within 30 days. Ask the owner in time whether the connection is still needed, then set a new expiresAt.</source>
-                <target>Das Profil läuft innerhalb von 30 Tagen ab. Rechtzeitig bei der verantwortlichen Stelle nachfragen, ob die Verbindung noch gebraucht wird, und dann expiresAt neu setzen.</target>
+                <source>The profile expires within 30 days. Ask its owner in time whether the connection is still needed. If it is, set a new expiresAt and restart all workers: a running worker keeps the policy that it loaded.</source>
+                <target>Das Profil läuft innerhalb von 30 Tagen ab. Rechtzeitig bei der verantwortlichen Stelle nachfragen, ob die Verbindung noch gebraucht wird. Wenn ja, expiresAt neu setzen und alle Worker neu starten: Ein laufender Worker behält die Policy, die er geladen hat.</target>
             </trans-unit>
             <trans-unit id="status.review_overdue.next" resname="status.review_overdue.next">
                 <source>Ask the owner whether the entries of the profile are still right, then set a new reviewAfter. The profile keeps working until then.</source>
@@ -1287,6 +1287,10 @@
                 <source>Is this connection intended? If yes, create an endpoint profile, enter the address under allowedCidrs and set allowLoopback = true. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
                 <target>Ist diese Verbindung gewollt? Wenn ja, ein Endpunktprofil anlegen, die Adresse unter allowedCidrs eintragen und allowLoopback = true setzen. Der Code der Extension muss das Profil verwenden: forEndpoint('&lt;Profil>'). Ohne diesen Aufruf wirkt es nicht. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.local.never.next" resname="reason.address_forbidden.local.never.next">
+                <source>No profile can allow this address: 0.0.0.0, :: and the rest of 0.0.0.0/8 name no particular server. Is a service on this server meant? If yes, use 127.0.0.1 or ::1 and a profile with allowLoopback = true. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Diese Adresse kann kein Profil erlauben: 0.0.0.0, :: und der übrige Bereich 0.0.0.0/8 bezeichnen keinen bestimmten Server. Ist ein Dienst auf dem eigenen Server gemeint? Wenn ja, 127.0.0.1 oder ::1 verwenden und dazu ein Profil mit allowLoopback = true. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.local.bound.next" resname="reason.address_forbidden.local.bound.next">
                 <source>The profile names another address, but the host name leads to the server itself. Look up the address of the host name there. If the service really runs on this server, enter its address under allowedCidrs in the profile and set allowLoopback = true. If deniedCidrs of the policy blocks the address, no profile can allow it.</source>
                 <target>Das Profil nennt eine andere Adresse, der Hostname führt aber zum eigenen Server. Dort die Adresse des Hostnamens abfragen. Läuft der Dienst wirklich auf diesem Server, seine Adresse im Profil unter allowedCidrs eintragen und allowLoopback = true setzen. Sperrt deniedCidrs der Policy die Adresse, kann kein Profil sie erlauben.</target>
@@ -1303,9 +1307,13 @@
                 <source>Is this connection intended? If yes, create an endpoint profile and enter the network under allowedCidrs. The code of the extension has to use the profile: forEndpoint('&lt;profile>'). Without this call it has no effect. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
                 <target>Ist diese Verbindung gewollt? Wenn ja, ein Endpunktprofil anlegen und das Netz unter allowedCidrs eintragen. Der Code der Extension muss das Profil verwenden: forEndpoint('&lt;Profil>'). Ohne diesen Aufruf wirkt es nicht. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
             </trans-unit>
+            <trans-unit id="reason.address_forbidden.internal.never.next" resname="reason.address_forbidden.internal.never.next">
+                <source>No profile can allow a link-local address (169.254.0.0/16, fe80::/10): it is valid only in its own network segment. Is this connection intended? If yes, use another address of the server, and correct the DNS entry of its host name. If no, check the extension: the address may come from outside, for example from a form or a feed.</source>
+                <target>Eine Link-Local-Adresse (169.254.0.0/16, fe80::/10) kann kein Profil erlauben: Sie gilt nur im eigenen Netzsegment. Ist diese Verbindung gewollt? Wenn ja, eine andere Adresse des Servers verwenden und den DNS-Eintrag seines Hostnamens korrigieren. Wenn nein, die Extension prüfen: Die Adresse kann von außen kommen, zum Beispiel aus einem Formular oder einem Feed.</target>
+            </trans-unit>
             <trans-unit id="reason.address_forbidden.internal.bound.next" resname="reason.address_forbidden.internal.bound.next">
-                <source>A profile exists, but it cannot allow this address: either deniedCidrs of the policy blocks it, or it is a link-local address (169.254.0.0/16, fe80::/10). Look up the address of the host name on the server and compare it with deniedCidrs.</source>
-                <target>Ein Profil gibt es, aber es kann diese Adresse nicht erlauben: Entweder sperrt deniedCidrs der Policy sie, oder es ist eine Link-Local-Adresse (169.254.0.0/16, fe80::/10). Auf dem Server die Adresse des Hostnamens abfragen und mit deniedCidrs vergleichen.</target>
+                <source>A profile exists, but it cannot allow this address, because deniedCidrs of the policy blocks it. Look up the address of the host name on the server and compare it with deniedCidrs.</source>
+                <target>Ein Profil gibt es, aber es kann diese Adresse nicht erlauben, weil deniedCidrs der Policy sie sperrt. Auf dem Server die Adresse des Hostnamens abfragen und mit deniedCidrs vergleichen.</target>
             </trans-unit>
             <trans-unit id="reason.address_forbidden.other.name" resname="reason.address_forbidden.other.name">
                 <source>Address not allowed</source>
@@ -1508,8 +1516,8 @@
                 <target>Der Guard war beim Beginn der Anfrage nicht vollständig eingerichtet: Eine andere Extension hat seine HTTP-Handler verändert oder seine RequestFactory ersetzt, oder die Anfrage kam, bevor TYPO3 fertig gestartet war.</target>
             </trans-unit>
             <trans-unit id="reason.configuration_invalid.next" resname="reason.configuration_invalid.next">
-                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds only in web requests. If it reports none, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
-                <target>Auf dem Server {typo3} http-guard:doctor ausführen. Findet der Befehl nichts, die Übersicht ansehen: Sie meldet auch einen Handler, den eine Extension nur in Webaufrufen ergänzt. Meldet sie keinen, kam die Anfrage wahrscheinlich zu früh: Keine Extension darf Anfragen senden, während TYPO3 startet, zum Beispiel in ext_localconf.php.</target>
+                <source>Run {typo3} http-guard:doctor on the server. If it finds nothing, look at the overview: it also reports a handler that an extension adds in requests of the backend. Neither of them sees a handler that is added only in the frontend: search the extensions for $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']. If there is none, the request probably came too early: no extension may send requests while TYPO3 is starting, for example in ext_localconf.php.</source>
+                <target>Auf dem Server {typo3} http-guard:doctor ausführen. Findet der Befehl nichts, die Übersicht ansehen: Sie meldet auch einen Handler, den eine Extension in Aufrufen des Backends ergänzt. Einen Handler, der nur im Frontend dazukommt, sehen beide nicht: Dafür die Extensions nach $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] durchsuchen. Gibt es keinen, kam die Anfrage wahrscheinlich zu früh: Keine Extension darf Anfragen senden, während TYPO3 startet, zum Beispiel in ext_localconf.php.</target>
             </trans-unit>
             <trans-unit id="reason.where" resname="reason.where">
                 <source>The policy is in {policyFile} under $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']. Flush all caches after a change and restart all workers: a running worker keeps the policy that it loaded. Single requests are in the log channel Netresearch.HttpGuard.</source>
