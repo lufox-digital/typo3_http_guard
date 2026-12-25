@@ -358,7 +358,9 @@ Prüfungen. Zuerst den Code des Projekts vorbereiten:
 3.  Hat die :ref:`control-center` Entscheidungen aufgezeichnet, ihre Zähler
     mit :literal:`http-guard:statistics-prune --all` löschen. Nach dem
     Entfernen bietet :guilabel:`Analyze Database Structure` im Wartungsmodul
-    an, die Tabelle zu löschen.
+    an, die Tabelle zu löschen. Auch die Scheduler-Tasks löschen, die einen
+    Befehl :literal:`http-guard:*` ausführen: Ohne die Extension scheitern sie,
+    oder TYPO3 schaltet sie ab.
 4.  Die Schritte 1 und 2 zusammen mit dem Entfernen ausrollen: Solange die
     Extension noch aktiv ist, wird ein geänderter Client für eine interne
     Adresse mit :literal:`address_forbidden` abgelehnt. In einer klassischen

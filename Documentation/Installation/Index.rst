@@ -344,7 +344,9 @@ checks. Prepare the code of the project first:
 3.  If the :ref:`control-center` has recorded decisions, delete its counters
     with :literal:`http-guard:statistics-prune --all`. After the removal,
     :guilabel:`Analyze Database Structure` in the Maintenance module offers to
-    drop the table.
+    drop the table. Also delete the scheduler tasks that run a
+    :literal:`http-guard:*` command: without the extension they fail, or TYPO3
+    switches them off.
 4.  Deploy steps 1 and 2 together with the removal: while the extension is
     still active, a changed client for an internal address is denied with
     :literal:`address_forbidden`. In a classic installation, deactivate the
