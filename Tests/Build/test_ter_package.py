@@ -6,12 +6,14 @@ Tailor is no dependency of this repository. selected() repeats how its method
 createZipArchiveFromPath() chooses files: version 1.7.0 inserts an entry into a
 pattern between slashes, version 2.1.0 quotes the entry first.
 """
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -72,6 +74,28 @@ class TerPackageTest(unittest.TestCase):
                 selected = self.selected(pattern)
                 self.assertEqual([], sorted(selected - self.canonical), 'Files that do not belong to the package')
                 self.assertEqual([], sorted(self.canonical - selected), 'Files that are missing in the package')
+
+    def test_every_file_that_typo3_reads_in_the_root_belongs_to_the_package(self):
+        self.assertEqual(set(), {path.name for path in self.root.glob('ext_*')} - self.canonical)
+
+    def test_both_release_workflows_name_this_list(self):
+        for name in ('release.yml', 'ter-publish.yml'):
+            with self.subTest(workflow=name):
+                self.assertIn(f'\n      exclude-from-packaging: {LIST}\n', (ROOT / '.github/workflows' / name).read_text(encoding='utf-8'))
+
+    def test_the_composer_package_has_the_same_files(self):
+        """GitHub builds the archives that Composer and the release offer with the rules of .gitattributes."""
+        with tempfile.TemporaryDirectory(prefix='http-guard-composer-package-') as temporary:
+            source = Path(temporary) / 'source'
+            shutil.copytree(self.root, source, ignore=shutil.ignore_patterns('.git', '.Build', 'vendor'))
+            git = ['git', '-C', str(source), '-c', 'user.name=x', '-c', 'user.email=x@example.invalid', '-c', 'commit.gpgsign=false']
+            for arguments in (['init', '--quiet'], ['add', '--all', '--force'], ['commit', '--quiet', '-m', 'package']):
+                subprocess.run([*git, *arguments], check=True, capture_output=True)
+            archive = subprocess.run([*git, 'archive', '--format=tar', 'HEAD'], check=True, capture_output=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(archive)) as package:
+            found = {member.name for member in package if member.isfile()}
+        self.assertEqual([], sorted(found - self.canonical), 'Files that do not belong to the package')
+        self.assertEqual([], sorted(self.canonical - found), 'Files that are missing in the package')
 
     def test_entries_are_names_of_the_checkout_and_no_patterns(self):
         for entry in self.excluded['directories']:

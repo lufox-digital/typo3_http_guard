@@ -88,9 +88,9 @@ class MutationSummaryTest(unittest.TestCase):
             for entry in expected:
                 self.assertIn(entry, text)
         self.assertNotIn('NoticedLine', summary)
-        self.assertEqual(['::warning file=Classes/After.php,line=5,title=No test notices this mutant::'
-                          'RewrittenLine, not covered by a test%0A-old%0A+new',
-                          '::warning file=Classes/After.php,line=21,title=No test notices this mutant::AddedLine, escaped%0A-old%0A+new'], log[:2])
+        rewritten = '::warning file=Classes/After.php,line=5,title=No test notices this mutant::RewrittenLine, not covered by a test%0A-old%0A+new'
+        added = '::warning file=Classes/After.php,line=21,title=No test notices this mutant::AddedLine, escaped%0A-old%0A+new'
+        self.assertEqual([rewritten, added], log[:2])
         self.assertIn('4 mutants were not noticed by a test, 2 of them on lines that this change adds or modifies', log[2])
 
     def test_ten_lines_are_annotated_once_and_the_list_stays_complete(self):

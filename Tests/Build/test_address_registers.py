@@ -7,10 +7,11 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
-import unittest
-from unittest import mock
+import tempfile
+import unittest.mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import workflow_files  # noqa: E402
@@ -43,8 +44,8 @@ class ComparisonTest(unittest.TestCase):
             return io.BytesIO(change(url, self.sources[url]))
 
         output, errors = io.StringIO(), io.StringIO()
-        with mock.patch.object(REGISTERS.urllib.request, 'urlopen', answer), \
-                mock.patch('sys.stdout', output), mock.patch('sys.stderr', errors):
+        with unittest.mock.patch.object(REGISTERS.urllib.request, 'urlopen', answer), \
+                unittest.mock.patch('sys.stdout', output), unittest.mock.patch('sys.stderr', errors):
             result = REGISTERS.main()
         return result, output.getvalue(), errors.getvalue()
 
@@ -100,7 +101,7 @@ class ComparisonTest(unittest.TestCase):
         self.assertIn('The address registers were not compared: ', result.stderr)
 
     def test_only_iana_is_asked(self):
-        with mock.patch.object(REGISTERS.urllib.request, 'urlopen') as request, self.assertRaises(ValueError):
+        with unittest.mock.patch.object(REGISTERS.urllib.request, 'urlopen') as request, self.assertRaises(ValueError):
             REGISTERS.download('https://www.iana.org.example/assignments/register.xml')
         request.assert_not_called()
 
@@ -129,6 +130,18 @@ class BundledDataTest(unittest.TestCase):
         self.assertEqual({'status: ALLOCATED', 'status: RESERVED'}, set(status))
         self.assertEqual(status['status: ALLOCATED'], {rule['cidr'] for rule in self.rules['ipv6_allocated_global_prefixes']})
         self.assertEqual(status['status: RESERVED'], {rule['cidr'] for rule in self.rules['ipv6_reserved_global_prefixes']})
+
+    def test_the_generator_writes_the_bundled_cases(self):
+        """The README tells a maintainer to run it after a change of the rules, with whatever Python is installed."""
+        with tempfile.TemporaryDirectory(prefix='http-guard-corpus-') as temporary:
+            copy = Path(temporary)
+            (copy / 'scripts').mkdir()
+            for name in ('address-rules.json', 'scripts/generate-corpus.py'):
+                shutil.copyfile(CORPUS / name, copy / name)
+            subprocess.run([sys.executable, str(copy / 'scripts/generate-corpus.py')], check=True, capture_output=True, timeout=30)
+            for name in ('address-cases.json', 'uri-cases.json', 'endpoint-cases.json'):
+                with self.subTest(file=name):
+                    self.assertEqual((CORPUS / name).read_text(encoding='utf-8'), (copy / name).read_text(encoding='utf-8'))
 
     def test_the_recorded_hashes_fit_the_files(self):
         entries = json.loads((CORPUS / 'derived-hashes.json').read_text())

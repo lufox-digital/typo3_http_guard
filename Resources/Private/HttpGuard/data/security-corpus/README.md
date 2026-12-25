@@ -45,6 +45,8 @@ To renew a register:
 
 ## Reproduce preparation
 
+The first three commands need version 4 of [yq by Mike Farah](https://github.com/mikefarah/yq). The package `yq` of Debian and Ubuntu is another program and does not know these options.
+
 ```sh
 yq -p xml -o json '.' sources/iana-ipv4-special-registry.xml > sources/iana-ipv4-special-registry.json
 yq -p xml -o json '.' sources/iana-ipv6-special-registry.xml > sources/iana-ipv6-special-registry.json
