@@ -16,6 +16,9 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 final class DiagnosticBootState
 {
+    /** Whether the guard is registered. Its policy then stays until the process ends. */
+    public bool $registered = false;
+
     public ?string $failureReason = null;
 
     /** @param array<array-key, mixed> $argv */

@@ -16,8 +16,13 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Uri;
+use LogicException;
+use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
+use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Netresearch\NrHttpGuard\Tests\Fixtures\ClientLogWriter;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,10 +30,12 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
+use Psr\Http\Message\RequestInterface;
 use Psr\Log\LogLevel;
 use stdClass;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
@@ -56,10 +63,16 @@ final class ContainerClientTest extends TestCase
 
     private int $sent = 0;
 
+    private int $tokens = 0;
+
+    private static int $configured = 0;
+
     protected function setUp(): void
     {
         ClientLogWriter::$created = 0;
         ClientLogWriter::$reasons = [];
+        ClientLogWriter::$sends   = false;
+        self::$configured         = 0;
     }
 
     protected function tearDown(): void
@@ -85,6 +98,170 @@ final class ContainerClientTest extends TestCase
         yield 'Guzzle' => [GuzzleClientInterface::class];
     }
 
+    /**
+     * The factory of the Core creates each of these clients, whatever class the project names.
+     *
+     * @param Closure(ContainerBuilder): mixed $project the services of a project
+     */
+    #[DataProvider('clientsOfAProject')]
+    public function testAClientThatAProjectDefinesWithTheFactoryOfTheCoreIsGuarded(string $service, Closure $project): void
+    {
+        $container = $this->container('enforce', project: $project);
+        $early     = $container->get($service);
+        $early     = $early instanceof stdClass ? $early->client : $early;
+        self::assertInstanceOf(ClientInterface::class, $early);
+        self::assertSame('configuration_invalid', $this->refusal($early));
+        $this->boot($container);
+        self::assertSame('address_forbidden', $this->refusal($early));
+    }
+
+    public static function clientsOfAProject(): iterable
+    {
+        $client = static fn (?string $class, array $arguments = []): Closure => static fn (ContainerBuilder $services): mixed => $services->register('own', $class)
+            ->setFactory([new Reference(GuzzleClientFactory::class), 'getClient'])->setArguments($arguments)->setPublic(true);
+        yield 'with the class' => ['own', $client(Client::class)];
+        yield 'with the class and a context' => ['own', $client(Client::class, ['own'])];
+        yield 'with a leading backslash' => ['own', $client('\\' . Client::class)];
+        yield 'with the interface of Guzzle' => ['own', $client(GuzzleClientInterface::class)];
+        yield 'with the interface of PSR-18' => ['own', $client(ClientInterface::class)];
+        yield 'instead of the interface, without a class' => [
+            ClientInterface::class,
+            static function (ContainerBuilder $services): void {
+                $services->removeAlias(ClientInterface::class);
+                $services->register(ClientInterface::class)->setFactory([new Reference(GuzzleClientFactory::class), 'getClient'])->setPublic(true);
+            },
+        ];
+        yield 'inside the definition of another service' => [
+            'service',
+            static fn (ContainerBuilder $services): mixed => $services->register('service', stdClass::class)
+                ->setProperty('client', (new Definition(Client::class))->setFactory([new Reference(GuzzleClientFactory::class), 'getClient']))->setPublic(true),
+        ];
+        yield 'with a factory inside the definition' => [
+            'own',
+            static fn (ContainerBuilder $services): mixed => $services->register('own', Client::class)
+                ->setFactory([new Definition(GuzzleClientFactory::class), 'getClient'])->setPublic(true),
+        ];
+    }
+
+    public function testTheConfiguratorOfAProjectGetsAGuardedClient(): void
+    {
+        $container = $this->container('enforce', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(Client::class)->setConfigurator([self::class, 'configure']));
+        $client    = $container->get(ClientInterface::class);
+        self::assertSame(1, self::$configured);
+        self::assertSame('configuration_invalid', $this->refusal($client));
+        $this->boot($container);
+        self::assertSame('address_forbidden', $this->refusal($client));
+    }
+
+    /**
+     * As a handler that adds an access token and fetches it itself. TYPO3 creates the handler in an
+     * ext_localconf.php, with the client of that time, which does not have the handler.
+     */
+    #[DataProvider('modes')]
+    public function testAHandlerMaySendItsOwnRequestWithTheClient(string $mode): void
+    {
+        $container = $this->container($mode, ['network' => $this->network()]);
+        $client    = $container->get(ClientInterface::class);
+        $token     = fn (callable $next): Closure => function (RequestInterface $request, array $options) use ($next, $client): PromiseInterface {
+            if (++$this->tokens > 5) {
+                throw new LogicException('The handler calls itself.');
+            }
+            $client->sendRequest(new Request('POST', self::ALLOWED . 'token'));
+
+            return $next($request, $options);
+        };
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['token' => $token, 'network' => $this->network()];
+        $this->boot($container);
+        self::assertSame(204, $container->get(RequestFactory::class)->request(self::ALLOWED)->getStatusCode());
+        self::assertSame([1, 2], [$this->tokens, $this->sent]);
+    }
+
+    /** The first layer of the guard comes before the handlers of the project and the second one after them. */
+    #[DataProvider('moments')]
+    public function testAHandlerOfAProjectCannotChangeTheServer(bool $early): void
+    {
+        $rewrite   = static fn (callable $next): Closure => static fn (RequestInterface $request, array $options): PromiseInterface => $next($request->withUri(new Uri('https://erp.test/')), $options);
+        $container = $this->container('enforce', ['rewrite' => $rewrite]);
+        $client    = $early ? $container->get(ClientInterface::class) : null;
+        $this->boot($container);
+        self::assertSame('authority_mismatch', $this->refusal($client ?? $container->get(ClientInterface::class), self::ALLOWED));
+    }
+
+    public static function moments(): iterable
+    {
+        yield 'before the registration' => [true];
+        yield 'after the registration' => [false];
+    }
+
+    /** The registration adapts the redirect setting of TYPO3 to the policy. */
+    #[DataProvider('moments')]
+    public function testTheClientHasTheRedirectSettingOfThePolicy(bool $early): void
+    {
+        $container                                             = $this->container('enforce', ['network' => $this->network()]);
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['allow_redirects'] = ['max' => 5, 'strict' => false];
+        $this->configurePolicy(['mode' => 'enforce', 'redirects' => ['max' => 2]]);
+        $client = $early ? $container->get(ClientInterface::class) : null;
+        $this->boot($container);
+        $client ??= $container->get(GuzzleClientInterface::class);
+        self::assertInstanceOf(GuzzleClientInterface::class, $client);
+        self::assertSame(204, $client->request('GET', self::ALLOWED)->getStatusCode());
+        $this->expectExceptionObject(new PolicyException('redirect_forbidden'));
+        $client->request('GET', self::ALLOWED, ['allow_redirects' => ['max' => 3]]);
+    }
+
+    /** TYPO3 may load an ext_localconf.php that sets the policy after the one that sends the request. */
+    #[DataProvider('modes')]
+    public function testAnEarlyRequestDoesNotFixThePolicyOfTheProcess(string $mode): void
+    {
+        $container = $this->container($mode, ['network' => $this->network()]);
+        self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $this->refusal($container->get(ClientInterface::class)));
+        $later = $mode === 'enforce' ? 'observe' : 'enforce';
+        $this->configurePolicy(['mode' => $later]);
+        $this->boot($container);
+        self::assertSame($later, $container->get(PolicyRegistry::class)->newContext()->mode);
+    }
+
+    #[DataProvider('unprotectedModes')]
+    public function testAnEarlyRequestLeavesNoUnguardedClient(string $mode): void
+    {
+        $container = $this->container($mode);
+        $client    = $container->get(GuzzleClientInterface::class);
+        self::assertInstanceOf(Client::class, $client);
+        $client->getConfig('handler')->setHandler(static fn (): PromiseInterface => Create::promiseFor(new Response(204)));
+        self::assertNull($this->refusal($client));
+        $this->configurePolicy(['mode' => 'enforce']);
+        $this->boot($container);
+        self::assertSame('address_forbidden', $this->refusal($client));
+    }
+
+    public static function modes(): iterable
+    {
+        yield 'enforce' => ['enforce'];
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
+    }
+
+    public function testAnEarlyRefusalDoesNotFixTheLogWriters(): void
+    {
+        $container = $this->container('enforce');
+        $client    = $container->get(ClientInterface::class);
+        self::assertSame('configuration_invalid', $this->refusal($client));
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [];
+        $this->boot($container);
+        self::assertSame('address_forbidden', $this->refusal($client));
+        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
+    }
+
+    public function testTheRateLimitOfTheLogAppliesToEarlyRequests(): void
+    {
+        $client = $this->container('enforce')->get(ClientInterface::class);
+        $this->configurePolicy(['logging' => ['denyRateLimitPerMinute' => 2]]);
+        for ($request = 0; $request < 3; ++$request) {
+            self::assertSame('configuration_invalid', $this->refusal($client));
+        }
+        self::assertSame(['configuration_invalid', 'configuration_invalid'], ClientLogWriter::$reasons);
+    }
+
     public function testARequestBeforeTheRegistrationIsRefusedAndLogged(): void
     {
         $container = $this->container('enforce', ['network' => $this->network()]);
@@ -92,6 +269,8 @@ final class ContainerClientTest extends TestCase
         self::assertSame('configuration_invalid', $this->refusal($client));
         self::assertSame(0, $this->sent);
         self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
+        self::assertInstanceOf(Client::class, $client);
+        self::assertSame(PromiseInterface::REJECTED, $client->sendAsync(new Request('GET', self::ALLOWED))->getState());
         // The refusal ends with the registration.
         $this->boot($container);
         self::assertSame(204, $client->sendRequest(new Request('GET', self::ALLOWED))->getStatusCode());
@@ -105,6 +284,9 @@ final class ContainerClientTest extends TestCase
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['network' => $this->network()];
         self::assertSame('configuration_invalid', $this->refusal($container->get(ClientInterface::class)));
         self::assertSame(0, $this->sent);
+        self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
+        // The policy stands for the rest of the process now, so its reporter counts the refusal.
+        self::assertSame([1], array_column($container->get(DecisionReporterInterface::class)->metrics(), 'count'));
     }
 
     #[DataProvider('unprotectedModes')]
@@ -134,24 +316,36 @@ final class ContainerClientTest extends TestCase
         self::assertSame('address_forbidden', $this->refusal(ClientLogWriter::$client));
     }
 
+    /** Its log server is one that the policy refuses, so each entry causes a further refusal. */
+    public function testALogWriterThatSendsEachEntryIsNotCalledWithoutEnd(): void
+    {
+        $container = $this->container('enforce');
+        $this->boot($container);
+        ClientLogWriter::$sends = true;
+        self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        self::assertSame(['address_forbidden', 'address_forbidden'], ClientLogWriter::$reasons);
+        // The limit ends with the entry.
+        self::assertSame('address_forbidden', $this->refusal($container->get(ClientInterface::class)));
+        self::assertCount(4, ClientLogWriter::$reasons);
+    }
+
     /** @param Closure(ContainerBuilder): mixed $project the services of a project */
     #[DataProvider('definitions')]
-    public function testOnlyAClientThatTheCoreCreatesIsDeferred(string $service, Closure $project, bool $deferred): void
+    public function testTheGuardCreatesOnlyTheClientsOfTheCore(string $service, Closure $project, bool $created): void
     {
-        self::assertSame($deferred, $this->services('enforce', project: $project)->findDefinition($service)->isLazy());
+        $client  = $this->services('enforce', project: $project)->findDefinition($service);
+        $client  = $client->getProperties()['inner'] ?? $client;
+        $factory = $client->getFactory();
+        $factory = is_array($factory) ? $factory[0] : null;
+        self::assertSame($created, $factory instanceof Definition && $factory->getClass() === ContainerClientFactory::class);
     }
 
     public static function definitions(): iterable
     {
         yield 'the client of the Core' => [ClientInterface::class, static fn (ContainerBuilder $services): null => null, true];
         yield 'the client of the Core behind a decorator' => [
-            'decorator.inner',
+            ClientInterface::class,
             static fn (ContainerBuilder $services): mixed => $services->register('decorator', stdClass::class)->setDecoratedService(Client::class)->setProperty('inner', new Reference('decorator.inner')),
-            true,
-        ];
-        yield 'an own client from the factory of the Core' => [
-            'own',
-            static fn (ContainerBuilder $services): mixed => $services->register('own', Client::class)->setFactory([new Reference(GuzzleClientFactory::class), 'getClient'])->setArguments(['own'])->setPublic(true),
             true,
         ];
         yield 'a client from a factory that decorates the one of the Core' => [
@@ -171,10 +365,11 @@ final class ContainerClientTest extends TestCase
         ];
     }
 
-    public function testADeferredClientKeepsTheConfiguratorOfAProject(): void
+    /** Symfony removes a service that nobody uses only after this pass. */
+    public function testAnUnusedClientOfAMissingFactoryDoesNotStopTheContainer(): void
     {
-        $services = $this->services('enforce', project: static fn (ContainerBuilder $services): mixed => $services->getDefinition(Client::class)->setConfigurator([self::class, 'client']));
-        self::assertSame([self::class, 'client'], $services->findDefinition(ClientInterface::class)->getConfigurator());
+        $services = $this->services('enforce', project: static fn (ContainerBuilder $services): mixed => $services->register('unused', Client::class)->setFactory([new Reference('missing'), 'getClient']));
+        self::assertFalse($services->has('unused'));
     }
 
     public static function client(): Client
@@ -182,12 +377,21 @@ final class ContainerClientTest extends TestCase
         return new Client();
     }
 
-    /** @param array<string, callable> $handlers the handlers of other extensions */
-    private function container(string $mode, array $handlers = []): ContainerInterface
+    public static function configure(ClientInterface $client): void
+    {
+        self::assertInstanceOf(Client::class, $client);
+        ++self::$configured;
+    }
+
+    /**
+     * @param array<string, callable>                 $handlers the handlers of other extensions
+     * @param (Closure(ContainerBuilder): mixed)|null $project  the services of a project
+     */
+    private function container(string $mode, array $handlers = [], ?Closure $project = null): ContainerInterface
     {
         $class = 'ContainerWithClient' . ++self::$containers;
         // TYPO3 changes and runs the exported code in the same way.
-        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers)))->dump(['class' => $class]));
+        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers, $project)))->dump(['class' => $class]));
         $file = tmpfile();
         fwrite($file, $code);
         require stream_get_meta_data($file)['uri'];
@@ -218,12 +422,20 @@ final class ContainerClientTest extends TestCase
         (new PhpFileLoader($services, $files))->load('Services.php');
         (new YamlFileLoader($services, $files))->load('Services.yaml');
         $services->getDefinition(RegisterGuardListener::class)->setPublic(true);
+        $services->getDefinition(PolicyRegistry::class)->setPublic(true);
+        $services->getDefinition(DecisionReporterInterface::class)->setPublic(true);
         if ($project instanceof Closure) {
             $project($services);
         }
         $services->compile();
 
         return $services;
+    }
+
+    /** @param array<string, mixed> $policy */
+    private function configurePolicy(array $policy): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
     }
 
     private function boot(ContainerInterface $container): void
@@ -242,10 +454,10 @@ final class ContainerClientTest extends TestCase
         };
     }
 
-    private function refusal(ClientInterface $client): ?string
+    private function refusal(ClientInterface $client, string $uri = self::FORBIDDEN): ?string
     {
         try {
-            $client->sendRequest(new Request('GET', self::FORBIDDEN));
+            $client->sendRequest(new Request('GET', $uri));
         } catch (PolicyException $error) {
             return $error->reasonCode();
         }
