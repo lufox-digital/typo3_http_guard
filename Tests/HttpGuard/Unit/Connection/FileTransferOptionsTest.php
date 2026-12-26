@@ -13,8 +13,12 @@ use Netresearch\HttpGuard\ConnectionProfile;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\RemotePath;
 use Netresearch\HttpGuard\TransferCredentials;
+use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FileTransferOptions;
+use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -85,6 +89,38 @@ final class FileTransferOptionsTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
+    /** The value an upload has with the libcurl of this PHP; the test of the limit below fixes it for each version. */
+    private static function uploadTlsVersions(): int
+    {
+        return ConnectionRuntime::losesUploadsOverTls13() ? CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2 : CURL_SSLVERSION_TLSv1_2;
+    }
+
+    /** Only an upload over TLS stays below TLS 1.3, and only with a libcurl that would lose its end. */
+    #[DataProvider('limitedTlsVersions')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testOnlyAnUploadWithAnOlderLibcurlIsLimitedToTls12(string $scheme, int $libcurl, ?int $upload): void
+    {
+        require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
+        RuntimeCapabilityProbe::$overrides = ['curl_version' => ['version_number' => $libcurl, 'features' => CURL_VERSION_SSL, 'ssl_version' => 'OpenSSL/3.0.13']];
+        $versions                          = [];
+        foreach (['download', 'list', 'delete', 'upload'] as $operation) {
+            $path                 = $operation === 'list' ? RemotePath::directory('/export') : RemotePath::file('/export/report.csv');
+            $versions[$operation] = FileTransferOptions::build($operation, self::profile($scheme, 'files.erp.test', 21), ['10.23.5.12'], $path, self::credentials(), 2500, 60000, 10)[CURLOPT_SSLVERSION] ?? null;
+        }
+        $other = $scheme === 'ftp' ? null : CURL_SSLVERSION_TLSv1_2;
+        self::assertSame(['download' => $other, 'list' => $other, 'delete' => $other, 'upload' => $upload], $versions);
+    }
+
+    public static function limitedTlsVersions(): iterable
+    {
+        foreach (['ftps', 'ftpes'] as $scheme) {
+            yield $scheme . ' with libcurl 8.8.0' => [$scheme, 0x080800, CURL_SSLVERSION_TLSv1_2 | CURL_SSLVERSION_MAX_TLSv1_2];
+            yield $scheme . ' with libcurl 8.9.0' => [$scheme, 0x080900, CURL_SSLVERSION_TLSv1_2];
+        }
+        yield 'ftp with libcurl 8.8.0' => ['ftp', 0x080800, null];
+    }
+
     public function testACleartextDownloadIsPinnedToEveryApprovedAddress(): void
     {
         $options = FileTransferOptions::build(
@@ -127,7 +163,7 @@ final class FileTransferOptionsTest extends TestCase
             70000,
         );
         self::assertOptions(
-            self::INVARIANT + self::TLS + [
+            self::INVARIANT + [CURLOPT_SSLVERSION => self::uploadTlsVersions()] + self::TLS + [
                 CURLOPT_URL                   => 'ftp://files.erp.test:21//export/annual%20report.csv',
                 CURLOPT_PROTOCOLS             => CURLPROTO_FTP,
                 CURLOPT_UPLOAD                => true,

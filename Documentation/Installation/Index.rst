@@ -299,6 +299,14 @@ backend answer with HTTP 500 until all caches are flushed. Then run the other
 commands shown in :ref:`installation-classic`. :literal:`extension:setup` adds
 to the table of the :ref:`control-center` what a new version needs.
 
+The Extension Manager can update HTTP Guard together with another extension
+that needs the new version. If that extension sends a request with the HTTP
+client in the container during its own setup, the installation ends with the
+error :literal:`Call to undefined method`. The request is not sent and the site
+keeps running, but the setup of the other extension is incomplete. Flush all
+caches and then run :literal:`extension:setup`. To avoid the error, update HTTP
+Guard on its own first, flush the caches and then install the other extension.
+
 If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
 without Composer. Such a version rejects the key: every page and almost every
