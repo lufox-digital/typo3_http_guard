@@ -116,8 +116,10 @@ spätere Ablehnung des Redirects zu einer Anfrage gehören. Siehe
 :ref:`operations-logging`.
 
 :php:`PolicyEngine::hostAllowed()`, :php:`OutboundPolicyEvaluatorInterface`
-und :php:`GuardedClientFactory::publicClient()` sind entfernt. Nichts
-verwendete sie, und keine Seite dieses Handbuchs nannte sie.
+und :php:`GuardedClientFactory::publicClient()` sind entfernt. In diesem Paket
+verwendete sie nichts, und keine Seite dieses Handbuchs nannte sie. Der
+historische Referenzpatch für nr-vault ruft die erste auf; siehe
+:ref:`api-vault`.
 
 Der Beobachtungsmodus meldet jede Anfrage, die der Durchsetzungsmodus wegen
 einer Middleware zwischen den beiden Handlern des Guards ablehnt: ein anderer
@@ -145,12 +147,13 @@ Endpunktprofil einmal mit :literal:`endpoint_mismatch` und einmal mit
 Reihenfolge ab.
 
 Bricht ein Server seine Antwort innerhalb der Header ab, gilt das nicht mehr als
-Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt einen solchen Request selbst.
-Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte der Request
-im Modus enforce mit :literal:`transport_unsupported`, obwohl die Policy den
-Server erlaubt. Er scheitert jetzt mit einer Exception von Guzzle, die diese
-Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal gesendet.
-In den Modi observe und disabled wiederholt Guzzle ihn wie bisher.
+Ablehnung. Guzzle vor 7.17.3 und 8.6.3 wiederholt eine solche Anfrage selbst.
+Der Guard erlaubt einen Versuch je Entscheidung, deshalb scheiterte die Anfrage
+im Durchsetzungsmodus mit :literal:`transport_unsupported`, obwohl die Policy
+den Server erlaubt. Sie scheitert jetzt mit einer Exception von Guzzle, die
+diese Ursache nennt, wie mit einem neueren Guzzle, und wird weiterhin einmal
+gesendet. In den Modi :literal:`observe` und :literal:`disabled` wiederholt
+Guzzle sie wie bisher.
 
 Namen hinter Traffic-Managern und Content-Netzwerken werden jetzt aufgelöst,
 etwa :literal:`login.microsoftonline.com`, :literal:`graph.microsoft.com` und
@@ -203,7 +206,7 @@ Die Diagnosebefehle geben denselben Text als :literal:`message` aus und, außer
 den Namen von Optionen, Profilen, Handlern, Klassen und Services wiederholt kein
 Text etwas aus der Konfiguration. Siehe :ref:`operations-invalid-configuration`.
 
-Ein Request, den eine Extension in ihrer :file:`ext_localconf.php` mit der
+Eine Anfrage, die eine Extension in ihrer :file:`ext_localconf.php` mit der
 :php:`RequestFactory` von TYPO3 sendet, legt die Policy und die Log-Writer für die
 Entscheidungen des Guards nicht mehr bis zum Ende des Prozesses fest.
 Einstellungen aus einer später geladenen Datei wirkten nicht, und nichts wies
@@ -212,12 +215,12 @@ einen Verbindungsclient, und ändert sich die Policy danach, stoppt TYPO3 mit
 :literal:`configuration_invalid`. **Das ist eine inkompatible Änderung:** Die
 Entscheidungen folgten der Policy vor der Änderung. Siehe :ref:`configuration`.
 
-Der Modus observe meldet einen Request, den eine Extension vor der Registrierung
-des Guards sendet, etwa in ihrer :file:`ext_localconf.php`, als
-:literal:`would_deny` mit :literal:`configuration_invalid`. Der Modus enforce
-lehnt einen solchen Request der :php:`RequestFactory` oder des HTTP-Clients aus
-dem Container ab, und im Modus observe wies nichts darauf hin. Siehe
-:ref:`security-coverage`.
+Der Beobachtungsmodus meldet eine Anfrage, die eine Extension vor der
+Registrierung des Guards sendet, etwa in ihrer :file:`ext_localconf.php`, als
+:literal:`would_deny` mit :literal:`configuration_invalid`. Der
+Durchsetzungsmodus lehnt eine solche Anfrage der :php:`RequestFactory` oder des
+HTTP-Clients aus dem Container ab, und im Beobachtungsmodus wies nichts darauf
+hin. Siehe :ref:`security-coverage`.
 
 Der Befehl :literal:`cache:flush` startet mit einer ungültigen Policy oder
 Registrierung, damit eine Korrektur wirksam werden kann. Er hielt an, nachdem
@@ -238,7 +241,10 @@ Modus aus: :literal:`would_deny` im Beobachtungsmodus und
 Modus, Profil und Policyrevision. Eine Ablehnung vor der Bewertung, zum Beispiel
 der URL, erschien ohne diese Angaben als :literal:`deny`. Ein fehlendes Profil
 bleibt in jedem Modus :literal:`deny`, weil kein Modus einen Client dafür
-erzeugt, und :literal:`message` sagt, dass es fehlt.
+erzeugt, und :literal:`message` sagt, dass es fehlt. Mit :literal:`--no-dns`
+führt ein fehlendes oder abgelaufenes Profil jetzt auch dann zu
+:literal:`grant_invalid` und Exitcode 2, wenn nur DNS den Host auflösen kann;
+bisher war es :literal:`resolution_unverified` mit Exitcode 4.
 
 :literal:`http-guard:config-check` und :literal:`http-guard:doctor` warnen vor
 Problemen mit Endpunkt- und Verbindungsprofilen: Profile, die abgelaufen sind
@@ -283,7 +289,8 @@ unlesbare Datei in :literal:`HTTP.verify` oder einen Wert von
 :literal:`HTTP.allow_redirects.max` über dem Limit der Policy. In den anderen
 Modi warnt er davor. Bisher meldete der Befehl geschützte Anfragen, auch mit
 :literal:`HTTP.proxy` auf :literal:`false`, was Guzzle 8 oder HTTP Guard bei
-jeder Anfrage ablehnt. Siehe :ref:`operations-http-settings`.
+jeder Anfrage ablehnt; dieser Wert führt jetzt in jedem Modus zu Exitcode 3.
+Siehe :ref:`operations-http-settings`.
 
 Wenn HTTP Guard es mit :literal:`configuration_invalid` ablehnt, den Client
 eines Endpunktprofils oder von Public Fetch zu erzeugen, weil seine Handler in

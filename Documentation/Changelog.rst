@@ -104,8 +104,9 @@ call. Every event had an ID of its own, so nobody could tell that an
 
 :php:`PolicyEngine::hostAllowed()`,
 :php:`OutboundPolicyEvaluatorInterface` and
-:php:`GuardedClientFactory::publicClient()` are removed. Nothing used them, and
-no page of this manual named them.
+:php:`GuardedClientFactory::publicClient()` are removed. Nothing in this package
+used them, and no page of this manual named them. The historical reference patch
+for nr-vault calls the first; see :ref:`api-vault`.
 
 Observe mode reports every request that enforce mode refuses because of a
 middleware between the two handlers of the guard: another host, port or scheme
@@ -222,7 +223,9 @@ host name with :literal:`--no-dns`, always with mode, profile and policy
 revision. A refusal before the evaluation, for example of the URL, was printed
 as :literal:`deny` without them. A missing profile stays :literal:`deny` in
 every mode, because no mode creates a client for it, and :literal:`message` says
-that it is missing.
+that it is missing. With :literal:`--no-dns`, a missing or expired profile now
+leads to :literal:`grant_invalid` and exit code 2 also if only DNS can resolve
+the host; that was :literal:`resolution_unverified` with exit code 4.
 
 :literal:`http-guard:config-check` and :literal:`http-guard:doctor` warn about
 endpoint and connection profiles: profiles that have expired or expire within
@@ -263,7 +266,8 @@ checks as a request. In :literal:`enforce` mode, the command ends with exit code
 :literal:`HTTP.verify` or a value of :literal:`HTTP.allow_redirects.max` above
 the limit of the policy. In the other modes it warns about them. The command
 reported protected requests instead, also with :literal:`HTTP.proxy` set to
-:literal:`false`, which Guzzle 8 or HTTP Guard refuses for every request. See
+:literal:`false`, which Guzzle 8 or HTTP Guard refuses for every request; this
+value now leads to exit code 3 in every mode. See
 :ref:`operations-http-settings`.
 
 When HTTP Guard refuses with :literal:`configuration_invalid` to create the
