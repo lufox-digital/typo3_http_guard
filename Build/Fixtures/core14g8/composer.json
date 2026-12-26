@@ -1,13 +1,13 @@
 {
   "name": "http-guard/production-core14g8",
   "require": {
-    "typo3/cms-core": "14.3.8",
-    "typo3/cms-backend": "14.3.8",
-    "typo3/cms-frontend": "14.3.8",
-    "typo3/cms-fluid": "14.3.8",
-    "guzzlehttp/guzzle": "8.2.0",
-    "guzzlehttp/promises": "3.0.2",
-    "guzzlehttp/psr7": "3.1.0",
+    "typo3/cms-core": "14.3.14",
+    "typo3/cms-backend": "14.3.14",
+    "typo3/cms-frontend": "14.3.14",
+    "typo3/cms-fluid": "14.3.14",
+    "guzzlehttp/guzzle": "8.8.1",
+    "guzzlehttp/promises": "3.2.0",
+    "guzzlehttp/psr7": "3.6.2",
     "netresearch/nr-http-guard": "dev-main"
   },
   "config": {
