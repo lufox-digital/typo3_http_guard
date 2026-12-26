@@ -319,7 +319,7 @@ final readonly class OptionSanitizer
      */
     private function readableFile(mixed $path): bool
     {
-        return is_string($path) && preg_match('~^[A-Za-z0-9+.-]{2,}://|\x00~', $path) === 0 && is_readable($path);
+        return is_string($path) && preg_match('~(?:^[A-Za-z0-9+.-]{2,}://)|\x00~', $path) === 0 && is_readable($path);
     }
 
     private function nonnegativeNumber(mixed $value): bool
