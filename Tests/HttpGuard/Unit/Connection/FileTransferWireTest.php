@@ -496,10 +496,15 @@ final class FileTransferWireTest extends TestCase
         $contents           = FakeFtpProcess::generated('late session tickets', 300000);
         self::assertSame(['none', null], self::outcome(static fn () => $client->upload('/export/large.bin', $contents)), self::transcript($server->events()));
         $stored = array_values(array_filter($server->events(), static fn (array $event): bool => $event['event'] === 'stored'));
-        self::assertSame(
-            [300000, hash('sha256', $contents), version_compare(self::libcurlVersion(), '8.9.0', '<') ? 'TLSv1.2' : 'TLSv1.3'],
-            [$stored[0]['bytes'], $stored[0]['sha256'], $stored[0]['protocol']],
-        );
+        self::assertSame([300000, hash('sha256', $contents)], [$stored[0]['bytes'], $stored[0]['sha256']]);
+        $backend = curl_version()['ssl_version'] ?? null;
+        if (is_string($backend) && stripos($backend, 'wolfssl') !== false) {
+            // Some libcurl releases take TLS 1.2 as the only version with wolfSSL, not as the lowest one.
+            self::assertContains($stored[0]['protocol'], ['TLSv1.2', 'TLSv1.3']);
+
+            return;
+        }
+        self::assertSame(version_compare(self::libcurlVersion(), '8.9.0', '<') ? 'TLSv1.2' : 'TLSv1.3', $stored[0]['protocol']);
     }
 
     public function testAnEmptyUploadAndAnEmptyDownloadAreOrdinaryTransfers(): void

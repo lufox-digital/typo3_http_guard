@@ -6,6 +6,10 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 After an update without Composer, for example in the Extension Manager, reload PHP-FPM and flush all caches at once. TYPO3 keeps its former service container, which does not fit the new files, so the website and the backend answer with HTTP 500 until the flush. The command `cache:flush` and the Install Tool still work.
 
+### Security
+
+- Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
+
 ### Added
 
 - Say what is wrong when HTTP Guard stops TYPO3 with `configuration_invalid`. The message of the exception, which the TYPO3 log contains, names the option of the policy and what is expected there, for example "The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled", and says where the policy is. For an invalid registration it names the handler in `HTTP.handler` by its key, the class that replaces the request factory in `SYS.Objects`, or the service that another extension defines or decorates. `http-guard:config-check`, `http-guard:doctor` and `http-guard:policy-check` output the same text as `message` and every mistake of the policy as `problems`; `http-guard:legacy-report` outputs `message`. Until now every one of these causes had the same message. Apart from names of options, profiles, handlers, classes and services, no text repeats anything from the configuration.
@@ -52,6 +56,7 @@ After an update without Composer, for example in the Extension Manager, reload P
 - Drive only the requests of one client while code waits for one of them. Requests that several clients send with `requestAsync()` no longer progress at the same time; use one client for requests that should run in parallel, as with Guzzle without the guard.
 - In observe mode, mark the redirect default also with `redirects.max` from 1 to 4, where enforce mode replaces it by one that follows fewer redirects: a missing, `true` or Core default `HTTP.allow_redirects`, and the default of kernel-built clients. The mark is an additional key in the setting, whose values stay.
 - **Breaking:** Stop TYPO3 with `configuration_invalid` when the policy changes after an extension has used a service of HTTP Guard, for example when one extension creates a connection client in its `ext_localconf.php` and the one of a site package then sets the policy. The decisions followed the policy from before the change, and nothing said so. The message names the cause.
+- The manual says that services which use `ConnectionClientFactoryInterface` have to be changed or disabled before the way back to a version before 0.2.0.
 
 ### Removed
 
