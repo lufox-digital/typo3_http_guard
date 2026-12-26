@@ -126,8 +126,12 @@ final class ReparsedUriTest extends TestCase
         $decisions = $this->decisions();
         self::assertSame($parsed && self::parsesTwice() ? [$port] : [], $contacts);
         self::assertNotContains('allow', array_column($decisions, 0));
-        $judged = array_values(array_filter($decisions, static fn (array $decision): bool => $decision[2] !== null));
-        self::assertSame(array_map(static fn (int $contact): array => ['127.0.0.1', $contact], $contacts), array_map(static fn (array $decision): array => [$decision[2], $decision[3]], $judged));
+        // An option that the guard does not know has an event of its own, which names the same server.
+        $judged = array_filter($decisions, static fn (array $decision): bool => $decision[2] !== null);
+        self::assertSame(
+            array_map(static fn (int $contact): string => '127.0.0.1:' . $contact, $contacts),
+            array_values(array_unique(array_map(static fn (array $decision): string => $decision[2] . ':' . $decision[3], $judged))),
+        );
     }
 
     /** The last value tells whether Guzzle gets a string or a base URI. It does not parse the URI of a request object again. */

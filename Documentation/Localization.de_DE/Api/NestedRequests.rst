@@ -131,8 +131,12 @@ an, ist das Profil zu prüfen:
         https://logs.internal.example/entries --endpoint log-server
 
 :literal:`grant_invalid` bedeutet, dass das Profil fehlt oder abgelaufen ist.
-Der Befehl prüft eine GET-Anfrage, daher ist :literal:`endpoint_mismatch` die
-richtige Antwort für ein Profil, das nur :literal:`POST` erlaubt.
+Der Befehl prüft eine GET-Anfrage, daher antwortet er für ein Profil, das nur
+:literal:`POST` erlaubt, mit :literal:`endpoint_mismatch`. Das bestätigt, dass
+es das Profil gibt und es nicht abgelaufen ist. Ein falsches Schema, ein
+falscher Host oder ein falscher Port im Profil führt zur selben Antwort, und der
+Befehl löst dann keine Adresse auf. Die drei Angaben mit dem Log-Server
+vergleichen und den Writer mit einem echten Log-Eintrag testen.
 
 Ein eigener Decision-Reporter, der bei jedem Ereignis eine Anfrage sendet, muss
 die Ereignisse überspringen, deren Eigenschaft :php:`nested` den Wert
