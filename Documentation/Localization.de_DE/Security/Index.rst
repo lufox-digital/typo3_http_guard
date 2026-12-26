@@ -294,6 +294,10 @@ Folgende Pfade benötigen eine eigene Integration:
   RequestFactory auf, die jede Schreibweise prüft. Braucht keine Extension URLs
   in den Dateifunktionen von PHP, in der PHP-Konfiguration
   :literal:`allow_url_fopen = 0` setzen, was alle diese Requests unterbindet.
+* Die Request-Option :literal:`sink` mit der URL eines anderen Stream-Wrappers,
+  zum Beispiel :literal:`sftp://` von phpseclib oder :literal:`ssh2.sftp://`.
+  Guzzle öffnet sie wie eine Datei. Im Modus :literal:`enforce` verweigert der
+  Guard dort nur FTP-URLs.
 * Ein requesteigener Guzzle-Handler, der den Stack bereits vor dem ersten
   Middlewareeintritt ersetzt.
 * Eingehende PSR-15-Middleware und sonstige nicht ausgehende HTTP-Verarbeitung.
