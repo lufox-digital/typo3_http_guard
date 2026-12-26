@@ -144,12 +144,12 @@ final class OptionSanitizerContractTest extends TestCase
 
     public static function filesByUrl(): iterable
     {
-        yield 'verify' => ['verify', static fn (string $url): string => $url];
-        yield 'sink' => ['sink', static fn (string $url): string => $url];
-        yield 'sink with TLS in capital letters' => ['sink', static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
-        yield 'sink of a digest login' => ['__guzzle_auth_original_sink', static fn (string $url): string => $url];
-        foreach (['cert', 'ssl_key'] as $name) {
+        // Guzzle keeps the sink of a request with a digest login under the last name.
+        foreach (['verify', 'cert', 'ssl_key', 'sink', '__guzzle_auth_original_sink'] as $name) {
             yield $name => [$name, static fn (string $url): string => $url];
+            yield $name . ' with TLS in capital letters' => [$name, static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
+        }
+        foreach (['cert', 'ssl_key'] as $name) {
             yield $name . ' with a passphrase' => [$name, static fn (string $url): array => [$url, 'x']];
         }
     }
@@ -159,15 +159,14 @@ final class OptionSanitizerContractTest extends TestCase
     {
         $previous = (string) getcwd();
         $root     = sys_get_temp_dir() . '/http-guard-path-' . bin2hex(random_bytes(6));
-        self::assertTrue(mkdir($root . '/' . $folder, 0o700, true));
-        self::assertTrue(touch($root . '/' . $folder . '/ca.pem'));
+        self::assertTrue(mkdir($root . '/' . $folder . '/authorities', 0o700, true));
         try {
             self::assertTrue(chdir($root));
-            $path = ($absolute ? $root . '/' : '') . $folder . '//ca.pem';
+            $path = ($absolute ? $root . '/' : '') . $folder . '//authorities';
             self::assertSame($path, (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $path])['verify']);
         } finally {
             chdir($previous);
-            unlink($root . '/' . $folder . '/ca.pem');
+            rmdir($root . '/' . $folder . '/authorities');
             rmdir($root . '/' . $folder);
             rmdir($root);
         }
