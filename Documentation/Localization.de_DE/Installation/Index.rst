@@ -238,6 +238,14 @@ ersetzen:
     :literal:`opcache.validate_timestamps=0` hilft dann nur ein Neuladen von
     PHP.
 
+Wird der Ordner :file:`typo3conf/ext/nr_http_guard` von Hand ersetzt, zuerst den
+Cronjob des TYPO3-Schedulers anhalten. Bis der neue Ordner vollständig ist,
+keinen Befehl ausführen und das Install Tool nicht verwenden. Sonst kann TYPO3
+die Extension dauerhaft aus :file:`typo3conf/PackageStates.php` entfernen, und
+die Website läuft dann ohne den Guard. Schritt 4 zeigt das, weil es den Befehl
+:literal:`http-guard:doctor` dann nicht gibt. Der Extension Manager führt die
+Extension in diesem Zustand als inaktiv.
+
 Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
 geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
 0.1.5 oder 0.2.x läuft die Website damit weiter, aber der Guard prüft den
@@ -255,11 +263,12 @@ aktivieren, gemeinsam mit den Extensions, die von ihr abhängen. Der Befehl
 Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
 leeren und erst dann die andere Extension installieren.
 
-Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3. Bis dahin
-kann jede Seite und jeder Befehl mit einem Fehler enden, wenn sie den HTTP-Client
-im Container, einen gebundenen Client oder Public Fetch benötigen. Benötigt eine
-Extension einen davon bei jedem Start von TYPO3, betrifft das die gesamte
-Website. Der Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand.
+Der Weg zurück zu einer früheren Version braucht dieselben Schritte. Bis zum
+Leeren der Caches kann jede Seite und jeder Befehl mit einem Fehler enden, wenn
+sie den HTTP-Client im Container, einen gebundenen Client oder Public Fetch
+benötigen. Benötigt eine Extension einen davon bei jedem Start von TYPO3,
+betrifft das die gesamte Website. Der Befehl :literal:`cache:flush` funktioniert
+auch in diesem Zustand.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
