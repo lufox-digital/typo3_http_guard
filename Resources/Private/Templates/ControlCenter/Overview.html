@@ -10,6 +10,7 @@
             <f:if condition="{state.cause}"><p>{ui.state_cause} <span lang="en">{state.cause}</span></p></f:if>
             <f:if condition="{state.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: state.link, ui: ui}" /></p></f:if>
         </f:be.infobox>
+        <f:render partial="ControlCenter/Notices" arguments="{notices: notices, ui: ui}" />
 
         <f:if condition="{first}">
             <section class="hg-section" aria-labelledby="hg-first">
