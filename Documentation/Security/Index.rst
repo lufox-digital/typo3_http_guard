@@ -287,8 +287,9 @@ paths require their own integration:
   Such a request is neither judged nor logged. Code that receives URLs from
   others calls the RequestFactory instead, which judges every spelling. If no
   extension needs URLs in the file functions of PHP, set
-  :literal:`allow_url_fopen = 0` in the PHP configuration, which stops all of
-  these requests.
+  :literal:`allow_url_fopen = 0` in the PHP configuration. This stops these
+  requests. It does not stop a stream wrapper of an extension that opens
+  connections itself and that PHP does not treat as a URL wrapper.
 * The request option :literal:`sink` with the URL of another stream wrapper, for
   example :literal:`sftp://` of phpseclib or :literal:`ssh2.sftp://`. Guzzle
   opens it like a file. In enforce mode the guard refuses only FTP URLs there.

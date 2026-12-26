@@ -170,10 +170,10 @@ einschließlich null. :literal:`verify` akzeptiert Boolean oder ein lesbares
 CA-Bundle, unter Beachtung der TLS-Policy. Lesbare Clientzertifikate und
 SSL-Keys ermöglichen mTLS. :literal:`sink` kann in einen Dateipfad, eine
 Resource oder einen PSR-7-Stream schreiben, ohne eine zweite eigene
-Responsekopie im Guard anzulegen. Der Modus enforce verweigert eine URL an der
-Stelle eines Zertifikats, eines Schlüssels oder eines CA-Bundles und eine
-FTP-URL in :literal:`sink`: Um eine solche Datei anzusehen, würde PHP sich mit
-diesem Server verbinden.
+Responsekopie im Guard anzulegen. Der Modus enforce verweigert jede URL außer
+:literal:`file://` an der Stelle eines Zertifikats, eines Schlüssels oder eines
+CA-Bundles und eine FTP-URL in :literal:`sink`: Um eine solche Datei anzusehen,
+würde PHP sich mit diesem Server verbinden.
 
 Unterstützte Callbacks wie :literal:`on_headers`, :literal:`on_stats` und
 :literal:`progress` bleiben erhalten; ihre Exceptions beenden den

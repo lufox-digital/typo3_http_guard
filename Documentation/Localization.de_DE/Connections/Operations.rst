@@ -39,7 +39,8 @@ Laufzeitvoraussetzungen
     die Einstellung :literal:`ssl_ciphers`. In einem Test mit diesem Server
     half jede dieser Änderungen: :literal:`ssl_ciphers=HIGH` setzen, ein
     RSA-Zertifikat verwenden oder PHP mit einem neueren libcurl betreiben
-    (getestet mit 8.14.1).
+    (getestet mit 8.14.1). Ein libcurl mit wolfSSL kennt keine Einstellung für
+    eine höchste TLS-Version, deshalb gilt diese Grenze dort nicht.
 *   Mit libcurl 8.6.0 kann ein Download oder eine Verzeichnisliste über
     :literal:`ftps` oder :literal:`ftpes` stehen bleiben und mit
     :literal:`timeout` enden, zum Beispiel mit vsftpd. Das ist ein Fehler
@@ -335,7 +336,9 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
         hat.
 
 Bei Dateiübertragungen wird die Kategorie aus der libcurl-Fehlernummer
-abgeleitet, die :php:`nativeCode()` liefert. Ein Server entscheidet frei,
+abgeleitet, die :php:`nativeCode()` liefert. Erkennt der Client eine
+verweigerte Datei oder das Ende der Zeitgrenze selbst, liefert er die Nummer,
+die libcurl für diese Ursache hat. Ein Server entscheidet frei,
 welche Antwort er sendet; aus dem Unterschied zwischen
 :literal:`remote_not_found` und :literal:`remote_denied` dürfen daher keine
 Sicherheitsentscheidungen abgeleitet werden. Ein Zertifikat, das der Client
@@ -353,13 +356,13 @@ Antwort des Servers liest. Der Download einer Datei, die existiert, die das
 Konto aber nicht lesen darf, wird in diesem Fall als :literal:`tls_failed`
 gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
 Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
-Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
-enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
-andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
-ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
-gemeldet. Über IPv4 gilt das auch für eine Verzeichnisliste, die ProFTPD mit
-dem Code 450 verweigert, denn dieser kann auch ein Verzeichnis ohne Dateien
-bedeuten.
+Server verweigert, kann im Modus :literal:`enforce` mit der Policy-Ablehnung
+:literal:`endpoint_mismatch` enden, wenn der Server außerdem in seiner Antwort
+auf :literal:`PASV` eine andere Adresse nennt. Über IPv6 wird ein Upload oder
+eine Verzeichnisliste, die ein solcher Server verweigert, unter Umständen als
+:literal:`transfer_failed` gemeldet. Über IPv4 gilt das auch für eine
+Verzeichnisliste, die ProFTPD mit dem Code 450 verweigert, denn dieser kann auch
+ein Verzeichnis ohne Dateien bedeuten.
 
 Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
 das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei

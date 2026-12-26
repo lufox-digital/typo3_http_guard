@@ -28,11 +28,11 @@ of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
 
 Enforce mode refuses a URL other than :literal:`file://` in the request options
 :literal:`verify`, :literal:`cert` and :literal:`ssl_key` and an FTP URL in
-:literal:`sink` with :literal:`option_forbidden`. To look at such a file, PHP logs in to the server
-of an :literal:`ftp://` URL, and nothing had judged that server. An extension
-that takes one of these options from foreign input could reach an internal
-server that way. No such URL ever worked there: libcurl reads certificates from
-local files only, and Guzzle cannot write to an FTP server.
+:literal:`sink` with :literal:`option_forbidden`. To look at such a file, PHP
+logs in to the server of an :literal:`ftp://` URL, and nothing had judged that
+server. An extension that takes one of these options from foreign input could
+reach an internal server that way. No such URL ever worked there: libcurl reads
+certificates from local files only, and Guzzle cannot write to an FTP server.
 
 Guarded sockets open on 32-bit PHP. :php:`openSocket()` and
 :php:`openSshSocket()` failed there with a :php:`TypeError` before the first
@@ -45,26 +45,26 @@ setting, because this libcurl does not resume a session in TLS 1.3. These
 operations use TLS 1.2 there now. See
 :ref:`connections-operations-requirements`.
 
-A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
-reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
-the server closes the data connection together with its refusal, as ProFTPD
-does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
-file as :literal:`tls_failed`, and a refused upload or a directory list refused
-with the code 550 as :literal:`transfer_failed`. See
-:ref:`connections-operations-failures`.
+In every mode, a file that the server refuses over :literal:`ftps` or
+:literal:`ftpes` is reported as :literal:`remote_not_found` or
+:literal:`remote_denied` also when the server closes the data connection
+together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0
+reported the download of a missing file as :literal:`tls_failed`, and a refused
+upload or a directory list refused with the code 550 as
+:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
 
 The timeout of a file transfer holds when the server sends the lines of a reply
 without end. With libcurl before 8.6.0, such a server could hold the client in
 0.2.0 for as long as it sent, at full processor load.
 
-The command :literal:`http-guard:doctor` reports a service container that comes
-from the files of 0.2.0 or earlier, with :literal:`protected: false` and
-:literal:`configuration_invalid`. After an update from 0.1.5 without Composer,
-0.2.0 could answer :literal:`protected: true` until the flush although nothing
-judged the requests of the HTTP client in the container. This state also stayed
-after the flush when PHP-FPM built the new container from PHP files that OPcache
-still held. :ref:`installation-update` names the order of the steps after an
-update.
+In every mode, the command :literal:`http-guard:doctor` reports a service
+container that comes from the files of 0.2.0 or earlier, with
+:literal:`protected: false` and :literal:`configuration_invalid`. After an
+update from 0.1.5 without Composer, 0.2.0 could answer
+:literal:`protected: true` until the flush although nothing judged the requests
+of the HTTP client in the container. This state also stayed after the flush when
+PHP-FPM built the new container from PHP files that OPcache still held.
+:ref:`installation-update` names the order of the steps after an update.
 
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its

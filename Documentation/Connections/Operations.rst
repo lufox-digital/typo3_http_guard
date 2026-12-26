@@ -35,7 +35,9 @@ Runtime requirements
     on Alpine Linux 3.22 with an ECDSA certificate and without the setting
     :literal:`ssl_ciphers`. Each of these changes solved it in a test with
     this server: set :literal:`ssl_ciphers=HIGH`, use an RSA certificate, or
-    run PHP with a newer libcurl (tested with 8.14.1).
+    run PHP with a newer libcurl (tested with 8.14.1). A libcurl with wolfSSL
+    has no setting for a highest TLS version, so this limit does not apply to
+    it.
 *   With libcurl 8.6.0, a download or a directory list over :literal:`ftps`
     or :literal:`ftpes` can stall and end with :literal:`timeout`, for
     example with vsftpd. That is a fault of this libcurl release alone.
@@ -309,7 +311,9 @@ fixed values. The message of the exception contains nothing else.
         and was reported with another code, or a local sink or source that failed.
 
 For file transfers the category is derived from the libcurl error number,
-which :php:`nativeCode()` returns. A server decides freely which reply it sends,
+which :php:`nativeCode()` returns. When the client itself recognises a refused
+file or the end of the time limit, it returns the number that libcurl has for
+this cause. A server decides freely which reply it sends,
 so do not derive security decisions from the difference between
 :literal:`remote_not_found` and :literal:`remote_denied`. A certificate that
 the client refuses on the data connection of :literal:`ftps` or
@@ -324,12 +328,12 @@ end with the broken handshake before it reads the refusal. A download of a file
 that exists but that the account may not read is reported as
 :literal:`tls_failed` in this case. If the same profile transfers other files,
 check the permissions of the account before the certificate. An upload that such
-a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
-when the server also names another address in its reply to :literal:`PASV`. Over
-IPv6, an upload or a directory list that such a server refuses can be reported
-as :literal:`transfer_failed`. Over IPv4 the same applies to a directory list
-that ProFTPD refuses with the code 450, which can also mean a directory without
-files.
+a server refuses can end in enforce mode with the policy refusal
+:literal:`endpoint_mismatch` when the server also names another address in its
+reply to :literal:`PASV`. Over IPv6, an upload or a directory list that such a
+server refuses can be reported as :literal:`transfer_failed`. Over IPv4 the same
+applies to a directory list that ProFTPD refuses with the code 450, which can
+also mean a directory without files.
 
 If the TLS handshake of the data connection fails for another reason, two
 settings of a server can still make it look like a refused file. When the server

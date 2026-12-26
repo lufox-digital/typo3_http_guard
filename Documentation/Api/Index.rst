@@ -169,8 +169,9 @@ non-negative numbers, including zero. :literal:`verify` accepts a
 boolean or a readable CA bundle, subject to the TLS policy. Readable
 client certificates and SSL keys enable mTLS. :literal:`sink` can
 write to a file path, resource or PSR-7 stream without creating an
-additional response copy inside the guard. Enforce mode refuses a URL in
-place of a certificate, a key or a CA bundle, and an FTP URL in
+additional response copy inside the guard. Enforce mode refuses a URL other
+than :literal:`file://` in place of a certificate, a key or a CA bundle, and
+an FTP URL in
 :literal:`sink`: to look at such a file, PHP would connect to that server.
 
 Supported callbacks such as :literal:`on_headers`, :literal:`on_stats`

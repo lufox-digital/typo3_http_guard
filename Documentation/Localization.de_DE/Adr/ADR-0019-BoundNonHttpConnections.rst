@@ -143,7 +143,8 @@ Zwei Transporte verwenden diesen Plan:
   Abbruch kann die Datei kürzen. Downloads und Verzeichnislisten bleiben mit
   libcurl vor 7.63.0 bei TLS 1.2: Eine solche Version nimmt eine Session in
   TLS 1.3 nicht wieder auf, und viele Server verlangen das von einer
-  Datenverbindung.
+  Datenverbindung. Ein libcurl mit wolfSSL behält in allen diesen Fällen
+  TLS 1.3, weil libcurl dafür keine höchste Version anbietet.
 * **Ein geschützter Socket** für Profile mit :literal:`tcp`, :literal:`tls`,
   :literal:`ssh` und :literal:`sftp`. Im Modus enforce verbindet sich der
   Connector ausschließlich mit freigegebenen IP-Literalen und übernimmt den

@@ -293,7 +293,9 @@ Folgende Pfade benötigen eine eigene Integration:
   noch geloggt. Code, der URLs von anderen erhält, ruft stattdessen die
   RequestFactory auf, die jede Schreibweise prüft. Braucht keine Extension URLs
   in den Dateifunktionen von PHP, in der PHP-Konfiguration
-  :literal:`allow_url_fopen = 0` setzen, was alle diese Requests unterbindet.
+  :literal:`allow_url_fopen = 0` setzen. Das unterbindet diese Requests. Es
+  unterbindet nicht den Stream-Wrapper einer Extension, der selbst Verbindungen
+  öffnet und den PHP nicht als URL-Wrapper behandelt.
 * Die Request-Option :literal:`sink` mit der URL eines anderen Stream-Wrappers,
   zum Beispiel :literal:`sftp://` von phpseclib oder :literal:`ssh2.sftp://`.
   Guzzle öffnet sie wie eine Datei. Im Modus :literal:`enforce` verweigert der

@@ -130,6 +130,8 @@ Two transports consume that plan:
   arrived, and the reset that follows can cut the file. Downloads and listings
   stay at TLS 1.2 with libcurl before 7.63.0: such a release does not resume
   a session in TLS 1.3, which many servers demand of a data connection.
+  A libcurl with wolfSSL keeps TLS 1.3 in all these cases, because libcurl
+  offers no highest version for it.
 * **A guarded socket** for :literal:`tcp`, :literal:`tls`, :literal:`ssh` and
   :literal:`sftp` profiles. In enforce mode the connector dials approved IP
   literals only and accepts the stream only when the connected peer is the

@@ -48,8 +48,8 @@ in der Voreinstellung war, denn diese Version von libcurl nimmt eine Session in
 TLS 1.3 nicht wieder auf. Diese Operationen nutzen dort jetzt TLS 1.2. Siehe
 :ref:`connections-operations-requirements`.
 
-Eine Datei, die der Server über :literal:`ftps` oder :literal:`ftpes`
-verweigert, wird auch dann als :literal:`remote_not_found` oder
+In jedem Modus wird eine Datei, die der Server über :literal:`ftps` oder
+:literal:`ftpes` verweigert, auch dann als :literal:`remote_not_found` oder
 :literal:`remote_denied` gemeldet, wenn der Server die Datenverbindung zusammen
 mit seiner Ablehnung schließt, wie es ProFTPD tut. Mit libcurl ab 7.87.0 meldete
 0.2.0 den Download einer fehlenden Datei als :literal:`tls_failed` und einen
@@ -60,14 +60,15 @@ Der Timeout einer Dateiübertragung gilt auch dann, wenn der Server die Zeilen
 einer Antwort ohne Ende sendet. Mit libcurl vor 8.6.0 konnte ein solcher Server
 den Client in 0.2.0 festhalten, solange er sendete, bei voller Prozessorlast.
 
-Der Befehl :literal:`http-guard:doctor` meldet einen Service-Container, der aus
-den Dateien von 0.2.0 oder früher stammt, mit :literal:`protected: false` und
-:literal:`configuration_invalid`. Nach einem Update von 0.1.5 ohne Composer
-konnte 0.2.0 bis zum Leeren der Caches mit :literal:`protected: true` antworten,
-obwohl nichts die Requests des HTTP-Clients im Container prüfte. Dieser Zustand
-blieb auch nach dem Leeren bestehen, wenn PHP-FPM den neuen Container aus
-PHP-Dateien baute, die OPcache noch enthielt. :ref:`installation-update` nennt
-die Reihenfolge der Schritte nach einem Update.
+In jedem Modus meldet der Befehl :literal:`http-guard:doctor` einen
+Service-Container, der aus den Dateien von 0.2.0 oder früher stammt, mit
+:literal:`protected: false` und :literal:`configuration_invalid`. Nach einem
+Update von 0.1.5 ohne Composer konnte 0.2.0 bis zum Leeren der Caches mit
+:literal:`protected: true` antworten, obwohl nichts die Requests des
+HTTP-Clients im Container prüfte. Dieser Zustand blieb auch nach dem Leeren
+bestehen, wenn PHP-FPM den neuen Container aus PHP-Dateien baute, die OPcache
+noch enthielt. :ref:`installation-update` nennt die Reihenfolge der Schritte
+nach einem Update.
 
 Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
@@ -456,8 +457,8 @@ ohne eine Verbindung zu öffnen.
 
 Die Datenverbindung einer FTP-Übertragung geht nur an die Adresse der
 Kontrollverbindung und im Modus enforce nur an einen Port innerhalb von
-:literal:`dataPorts` des Profils. Ein :literal:`tls`-Profil braucht seinen Hostnamen als DNS-Eintrag
-des Zertifikats; der Common Name zählt nicht.
+:literal:`dataPorts` des Profils. Ein :literal:`tls`-Profil braucht seinen
+Hostnamen als DNS-Eintrag des Zertifikats; der Common Name zählt nicht.
 :literal:`http-guard:config-check` und :literal:`http-guard:doctor` führen
 Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`
 zählt die Profile.
