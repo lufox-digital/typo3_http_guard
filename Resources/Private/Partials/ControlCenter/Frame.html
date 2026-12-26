@@ -22,9 +22,3 @@
         </f:for>
     </nav>
 </div>
-<f:for each="{notices}" as="notice">
-    <f:be.infobox title="{notice.title}" state="{notice.state}">
-        <p>{notice.text}</p>
-        <f:if condition="{notice.link}"><p><f:render partial="ControlCenter/Link" arguments="{link: notice.link, ui: ui}" /></p></f:if>
-    </f:be.infobox>
-</f:for>
