@@ -144,7 +144,10 @@ Das erste Release benötigt deshalb diese Schritte, die kein Workflow ausführt:
 4.  Zwischen Merge und Tag :literal:`lufox/lf-http-guard` bei Packagist
     einreichen, das den Namen von :literal:`main` übernimmt. Fehlt beim Tag der
     Schlüssel oder das Paket, scheitert der Job für diese Registry, nachdem das
-    Release auf GitHub öffentlich ist.
+    Release auf GitHub öffentlich ist. Die Version 0.3.0 und den Konflikt mit
+    :literal:`netresearch/nr-http-guard` in :file:`composer.json` erst nach dem
+    Merge setzen: Packagist gibt jedem Branch den Paketnamen von :literal:`main`,
+    vor dem Merge steht das Paket dort also mit sich selbst in Konflikt.
 5.  Nach dem Upload ins TER die Freigabe des Handbuchs auf docs.typo3.org
     anfordern. Bis dahin verweist die Schaltzentrale auf Seiten, die es nicht
     gibt.

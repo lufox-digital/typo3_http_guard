@@ -55,8 +55,15 @@ class SupportedVersionsTest(unittest.TestCase):
         )
 
     def test_both_exclude_the_extension_under_its_former_name(self):
-        conflicts = json.loads((ROOT / 'composer.json').read_text())['conflict']
-        self.assertEqual({'netresearch/nr-http-guard': '*'}, conflicts)  # the former name
+        """Packagist gives every branch the package name of the default branch.
+
+        While that one still has the former name, the entry is a conflict of the package with itself: Packagist skips
+        the branch and sends a mail after each push. The first release with the new name, 0.3.0, needs the entry.
+        """
+        manifest = json.loads((ROOT / 'composer.json').read_text())
+        released = tuple(map(int, manifest['extra']['typo3/cms']['version'].split('.'))) >= (0, 3, 0)
+        conflicts = {'netresearch/nr-http-guard': '*'} if released else {}  # the former name
+        self.assertEqual(conflicts, manifest.get('conflict', {}))
         self.assertIn("'conflicts' => ['nr_http_guard' => '']", (ROOT / 'ext_emconf.php').read_text())  # the former name
 
 

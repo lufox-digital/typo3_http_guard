@@ -24,9 +24,6 @@
     "typo3/cms-backend": "^13.4.12 || ^14.3",
     "typo3/cms-fluid": "^13.4.12 || ^14.3"
   },
-  "conflict": {
-    "netresearch/nr-http-guard": "*"
-  },
   "suggest": {
     "typo3/cms-backend": "Adds the backend module \"HTTP Guard\", the control center for outbound connections"
   },

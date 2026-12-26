@@ -139,7 +139,10 @@ The first release therefore needs these steps, which no workflow does:
 4.  Between the merge and the tag, submit :literal:`lufox/lf-http-guard` to
     Packagist, which takes the name from :literal:`main`. If the key or the
     package is missing at the tag, the job for that registry fails after the
-    release on GitHub is public.
+    release on GitHub is public. Set the version 0.3.0 and the conflict with
+    :literal:`netresearch/nr-http-guard` in :file:`composer.json` only after the
+    merge: Packagist gives each branch the package name of :literal:`main`, so
+    before the merge the entry is a conflict of the package with itself.
 5.  After the upload to TER, request the approval of the manual on
     docs.typo3.org. Until then the control center links to pages that do not
     exist.
