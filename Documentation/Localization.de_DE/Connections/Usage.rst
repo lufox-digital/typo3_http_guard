@@ -166,8 +166,9 @@ erzeugen und die Exception dort fangen.
 
         Liefert die Eintragsnamen, die der Server für ein Verzeichnis
         meldet. Die Liste kann auch leer sein, weil das Konto das
-        Verzeichnis nicht lesen darf: vsftpd und ProFTPD zum Beispiel
-        melden dann keinen Fehler.
+        Verzeichnis zwar betreten, aber nicht lesen darf: vsftpd und
+        ProFTPD zum Beispiel melden dann keinen Fehler. Ein Verzeichnis,
+        das es nicht betreten darf, endet mit :literal:`remote_denied`.
 
     .. php:method:: delete(string $path)
         :returntype: void
@@ -316,6 +317,22 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
         $socket->close();
     }
 
+Das Beispiel setzt einen Server voraus, der jede Zeile mit :literal:`OK`
+beantwortet. Sendet der Server keine Bestätigung, wie bei Syslog üblich, tritt
+ein geordnetes Ende an die Stelle des Lesens:
+
+.. code-block:: php
+    :caption: Einen TLS-Stream zu einem Server beenden, der keine Bestätigung sendet
+
+    // Dem Server mitteilen, dass nichts mehr folgt, und warten, bis auch er die Verbindung schließt.
+    stream_socket_enable_crypto($stream, false);
+    stream_socket_shutdown($stream, STREAM_SHUT_WR);
+    stream_get_contents($stream);
+
+Alles Geschriebene kommt dann beim Server an, solange die Verbindung hält. Ob er
+die Nachricht verarbeitet hat, zeigt das nicht. Hält der Server die Verbindung
+offen, wartet der letzte Aufruf bis zum Zeitlimit für das Lesen.
+
 .. php:class:: Netresearch\HttpGuard\GuardedSocket
 
     .. php:method:: stream()
@@ -359,12 +376,13 @@ Zu beachten:
     :literal:`ssh` und :literal:`sftp` ist der Stream unverschlüsseltes TCP;
     Verschlüsselung und Serverauthentifizierung sind Aufgabe des Protokolls
     darauf. :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
-*   :php:`fwrite()` übergibt die Bytes nur an das Betriebssystem. Der Server
-    sollte eine Nachricht bestätigen, und die Bestätigung ist zu lesen, bevor
-    der Stream geschlossen wird. Sonst kann das Ende einer längeren Nachricht
-    ohne Fehler verloren gehen. Das geschieht vor allem mit TLS 1.3: Der Server
-    sendet nach dem Handshake Session-Tickets, und eine Verbindung, die
-    geschlossen wird, bevor sie gelesen sind, wird zurückgesetzt.
+*   :php:`fwrite()` übergibt die Bytes nur an das Betriebssystem. Vor dem
+    Schließen des Streams ist die Bestätigung des Servers zu lesen oder der
+    Stream wie oben gezeigt geordnet zu beenden. Sonst kann das Ende einer
+    längeren Nachricht ohne Fehler verloren gehen. Das geschieht vor allem mit
+    TLS 1.3: Der Server sendet nach dem Handshake Session-Tickets, und eine
+    Verbindung, die geschlossen wird, bevor sie gelesen sind, wird
+    zurückgesetzt.
 *   Nicht vertrauenswürdige Eingaben nie ohne die Maskierung senden, die ein
     zeilenorientiertes Protokoll verlangt.
 

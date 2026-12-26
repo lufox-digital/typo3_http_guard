@@ -94,8 +94,10 @@ create the client in the methods and catch the exception there.
         :returntype: list<string>
 
         Returns the entry names the server reports for a directory. The
-        list can also be empty because the account may not read the
-        directory: vsftpd and ProFTPD, for example, report no error then.
+        list can also be empty because the account may enter the directory
+        but not read it: vsftpd and ProFTPD, for example, report no error
+        then. A directory that it may not enter ends with
+        :literal:`remote_denied`.
 
     .. php:method:: delete(string $path)
         :returntype: void
@@ -233,6 +235,22 @@ the stream is your protocol.
         $socket->close();
     }
 
+The example expects a server that answers each line with :literal:`OK`. If your
+server sends no confirmation, as is usual for syslog, replace the reading of
+the answer by an orderly end:
+
+.. code-block:: php
+    :caption: Ending a TLS stream to a server that sends no confirmation
+
+    // Tell the server that nothing follows, then wait until it closes the connection as well.
+    stream_socket_enable_crypto($stream, false);
+    stream_socket_shutdown($stream, STREAM_SHUT_WR);
+    stream_get_contents($stream);
+
+Everything that was written then reaches the server as long as the connection
+holds. It does not show whether the server has processed the message. If the
+server keeps the connection open, the last call waits until the read timeout.
+
 .. php:class:: Netresearch\HttpGuard\GuardedSocket
 
     .. php:method:: stream()
@@ -272,12 +290,12 @@ Keep these points in mind:
     :literal:`ssh` and :literal:`sftp` the stream is unencrypted TCP;
     encryption and server authentication are the job of the protocol you
     run on it. :ref:`connections-ssh` shows the required steps for SSH.
-*   :php:`fwrite()` only hands the bytes to the operating system. Let the
-    server confirm a message, and read the confirmation before you close the
-    stream. Otherwise the end of a longer message can be lost without an
-    error. This happens above all over TLS 1.3: the server sends session
-    tickets after the handshake, and a connection that is closed before they
-    are read is reset.
+*   :php:`fwrite()` only hands the bytes to the operating system. Before you
+    close the stream, read the confirmation of the server or end the stream
+    in order, as shown above. Otherwise the end of a longer message can be
+    lost without an error. This happens above all over TLS 1.3: the server
+    sends session tickets after the handshake, and a connection that is
+    closed before they are read is reset.
 *   Never write untrusted input into a line protocol without the escaping
     that protocol requires.
 
