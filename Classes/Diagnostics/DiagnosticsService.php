@@ -88,6 +88,7 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
+            // The container of a former release counts no decisions.
             'statistics' => $this->statistics instanceof Closure ? ($this->statistics)()->report() : ['enabled' => false, 'tableAvailable' => false],
         ];
         try {
