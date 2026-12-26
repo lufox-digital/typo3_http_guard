@@ -74,8 +74,11 @@ CI bleibt Mergeinstanz; :file:`CONTRIBUTING.md` beschreibt isolierte Checkouts.
       - Offline-Unit-Tests für Adapter und Kern.
     * - :literal:`ci:test:php:functional`
       - Native Tests gegen kontrollierte Ziele.
+    * - :literal:`ci:test:php:backend`
+      - Guard und Backend-Modul in einem gestarteten TYPO3 mit SQLite.
     * - :literal:`ci:test:php:architecture`
-      - Dokumentierte Architekturgrenzen.
+      - Schichtregeln: wovon Kernel, Anfrageweg, Statistik und Backend-Modul
+        abhängen dürfen.
     * - :literal:`ci:test:php:mutation`
       - Infection über alle Quellen, einschließlich nicht abgedeckter Mutanten.
     * - :literal:`ci:test:php:fuzz`
@@ -168,6 +171,12 @@ Mutationswert. Zeitgesteuerte Läufe, Pushes auf :literal:`main` und manuelle
 Aufrufe prüfen alle :file:`Classes/` ohne Auswahl geänderter Dateien. Die vollständige
 Alpha-Qualifikation erhält einen separaten Quellenbezug und den tatsächlich
 gemessenen Wert. Eine konfigurierte Grenze belegt keinen bestandenen Lauf.
+
+Eine Klasse gehört zu keinem Umfang: :file:`Classes/Backend/View/ModuleView.php`
+übergibt eine Ansicht an die Template-Klassen von TYPO3. Diese Klassen sind
+final und lassen sich in Unit-Tests nicht ersetzen; deshalb führen nur die
+Functional-Tests sie aus. Sie entscheidet nichts: Die Schaltflächen über einer
+Ansicht entstehen daneben in :file:`HeaderButtons.php` und werden dort gemessen.
 
 .. _development-evidence:
 

@@ -24,11 +24,14 @@ installieren:
     :caption: Installation im TYPO3-Projekt
 
     composer require netresearch/nr-http-guard:^0.2
+    vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
-Composer registriert die Extension automatisch. Nach dem Neuaufbau der
+:literal:`extension:setup` legt die Tabelle der :ref:`control-center` an und ist
+auch nach jedem Update auszuführen. Composer registriert die Extension
+automatisch. Nach dem Neuaufbau der
 Caches gilt für gewöhnliche RequestFactory-Aufrufe der geschützte
 Standardmodus. Version 0.2.0 ist eine Alpha-Version zur Evaluierung. Die
 aufgelösten Dependencies sind vor dem Deployment mit
@@ -78,9 +81,10 @@ Guzzle, PSR-Komponenten und Symfony bereit.
    des Projekts ab.
 
 .. code-block:: bash
-    :caption: Diagnose einer klassischen Installation
+    :caption: Tabelle der Schaltzentrale und Diagnose im klassischen Projekt
 
     php typo3/sysext/core/bin/typo3 cache:flush
+    php typo3/sysext/core/bin/typo3 extension:setup
     php typo3/sysext/core/bin/typo3 http-guard:config-check
     php typo3/sysext/core/bin/typo3 http-guard:doctor
 
@@ -162,12 +166,12 @@ Installation prüfen
 ===================
 
 :literal:`config-check` prüft die Schemafelder und meldet die Policyrevision.
-:literal:`doctor` prüft den Modus, die Registry, Core-/SDK-Versionen,
-cURL-Fähigkeiten und Proxyvariablen. Beide Befehle senden kein Ziel-HTTP.
-Exitcode 0 von :literal:`doctor` bestätigt den unterstützten geschützten
-Modus. Exitcode 2 kennzeichnet einen ausdrücklich ungeschützten Modus;
-Exitcode 3 eine ungültige Konfiguration oder eine nicht unterstützte Fähigkeit.
-Details stehen unter :ref:`operations-diagnostics`.
+:literal:`doctor` prüft den Modus, die Registry, den Service-Container,
+Core-/SDK-Versionen, cURL-Fähigkeiten und Proxyvariablen. Beide Befehle senden
+kein Ziel-HTTP. Exitcode 0 von :literal:`doctor` bestätigt den unterstützten
+geschützten Modus. Exitcode 2 kennzeichnet einen ausdrücklich ungeschützten
+Modus; Exitcode 3 eine ungültige Konfiguration oder eine nicht unterstützte
+Fähigkeit. Details stehen unter :ref:`operations-diagnostics`.
 
 Nach Aktivierung ist zunächst ein kontrolliertes öffentliches Ziel zu prüfen,
 dann ein verbotenes internes Ziel mit unveränderten TCP-/HTTP-Zählern am Ziel.
@@ -199,37 +203,59 @@ Nach jeder Policy- oder Paketänderung sind Caches neu aufzubauen und
 langlebige Worker neu zu starten. Bereits erzeugte Clients behalten ihren
 unveränderlichen Konfigurationsstand bis zum Austausch.
 
-Ohne Composer behält TYPO3 nach einem Update der Extension den bisherigen
-Service-Container, auch nach einem Update im Extension Manager. Nach einem
-Update von 0.1.5 läuft die Website damit weiter, aber der Guard prüft den
-HTTP-Client im Container dann nur wie 0.1.5. Alle Caches sind deshalb direkt
-nach dem Update zu leeren, mit dem Befehl :literal:`cache:flush` oder mit
-:guilabel:`Flush TYPO3 and PHP Cache` im Wartungsmodul
-(:guilabel:`System > Wartung` in TYPO3 14.3,
-:guilabel:`Verwaltungswerkzeuge > Wartung` in TYPO3 13.4). Das Cache-Menü in der
-Kopfleiste des Backends leert den Service-Container nur im Development-Kontext.
+Ändern sich die Dateien der Extension in einer laufenden Installation, ist diese
+Reihenfolge einzuhalten:
 
-Für ein Update von 0.1.5 ohne Composer gelten zwei Grenzen:
+1.  PHP-FPM neu laden. OPcache kann noch die bisherigen PHP-Dateien enthalten.
+    TYPO3 würde daraus seinen neuen Service-Container bauen und ihn bis zum
+    nächsten Leeren der Caches behalten.
+2.  Alle Caches mit dem Befehl :literal:`cache:flush` leeren.
+3.  Prüft OPcache die Dateien nicht (:literal:`opcache.validate_timestamps=0`),
+    PHP-FPM noch einmal neu laden. Es kann noch den bisherigen Service-Container
+    enthalten.
+4.  Eine Seite öffnen und :literal:`http-guard:doctor` ausführen. Antwortet die
+    Seite mit HTTP 500 oder meldet der Befehl :literal:`protected: false` und
+    :literal:`configuration_invalid`, weil der Service-Container noch aus den
+    Dateien von 0.2.0 oder früher stammt, die Schritte wiederholen.
+5.  :literal:`extension:setup` ausführen. Das legt die Tabelle der
+    :ref:`control-center` an.
 
-*   Bis zum Leeren der Caches zeigt :literal:`http-guard:doctor` diesen Zustand
-    nicht an. Der Befehl kann mit :literal:`protected: true` antworten, obwohl
-    nichts die Requests des HTTP-Clients im Container prüft, wenn eine Extension
-    diesen Client beim Booten von TYPO3 benötigt hat.
-*   Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
-    aktualisieren, die die neue Version benötigt. Sendet diese Extension während
-    ihrer eigenen Einrichtung einen Request mit dem HTTP-Client im Container,
-    endet die Installation mit dem Fehler :literal:`Call to undefined method` für
-    :php:`guardLayers()`. Der Request wird nicht gesendet und die Website läuft
-    weiter, aber die Einrichtung der anderen Extension ist unvollständig. Dann
-    alle Caches leeren und danach :literal:`extension:setup` ausführen. Der Fehler
-    lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
-    leeren und erst dann die andere Extension installieren.
+Wird der Ordner :file:`typo3conf/ext/nr_http_guard` von Hand ersetzt, zuerst den
+Cronjob des TYPO3-Schedulers anhalten. Sind die Caches gerade erst geleert
+worden, eine Seite aufrufen, bevor der alte Ordner entfernt wird. Bis der neue
+Ordner vollständig ist, keinen Befehl ausführen und das Install Tool nicht
+verwenden. Sonst kann TYPO3 die Extension dauerhaft aus
+:file:`typo3conf/PackageStates.php` entfernen, und die Website läuft dann ohne
+den Guard. Schritt 4 zeigt das, weil es den Befehl :literal:`http-guard:doctor`
+dann nicht gibt. Der Extension Manager führt die Extension in diesem Zustand als
+inaktiv.
 
-Der Weg zurück zu einer früheren Version braucht dasselbe. Bis dahin endet jede
-Seite und jeder Befehl mit einem Fehler, wenn sie den HTTP-Client im Container,
-einen gebundenen Client oder Public Fetch benötigen. Benötigt eine Extension
-einen davon bei jedem Start von TYPO3, betrifft das die gesamte Website. Der
-Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand.
+Ohne Composer behält TYPO3 den bisherigen Service-Container, bis die Caches
+geleert sind, auch nach einem Update im Extension Manager. Nach einem Update von
+0.1.5 oder 0.2.x läuft die Website damit weiter, aber der Guard prüft den
+HTTP-Client im Container dann nur wie die bisherige Version.
+
+Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
+aktualisieren, die die neue Version benötigt. Sendet diese Extension während
+ihrer eigenen Einrichtung einen Request mit dem HTTP-Client im Container, kann
+die Installation mit dem Fehler :literal:`Call to undefined method` enden. Der
+Request wird dann nicht gesendet und die Website läuft weiter, aber die
+Einrichtung der anderen Extension ist unvollständig. Dann alle Caches leeren und
+danach die andere Extension im Extension Manager deaktivieren und wieder
+aktivieren, gemeinsam mit den Extensions, die von ihr abhängen. Der Befehl
+:literal:`extension:setup` wiederholt nicht alle Schritte einer Aktivierung. Der
+Fehler lässt sich vermeiden: HTTP Guard zuerst allein aktualisieren, die Caches
+leeren und erst dann die andere Extension installieren.
+
+Der Weg zurück zu einer Version ohne die Schaltzentrale braucht die Schritte 1
+bis 4. Bis zum Leeren der Caches antworten Website und Backend mit HTTP 500. Der
+Befehl :literal:`cache:flush` funktioniert auch in diesem Zustand. Dabei ist der
+ganze Ordner :file:`typo3conf/ext/nr_http_guard` zu ersetzen: die frühere
+Version im Extension Manager mit der Option :guilabel:`Overwrite` (vorhandene
+Extension überschreiben) hochladen oder den Ordner löschen und die früheren
+Dateien kopieren. Bleiben Dateien der neueren Version liegen, bleiben auch das
+Modul der Schaltzentrale und sein Befehl. Sie zählen dann keine Entscheidung
+mehr oder enden mit einem Fehler.
 
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
@@ -240,12 +266,32 @@ auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service
 wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil erhält ein
 Service keinen Client, und eine Version vor 0.2.0 kennt dieses Interface nicht.
 
-Ohne Kommandozeile hilft das Install Tool. Es öffnet sich auch, während die
-Website mit einem Fehler antwortet. Die Datei
-:file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in TYPO3 14.3
-:literal:`/?__typo3_install` und in TYPO3 13.4 :literal:`/typo3/install.php`
-öffnen, mit dem Passwort des Install Tools anmelden und
-:guilabel:`Maintenance > Flush cache` wählen.
+Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM helfen das Backend und das
+Install Tool:
+
+1.  Im Cache-Menü oben im Backend :guilabel:`Alle Caches leeren` wählen. Das
+    leert OPcache, aber nicht den Service-Container. Antwortet das Backend mit
+    HTTP 500, geht es mit Schritt 2 weiter.
+2.  Das Install Tool öffnen. Das geht auch, während die Website mit HTTP 500
+    antwortet: die Datei :file:`typo3conf/ENABLE_INSTALL_TOOL` anlegen, in
+    TYPO3 14.3 :literal:`/?__typo3_install` und in TYPO3 13.4
+    :literal:`/typo3/install.php` öffnen und mit dem Passwort des Install Tools
+    anmelden.
+3.  Zweimal :guilabel:`Maintenance > Flush cache` wählen. Die Schaltfläche leert
+    OPcache zuletzt, beim ersten Mal kann TYPO3 den Service-Container deshalb
+    noch aus den bisherigen Dateien bauen.
+4.  An die Stelle von :literal:`extension:setup` tritt dort
+    :guilabel:`Analyze Database Structure`.
+5.  Eine Seite und die :ref:`control-center` öffnen. Der Kasten oben sagt, ob
+    Requests geschützt sind.
+
+Endet Schritt 3 mit einem Fehler, hält OPcache noch bisherige PHP-Dateien, und
+TYPO3 kann den Service-Container daraus nicht bauen. Dann so lange warten, wie
+:literal:`opcache.revalidate_freq` angibt, ohne eigene Einstellung 2 Sekunden,
+und :guilabel:`Flush cache` erneut wählen. Mit
+:literal:`opcache.validate_timestamps=0` muss PHP dann neu geladen werden.
+Öffnet sich das Install Tool nicht, ist der letzte Ausweg, den Ordner
+:file:`typo3temp/var/cache/` zu löschen.
 
 Vor einer Deinstallation müssen gebundene Clients und Service-Aliases im
 Projekt angepasst werden. Nach Deaktivierung entfällt die zusätzliche

@@ -4,13 +4,33 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
+After an update without Composer, reload PHP-FPM, flush all caches and then run `extension:setup`. Until the flush the site keeps running with the service container of the former release, and the guard judges as that release did. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
+
 ### Security
 
 - Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
+- Refuse a URL in the request options `verify`, `cert` and `ssl_key` and an FTP URL in `sink` in enforce mode with `option_forbidden`. To look at such a file, PHP logs in to the server of an `ftp://` URL, and nothing had judged that server. An extension that takes one of these options from foreign input could reach an internal server that way. No such URL ever worked there: libcurl reads certificates from local files only, and Guzzle cannot write to an FTP server.
+
+### Added
+
+- Control center: the backend module **HTTP Guard** (System > HTTP Guard, administrators only, TYPO3 13.4 and 14.3) shows what to check first, the policy violations with their causes and a remedy, and the recorded decisions per extension, destination and profile. It covers HTTP requests and the connections of connection profiles. Violations, extensions and destinations have a risk level with its reasons, profiles have a status. Lists can be searched, filtered, sorted and exported as CSV, one variant for Excel. It needs `typo3/cms-backend` and `typo3/cms-fluid`, which stay optional.
+- Decision statistics, off by default: after an administrator switched on the extension setting `statisticsEnabled`, every policy decision is counted in hourly, aggregated counters in the new table `tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved address is stored; destinations follow `logging.hostMode`. In the default configuration, the mode `hash` without a key, no destination is recorded, as in the decision log. The checks of `http-guard:policy-check` and `http-guard:connection-check` are not counted. Counters are bounded per process, per hour and by a retention period of 30 days, separately for allowed decisions and for all other decisions. **Run `vendor/bin/typo3 extension:setup` after installing this version** to create the table. If recording is on without the table, each process that sends a request logs a warning and counts nothing; requests are not affected. If the counters cannot be read, the module and its export say so instead of showing figures of zero.
+- Extension settings `statisticsEnabled`, `statisticsRecordDestinations`, `statisticsDeriveDestinationKey`, `statisticsRetentionDays` and `statisticsMaxRowsPerHour`.
+- `http-guard:doctor` reports `statistics` with `enabled` and `tableAvailable`.
+- Command `http-guard:statistics-prune` to remove counters older than the retention period, or all of them with `--all`. Run it regularly: a request only removes a few expired hours in passing.
+- Manual chapter "Control center" in English and German, including what the module cannot know, and ADR-0021.
+
+The control center changes no policy decision and no entry of the decision log. The module only sees requests that pass through the guard; it cannot detect connections that bypass it.
 
 ### Fixed
 
 - Open guarded sockets on 32-bit PHP. `openSocket()` and `openSshSocket()` failed there with a `TypeError` before the first connection attempt, because PHP counts nanoseconds in a float on these systems.
+- Complete downloads and directory lists over `ftps` with libcurl before 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with `transfer_failed` when the server was vsftpd or ProFTPD in its default setting: this libcurl does not resume a session in TLS 1.3, and such a server then refuses the data connection. These operations use TLS 1.2 there now. With a server that accepts only TLS 1.3 they end with `tls_failed` before the login.
+- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed`, and a refused upload or a directory list refused with the code 550 as `transfer_failed`.
+- Keep the timeout of a file transfer when the server sends the lines of a reply without end. With libcurl before 8.6.0, such a server could hold the client in 0.2.0 for as long as it sent, at full processor load.
+- Let `http-guard:doctor` report a service container that comes from the files of 0.2.0 or earlier, with `protected: false` and `configuration_invalid`. After an update from 0.1.5 without Composer, 0.2.0 could answer `protected: true` until the flush although nothing judged the requests of the HTTP client in the container. This state also stayed after the flush when PHP-FPM built the new container from PHP files that OPcache still held. The manual names the order of the steps after an update.
+- Accept a PSR-17 request factory of another package. When an extension pointed the service `Psr\Http\Message\RequestFactoryInterface` to a factory of its own, such as `GuzzleHttp\Psr7\HttpFactory`, TYPO3 did not start: every page and almost every command ended with `configuration_invalid`, in all three modes. Such a factory only creates request objects. A `RequestFactory` of the Core that is not the guarded one is still refused there.
+- Follow no redirect when the TYPO3 setting `HTTP.allow_redirects` is `null`, as without the guard. Enforce mode replaced the value by a limit of five redirects.
 
 ### Changed
 

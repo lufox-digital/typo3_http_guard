@@ -16,8 +16,12 @@ use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
 use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final class DiagnosticsServiceTest extends TestCase
 {
@@ -26,8 +30,9 @@ final class DiagnosticsServiceTest extends TestCase
 
     protected function setUp(): void
     {
+        $layer                      = static fn (callable $next): callable => $next;
         $this->original             = $GLOBALS['TYPO3_CONF_VARS'] ?? null;
-        $GLOBALS['TYPO3_CONF_VARS'] = [];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['verify' => true, 'handler' => [MiddlewareRegistry::BOUNDARY => $layer, MiddlewareRegistry::TERMINAL => $layer]]];
         foreach (getenv(null, true) ?: [] as $key => $value) {
             if (in_array(strtolower((string) $key), ['http_proxy', 'https_proxy', 'all_proxy', 'no_proxy'], true)) {
                 $this->proxyEnvironment[$key] = $value;
@@ -77,6 +82,9 @@ final class DiagnosticsServiceTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached policy engine'),
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
+            new GuzzleClientFactory(),
+            AdapterRuntimeFixture::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
 

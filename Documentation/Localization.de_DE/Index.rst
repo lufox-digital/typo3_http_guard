@@ -120,6 +120,7 @@ Handbuch
     Api/Index
     Connections/Index
     Operations/Index
+    ControlCenter/Index
     Security/Index
     Development/Index
     Adr/Index

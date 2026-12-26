@@ -19,6 +19,8 @@ $rootFiles = [
     'composer.json',
     'ext_emconf.php',
     'ext_localconf.php',
+    'ext_conf_template.txt',
+    'ext_tables.sql',
     'README.md',
     'LICENSE.txt',
     'LICENSE-HttpGuard.txt',

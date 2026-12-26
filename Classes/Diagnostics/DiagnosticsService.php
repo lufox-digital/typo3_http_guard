@@ -22,15 +22,24 @@ use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
+use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final readonly class DiagnosticsService
 {
     /**
+     * The container of a former release, which TYPO3 can still use after an update, does not pass the last arguments.
+     *
+     * The attribute stands for an argument in Services.yaml. While OPcache holds the class of a former release, TYPO3 could
+     * not build its new container with an argument that this class does not have.
+     *
      * @param Closure(): MiddlewareRegistry                    $registry
      * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
      * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
+     * @param (Closure(): StatisticsStatus)|null               $statistics
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -41,6 +50,9 @@ final readonly class DiagnosticsService
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
         private ?GuzzleClientFactory $clientFactory = null,
+        private ?ContainerInterface $container = null,
+        #[AutowireServiceClosure(StatisticsStatus::class)]
+        private ?Closure $statistics = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -71,6 +83,8 @@ final readonly class DiagnosticsService
                 'streamHandlerSupported'              => false,
                 'earlyBootstrapCallsCovered'          => false,
             ],
+            // The container of a former release counts no decisions.
+            'statistics' => $this->statistics instanceof Closure ? ($this->statistics)()->report() : ['enabled' => false, 'tableAvailable' => false],
         ];
         try {
             $config = $this->configuration();
@@ -85,8 +99,7 @@ final readonly class DiagnosticsService
             } catch (PolicyException) {
                 $supported = false;
             }
-            // The request factory and the container take their clients from this service, so nothing judges those requests.
-            $bypassed = $this->clientFactory instanceof GuzzleClientFactory && !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
+            $bypassed = $this->bypassed();
             $code     = !$supported || $hasProxy || $bypassed ? 3 : ($protected ? 0 : 2);
 
             return new DiagnosticResult(
@@ -111,6 +124,16 @@ final readonly class DiagnosticsService
                 3,
             );
         }
+    }
+
+    /** Whether the request factory or the HTTP client in the container may send a request that nothing judges. */
+    private function bypassed(): bool
+    {
+        // TYPO3 built the container from the files of an earlier version, so its client may send without the guard while TYPO3 boots.
+        $outdated = $this->container?->has('nr_http_guard.guarded_clients') !== true;
+
+        // The request factory and the container take their clients from this service.
+        return $outdated || $this->clientFactory instanceof GuzzleClientFactory && !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
     }
 
     public function configCheck(): DiagnosticResult

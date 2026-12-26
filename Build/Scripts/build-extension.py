@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the single installable TYPO3 extension from source, without Composer."""
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -11,6 +12,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ('composer.json', 'ext_emconf.php', 'ext_localconf.php', 'README.md',
          'LICENSE.txt', 'LICENSE-HttpGuard.txt', 'LICENSES.md')
+# TYPO3 reads these root files when they exist. Releases before the control center have none.
+OPTIONAL_FILES = ('ext_conf_template.txt', 'ext_tables.sql')
 DIRECTORIES = ('Classes', 'Configuration', 'Documentation', 'Resources')
 CORPUS = 'Resources/Private/HttpGuard/data/security-corpus/'
 CORPUS_FILES = {'address-rules.json', 'address-cases.json', 'endpoint-cases.json',
@@ -66,7 +69,7 @@ if arguments.source_revision is not None:
                 raise SystemExit('Non-regular Git packaging metadata: ' + name)
             source_attributes = read_git('cat-file', 'blob', object_id.decode('ascii'))
             continue
-        if name not in FILES and name.split('/')[0] not in DIRECTORIES:
+        if name not in FILES + OPTIONAL_FILES and name.split('/')[0] not in DIRECTORIES:
             continue
         if name.startswith(CORPUS) and name[len(CORPUS):] not in CORPUS_FILES:
             continue
@@ -88,6 +91,8 @@ else:
         raise SystemExit('Missing or symlinked packaging metadata: .gitattributes')
     source_attributes = attributes.read_bytes()
     paths = [ROOT / name for name in FILES]
+    paths.extend(ROOT / name for name in OPTIONAL_FILES
+                 if (ROOT / name).exists() or (ROOT / name).is_symlink())
     for name in DIRECTORIES:
         directory = ROOT / name
         if directory.is_symlink() or not directory.is_dir():
@@ -116,9 +121,14 @@ required = ('Classes/HttpGuard/AddressClassifier.php',
 file_map = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(contents.items())}
 if not set(required).issubset(file_map):
     raise SystemExit('Kernel, policy or complete documentation is missing')
+# The time of the commit keeps the archive repeatable. With one time for every
+# version, OPcache would not notice an update from one archive to the next.
+seconds = int(read_git('show', '--no-patch', '--no-show-signature', '--format=%ct',
+                       arguments.source_revision or 'HEAD'))
+date_time = datetime.fromtimestamp(seconds, timezone.utc).timetuple()[:6]
 with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in sorted(contents):
-        item = zipfile.ZipInfo(name, date_time=(2026, 10, 9, 0, 0, 0))
+        item = zipfile.ZipInfo(name, date_time=date_time)
         item.create_system = 3
         item.external_attr = (0o100644 << 16)
         item.compress_type = zipfile.ZIP_DEFLATED

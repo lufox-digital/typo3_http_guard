@@ -31,6 +31,7 @@ use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Psr\Container\ContainerInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
@@ -147,7 +148,26 @@ final class AdapterRuntimeFixture
             fn (): PolicyEngine => $this->engine,
             fn (): PolicyRegistry => $this->policy,
             $this->clock,
+            $core,
+            self::currentContainer(),
+            static fn (): KnownStatistics => new KnownStatistics(),
         );
+    }
+
+    /** A service container that TYPO3 has built from the present files. */
+    public static function currentContainer(): ContainerInterface
+    {
+        return new class implements ContainerInterface {
+            public function has(string $id): bool
+            {
+                return $id === 'nr_http_guard.guarded_clients';
+            }
+
+            public function get(string $id): never
+            {
+                throw new LogicException('The diagnosis only asks for the name of a service.');
+            }
+        };
     }
 
     /** @return array<string,mixed> */

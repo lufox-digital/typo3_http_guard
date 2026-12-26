@@ -3,6 +3,9 @@
   "source": {
     "directories": [
       "Classes"
+    ],
+    "excludes": [
+      "Backend/View/ModuleView.php"
     ]
   },
   "timeout": 10,

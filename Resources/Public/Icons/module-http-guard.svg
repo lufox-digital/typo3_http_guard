@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- SPDX-FileCopyrightText: 2026 Lufox Digital GmbH -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="currentColor" fill-rule="evenodd" d="M32 12 16 18v12.500c0 9.700 6.600 18 16 21.500 9.400-3.500 16-11.800 16-21.500V18Zm0 4.270 12 4.500v9.730c0 7.700-4.900 14.300-12 17.200-7.100-2.900-12-9.500-12-17.200v-9.730Z"/><path fill="var(--lx-icon-accent, #2563EB)" d="M24 30h8.340l-3.170-3.170L32 24l8 8-8 8-2.830-2.830L32.340 34H24Z"/></svg>

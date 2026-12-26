@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -95,6 +96,11 @@ class ReleasedPackageDataTest(unittest.TestCase):
         with zipfile.ZipFile(self.output) as archive:
             return {name: archive.read(name) for name in archive.namelist()}
 
+    def read_times(self):
+        """Read the distinct modification times of all package members."""
+        with zipfile.ZipFile(self.output) as archive:
+            return {member.date_time for member in archive.infolist()}
+
     def test_historical_code_and_worktree_changes_cannot_affect_package(self):
         """Keep historical bytes independent of live files and historical builder code."""
         (self.source / 'README.md').write_text('Current checkout differs\n')
@@ -104,6 +110,60 @@ class ReleasedPackageDataTest(unittest.TestCase):
         self.assertFalse((self.source / 'executed-release-code').exists())
         self.assertNotIn('Build/Scripts/build-extension.py', self.read_package())
         self.assertNotIn('.gitattributes', self.read_package())
+
+    def test_files_carry_the_time_of_their_commit(self):
+        """Give every version its own file times, because OPcache compares them after an update."""
+        subprocess.run(
+            ['git', '-C', str(self.source), 'commit', '--quiet', '--allow-empty', '-m', 'Later version'],
+            env={**os.environ, 'GIT_COMMITTER_DATE': '2031-02-03T04:05:06+01:00'}, check=True,
+        )
+        later = (2031, 2, 3, 3, 5, 6)
+        self.assertEqual(0, self.build(self.git('rev-parse', 'HEAD').decode()).returncode)
+        self.assertEqual({later}, self.read_times())
+        self.assertEqual(0, self.build().returncode)
+        self.assertNotIn(later, self.read_times())
+        subprocess.run(['python3', str(self.builder), '--output', str(self.output)],
+                       cwd=self.source, stdout=subprocess.DEVNULL, check=True)
+        self.assertEqual({later}, self.read_times())
+
+    def test_optional_root_files_are_packaged_only_when_the_source_has_them(self):
+        """Package TYPO3's optional root files when present; older sources stay valid."""
+        result = self.build()
+        self.assertEqual(0, result.returncode, result.stderr.decode())
+        self.assertNotIn('ext_tables.sql', self.read_package())
+        self.assertNotIn('ext_conf_template.txt', self.read_package())
+        (self.source / 'ext_tables.sql').write_bytes(b'CREATE TABLE fixture (id int);\n')
+        (self.source / 'ext_conf_template.txt').write_bytes(b'fixture = 1\n')
+        (self.source / 'ext_other.sql').write_bytes(b'not part of the package\n')
+        result = self.build(self.commit())
+        self.assertEqual(0, result.returncode, result.stderr.decode())
+        package = self.read_package()
+        self.assertEqual(b'CREATE TABLE fixture (id int);\n', package['ext_tables.sql'])
+        self.assertEqual(b'fixture = 1\n', package['ext_conf_template.txt'])
+        self.assertNotIn('ext_other.sql', package)
+
+    def test_worktree_build_packages_present_optional_root_files_and_rejects_links(self):
+        """Read optional root files from the worktree as regular files only."""
+        def build_worktree():
+            self.output.unlink(missing_ok=True)
+            return subprocess.run(
+                ['python3', str(self.builder), '--output', str(self.output)],
+                cwd=self.source, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+        result = build_worktree()
+        self.assertEqual(0, result.returncode, result.stderr.decode())
+        self.assertNotIn('ext_tables.sql', self.read_package())
+        (self.source / 'ext_tables.sql').write_bytes(b'CREATE TABLE fixture (id int);\n')
+        result = build_worktree()
+        self.assertEqual(0, result.returncode, result.stderr.decode())
+        self.assertEqual(b'CREATE TABLE fixture (id int);\n', self.read_package()['ext_tables.sql'])
+        self.assertNotIn('ext_conf_template.txt', self.read_package())
+        outside = self.directory / 'outside.txt'
+        outside.write_bytes(b'outside the source\n')
+        (self.source / 'ext_conf_template.txt').symlink_to(outside)
+        result = build_worktree()
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn(b'Missing or symlinked source: ext_conf_template.txt', result.stderr)
 
     def test_editor_boundary_uses_selected_source_metadata_in_both_directions(self):
         """Apply only selected-source editor exclusions despite opposite live metadata."""

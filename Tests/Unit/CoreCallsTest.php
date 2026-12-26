@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\NrHttpGuard\Tests\Unit;
 
+use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -18,12 +19,15 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, DecisionEvent, DecisionReporterInterface, PolicyEngine, PolicyException, PolicyRegistry, TargetNormalizer};
 use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
+use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
 use Netresearch\NrHttpGuard\Client\EndpointClientFactory;
 use Netresearch\NrHttpGuard\Client\PublicFetchClient;
+use Netresearch\NrHttpGuard\Command\StatisticsPruneCommand;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
 use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
 use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
 use Netresearch\NrHttpGuard\Http\CoreStackProvider;
@@ -31,13 +35,20 @@ use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
 use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
 use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
+use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
+use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
 use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use ReflectionClass;
+use ReflectionNamedType;
 use ReflectionProperty;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -210,6 +221,18 @@ final class CoreCallsTest extends TestCase
                 self::assertSame($reason, $refused->reasonCode());
             }
         }
+        // The HTTP client of this container has no guard while TYPO3 boots.
+        $doctor = (new DiagnosticsService(
+            $fixture->loader,
+            $fixture->boot,
+            new LegacyConfigurationInventory(),
+            static fn (): MiddlewareRegistry => $fixture->middleware,
+            static fn (): PolicyEngine => $fixture->engine,
+            static fn (): PolicyRegistry => $fixture->policy,
+            $fixture->clock,
+        ))->doctor();
+        self::assertSame([3, false, 'configuration_invalid'], [$doctor->exitCode, $doctor->payload['protected'], $doctor->payload['reasonCode']]);
+        self::assertSame(['enabled' => false, 'tableAvailable' => false], $doctor->payload['statistics']);
     }
 
     /**
@@ -237,7 +260,10 @@ final class CoreCallsTest extends TestCase
             PublicFetchClient::class . '::__construct'             => ['$factory'],
         ];
         // The process loads these classes from the new files: release 0.1.5 does not have them.
-        $added = [ContainerClientFactory::class . '::__construct', GuardedConnectionFactory::class . '::__construct'];
+        $added = array_map(
+            static fn (string $class): string => $class . '::__construct',
+            [ContainerClientFactory::class, GuardedConnectionFactory::class, RecordingDecisionReporter::class, DecisionRecorder::class],
+        );
         $found = [];
         foreach (Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'] as $id => $definition) {
             if (!isset($definition['factory']) && !isset($definition['arguments'])) {
@@ -252,6 +278,32 @@ final class CoreCallsTest extends TestCase
             }
         }
         self::assertEqualsCanonicalizing([...array_keys($former), ...$added], $found);
+    }
+
+    /**
+     * Somebody copies an earlier version over this one, and the files that only this one has stay. TYPO3 then still registers
+     * the command, the listener and the module among them, without the arguments in Services.yaml. If it cannot create one of
+     * them, it builds no service container, and every page answers with status 500.
+     */
+    public function testAnEarlierVersionCanLiveWithTheFilesOfTheControlCenter(): void
+    {
+        $classes = [StatisticsPruneCommand::class, FlushStatisticsListener::class, ControlCenterController::class];
+        for ($i = 0; isset($classes[$i]); ++$i) {
+            foreach ((new ReflectionClass($classes[$i]))->getConstructor()?->getParameters() ?? [] as $parameter) {
+                if ($parameter->isOptional() || $parameter->getAttributes(AutowireServiceClosure::class) !== []) {
+                    continue;
+                }
+                $type = $parameter->getType();
+                self::assertInstanceOf(ReflectionNamedType::class, $type);
+                self::assertTrue(!$type->isBuiltin() && $type->getName() !== Closure::class, $classes[$i] . ' $' . $parameter->getName());
+                // The Services.yaml of the earlier version has the arguments of the diagnosis.
+                if (str_starts_with($type->getName(), 'Netresearch\NrHttpGuard\\') && $type->getName() !== DiagnosticsService::class && !in_array($type->getName(), $classes, true)) {
+                    $classes[] = $type->getName();
+                }
+            }
+        }
+        self::assertContains(StatisticsRepository::class, $classes);
+        self::assertContains(DecisionRecorder::class, $classes);
     }
 
     /** The manual names this limit: "new" always creates the class of the Core, which only the registered handlers guard. */

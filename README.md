@@ -114,6 +114,7 @@ configuration is required for ordinary public HTTP requests.
 Validate the installation and runtime in a Composer project:
 
 ```bash
+vendor/bin/typo3 extension:setup
 vendor/bin/typo3 cache:flush
 vendor/bin/typo3 http-guard:config-check
 vendor/bin/typo3 http-guard:doctor
@@ -143,6 +144,38 @@ PSR-7 URI object. The [API guide](Documentation/Api/Index.rst) provides examples
   diagnostics and redacted decision events.
 - Classic TYPO3 installation from an extension ZIP without a Composer command
   or a separate HTTP Guard library.
+- A backend control center for administrators: policy violations with their
+  causes, and the requests per extension, destination and profile (unreleased,
+  see below).
+
+## Control center
+
+The backend module **HTTP Guard** (System > HTTP Guard) shows administrators
+which outbound requests failed the policy and why, which extension sent them,
+where they went and what to do about it. It covers HTTP requests and the
+connections of connection profiles. Its lists name the figures per extension,
+destination and profile and can be exported as CSV. Violations, extensions and
+destinations have a risk level with its reasons. The calling extension is
+derived from the call stack, which is a heuristic, and a risk level says what to
+check first; it is not a security verdict.
+
+Recording is off by default. After an administrator switched on the extension
+setting `statisticsEnabled`, policy decisions are counted in hourly, aggregated
+counters without URL, path, header or body. In the default configuration it records no
+destination either, as the decision log does; the manual names the three ways to
+record them. It only sees requests that pass through the guard: code that
+bypasses the guarded clients produces no decision, so the module cannot detect
+unguarded connections.
+
+Create its table after installing a version that contains the module:
+
+```bash
+vendor/bin/typo3 extension:setup
+vendor/bin/typo3 cache:flush
+```
+
+The [control center chapter](Documentation/ControlCenter/Index.rst) describes
+the views, the risk levels, the stored data and the limits.
 
 ## Non-HTTP connections
 
@@ -223,6 +256,7 @@ and the extension ZIP.
 - [Client APIs and raw URL handling](Documentation/Api/Index.rst)
 - [FTP, FTPS, SSH and socket connections](Documentation/Connections/Index.rst)
 - [Diagnostics, operations and rollback](Documentation/Operations/Index.rst)
+- [Control center: statistics of outbound connections](Documentation/ControlCenter/Index.rst)
 - [Security boundaries and limitations](Documentation/Security/Index.rst)
 - [Development and verification](Documentation/Development/Index.rst)
 - [Architecture decision records](Documentation/Adr/Index.rst)

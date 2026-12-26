@@ -1,0 +1,39 @@
+<f:switch expression="{cell.type}">
+    <f:case value="name">
+        <f:if condition="{cell.code}">
+            <f:then><code class="hg-name"><f:render section="Address" arguments="{text: cell.name}" /></code></f:then>
+            <f:else><span class="hg-name">{cell.name}</span></f:else>
+        </f:if>
+        <f:if condition="{cell.badge}"> <span class="badge badge-secondary">{cell.badge}</span></f:if>
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+    </f:case>
+    <f:case value="level">
+        <span class="hg-level hg-level--{cell.level}">
+            <svg class="hg-meter" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true" focusable="false">
+                <f:for each="{cell.bars}" as="bar">
+                    <f:if condition="{bar.on}">
+                        <f:then><rect class="hg-meter__on" x="{bar.x}" y="{bar.y}" width="4" height="{bar.height}" rx="1" /></f:then>
+                        <f:else><rect class="hg-meter__off" x="{bar.x}" y="{bar.y}" width="4" height="{bar.height}" rx="1" /></f:else>
+                    </f:if>
+                </f:for>
+            </svg>
+            {cell.label}
+        </span>
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+    </f:case>
+    <f:case value="badges">
+        <f:for each="{cell.badges}" as="badge"><span class="badge badge-{badge.class}">{badge.label}</span> </f:for>
+    </f:case>
+    <f:case value="names"><span class="hg-name">{cell.text}</span></f:case>
+    <f:case value="time">
+        <span class="hg-time"><span class="text-nowrap">{cell.text}</span><f:if condition="{cell.time}"> <span class="text-nowrap">{cell.time}</span></f:if></span>
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+    </f:case>
+    <f:defaultCase>
+        {cell.text}
+        <f:if condition="{cell.detail}"><div class="hg-detail">{cell.detail}</div></f:if>
+    </f:defaultCase>
+</f:switch>
+
+<f:comment>A long address breaks before a dot, not inside a word.</f:comment>
+<f:section name="Address"><f:for each="{text -> f:split(separator: '.')}" as="part" iteration="position"><f:if condition="!{position.isFirst}"><wbr>.</f:if>{part}</f:for></f:section>

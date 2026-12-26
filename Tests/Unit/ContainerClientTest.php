@@ -22,7 +22,6 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use LogicException;
-use Netresearch\HttpGuard\DecisionReporterInterface;
 use Netresearch\HttpGuard\PolicyException;
 use Netresearch\HttpGuard\PolicyRegistry;
 use Netresearch\HttpGuard\SystemClock;
@@ -51,10 +50,12 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Log\LogRecord;
+use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\ServiceProvider;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Vendor\SitePackage\Log\LogServerWriter;
@@ -363,7 +364,7 @@ final class ContainerClientTest extends TestCase
         self::assertSame(0, $this->sent);
         self::assertSame(['configuration_invalid'], ClientLogWriter::$reasons);
         // The policy stands for the rest of the process now, so its reporter counts the refusal.
-        self::assertSame([1], array_column($container->get(DecisionReporterInterface::class)->metrics(), 'count'));
+        self::assertSame([1], array_column($container->get('nr_http_guard.decision_log')->metrics(), 'count'));
     }
 
     /**
@@ -396,7 +397,7 @@ final class ContainerClientTest extends TestCase
                 self::assertSame($mode === 'enforce' ? 'configuration_invalid' : null, $reason, $mode . ', ' . $sender);
             }
             self::assertSame($mode === 'enforce' ? 0 : 2, $this->sent, $mode);
-            $metrics = $container->get(DecisionReporterInterface::class)->metrics();
+            $metrics = $container->get('nr_http_guard.decision_log')->metrics();
             self::assertSame([[$mode, $decision, 'configuration_invalid', 2]], array_map(static fn (array $metric): array => [$metric['labels']['mode'], $metric['labels']['decision'], $metric['labels']['reasonCode'], $metric['count']], $metrics));
             $this->fixture?->restore();
         }
@@ -431,7 +432,7 @@ final class ContainerClientTest extends TestCase
             self::assertNull($this->refusal($client, self::ALLOWED));
             self::assertSame(3, $this->sent);
             self::assertSame($reasons, ClientLogWriter::$reasons);
-            $decisions = array_column($container->get(DecisionReporterInterface::class)->metrics(), 'labels');
+            $decisions = array_column($container->get('nr_http_guard.decision_log')->metrics(), 'labels');
             self::assertSame($mode === 'observe' ? ['would_deny'] : [], array_column($decisions, 'decision'));
             $this->fixture?->restore();
         }
@@ -474,6 +475,7 @@ final class ContainerClientTest extends TestCase
         $first = $this->container($mode);
         $this->boot($first);
         $second = new ($first::class)();
+        $second->set(PackageManager::class, $this->createStub(PackageManager::class));
         GeneralUtility::setContainer($second);
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = ['network' => $this->network()];
         foreach ([ClientInterface::class, RequestFactory::class] as $service) {
@@ -512,6 +514,29 @@ final class ContainerClientTest extends TestCase
         $GLOBALS['TYPO3_CONF_VARS']['HTTP']['base_uri'] = 'http://:80';
         $result                                         = $container->get(DiagnosticsService::class)->doctor();
         self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
+    }
+
+    /**
+     * Without Composer, a process of PHP-FPM can build the service container after an update from the former Services.php that
+     * OPcache still holds. The client of such a container sends without the guard when it is needed before the registration.
+     */
+    public function testTheDoctorReportsAContainerFromTheFilesOfRelease015(): void
+    {
+        $container = $this->container('enforce', ['network' => $this->network()], file: dirname(__DIR__) . '/Fixtures/ServicesOfRelease015.php');
+        $early     = $container->get(ClientInterface::class);
+        $this->boot($container);
+        self::assertSame([null, 1], [$this->refusal($early), $this->sent]);
+        $result = $container->get(DiagnosticsService::class)->doctor();
+        self::assertSame([false, 'configuration_invalid', 3], [$result->payload['protected'], $result->payload['reasonCode'], $result->exitCode]);
+    }
+
+    /** The argument is optional. Without its wiring, the command would report on every site that nothing is recorded. */
+    public function testTheDoctorReportsTheRecordingOfTheContainer(): void
+    {
+        $container = $this->container('enforce');
+        $container->set(ConnectionPool::class, $this->createStub(ConnectionPool::class));
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['nr_http_guard']['statisticsEnabled'] = '1';
+        self::assertTrue($container->get(DiagnosticsService::class)->doctor()->payload['statistics']['enabled']);
     }
 
     public static function usualClientFactory(): GuzzleClientFactory
@@ -731,7 +756,7 @@ final class ContainerClientTest extends TestCase
         $client  = $client->getProperties()['inner'] ?? $client;
         $factory = $client->getFactory();
         $factory = is_array($factory) ? $factory[0] : null;
-        self::assertSame($created, $factory instanceof Definition && $factory->getClass() === ContainerClientFactory::class);
+        self::assertSame($created, $factory instanceof Reference && (string) $factory === 'nr_http_guard.guarded_clients');
     }
 
     public static function definitions(): iterable
@@ -784,15 +809,16 @@ final class ContainerClientTest extends TestCase
      * @param array<string, callable>                 $handlers the handlers of other extensions
      * @param (Closure(ContainerBuilder): mixed)|null $project  the services of a project
      */
-    private function container(string $mode, array $handlers = [], ?Closure $project = null): ContainerInterface
+    private function container(string $mode, array $handlers = [], ?Closure $project = null, string $file = 'Services.php'): ContainerInterface
     {
         $class = 'ContainerWithClient' . ++self::$containers;
         // TYPO3 changes and runs the exported code in the same way.
-        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers, $project)))->dump(['class' => $class]));
+        $code = preg_replace('/new ([^\(\s]+)\(/', '\\' . GeneralUtility::class . '::makeInstanceForDi(\\1::class, ', (new PhpDumper($this->services($mode, $handlers, $project, $file)))->dump(['class' => $class]));
         $file = tmpfile();
         fwrite($file, $code);
         require stream_get_meta_data($file)['uri'];
         $container = new $class();
+        $container->set(PackageManager::class, $this->createStub(PackageManager::class));
         GeneralUtility::setContainer($container);
 
         return $container;
@@ -802,13 +828,17 @@ final class ContainerClientTest extends TestCase
      * @param array<string, callable>                 $handlers the handlers of other extensions
      * @param (Closure(ContainerBuilder): mixed)|null $project  the services of a project
      */
-    private function services(string $mode, array $handlers = [], ?Closure $project = null): ContainerBuilder
+    private function services(string $mode, array $handlers = [], ?Closure $project = null, string $file = 'Services.php'): ContainerBuilder
     {
         $this->fixture                                                                        = new AdapterRuntimeFixture(['mode' => $mode], ['handler' => $handlers], register: false);
         $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [ClientLogWriter::class => []]];
         // What the Core provides, as far as HTTP Guard needs it.
         $services = new ContainerBuilder();
+        $services->setAlias(ContainerInterface::class, 'service_container');
         $services->register(LogManager::class);
+        foreach ([ConnectionPool::class, PackageManager::class] as $id) {
+            $services->register($id)->setSynthetic(true)->setPublic(true);
+        }
         $services->register(GuzzleClientFactory::class)->setPublic(true);
         $services->register(RequestFactory::class)->setFactory([ServiceProvider::class, 'getRequestFactory'])->setArguments([new Reference('service_container')])->setPublic(true);
         $services->setAlias(RequestFactoryInterface::class, RequestFactory::class)->setPublic(true);
@@ -816,11 +846,11 @@ final class ContainerClientTest extends TestCase
         $services->setAlias(ClientInterface::class, Client::class)->setPublic(true);
         $services->setAlias(GuzzleClientInterface::class, Client::class)->setPublic(true);
         $files = new FileLocator(dirname(__DIR__, 2) . '/Configuration');
-        (new PhpFileLoader($services, $files))->load('Services.php');
+        (new PhpFileLoader($services, $files))->load($file);
         (new YamlFileLoader($services, $files))->load('Services.yaml');
         $services->getDefinition(RegisterGuardListener::class)->setPublic(true);
         $services->getDefinition(PolicyRegistry::class)->setPublic(true);
-        $services->getDefinition(DecisionReporterInterface::class)->setPublic(true);
+        $services->getDefinition('nr_http_guard.decision_log')->setPublic(true);
         $services->getDefinition(DiagnosticsService::class)->setPublic(true);
         if ($project instanceof Closure) {
             $project($services);

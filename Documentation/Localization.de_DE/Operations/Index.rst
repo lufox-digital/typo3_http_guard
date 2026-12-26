@@ -35,7 +35,11 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
       - Tatsächliche Versionen, Registry, cURL, Proxyvariablennamen und
         deklarierte Abdeckung. :literal:`protected` gilt nur im unterstützten
         Enforce-Modus ohne Proxykonflikt und nur, wenn die Client-Factory von
-        TYPO3 Clients erzeugt, die die Handler des Guards enthalten.
+        TYPO3 Clients erzeugt, die die Handler des Guards enthalten. Nach einem
+        Update von 0.2.0 oder früher gilt es erst, wenn die Caches geleert sind;
+        siehe :ref:`installation-update`.
+        :literal:`statistics` nennt, ob die :ref:`control-center` aufzeichnet
+        und ob ihre Tabelle existiert; der Exitcode hängt davon nicht ab.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.
@@ -144,7 +148,14 @@ gemeldet. Ob er befolgt wird, bleibt Guzzle überlassen, das den Request
 weiterhin beenden kann, etwa bei der Höchstzahl der Redirects. Ein folgender
 Request wird für sich bewertet. Der Modus observe behält die Redirect-Vorgaben von Guzzle und des
 TYPO3 Core; :ref:`security-redirects` beschreibt, was er meldet, wo der
-Modus :literal:`enforce` andere Vorgaben setzt. :literal:`unverifiable`
+Modus :literal:`enforce` andere Vorgaben setzt. Er meldet nicht, was eine
+Middleware zwischen den beiden Schichten des Guards ändert, zum Beispiel eine in
+der Einstellung :literal:`HTTP.handler`: einen anderen Origin oder eine Methode,
+einen Body oder einen Header, die Public Fetch nicht erlaubt. Der Modus
+:literal:`enforce` lehnt einen solchen Request mit
+:literal:`authority_mismatch` oder :literal:`option_forbidden` ab. Ein Projekt
+mit einer solchen Middleware ist vor dem Wechsel des Modus auf einem
+Staging-System im Modus :literal:`enforce` zu testen. :literal:`unverifiable`
 kennzeichnet fehlende überprüfbare Transportbindung oder Auflösung. Diese
 Ereignisse stellen keinen Nachweis einer erzwungenen sicheren Verbindung
 dar.

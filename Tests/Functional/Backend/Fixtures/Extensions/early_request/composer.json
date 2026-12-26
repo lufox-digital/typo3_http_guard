@@ -1,0 +1,18 @@
+{
+    "name": "http-guard-tests/early-request",
+    "description": "Test fixture: an extension that needs an HTTP client while TYPO3 starts",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "*"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "early_request",
+            "version": "1.0.0",
+            "Package": {
+                "providesPackages": {}
+            }
+        }
+    }
+}

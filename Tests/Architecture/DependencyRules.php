@@ -53,6 +53,51 @@ final class DependencyRules
             ->classes(Selector::inNamespace('GuzzleHttp\Handler'));
     }
 
+    /** composer.json only suggests the backend and Fluid packages: the guard works without them. */
+    public function testOnlyTheModuleUsesTheModuleAndTheBackendPackages(): Rule
+    {
+        return PHPat::rule()
+            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard'))
+            ->excluding(
+                Selector::inNamespace('Netresearch\NrHttpGuard\Backend'),
+                Selector::inNamespace('Netresearch\NrHttpGuard\Tests'),
+            )
+            ->shouldNot()
+            ->dependOn()
+            ->classes(
+                Selector::inNamespace('Netresearch\NrHttpGuard\Backend'),
+                Selector::inNamespace('TYPO3\CMS\Backend'),
+                Selector::inNamespace('TYPO3\CMS\Fluid'),
+                Selector::inNamespace('TYPO3Fluid'),
+            );
+    }
+
+    /** A request is judged and sent without the statistics: they only listen to the decisions. */
+    public function testTheRequestPathDoesNotDependOnStatisticsOrAnalysis(): Rule
+    {
+        return PHPat::rule()
+            ->classes(
+                Selector::inNamespace('Netresearch\NrHttpGuard\Http'),
+                Selector::inNamespace('Netresearch\NrHttpGuard\Client'),
+                Selector::inNamespace('Netresearch\NrHttpGuard\Configuration'),
+            )
+            ->shouldNot()
+            ->dependOn()
+            ->classes(
+                Selector::inNamespace('Netresearch\NrHttpGuard\Statistics'),
+                Selector::inNamespace('Netresearch\NrHttpGuard\Analysis'),
+            );
+    }
+
+    public function testStatisticsDoNotDependOnTheirAnalysis(): Rule
+    {
+        return PHPat::rule()
+            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard\Statistics'))
+            ->shouldNot()
+            ->dependOn()
+            ->classes(Selector::inNamespace('Netresearch\NrHttpGuard\Analysis'));
+    }
+
     public function testCommandsDoNotDependOnNativeTransferInternals(): Rule
     {
         return PHPat::rule()

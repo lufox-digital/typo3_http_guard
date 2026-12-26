@@ -74,8 +74,11 @@ see :file:`CONTRIBUTING.md` for hook scope and isolated checkouts.
       - Offline adapter and kernel Unit tests.
     * - :literal:`ci:test:php:functional`
       - Controlled native transport tests.
+    * - :literal:`ci:test:php:backend`
+      - Guard and backend module in a booted TYPO3 on SQLite.
     * - :literal:`ci:test:php:architecture`
-      - Documented architecture boundaries.
+      - Layer rules: what the kernel, the request path, the statistics and the
+        backend module may depend on.
     * - :literal:`ci:test:php:mutation`
       - All-source Infection analysis, including uncovered mutants.
     * - :literal:`ci:test:php:fuzz`
@@ -171,6 +174,11 @@ run; that skip establishes no mutation score. Scheduled runs, pushes to
 scope without changed-file selection. Full alpha qualification is recorded
 separately with its actual measured score and source binding; configuring
 the threshold does not establish that it passed.
+
+One class is in no scope: :file:`Classes/Backend/View/ModuleView.php` passes a
+view to the template classes of TYPO3. These classes are final and cannot be
+doubled, so only the functional tests run it. It decides nothing; the buttons
+above a view are built and measured in :file:`HeaderButtons.php` beside it.
 
 .. _development-evidence:
 

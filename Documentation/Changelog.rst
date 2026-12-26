@@ -4,6 +4,122 @@
 Changelog
 =========
 
+.. _changelog-unreleased:
+
+Unreleased
+==========
+
+After an update without Composer, reload PHP-FPM, flush all caches and then run
+:literal:`extension:setup`, which creates the table of the
+:ref:`control-center`; :ref:`installation-update` names all steps. Until the
+flush the site keeps running with the service container of the former release,
+and the guard judges as that release did. On the way back to a version without
+the control center, the website and the backend answer with HTTP 500 until the
+flush. The command :literal:`cache:flush` and the Install Tool still work then.
+
+On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
+8.5.4 can send a request to another host or port than an application has read
+from the URI of another PSR-7 library
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+The guard is not bypassed, because it judges the finished request, but a check
+of the application itself is. Without Composer, an update of TYPO3 to 13.4.42 or
+14.3.14 brings a corrected Guzzle. See :ref:`installation-requirements`.
+
+Enforce mode refuses a URL in the request options :literal:`verify`,
+:literal:`cert` and :literal:`ssl_key` and an FTP URL in :literal:`sink` with
+:literal:`option_forbidden`. To look at such a file, PHP logs in to the server
+of an :literal:`ftp://` URL, and nothing had judged that server. An extension
+that takes one of these options from foreign input could reach an internal
+server that way. No such URL ever worked there: libcurl reads certificates from
+local files only, and Guzzle cannot write to an FTP server.
+
+Guarded sockets open on 32-bit PHP. :php:`openSocket()` and
+:php:`openSshSocket()` failed there with a :php:`TypeError` before the first
+connection attempt.
+
+Downloads and directory lists over :literal:`ftps` work with libcurl before
+7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
+:literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default
+setting, because this libcurl does not resume a session in TLS 1.3. These
+operations use TLS 1.2 there now. See
+:ref:`connections-operations-requirements`.
+
+A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
+reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
+the server closes the data connection together with its refusal, as ProFTPD
+does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
+file as :literal:`tls_failed`, and a refused upload or a directory list refused
+with the code 550 as :literal:`transfer_failed`. See
+:ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
+
+The command :literal:`http-guard:doctor` reports a service container that comes
+from the files of 0.2.0 or earlier, with :literal:`protected: false` and
+:literal:`configuration_invalid`. After an update from 0.1.5 without Composer,
+0.2.0 could answer :literal:`protected: true` until the flush although nothing
+judged the requests of the HTTP client in the container. This state also stayed
+after the flush when PHP-FPM built the new container from PHP files that OPcache
+still held. :ref:`installation-update` names the order of the steps after an
+update.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
+redirect is followed, as without the guard. Enforce mode replaced the value by a
+limit of five redirects.
+
+.. _changelog-unreleased-control-center:
+
+Control center
+--------------
+
+The backend module :guilabel:`HTTP Guard` shows administrators how the guard
+decided on outbound HTTP requests and on the connections of connection
+profiles: what to check first, the policy violations with their causes and a
+remedy, and the figures per extension, destination and profile. Violations,
+extensions and destinations have a risk level with its reasons, profiles have a
+status. Lists can be searched, filtered and sorted and exported as CSV files,
+one of them for Excel. The module needs TYPO3 13.4 or 14.3 with the optional
+packages :literal:`typo3/cms-backend` and :literal:`typo3/cms-fluid`. See
+:ref:`control-center`.
+
+Recording is off by default. After an administrator switched on the extension
+setting :literal:`statisticsEnabled`, every policy decision is counted in
+hourly, aggregated counters in the new table
+:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+address is stored; destinations follow :literal:`logging.hostMode`. In the
+default configuration, the mode :literal:`hash` without a key, no destination is
+recorded, as in the decision log. The counters are bounded per process, per hour
+and by a retention period of 30 days, separately for allowed decisions and for
+all other decisions. **Run** :literal:`vendor/bin/typo3 extension:setup`
+**after installing this version**, without Composer after a flush of all caches
+(see :ref:`installation-update`): it creates the table. If recording is on
+without the table, each process that sends a request logs a warning and counts
+nothing; requests are not affected. If the counters cannot be read, the module
+and its export say so instead of showing figures of zero. Also run
+:literal:`http-guard:statistics-prune` daily.
+
+New are the extension settings :literal:`statisticsEnabled`,
+:literal:`statisticsRecordDestinations`,
+:literal:`statisticsDeriveDestinationKey`,
+:literal:`statisticsRetentionDays` and
+:literal:`statisticsMaxRowsPerHour`, the command
+:literal:`http-guard:statistics-prune`, which removes expired counters or,
+with :literal:`--all`, all of them, and :ref:`adr-0021`. The output of
+:literal:`http-guard:doctor` has the new entry :literal:`statistics` with
+:literal:`enabled` and :literal:`tableAvailable`.
+
+The control center changes no policy decision and no entry of the decision log.
+The module only sees requests that pass through the guard; it cannot detect
+connections that bypass it.
+
 .. _changelog-020:
 
 Version 0.2.0 (2026-12-26)

@@ -27,14 +27,23 @@ Laufzeitvoraussetzungen
     wenn libcurl älter als 8.9.0 ist, zum Beispiel unter Ubuntu 22.04 und
     24.04, Debian 11 und 12 und RHEL 8 und 9. In TLS 1.3 schließt eine
     solche Version die Datenverbindung zu früh, und ein Server wie vsftpd
-    behält dann nur einen Teil der Datei. Nimmt der Server nur TLS 1.3 an,
-    endet der Upload vor der Anmeldung mit :literal:`tls_failed`. Das
-    geschieht auch bei einem Server, der für sein Zertifikat kein TLS 1.2
-    anbietet. Ein Beispiel ist vsftpd 3.0.5 unter Alpine Linux 3.22 mit einem
-    ECDSA-Zertifikat und ohne die Einstellung :literal:`ssl_ciphers`. In einem
-    Test mit diesem Server half jede dieser Änderungen:
-    :literal:`ssl_ciphers=HIGH` setzen, ein RSA-Zertifikat verwenden oder PHP
-    mit einem neueren libcurl betreiben (getestet mit 8.14.1).
+    behält dann nur einen Teil der Datei. Ein Download oder eine
+    Verzeichnisliste über :literal:`ftps` nutzt TLS 1.2, wenn libcurl älter
+    als 7.63.0 ist, zum Beispiel unter RHEL 8. Eine solche Version nimmt
+    eine Session in TLS 1.3 nicht wieder auf, und vsftpd und ProFTPD lehnen
+    eine Datenverbindung ohne Wiederaufnahme in der Voreinstellung ab.
+    Nimmt der Server nur TLS 1.3 an, enden diese Operationen vor der
+    Anmeldung mit :literal:`tls_failed`. Das geschieht auch bei einem
+    Server, der für sein Zertifikat kein TLS 1.2 anbietet. Ein Beispiel ist
+    vsftpd 3.0.5 unter Alpine Linux 3.22 mit einem ECDSA-Zertifikat und ohne
+    die Einstellung :literal:`ssl_ciphers`. In einem Test mit diesem Server
+    half jede dieser Änderungen: :literal:`ssl_ciphers=HIGH` setzen, ein
+    RSA-Zertifikat verwenden oder PHP mit einem neueren libcurl betreiben
+    (getestet mit 8.14.1).
+*   Mit libcurl 8.6.0 kann ein Download oder eine Verzeichnisliste über
+    :literal:`ftps` oder :literal:`ftpes` stehen bleiben und mit
+    :literal:`timeout` enden, zum Beispiel mit vsftpd. Das ist ein Fehler
+    allein dieser Version von libcurl.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
@@ -187,6 +196,11 @@ Client selbst, etwa wegen eines ungültigen Pfads, werden als
 :literal:`deny`-Ereignisse mit ihrem Reason-Code gemeldet und unterliegen
 wie alle Ablehnungen :literal:`logging.denyRateLimitPerMinute`.
 
+Das Backend-Modul zählt diese Ereignisse zusammen mit denen von
+HTTP-Anfragen, sobald die Aufzeichnung eingeschaltet ist, nicht aber die
+Bewertungen von :literal:`http-guard:connection-check`; siehe
+:ref:`control-center`.
+
 Eine Verbindung, die erlaubt war, aber gescheitert ist, ist **kein**
 Entscheidungsereignis. Der Client wirft
 :php:`OutboundConnectionException`; deren :php:`category()` ist im eigenen
@@ -216,13 +230,16 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
     * - :literal:`endpoint_mismatch`
       - Eine aufgelöste Adresse liegt außerhalb von
         :literal:`allowedCidrs`, das Profil gehört zur anderen Clientart,
-        oder die passive Antwort eines FTP-Servers nennt eine andere Adresse
-        oder einen Port außerhalb von :literal:`dataPorts`.
+        der SSH-Host-Schlüssel ist nicht in :literal:`hostPublicKeys`
+        gepinnt, oder die passive Antwort eines FTP-Servers nennt eine andere
+        Adresse oder einen Port außerhalb von :literal:`dataPorts`.
       - Vollständige Adressliste des Hosts mit dem Profil abgleichen; die
-        in :literal:`client` genannte Factory-Methode verwenden. Bei einem
-        FTP-Server hinter einer Adressübersetzung dessen passive Adresse und
-        Portbereich so einstellen, dass seine Antworten die Adresse nennen,
-        mit der sich der Client verbindet.
+        in :literal:`client` genannte Factory-Methode verwenden. Den
+        Host-Schlüssel mit dem vergleichen, den der Betreiber des Servers
+        nennt, bevor er eingetragen wird. Bei einem FTP-Server hinter einer
+        Adressübersetzung dessen passive Adresse und Portbereich so
+        einstellen, dass seine Antworten die Adresse nennen, mit der sich der
+        Client verbindet.
     * - :literal:`address_forbidden`
       - Eine Adresse trifft :literal:`deniedCidrs` oder eine feste Sperre
         oder ist eine Loopback-Adresse ohne :literal:`allowLoopback`.
@@ -239,10 +256,12 @@ Tabelle nennt, was sie bei Verbindungsprofilen auslöst.
         :ref:`connections-usage-paths`.
       - Aufrufenden Code korrigieren; den Pfad nicht aufweichen.
     * - :literal:`option_forbidden`
-      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs,
-        Zugangsdaten mit Steuerzeichen oder Überlänge oder eine Senke
-        beziehungsweise Quelle, die kein Stream ist.
-      - Aufrufenden Code korrigieren.
+      - Ein Timeout oder eine Größengrenze außerhalb des Bereichs, ein
+        leerer Benutzername, Zugangsdaten mit Steuerzeichen oder Überlänge
+        oder eine Senke beziehungsweise Quelle, die kein Stream ist.
+      - Aufrufenden Code korrigieren. Kommt das Konto aus der Umgebung,
+        prüfen, ob dessen Variablen für den Web- oder Workerprozess gesetzt
+        sind: Fehlt eine Variable, bleibt der Benutzername leer.
     * - :literal:`transport_unsupported`
       - Eine Laufzeitvoraussetzung fehlt, die Übertragung ließ sich nicht
         konfigurieren, oder die verbundene Gegenstelle war keine
@@ -293,7 +312,11 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
-        verweigert.
+        verweigert. Vor der Anmeldung kann es auch bedeuten, dass der Server
+        nur TLS 1.3 annimmt und libcurl dafür zu alt ist; siehe
+        :ref:`connections-operations-requirements`. Nach einer
+        erfolgreichen Anmeldung kann der Server auch die Datei verweigert
+        haben; siehe unter der Tabelle.
     * - :literal:`authentication_failed`
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
@@ -330,6 +353,30 @@ wird als :literal:`tls_failed` oder, je nach zeitlichem Ablauf, als
 zuerst eine weitere Datenverbindung an und meldet eine unerwartete Antwort
 auf diese Anforderung. Die abgelehnte Verbindung trägt in beiden Fällen
 keine Dateidaten.
+
+Manche Server, zum Beispiel ProFTPD, schließen die Datenverbindung von
+:literal:`ftps` und :literal:`ftpes` auch, wenn sie eine Datei verweigern.
+libcurl endet dann unter Umständen mit dem abgebrochenen Handshake, bevor es die
+Antwort des Servers liest. Der Download einer Datei, die existiert, die das
+Konto aber nicht lesen darf, wird in diesem Fall als :literal:`tls_failed`
+gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
+Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
+Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
+enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
+andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
+ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
+gemeldet. Über IPv4 gilt das auch für eine Verzeichnisliste, die ProFTPD mit
+dem Code 450 verweigert, denn dieser kann auch ein Verzeichnis ohne Dateien
+bedeuten.
+
+Scheitert der TLS-Handshake der Datenverbindung aus einem anderen Grund, kann
+das bei zwei Einstellungen eines Servers trotzdem wie eine verweigerte Datei
+aussehen. Verweigert der Server :literal:`SIZE` für jede Datei, wird ein
+Download unter Umständen als :literal:`remote_not_found` gemeldet. Nimmt er
+:literal:`EPSV` an und verweigert :literal:`PASV`, wird ein Upload unter
+Umständen als :literal:`remote_denied` gemeldet und eine Verzeichnisliste als
+:literal:`remote_not_found`. Scheitert ein Profil so bei jeder Datei, sind
+zuerst das Zertifikat und die TLS-Einstellungen des Servers zu prüfen.
 
 .. _connections-operations-modes:
 
@@ -466,9 +513,10 @@ Einzuplanende Grenzen
     Schleife nicht (CVE-2026-92387, korrigiert in 8.14.3, 8.16.2, 8.20.2
     und 8.23.0). Der Client lehnt diese Versionen nicht ab, weil sich ein
     korrigiertes Distributionspaket nicht von einem betroffenen
-    unterscheiden lässt. libcurl ist aktuell zu halten, und
-    Kommandozeilenjobs, die Dateien übertragen, brauchen eine äußere
-    Laufzeitgrenze.
+    unterscheiden lässt. Mit libcurl vor 8.6.0 kann auch ein Server den Timeout
+    überdauern, der eine einzige Zeile ohne Ende mit mehreren Gigabit pro
+    Sekunde sendet. libcurl ist aktuell zu halten, und Kommandozeilenjobs, die
+    Dateien übertragen, brauchen eine äußere Laufzeitgrenze.
 *   Nachdem :php:`openSocket()` oder :php:`openSshSocket()` zurückgekehrt
     ist, liegt das Protokoll auf dem Stream außerhalb des Guards. Bei SSH
     vergleicht der Guard den Serverschlüssel, den der Callback

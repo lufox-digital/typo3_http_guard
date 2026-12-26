@@ -73,6 +73,7 @@ is rejected. CI also runs the broader history scanner.
 | `composer ci:test:php:phpstan` | Curated kernel and actual Core static profiles |
 | `composer ci:test:php:unit` | Offline adapter and kernel Unit tests |
 | `composer ci:test:php:functional` | Controlled native transport tests |
+| `composer ci:test:php:backend` | Guard and backend module in a booted TYPO3 on SQLite |
 | `composer ci:test:php:architecture` | Declared architecture boundaries |
 | `composer ci:test:php:mutation` | Scoped Infection mutation analysis |
 | `composer ci:test:php:fuzz` | Deterministic input/property checks |
@@ -87,7 +88,7 @@ performance measurements separate.
 
 Native tests require dedicated Docker targets and must run serially when
 sharing TCP/HTTP counters. They must not contact production endpoints. Offline
-Unit tests need no database. Render the English and German manuals with the
+Unit tests need no database server; the tests of the control center's read model and recorder use an in-memory SQLite database and need the PHP extension `pdo_sqlite`, which `require-dev` declares. Render the English and German manuals with the
 [documented renderer](Documentation/Development/Index.rst). Build the extension
 ZIP twice and compare the archives. Development tools, agent instructions,
 evidence and synthetic private keys must stay outside the installable package.

@@ -58,30 +58,38 @@ final class ConnectionRuntimeTest extends TestCase
         self::assertSame($supported ? null : 'transport_unsupported', $reason);
     }
 
-    /** @param array<string,mixed> $overrides */
-    #[DataProvider('uploadVersions')]
+    /**
+     * @param array<string,mixed> $overrides
+     * @param list<string>        $avoiding
+     */
+    #[DataProvider('operationsWithoutTls13')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testAnUploadAvoidsTls13WhereLibcurlWouldLoseItsEnd(array $overrides, bool $avoided): void
+    public function testAnOperationAvoidsTls13WhereItWouldFailWithThisLibcurl(array $overrides, array $avoiding): void
     {
         require_once dirname(__DIR__) . '/Transport/Fixtures/RuntimeCapabilities.php';
         RuntimeCapabilityProbe::$overrides = $overrides;
-        self::assertSame($avoided, ConnectionRuntime::losesUploadsOverTls13());
+        self::assertSame($avoiding, array_values(array_filter(['download', 'list', 'upload', 'delete'], ConnectionRuntime::failsOverTls13(...))));
     }
 
-    public static function uploadVersions(): iterable
+    public static function operationsWithoutTls13(): iterable
     {
         $curl = static fn (int $version, array $backend = ['ssl_version' => 'OpenSSL/3.0.13']): array => ['curl_version' => ['version_number' => $version] + $backend];
-        yield 'file-transfer floor' => [$curl(0x073C00), true];
-        yield '8.5.0' => [$curl(0x080500), true];
-        yield 'last patch before 8.9.0' => [$curl(0x0808FF), true];
-        yield '8.9.0' => [$curl(0x080900), false];
-        yield '8.18.0' => [$curl(0x081200), false];
-        yield '8.5.0, TLS library not named' => [$curl(0x080500, []), true];
-        // libcurl cannot limit the TLS version of wolfSSL. The option would end every upload.
-        yield '8.5.0 with wolfSSL' => [$curl(0x080500, ['ssl_version' => 'wolfSSL/5.6.4']), false];
-        yield '8.5.0 with wolfSSL in another spelling' => [$curl(0x080500, ['ssl_version' => 'WolfSSL/5.6.4']), false];
-        yield 'no libcurl metadata' => [['curl_version' => false], false];
+        yield 'file-transfer floor' => [$curl(0x073C00), ['download', 'list', 'upload']];
+        yield '7.61.1 of RHEL 8' => [$curl(0x073D01, ['ssl_version' => 'OpenSSL/1.1.1k']), ['download', 'list', 'upload']];
+        yield 'last patch before 7.63.0' => [$curl(0x073EFF), ['download', 'list', 'upload']];
+        yield '7.63.0' => [$curl(0x073F00), ['upload']];
+        yield '8.5.0' => [$curl(0x080500), ['upload']];
+        yield 'last patch before 8.9.0' => [$curl(0x0808FF), ['upload']];
+        yield '8.9.0' => [$curl(0x080900), []];
+        yield '8.18.0' => [$curl(0x081200), []];
+        yield '7.61.1, TLS library not named' => [$curl(0x073D01, []), ['download', 'list', 'upload']];
+        yield '8.5.0, TLS library not named' => [$curl(0x080500, []), ['upload']];
+        // libcurl cannot limit the TLS version of wolfSSL. The option would end every operation.
+        yield '7.61.1 with wolfSSL' => [$curl(0x073D01, ['ssl_version' => 'wolfSSL/3.15.3']), []];
+        yield '8.5.0 with wolfSSL' => [$curl(0x080500, ['ssl_version' => 'wolfSSL/5.6.4']), []];
+        yield '8.5.0 with wolfSSL in another spelling' => [$curl(0x080500, ['ssl_version' => 'WolfSSL/5.6.4']), []];
+        yield 'no libcurl metadata' => [['curl_version' => false], []];
     }
 
     public static function certificateChecks(): iterable
