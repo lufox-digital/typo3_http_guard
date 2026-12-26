@@ -150,6 +150,44 @@ final class OptionSanitizerContractTest extends TestCase
         }
     }
 
+    #[DataProvider('schemesOfOtherStreamWrappers')]
+    public function testAUrlOfAnotherStreamWrapperIsRefusedWithoutACall(string $scheme): void
+    {
+        $wrapper = new class {
+            public static int $calls = 0;
+
+            public mixed $context;
+
+            public function url_stat(): false
+            {
+                ++self::$calls;
+
+                return false;
+            }
+        };
+        $wrapper::$calls = 0;
+        self::assertTrue(stream_wrapper_register(strtolower($scheme), $wrapper::class));
+        try {
+            $reason = null;
+            try {
+                (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $scheme . '://host/ca.pem']);
+            } catch (PolicyException $refused) {
+                $reason = $refused->reasonCode();
+            }
+            self::assertSame(['option_forbidden', 0], [$reason, $wrapper::$calls]);
+        } finally {
+            stream_wrapper_unregister(strtolower($scheme));
+        }
+    }
+
+    /** For PHP a scheme has at least two characters: letters, digits, plus signs, dots and hyphens. */
+    public static function schemesOfOtherStreamWrappers(): iterable
+    {
+        foreach (['sftp', 'SFTP', 'ssh2.sftp', 'z9', 'a+b-c'] as $scheme) {
+            yield $scheme => [$scheme];
+        }
+    }
+
     #[DataProvider('pathsThatLookLikeAUrl')]
     public function testAPathThatOnlyLooksLikeAUrlStaysAFile(string $folder, bool $absolute): void
     {
