@@ -26,7 +26,12 @@ Runtime requirements
     Debian 11 and 12 and RHEL 8 and 9. Over TLS 1.3, such a libcurl closes
     the data connection too early, and a server such as vsftpd then keeps
     only a part of the file. If the server accepts only TLS 1.3, the upload
-    ends with :literal:`tls_failed` before the login.
+    ends with :literal:`tls_failed` before the login. The same happens with
+    a server that offers no TLS 1.2 for its certificate. An example is
+    vsftpd 3.0.5 on Alpine Linux 3.22 with an ECDSA certificate and without
+    the setting :literal:`ssl_ciphers`. Each of these changes solved it in a
+    test with this server: set :literal:`ssl_ciphers=HIGH`, use an RSA
+    certificate, or run PHP with a newer libcurl (tested with 8.14.1).
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
