@@ -301,11 +301,19 @@ with Composer, :literal:`extension:setup` may also run first, as above:
 5.  Run :literal:`extension:setup`. It adds to the table of the
     :ref:`control-center` what a new version needs.
 
-The way back to an earlier version needs steps 1 to 3. Without Composer, replace
-the whole folder :file:`typo3conf/ext/lf_http_guard`: delete it before you copy
-the former files, or upload the former version in the Extension Manager with the
-option :guilabel:`Overwrite`. The way back to :literal:`nr_http_guard` is another
-one; see :ref:`rename-lufox-back`.
+If you replace the folder :file:`typo3conf/ext/lf_http_guard` by hand, stop the
+cron job of the TYPO3 scheduler first. Run no command and do not use the Install
+Tool until the new folder is complete. Otherwise TYPO3 can remove the extension
+from :file:`typo3conf/PackageStates.php` for good, and the site then runs
+without the guard. Step 4 shows this, because the command
+:literal:`http-guard:doctor` does not exist then. The Extension Manager lists
+the extension as inactive in this state.
+
+The way back to an earlier version needs steps 1 to 4. Without Composer, replace
+the whole folder :file:`typo3conf/ext/lf_http_guard`: upload the former version
+in the Extension Manager with the option :guilabel:`Overwrite`, or delete the
+folder and copy the former files. The way back to :literal:`nr_http_guard` is
+another one; see :ref:`rename-lufox-back`.
 
 The Extension Manager can update HTTP Guard together with another extension that
 needs the new version. If that extension sends a request with the HTTP client in

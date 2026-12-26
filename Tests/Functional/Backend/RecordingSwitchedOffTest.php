@@ -24,6 +24,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 final class RecordingSwitchedOffTest extends FunctionalTestCase
 {
+    use ModuleRequests;
+
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
     protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
@@ -51,5 +53,20 @@ final class RecordingSwitchedOffTest extends FunctionalTestCase
         self::assertSame(0, $recorder->metrics()['buffered']);
         $recorder->flush();
         self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('tx_lfhttpguard_decision_stat')->count('*', 'tx_lfhttpguard_decision_stat', []));
+    }
+
+    /** Recording is off by default, so this is what most administrators see first. */
+    #[Test]
+    public function theOverviewNamesTheStateOfTheGuardBeforeTheMissingRecording(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users.csv');
+        $this->setUpBackendUser(1);
+        $overview = (string) $this->dispatch('system_httpguard')->getBody();
+        $state    = strpos($overview, 'Enforce mode: the guard blocks violations');
+        $notice   = strpos($overview, 'Recording is switched off');
+        self::assertIsInt($state);
+        self::assertIsInt($notice);
+        self::assertLessThan($notice, $state);
+        self::assertStringContainsString('Recording is switched off', (string) $this->dispatch('system_httpguard.violations')->getBody());
     }
 }

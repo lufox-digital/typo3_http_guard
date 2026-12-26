@@ -551,6 +551,15 @@ final class ContainerClientTest extends TestCase
         self::assertStringContainsString(': HTTP.base_uri must be a URL. They are in ', $result->payload['message']);
     }
 
+    /** The command takes the state of the recording from the container. */
+    public function testTheDoctorReportsTheRecordingOfTheContainer(): void
+    {
+        $container = $this->container('enforce');
+        $container->set(ConnectionPool::class, $this->createStub(ConnectionPool::class));
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['lf_http_guard']['statisticsEnabled'] = '1';
+        self::assertTrue($container->get(DiagnosticsService::class)->doctor()->payload['statistics']['enabled']);
+    }
+
     public static function usualClientFactory(): GuzzleClientFactory
     {
         return self::clientFactory((new GuzzleClientFactory())->getClient(...));

@@ -121,6 +121,10 @@ Netzwerkmaßnahme:
   jede URL auf, deren Schema nicht klein geschrieben ist, etwa
   :literal:`HTTP://`, und für eine URL hinter einem Stream-Wrapper, etwa
   :literal:`compress.zlib://http://`.
+* Die Option :literal:`sink` mit der URL eines anderen Stream-Wrappers, etwa
+  :literal:`sftp://` von phpseclib oder :literal:`ssh2.sftp://`. Guzzle öffnet
+  sie wie eine Datei. Im Modus :literal:`enforce` lehnt der Guard dort nur
+  FTP-URLs ab.
 * SOAP-Clients und andere Bibliotheken mit eigenem Transport.
 * Mit Guzzle 7 eine Anfrage mit eigener Option :literal:`handler`: Die
   Option ersetzt den gesamten Handler-Stack. Guzzle 8 lehnt diese Option

@@ -314,11 +314,19 @@ laufen:
 5.  :literal:`extension:setup` ausführen. Das ergänzt die Tabelle der
     :ref:`control-center` um das, was eine neue Version braucht.
 
-Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 3. Ohne
+Wird der Ordner :file:`typo3conf/ext/lf_http_guard` von Hand ersetzt, zuerst den
+Cronjob des TYPO3-Schedulers anhalten. Bis der neue Ordner vollständig ist,
+keinen Befehl ausführen und das Install Tool nicht verwenden. Sonst kann TYPO3
+die Extension dauerhaft aus :file:`typo3conf/PackageStates.php` entfernen, und
+die Website läuft dann ohne den Guard. Schritt 4 zeigt das, weil es den Befehl
+:literal:`http-guard:doctor` dann nicht gibt. Der Extension Manager führt die
+Extension in diesem Zustand als inaktiv.
+
+Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 4. Ohne
 Composer ist dabei der ganze Ordner :file:`typo3conf/ext/lf_http_guard` zu
-ersetzen: ihn löschen, bevor die früheren Dateien kopiert werden, oder die
-frühere Version im Extension Manager mit der Option :guilabel:`Overwrite`
-(vorhandene Extension überschreiben) hochladen. Für den Rückweg zu
+ersetzen: die frühere Version im Extension Manager mit der Option
+:guilabel:`Overwrite` (vorhandene Extension überschreiben) hochladen oder den
+Ordner löschen und die früheren Dateien kopieren. Für den Rückweg zu
 :literal:`nr_http_guard` gilt eine andere Reihenfolge; siehe
 :ref:`rename-lufox-back`.
 
