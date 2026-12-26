@@ -80,8 +80,8 @@
                 <target>HTTP Guard ist nicht korrekt eingerichtet</target>
             </trans-unit>
             <trans-unit id="state.invalid.text" resname="state.invalid.text">
-                <source>An extension or the project has changed the request handlers of HTTP Guard or replaced the RequestFactory or TYPO3's client factory, or TYPO3 cannot create an HTTP client. Depending on the cause, requests are refused, fail or are sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
-                <target>Eine Extension oder das Projekt hat die HTTP-Handler von HTTP Guard verändert oder die RequestFactory oder die Client-Factory von TYPO3 ersetzt, oder TYPO3 kann keinen HTTP-Client erzeugen. Je nach Ursache werden Anfragen abgelehnt, scheitern oder werden ungeprüft gesendet. Die Ursache auf dem Server ermitteln mit {typo3} http-guard:doctor.</target>
+                <source>An extension or the project has changed the request handlers of HTTP Guard or replaced the RequestFactory or TYPO3's client factory, TYPO3 cannot create an HTTP client, or its service container still comes from an earlier version of HTTP Guard. Depending on the cause, requests are refused, fail or are sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
+                <target>Eine Extension oder das Projekt hat die HTTP-Handler von HTTP Guard verändert oder die RequestFactory oder die Client-Factory von TYPO3 ersetzt, TYPO3 kann keinen HTTP-Client erzeugen, oder sein Service-Container stammt noch von einer früheren Version von HTTP Guard. Je nach Ursache werden Anfragen abgelehnt, scheitern oder werden ungeprüft gesendet. Die Ursache auf dem Server ermitteln mit {typo3} http-guard:doctor.</target>
             </trans-unit>
             <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
                 <source>The guard cannot protect requests in this environment</source>

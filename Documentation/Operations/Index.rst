@@ -35,7 +35,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
       - Actual versions, registry, cURL, proxy variable names and declared
         coverage. :literal:`protected` applies only in supported enforce
         mode without a proxy conflict, and only when TYPO3's client factory
-        creates clients that contain the handlers of the guard.
+        creates clients that contain the handlers of the guard. After an update
+        from 0.2.0 or earlier, it applies only once the caches have been
+        flushed; see :ref:`installation-update`.
         :literal:`statistics` tells whether the :ref:`control-center` records
         and whether its table exists; neither changes the exit code.
     * - :literal:`legacy-report`
@@ -143,6 +145,13 @@ can still stop the request, for example at the maximum number of redirects.
 A request that follows is evaluated on its own. Observe mode keeps the redirect
 defaults of Guzzle and of the TYPO3 Core; :ref:`security-redirects` lists
 what it reports where :literal:`enforce` mode installs other defaults.
+It does not report what a middleware between the two layers of the guard
+changes, for example one in the setting :literal:`HTTP.handler`: another origin,
+or a method, body or header that Public Fetch does not permit.
+:literal:`enforce` mode refuses such a request with
+:literal:`authority_mismatch` or :literal:`option_forbidden`. Test a project
+with such a middleware in :literal:`enforce` mode on a staging system before you
+change the mode.
 :literal:`unverifiable` indicates missing verifiable transport binding or
 resolution. These events do not prove an enforced safe connection.
 

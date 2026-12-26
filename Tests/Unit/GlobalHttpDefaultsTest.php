@@ -102,7 +102,7 @@ final class GlobalHttpDefaultsTest extends TestCase
     public function testExplicitCoreDefaultValuesAreBoundToPolicy(
         ?bool $value,
         int $maximum,
-        array|false $expected,
+        array|false|null $expected,
     ): void {
         $http   = ['allow_redirects' => $value, 'timeout' => 3];
         $result = (new GlobalHttpDefaults())->apply($http, GuardConfig::fromArray(['redirects' => ['max' => $maximum]]));
@@ -110,13 +110,13 @@ final class GlobalHttpDefaultsTest extends TestCase
         self::assertSame(3, $result['timeout']);
     }
 
-    /** @return iterable<string, array{?bool, int, array|false}> */
+    /** @return iterable<string, array{?bool, int, array|false|null}> */
     public static function explicitDefaultValues(): iterable
     {
         yield 'true follows the policy limit' => [true, 2, ['max' => 2, 'strict' => false]];
-        yield 'null follows the policy limit' => [null, 2, ['max' => 2, 'strict' => false]];
+        yield 'null follows no redirect in Guzzle and stays' => [null, 2, null];
         yield 'true with following disabled' => [true, 0, false];
-        yield 'null with following disabled' => [null, 0, false];
+        yield 'null with following disabled' => [null, 0, null];
         yield 'explicit false stays disabled' => [false, 2, false];
     }
 }

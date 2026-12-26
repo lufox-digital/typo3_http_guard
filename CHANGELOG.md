@@ -4,7 +4,7 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
-After an update without Composer, flush all caches at once and then run `extension:setup`. Until the flush TYPO3 keeps the service container of the former release, and the commands of HTTP Guard end with an error. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
+After an update without Composer, reload PHP-FPM, flush all caches at once and then run `extension:setup`. Until the flush TYPO3 keeps the service container of the former release, and the commands of HTTP Guard end with an error. On the way back to a version without the control center, the website answers with HTTP 500 until the flush.
 
 ### Added
 
@@ -20,7 +20,11 @@ The control center changes no policy decision and no entry of the decision log. 
 ### Fixed
 
 - Complete downloads and directory lists over `ftps` with libcurl before 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with `transfer_failed` when the server was vsftpd or ProFTPD in its default setting: this libcurl does not resume a session in TLS 1.3, and such a server then refuses the data connection. These operations use TLS 1.2 there now. With a server that accepts only TLS 1.3 they end with `tls_failed` before the login.
-- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed` and a refused upload or directory list as `transfer_failed`.
+- Report a file that the server refuses over `ftps` or `ftpes` as `remote_not_found` or `remote_denied` also when the server closes the data connection together with its refusal, as ProFTPD does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing file as `tls_failed`, and a refused upload or a directory list refused with the code 550 as `transfer_failed`.
+- Keep the timeout of a file transfer when the server sends the lines of a reply without end. With libcurl before 8.6.0, such a server could hold the client in 0.2.0 for as long as it sent, at full processor load.
+- Let `http-guard:doctor` report a service container that comes from the files of 0.2.0 or earlier, with `protected: false` and `configuration_invalid`. After an update from 0.1.5 without Composer, 0.2.0 could answer `protected: true` until the flush although nothing judged the requests of the HTTP client in the container. This state also stayed after the flush when PHP-FPM built the new container from PHP files that OPcache still held. The manual names the order of the steps after an update.
+- Accept a PSR-17 request factory of another package. When an extension pointed the service `Psr\Http\Message\RequestFactoryInterface` to a factory of its own, such as `GuzzleHttp\Psr7\HttpFactory`, TYPO3 did not start: every page and almost every command ended with `configuration_invalid`, in all three modes. Such a factory only creates request objects. A `RequestFactory` of the Core that is not the guarded one is still refused there.
+- Follow no redirect when the TYPO3 setting `HTTP.allow_redirects` is `null`, as without the guard. Enforce mode replaced the value by a limit of five redirects.
 
 ## [0.2.0] - 2026-12-26
 

@@ -661,6 +661,29 @@ final class FileTransferWireTest extends TestCase
     }
 
     /**
+     * ProFTPD answers 450 when its configuration forbids the list, and libcurl takes this code for a directory
+     * without files. With TLS and a new libcurl the broken handshake comes first and is no refusal of the file.
+     */
+    #[DataProvider('listsAnsweredWith450')]
+    public function testAListAnsweredWith450IsEmptyOrFails(string $scheme, string $tls): void
+    {
+        [$server, $profile] = $this->tlsServer($tls, 'files.fixture.test', ['refuse' => ['NLST' => '450 /export: No such file or directory']]);
+        $client             = $this->client($server, $scheme, $profile);
+        $names              = null;
+        $expected           = $tls === 'none' || version_compare(self::libcurlVersion(), '7.87.0', '<') ? [['none', null], []] : [['transfer_failed', 13], null];
+        $outcome            = self::outcome(static function () use ($client, &$names): void {
+            $names = $client->listDirectory('/export');
+        });
+        self::assertSame($expected, [$outcome, $names], self::transcript($server->events()));
+    }
+
+    public static function listsAnsweredWith450(): iterable
+    {
+        yield 'without TLS' => ['ftp', 'none'];
+        yield 'implicit TLS' => ['ftps', 'implicit'];
+    }
+
+    /**
      * The handshake of the data connection breaks, and libcurl has read no refusal of the file: the
      * server opened the transfer, or its reply to RETR comes too late.
      *
@@ -853,6 +876,41 @@ final class FileTransferWireTest extends TestCase
         // The server stays silent for four seconds; the connect budget ends the wait long before.
         self::assertLessThan(2.0, (hrtime(true) - $started) / 1e9);
         self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    /** libcurl before 8.6.0 looks at its time limit only when it waits, and more lines of the reply have come by then. */
+    public function testAReplyWithoutAnEndDoesNotOutlastTheTimeLimit(): void
+    {
+        $server = $this->server(['endless' => ['PWD' => '257-more']]);
+        $this->client($server);
+        $client = $this->harness()->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 1000, 1000);
+        foreach ([
+            'download' => static fn () => $client->download('/export/report.csv', 1024),
+            'upload'   => static fn () => $client->upload('/export/new.csv', 'x'),
+            'list'     => static fn () => $client->listDirectory('/export'),
+            'delete'   => static fn () => $client->delete('/export/report.csv'),
+        ] as $operation => $run) {
+            $started = hrtime(true);
+            $outcome = self::outcome($run);
+            // The server sends for four seconds.
+            self::assertLessThan(3.0, (hrtime(true) - $started) / 1e9, $operation);
+            // A libcurl that limits the length of a reply ends the operation earlier, for example that of Debian 12.
+            self::assertContains($outcome, [['timeout', 28], ['transfer_failed', 56]], $operation);
+        }
+        self::assertSame(array_fill(0, 4, ['allow', null]), $this->harness()->outcomes());
+    }
+
+    /** Some versions of libcurl wait for the reply to QUIT. The operation has its result by then and keeps it. */
+    public function testAGoodbyeWithoutAnEndChangesNoResult(): void
+    {
+        $server = $this->server(['endless' => ['QUIT' => '221-more']]);
+        $this->client($server);
+        $client  = $this->harness()->factory->fileTransfer('fixture', new TransferCredentials('transfer', 'fixture pass 9'), 1000, 1000);
+        $started = hrtime(true);
+        self::assertSame(self::FILES['/export/report.csv'], $client->download('/export/report.csv', 1024));
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 1024)));
+        // The server sends for four seconds each time.
+        self::assertLessThan(6.0, (hrtime(true) - $started) / 1e9);
     }
 
     public function testObservingModeReportsAndTransfersWithoutThePin(): void

@@ -61,7 +61,7 @@
                 <source>HTTP Guard is not set up correctly</source>
             </trans-unit>
             <trans-unit id="state.invalid.text" resname="state.invalid.text">
-                <source>An extension or the project has changed the request handlers of HTTP Guard or replaced the RequestFactory or TYPO3's client factory, or TYPO3 cannot create an HTTP client. Depending on the cause, requests are refused, fail or are sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
+                <source>An extension or the project has changed the request handlers of HTTP Guard or replaced the RequestFactory or TYPO3's client factory, TYPO3 cannot create an HTTP client, or its service container still comes from an earlier version of HTTP Guard. Depending on the cause, requests are refused, fail or are sent unchecked. Find the cause on the server with {typo3} http-guard:doctor.</source>
             </trans-unit>
             <trans-unit id="state.unsupported.title" resname="state.unsupported.title">
                 <source>The guard cannot protect requests in this environment</source>

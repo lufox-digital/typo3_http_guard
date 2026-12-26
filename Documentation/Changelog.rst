@@ -20,8 +20,32 @@ A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
 reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
 the server closes the data connection together with its refusal, as ProFTPD
 does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
-file as :literal:`tls_failed` and a refused upload or directory list as
-:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+file as :literal:`tls_failed`, and a refused upload or a directory list refused
+with the code 550 as :literal:`transfer_failed`. See
+:ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
+
+The command :literal:`http-guard:doctor` reports a service container that comes
+from the files of 0.2.0 or earlier, with :literal:`protected: false` and
+:literal:`configuration_invalid`. After an update from 0.1.5 without Composer,
+0.2.0 could answer :literal:`protected: true` until the flush although nothing
+judged the requests of the HTTP client in the container. This state also stayed
+after the flush when PHP-FPM built the new container from PHP files that OPcache
+still held. :ref:`installation-update` names the order of the steps after an
+update.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
+redirect is followed, as without the guard. Enforce mode replaced the value by a
+limit of five redirects.
 
 .. _changelog-unreleased-control-center:
 

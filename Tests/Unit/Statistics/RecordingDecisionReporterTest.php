@@ -351,6 +351,7 @@ final class RecordingDecisionReporterTest extends TestCase
             $fixture->clock,
             new GuzzleClientFactory(),
             static fn (): KnownStatistics => new KnownStatistics(),
+            AdapterRuntimeFixture::currentContainer(),
         );
     }
 
