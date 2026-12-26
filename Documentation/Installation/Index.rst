@@ -16,19 +16,19 @@ is required to enable this default protection.
 With Composer
 =============
 
-Install the published 0.1 series from
+Install the published 0.2 series from
 `Packagist <https://packagist.org/packages/netresearch/nr-http-guard>`_:
 
 .. code-block:: bash
     :caption: Installation in a TYPO3 project
 
-    composer require netresearch/nr-http-guard:^0.1
+    composer require netresearch/nr-http-guard:^0.2
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
     vendor/bin/typo3 http-guard:doctor
 
 Composer registers the extension automatically. After rebuilding caches,
-ordinary RequestFactory calls use the protected default. Version 0.1.5
+ordinary RequestFactory calls use the protected default. Version 0.2.0
 is an alpha for evaluation. Review the project's resolved dependencies
 against :ref:`installation-requirements` before deployment. The extension
 does not require an additional :literal:`netresearch/http-guard` package.
@@ -162,12 +162,68 @@ client in use. Successful diagnostics do not qualify an arbitrary SDK path.
 Updates and removal
 ===================
 
-Update the project dependency lock within the supported ranges. A compatible
-dependency patch or minor does not require updating the extension. Review
-extension and address-rule updates separately when those components change.
+The constraint decides which versions of the extension Composer installs. With
+:literal:`^0.1`, which the manual named up to version 0.1.5,
+:literal:`composer update` stays on that version and does not name a later one;
+:literal:`composer outdated netresearch/nr-http-guard` does. Read the
+:ref:`changelog` first and then change the constraint:
+
+.. code-block:: bash
+    :caption: Change from 0.1.x to 0.2.x
+
+    composer require netresearch/nr-http-guard:^0.2
+
+Update the other packages in the project dependency lock within the supported
+ranges. A compatible dependency patch or minor does not require updating the
+extension. Review extension and address-rule updates separately when those
+components change.
 Rebuild caches and restart long-lived workers after each policy or
 package change. Existing clients retain their immutable configuration
 snapshot until they are replaced.
+
+Without Composer, TYPO3 keeps its former service container after an update of
+the extension, also after one in the Extension Manager. After an update from
+0.1.5 the site keeps running with it, but the guard then judges the HTTP client
+in the container only as 0.1.5 did. Flush all caches right after the update,
+with the command :literal:`cache:flush` or with
+:guilabel:`Flush TYPO3 and PHP Cache` in the Maintenance module
+(:guilabel:`System > Maintenance` on TYPO3 14.3,
+:guilabel:`Admin Tools > Maintenance` on TYPO3 13.4). The cache menu in the
+header of the backend flushes the service container only in the development
+context.
+
+Two limits apply to an update from 0.1.5 without Composer:
+
+*   Until the flush, :literal:`http-guard:doctor` does not show that state. It can
+    answer :literal:`protected: true` although nothing judges the requests of the
+    HTTP client in the container, when an extension needed this client while
+    TYPO3 booted.
+*   The Extension Manager can update HTTP Guard together with another extension
+    that needs the new version. If that extension sends a request with the HTTP
+    client in the container during its own setup, the installation ends with the
+    error :literal:`Call to undefined method` for :php:`guardLayers()`. The
+    request is not sent and the site keeps running, but the setup of the other
+    extension is incomplete. Flush all caches and then run
+    :literal:`extension:setup`. To avoid the error, update HTTP Guard on its own
+    first, flush the caches and then install the other extension.
+
+The way back to an earlier version needs the same flush. Until then every page
+and every command that needs the HTTP client in the container, a bound client or
+Public Fetch ends with an error. If an extension needs one of them at each start
+of TYPO3, that is the complete site. The command :literal:`cache:flush` works in
+this state as well.
+
+If the policy has :ref:`connection profiles <connections>`, remove the key
+:literal:`connections` before you return to a version before 0.2.0, with and
+without Composer. Such a version rejects the key: every page and almost every
+command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
+included.
+
+Without a command line, use the Install Tool. It also opens while the website
+answers with an error. Create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`,
+open :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+on TYPO3 13.4, log in with the password of the Install Tool and choose
+:guilabel:`Maintenance > Flush cache`.
 
 Before removing the extension, adjust bound clients and service aliases
 in the project. Deactivation removes the additional protection from the

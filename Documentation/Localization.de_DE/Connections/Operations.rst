@@ -23,6 +23,18 @@ Laufzeitvoraussetzungen
     IP-Adresse ist, werden mit libcurl 8.5.0 bis 8.6.x und mbedTLS
     abgelehnt: Diese Versionen prüfen das Zertifikat eines solchen Hosts
     nicht (CVE-2024-2466).
+*   Ein Upload über :literal:`ftps` oder :literal:`ftpes` nutzt TLS 1.2,
+    wenn libcurl älter als 8.9.0 ist, zum Beispiel unter Ubuntu 22.04 und
+    24.04, Debian 11 und 12 und RHEL 8 und 9. In TLS 1.3 schließt eine
+    solche Version die Datenverbindung zu früh, und ein Server wie vsftpd
+    behält dann nur einen Teil der Datei. Nimmt der Server nur TLS 1.3 an,
+    endet der Upload vor der Anmeldung mit :literal:`tls_failed`. Das
+    geschieht auch bei einem Server, der für sein Zertifikat kein TLS 1.2
+    anbietet. Ein Beispiel ist vsftpd 3.0.5 unter Alpine Linux 3.22 mit einem
+    ECDSA-Zertifikat und ohne die Einstellung :literal:`ssl_ciphers`. In einem
+    Test mit diesem Server half jede dieser Änderungen:
+    :literal:`ssl_ciphers=HIGH` setzen, ein RSA-Zertifikat verwenden oder PHP
+    mit einem neueren libcurl betreiben (getestet mit 8.14.1).
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden

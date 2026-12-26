@@ -101,7 +101,8 @@ final class ContainerClientFactory
 
     /**
      * The guard adapts the redirect setting of TYPO3 to the policy when it is registered. A client that
-     * exists already has the former setting, which the policy may refuse.
+     * exists already has the former setting, which the policy may refuse. The value false stays: sendRequest() and
+     * callers that follow no redirect pass it, and it cannot be told apart from a former setting of false.
      *
      * @param callable(RequestInterface, array<array-key, mixed>): PromiseInterface $next
      *
@@ -111,7 +112,8 @@ final class ContainerClientFactory
     {
         return static function (RequestInterface $request, array $options) use ($next, $default, $former): PromiseInterface {
             $present = self::setting('allow_redirects');
-            if ($present !== $former && ($options['allow_redirects'] ?? null) === $default) {
+            $value   = $options['allow_redirects'] ?? null;
+            if ($present !== $former && $value !== false && $value === $default) {
                 $options['allow_redirects'] = $present;
             }
 
@@ -122,7 +124,7 @@ final class ContainerClientFactory
     /**
      * The registered layers of the guard. Without them nothing judges the request, so enforce mode refuses it. Observe
      * mode sends it and reports once, in the first layer, what enforce mode would refuse. While TYPO3 still boots, it
-     * sends without a report.
+     * sends without a report. The registered policy decides about the mode, whatever the configuration says later.
      *
      * @param 0|1 $position
      *
@@ -133,9 +135,9 @@ final class ContainerClientFactory
         try {
             return MiddlewareRegistry::guardLayers();
         } catch (PolicyException $error) {
-            $policy  = (new ConfigurationLoader())->load();
+            $policy  = $this->boot->registered ? ($this->policyRegistry)()->configuration() : (new ConfigurationLoader())->load();
             $enforce = $policy->mode === 'enforce';
-            if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !$this->boot->registered)) {
+            if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !DiagnosticBootState::$registeredInProcess)) {
                 return null;
             }
             [$engine, $registry] = $this->boot->registered

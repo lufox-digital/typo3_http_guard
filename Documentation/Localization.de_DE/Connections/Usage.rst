@@ -156,7 +156,9 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         :returntype: list<string>
 
         Liefert die Eintragsnamen, die der Server für ein Verzeichnis
-        meldet.
+        meldet. Die Liste kann auch leer sein, weil das Konto das
+        Verzeichnis nicht lesen darf: vsftpd und ProFTPD zum Beispiel
+        melden dann keinen Fehler.
 
     .. php:method:: delete(string $path)
         :returntype: void
@@ -166,11 +168,27 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
 Ein Download ist vollständig, oder er scheitert mit :literal:`transfer_failed`:
 Der Client fragt den Server nach der Größe der Datei und vergleicht sie mit den
 eingetroffenen Bytes. Eine Datei, die sich während der Übertragung ändert, kann
-aus diesem Grund scheitern. Nennt ein Server keine Größe oder 0, lässt sich eine
-abgebrochene, aber als beendet bestätigte Übertragung nicht von einer
-vollständigen unterscheiden. Über :literal:`ftps` und :literal:`ftpes` scheitert
+aus diesem Grund scheitern. Über :literal:`ftps` und :literal:`ftpes` scheitert
 ein Download auch, wenn der Server die Datenverbindung ohne die TLS-Meldung zum
-Verbindungsende schließt, selbst wenn alle Bytes angekommen sind.
+Verbindungsende schließt, selbst wenn alle Bytes angekommen sind. In diesen
+Fällen kann der Client eine unvollständige Datei nicht erkennen:
+
+*   Der Server nennt keine Größe oder 0 und bestätigt eine abgebrochene
+    Übertragung als beendet. Für eine Verzeichnisliste wird nie eine Größe
+    genannt.
+*   libcurl ist älter als 7.87.0, zum Beispiel unter Ubuntu 22.04, Debian 11 und
+    RHEL 9. Eine solche Version beendet einen Download bei der Größe, die der
+    Server beim Öffnen der Übertragung nennt. Folgen weitere Bytes, weil die
+    Datei wächst oder diese Größe falsch ist, können sie fehlen.
+*   libcurl bemerkt nicht, dass die TLS-Meldung zum Verbindungsende fehlt. Dann
+    zeigt nur die Größe, dass ein Download abgebrochen wurde, wie über
+    :literal:`ftp`. Das gilt für libcurl 7.87.0 bis 8.14.0 mit OpenSSL 3, zum
+    Beispiel unter Ubuntu 24.04 und Debian 12, für jede Version vor 8.15.0 mit
+    OpenSSL 1.1.1, zum Beispiel unter Debian 11 und RHEL 8, und für das Paket
+    von RHEL 9.
+
+Richtet eine unvollständige Datei Schaden an, den Server auch eine Prüfsumme
+bereitstellen lassen und sie nach dem Download vergleichen.
 
 Jeder Aufruf ist eine eigene Policyentscheidung und eine eigene Verbindung mit
 neuer Anmeldung; keine Verbindung wird gehalten oder wiederverwendet. Im Modus
@@ -265,7 +283,7 @@ Der Guard hat die Gegenstelle gewählt und geprüft; alles, was über den
 Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
 
 .. code-block:: php
-    :caption: Eine Zeile über einen geprüften TLS-Stream senden
+    :caption: Eine Zeile über einen geprüften TLS-Stream senden und die Bestätigung lesen
 
     $socket = $connections->openSocket('erp-events', 5000);
     try {
@@ -279,6 +297,10 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
                 throw new \RuntimeException('The event could not be written.');
             }
             $pending = substr($pending, $written);
+        }
+        // Erst die Antwort des Servers zeigt, dass die ganze Zeile angekommen ist.
+        if (fgets($stream, 1024) !== "OK\n") {
+            throw new \RuntimeException('The server did not confirm the event.');
         }
     } finally {
         $socket->close();
@@ -327,6 +349,12 @@ Zu beachten:
     :literal:`ssh` und :literal:`sftp` ist der Stream unverschlüsseltes TCP;
     Verschlüsselung und Serverauthentifizierung sind Aufgabe des Protokolls
     darauf. :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
+*   :php:`fwrite()` übergibt die Bytes nur an das Betriebssystem. Der Server
+    sollte eine Nachricht bestätigen, und die Bestätigung ist zu lesen, bevor
+    der Stream geschlossen wird. Sonst kann das Ende einer längeren Nachricht
+    ohne Fehler verloren gehen. Das geschieht vor allem in TLS 1.3: Der Server
+    sendet nach dem Handshake Session-Tickets, und eine Verbindung, die
+    geschlossen wird, bevor sie gelesen sind, wird zurückgesetzt.
 *   Nicht vertrauenswürdige Eingaben nie ohne die vom Protokoll verlangte
     Maskierung in ein Zeilenprotokoll schreiben.
 

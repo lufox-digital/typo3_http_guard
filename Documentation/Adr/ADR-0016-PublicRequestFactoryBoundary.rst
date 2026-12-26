@@ -43,7 +43,9 @@ Disabled mode send its request, like every other request before the guard is
 registered; Enforce mode refuses it. A factory that such an extension creates
 with an argument is the class of the Core, which sends in every mode; see
 :ref:`security-coverage`. Once the guard is registered, its handlers refuse a
-request without the mapping in every mode.
+request without the mapping in every mode. When nothing leads the request
+through these handlers either, Enforce mode refuses it, Observe mode sends it and
+reports :literal:`would_deny`, and Disabled mode sends it.
 
 :literal:`RequestFactoryCompatibility` validates the supported version,
 inheritance, visibility, return type, parameter names, types and defaults,
@@ -81,11 +83,14 @@ calls working without opening a path around the policy.
   exception only inside the request factory was rejected: the page error
   handler of the Core creates a client and sends with it, without calling
   :php:`request()`.
-* **A factory that code creates itself is guarded.** The constructor of the
-  replacement accepts the one argument of the Core's class and takes the guard
-  from the service of the container. A client factory of a class that the
-  container does not use is refused in enforce mode, because nothing shows
-  whether its clients contain the handlers of the guard.
+* **A factory that code creates with** :php:`GeneralUtility::makeInstance()`
+  **is guarded.** The constructor of the replacement accepts the one argument of
+  the Core's class and takes the guard from the service of the container. A
+  client factory of a class that the container does not use is refused in
+  enforce mode, because nothing shows whether its clients contain the handlers
+  of the guard. TYPO3 replaces a class only in this method: a factory from
+  :php:`new RequestFactory()` or of an own subclass stays the class of the Core,
+  which only the registered handlers guard.
 
 .. _adr-0016-alternatives:
 
@@ -108,10 +113,10 @@ Consequences
 The registered Core factory gains an earlier validation boundary without
 a second HTTP stack. Incompatible APIs or conflicting registration produce
 a controlled failure. Projects with their own factory replacement need an
-explicit integration. Early bootstrap calls, independent clients and
-direct sockets remain outside this boundary. For an already constructed
-PSR-18 request, raw URI validation remains the caller's responsibility;
-see :ref:`api-raw-uri` and :ref:`security-coverage`.
+explicit integration. Independent clients, also those that code creates while
+TYPO3 boots, and direct sockets remain outside this boundary. For an already
+constructed PSR-18 request, raw URI validation remains the caller's
+responsibility; see :ref:`api-raw-uri` and :ref:`security-coverage`.
 
 .. _adr-0016-verification:
 

@@ -122,14 +122,15 @@ final class AdapterRuntimeFixture
         };
         $this->registration = new RawRequestFactoryRegistration($lookup, $lookup);
         $this->boot         = new DiagnosticBootState();
-        $core               = new GuzzleClientFactory();
-        $guarded            = new $replacement(
+
+        DiagnosticBootState::$registeredInProcess = $register;
+        $core                                     = new GuzzleClientFactory();
+        $guarded                                  = new $replacement(
             $core,
             $this->loader,
             $this->registration,
             $this->engine,
             $this->policy,
-            $this->boot,
             new RequestFactory($core),
         );
         $this->guarded    = $guarded;
@@ -164,6 +165,7 @@ final class AdapterRuntimeFixture
 
     public function restore(): void
     {
+        DiagnosticBootState::$registeredInProcess = false;
         if ($this->hadGlobals) {
             $GLOBALS['TYPO3_CONF_VARS'] = $this->originalGlobals;
         } else {

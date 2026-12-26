@@ -282,8 +282,11 @@ final class FileTransferWireTest extends TestCase
 
     /** @param array<string,mixed> $options */
     #[DataProvider('statedSizes')]
-    public function testADownloadIsCompleteOrFails(array $options, ?string $contents, ?int $nativeCode): void
+    public function testADownloadIsCompleteOrFails(array $options, ?string $contents, ?int $nativeCode, bool $endsAtTheOpeningReply = false): void
     {
+        if ($endsAtTheOpeningReply && version_compare(self::libcurlVersion(), '7.87.0', '<')) {
+            self::markTestSkipped('libcurl before 7.87.0 ends a download at the size in the opening reply');
+        }
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
         $this->certificates[] = $certificate['directory'];
         // Without a pin the client resolves the target itself, so the target is an address there. The
@@ -316,9 +319,9 @@ final class FileTransferWireTest extends TestCase
         yield 'a size of zero, as for an unknown one' => [['sizeReply' => 0], '0123456789', null];
         yield 'a size with text before it' => [['sizeReply' => 'about 10'], '0123456789', null];
         yield 'a size with many leading zeros' => [['sizeReply' => '000000000000000000000010'], '0123456789', null];
-        yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null];
-        yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null];
-        yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE];
+        yield 'the true size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for a (3 bytes).bin (10 bytes).'], '0123456789', null, true];
+        yield 'a size that wins over the opening reply' => [['openingReply' => '125 Data connection open (3 bytes)'], '0123456789', null, true];
+        yield 'a smaller size only in the opening reply' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (3 bytes)'], null, CURLE_PARTIAL_FILE, true];
         yield 'an early end that only the opening reply shows' => [['size' => false, 'openingReply' => '150 Opening BINARY mode data connection for ten.bin (10 bytes).', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'an early end that only the opening reply shows beside a size of zero' => [['sizeReply' => 0, 'openingReply' => '125 Data connection open (10 bytes)', 'cutAfter' => 3], null, CURLE_PARTIAL_FILE];
         yield 'a smaller size' => [['sizeReply' => 3], null, CURLE_PARTIAL_FILE];
@@ -332,12 +335,16 @@ final class FileTransferWireTest extends TestCase
 
     /** @param array<string,mixed> $options */
     #[DataProvider('openTlsEnds')]
-    public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options): void
+    public function testATlsDataConnectionWithoutAClosureAlertIsNoDownload(string $scheme, string $tls, array $options, bool $sizeShowsIt = false): void
     {
         $certificate          = ConnectionHarness::certificate('files.fixture.test');
         $this->certificates[] = $certificate['directory'];
         $server               = $this->server($options + ['tls' => $tls, 'certificate' => $certificate['server'], 'cutAbrupt' => true, 'files' => ['/export/ten.bin' => '0123456789']]);
-        $client               = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
+        if (!$sizeShowsIt && self::libcurlAcceptsTheEnd($server, $tls, $certificate['authority'])) {
+            self::assertTrue(version_compare(self::libcurlVersion(), '8.15.0', '<'), 'The manual says that libcurl notices a missing closure alert from 8.15.0 on');
+            self::markTestSkipped('This libcurl does not notice a missing TLS closure alert');
+        }
+        $client = $this->client($server, $scheme, ['caFile' => $certificate['authority']]);
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->download('/export/ten.bin', 1000))[0]);
     }
 
@@ -345,8 +352,40 @@ final class FileTransferWireTest extends TestCase
     {
         foreach (['ftpes' => 'explicit', 'ftps' => 'implicit'] as $scheme => $tls) {
             yield $scheme . ', cut short, size unknown' => [$scheme, $tls, ['size' => false, 'cutAfter' => 3]];
+            yield $scheme . ', cut short, size stated' => [$scheme, $tls, ['cutAfter' => 3], true];
             yield $scheme . ', complete' => [$scheme, $tls, []];
         }
+    }
+
+    /**
+     * Whether libcurl alone, without the guard, reports success for this download. That depends on its
+     * version, on the version of OpenSSL and on patches of the distribution.
+     */
+    private static function libcurlAcceptsTheEnd(FakeFtpProcess $server, string $tls, string $authority): bool
+    {
+        $handle = curl_init(($tls === 'implicit' ? 'ftps' : 'ftp') . '://files.fixture.test:' . $server->port . '/export/ten.bin');
+        self::assertNotFalse($handle);
+        curl_setopt_array($handle, [
+            CURLOPT_RESOLVE               => ['files.fixture.test:' . $server->port . ':127.0.0.1'],
+            CURLOPT_PROXY                 => '',
+            CURLOPT_USERPWD               => 'transfer:fixture pass 9',
+            CURLOPT_USE_SSL               => CURLUSESSL_ALL,
+            CURLOPT_CAINFO                => $authority,
+            CURLOPT_IGNORE_CONTENT_LENGTH => true,
+            CURLOPT_RETURNTRANSFER        => true,
+            CURLOPT_TIMEOUT               => 15,
+        ]);
+        curl_exec($handle);
+
+        return curl_errno($handle) === CURLE_OK;
+    }
+
+    private static function libcurlVersion(): string
+    {
+        $version = curl_version();
+        self::assertIsArray($version);
+
+        return (string) $version['version'];
     }
 
     public function testASizeInTheOpeningReplyOfAListingIsNotCompared(): void
@@ -425,6 +464,40 @@ final class FileTransferWireTest extends TestCase
         self::assertSame('transfer_failed', self::outcome(static fn () => $client->uploadFrom('/export/short.bin', $short, 4096))[0]);
         self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $client->uploadFrom('/export/short.bin', 'not a stream', 1)));
         self::assertSame(['policy', 'option_forbidden'], self::outcome(static fn () => $client->uploadFrom('/export/short.bin', $short, -1)));
+    }
+
+    /**
+     * @param array<string,mixed> $options
+     *
+     * @return array{0:FakeFtpProcess,1:array<string,mixed>} The server, and what the profile needs to trust it
+     */
+    private function tlsServer(string $tls, string $name, array $options): array
+    {
+        if ($tls === 'none') {
+            return [$this->server($options), []];
+        }
+        $certificate          = ConnectionHarness::certificate($name);
+        $this->certificates[] = $certificate['directory'];
+
+        return [$this->server($options + ['tls' => $tls, 'certificate' => $certificate['server']]), ['caFile' => $certificate['authority']]];
+    }
+
+    /**
+     * A TLS 1.3 server sends session tickets after the handshake. libcurl before 8.9.0 has closed the
+     * data connection by then, and what it had not sent yet is lost. It therefore uploads over TLS 1.2.
+     */
+    #[DataProvider('tlsVariants')]
+    public function testAnUploadArrivesCompletelyWhenTheSessionTicketsOfTheServerAreLate(string $scheme, string $serverMode): void
+    {
+        [$server, $profile] = $this->tlsServer($serverMode, 'files.fixture.test', ['lateHandshake' => true]);
+        $client             = $this->client($server, $scheme, $profile);
+        $contents           = FakeFtpProcess::generated('late session tickets', 300000);
+        self::assertSame(['none', null], self::outcome(static fn () => $client->upload('/export/large.bin', $contents)), self::transcript($server->events()));
+        $stored = array_values(array_filter($server->events(), static fn (array $event): bool => $event['event'] === 'stored'));
+        self::assertSame(
+            [300000, hash('sha256', $contents), version_compare(self::libcurlVersion(), '8.9.0', '<') ? 'TLSv1.2' : 'TLSv1.3'],
+            [$stored[0]['bytes'], $stored[0]['sha256'], $stored[0]['protocol']],
+        );
     }
 
     public function testAnEmptyUploadAndAnEmptyDownloadAreOrdinaryTransfers(): void

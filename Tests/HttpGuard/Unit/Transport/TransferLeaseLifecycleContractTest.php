@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Handler\CurlMultiHandler;
+use GuzzleHttp\Promise\Promise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInS
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;
 use RuntimeException;
+use WeakReference;
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -369,6 +371,81 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         self::assertSame(0, $handler->ticks);
         self::assertSame(1, $handler->cancellations);
         self::assertSame(PromiseInterface::REJECTED, $lease->promise()->getState());
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testCancellationDuringBodyPreparationQueuesNoCallbackThatHoldsTheTransfer(): void
+    {
+        [$lease, $driver]                      = $this->lease(new LifecyclePolicy());
+        OfflineCurlMultiHandler::$duringInvoke = static function () use ($lease): void {
+            $lease->promise()->cancel();
+        };
+        // The driver would run the queue after its tick.
+        $lease->tick();
+        self::assertTrue(Utils::queue()->isEmpty());
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testACancelledAttemptReportsNoRefusalWhenItsGrantExpiresAfterwards(): void
+    {
+        $policy                                = new LifecyclePolicy(null, true);
+        [$lease, $driver]                      = $this->lease($policy);
+        $checks                                = 0;
+        OfflineCurlMultiHandler::$duringInvoke = static function () use ($policy, $lease, &$checks): void {
+            $lease->promise()->cancel();
+            $policy->clock->duringNow = static function () use ($policy, &$checks): void {
+                if (++$checks === 2) {
+                    $policy->clock->seconds = 1;
+                }
+            };
+        };
+        $driver->tick();
+        self::assertSame(1, $checks, 'Nothing is checked for an attempt that ends');
+        self::assertSame(['allow'], array_column($policy->reporter->events, 'decision'));
+        $this->assertReleased($lease, $driver);
+    }
+
+    /** The next tick releases the attempt and sends nothing. */
+    public function testACancellationThatFailsInTheNativeLayerIsCompletedWithTheNextTick(): void
+    {
+        $failure                               = new RuntimeException('native cancellation failure');
+        OfflineCurlMultiHandler::$autoResolve  = false;
+        OfflineCurlMultiHandler::$duringInvoke = static function (OfflineCurlMultiHandler $handler) use ($failure): void {
+            $handler->inner = new class ($failure) extends Promise {
+                public function __construct(private readonly RuntimeException $failure)
+                {
+                    parent::__construct();
+                }
+
+                public function cancel(): void
+                {
+                    throw $this->failure;
+                }
+            };
+        };
+        [$lease, $driver] = $this->lease(new LifecyclePolicy());
+        $driver->tick();
+        $lease->promise()->cancel();
+        self::assertSame($failure, $this->rejectReason($lease));
+        self::assertFalse($lease->busy(), 'The failed cancellation is no longer running');
+        self::assertFalse($lease->settled());
+        $driver->tick();
+        self::assertSame(1, OfflineCurlMultiHandler::$instances[0]->ticks, 'A cancelled attempt is not driven on');
+        $this->assertReleased($lease, $driver);
+    }
+
+    public function testACleanupThatEndsTheAttemptOnceMoreRunsOnce(): void
+    {
+        [$lease, $driver]                       = $this->lease(new LifecyclePolicy());
+        $cleanups                               = 0;
+        OfflineCurlMultiHandler::$duringCleanup = static function () use ($lease, &$cleanups): void {
+            if (++$cleanups === 1) {
+                $lease->abandon();
+            }
+        };
+        $this->complete($lease, $driver);
+        self::assertSame(1, $cleanups);
+        OfflineCurlMultiHandler::$duringCleanup = null;
         $this->assertReleased($lease, $driver);
     }
 
@@ -1159,6 +1236,41 @@ final class TransferLeaseLifecycleContractTest extends TestCase
         $driver->tick();
         self::assertInstanceOf(PolicyException::class, $this->rejectReason($lease));
         self::assertSame([['allow', null], ['deny', 'transport_unsupported']], array_map(static fn (DecisionEvent $event): array => [$event->decision, $event->reasonCode], $policy->reporter->events));
+        $this->assertReleased($lease, $driver);
+    }
+
+    /** The native handler can both settle the transfer with a refusal and let it leave the tick. */
+    public function testARefusalThatSettlesTheTransferAndLeavesTheTickIsReportedOnce(): void
+    {
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler): never {
+            $refusal = $handler->constructorOptions['handle_factory']->refuse();
+            $handler->inner->reject($refusal);
+            Utils::queue()->run();
+
+            throw $refusal;
+        };
+        $policy           = new LifecyclePolicy();
+        [$lease, $driver] = $this->lease($policy);
+        $driver->tick();
+        self::assertInstanceOf(PolicyException::class, $this->rejectReason($lease));
+        self::assertSame(['allow', 'deny'], array_column($policy->reporter->events, 'decision'));
+        $this->assertReleased($lease, $driver);
+    }
+
+    /** A handle that waits for another request would keep the connection of this one open. */
+    public function testAReleasedNativeHandleIsNotKept(): void
+    {
+        $handle                              = null;
+        OfflineCurlMultiHandler::$duringTick = static function (OfflineCurlMultiHandler $handler) use (&$handle): void {
+            $factory = $handler->constructorOptions['handle_factory'];
+            $easy    = $factory->create($handler->request, []);
+            $handle  = WeakReference::create($easy->handle);
+            $factory->release($easy);
+        };
+        [$lease, $driver] = $this->lease(new LifecyclePolicy());
+        $this->complete($lease, $driver);
+        self::assertInstanceOf(WeakReference::class, $handle);
+        self::assertNull($handle->get());
         $this->assertReleased($lease, $driver);
     }
 

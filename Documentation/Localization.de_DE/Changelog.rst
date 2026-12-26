@@ -4,10 +4,24 @@
 Changelog
 =========
 
-.. _changelog-unreleased:
+.. _changelog-020:
 
-Unveröffentlicht
-================
+Version 0.2.0 (2026-12-26)
+==========================
+
+Dieses Release schließt Wege an der Policy vorbei und bindet FTP-, FTPS- und
+Socket-Verbindungen über Verbindungsprofile. Es enthält inkompatible
+Änderungen, die unten gekennzeichnet sind. Nennt ein Absatz keinen engeren
+Bereich, betreffen die beschriebenen Wege an der Policy vorbei jedes Release von
+0.1.0 bis 0.1.5. Die Extension bleibt eine Alpha-Version zur Evaluierung.
+
+Ein Composer-Projekt mit einer Versionsbedingung wie :literal:`^0.1` erhält
+diese Version nicht, und :literal:`composer update` weist nicht darauf hin.
+Dafür ist :literal:`composer require netresearch/nr-http-guard:^0.2`
+auszuführen. Nach einem Update ohne Composer sind sofort alle Caches zu leeren.
+Bis dahin behält TYPO3 den Service-Container des bisherigen Releases, und der
+Guard prüft den HTTP-Client im Container nur wie dieses. Siehe
+:ref:`installation-update`.
 
 Eine abgelehnte Anfrage scheitert für Code, der die Exceptions von Guzzle
 fängt, jetzt wie ein nicht erreichbarer Server, denn :php:`PolicyException`
@@ -28,7 +42,9 @@ powermail enthalten solche Aufrufe. Hatte eine Extension, die TYPO3 vor HTTP
 Guard lädt, schon in ihrer :file:`ext_localconf.php` eine Request-Factory
 erzeugt, erhielten solche Aufrufe stattdessen die Factory des Core. Deren URLs
 wurden nicht streng geprüft, und sie sendete ohne Policy, wenn eine Extension
-das Array :literal:`HTTP.handler` ersetzt hatte. Siehe :ref:`api-core`.
+das Array :literal:`HTTP.handler` ersetzt hatte oder die übergebene
+Client-Factory die Handler des Guards ausließ. Betroffen sind 0.1.0 bis 0.1.5.
+Siehe :ref:`api-core`.
 
 In den Modi observe und disabled sendet die Request-Factory von TYPO3 einen
 Request, den eine Extension in ihrer :file:`ext_localconf.php` stellt, auch
@@ -37,8 +53,10 @@ nach Ladereihenfolge der Extensions mit :literal:`configuration_invalid` ab. Im
 Modus enforce lehnt die Factory ihn jetzt in jeder Reihenfolge ab; bis 0.1.5
 sendete sie ihn ohne Policy, wenn TYPO3 die Extension nach HTTP Guard lud. Eine
 Request-Factory, die Code mit einem Argument erzeugt, bevor TYPO3 HTTP Guard
-lädt, ist die Klasse des Core und sendet in jedem Modus ohne den Guard. Siehe
-:ref:`security-coverage`.
+lädt, ist die Klasse des Core. Sie sendet ohne den Guard, bis dessen Handler
+registriert sind, und später dann, wenn eine andere Extension das Array
+:literal:`HTTP.handler` ersetzt hat oder ihre Client-Factory die Handler
+auslässt. Siehe :ref:`security-coverage`.
 
 Ein Aufruf von :php:`forEndpoint()` oder :php:`fetch()`, bevor der Guard
 registriert ist, legt die Policy nicht mehr fest, zum Beispiel aus einem
@@ -47,6 +65,16 @@ Log-Writer, der einen Eintrag erhält, während TYPO3 die Dateien
 bisher ab, behielt aber die Policy und die Log-Writer dieses Moments: Was eine
 :file:`ext_localconf.php` danach setzte, blieb bis zum Ende des Prozesses ohne
 Wirkung.
+
+TYPO3 startet auch dann, wenn sich ein Log-Writer für die Entscheidungen des
+Guards nicht erzeugen lässt, zum Beispiel weil seine Logdatei einem anderen
+Benutzer gehört. Bisher endete jeder Webaufruf und fast jeder Befehl mit diesem
+Fehler, in jedem Modus und in jedem Release von 0.1.0 bis 0.1.5, weil der Guard
+die Log-Writer beim Booten von TYPO3 erzeugte. Sie entstehen nun erst beim
+ersten Eintrag. Solange das scheitert, prüft der Guard jeden Request wie sonst,
+loggt aber keine seiner Entscheidungen, und keine Meldung weist darauf hin: Nach
+jeder Änderung der Log-Konfiguration ist deshalb zu prüfen, ob eine Ablehnung
+einen Eintrag hinterlässt.
 
 Eine Ablehnung behält ihren Grund, wenn ein Handler zwischen den beiden Handlern
 des Guards den Request wiederholt, zum Beispiel eine Retry-Middleware. Bisher
@@ -165,13 +193,16 @@ synchrone Warten auf den Transfer, den der Aufrufer gerade erwartete. Siehe
 Die Request-Option :literal:`force_ip_resolve` wählt unter den genehmigten
 Adressen aus, bevor die Verbindung gepinnt wird. Hat der Host keine genehmigte
 Adresse der gewählten Familie, wird der Request mit
-:literal:`resolution_unverified` abgelehnt. Die Option ging an libcurl, das von
+:literal:`resolution_unverified` abgelehnt. Das gilt auch für eine IP-Adresse in
+der URL. Je nach Version von libcurl ging ein solcher Request bisher an eine
+genehmigte Adresse der anderen Familie. Die Option ging an libcurl, das von
 7.86.0 bis 8.19.0 einen :literal:`CURLOPT_RESOLVE`-Pin ohne Adresse dieser
 Familie verwirft und stattdessen den System-Resolver fragt. Enthielt die
 DNS-Antwort nur die andere Familie, konnte ein geschützter Request so an eine
 Adresse gehen, die die Policy nie genehmigt hatte; die Prüfung der verbundenen
 Adresse lehnte ihn erst nach dem Versand ab, und nur wenn das Ziel antwortete.
-Sie erfasst nun auch eine Verbindung ohne Antwort. Betroffen sind 0.1.0 bis 0.1.5,
+Sie erfasst nun auch eine Übertragung ohne Antwort, wenn libcurl die Adresse
+nennt. Betroffen sind 0.1.0 bis 0.1.5,
 sofern die Option gesetzt ist, für einen Request oder mit
 :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['force_ip_resolve']` für alle. Der
 Observe-Modus meldet einen solchen Request als :literal:`unverifiable`. Siehe
@@ -183,14 +214,17 @@ IPv6-Unterstützung hat. Ein solches libcurl übergeht diese Adressen, und vor
 7.78.0 verwirft es dann den Pin und fragt stattdessen den System-Resolver. Ein
 geschützter Request konnte so an eine Adresse gehen, die die Policy nie
 genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
-Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl. Siehe
-:ref:`security-attempt`.
+Versand ab. Betroffen sind 0.1.0 bis 0.1.5 mit einem solchen libcurl; der
+Bereich ergibt sich aus dem Lesen des Codes, nicht aus einem Test mit einem
+solchen libcurl. Siehe :ref:`security-attempt`.
 
 Jedes native Handle schaltet den prozessweiten DNS-Cache von libcurl aus. PHP
 8.2 und 8.3 ohne Thread-Sicherheit schalten ihn für jedes Handle ein, und
-libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, behielten dann eine
-Adresse, die anderer curl-Code desselben Prozesses für Host und Port
-zwischengespeichert hatte, statt des :literal:`CURLOPT_RESOLVE`-Pins. Ein
+libcurl 7.59.x und 7.60.x, die der Guard akzeptiert, verwarfen dann den
+:literal:`CURLOPT_RESOLVE`-Pin, wenn der Cache für Host und Port schon einen
+Eintrag aus einem früheren curl-Request desselben Prozesses enthielt, mit oder
+ohne Guard. Die Verbindung nutzte die Adresse eines früheren geschützten
+Requests, oder libcurl fragte den System-Resolver. Ein
 geschützter Request konnte so an eine Adresse gehen, die die Policy nie
 genehmigt hatte; die Prüfung der verbundenen Adresse lehnte ihn erst nach dem
 Versand ab. Ein Handle, auf dem sich die Option nicht setzen lässt, wird mit
@@ -215,7 +249,9 @@ nicht. Ein solcher Request ist nach dem Boot zu senden; ein Listener für das
 :literal:`after: 'nr-http-guard/register'`. Die Modi observe und disabled senden
 alle diese Requests; nach dem Boot meldet der Modus observe einen Request ohne
 die Handler des Guards als :literal:`would_deny` mit
-:literal:`configuration_invalid`. Siehe :ref:`security-coverage`.
+:literal:`configuration_invalid`. Wie bisher lehnt die Factory ihre Requests in
+jedem Modus ab, wenn eine Extension nach dem Boot einen Handler vor oder hinter
+denen des Guards hinzufügt. Siehe :ref:`security-coverage`.
 
 Jeder Request des HTTP-Clients, den TYPO3 in seinem Container bereithält, wird
 geprüft. Im Modus enforce wird er mit :literal:`configuration_invalid`
@@ -236,30 +272,34 @@ Request sagt, gilt auch hier. Die Modi observe und disabled senden einen Request
 ohne die Handler des Guards, und nach dem Boot meldet der Modus observe ihn
 ebenfalls. Der Guard holt außerdem seinen Logger erst mit dem ersten Ereignis
 statt bei der Registrierung, weil TYPO3 die Log-Writer zusammen mit dem Logger
-erzeugt. Lässt sich ein Log-Writer nicht erzeugen, zum Beispiel weil seine
-Logdatei einem anderen Benutzer gehört, startet TYPO3 deshalb, und der Guard
-prüft jeden Request, loggt aber keine seiner Entscheidungen: Nach der
-Einrichtung ist zu prüfen, ob eine Ablehnung einen Eintrag hinterlässt. Weder
-diese noch die vorige Prüfung erfasst einen Client, den Code mit der
-Client-Factory des Core erzeugt, eine Request-Factory, die Code mit einem
-Argument erzeugt, bevor TYPO3 HTTP Guard lädt, oder einen Client im Container,
-den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt.
-Siehe :ref:`security-coverage`.
+erzeugt. Weder diese noch die vorige Prüfung erfasst einen Client, den Code mit
+der Client-Factory des Core erzeugt, eine Request-Factory aus
+:php:`new RequestFactory()` oder einer eigenen Unterklasse, eine, die Code mit
+einem Argument erzeugt, bevor TYPO3 HTTP Guard lädt, einen Client im Container,
+den ein Projekt mit einer eigenen Factory oder mit einer Expression erzeugt,
+oder die Clients einer Klasse, die ein Projekt an die Stelle der Client-Factory
+des Core setzt. Siehe :ref:`security-coverage`.
 
 Auch die Requests eines Log-Writers, der die Log-Einträge mit dem HTTP-Client
 des Containers sendet, werden geprüft. **Das ist eine inkompatible Änderung:**
 Ein solcher Writer erzeugte den Client oft, bevor der Guard registriert war,
 sodass seine Requests ohne Policy gesendet wurden. Im Modus enforce braucht ein
 Log-Server im internen Netz jetzt ein Endpoint-Profil, und der Writer muss den
-gebundenen Client dieses Profils verwenden. Der Guard loggt auch seine
-Entscheidungen über die Requests eines Writers. Für einen solchen Request ruft
-er die Log-Writer von TYPO3 nur noch einmal auf, auch wenn der Writer nicht auf
-die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu 60 Einträge aus, wenn
-die Policy den Log-Server ablehnte, und eine endlose Kette, wenn der Guard auch
-die erlaubten Requests loggte (:literal:`logging.allowedSampleRate` 1). Ein
-Request, den der Writer später sendet, etwa aus einem Promise-Callback oder am
-Ende des Web-Requests, zählt als Request der Anwendung. Siehe
-:ref:`api-sdk-options`.
+gebundenen Client dieses Profils verwenden. Jeder Eintrag wartet auf den
+Log-Server, und der Client bezieht seine Zeitlimits nur aus
+:literal:`HTTP.timeout` und :literal:`HTTP.connect_timeout`: Ohne ein kurzes
+Limit kann ein Log-Server, der nicht antwortet, die Website anhalten. Der Guard
+loggt auch seine Entscheidungen über die Requests eines Writers. Für einen
+solchen Request ruft er die Log-Writer von TYPO3 nur noch einmal auf, auch wenn
+der Writer nicht auf die Antwort wartet; bis 0.1.5 löste eine Ablehnung bis zu
+60 Einträge aus, wenn die Policy den Log-Server ablehnte, und eine endlose
+Kette, wenn der Guard auch die erlaubten Requests loggte
+(:literal:`logging.allowedSampleRate` 1). Ein Request, den der Writer später
+sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests, zählt als
+Request der Anwendung. Während der Writer einen Eintrag sendet, fehlt eine
+Ablehnung im Log, wenn ein Promise-Callback der Anwendung einen Request an
+denselben Server startet und die Policy ihn aus demselben Grund ablehnt; der
+Request wird abgelehnt und gezählt. Siehe :ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
@@ -300,12 +340,25 @@ auftritt. Ein einzelner Backslash im Host wird bereits an der dafür
 vorgesehenen Prüfung erkannt; die Entscheidungen bleiben gleich, weil die
 spätere Validierung solche Hosts schon bisher abgelehnt hat.
 
+Public Fetch nennt im Header :literal:`User-Agent` die aktuelle Release-Reihe,
+:literal:`HTTP-Guard-PublicFetch/0.2`. Der Betreiber eines Servers kann eine
+Regel für den bisherigen Wert :literal:`HTTP-Guard-PublicFetch/0.1` haben.
+
+:literal:`http-guard:doctor` meldet :literal:`configuration_invalid` mit
+Exitcode 3, wenn ein Projekt eine eigene Klasse an die Stelle der Client-Factory
+des Core gesetzt hat und deren Clients die Handler des Guards auslassen. Dann
+prüft nichts die Requests der Request-Factory von TYPO3 und des Clients im
+Container, der Befehl antwortete aber mit :literal:`protected: true`. Dasselbe
+meldet er, wenn Guzzle die HTTP-Einstellungen von TYPO3 ablehnt, etwa eine
+fehlerhafte :literal:`base_uri`, und keinen Client erzeugt: Dann scheitert jeder
+Request.
+
 :literal:`http-guard:policy-check` wendet die Einstellung
 :literal:`HTTP.force_ip_resolve` von TYPO3 an, wie jede Anfrage. Der Befehl gab
 :literal:`allow` für einen Host ohne genehmigte Adresse dieser Familie aus,
 obwohl dessen Anfragen mit :literal:`resolution_unverified` abgelehnt werden.
 
-.. _changelog-unreleased-connections:
+.. _changelog-020-connections:
 
 Gebundene Nicht-HTTP-Verbindungen
 ---------------------------------
@@ -332,8 +385,8 @@ des Zertifikats; der Common Name zählt nicht.
 Verbindungsprofile mit überfälliger Prüfung auf, und :literal:`config-check`
 zählt die Profile.
 
-Installationen ohne Verbindungsprofile behalten Verhalten und
-Policyrevision. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
+Ohne Verbindungsprofile ändert diese Funktion weder das Verhalten noch die
+Policy-Revision einer Installation. SFTP und SSH laufen über eine SSH-Bibliothek auf einem
 geschützten Socket; HTTP Guard liefert keine SSH-Implementierung. Kein
 automatisierter Test kontaktiert einen echten FTP- oder SSH-Server; die
 Clients liefen von Hand gegen vsftpd 3.0.5 und, mit phpseclib 3.0.60, gegen
@@ -455,7 +508,7 @@ Der Publisher des ersten Tags wurde vor Artefakten und TER-Veröffentlichung
 blockiert. Version 0.1.1 behielt den Schutz bei und korrigierte diesen Workflow.
 
 Der `vollständige Changelog des Repositorys
-<https://github.com/netresearch/typo3_http_guard/blob/main/CHANGELOG.md>`_
+<https://github.com/lufox-digital/typo3_http_guard/blob/main/CHANGELOG.md>`_
 erhält die Originaleinträge. Prüfergebnisse gelten für ihren dokumentierten
 Quellstand und nicht automatisch für spätere Versionen. Der Alpha-Status
 belegt keine menschliche Sicherheitsprüfung, keinen Betreiberpilot, keine
