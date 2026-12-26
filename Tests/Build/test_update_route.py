@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -58,6 +59,17 @@ class UpdateRouteTest(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertIn('HEAD is v0.1.5 itself', result.stderr)
         self.assertFalse(self.trace.exists())
+
+    def test_a_failed_update_leaves_no_summary_of_an_earlier_run(self):
+        evidence = self.root / 'evidence'
+        evidence.mkdir()
+        (evidence / 'update-summary.json').write_text('{"status": "PASS"}')
+        result = subprocess.run([sys.executable, str(SOURCE / 'Build/Fixtures/run-matrix.py'), '--classic',
+                                 '--runtime', str(self.root / 'no-sites'), '--evidence', str(evidence),
+                                 '--previous', 'previous.zip', '--update', 'new.zip'],
+                                env=self.env, capture_output=True, text=True, check=False)
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual([], list(evidence.iterdir()))
 
     def test_unsupported_arguments_are_refused(self):
         self.commit()

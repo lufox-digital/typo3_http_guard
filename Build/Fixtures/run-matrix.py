@@ -150,6 +150,8 @@ def update(fixture):
 
 
 if arguments.update:
+    # A summary of an earlier run must not answer for a run that fails.
+    (evidence / 'update-summary.json').unlink(missing_ok=True)
     for fixture in ('classic13', 'classic14'):
         update(fixture)
     (evidence / 'update-summary.json').write_text(json.dumps({'status': 'PASS', 'runs': summary}, indent=2) + '\n')
