@@ -8,8 +8,8 @@ Dieser Leitfaden erklärt HTTP Guard für alle, die TYPO3-Extensions oder
 Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er
 beschreibt das Grundprinzip in einfachen Worten, zeigt, welche API zu
 welcher Aufgabe passt, und führt durch eine erste Integration. Alle
-Beispiele des Leitfadens wurden zuletzt am 25. Dezember 2026 mit dem Code
-des Commits :literal:`de52552` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
+Beispiele des Leitfadens wurden zuletzt am 26. Dezember 2026 mit dem Code
+des Commits :literal:`a2c7cf3` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
 7.19.1 und unter TYPO3 14.3.14 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 
 .. _developer-mental-model:

@@ -199,7 +199,7 @@ the setup, the views, the risk levels, the stored data and the limits.
 
 The [developer guide](Documentation/DeveloperGuide/Index.rst) and its
 [how-to recipes](Documentation/DeveloperGuide/HowTo.rst) explain these examples
-in full. They were last run on 2026-12-25 with the code of commit `de52552`, on
+in full. They were last run on 2026-12-26 with the code of commit `a2c7cf3`, on
 TYPO3 13.4 with Guzzle 7 and on TYPO3 14.3 with Guzzle 8. GitHub's preview of
 the manual shows only the file names of the complete classes:
 [`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),

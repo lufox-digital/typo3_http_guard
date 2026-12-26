@@ -16,8 +16,8 @@ connection to one or changes the policy. Only :literal:`policy-check` and
 :literal:`connection-check` send DNS queries. The fields
 :literal:`"httpSent":false` and :literal:`"connectionOpened":false` say this
 about the command, not about later requests of an application. The sample
-outputs on this page are real outputs, last compared on 2026-12-25 with the
-code of commit :literal:`de52552`; version numbers and revisions differ per
+outputs on this page are real outputs, last compared on 2026-12-26 with the
+code of commit :literal:`a2c7cf3`; version numbers and revisions differ per
 installation.
 
 A sixth command, :literal:`http-guard:statistics-prune`, belongs to the
