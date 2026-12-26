@@ -323,16 +323,29 @@ included. Before you remove the key, change or disable each service that uses
 :ref:`connections-usage`. Without its profile a service gets no client, and a
 version before 0.2.0 does not have this interface.
 
-Without a command line or access to PHP-FPM, use the Install Tool. It also opens
-while the website answers with HTTP 500. Create the file
-:file:`typo3conf/ENABLE_INSTALL_TOOL`, open :literal:`/?__typo3_install` on
-TYPO3 14.3 or :literal:`/typo3/install.php` on TYPO3 13.4, log in with the
-password of the Install Tool and choose :guilabel:`Maintenance > Flush cache`
-twice: the button empties OPcache last, so the first time TYPO3 can still build
-the service container from the former files. In place of
-:literal:`extension:setup`, use :guilabel:`Analyze Database Structure` there.
-The last resort for the caches is to delete the folder
-:file:`typo3temp/var/cache/`.
+Without a command line or access to PHP-FPM, use the backend and the Install
+Tool:
+
+1.  In the cache menu at the top of the backend, choose
+    :guilabel:`Flush all caches`. This empties OPcache, but not the service
+    container. If the backend answers with HTTP 500, go on with step 2.
+2.  Open the Install Tool. It also opens while the website answers with
+    HTTP 500: create the file :file:`typo3conf/ENABLE_INSTALL_TOOL`, open
+    :literal:`/?__typo3_install` on TYPO3 14.3 or :literal:`/typo3/install.php`
+    on TYPO3 13.4 and log in with the password of the Install Tool.
+3.  Choose :guilabel:`Maintenance > Flush cache`. TYPO3 then builds its new
+    service container.
+4.  In place of :literal:`extension:setup`, use
+    :guilabel:`Analyze Database Structure` there.
+5.  Open a page and the :ref:`control-center`. The box at the top says whether
+    requests are protected.
+
+If step 3 ends with an error, OPcache still holds former PHP files, and TYPO3
+cannot build the service container from them. Wait as long as
+:literal:`opcache.revalidate_freq` says, 2 seconds by default, and choose
+:guilabel:`Flush cache` again. With :literal:`opcache.validate_timestamps=0`,
+PHP has to be reloaded then. If the Install Tool does not open, the last resort
+is to delete the folder :file:`typo3temp/var/cache/`.
 
 Rebuild the caches and restart long-running workers after each policy or
 package change: a client keeps the policy with which it was created.

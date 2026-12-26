@@ -118,7 +118,8 @@ In den Modi :literal:`observe` und :literal:`disabled` belegt ein negatives
 Ergebnis nicht, dass ein Client anhält: Er versucht die Verbindung auch dann,
 wenn das Profil abgelaufen ist, die Policy die Adresse ablehnt, der Host nicht
 überprüfbar ist oder eine Proxyvariable gesetzt ist; siehe
-:ref:`connections-operations-modes`.
+:ref:`connections-operations-modes`. In diesen beiden Modi prüft der Befehl
+nicht, ob libcurl eine freigegebene IPv6-Adresse verwenden kann.
 
 .. code-block:: json
     :caption: Ausgabe für ein erlaubtes Profil (Policyrevision gekürzt)
