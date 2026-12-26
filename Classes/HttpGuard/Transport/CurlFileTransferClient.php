@@ -282,15 +282,10 @@ final readonly class CurlFileTransferClient implements FileTransferClientInterfa
                 if (preg_match('/^\d{3} /', $chunk, $code) === 1) {
                     $codes .= $code[0];
                 }
-                $peer = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
-                if ($replies instanceof FtpReplyCheck && !$replies->accepts($chunk, is_string($peer) ? $peer : '') && $enforced) {
-                    return -1;
-                }
-                if ($inspect instanceof Closure && !$inspect($chunk)) {
-                    return -1;
-                }
+                $peer     = curl_getinfo($handle, CURLINFO_PRIMARY_IP);
+                $accepted = !$replies instanceof FtpReplyCheck || $replies->accepts($chunk, is_string($peer) ? $peer : '') || !$enforced;
 
-                return strlen($chunk);
+                return $accepted && (!$inspect instanceof Closure || $inspect($chunk)) ? strlen($chunk) : -1;
             };
             $handle = curl_init();
             try {
