@@ -30,10 +30,15 @@ Runtime requirements
     example on RHEL 8. Such a libcurl does not resume a session in TLS 1.3,
     and by default vsftpd and ProFTPD refuse a data connection that does
     not. If the server accepts only TLS 1.3, these operations end with
-    :literal:`tls_failed` before the login. With libcurl 8.6.0, a download
-    or a directory list over :literal:`ftps` or :literal:`ftpes` can stall
-    and end with :literal:`timeout`, for example with vsftpd. That is a
-    fault of this libcurl release alone.
+    :literal:`tls_failed` before the login. The same happens with a server
+    that offers no TLS 1.2 for its certificate. An example is vsftpd 3.0.5
+    on Alpine Linux 3.22 with an ECDSA certificate and without the setting
+    :literal:`ssl_ciphers`. Each of these changes solved it in a test with
+    this server: set :literal:`ssl_ciphers=HIGH`, use an RSA certificate, or
+    run PHP with a newer libcurl (tested with 8.14.1).
+*   With libcurl 8.6.0, a download or a directory list over :literal:`ftps`
+    or :literal:`ftpes` can stall and end with :literal:`timeout`, for
+    example with vsftpd. That is a fault of this libcurl release alone.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
@@ -319,9 +324,12 @@ when the server also names another address in its reply to :literal:`PASV`. Over
 IPv6, an upload or a directory list that such a server refuses can be reported
 as :literal:`transfer_failed`.
 
-Some servers refuse the command :literal:`SIZE` for every file. If the TLS
-handshake of the data connection fails there, a download can be reported as
-:literal:`remote_not_found` although the file exists.
+If the TLS handshake of the data connection fails for another reason, two
+settings of a server can still make it look like a refused file. When the server
+refuses :literal:`SIZE` for every file, a download can be reported as
+:literal:`remote_not_found`. When it accepts :literal:`EPSV` but refuses
+:literal:`PASV`, an upload can be reported as :literal:`remote_denied` and a
+directory list as :literal:`remote_not_found`.
 
 .. _connections-operations-modes:
 
