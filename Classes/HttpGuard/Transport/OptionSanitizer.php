@@ -130,7 +130,7 @@ final readonly class OptionSanitizer
             }
         }
         $verify = array_key_exists('verify', $options) ? $options['verify'] : true;
-        if (!is_bool($verify) && (!is_string($verify) || !is_readable($verify)) || $this->requireVerification && $verify === false) {
+        if (!is_bool($verify) && !$this->readableFile($verify) || $this->requireVerification && $verify === false) {
             throw new PolicyException('option_forbidden');
         }
         foreach (['cert', 'ssl_key'] as $key) {
@@ -142,7 +142,7 @@ final readonly class OptionSanitizer
                     }
                     $value = $value[0];
                 }
-                if (!is_string($value) || !is_readable($value)) {
+                if (!$this->readableFile($value)) {
                     throw new PolicyException('option_forbidden');
                 }
             }
@@ -152,8 +152,9 @@ final readonly class OptionSanitizer
                 throw new PolicyException('option_forbidden');
             }
         }
+        // Guzzle looks for the folder of such a path. PHP would log in to the server of an ftp:// URL to do so.
         foreach (['sink', '__guzzle_auth_original_sink'] as $key) {
-            if (isset($options[$key]) && !is_string($options[$key]) && !is_resource($options[$key]) && !$options[$key] instanceof StreamInterface) {
+            if (isset($options[$key]) && !is_resource($options[$key]) && !$options[$key] instanceof StreamInterface && (!is_string($options[$key]) || preg_match('~^ftps?://~i', $options[$key]) === 1)) {
                 throw new PolicyException('option_forbidden');
             }
         }
@@ -307,6 +308,12 @@ final readonly class OptionSanitizer
         if (array_key_exists('proxy', $options) && !in_array($options['proxy'], ['', null, []], true)) {
             throw new PolicyException('proxy_unsupported');
         }
+    }
+
+    /** Whether libcurl can read this file. It takes no URL, but is_readable() would log in to the server of an ftp:// URL. */
+    private function readableFile(mixed $path): bool
+    {
+        return is_string($path) && !str_contains($path, '://') && is_readable($path);
     }
 
     private function nonnegativeNumber(mixed $value): bool
