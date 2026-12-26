@@ -141,11 +141,11 @@ final class OptionSanitizerContractTest extends TestCase
 
     public static function filesByUrl(): iterable
     {
-        yield 'verify' => ['verify', static fn (string $url): string => $url];
-        yield 'sink' => ['sink', static fn (string $url): string => $url];
-        yield 'sink with TLS in capital letters' => ['sink', static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
-        foreach (['cert', 'ssl_key'] as $name) {
+        foreach (['verify', 'cert', 'ssl_key', 'sink'] as $name) {
             yield $name => [$name, static fn (string $url): string => $url];
+            yield $name . ' with TLS in capital letters' => [$name, static fn (string $url): string => str_replace('ftp:', 'FTPS:', $url)];
+        }
+        foreach (['cert', 'ssl_key'] as $name) {
             yield $name . ' with a passphrase' => [$name, static fn (string $url): array => [$url, 'x']];
         }
     }
