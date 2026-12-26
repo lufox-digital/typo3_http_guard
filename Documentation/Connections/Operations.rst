@@ -106,7 +106,8 @@ With an ID the command evaluates the profile as a client in
 opened. In :literal:`observe` and :literal:`disabled` mode, a negative result
 does not prove that a client stops: it also tries to connect when the profile
 has expired, the policy refuses the address, the host is unverified or a proxy
-variable is set; see :ref:`connections-operations-modes`.
+variable is set; see :ref:`connections-operations-modes`. In these two modes the
+command does not check whether libcurl can use an approved IPv6 address.
 
 .. code-block:: json
     :caption: Output for a permitted profile (policy revision shortened)

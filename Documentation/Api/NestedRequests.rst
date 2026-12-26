@@ -87,8 +87,9 @@ decision to log. When the log server gets nothing, check the profile:
 command checks a GET request, so it answers :literal:`endpoint_mismatch` for a
 profile that permits only :literal:`POST`. This confirms that the profile
 exists and has not expired. A wrong scheme, host or port in the profile gives
-the same answer, and the command resolves no address then. Compare the three
-with the log server, and test the writer with a real log entry.
+the same answer, and the command resolves no address then. Compare the three and
+:literal:`allowedCidrs` with the log server, and test the writer with a real log
+entry.
 
 A decision reporter of your own that sends a request for every event has to skip
 the events whose property :php:`nested` is :php:`true`. A resolver of your own
