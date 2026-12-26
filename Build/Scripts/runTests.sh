@@ -17,11 +17,12 @@ while getopts 's:p:t:b:f:h' option; do
         b) container_bin=$OPTARG ;;
         f) fixture_path=$OPTARG ;;
         h)
-            printf '%s\n' 'HTTP Guard tests: -s unit|integration|classic|mode|native|mutation|mutation-native|architecture|fuzz|performance' \
+            printf '%s\n' 'HTTP Guard tests: -s unit|integration|classic|update|mode|native|mutation|mutation-native|architecture|fuzz|performance' \
                 'No -p/-t: use installed host PHP and the project suite.' \
                 'Explicit -p/-t: delegate to the installed shared container runner.' \
                 '-f selects a prepared genuine Core fixture for integration, classic and mode.' \
                 'integration: [classic]; classic: [active|prepare]; mode: observe|disabled [classic].' \
+                'update: [start tag]; installs the last release without Composer, exchanges the files, needs host PHP and network.' \
                 'Fixture routes validate -t against the fixture; other suites update the development graph.' \
                 'Use -- before PHPUnit/tool arguments. Native targets are owned per run.'
             exit 0 ;;
@@ -32,7 +33,7 @@ shift $((OPTIND - 1))
 functional_suite=false
 case "$suite" in
     integration|classic|mode) functional_suite=true ;;
-    unit|native|mutation-native|architecture|mutation|fuzz|performance) ;;
+    unit|update|native|mutation-native|architecture|mutation|fuzz|performance) ;;
     *) printf 'Unsupported suite: %s. Use -h for project suites.\n' "$suite" >&2; exit 2 ;;
 esac
 if $functional_suite; then
@@ -53,6 +54,22 @@ if $functional_suite; then
 elif [[ -n "$fixture_path" ]]; then
     printf '%s\n' '-f is only supported for integration, classic and mode.' >&2
     exit 2
+fi
+if [[ $suite == update ]]; then
+    [[ -z "$php_version$core_version$container_bin" && $# -le 1 ]] || { printf 'update uses the installed host PHP and accepts only a start tag after --.\n' >&2; exit 2; }
+    start=${1:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD)}
+    start_commit=$(git rev-parse --verify --quiet "refs/tags/$start^{commit}") || { printf 'Unknown start tag: %s\n' "$start" >&2; exit 2; }
+    [[ "$start_commit" != "$(git rev-parse HEAD)" ]] || { printf 'HEAD is %s itself. Name the release before it after --.\n' "$start" >&2; exit 2; }
+    git grep -q '"extension-key": "lf_http_guard"' "$start_commit" -- composer.json \
+        || { printf '%s has another extension key. The files of lf_http_guard cannot take its place.\n' "$start" >&2; exit 2; }
+    mkdir -p .Build/runtime
+    runtime=$(mktemp -d "$package_dir/.Build/runtime/update.XXXXXX")
+    printf 'Update from %s, sites in %s\n' "$start" "$runtime"
+    python3 Build/Scripts/build-extension.py --output "$runtime/previous.zip" --source-revision "$start_commit"
+    python3 Build/Scripts/build-extension.py --output "$runtime/new.zip"
+    python3 Build/Fixtures/prepare-classic.py --runtime "$runtime" --archive "$runtime/previous.zip"
+    exec python3 Build/Fixtures/run-matrix.py --classic --runtime "$runtime" --evidence "$runtime/evidence" \
+        --previous "$runtime/previous.zip" --update "$runtime/new.zip"
 fi
 # Map the shared runner's shorthand to the supported Core ranges. Core 13.4.12
 # is the first 13.4 release with the four-argument RequestFactory::request().
