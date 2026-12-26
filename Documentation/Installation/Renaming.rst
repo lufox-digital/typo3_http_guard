@@ -180,34 +180,43 @@ of the commands is usually :file:`typo3/sysext/core/bin/typo3`.
         HTTP Guard is missing.
     3.  Deactivate :literal:`nr_http_guard`.
     4.  Install :literal:`lf_http_guard` from TER and activate it.
-    5.  Change your extensions as described in step 5 and activate them again.
+    5.  Change your extensions as described in step 5, reload PHP-FPM and
+        activate them again. Without the reload, OPcache can still hold the
+        former :file:`ext_emconf.php` of your extension, and TYPO3 then
+        activates :literal:`nr_http_guard` again.
     6.  Run :literal:`extension:setup` and :literal:`cache:flush`.
     7.  Start the cron job again. If it ran in the meantime, look in the
         :guilabel:`Scheduler` module for tasks that are switched off.
 
     If the live system gets its files from a staging system on which the switch
-    is done, copy :file:`typo3conf/ext`, :file:`typo3conf/autoload`,
-    :file:`typo3conf/PackageStates.php` and the settings of steps 3 and 4
-    together in place of these steps, and then run both commands. Without
-    :file:`PackageStates.php`, the site can run without any guard after
-    :literal:`cache:flush`. Without :file:`typo3conf/autoload`, every page ends
-    with status 500 until the command :literal:`dumpautoload` has run.
+    is done, copy the files in place of these steps:
+    :file:`typo3conf/ext`, :file:`typo3conf/autoload`, the settings of steps 3
+    and 4 and, **last of all**, :file:`typo3conf/PackageStates.php`. Then reload
+    PHP-FPM and run both commands. If TYPO3 starts while
+    :file:`PackageStates.php` names an extension whose folder is missing, also
+    for a command or a cron job, it removes the extension from the file for
+    good, and the site then runs without it. Without :file:`PackageStates.php`,
+    the site can run without any guard after :literal:`cache:flush`. Without
+    :file:`typo3conf/autoload`, every page ends with status 500 until the
+    command :literal:`dumpautoload` has run.
 
     :file:`PackageStates.php` also holds the list of active extensions. If other
     extensions are active on the live system than on the staging system, keep
-    the file of the live system and the folders of these extensions. In this
-    file, replace only the entry :literal:`nr_http_guard` by
-    :literal:`lf_http_guard`, both the key and the path, and run
-    :literal:`dumpautoload` before the two commands.
+    the file of the live system and the folders of these extensions. When all
+    other files are in place, replace only the entry :literal:`nr_http_guard` by
+    :literal:`lf_http_guard` in this file, both the key and the path. Then run
+    :literal:`dumpautoload`, reload PHP-FPM and run the two commands.
 
     In another order, every page can end with status 500, and the Extension
     Manager no longer opens: when one of your extensions misses HTTP Guard, or
     when both versions are active, which TYPO3 does not prevent. Then remove the
     entries of your extensions from :file:`typo3conf/PackageStates.php`, and
-    also the entry :literal:`lf_http_guard` if both versions stand there. Run
-    :literal:`cache:flush` and continue in the right order.
+    also the entry :literal:`lf_http_guard` if both versions stand there. Reload
+    PHP-FPM, run :literal:`cache:flush` and continue in the right order.
 
-7.  Restart PHP-FPM and all long-lived workers, then check the result:
+7.  Restart PHP-FPM and all long-lived workers, then open a page and check the
+    result. If the page ends with status 500, run :literal:`cache:flush` and
+    restart PHP-FPM once more:
 
     .. code-block:: bash
         :caption: After the switch
@@ -245,17 +254,21 @@ the old settings are still there, and the old version reads them. In a classic
 installation, stop the cron job of the scheduler and go through step 6 backwards
 in the Extension Manager: deactivate your own extensions, deactivate
 :literal:`lf_http_guard`, activate :literal:`nr_http_guard`, restore your code,
-activate your extensions again, run :literal:`cache:flush` and start the cron
-job again. At the end, :literal:`http-guard:config-check` must show the
-:literal:`policyRevision` from step 1.
+reload PHP-FPM, activate your extensions again, run :literal:`cache:flush` and
+start the cron job again.
 
 If you copy the files back instead, take them from a backup of the live system,
 because other extensions can be active on another system. Also copy
-:file:`typo3conf/autoload` and :file:`typo3conf/PackageStates.php`. If one of
-them is missing, every page ends with status 500. After :literal:`cache:flush`,
-a site without the former :file:`PackageStates.php` can then run without any
-guard. If only :file:`typo3conf/autoload` is missing, run the command
-:literal:`dumpautoload`.
+:file:`typo3conf/autoload` and, last of all,
+:file:`typo3conf/PackageStates.php`, as in step 6. Then reload PHP-FPM and run
+:literal:`cache:flush`. If one of the two is missing, every page ends with
+status 500. After :literal:`cache:flush`, a site without the former
+:file:`PackageStates.php` can then run without any guard. If only
+:file:`typo3conf/autoload` is missing, run the command :literal:`dumpautoload`.
+
+At the end, restart PHP-FPM and all workers.
+:literal:`http-guard:config-check` must show the :literal:`policyRevision` from
+step 1.
 
 .. _rename-lufox-refusal:
 

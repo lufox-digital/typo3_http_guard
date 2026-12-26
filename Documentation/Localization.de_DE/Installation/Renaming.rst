@@ -188,36 +188,46 @@ werden die Befehle meist mit :file:`typo3/sysext/core/bin/typo3` aufgerufen.
         nicht bauen, solange HTTP Guard fehlt.
     3.  :literal:`nr_http_guard` deaktivieren.
     4.  :literal:`lf_http_guard` aus dem TER installieren und aktivieren.
-    5.  Die eigenen Extensions wie in Schritt 5 ändern und wieder aktivieren.
+    5.  Die eigenen Extensions wie in Schritt 5 ändern, PHP-FPM neu laden und
+        die Extensions wieder aktivieren. Ohne das Neuladen kann OPcache noch
+        die frühere :file:`ext_emconf.php` der eigenen Extension enthalten, und
+        TYPO3 aktiviert dann :literal:`nr_http_guard` wieder.
     6.  :literal:`extension:setup` und :literal:`cache:flush` ausführen.
     7.  Den Cronjob wieder starten. Lief er in der Zwischenzeit, im
         Backend-Modul des Schedulers nach abgeschalteten Tasks suchen.
 
     Erhält das Live-System seine Dateien von einem Staging-System, auf dem der
-    Umstieg erledigt ist, anstelle dieser Schritte :file:`typo3conf/ext`,
-    :file:`typo3conf/autoload`, :file:`typo3conf/PackageStates.php` und die
-    Einstellungen aus den Schritten 3 und 4 gemeinsam kopieren und danach beide
-    Befehle ausführen. Ohne :file:`PackageStates.php` kann die Website nach
-    :literal:`cache:flush` ganz ohne Guard laufen. Ohne
+    Umstieg erledigt ist, anstelle dieser Schritte die Dateien kopieren:
+    :file:`typo3conf/ext`, :file:`typo3conf/autoload`, die Einstellungen aus den
+    Schritten 3 und 4 und **ganz zuletzt** :file:`typo3conf/PackageStates.php`.
+    Danach PHP-FPM neu laden und beide Befehle ausführen. Startet TYPO3, während
+    :file:`PackageStates.php` eine Extension nennt, deren Ordner fehlt, auch für
+    einen Befehl oder einen Cronjob, entfernt es die Extension dauerhaft aus der
+    Datei, und die Website läuft dann ohne sie. Ohne :file:`PackageStates.php`
+    kann die Website nach :literal:`cache:flush` ganz ohne Guard laufen. Ohne
     :file:`typo3conf/autoload` endet jede Seite mit dem Status 500, bis der
     Befehl :literal:`dumpautoload` gelaufen ist.
 
     In :file:`PackageStates.php` steht auch die Liste der aktiven Extensions.
     Sind auf dem Live-System andere Extensions aktiv als auf dem Staging-System,
-    diese Datei des Live-Systems und die Ordner dieser Extensions behalten. In
-    der Datei nur den Eintrag :literal:`nr_http_guard` durch
-    :literal:`lf_http_guard` ersetzen, den Schlüssel und den Pfad, und
-    :literal:`dumpautoload` vor den beiden Befehlen ausführen.
+    diese Datei des Live-Systems und die Ordner dieser Extensions behalten.
+    Sobald alle anderen Dateien vollständig sind, in der Datei nur den Eintrag
+    :literal:`nr_http_guard` durch :literal:`lf_http_guard` ersetzen, den
+    Schlüssel und den Pfad. Danach :literal:`dumpautoload` ausführen, PHP-FPM
+    neu laden und die beiden Befehle ausführen.
 
     In einer anderen Reihenfolge kann jede Seite mit dem Status 500 enden, und
     der Extension Manager öffnet sich nicht mehr: wenn einer eigenen Extension
     HTTP Guard fehlt oder wenn beide Versionen aktiv sind, was TYPO3 nicht
     verhindert. Dann die Einträge der eigenen Extensions aus
     :file:`typo3conf/PackageStates.php` entfernen und, wenn beide Versionen dort
-    stehen, auch den Eintrag :literal:`lf_http_guard`. :literal:`cache:flush`
-    ausführen und in der richtigen Reihenfolge fortfahren.
+    stehen, auch den Eintrag :literal:`lf_http_guard`. PHP-FPM neu laden,
+    :literal:`cache:flush` ausführen und in der richtigen Reihenfolge
+    fortfahren.
 
-7.  PHP-FPM und alle langlebigen Worker neu starten, dann das Ergebnis prüfen:
+7.  PHP-FPM und alle langlebigen Worker neu starten, dann eine Seite öffnen und
+    das Ergebnis prüfen. Endet die Seite mit dem Status 500,
+    :literal:`cache:flush` ausführen und PHP-FPM noch einmal neu starten:
 
     .. code-block:: bash
         :caption: Nach dem Umstieg
@@ -257,18 +267,21 @@ beschreibt. Bis Schritt 8 sind die alten Einstellungen noch vorhanden, und die
 alte Version liest sie. In einer klassischen Installation den Cronjob des
 Schedulers anhalten und Schritt 6 im Extension Manager rückwärts durchführen:
 die eigenen Extensions deaktivieren, :literal:`lf_http_guard` deaktivieren,
-:literal:`nr_http_guard` aktivieren, den eigenen Code wiederherstellen, die
-eigenen Extensions wieder aktivieren, :literal:`cache:flush` ausführen und den
-Cronjob wieder starten. Am Ende muss :literal:`http-guard:config-check` die
-:literal:`policyRevision` aus Schritt 1 zeigen.
+:literal:`nr_http_guard` aktivieren, den eigenen Code wiederherstellen, PHP-FPM
+neu laden, die eigenen Extensions wieder aktivieren, :literal:`cache:flush`
+ausführen und den Cronjob wieder starten.
 
 Werden stattdessen die Dateien zurückkopiert, sie aus einer Sicherung des
 Live-Systems nehmen, weil auf einem anderen System andere Extensions aktiv sein
-können. Auch :file:`typo3conf/autoload` und :file:`typo3conf/PackageStates.php`
-zurückkopieren. Fehlt eines davon, endet jede Seite mit dem Status 500. Nach
-:literal:`cache:flush` kann eine Website ohne die frühere
+können. Auch :file:`typo3conf/autoload` und, wie in Schritt 6 ganz zuletzt,
+:file:`typo3conf/PackageStates.php` zurückkopieren. Danach PHP-FPM neu laden und
+:literal:`cache:flush` ausführen. Fehlt eines von beiden, endet jede Seite mit
+dem Status 500. Nach :literal:`cache:flush` kann eine Website ohne die frühere
 :file:`PackageStates.php` dann ganz ohne Guard laufen. Fehlt nur
 :file:`typo3conf/autoload`, den Befehl :literal:`dumpautoload` ausführen.
+
+Am Ende PHP-FPM und alle Worker neu starten. :literal:`http-guard:config-check`
+muss die :literal:`policyRevision` aus Schritt 1 zeigen.
 
 .. _rename-lufox-refusal:
 
