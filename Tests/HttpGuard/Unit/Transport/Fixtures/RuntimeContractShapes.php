@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Transport\Fixtures;
 
 use GuzzleHttp\Handler\EasyHandle;
 use Psr\Http\Message\RequestInterface;

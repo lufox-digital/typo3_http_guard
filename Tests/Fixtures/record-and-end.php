@@ -7,15 +7,15 @@
 
 declare(strict_types=1);
 
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Statistics\CallerResolverInterface;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Statistics\CallerResolverInterface;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecorderHarness;
+use Lufox\LfHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Log\LogManagerInterface;

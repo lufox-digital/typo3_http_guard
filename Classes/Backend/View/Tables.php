@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\RiskAssessor;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
 
 /**
  * Builds the tables of the control center: columns, cells and the rows that open below a row.

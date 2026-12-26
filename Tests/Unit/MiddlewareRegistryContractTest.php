@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Http\RegistrationMessage;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Http\RegistrationMessage;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -83,8 +83,8 @@ final class MiddlewareRegistryContractTest extends TestCase
         $handlers = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
         yield 'nonarray' => ['nonarray', $handlers . ' must be an array of callables.'];
         yield 'noncallable' => ['noncallable', $handlers . "['foreign'] is not callable."];
-        yield 'reserved-boundary' => ['reserved-boundary', $handlers . "['nr/http-guard-boundary'] is not callable."];
-        yield 'reserved-terminal' => ['reserved-terminal', $handlers . "['nr/http-guard-terminal'] is not callable."];
+        yield 'reserved-boundary' => ['reserved-boundary', $handlers . "['lf/http-guard-boundary'] is not callable."];
+        yield 'reserved-terminal' => ['reserved-terminal', $handlers . "['lf/http-guard-terminal'] is not callable."];
         yield 'foreign-boundary' => ['foreign-boundary', $handlers . "['foreign'] is a handler of HTTP Guard under a foreign key."];
         yield 'foreign-terminal' => ['foreign-terminal', $handlers . "['foreign'] is a handler of HTTP Guard under a foreign key."];
     }
@@ -114,8 +114,8 @@ final class MiddlewareRegistryContractTest extends TestCase
         yield 'longest name' => [[str_repeat('n', 100) => null], $handlers . "['" . str_repeat('n', 100) . "'] is not callable."];
         yield 'longer than a name' => [[str_repeat('n', 101) => null], 'Entry 1 of ' . $handlers . ' is not callable.'];
         yield 'name with a line break' => [["name\n" => null], 'Entry 1 of ' . $handlers . ' is not callable.'];
-        yield 'foreign handler under the first key of the guard' => [[MiddlewareRegistry::BOUNDARY => $valid], $handlers . "['nr/http-guard-boundary'] is a foreign handler under a key of HTTP Guard."];
-        yield 'foreign handler under the last key of the guard' => [[MiddlewareRegistry::TERMINAL => $valid], $handlers . "['nr/http-guard-terminal'] is a foreign handler under a key of HTTP Guard."];
+        yield 'foreign handler under the first key of the guard' => [[MiddlewareRegistry::BOUNDARY => $valid], $handlers . "['lf/http-guard-boundary'] is a foreign handler under a key of HTTP Guard."];
+        yield 'foreign handler under the last key of the guard' => [[MiddlewareRegistry::TERMINAL => $valid], $handlers . "['lf/http-guard-terminal'] is a foreign handler under a key of HTTP Guard."];
     }
 
     #[DataProvider('registryDrifts')]
@@ -216,18 +216,15 @@ final class MiddlewareRegistryContractTest extends TestCase
     #[DataProvider('laterPolicies')]
     public function testAPolicyThatChangesAfterItsFirstUseIsNotIgnored(mixed $policy, string $explanation): void
     {
-        $fixture                                                = $this->fixture = new AdapterRuntimeFixture(register: false);
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = $policy;
+        $this->fixture                                          = new AdapterRuntimeFixture(register: false);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = $policy;
         $before                                                 = $GLOBALS['TYPO3_CONF_VARS'];
-        // The service container of a former release does not pass what has loaded the policy.
-        foreach ([$fixture->middleware, new MiddlewareRegistry($fixture->factory, $fixture->config, new GlobalHttpDefaults(), $fixture->registration)] as $middleware) {
-            try {
-                $middleware->bootCompleted();
-                self::fail('The guard follows a policy that is not the deployed one');
-            } catch (PolicyException $failure) {
-                self::assertSame('configuration_invalid', $failure->reasonCode());
-                self::assertStringStartsWith($explanation, $failure->explanation);
-            }
+        try {
+            $this->fixture->middleware->bootCompleted();
+            self::fail('The guard follows a policy that is not the deployed one');
+        } catch (PolicyException $failure) {
+            self::assertSame('configuration_invalid', $failure->reasonCode());
+            self::assertStringStartsWith($explanation, $failure->explanation);
         }
         self::assertSame($before, $GLOBALS['TYPO3_CONF_VARS']);
     }
@@ -238,14 +235,15 @@ final class MiddlewareRegistryContractTest extends TestCase
         yield 'other mode' => [['mode' => 'observe'], RegistrationMessage::EARLY_POLICY];
         yield 'further address' => [['deniedCidrs' => ['8.8.4.4/32']], RegistrationMessage::EARLY_POLICY];
         yield 'invalid policy' => [['mode' => 'open'], 'The policy of HTTP Guard is invalid: mode must be '];
-        yield 'no policy' => [null, RegistrationMessage::EARLY_POLICY];
+        yield 'no policy' => [[], RegistrationMessage::EARLY_POLICY];
+        yield 'key without a value' => [null, 'The policy of HTTP Guard is invalid: policy has no value '];
     }
 
     public function testAPolicyThatIsSetAgainWithTheSameMeaningIsAccepted(): void
     {
         $this->fixture = new AdapterRuntimeFixture(register: false);
         self::assertTrue($this->fixture->loader->isCurrent());
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] += ['mode' => $this->fixture->config->mode];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] += ['mode' => $this->fixture->config->mode];
         self::assertTrue($this->fixture->loader->isCurrent());
         $this->fixture->middleware->bootCompleted();
         $this->fixture->middleware->assertValid();
@@ -312,7 +310,7 @@ final class MiddlewareRegistryContractTest extends TestCase
             return $fixture->guarded;
         };
         $registration = new RawRequestFactoryRegistration($lookup, static fn (): RequestFactory => $fixture->guarded);
-        $middleware   = $fixture->anotherRegistry(registration: $registration);
+        $middleware   = new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $registration);
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
         $middleware->register();

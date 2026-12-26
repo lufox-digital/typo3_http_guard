@@ -13,5 +13,5 @@ $EM_CONF['other_extension'] = [
     'category'    => 'misc',
     'state'       => 'stable',
     'version'     => '1.0.0',
-    'constraints' => ['depends' => ['nr_http_guard' => ''], 'conflicts' => [], 'suggests' => []],
+    'constraints' => ['depends' => ['lf_http_guard' => ''], 'conflicts' => [], 'suggests' => []],
 ];

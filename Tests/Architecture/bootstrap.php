@@ -19,8 +19,8 @@ $loader = require $autoload;
 if (!$loader instanceof Composer\Autoload\ClassLoader) {
     throw new RuntimeException('Architecture tests require the project Composer loader');
 }
-$loader->setPsr4('Netresearch\NrHttpGuard\\', $root . '/Classes');
-$loader->setPsr4('Netresearch\HttpGuard\\', $root . '/Classes/HttpGuard');
-$loader->setPsr4('Netresearch\NrHttpGuard\Tests\\', $root . '/Tests');
-$loader->setPsr4('Netresearch\HttpGuard\Tests\\', $root . '/Tests/HttpGuard');
+$loader->setPsr4('Lufox\LfHttpGuard\\', $root . '/Classes');
+$loader->setPsr4('Lufox\HttpGuard\\', $root . '/Classes/HttpGuard');
+$loader->setPsr4('Lufox\LfHttpGuard\Tests\\', $root . '/Tests');
+$loader->setPsr4('Lufox\HttpGuard\Tests\\', $root . '/Tests/HttpGuard');
 require_once $root . '/Tests/bootstrap.php';

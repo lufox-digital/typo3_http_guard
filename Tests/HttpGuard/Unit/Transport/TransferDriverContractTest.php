@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Client;
@@ -17,10 +17,10 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use LogicException;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{TransferDriver, TransferLease};
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
+use Lufox\HttpGuard\Transport\{TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use WeakReference;
@@ -146,8 +146,8 @@ final class TransferDriverContractTest extends TestCase
         $pair   = (new GuardedClientFactory($this->policy->engine, $this->policy->config, $this->policy->registry))->middlewarePair();
         $client = static function () use ($pair): Client {
             $stack = HandlerStack::create(static fn (): never => throw new LogicException('The guard has a handler of its own'));
-            $stack->push($pair->boundary, 'nr/http-guard-boundary');
-            $stack->push($pair->terminal, 'nr/http-guard-terminal');
+            $stack->push($pair->boundary, 'lf/http-guard-boundary');
+            $stack->push($pair->terminal, 'lf/http-guard-terminal');
 
             return new Client(['handler' => $stack, 'base_uri' => 'https://public.example']);
         };

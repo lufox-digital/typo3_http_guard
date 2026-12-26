@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\TrendPoint;
-use Netresearch\NrHttpGuard\Backend\View\ChartPresenter;
-use Netresearch\NrHttpGuard\Backend\View\Tables;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ModuleData;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RouteLinks;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\TrendPoint;
+use Lufox\LfHttpGuard\Backend\View\ChartPresenter;
+use Lufox\LfHttpGuard\Backend\View\Tables;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\ModuleData;
+use Lufox\LfHttpGuard\Tests\Fixtures\RouteLinks;
 use PHPUnit\Framework\TestCase;
 
 final class ChartPresenterTest extends TestCase

@@ -6,7 +6,7 @@ General options
 
 This reference describes every general policy option of HTTP Guard with
 its type, default, permitted range, effect and an example. All paths are
-relative to :literal:`EXTCONF.nr_http_guard`. Missing fields use the
+relative to :literal:`EXTCONF.lf_http_guard`. Missing fields use the
 defaults below. A value outside the stated type or range is rejected
 with :literal:`configuration_invalid`; values are never converted or
 clamped. The options of a single endpoint profile are described in

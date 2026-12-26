@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 export const INPUT_KEYS=['target','method','addresses','deniedCidrs','endpointOrigin','allowedCidrs','methods','coreHosts'];
 export const METHODS=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS','CONNECT'];
+// The explorer exported the second kind before the extension got its new name.
+const KINDS=['lf-http-guard-scenario','nr-http-guard-scenario'];
 export function parseScenario(text){
  let value;try{value=JSON.parse(text);}catch{throw new Error('Invalid scenario JSON.');}
- if(!value||typeof value!=='object'||Array.isArray(value)||value.kind!=='nr-http-guard-scenario'||value.version!==1||!value.input||typeof value.input!=='object'||Array.isArray(value.input))throw new Error('Choose an exported nr-http-guard scenario.');
+ if(!value||typeof value!=='object'||Array.isArray(value)||!KINDS.includes(value.kind)||value.version!==1||!value.input||typeof value.input!=='object'||Array.isArray(value.input))throw new Error('Choose an exported lf-http-guard scenario.');
  const safe={};
  for(const key of INPUT_KEYS){
   if(value.input[key]!==undefined&&typeof value.input[key]!=='string')throw new Error('Invalid scenario field: '+key);

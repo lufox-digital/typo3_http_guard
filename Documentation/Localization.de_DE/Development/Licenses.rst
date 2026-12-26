@@ -9,7 +9,7 @@ Lizenzen und Daten
 Extension und Sicherheitskern
 =============================
 
-Die eine TYPO3-Extension :literal:`netresearch/nr-http-guard` wird unter
+Die eine TYPO3-Extension :literal:`lufox/lf-http-guard` wird unter
 **GPL-2.0-or-later** geliefert. Der vollständige GPLv2-Text befindet sich in
 :file:`LICENSE.txt` auf der Extension-Ebene.
 

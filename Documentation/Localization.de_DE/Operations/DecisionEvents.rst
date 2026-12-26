@@ -9,7 +9,7 @@ Ein Entscheidungsereignis ist der Datensatz, den HTTP Guard schreibt,
 wenn es eine ausgehende Anfrage oder eine Verbindung eines
 :ref:`Verbindungsprofils <connections>` bewertet. Die Ereignisse gehen an das
 Logging-Framework von TYPO3 mit der Komponente
-:literal:`Netresearch.HttpGuard` und der Meldung
+:literal:`Lufox.HttpGuard` und der Meldung
 :literal:`Outbound HTTP policy decision`. Die folgenden Felder bilden die
 Daten des Logeintrags. Diese Seite beschreibt die Ereignisversion 1. Wie
 die Ereignisse geleitet, ausgewertet und aufbewahrt werden, beschreibt
@@ -28,7 +28,7 @@ im ersten Beispiel ist ein Platzhalter.
 .. code-block:: text
     :caption: Eine abgelehnte Anfrage an eine Metadatenadresse (eine Zeile)
 
-    Sun, 06 Dec 2026 00:27:36 +0000 [WARNING] request="a1b2c3d4e5f67" component="Netresearch.HttpGuard": Outbound HTTP policy decision - {"version":1,"time":"2026-12-06T00:27:36.442+00:00","mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"metadata_hard_deny","scheme":"http","port":80,"resolverSource":"literal","correlationId":"359d4f961607fdb56801950c","host":"771750c67029a57d87d07506f4beb75b47e375adc18acaf903aa8e317db070a1"}
+    Sun, 06 Dec 2026 00:27:36 +0000 [WARNING] request="a1b2c3d4e5f67" component="Lufox.HttpGuard": Outbound HTTP policy decision - {"version":1,"time":"2026-12-06T00:27:36.442+00:00","mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"metadata_hard_deny","scheme":"http","port":80,"resolverSource":"literal","correlationId":"359d4f961607fdb56801950c","host":"771750c67029a57d87d07506f4beb75b47e375adc18acaf903aa8e317db070a1"}
 
 .. code-block:: json
     :caption: Daten einer erlaubten Anfrage eines gebundenen Clients

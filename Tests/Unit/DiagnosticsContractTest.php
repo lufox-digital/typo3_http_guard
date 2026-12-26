@@ -7,20 +7,20 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use Composer\InstalledVersions;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Resolution;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Resolution;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -173,7 +173,7 @@ final class DiagnosticsContractTest extends TestCase
     public function testAllProblemsOfAnInvalidPolicyAreListedWithoutTheirValues(): void
     {
         $this->fixture                                          = new AdapterRuntimeFixture();
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
             'mode'      => 'private-mode',
             'tls'       => ['requireVerification' => 'private-verification'],
             'logging'   => ['hostMode' => 'private-host-mode'],
@@ -188,7 +188,6 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
-            AdapterRuntimeFixture::currentContainer(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
@@ -240,7 +239,7 @@ final class DiagnosticsContractTest extends TestCase
             [
                 'schemaVersion'      => 1,
                 'mode'               => 'enforce',
-                'policySource'       => 'EXTCONF.nr_http_guard',
+                'policySource'       => 'EXTCONF.lf_http_guard',
                 'policyRevision'     => $this->fixture->config->revision,
                 'hostKeyFingerprint' => null,
                 'endpointCount'      => 4,
@@ -470,7 +469,6 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
-            AdapterRuntimeFixture::currentContainer(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
@@ -508,7 +506,6 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
-            AdapterRuntimeFixture::currentContainer(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
         $result = $diagnostics->policyCheck('https://api.example/');

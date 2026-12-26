@@ -8,7 +8,7 @@ This guide explains HTTP Guard to developers who write or maintain TYPO3
 extensions and site packages that send outbound HTTP requests. It
 describes the mental model in plain language, shows which API fits which
 task and leads through a first integration. All examples of the guide were
-last executed on 2026-12-26 with the code of commit :literal:`a2c7cf3`, on
+last executed on 2026-12-26 with the code of commit :literal:`032554d`, on
 TYPO3 13.4.42 with Guzzle 7.19.1 and on TYPO3 14.3.14 with Guzzle 8.8.1,
 with equal results.
 

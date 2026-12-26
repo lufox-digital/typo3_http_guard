@@ -7,21 +7,21 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\NrHttpGuard\EventListener\CacheFlushListener;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ServiceOfAnotherExtension;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\LfHttpGuard\EventListener\CacheFlushListener;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\LfHttpGuard\Tests\Fixtures\ServiceOfAnotherExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -112,7 +112,7 @@ final class BlockedStartTest extends TestCase
     public static function commandsWithAnInvalidConfiguration(): iterable
     {
         foreach (['cache:flush', 'cache:fl', 'http-guard:doctor', 'http-guard:conf'] as $command) {
-            yield $command . ' with an invalid policy' => [$command, ['EXTCONF' => ['nr_http_guard' => ['mode' => 'invalid']]]];
+            yield $command . ' with an invalid policy' => [$command, ['EXTCONF' => ['lf_http_guard' => ['mode' => 'invalid']]]];
             yield $command . ' with an invalid handler' => [$command, self::valid() + ['HTTP' => ['handler' => ['vendor/broken' => 'invalid']]]];
             yield $command . ' with invalid HTTP settings' => [$command, self::valid() + ['HTTP' => ['invalid']]];
         }
@@ -120,7 +120,7 @@ final class BlockedStartTest extends TestCase
 
     public function testTheSameRequestsAreAnsweredWithAValidConfiguration(): void
     {
-        $settings  = ['EXTCONF' => ['nr_http_guard' => ['mode' => 'disabled', 'endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]]];
+        $settings  = ['EXTCONF' => ['lf_http_guard' => ['mode' => 'disabled', 'endpoints' => ['erp' => AdapterRuntimeFixture::endpoint()]]]];
         $container = $this->container($settings + ['HTTP' => ['handler' => ['project/answer' => $this->answer()]]])->boot('cache:flush');
         $requests  = $this->requests($container);
         foreach ($requests as $sender => $request) {
@@ -131,11 +131,11 @@ final class BlockedStartTest extends TestCase
 
     public function testACacheFlushEndsWithTheReason(): void
     {
-        $container = $this->container(['EXTCONF' => ['nr_http_guard' => ['mode' => 'invalid']]])->boot('cache:flush');
+        $container = $this->container(['EXTCONF' => ['lf_http_guard' => ['mode' => 'invalid']]])->boot('cache:flush');
         $listener  = $container->services->get(CacheFlushListener::class);
         self::assertInstanceOf(CacheFlushListener::class, $listener);
         $message = 'The caches are flushed. HTTP Guard keeps TYPO3 from starting until this is corrected: The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. '
-            . "The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.";
+            . "The policy is in \$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.";
         $event = new CacheFlushEvent(['pages']);
         // TYPO3 14 prints the errors of the event, TYPO3 13 does not.
         $this->expectOutputString((new Typo3Version())->getMajorVersion() === 13 ? $message . PHP_EOL : '');
@@ -159,7 +159,7 @@ final class BlockedStartTest extends TestCase
     {
         $connection = ['allowedCidrs' => ['127.0.0.1/32'], 'allowLoopback' => true, 'purpose' => 'Synthetic fixture', 'owner' => 'Test maintainers'];
 
-        return ['EXTCONF' => ['nr_http_guard' => [
+        return ['EXTCONF' => ['lf_http_guard' => [
             'endpoints'   => ['erp' => AdapterRuntimeFixture::endpoint()],
             'connections' => [
                 'files' => ['target' => 'ftps://127.0.0.1:1'] + $connection,

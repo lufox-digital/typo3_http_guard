@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Backend\View\Labels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Backend\View\Labels;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -27,7 +27,7 @@ final class LabelsTest extends TestCase
 {
     use PackageStubs;
 
-    private const FILE = 'LLL:EXT:nr_http_guard/Resources/Private/Language/locallang_mod.xlf:';
+    private const FILE = 'LLL:EXT:lf_http_guard/Resources/Private/Language/locallang_mod.xlf:';
 
     private mixed $language = null;
     private mixed $user     = null;
@@ -174,12 +174,12 @@ final class LabelsTest extends TestCase
         ExtensionManagementUtility::setPackageManager($this->packageManager([]));
         self::assertSame('', $labels->manualVersion());
 
-        $packages = $this->packageManager(['nr_http_guard' => ['path' => '/app/vendor/netresearch/nr-http-guard']]);
+        $packages = $this->packageManager(['lf_http_guard' => ['path' => '/app/vendor/lufox/lf-http-guard']]);
         ExtensionManagementUtility::setPackageManager($packages);
         // A package without a version number, which the Core reports as an error.
         self::assertSame('', $labels->manualVersion());
 
-        $packages->getPackage('nr_http_guard')->getPackageMetaData()->setVersion('0.2.1');
+        $packages->getPackage('lf_http_guard')->getPackageMetaData()->setVersion('0.2.1');
         self::assertSame('0.2.1', $labels->manualVersion());
     }
 

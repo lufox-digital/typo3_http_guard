@@ -18,10 +18,10 @@ require $autoload;
 spl_autoload_register(
     static function (string $class): void {
         $roots = [
-            'Netresearch\NrHttpGuard\Tests\\' => __DIR__ . '/',
-            'Netresearch\HttpGuard\Tests\\'   => __DIR__ . '/HttpGuard/',
-            'Netresearch\NrHttpGuard\\'       => dirname(__DIR__) . '/Classes/',
-            'Netresearch\HttpGuard\\'         => dirname(__DIR__) . '/Classes/HttpGuard/',
+            'Lufox\LfHttpGuard\Tests\\' => __DIR__ . '/',
+            'Lufox\HttpGuard\Tests\\'   => __DIR__ . '/HttpGuard/',
+            'Lufox\LfHttpGuard\\'       => dirname(__DIR__) . '/Classes/',
+            'Lufox\HttpGuard\\'         => dirname(__DIR__) . '/Classes/HttpGuard/',
         ];
         foreach ($roots as $prefix => $root) {
             if (str_starts_with($class, $prefix)) {

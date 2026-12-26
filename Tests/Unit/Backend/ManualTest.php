@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Backend\View\Manual;
+use Lufox\LfHttpGuard\Backend\View\Manual;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -38,8 +38,8 @@ final class ManualTest extends TestCase
 
     public function testTheAddressFollowsTheLanguage(): void
     {
-        self::assertSame('https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/ControlCenter/Levels.html#control-center-risk', Manual::Levels->url('en'));
-        self::assertSame('https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/ControlCenter/Levels.html#control-center-risk', Manual::Levels->url('de'));
+        self::assertSame('https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/ControlCenter/Levels.html#control-center-risk', Manual::Levels->url('en'));
+        self::assertSame('https://docs.typo3.org/p/lufox/lf-http-guard/main/de-de/ControlCenter/Levels.html#control-center-risk', Manual::Levels->url('de'));
         self::assertStringContainsString('/en-us/', Manual::Levels->url('fr'));
     }
 
@@ -47,7 +47,7 @@ final class ManualTest extends TestCase
     #[DataProvider('versions')]
     public function testAReleaseLinksToTheManualOfItsMinorVersion(string $installed, string $manual): void
     {
-        self::assertStringStartsWith('https://docs.typo3.org/p/netresearch/nr-http-guard/' . $manual . '/de-de/ControlCenter/', Manual::Setup->url('de', $installed));
+        self::assertStringStartsWith('https://docs.typo3.org/p/lufox/lf-http-guard/' . $manual . '/de-de/ControlCenter/', Manual::Setup->url('de', $installed));
     }
 
     /** @return iterable<string,array{string,string}> */

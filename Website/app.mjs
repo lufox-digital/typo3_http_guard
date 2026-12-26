@@ -215,9 +215,9 @@ $('copy').addEventListener('click',async()=>{
  }catch{toast('Clipboard unavailable. Use Export scenario to save the inputs.');}
 });
 $('export').addEventListener('click',()=>{
- const payload={kind:'nr-http-guard-scenario',version:1,model:REVISION,input:read()};
+ const payload={kind:'lf-http-guard-scenario',version:1,model:REVISION,input:read()};
  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
- element('a',{href:url,download:'nr-http-guard-scenario.json'}).click();
+ element('a',{href:url,download:'lf-http-guard-scenario.json'}).click();
  setTimeout(()=>URL.revokeObjectURL(url),500);
  toast('Scenario exported');
 });

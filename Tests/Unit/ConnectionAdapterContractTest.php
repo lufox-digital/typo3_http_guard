@@ -7,24 +7,24 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use Closure;
 use LogicException;
-use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\HttpGuard\Transport\NativeProbe;
-use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
-use Netresearch\NrHttpGuard\Client\ConnectionClientFactory;
-use Netresearch\NrHttpGuard\Command\AbstractGuardCommand;
-use Netresearch\NrHttpGuard\Command\ConnectionCheckCommand;
-use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\Client\GuardedConnectionFactory;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\Transport\NativeProbe;
+use Lufox\HttpGuard\Transport\RuntimeCapabilityProbe;
+use Lufox\LfHttpGuard\Client\ConnectionClientFactory;
+use Lufox\LfHttpGuard\Command\AbstractGuardCommand;
+use Lufox\LfHttpGuard\Command\ConnectionCheckCommand;
+use Lufox\LfHttpGuard\EventListener\RegisterGuardListener;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -121,16 +121,16 @@ final class ConnectionAdapterContractTest extends TestCase
     {
         $services = Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'];
         self::assertEquals(
-            ['public' => true, 'arguments' => ['$factory' => new TaggedValue('service_closure', '@nr_http_guard.connection_factory')]],
+            ['public' => true, 'arguments' => ['$factory' => new TaggedValue('service_closure', '@lf_http_guard.connection_factory')]],
             $services[ConnectionClientFactory::class],
         );
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
             ['class' => GuardedConnectionFactory::class],
-            $services['nr_http_guard.connection_factory'],
+            $services['lf_http_guard.connection_factory'],
         );
         // The kernel factory stays private: extensions receive the adapter service or the interface.
-        self::assertArrayNotHasKey('public', $services['nr_http_guard.connection_factory']);
+        self::assertArrayNotHasKey('public', $services['lf_http_guard.connection_factory']);
         self::assertFalse($services['_defaults']['public']);
     }
 

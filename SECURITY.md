@@ -4,13 +4,18 @@
 
 ## Supported scope
 
-HTTP Guard 0.2.0 is an alpha for evaluation. The published 0.2 series is available from
-[TER](https://extensions.typo3.org/extension/nr_http_guard) and
-[Packagist](https://packagist.org/packages/netresearch/nr-http-guard). There is no
-stable release yet. The [compatibility matrix](Documentation/Installation/Compatibility.rst)
-lists the supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
-versions can run without a new extension release when all installed dependencies
-fit together and the checks of TYPO3, Guzzle and cURL at runtime succeed.
+HTTP Guard 0.2.0 is an alpha for evaluation; there is no stable release yet.
+The 0.1 and 0.2 releases have the former name `nr_http_guard`
+(`netresearch/nr-http-guard`). From 0.3.0 on, releases are published only as
+`lf_http_guard` on [TER](https://extensions.typo3.org/extension/lf_http_guard)
+and as `lufox/lf-http-guard` on
+[Packagist](https://packagist.org/packages/lufox/lf-http-guard); the manual
+describes [how to switch](Documentation/Installation/Renaming.rst). The
+[compatibility matrix](Documentation/Installation/Compatibility.rst) lists the
+supported versions of PHP, TYPO3 and Guzzle. Compatible patch and minor
+versions can run without a new extension release when all installed
+dependencies fit together and the checks of TYPO3, Guzzle and cURL at runtime
+succeed.
 
 The registered TYPO3 RequestFactory path, the HTTP client in the TYPO3 container
 and guard-created clients are protected. While TYPO3 boots, enforce mode refuses
@@ -93,6 +98,6 @@ The release SBOMs list the GitHub Actions of the workflows, but neither the exte
 nor a PHP package. Separate production security jobs generate SBOMs of the resolved
 dependencies, which GitHub deletes after 14 days. The archive provenance does not
 attest the release SBOMs. No SLSA level 3 certification or OpenSSF badge level is
-claimed. The [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
-and [German manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
+claimed. The [English manual](https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/)
+and [German manual](https://docs.typo3.org/p/lufox/lf-http-guard/main/de-de/)
 are published on docs.typo3.org; both sources are also included in the extension.

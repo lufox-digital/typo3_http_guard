@@ -70,7 +70,7 @@ Das Modul braucht die Core-Pakete :literal:`typo3/cms-backend` und
 arbeiten Guard und Aufzeichnung wie bisher, nur das Modul fehlt.
 
 1.  Nach der Installation oder einem Update der Extension die Tabelle
-    :literal:`tx_nrhttpguard_decision_stat` anlegen:
+    :literal:`tx_lfhttpguard_decision_stat` anlegen:
 
     .. code-block:: bash
         :caption: Statistiktabelle anlegen und Caches leeren
@@ -194,13 +194,11 @@ Fehlersuche
     *   - „HTTP Guard ist nicht korrekt eingerichtet“
         - Eine Extension oder das Projekt hat die HTTP-Handler des Guards
           verändert oder seine RequestFactory oder die Client-Factory von TYPO3
-          ersetzt, TYPO3 kann mit seinen HTTP-Einstellungen keinen HTTP-Client
-          erzeugen, oder sein Service-Container stammt noch aus den Dateien von
-          0.2.0 oder früher; siehe :ref:`installation-update`. Der Kasten nennt
-          auf Englisch den Handler, die Klasse, die Einstellungen oder die
-          nötigen Schritte. Die Prüfung läuft im Webaufruf des Moduls. Der
-          Befehl :literal:`http-guard:doctor` findet nichts, wenn eine Extension
-          die Handler nur in Webaufrufen verändert.
+          ersetzt, oder TYPO3 kann mit seinen HTTP-Einstellungen keinen
+          HTTP-Client erzeugen. Der Kasten nennt auf Englisch den Handler, die
+          Klasse oder die Einstellungen. Die Prüfung läuft im Webaufruf des
+          Moduls. Der Befehl :literal:`http-guard:doctor` findet nichts, wenn
+          eine Extension die Handler nur in Webaufrufen verändert.
     *   - „Statistiktabelle nicht verfügbar“
         - Die Tabelle wurde nicht angelegt, oder ein Update brachte eine neue
           Spalte mit, und :literal:`extension:setup` lief danach nicht. Siehe

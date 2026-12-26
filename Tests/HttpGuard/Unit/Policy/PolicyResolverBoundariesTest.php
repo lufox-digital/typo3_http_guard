@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\{DnsAnswer, DnsQueryInterface, GuardConfig, PolicyException, StaticThenDnsResolver, SystemClock};
+use Lufox\HttpGuard\{DnsAnswer, DnsQueryInterface, GuardConfig, PolicyException, StaticThenDnsResolver, SystemClock};
 use PHPUnit\Framework\TestCase;
 
 final class PolicyResolverBoundariesTest extends TestCase

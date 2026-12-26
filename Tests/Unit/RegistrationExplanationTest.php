@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Http\CoreStackProvider;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Http\RegistrationMessage;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\CoreStackProvider;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Http\RegistrationMessage;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -111,10 +111,11 @@ final class RegistrationExplanationTest extends TestCase
     {
         $this->fixture = $fixture = new AdapterRuntimeFixture();
         $foreign       = $this->createStub(RequestFactory::class);
+        $guarded       = $fixture->guarded::class;
         self::assertSame(
             'The service ' . RequestFactory::class . ' was of the type ' . $foreign::class
                 . ' before HTTP Guard replaced it. It has to be the class of the TYPO3 Core: another extension defines or decorates this service.',
-            self::explanation(static fn (): RequestFactory => $fixture->requestFactory(new GuzzleClientFactory(), $foreign)),
+            self::explanation(static fn (): RequestFactory => new $guarded(new GuzzleClientFactory(), $fixture->activePolicy(), $fixture->registration, $foreign)),
         );
     }
 
@@ -157,7 +158,7 @@ final class RegistrationExplanationTest extends TestCase
         $core = $this->createStub(GuzzleClientFactory::class);
         $core->method('getClient')->willReturn(new Client(['handler' => $stack]));
         $clients = new GuardedClientFactory($fixture->engine, $fixture->config, $fixture->policy, new CoreStackProvider($core, $fixture->middleware));
-        self::assertStringEndsWith(', nr/http-guard-boundary, nr/http-guard-terminal, vendor/retry.', self::explanation($clients->createTransport(...)));
+        self::assertStringEndsWith(', lf/http-guard-boundary, lf/http-guard-terminal, vendor/retry.', self::explanation($clients->createTransport(...)));
     }
 
     public function testSettingsThatAreNoArrayAreNamed(): void

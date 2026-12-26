@@ -12,4 +12,4 @@ parameters:
         analyseAndScan:
             - ../Classes/HttpGuard
             - ../Classes/Http/GuardedRequestFactory13.php
-    tmpDir: /tmp/nr-http-guard-combined-phpstan-core14
+    tmpDir: /tmp/lf-http-guard-combined-phpstan-core14

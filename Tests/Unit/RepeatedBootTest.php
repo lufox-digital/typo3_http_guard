@@ -7,13 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\EventListener\RegisterGuardListener;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
@@ -90,7 +91,7 @@ final class RepeatedBootTest extends TestCase
         $other    = $fixture->factory->middlewarePair();
         $callable = static fn (callable $next): callable => $next;
         $handlers = &$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
-        $settings = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        $settings = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'];
         match ($change) {
             'no boundary'           => $handlers                                                            = array_diff_key($handlers, [MiddlewareRegistry::BOUNDARY => true]),
             'no terminal'           => $handlers                                                            = array_diff_key($handlers, [MiddlewareRegistry::TERMINAL => true]),
@@ -178,7 +179,7 @@ final class RepeatedBootTest extends TestCase
         $fixture = $this->boot();
         $this->bootCompleted($fixture);
         $handlers = &$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'];
-        $settings = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'];
+        $settings = &$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'];
         $foreign  = $fixture->factory->middlewarePair();
         match ($kind) {
             'handlers that nobody registered' => $handlers                               = [MiddlewareRegistry::BOUNDARY => $foreign->boundary, MiddlewareRegistry::TERMINAL => $foreign->terminal],
@@ -189,7 +190,7 @@ final class RepeatedBootTest extends TestCase
         };
         unset($handlers, $settings);
         $before = $GLOBALS['TYPO3_CONF_VARS'];
-        $second = $fixture->anotherRegistry(new ConfigurationLoader());
+        $second = new MiddlewareRegistry($fixture->factory, new ConfigurationLoader(), new GlobalHttpDefaults(), $fixture->registration);
         try {
             $this->listener($fixture, $second)(new BootCompletedEvent(false));
             self::fail('A foreign registration was accepted');
@@ -233,7 +234,7 @@ final class RepeatedBootTest extends TestCase
 
     private function registryOfAnotherContainer(AdapterRuntimeFixture $fixture): MiddlewareRegistry
     {
-        return $fixture->anotherRegistry();
+        return new MiddlewareRegistry($fixture->factory, $fixture->loader, new GlobalHttpDefaults(), $fixture->registration);
     }
 
     private function bootCompleted(AdapterRuntimeFixture $fixture): void

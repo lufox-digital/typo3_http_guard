@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Replace this synthetic endpoint with the approved production origin and address.
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
     'schemaVersion' => 1,
     'mode' => 'enforce',
     'resolver' => ['staticHosts' => ['erp.internal.example' => ['10.23.4.12']]],

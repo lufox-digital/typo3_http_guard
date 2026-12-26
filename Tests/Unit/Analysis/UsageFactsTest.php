@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Analysis\UsageFacts;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Analysis\UsageFacts;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
 use PHPUnit\Framework\TestCase;
 
 final class UsageFactsTest extends TestCase

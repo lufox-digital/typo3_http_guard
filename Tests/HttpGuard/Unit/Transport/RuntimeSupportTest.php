@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\RuntimeSupport;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\RuntimeSupport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -115,7 +115,7 @@ final class RuntimeSupportTest extends TestCase
         string $stack = '',
         string $interface = '',
     ): void {
-        $code      = 'namespace GuzzleHttp {' . $stack . '} namespace GuzzleHttp\Handler {' . ($interface . 'class CurlFactory {public function __construct(int $maxHandles) {}}') . 'class CurlMultiHandler {' . $constructor . $invoke . 'public function tick(): void {}public function close(): void {}public function __destruct() {}}}namespace {require $argv[1] . "/Tests/bootstrap.php";try {\Netresearch\HttpGuard\Transport\RuntimeSupport::assertSupported();echo "SUPPORTED"; exit(0);}catch (\Netresearch\HttpGuard\PolicyException $error) {fwrite(STDERR, $error->reasonCode()); exit(3);}}';
+        $code      = 'namespace GuzzleHttp {' . $stack . '} namespace GuzzleHttp\Handler {' . ($interface . 'class CurlFactory {public function __construct(int $maxHandles) {}}') . 'class CurlMultiHandler {' . $constructor . $invoke . 'public function tick(): void {}public function close(): void {}public function __destruct() {}}}namespace {require $argv[1] . "/Tests/bootstrap.php";try {\Lufox\HttpGuard\Transport\RuntimeSupport::assertSupported();echo "SUPPORTED"; exit(0);}catch (\Lufox\HttpGuard\PolicyException $error) {fwrite(STDERR, $error->reasonCode()); exit(3);}}';
         $arguments = [PHP_BINARY];
         if ($disableMulti) {
             $arguments[] = '-d';

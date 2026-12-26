@@ -100,7 +100,7 @@ names from :file:`composer.lock`; in a classic installation, search
         -e 'RequestFactory|GeneralUtility::getUrl|GuzzleClientFactory|ClientInterface' \
         -e 'GuzzleHttp.Client|curl_init|curl_multi_init|fsockopen|stream_socket_client|SoapClient' \
         -e 'ftp_connect|ftp_ssl_connect|ssh2_connect|phpseclib' \
-        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "netresearch/nr-http-guard") | "vendor/" + .name' composer.lock)
+        $(jq -r '.packages[] | select(.type == "typo3-cms-extension" and .name != "lufox/lf-http-guard") | "vendor/" + .name' composer.lock)
 
 The search does not cover PHP libraries that an extension uses, for
 example the SDK of a payment provider.
@@ -174,7 +174,7 @@ extension starts in :literal:`enforce` mode:
 .. code-block:: bash
     :caption: Install the extension after the policy
 
-    composer require netresearch/nr-http-guard:^0.2
+    composer require lufox/lf-http-guard:^0.3
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
     vendor/bin/typo3 http-guard:config-check
@@ -416,12 +416,14 @@ and the dependency lock together. A version before 0.2.0 rejects a policy with
 to change first. Rebuild the caches, restart PHP-FPM and all long-running
 workers and repeat the three test requests from step 5. In an installation
 without Composer, stop the cron job of the TYPO3 scheduler and replace the whole
-folder of the extension. The website answers with HTTP 500 then until the caches
-are flushed; see :ref:`installation-update`. Changing only the mode to
-:literal:`observe` or :literal:`disabled` is possible as well, but removes the
-protection: treat the system as unprotected until the next switch.
-:literal:`http-guard:doctor` then ends with exit code 2, or with 3 when
-something else is invalid. The mode does not change the controls of other
+folder of the extension. The website can answer with HTTP 500 then until the
+caches are flushed; see :ref:`installation-update`. The way back to the former
+name of the extension has an order of its own; see :ref:`rename-lufox-back`.
+
+Changing only the mode to :literal:`observe` or :literal:`disabled` is possible
+as well, but removes the protection: treat the system as unprotected until the
+next switch. :literal:`http-guard:doctor` then ends with exit code 2, or with 3
+when something else is invalid. The mode does not change the controls of other
 extensions, for example of nr-vault.
 
 .. _admin-setup-after:

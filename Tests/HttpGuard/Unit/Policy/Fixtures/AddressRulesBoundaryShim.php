@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Policy\Fixtures;
 
 final class AddressRulesBoundaryState
 {
@@ -16,9 +16,9 @@ final class AddressRulesBoundaryState
     public static string|false $rulesHash = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 }
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\AddressRulesBoundaryState as State;
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\AddressRulesBoundaryState as State;
 
 function is_file(string $path): bool
 {

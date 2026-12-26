@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
 /** @internal The title of a view, its address for the reload button, what a bookmark of it opens, and its exports. */
 final readonly class ViewHeader

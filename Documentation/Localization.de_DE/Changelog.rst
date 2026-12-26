@@ -9,14 +9,16 @@ Changelog
 Unveröffentlicht
 ================
 
-Nach einem Update ohne Composer PHP-FPM neu laden, alle Caches leeren und danach
-:literal:`extension:setup` ausführen, was die Tabelle der :ref:`control-center`
-anlegt; :ref:`installation-update` nennt alle Schritte. Bis die Caches geleert
-sind, läuft die Website mit dem Service-Container der bisherigen Version weiter,
-und der Guard prüft wie diese Version. Auf dem Weg zurück zu einer Version ohne
-die Schaltzentrale antworten Website und Backend mit HTTP 500, bis die Caches
-geleert sind. Der Befehl :literal:`cache:flush` und das Install Tool
-funktionieren dann weiterhin.
+Die Extension hat einen neuen Namen. Der Extension-Schlüssel
+:literal:`nr_http_guard` heißt jetzt :literal:`lf_http_guard`, das
+Composer-Paket :literal:`netresearch/nr-http-guard` heißt
+:literal:`lufox/lf-http-guard`, und die Namespaces beginnen mit :php:`Lufox`
+statt :php:`Netresearch`. Policy, Log-Einstellungen und eine Hostliste für HTTP
+Guard ziehen auf die neuen Namen um. Optionen, die nur unter dem früheren
+Schlüssel stehen, stoppen TYPO3 mit einer Meldung, die sie nennt. Befehle,
+Optionen, Ursachencodes und Policyrevisionen bleiben gleich. Diese Änderung ist
+für jede Installation nicht abwärtskompatibel: :ref:`rename-lufox` beschreibt
+den Umstieg, :ref:`adr-0022` die Gründe.
 
 In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
 bis 8.5.4 kann eine Anfrage an einen anderen Host oder Port senden, als eine
@@ -272,7 +274,7 @@ nennt den Server, der ihn gesendet hat. Siehe :ref:`operations-logging`.
 :literal:`http-guard:config-check` gibt in :literal:`policySource` aus, woher
 die Policy stammt. Dieser Befehl und :literal:`http-guard:doctor` warnen vor
 einer Policy an einer Stelle, die HTTP Guard nicht liest, zum Beispiel
-:literal:`EXTENSIONS.nr_http_guard` oder ein Schlüssel mit Tippfehler. Eine
+:literal:`EXTENSIONS.lf_http_guard` oder ein Schlüssel mit Tippfehler. Eine
 solche Policy blieb wirkungslos, ohne dass etwas darauf hinwies.
 
 :literal:`http-guard:config-check` gibt als :literal:`hostKeyFingerprint`
@@ -363,15 +365,6 @@ Der Timeout einer Dateiübertragung gilt auch dann, wenn der Server die Zeilen
 einer Antwort ohne Ende sendet. Mit libcurl vor 8.6.0 konnte ein solcher Server
 den Client in 0.2.0 festhalten, solange er sendete, bei voller Prozessorlast.
 
-Der Befehl :literal:`http-guard:doctor` meldet einen Service-Container, der aus
-den Dateien von 0.2.0 oder früher stammt, mit :literal:`protected: false` und
-:literal:`configuration_invalid`. Nach einem Update von 0.1.5 ohne Composer
-konnte 0.2.0 bis zum Leeren der Caches mit :literal:`protected: true` antworten,
-obwohl nichts die Anfragen des HTTP-Clients im Container prüfte. Dieser Zustand
-blieb auch nach dem Leeren bestehen, wenn PHP-FPM den neuen Container aus
-PHP-Dateien baute, die OPcache noch enthielt. :ref:`installation-update` nennt
-die Reihenfolge der Schritte nach einem Update.
-
 Ein anderes Paket darf den Service
 :php:`Psr\Http\Message\RequestFactoryInterface` mit einer eigenen PSR-17-Factory
 übernehmen. Bisher startete TYPO3 dann nicht: Jede Seite und fast jeder Befehl
@@ -416,7 +409,7 @@ Siehe :ref:`control-center`.
 Die Aufzeichnung ist standardmäßig aus. Nachdem ein Administrator die
 Extension-Einstellung :literal:`statisticsEnabled` eingeschaltet hat, wird jede
 Policy-Entscheidung in stündlichen, aggregierten Zählern in der neuen Tabelle
-:literal:`tx_nrhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
+:literal:`tx_lfhttpguard_decision_stat` gezählt. Weder URL noch Pfad, Header,
 Body oder aufgelöste Adresse werden gespeichert; Ziele folgen
 :literal:`logging.hostMode`. In der Standardkonfiguration, dem Modus
 :literal:`hash` ohne Schlüssel, wird kein Ziel aufgezeichnet, wie im

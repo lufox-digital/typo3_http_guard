@@ -756,7 +756,7 @@
       "input": {
         "target": "https://erp.example.test",
         "request_options": {
-          "nr_http_guard_grant": "erp-orders"
+          "lf_http_guard_grant": "erp-orders"
         }
       },
       "expected": {

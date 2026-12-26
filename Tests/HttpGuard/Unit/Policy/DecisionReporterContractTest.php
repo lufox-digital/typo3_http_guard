@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use DateTimeImmutable;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\ReporterFunctionProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

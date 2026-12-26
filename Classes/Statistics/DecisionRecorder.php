@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 use Closure;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
 use Throwable;
 use TYPO3\CMS\Core\Log\LogManagerInterface;
 

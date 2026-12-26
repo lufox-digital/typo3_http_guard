@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /** @internal */
 final readonly class RiskAssessment

@@ -7,19 +7,20 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Service;
+namespace Lufox\LfHttpGuard\Tests\Unit\Service;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\CoreStackProvider;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\CoreStackProvider;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use RuntimeException;
@@ -131,10 +132,10 @@ final class LibraryServiceFactoryTest extends TestCase
     /** The reporter is built while TYPO3 boots, and TYPO3 creates the writers of a component together with its logger. */
     public function testALogWriterThatCannotBeCreatedCostsOnlyTheEntry(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [FactoryUnavailableWriter::class => []]];
-        FactoryUnavailableWriter::$available                                                  = false;
-        FactoryUnavailableWriter::$records                                                    = [];
-        $reporter                                                                             = (new LibraryServiceFactory(new LogManager()))->reporter(GuardConfig::fromArray([]), new SystemClock());
+        $GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['writerConfiguration'] = [LogLevel::WARNING => [FactoryUnavailableWriter::class => []]];
+        FactoryUnavailableWriter::$available                                            = false;
+        FactoryUnavailableWriter::$records                                              = [];
+        $reporter                                                                       = (new LibraryServiceFactory(new LogManager()))->reporter(GuardConfig::fromArray([]), new SystemClock());
         self::assertInstanceOf(DecisionReporter::class, $reporter);
         $reporter->report($this->event('deny'));
         self::assertSame(1, $reporter->loggerFailureCount());
@@ -174,7 +175,7 @@ final class LibraryServiceFactoryTest extends TestCase
             new GuzzleClientFactory(),
             new MiddlewareRegistry(
                 $global,
-                $config,
+                new ConfigurationLoader(),
                 new GlobalHttpDefaults(),
                 new RawRequestFactoryRegistration(static fn () => null, static fn () => null),
             ),
@@ -203,7 +204,7 @@ final class LibraryServiceFactoryTest extends TestCase
     private function factory(): array
     {
         $manager = new LogManager();
-        $logger  = $manager->getLogger('Netresearch.HttpGuard');
+        $logger  = $manager->getLogger('Lufox.HttpGuard');
         self::assertInstanceOf(Logger::class, $logger);
         $writer = new FactoryRecordingWriter();
         $logger->addWriter('info', $writer);

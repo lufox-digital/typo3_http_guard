@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\NrHttpGuard\Tests\Fixtures\AbiDoctorUnknownSdkInterface;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AbiShapeVersion;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\AbiDoctorUnknownSdkInterface;
+use Lufox\LfHttpGuard\Tests\Fixtures\AbiShapeVersion;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

@@ -9,13 +9,15 @@ Changelog
 Unreleased
 ==========
 
-After an update without Composer, reload PHP-FPM, flush all caches and then run
-:literal:`extension:setup`, which creates the table of the
-:ref:`control-center`; :ref:`installation-update` names all steps. Until the
-flush the site keeps running with the service container of the former release,
-and the guard judges as that release did. On the way back to a version without
-the control center, the website and the backend answer with HTTP 500 until the
-flush. The command :literal:`cache:flush` and the Install Tool still work then.
+The extension has a new name. The extension key :literal:`nr_http_guard` is now
+:literal:`lf_http_guard`, the Composer package
+:literal:`netresearch/nr-http-guard` is now :literal:`lufox/lf-http-guard`, and
+the namespaces begin with :php:`Lufox` instead of :php:`Netresearch`. The
+policy, the log settings and a host list for HTTP Guard move to the new names.
+Options that only the former key holds stop TYPO3 with a message that names
+them. Commands, options, reason codes and policy revisions stay the same. This
+change is breaking for every installation: :ref:`rename-lufox` describes the
+switch and :ref:`adr-0022` the reasons.
 
 On the 8.x line of Guzzle, Composer installs 8.5.5 or later. Guzzle 8.0.0 to
 8.5.4 can send a request to another host or port than an application has read
@@ -251,7 +253,7 @@ a refused redirect names the server that sent it. See :ref:`operations-logging`.
 :literal:`http-guard:config-check` prints in :literal:`policySource` where the
 policy comes from. This command and :literal:`http-guard:doctor` warn about a
 policy in a place that HTTP Guard does not read, for example
-:literal:`EXTENSIONS.nr_http_guard` or a key with a typing error. Such a policy
+:literal:`EXTENSIONS.lf_http_guard` or a key with a typing error. Such a policy
 had no effect, and nothing said so.
 
 :literal:`http-guard:config-check` prints a fingerprint of the key for hosts as
@@ -338,15 +340,6 @@ The timeout of a file transfer holds when the server sends the lines of a reply
 without end. With libcurl before 8.6.0, such a server could hold the client in
 0.2.0 for as long as it sent, at full processor load.
 
-The command :literal:`http-guard:doctor` reports a service container that comes
-from the files of 0.2.0 or earlier, with :literal:`protected: false` and
-:literal:`configuration_invalid`. After an update from 0.1.5 without Composer,
-0.2.0 could answer :literal:`protected: true` until the flush although nothing
-judged the requests of the HTTP client in the container. This state also stayed
-after the flush when PHP-FPM built the new container from PHP files that OPcache
-still held. :ref:`installation-update` names the order of the steps after an
-update.
-
 Another package may take over the service
 :php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
 own. Until now TYPO3 did not start then: every page and almost every command
@@ -390,7 +383,7 @@ Excel. The module needs TYPO3 13.4 or 14.3 with the optional packages
 Recording is off by default. After an administrator switched on the extension
 setting :literal:`statisticsEnabled`, every policy decision is counted in
 hourly, aggregated counters in the new table
-:literal:`tx_nrhttpguard_decision_stat`. No URL, path, header, body or resolved
+:literal:`tx_lfhttpguard_decision_stat`. No URL, path, header, body or resolved
 address is stored; destinations follow :literal:`logging.hostMode`. In the
 default configuration, the mode :literal:`hash` without a key, no destination is
 recorded, as in the decision log. The counters are bounded per process, per hour

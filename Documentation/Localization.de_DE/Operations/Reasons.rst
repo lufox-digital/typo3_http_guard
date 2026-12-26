@@ -116,16 +116,16 @@ HTTP-Client senden.
         eine andere Extension, die die :php:`RequestFactory` ersetzt, oder
         eine Request-Factory, die Code mit einer eigenen Client-Factory-Klasse
         erzeugt hat. Nur von :literal:`doctor`: Die Client-Factory im Container
-        erzeugt Clients ohne die Handler des Guards oder gar keine, oder der
-        Service-Container stammt noch aus den Dateien von 0.2.0 oder früher.
+        erzeugt Clients ohne die Handler des Guards oder gar keine.
       - Die Meldung lesen: Sie nennt die Ursache; siehe
         :ref:`operations-invalid-configuration`. Eine Anfrage, die zu früh
         kommt, erst nach dem Start von TYPO3 senden; :ref:`security-coverage`
         nennt den Eintrag, den ein Listener für das :php:`BootCompletedEvent`
         braucht. Scheitert nur :literal:`typo3 setup`, ist bis Version 0.1.5
-        HTTP Guard selbst die Ursache; siehe :ref:`installation-composer`. In
-        späteren Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht
-        verträgt, zweimal zu laufen, zum Beispiel weil sie das ganze Array
+        HTTP Guard selbst die Ursache; siehe
+        :ref:`developer-troubleshooting-configuration-invalid`. In späteren
+        Versionen prüfen, ob eine :file:`ext_localconf.php` es nicht verträgt,
+        zweimal zu laufen, zum Beispiel weil sie das ganze Array
         :literal:`HTTP.handler` zuweist, statt einen Schlüssel zu ergänzen, oder
         die Policy beim zweiten Lauf mit :php:`array_merge_recursive()`
         verändert. Erscheint der Code direkt nach dem Aktivieren einer

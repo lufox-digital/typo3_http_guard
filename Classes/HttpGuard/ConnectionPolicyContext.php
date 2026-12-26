@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /**
  * Policy context of one bound non-HTTP connection.

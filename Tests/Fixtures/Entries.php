@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
 
 /** Builds statistics counters for tests from the few fields a case cares about. */
 final class Entries

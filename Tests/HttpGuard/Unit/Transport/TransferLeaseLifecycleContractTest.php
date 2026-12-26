@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Handler\CurlFactory;
@@ -19,9 +19,9 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\TransferStats;
 use LogicException;
-use Netresearch\HttpGuard\{DecisionEvent, PolicyException};
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
-use Netresearch\HttpGuard\Transport\{RuntimeCapabilityProbe, RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
+use Lufox\HttpGuard\{DecisionEvent, PolicyException};
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\{LifecyclePolicy, OfflineCurlMultiHandler};
+use Lufox\HttpGuard\Transport\{RuntimeCapabilityProbe, RuntimeSupport, SingleUseCurlFactory, TransferDriver, TransferLease};
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;

@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
 use PHPUnit\Framework\TestCase;
 
 final class DestinationIdentifierTest extends TestCase
@@ -146,7 +146,7 @@ final class DestinationIdentifierTest extends TestCase
 
     public function testAnInvalidGuardConfigurationYieldsNoIdentifierAndNoException(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['nr_http_guard' => ['unknownKey' => true]], 'SYS' => ['encryptionKey' => 'installation secret']];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTCONF' => ['lf_http_guard' => ['unknownKey' => true]], 'SYS' => ['encryptionKey' => 'installation secret']];
         $identifier                 = new DestinationIdentifier(new ConfigurationLoader(), StatisticsConfiguration::fixed(new StatisticsSettings(deriveDestinationKey: true)));
         self::assertSame(DestinationIdentifier::SOURCE_NONE, $identifier->source());
         self::assertSame(['', StatisticsEntry::HOST_NONE], $identifier->identify('api.example.org'));
@@ -166,7 +166,7 @@ final class DestinationIdentifierTest extends TestCase
     private function identifier(array $logging, mixed $encryptionKey, bool $derive = false): DestinationIdentifier
     {
         $GLOBALS['TYPO3_CONF_VARS'] = [
-            'EXTCONF' => ['nr_http_guard' => ['logging' => $logging]],
+            'EXTCONF' => ['lf_http_guard' => ['logging' => $logging]],
             'SYS'     => ['encryptionKey' => $encryptionKey],
         ];
 

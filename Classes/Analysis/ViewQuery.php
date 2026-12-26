@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 /**
  * Validated filter, sort and paging input of a control center view.

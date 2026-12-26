@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\TrendChart;
-use Netresearch\NrHttpGuard\Analysis\TrendPoint;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\TrendChart;
+use Lufox\LfHttpGuard\Analysis\TrendPoint;
 
 /**
  * The figures of a period: tiles, two column charts and the tables behind them. Violations and
@@ -20,7 +20,7 @@ use Netresearch\NrHttpGuard\Analysis\TrendPoint;
  *
  * @internal
  *
- * @phpstan-import-type Totals from \Netresearch\NrHttpGuard\Analysis\ControlCenter
+ * @phpstan-import-type Totals from \Lufox\LfHttpGuard\Analysis\ControlCenter
  * @phpstan-import-type Table from Tables
  *
  * @phpstan-type Tile array{series:string,label:string,value:string,detail:string}

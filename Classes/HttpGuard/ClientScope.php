@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /** @internal Exact objects acquire meaning only through the issuing registry. */
 final readonly class ClientScope

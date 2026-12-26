@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;

@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
-use Netresearch\HttpGuard\Transport\FtpReplyCheck;
+use Lufox\HttpGuard\Transport\FtpReplyCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

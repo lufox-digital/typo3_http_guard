@@ -7,22 +7,22 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Client;
+namespace Lufox\HttpGuard\Client;
 
 use Closure;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\GuardedTransferFactory;
-use Netresearch\HttpGuard\Transport\InvocationRegistry;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
-use Netresearch\HttpGuard\Transport\TransferDriver;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\GuardedTransferFactory;
+use Lufox\HttpGuard\Transport\InvocationRegistry;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\HttpGuard\Transport\TransferDriver;
 use Psr\Http\Client\ClientInterface;
 use ReflectionFunction;
 use ReflectionProperty;
@@ -83,10 +83,10 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
             'curl',
             'curl_multi',
             'stream_context',
-            'nr_http_guard_context',
-            'nr_http_guard_grant',
-            'nr_http_guard_envelope',
-            'nr_http_guard_invocation',
+            'lf_http_guard_context',
+            'lf_http_guard_grant',
+            'lf_http_guard_envelope',
+            'lf_http_guard_invocation',
             '_curl_retries',
         ] as $key) {
             if (array_key_exists($key, $options) && $this->config->mode === 'enforce') {
@@ -132,13 +132,13 @@ final readonly class GuardedClientFactory implements EndpointClientFactoryInterf
             $defaults['headers'] = [];
         }
         if ($this->config->mode === 'enforce' && !array_key_exists('allow_redirects', $defaults)) {
-            $defaults['allow_redirects'] = $profile instanceof \Netresearch\HttpGuard\EndpointProfile && $profile->redirects === 'none' ? false : ['max' => $this->config->data['redirects']['max'], 'strict' => false, 'protocols' => ['http', 'https']];
+            $defaults['allow_redirects'] = $profile instanceof \Lufox\HttpGuard\EndpointProfile && $profile->redirects === 'none' ? false : ['max' => $this->config->data['redirects']['max'], 'strict' => false, 'protocols' => ['http', 'https']];
         }
         if ($this->config->mode === 'observe' && !array_key_exists('allow_redirects', $defaults)) {
             $max = $endpointId !== null && $this->config->data['endpoints'][$endpointId]['redirects'] === 'none' ? 0 : $this->config->data['redirects']['max'];
             if ($max < 5) {
                 // Observe mode keeps following as Guzzle does by default, where enforce mode follows fewer redirects.
-                $defaults['allow_redirects'] = \Netresearch\HttpGuard\Transport\ObservedRequest::markDefaultRedirects($max);
+                $defaults['allow_redirects'] = \Lufox\HttpGuard\Transport\ObservedRequest::markDefaultRedirects($max);
             }
         }
         if ($this->config->mode === 'enforce') {

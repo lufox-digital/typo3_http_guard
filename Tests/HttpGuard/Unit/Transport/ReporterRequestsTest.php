@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Client;
@@ -22,12 +22,12 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;

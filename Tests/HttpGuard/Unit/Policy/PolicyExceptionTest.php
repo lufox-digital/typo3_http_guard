@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\TransferException;
 use InvalidArgumentException;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;

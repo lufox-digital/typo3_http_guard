@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
 use Doctrine\DBAL\Driver\PDO\Exception as PDOException;
 use Doctrine\DBAL\Exception\DeadlockException;
@@ -16,14 +16,14 @@ use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StoreTally;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StoreTally;
+use Lufox\LfHttpGuard\Tests\Fixtures\AddressClasses;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecordingConnection;
+use Lufox\LfHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Database\Connection;

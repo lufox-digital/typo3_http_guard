@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection;
+namespace Lufox\HttpGuard\Tests\Unit\Connection;
 
 use Closure;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess;
-use Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\HttpGuard\Transport\NativeProbe;
-use Netresearch\HttpGuard\Transport\RuntimeCapabilityProbe;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\ConnectionHarness;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\FakeFtpProcess;
+use Lufox\HttpGuard\Tests\Unit\Connection\Fixtures\HostKeys;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\Transport\NativeProbe;
+use Lufox\HttpGuard\Transport\RuntimeCapabilityProbe;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

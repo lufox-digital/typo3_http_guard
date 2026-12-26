@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
-use Netresearch\NrHttpGuard\Backend\View\Manual;
-use Netresearch\NrHttpGuard\Backend\View\Tables;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RouteLinks;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\Manual;
+use Lufox\LfHttpGuard\Backend\View\Tables;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\RouteLinks;
 use PHPUnit\Framework\TestCase;
 
 final class TablesTest extends TestCase

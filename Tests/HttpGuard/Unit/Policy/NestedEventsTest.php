@@ -7,19 +7,19 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use Closure;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\Resolution;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\Resolution;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\TargetNormalizer;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

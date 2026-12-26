@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 /** The names that the guard gives to groups of addresses, read from the shipped rules. */
 final class AddressClasses

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Client;
+namespace Lufox\HttpGuard\Client;
 
 use Closure;
 use GuzzleHttp\HandlerStack;

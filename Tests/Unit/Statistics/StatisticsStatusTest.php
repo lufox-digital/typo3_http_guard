@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Statistics\StatisticsStatus;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Statistics\StatisticsStatus;
+use Lufox\LfHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TYPO3\CMS\Core\Database\ConnectionPool;

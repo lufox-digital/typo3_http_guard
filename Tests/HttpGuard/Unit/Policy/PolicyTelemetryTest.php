@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use DateTimeImmutable;
 use LogicException;
-use Netresearch\HttpGuard\{ClockInterface, DecisionEvent, DecisionReporter, GuardConfig};
+use Lufox\HttpGuard\{ClockInterface, DecisionEvent, DecisionReporter, GuardConfig};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -137,9 +137,9 @@ final class PolicyTelemetryTest extends TestCase
     public function testObserveEvaluationReportsOneSafeWouldDenyEvent(): void
     {
         $config   = GuardConfig::fromArray(['mode' => 'observe']);
-        $clock    = new \Netresearch\HttpGuard\SystemClock();
-        $registry = new \Netresearch\HttpGuard\PolicyRegistry($config, $clock);
-        $reporter = new class implements \Netresearch\HttpGuard\DecisionReporterInterface {
+        $clock    = new \Lufox\HttpGuard\SystemClock();
+        $registry = new \Lufox\HttpGuard\PolicyRegistry($config, $clock);
+        $reporter = new class implements \Lufox\HttpGuard\DecisionReporterInterface {
             public array $events = [];
 
             public function report(DecisionEvent $event): void
@@ -147,15 +147,15 @@ final class PolicyTelemetryTest extends TestCase
                 $this->events[] = $event;
             }
         };
-        $resolver = new class implements \Netresearch\HttpGuard\ResolverInterface {
-            public function resolve(string $host): \Netresearch\HttpGuard\Resolution
+        $resolver = new class implements \Lufox\HttpGuard\ResolverInterface {
+            public function resolve(string $host): \Lufox\HttpGuard\Resolution
             {
                 throw new LogicException('literal must skip DNS');
             }
         };
-        $engine = new \Netresearch\HttpGuard\PolicyEngine(
-            new \Netresearch\HttpGuard\TargetNormalizer(),
-            new \Netresearch\HttpGuard\AddressClassifier(),
+        $engine = new \Lufox\HttpGuard\PolicyEngine(
+            new \Lufox\HttpGuard\TargetNormalizer(),
+            new \Lufox\HttpGuard\AddressClassifier(),
             $resolver,
             $registry,
             $clock,

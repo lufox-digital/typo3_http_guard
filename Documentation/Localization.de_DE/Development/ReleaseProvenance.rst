@@ -40,7 +40,8 @@ Vorhandenes Release prüfen
 Zuerst Assets und Bundles herunterladen, dann die Signaturen prüfen und erst
 danach dem Prüfsummen-Manifest vertrauen. Cosign und GitHub CLI sind externe
 Prüfwerkzeuge. Die folgenden Befehle installieren und starten keine
-Extension-Dateien.
+Extension-Dateien. Die Dateinamen der Versionen vor 0.3.0 beginnen mit
+:literal:`nr-http-guard`, die der späteren mit :literal:`lf-http-guard`.
 
 .. code-block:: bash
     :caption: Assets von v0.1.5 herunterladen

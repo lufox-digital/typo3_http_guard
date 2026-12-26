@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\DependencyInjection;
+namespace Lufox\LfHttpGuard\DependencyInjection;
 
-use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
+use Lufox\LfHttpGuard\Http\ContainerClientFactory;
 use Symfony\Component\DependencyInjection\Compiler\AbstractRecursivePass;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;

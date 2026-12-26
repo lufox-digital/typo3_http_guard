@@ -7,19 +7,19 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Client;
+namespace Lufox\HttpGuard\Client;
 
 use Closure;
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\GuardedSocket;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\TransferCredentials;
-use Netresearch\HttpGuard\Transport\CurlFileTransferClient;
-use Netresearch\HttpGuard\Transport\SocketConnector;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\GuardedSocket;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\Transport\CurlFileTransferClient;
+use Lufox\HttpGuard\Transport\SocketConnector;
 use SensitiveParameter;
 
 /**

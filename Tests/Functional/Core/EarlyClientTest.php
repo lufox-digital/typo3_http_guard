@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -24,7 +24,7 @@ final class EarlyClientTest extends FunctionalTestCase
 {
     use RefusedRequests;
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Core/Fixtures/Extensions/early_client'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'typo3conf/ext/lf_http_guard/Tests/Functional/Core/Fixtures/Extensions/early_client'];
 
     #[Test]
     public function aRequestWhileTypo3StartsIsRefused(): void

@@ -88,13 +88,13 @@ namespace TYPO3\CMS\Core\Http {
 namespace {
     require dirname(__DIR__) . '/bootstrap.php';
     try {
-        $replacement = Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility::replacementClass();
+        $replacement = Lufox\LfHttpGuard\Http\RequestFactoryCompatibility::replacementClass();
         if (!class_exists($replacement)) {
             exit(4);
         }
         echo 'SUPPORTED';
         exit(0);
-    } catch (Netresearch\HttpGuard\PolicyException $failure) {
+    } catch (Lufox\HttpGuard\PolicyException $failure) {
         fwrite(STDERR, $failure->reasonCode());
         exit(3);
     }

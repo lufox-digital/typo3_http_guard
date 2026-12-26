@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
 
 /** Readable addresses: "/view?arguments". */
 final class RouteLinks implements LinksInterface

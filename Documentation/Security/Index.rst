@@ -100,7 +100,7 @@ integration of their own or a network control:
   registers its handlers in a listener for
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. A listener of another
   extension for the same event may run before it: give one that sends requests
-  the entry :literal:`after: 'nr-http-guard/register'`.
+  the entry :literal:`after: 'lf-http-guard/register'`.
 * Requests that TYPO3 sends from its failsafe container, with which the install
   tool and some commands start. TYPO3 loads no extension there, so its own
   :php:`RequestFactory` sends them.
@@ -128,7 +128,7 @@ integration of their own or a network control:
   handlers of that moment. The same applies to a client that a project puts into
   the container with a factory of its own or with an expression.
 * A client from whose stack code has removed the last handler of the guard with
-  :php:`remove('nr/http-guard-terminal')`. It sends without the guard in every
+  :php:`remove('lf/http-guard-terminal')`. It sends without the guard in every
   mode. For the client of the container, this affects every service of the
   process.
 * A :php:`RequestFactory` of the Core's own class. Code gets it from
@@ -163,7 +163,7 @@ with :php:`setHandler()`. Code that adds a handler to the
 stack of a client with :php:`push()`, for example to sign or to log each
 request, puts it there. In :literal:`observe` and :literal:`disabled` mode such
 a handler runs, and it can change the request after the guard has judged it. Add
-it with :php:`before('nr/http-guard-terminal', ...)` or :php:`unshift()`
+it with :php:`before('lf/http-guard-terminal', ...)` or :php:`unshift()`
 instead.
 
 The guard decides where a request may connect. Only
@@ -245,8 +245,9 @@ Differences in versions up to 0.2.0
 ===================================
 
 This manual describes the current state of the repository. The two lists below
-name the most important differences of the published versions. The
-:ref:`changelog` describes every change.
+name the most important differences of the published versions, which have the
+former name :literal:`nr_http_guard`; :ref:`rename-lufox` describes the switch.
+The :ref:`changelog` describes every change.
 
 .. _security-versions-020:
 
@@ -328,8 +329,7 @@ These points apply to every published version:
 Versions up to 0.1.5
 --------------------
 
-Version 0.2.0 repairs these points. :ref:`installation-update` describes the
-update.
+Version 0.2.0 repairs these points.
 
 *   **Address family.** With :literal:`force_ip_resolve` set for a request or
     in the HTTP settings of TYPO3, and with libcurl 7.86.0 to 8.19.0, these
@@ -414,7 +414,7 @@ update.
     log server. In observe mode this happens only if the policy does not permit
     it. When the guard also logs permitted requests, the calls do not end.
 *   **New projects.** :literal:`typo3 setup` fails while the extension is
-    installed; see :ref:`installation-composer`.
+    installed; see :ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _security-details:
 

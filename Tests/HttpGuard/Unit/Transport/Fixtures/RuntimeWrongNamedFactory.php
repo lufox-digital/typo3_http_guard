@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Transport\Fixtures;
 
 /** Deliberately incompatible named input, with non-nullability preserved. */
 interface RuntimeWrongNamedFactory

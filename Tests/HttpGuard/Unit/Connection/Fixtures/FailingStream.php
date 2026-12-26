@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Connection\Fixtures;
 
 use RuntimeException;
 
@@ -17,7 +17,7 @@ use RuntimeException;
  */
 final class FailingStream
 {
-    private const SCHEME = 'nr-http-guard-failing';
+    private const SCHEME = 'lf-http-guard-failing';
 
     /** @var resource|null */
     public $context;

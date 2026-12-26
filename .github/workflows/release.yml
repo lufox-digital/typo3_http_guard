@@ -119,9 +119,9 @@ jobs:
       id-token: write
       attestations: write
     with:
-      archive-prefix: nr-http-guard
-      package-name: netresearch/nr-http-guard
-      extension-key: nr_http_guard
+      archive-prefix: lf-http-guard
+      package-name: lufox/lf-http-guard
+      extension-key: lf_http_guard
       exclude-from-packaging: Build/ExcludeFromPackaging.php
       # Shared SBOM generation scans the checkout for a supplemental repository
       # inventory; it does not resolve the installed PHP/TYPO3 dependency graph.
@@ -170,7 +170,7 @@ jobs:
       - name: Derive the canonical package manifest without publishing another asset
         working-directory: verifier
         env:
-          CANONICAL_ZIP: ${{ runner.temp }}/nr-http-guard-canonical.zip
+          CANONICAL_ZIP: ${{ runner.temp }}/lf-http-guard-canonical.zip
           SOURCE_SHA: ${{ needs.verify-tag.outputs.source-sha }}
         shell: bash
         run: |
@@ -179,6 +179,8 @@ jobs:
           # old release is read as package data, including no scripts or hooks.
           python3 Build/Scripts/build-extension.py --source-revision "$SOURCE_SHA" --output "$CANONICAL_ZIP"
           jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$CANONICAL_ZIP.manifest.json" > expected-runtime.sha256
+          # The archives have the name of the package, and the releases 0.1.x and 0.2.x have the former one.
+          jq -er '.package | split("/")[1]' "$CANONICAL_ZIP.manifest.json" > archive-name.txt
       - name: Verify exact assets, signatures, checksums and two archive attestations
         working-directory: verifier
         env:
@@ -200,10 +202,11 @@ jobs:
             | select(length == 1) | .[0].sha
           ' release-run.json)
           [[ "$SIGNER_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ARCHIVE_NAME=$(<archive-name.txt)
           mkdir release-assets
           gh release download "$TAG" --repo "$REPO" --dir release-assets
           cd release-assets
-          PREFIX="nr-http-guard-${TAG#v}"
+          PREFIX="$ARCHIVE_NAME-${TAG#v}"
           PAYLOADS=("$PREFIX.zip" "$PREFIX.tar.gz" "$PREFIX.sbom.spdx.json" "$PREFIX.sbom.cdx.json" checksums.txt)
           for payload in "${PAYLOADS[@]}"; do
             printf '%s\n' "$payload" "$payload.sigstore.json"
@@ -240,7 +243,7 @@ jobs:
           done
           # Neither archive is extracted. Compare every regular file against the
           # canonical source manifest after removing only the known root prefix.
-          python3 - "$PREFIX" <<'PY'
+          python3 - "$PREFIX" "$ARCHIVE_NAME/" <<'PY'
           import hashlib
           import stat
           import sys
@@ -258,7 +261,7 @@ jobs:
               raise SystemExit('Empty canonical package manifest')
 
           def relative(name):
-              prefix = 'nr-http-guard/'
+              prefix = sys.argv[2]
               if not name.startswith(prefix):
                   raise SystemExit('Unexpected archive root')
               name = name[len(prefix):]

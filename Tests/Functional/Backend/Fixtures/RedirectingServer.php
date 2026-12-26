@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend\Fixtures;
 
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;

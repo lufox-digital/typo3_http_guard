@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Analysis;
+namespace Lufox\LfHttpGuard\Analysis;
 
 use DateTimeImmutable;
-use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\Transport\FtpReplyCheck;
+use Lufox\HttpGuard\ConnectionProfile;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\Transport\FtpReplyCheck;
 
 /** @internal What the policy says about a profile: an endpoint profile for HTTP, or a connection profile for file transfers and sockets. */
 final readonly class Profile

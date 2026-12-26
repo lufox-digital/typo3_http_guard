@@ -67,24 +67,24 @@ namespace {
     if ($mode === 'missing_curl_multi' && function_exists('curl_multi_exec')) {
         throw new LogicException('Missing-multi fixture must disable the real function');
     }
-    $config   = Netresearch\HttpGuard\GuardConfig::fromArray([]);
-    $clock    = new Netresearch\HttpGuard\SystemClock();
-    $registry = new Netresearch\HttpGuard\PolicyRegistry($config, $clock);
-    $resolver = new class implements Netresearch\HttpGuard\ResolverInterface {
-        public function resolve(string $host): Netresearch\HttpGuard\Resolution
+    $config   = Lufox\HttpGuard\GuardConfig::fromArray([]);
+    $clock    = new Lufox\HttpGuard\SystemClock();
+    $registry = new Lufox\HttpGuard\PolicyRegistry($config, $clock);
+    $resolver = new class implements Lufox\HttpGuard\ResolverInterface {
+        public function resolve(string $host): Lufox\HttpGuard\Resolution
         {
-            return new Netresearch\HttpGuard\Resolution(['203.0.115.100'], 'fixture', 0, 'fixture');
+            return new Lufox\HttpGuard\Resolution(['203.0.115.100'], 'fixture', 0, 'fixture');
         }
     };
-    $engine = new Netresearch\HttpGuard\PolicyEngine(
-        new Netresearch\HttpGuard\TargetNormalizer(),
-        new Netresearch\HttpGuard\AddressClassifier(),
+    $engine = new Lufox\HttpGuard\PolicyEngine(
+        new Lufox\HttpGuard\TargetNormalizer(),
+        new Lufox\HttpGuard\AddressClassifier(),
         $resolver,
         $registry,
         $clock,
-        new Netresearch\HttpGuard\NullDecisionReporter(),
+        new Lufox\HttpGuard\NullDecisionReporter(),
     );
-    $factory = new Netresearch\HttpGuard\Client\GuardedClientFactory($engine, $config, $registry);
+    $factory = new Lufox\HttpGuard\Client\GuardedClientFactory($engine, $config, $registry);
     $binding = $factory->createTransport();
     $caught  = null;
     try {
@@ -98,7 +98,7 @@ namespace {
         $wireZero = $wireZero && $counts['tcp'] === $after[$label]['tcp'] && $counts['requests'] === $after[$label]['requests'];
     }
     $transport     = $binding->driver->counters();
-    $correctError  = $unsupported ? $caught instanceof Netresearch\HttpGuard\PolicyException && $caught->reasonCode() === 'transport_unsupported' : $caught instanceof Throwable && ($GLOBALS['http_guard_forced_resolve_failures'] ?? 0) > 0;
+    $correctError  = $unsupported ? $caught instanceof Lufox\HttpGuard\PolicyException && $caught->reasonCode() === 'transport_unsupported' : $caught instanceof Throwable && ($GLOBALS['http_guard_forced_resolve_failures'] ?? 0) > 0;
     $correctNative = $transport['nativeConstructed'] === ($unsupported ? 0 : 1);
     $good          = $correctError && $correctNative && $wireZero && $transport['active'] === 0;
     echo json_encode(
@@ -108,7 +108,7 @@ namespace {
             'errorClass'               => $caught ? get_class($caught) : null,
             'errorFile'                => $caught ? $caught->getFile() : null,
             'errorLine'                => $caught ? $caught->getLine() : null,
-            'reasonCode'               => $caught instanceof Netresearch\HttpGuard\PolicyException ? $caught->reasonCode() : null,
+            'reasonCode'               => $caught instanceof Lufox\HttpGuard\PolicyException ? $caught->reasonCode() : null,
             'forcedResolveSetFailures' => $GLOBALS['http_guard_forced_resolve_failures'] ?? 0,
             'transport'                => $transport,
             'zeroNewTcpAndHttp'        => $wireZero,

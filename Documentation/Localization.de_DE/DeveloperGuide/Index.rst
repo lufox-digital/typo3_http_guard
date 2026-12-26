@@ -9,7 +9,7 @@ Site Packages mit ausgehenden HTTP-Anfragen schreiben oder pflegen. Er
 beschreibt das Grundprinzip in einfachen Worten, zeigt, welche API zu
 welcher Aufgabe passt, und führt durch eine erste Integration. Alle
 Beispiele des Leitfadens wurden zuletzt am 26. Dezember 2026 mit dem Code
-des Commits :literal:`a2c7cf3` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
+des Commits :literal:`032554d` ausgeführt, unter TYPO3 13.4.42 mit Guzzle
 7.19.1 und unter TYPO3 14.3.14 mit Guzzle 8.8.1, mit gleichen Ergebnissen.
 
 .. _developer-mental-model:
@@ -138,7 +138,7 @@ Sie wird nie aus einer Anfrage übernommen.
         class: Psr\Http\Client\ClientInterface
         # Erst bei der ersten Anfrage binden: Ein fehlendes oder abgelaufenes Profil scheitert dann im try-Block des Services.
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
       Vendor\SitePackage\Service\ErpOrderService:
@@ -168,7 +168,7 @@ eine Ablehnung durch die Policy und einen Netzwerkfehler.
     namespace Vendor\SitePackage\Service;
 
     use GuzzleHttp\Psr7\Request;
-    use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+    use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
     use Psr\Http\Client\ClientExceptionInterface;
     use Psr\Http\Client\ClientInterface;
     use Psr\Log\LoggerInterface;

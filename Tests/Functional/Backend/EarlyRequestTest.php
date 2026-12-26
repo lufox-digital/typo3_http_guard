@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -26,10 +26,10 @@ final class EarlyRequestTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Backend/Fixtures/Extensions/early_request'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'typo3conf/ext/lf_http_guard/Tests/Functional/Backend/Fixtures/Extensions/early_request'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
+        'EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']],
     ];
 
     /** The module does not name early requests as a cause of configuration_invalid, because the statistics never count one. */
@@ -69,7 +69,7 @@ final class EarlyRequestTest extends FunctionalTestCase
             self::assertSame(['buffered' => 0, 'dropped' => 0, 'failures' => 0, 'paused' => false], $recorder->metrics());
         }
 
-        return $this->getConnectionPool()->getConnectionForTable('tx_nrhttpguard_decision_stat')
-            ->select(['reason_code'], 'tx_nrhttpguard_decision_stat')->fetchFirstColumn();
+        return $this->getConnectionPool()->getConnectionForTable('tx_lfhttpguard_decision_stat')
+            ->select(['reason_code'], 'tx_lfhttpguard_decision_stat')->fetchFirstColumn();
     }
 }

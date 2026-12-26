@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Statistics\StoreTally;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecordingConnection;
-use Netresearch\NrHttpGuard\Tests\Fixtures\StatisticsDatabase;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Statistics\StoreTally;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecordingConnection;
+use Lufox\LfHttpGuard\Tests\Fixtures\StatisticsDatabase;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /*

@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
 use Psr\Http\Client\ClientInterface;
 use Throwable;
 use TYPO3\CMS\Core\Package\PackageManager;
@@ -47,8 +47,8 @@ final class CallerResolver implements CallerResolverInterface
     private const ENTRY_NAMESPACES = [
         'GuzzleHttp\\',
         'Psr\\Http\\Client\\',
-        'Netresearch\\HttpGuard\\',
-        'Netresearch\\NrHttpGuard\\',
+        'Lufox\\HttpGuard\\',
+        'Lufox\\LfHttpGuard\\',
         'TYPO3\\CMS\\Core\\Http\\Client\\',
     ];
 

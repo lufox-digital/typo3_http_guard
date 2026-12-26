@@ -12,13 +12,13 @@ $EM_CONF[$_EXTKEY] = [
     'version' => '0.2.0',
     'autoload' => [
         'psr-4' => [
-            'Netresearch\NrHttpGuard\\' => 'Classes/',
-            'Netresearch\HttpGuard\\' => 'Classes/HttpGuard/',
+            'Lufox\LfHttpGuard\\' => 'Classes/',
+            'Lufox\HttpGuard\\' => 'Classes/HttpGuard/',
         ],
     ],
     'constraints' => [
         'depends' => ['typo3' => '13.4.12-14.3.99', 'php' => '8.2.0-8.99.99'],
-        'conflicts' => [],
+        'conflicts' => ['nr_http_guard' => ''],
         'suggests' => [
             'backend' => '',
         ],

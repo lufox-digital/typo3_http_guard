@@ -7,18 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\FlushStatisticsListener;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -65,7 +65,7 @@ final class DecisionRecorderTest extends TestCase
         self::assertEquals(
             [
                 'bucket'        => 1791547200,
-                'caller'        => 'nr_http_guard',
+                'caller'        => 'lf_http_guard',
                 'host'          => 'api.example',
                 'host_mode'     => 'plain',
                 'scheme'        => 'https',
@@ -338,7 +338,7 @@ final class DecisionRecorderTest extends TestCase
     public function testAnInvalidGuardConfigurationCountsTheDecisionAsLostWithoutAnError(): void
     {
         $this->fixture                                          = new AdapterRuntimeFixture([], [], false);
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = ['unknownKey' => true];
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = ['unknownKey' => true];
         $harness                                                = $this->harness = new RecorderHarness($this->callers(), null, new ConfigurationLoader());
         $harness->recorder->record(RecorderHarness::event(profile: 'erp'));
         $harness->shutdown();
@@ -396,6 +396,6 @@ final class DecisionRecorderTest extends TestCase
 
     private function callers(): CallerResolver
     {
-        return new CallerResolver($this->packageManager(['nr_http_guard' => ['path' => dirname(__DIR__, 3)]]));
+        return new CallerResolver($this->packageManager(['lf_http_guard' => ['path' => dirname(__DIR__, 3)]]));
     }
 }

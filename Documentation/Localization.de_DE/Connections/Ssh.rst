@@ -31,7 +31,7 @@ Der folgende Service nutzt das Profil :literal:`erp-archive` aus
     namespace Vendor\SitePackage\Service;
 
     use InvalidArgumentException;
-    use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
+    use Lufox\HttpGuard\ConnectionClientFactoryInterface;
     use phpseclib3\Crypt\PublicKeyLoader;
     use phpseclib3\Net\SFTP;
 

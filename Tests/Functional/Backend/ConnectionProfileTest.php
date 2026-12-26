@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -20,16 +20,16 @@ final class ConnectionProfileTest extends FunctionalTestCase
 {
     use ModuleRequests;
 
-    private const TABLE = 'tx_nrhttpguard_decision_stat';
+    private const TABLE = 'tx_lfhttpguard_decision_stat';
 
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
+        'EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']],
         'EXTCONF'    => [
-            'nr_http_guard' => [
+            'lf_http_guard' => [
                 'logging'     => ['hostMode' => 'plain'],
                 'resolver'    => ['staticHosts' => ['queue.test' => ['127.0.0.1']]],
                 'connections' => [

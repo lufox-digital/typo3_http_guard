@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

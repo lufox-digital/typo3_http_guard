@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use DateTimeImmutable;
 use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Psr7\Request;
 use LogicException;
-use Netresearch\HttpGuard\ConnectionPlan;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\Transport\TransferLease;
+use Lufox\HttpGuard\ConnectionPlan;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\Transport\TransferLease;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;

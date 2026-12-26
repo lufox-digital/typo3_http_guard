@@ -21,8 +21,8 @@ Was ist HTTP Guard für TYPO3?
 -----------------------------
 
 HTTP Guard ist eine TYPO3-Extension (Extension-Schlüssel
-:literal:`nr_http_guard`, Composer-Paket
-:literal:`netresearch/nr-http-guard`), die den HTTP-Client von TYPO3 vor
+:literal:`lf_http_guard`, Composer-Paket
+:literal:`lufox/lf-http-guard`), die den HTTP-Client von TYPO3 vor
 Server-Side Request Forgery (SSRF) schützt. Sie prüft die Anfragen, die
 :php:`RequestFactory` über den Handler-Stack von TYPO3 sendet, bevor eine
 Verbindung aufgebaut wird, und lehnt private Adressen, Loopback- und
@@ -199,14 +199,25 @@ Wie installiere ich HTTP Guard?
 -------------------------------
 
 In einem Composer-Projekt
-:literal:`composer require netresearch/nr-http-guard:^0.2` ausführen, in einer
-klassischen Installation :literal:`nr_http_guard` aus dem TYPO3 Extension
+:literal:`composer require lufox/lf-http-guard:^0.3` ausführen, in einer
+klassischen Installation :literal:`lf_http_guard` aus dem TYPO3 Extension
 Repository installieren. Danach
 :literal:`vendor/bin/typo3 extension:setup`, das die Tabelle der
 :ref:`control-center` anlegt, :literal:`cache:flush` und
 :literal:`http-guard:doctor` ausführen; eine klassische Installation startet
 sie meist mit :literal:`php typo3/sysext/core/bin/typo3`. Siehe
 :ref:`installation` und :ref:`installation-classic`.
+
+.. _faq-renamed:
+
+Was wurde aus nr_http_guard?
+----------------------------
+
+Es ist dieselbe Extension unter ihrem früheren Namen. Die Releases der Reihen
+0.1 und 0.2 heißen :literal:`nr_http_guard`, ab Version 0.3.0 heißt die
+Extension :literal:`lf_http_guard`. Eine Installation mit dem früheren Namen
+erhält keine Version ab 0.3.0, bis das Projekt umsteigt; siehe
+:ref:`rename-lufox`.
 
 .. _faq-configure:
 
@@ -347,7 +358,7 @@ Betrieb
 Was passiert, wenn eine Anfrage abgelehnt wird?
 -----------------------------------------------
 
-Der aufrufende Code erhält eine :php:`Netresearch\HttpGuard\PolicyException`
+Der aufrufende Code erhält eine :php:`Lufox\HttpGuard\PolicyException`
 mit einem stabilen Ursachencode. Für eine Anfrage wird außerdem ein
 Entscheidungsereignis in das Log geschrieben, höchstens
 :literal:`logging.denyRateLimitPerMinute` Ablehnungen je Minute und
@@ -365,7 +376,7 @@ dreizehn Ursachencodes stehen unter :ref:`operations-reasons`.
 Wo sehe ich, welche Anfragen abgelehnt wurden?
 ----------------------------------------------
 
-Im Log von TYPO3 unter der Komponente :literal:`Netresearch.HttpGuard`.
+Im Log von TYPO3 unter der Komponente :literal:`Lufox.HttpGuard`.
 Ablehnungen haben die Stufe :literal:`warning`. Eine eigene Logdatei
 beschreibt :ref:`admin-auditing-routing`, die Felder beschreibt
 :ref:`operations-events`. Sobald die Aufzeichnung eingeschaltet ist, zeigt auch
@@ -439,8 +450,8 @@ Besser ist es, die Ursache einer Ablehnung zu beheben; siehe
 Eine ungültige Policy, eine fremde Klasse anstelle der Request-Factory oder ein
 nicht aufrufbarer Handler stoppt TYPO3 in jedem Modus, auch das Backend und
 :literal:`extension:deactivate`. Die Ursache beheben oder die Extension mit
-:literal:`composer remove netresearch/nr-http-guard` entfernen. In einer
-klassischen Installation den Ordner :file:`typo3conf/ext/nr_http_guard/`
+:literal:`composer remove lufox/lf-http-guard` entfernen. In einer
+klassischen Installation den Ordner :file:`typo3conf/ext/lf_http_guard/`
 löschen und :literal:`php typo3/sysext/core/bin/typo3 cache:flush` ausführen:
 Ohne diesen Befehl verwenden Webaufrufe die zwischengespeicherte Liste der
 Extensions weiter und schlagen weiterhin fehl. Setzt eine andere aktive
@@ -528,7 +539,7 @@ die aus nicht vertrauenswürdiger Eingabe stammt. Siehe
 Wie fange ich eine Ablehnung ab?
 --------------------------------
 
-:php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` abfangen und
+:php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface` abfangen und
 :php:`reasonCode()` auslesen. Die Exception ist auch eine Guzzle-Exception und
 implementiert das PSR-18-Interface :php:`ClientExceptionInterface`; sie deshalb
 vor diesen beiden abfangen. Siehe :ref:`developer-howto-denial`.

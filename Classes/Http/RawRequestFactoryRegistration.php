@@ -7,21 +7,20 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use Closure;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /** @internal */
 final readonly class RawRequestFactoryRegistration
 {
     /**
-     * @param Closure(): mixed  $factory
-     * @param Closure(): mixed  $psrFactory
-     * @param ActivePolicy|null $policy     for the request factory; missing in a container of a former release, see RawRequestGuardTrait
+     * @param Closure(): mixed $factory
+     * @param Closure(): mixed $psrFactory
      */
-    public function __construct(private Closure $factory, private Closure $psrFactory, public ?ActivePolicy $policy = null) {}
+    public function __construct(private Closure $factory, private Closure $psrFactory) {}
 
     public function assertValid(): void
     {

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Diagnostics;
+namespace Lufox\LfHttpGuard\Diagnostics;
 
 /** @internal */
 final readonly class DiagnosticResult

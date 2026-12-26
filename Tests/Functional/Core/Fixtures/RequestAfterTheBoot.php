@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures;
 
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use TYPO3\CMS\Core\Core\Event\BootCompletedEvent;
 use TYPO3\CMS\Core\Http\RequestFactory;
 

@@ -7,22 +7,22 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 use DateTimeImmutable;
 use GuzzleHttp\Client;
 use LogicException;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\DnsAnswer;
-use Netresearch\HttpGuard\DnsQueryInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\StaticThenDnsResolver;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\EventListener\RegisterGuardListener;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\DnsAnswer;
+use Lufox\HttpGuard\DnsQueryInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\StaticThenDnsResolver;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\EventListener\RegisterGuardListener;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -84,7 +84,6 @@ final class ExtensionContainer
         );
         $container = new ContainerBuilder();
         // What the Core provides, as far as HTTP Guard needs it.
-        $container->setAlias(ContainerInterface::class, 'service_container');
         $container->register(LogManager::class);
         foreach ([ConnectionPool::class, PackageManager::class] as $id) {
             $container->register($id)->setSynthetic(true)->setPublic(true);

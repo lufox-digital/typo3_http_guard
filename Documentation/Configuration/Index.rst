@@ -11,7 +11,7 @@ endpoints, to define FTP, SSH or socket connections, to tighten the defaults
 or to select another mode.
 
 The policy is configured exclusively in
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`.
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`.
 A client keeps the policy with which it was created; see
 :ref:`admin-pitfalls-processes`. Changes to :literal:`HTTP.allowed_hosts` or
 to the host lists of the extension nr-vault do not permit an endpoint in HTTP
@@ -35,7 +35,7 @@ and copy only the lines that follow them. A second opening tag or
 command of TYPO3, including the HTTP Guard diagnostics.
 
 Most policy examples in this manual are complete policies: they assign the
-whole array :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] =
+whole array :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] =
 [...]`. Some set a single key only, such as the :ref:`example for connection
 profiles <connections-configuration-example>`. A later assignment of the whole
 array replaces an earlier one without an error, so two complete examples in
@@ -43,7 +43,7 @@ one file leave only the last policy. Start from one example and merge further
 keys, for example additional :literal:`endpoints` or
 :literal:`resolver.staticHosts` entries, into that one array. Lines that set a
 single key, such as
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock']
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['local-mock']
 = [...]`, must come after the assignment of the whole array.
 
 .. warning::
@@ -99,7 +99,12 @@ apply, and requests to public targets remain possible and protected:
 .. code-block:: php
     :caption: Emergency policy without any option
 
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [];
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [];
+    unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']);
+
+The second line matters only while the project still has the key of the 0.1 and
+0.2 releases, because TYPO3 does not start while that key holds options that the
+new one lacks; see :ref:`rename-lufox-refusal`.
 
 The policy :php:`['mode' => 'disabled']` also lets TYPO3 start, but it protects
 nothing. Neither of the two contains a profile, so every client that is bound to
@@ -113,7 +118,7 @@ TYPO3 in every mode.
 Structure of the policy
 =======================
 
-.. list-table:: Top-level keys of EXTCONF.nr_http_guard
+.. list-table:: Top-level keys of EXTCONF.lf_http_guard
     :header-rows: 1
     :widths: 25 50 25
 
@@ -153,12 +158,14 @@ Every key is optional. Unknown keys are rejected, so a typing error in
 one of them cannot silently weaken the policy.
 
 :literal:`http-guard:config-check` names in :literal:`policySource` where the
-policy comes from: :literal:`EXTCONF.nr_http_guard`, or :literal:`default` if
-this array does not exist. A policy in another place, for example
-:literal:`EXTENSIONS.nr_http_guard`, or under a key with a typing error has no
+policy comes from: :literal:`EXTCONF.lf_http_guard`, or :literal:`default` if
+this key does not exist. A policy in another place, for example
+:literal:`EXTENSIONS.lf_http_guard`, or under a key with a typing error has no
 effect. Without a policy in the right place, HTTP Guard uses the default policy.
 :literal:`config-check` and :literal:`doctor` name the wrong place in the
-warning :literal:`misplacedPolicies`.
+warning :literal:`misplacedPolicies`. There is one exception: options that only
+the former key :literal:`nr_http_guard` holds stop TYPO3; see
+:ref:`rename-lufox-refusal`.
 
 The policy that stands when TYPO3 has loaded all :file:`ext_localconf.php` files
 applies until the process ends. The guard keeps the policy earlier if an

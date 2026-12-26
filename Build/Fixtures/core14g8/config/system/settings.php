@@ -33,15 +33,15 @@ return [
         'allowed_hosts' => [
             0               => 'erp.test',
             'request'       => ['guard.test', 'erp.test', $unboundHost],
-            'nr_http_guard' => ['guard.test', 'guard2.test', 'erp.test'],
+            'lf_http_guard' => ['guard.test', 'guard2.test', 'erp.test'],
         ],
         'handler' => [
-            'project/A' => new Netresearch\NrHttpGuard\Tests\Fixtures\RecordingMiddleware('A'),
-            'project/B' => new Netresearch\NrHttpGuard\Tests\Fixtures\RecordingMiddleware('B'),
+            'project/A' => new Lufox\LfHttpGuard\Tests\Fixtures\RecordingMiddleware('A'),
+            'project/B' => new Lufox\LfHttpGuard\Tests\Fixtures\RecordingMiddleware('B'),
         ],
     ],
     'EXTCONF' => [
-        'nr_http_guard' => [
+        'lf_http_guard' => [
             'schemaVersion' => 1,
             'resolver'      => [
                 'staticHosts' => [

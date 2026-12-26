@@ -7,25 +7,25 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\RequestPolicyContext;
-use Netresearch\HttpGuard\Target;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\RequestPolicyContext;
+use Lufox\HttpGuard\Target;
+use Lufox\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\RequestInterface;
 
 /** @internal */
 final class TerminalGuardMiddleware
 {
     /** The name of this handler in a stack. It is always the last one, directly above the transport. */
-    public const NAME = 'nr/http-guard-terminal';
+    public const NAME = 'lf/http-guard-terminal';
 
     /** @var Closure(): void|null */
     private ?Closure $registryAssertion = null;
@@ -74,18 +74,18 @@ final class TerminalGuardMiddleware
 
                     return $this->sendWithGuzzle($next, $request, $options, $limited);
                 }
-                $refused = $this->invocations->refusal($options['nr_http_guard_envelope'] ?? null);
+                $refused = $this->invocations->refusal($options['lf_http_guard_envelope'] ?? null);
                 if ($refused instanceof PolicyException) {
                     // A handler of the project repeats what the guard has refused and reported. That changes nothing.
                     return Create::rejectionFor($refused);
                 }
                 $envelope = $this->invocations->assert(
-                    $options['nr_http_guard_envelope'] ?? null,
-                    $options['nr_http_guard_invocation'] ?? null,
-                    $options['nr_http_guard_context'] ?? null,
+                    $options['lf_http_guard_envelope'] ?? null,
+                    $options['lf_http_guard_invocation'] ?? null,
+                    $options['lf_http_guard_context'] ?? null,
                     $this->context,
                 );
-                if (array_key_exists('nr_http_guard_grant', $options)) {
+                if (array_key_exists('lf_http_guard_grant', $options)) {
                     throw new PolicyException('grant_invalid');
                 }
                 $target = $this->unchanged($request, $envelope->origin, $envelope->publicFetch);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Service;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;

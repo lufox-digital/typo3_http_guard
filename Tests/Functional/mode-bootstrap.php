@@ -6,7 +6,7 @@
  */
 
 declare(strict_types=1);
-use Netresearch\NrHttpGuard\Tests\Fixtures\ProbeState;
+use Lufox\LfHttpGuard\Tests\Fixtures\ProbeState;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -24,7 +24,7 @@ putenv('TYPO3_PATH_APP=' . $fixture);
 putenv('HTTP_GUARD_BOOT_TEST=' . $mode);
 $loader = require $fixture . '/vendor/autoload.php';
 try {
-    // Netresearch review (2026-10-18): TYPO3 initialization, no command execution.
+    // Reviewed on 2026-10-18: TYPO3 initialization, no command execution.
     // The rule mistakes the class name for the unanchored "system" function pattern.
     // nosemgrep: php.lang.security.exec-use.exec-use
     SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);

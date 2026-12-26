@@ -8,7 +8,7 @@
 declare(strict_types=1);
 defined('TYPO3') or exit;
 
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 

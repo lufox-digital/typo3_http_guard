@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\RequestPolicyContext;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\RequestPolicyContext;
 use WeakMap;
 
 /** @internal */

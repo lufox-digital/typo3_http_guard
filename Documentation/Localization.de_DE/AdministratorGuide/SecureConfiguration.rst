@@ -18,7 +18,7 @@ Einstellungen, die die Standardwerte dem Betreiber überlassen.
     declare(strict_types=1);
 
     // Beispiel einer geprüften Produktionspolicy. Alle synthetischen Werte ersetzen.
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
         'schemaVersion' => 1,
         'mode' => 'enforce',
         // Nie erreichbar, auch nicht über ein Endpunktprofil.

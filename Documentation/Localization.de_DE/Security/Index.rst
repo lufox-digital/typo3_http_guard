@@ -108,7 +108,7 @@ Netzwerkmaßnahme:
   gesendet. Der Guard registriert seine Handler in einem Listener für
   :php:`TYPO3\CMS\Core\Core\Event\BootCompletedEvent`. Ein Listener einer
   anderen Extension für dasselbe Ereignis kann vorher laufen: Sendet er
-  Anfragen, braucht er den Eintrag :literal:`after: 'nr-http-guard/register'`.
+  Anfragen, braucht er den Eintrag :literal:`after: 'lf-http-guard/register'`.
 * Anfragen, die TYPO3 aus seinem Failsafe-Container sendet, mit dem das Install
   Tool und einige Befehle starten. TYPO3 lädt dort keine Extension, deshalb
   sendet seine eigene :php:`RequestFactory` diese Anfragen.
@@ -138,7 +138,7 @@ Netzwerkmaßnahme:
   gilt für einen Client, den ein Projekt mit einer eigenen Factory oder mit
   einer Expression in den Container legt.
 * Ein Client, aus dessen Stack Code den letzten Handler des Guards mit
-  :php:`remove('nr/http-guard-terminal')` entfernt hat. Er sendet in jedem Modus
+  :php:`remove('lf/http-guard-terminal')` entfernt hat. Er sendet in jedem Modus
   ohne den Guard. Beim Client des Containers betrifft das jeden Service des
   Prozesses.
 * Eine :php:`RequestFactory` der Klasse des Core. Code erhält sie von
@@ -175,7 +175,7 @@ Clients mit :php:`push()` einen Handler hinzufügt, etwa um jede Anfrage zu
 signieren oder zu protokollieren, setzt ihn dorthin. In den Modi
 :literal:`observe` und :literal:`disabled` läuft ein solcher Handler und kann
 die Anfrage ändern, nachdem der Guard sie beurteilt hat. Stattdessen ist er mit
-:php:`before('nr/http-guard-terminal', ...)` oder :php:`unshift()`
+:php:`before('lf/http-guard-terminal', ...)` oder :php:`unshift()`
 hinzuzufügen.
 
 Der Guard entscheidet, zu welchen Zielen eine Anfrage eine Verbindung aufbauen
@@ -265,7 +265,8 @@ Unterschiede in Versionen bis 0.2.0
 
 Dieses Handbuch beschreibt den aktuellen Stand des Repositorys. Die beiden
 folgenden Listen nennen die wichtigsten Abweichungen der veröffentlichten
-Versionen. Das :ref:`changelog` beschreibt jede Änderung.
+Versionen. Diese tragen den früheren Namen :literal:`nr_http_guard`; den Umstieg
+beschreibt :ref:`rename-lufox`. Das :ref:`changelog` beschreibt jede Änderung.
 
 .. _security-versions-020:
 
@@ -354,8 +355,7 @@ Diese Punkte gelten für jede veröffentlichte Version:
 Versionen bis 0.1.5
 -------------------
 
-Diese Punkte behebt Version 0.2.0. Das Update beschreibt
-:ref:`installation-update`.
+Diese Punkte behebt Version 0.2.0.
 
 *   **Adressfamilie.** Ist :literal:`force_ip_resolve` für eine Anfrage oder
     in den HTTP-Einstellungen von TYPO3 gesetzt, können diese Versionen mit
@@ -445,7 +445,8 @@ Diese Punkte behebt Version 0.2.0. Das Update beschreibt
     nur, wenn sie ihn nicht erlaubt. Protokolliert der Guard auch erlaubte
     Anfragen, enden die Aufrufe nicht.
 *   **Neue Projekte.** :literal:`typo3 setup` scheitert, solange die Extension
-    installiert ist; siehe :ref:`installation-composer`.
+    installiert ist; siehe
+    :ref:`developer-troubleshooting-configuration-invalid`.
 
 .. _security-details:
 

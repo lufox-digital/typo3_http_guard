@@ -17,7 +17,7 @@ zu einem Ziel oder ändert die Policy. Nur :literal:`policy-check` und
 :literal:`"httpSent":false` und :literal:`"connectionOpened":false` sagen das
 über den Befehl aus, nicht über spätere Anfragen einer Anwendung. Die
 Beispielausgaben auf dieser Seite sind echte Ausgaben, zuletzt am 26. Dezember
-2026 mit dem Code des Commits :literal:`a2c7cf3` verglichen; Versionsnummern
+2026 mit dem Code des Commits :literal:`032554d` verglichen; Versionsnummern
 und Revisionen unterscheiden sich je Installation.
 
 Ein sechster Befehl, :literal:`http-guard:statistics-prune`, gehört zur
@@ -148,12 +148,12 @@ Befehle dieser Seite geben sie als :literal:`message` aus:
 
     The policy of HTTP Guard is invalid: mode must be enforce, observe or
     disabled. The policy is in
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in
     config/system/additional.php.
 
 Auf Deutsch: Die Policy von HTTP Guard ist ungültig: mode muss enforce, observe
 oder disabled sein. Die Policy steht in
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, meist in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`, meist in
 :file:`config/system/additional.php`.
 
 Die Meldung nennt bis zu drei Fehler einer Policy. Alle Befehle außer
@@ -171,9 +171,8 @@ aller Fehler:
 
 Ist die Liste leer, ist die Policy gültig. Dann nennt :literal:`message`, was
 sonst falsch ist, zum Beispiel einen Handler in :literal:`HTTP.handler`, der
-nicht aufrufbar ist, die Klasse oder den Service einer anderen Extension an der
-Stelle der Request-Factory von TYPO3 oder einen Service-Container, den TYPO3 aus
-den Dateien von 0.2.0 oder früher gebaut hat; siehe :ref:`installation-update`.
+nicht aufrufbar ist, oder die Klasse oder den Service einer anderen Extension an
+der Stelle der Request-Factory von TYPO3.
 
 :literal:`allowedCidrs#2` ist der zweite Eintrag im Feld
 :literal:`allowedCidrs`. Auch statische Hosts, Profile mit ungültiger ID und
@@ -243,8 +242,7 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
         unterstützter Laufzeitumgebung, ohne Proxy und ohne eine
         HTTP-Einstellung, mit der jede Anfrage scheitert. Die Clients der
         Client-Factory von TYPO3 müssen außerdem die Handler des Guards
-        enthalten, und TYPO3 muss seinen Service-Container aus den aktuellen
-        Dateien gebaut haben; siehe :ref:`installation-update`.
+        enthalten.
     * - :literal:`reasonCode`
       - :literal:`null`, :literal:`proxy_unsupported`,
         :literal:`transport_unsupported`, :literal:`configuration_invalid` oder,
@@ -283,8 +281,7 @@ führt keine DNS-Abfrage aus. Die einzige Option ist
       - :literal:`"registryValid":false,"protected":false,"reasonCode":"configuration_invalid"`
         und :literal:`message`
       - 3
-    * - Clients ohne die Handler des Guards oder ein Service-Container aus den
-        Dateien von 0.2.0 oder früher
+    * - Clients ohne die Handler des Guards
       - :literal:`"registryValid":true,"protected":false,"reasonCode":"configuration_invalid"`
         und :literal:`message`
       - 3
@@ -356,7 +353,7 @@ Option ist :literal:`--fail-on-warning`; siehe :ref:`operations-warnings`.
 .. code-block:: json
     :caption: Ausgabe für eine Policy mit falschem Modus, Exitcode 3
 
-    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
+    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
 
 Den Weg zurück von einer ungültigen Policy beschreibt
 :ref:`configuration-recovery`. Ein überfälliges Review eines Endpunktprofils
@@ -365,7 +362,7 @@ Verbindungsprofils unter :literal:`overdueConnectionReviews`. Der Exitcode
 bleibt 0. Eine Pipeline, die anhalten soll, verwendet
 :literal:`--fail-on-warning=overdueEndpointReviews`.
 
-:literal:`policySource` ist :literal:`EXTCONF.nr_http_guard` oder, ohne Policy
+:literal:`policySource` ist :literal:`EXTCONF.lf_http_guard` oder, ohne Policy
 an der richtigen Stelle, :literal:`default`. :literal:`hostKeyFingerprint` ist
 ohne Schlüssel :literal:`null`. Der Exitcode 0 bestätigt eine gültige Policy.
 Über den Modus oder den Transport sagt er nichts; dafür ist :literal:`doctor`

@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use GuzzleHttp\HandlerStack;
-use Netresearch\HttpGuard\Client\ClientStackConfiguration;
-use Netresearch\HttpGuard\Client\ClientStackProviderInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\HttpGuard\Client\ClientStackConfiguration;
+use Lufox\HttpGuard\Client\ClientStackProviderInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
 use TYPO3\CMS\Core\Http\Client\AllowedHostsMiddleware;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
@@ -24,7 +24,7 @@ final readonly class CoreStackProvider implements ClientStackProviderInterface
     public function __construct(
         private GuzzleClientFactory $coreFactory,
         private MiddlewareRegistry $registry,
-        private string $context = 'nr_http_guard',
+        private string $context = 'lf_http_guard',
     ) {}
 
     public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration

@@ -60,6 +60,8 @@ if [[ $suite == update ]]; then
     start=${1:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD)}
     start_commit=$(git rev-parse --verify --quiet "refs/tags/$start^{commit}") || { printf 'Unknown start tag: %s\n' "$start" >&2; exit 2; }
     [[ "$start_commit" != "$(git rev-parse HEAD)" ]] || { printf 'HEAD is %s itself. Name the release before it after --.\n' "$start" >&2; exit 2; }
+    git grep -q '"extension-key": "lf_http_guard"' "$start_commit" -- composer.json \
+        || { printf '%s has another extension key. The files of lf_http_guard cannot take its place.\n' "$start" >&2; exit 2; }
     mkdir -p .Build/runtime
     runtime=$(mktemp -d "$package_dir/.Build/runtime/update.XXXXXX")
     printf 'Update from %s, sites in %s\n' "$start" "$runtime"

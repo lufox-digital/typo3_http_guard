@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Every general option with its default value. Omitting a key has the same effect.
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
     'schemaVersion' => 1,
     'mode' => 'enforce',
     'deniedCidrs' => [],

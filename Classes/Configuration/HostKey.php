@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Configuration;
+namespace Lufox\LfHttpGuard\Configuration;
 
-use Netresearch\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\GuardConfig;
 
 /**
  * The key that turns the hosts in the decision log into pseudonyms. The policy names an environment
@@ -20,7 +20,7 @@ use Netresearch\HttpGuard\GuardConfig;
 final class HostKey
 {
     /** No host name, so that a fingerprint does not show the pseudonym of a host. */
-    private const TEXT = 'nr_http_guard: fingerprint of logging.hostHmacKeyEnv';
+    private const TEXT = 'lf_http_guard: fingerprint of logging.hostHmacKeyEnv';
 
     /** Null if hosts are logged in clear text or not at all. */
     public static function read(GuardConfig $config): ?string

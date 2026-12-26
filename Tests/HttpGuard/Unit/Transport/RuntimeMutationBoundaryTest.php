@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\RuntimeSupport;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\RuntimeSupport;
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;

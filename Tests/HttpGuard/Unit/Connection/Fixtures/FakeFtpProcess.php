@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Connection\Fixtures;
 
 use RuntimeException;
 
@@ -27,7 +27,7 @@ final class FakeFtpProcess
     /** @param array<string,mixed> $options See FakeFtpServer.php */
     public function __construct(array $options = [])
     {
-        $log = tempnam(sys_get_temp_dir(), 'nr-http-guard-ftp-');
+        $log = tempnam(sys_get_temp_dir(), 'lf-http-guard-ftp-');
         if ($log === false) {
             throw new RuntimeException('Cannot create the fixture log');
         }

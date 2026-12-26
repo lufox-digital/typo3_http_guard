@@ -365,16 +365,16 @@ Checkliste für Updates der Extension
     Adressregeln, die Standardwerte oder die unterstützten Versionen
     ändern.
 2.  Auf Staging aktualisieren: in einem Composer-Projekt mit
-    :literal:`composer update netresearch/nr-http-guard`, in einer
+    :literal:`composer update lufox/lf-http-guard`, in einer
     klassischen Installation im Extension Manager, aus dem TER oder durch
     Hochladen des neuen Archivs mit aktivierter Option
     :guilabel:`Overwrite` (vorhandene Extension überschreiben). Dann PHP-FPM
     neu laden, alle Caches leeren und :literal:`http-guard:config-check`,
     :literal:`http-guard:doctor` und :literal:`extension:setup` ausführen;
     :ref:`installation-update` erklärt die Reihenfolge. In einer klassischen
-    Installation prüft der Guard wie die bisherige Version, bis die Caches
-    geleert sind. Die Versionsbedingung :literal:`^0.2` erlaubt nur Releases der
-    Reihe 0.2.x.
+    Installation kann die Website mit HTTP 500 antworten, bis die Caches
+    geleert sind. Die Versionsbedingung :literal:`^0.3` erlaubt nur Releases der
+    Reihe 0.3.x.
 3.  Mit einer neuen :literal:`policyRevision` rechnen, wenn sich die
     Adressregeln geändert haben, auch bei unveränderter Policy.
 4.  Die drei Testanfragen der Checkliste für die Inbetriebnahme

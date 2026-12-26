@@ -6,24 +6,23 @@
  */
 
 declare(strict_types=1);
-use Netresearch\NrHttpGuard\Backend\Controller\ControlCenterController;
-use Netresearch\NrHttpGuard\Backend\View\ChartPresenter;
-use Netresearch\NrHttpGuard\Backend\View\ExportPresenter;
-use Netresearch\NrHttpGuard\Backend\View\HeaderButtons;
-use Netresearch\NrHttpGuard\Backend\View\Labels;
-use Netresearch\NrHttpGuard\Backend\View\LabelsInterface;
-use Netresearch\NrHttpGuard\Backend\View\Links;
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
-use Netresearch\NrHttpGuard\Backend\View\ListPresenter;
-use Netresearch\NrHttpGuard\Backend\View\ModuleView;
-use Netresearch\NrHttpGuard\Backend\View\ModuleViewInterface;
-use Netresearch\NrHttpGuard\Backend\View\Presenter;
-use Netresearch\NrHttpGuard\Backend\View\StatePresenter;
-use Netresearch\NrHttpGuard\Backend\View\Tables;
-use Netresearch\NrHttpGuard\Backend\View\Wording;
-use Netresearch\NrHttpGuard\DependencyInjection\ContainerClientPass;
-use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Backend\Controller\ControlCenterController;
+use Lufox\LfHttpGuard\Backend\View\ChartPresenter;
+use Lufox\LfHttpGuard\Backend\View\ExportPresenter;
+use Lufox\LfHttpGuard\Backend\View\HeaderButtons;
+use Lufox\LfHttpGuard\Backend\View\Labels;
+use Lufox\LfHttpGuard\Backend\View\LabelsInterface;
+use Lufox\LfHttpGuard\Backend\View\Links;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\ListPresenter;
+use Lufox\LfHttpGuard\Backend\View\ModuleView;
+use Lufox\LfHttpGuard\Backend\View\ModuleViewInterface;
+use Lufox\LfHttpGuard\Backend\View\Presenter;
+use Lufox\LfHttpGuard\Backend\View\StatePresenter;
+use Lufox\LfHttpGuard\Backend\View\Tables;
+use Lufox\LfHttpGuard\Backend\View\Wording;
+use Lufox\LfHttpGuard\DependencyInjection\ContainerClientPass;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use Psr\Http\Message\RequestFactoryInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -46,8 +45,6 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ->arg('$originalFactory', service($inner));
     $services->alias(RequestFactoryInterface::class, $replacement)->public();
     $builder->addCompilerPass(new ContainerClientPass(), PassConfig::TYPE_BEFORE_REMOVING);
-    // The doctor command looks for this name: a container from the files of an earlier version, without the pass, does not have it.
-    $services->alias('nr_http_guard.guarded_clients', ContainerClientFactory::class)->public();
 
     // The control center needs the backend package, which this extension does not require.
     // Without it the module classes stay out of the container.

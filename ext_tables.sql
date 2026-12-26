@@ -1,9 +1,9 @@
 #
-# Aggregated outbound policy decisions of EXT:nr_http_guard, one row per hour bucket and
+# Aggregated outbound policy decisions of EXT:lf_http_guard, one row per hour bucket and
 # combination of caller, destination identifier, scheme, port, mode, decision, reason code,
 # profile and address class. No URLs, paths, headers or payloads are stored.
 #
-CREATE TABLE tx_nrhttpguard_decision_stat (
+CREATE TABLE tx_lfhttpguard_decision_stat (
 	bucket int(11) unsigned DEFAULT '0' NOT NULL,
 	key_hash varchar(64) DEFAULT '' NOT NULL,
 	caller varchar(128) DEFAULT '' NOT NULL,

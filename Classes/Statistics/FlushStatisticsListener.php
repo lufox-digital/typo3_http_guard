@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 use Symfony\Component\Messenger\Event\WorkerRunningEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
@@ -18,7 +18,7 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  *
  * @internal
  */
-#[AsEventListener('nr-http-guard/flush-statistics', event: WorkerRunningEvent::class)]
+#[AsEventListener('lf-http-guard/flush-statistics', event: WorkerRunningEvent::class)]
 final readonly class FlushStatisticsListener
 {
     public function __construct(private DecisionRecorder $recorder) {}

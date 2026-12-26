@@ -5,17 +5,17 @@ Dateiübertragungen und Sockets nutzen
 =====================================
 
 Die öffentlichen Schnittstellen liegen im Namespace
-:php:`Netresearch\HttpGuard` und werden als TYPO3-Services bereitgestellt,
+:php:`Lufox\HttpGuard` und werden als TYPO3-Services bereitgestellt,
 wie die HTTP-Clients in :ref:`api`. In eigenen Services
 :php:`ConnectionClientFactoryInterface` injizieren; die Clients nicht selbst
 erzeugen. Die Beispiele dieses Kapitels wurden zuletzt am 26. Dezember 2026
-mit dem Code des Commits :literal:`a2c7cf3` ausgeführt, unter TYPO3 13.4.42
+mit dem Code des Commits :literal:`032554d` ausgeführt, unter TYPO3 13.4.42
 und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
 
-.. php:class:: Netresearch\HttpGuard\ConnectionClientFactoryInterface
+.. php:class:: Lufox\HttpGuard\ConnectionClientFactoryInterface
 
     .. php:method:: fileTransfer(string $configuredConnectionId, TransferCredentials $credentials, int $connectTimeoutMs = 10000, int $timeoutMs = 300000)
-        :returntype: Netresearch\HttpGuard\FileTransferClientInterface
+        :returntype: Lufox\HttpGuard\FileTransferClientInterface
 
         Erzeugt einen Client für ein Profil mit dem Schema :literal:`ftp`,
         :literal:`ftpes` oder :literal:`ftps`. Der Verbindungs-Timeout
@@ -26,13 +26,13 @@ und 14.3.14 und gegen lokale Testserver für FTPS, SFTP und TLS.
         nach einem großen Upload, ist er zu erhöhen.
 
     .. php:method:: openSocket(string $configuredConnectionId, int $connectTimeoutMs = 10000)
-        :returntype: Netresearch\HttpGuard\GuardedSocket
+        :returntype: Lufox\HttpGuard\GuardedSocket
 
         Verbindet zu einem Profil mit dem Schema :literal:`tcp` oder
         :literal:`tls` und liefert den verbundenen Stream.
 
     .. php:method:: openSshSocket(string $configuredConnectionId, Closure $keyExchange, int $connectTimeoutMs = 10000)
-        :returntype: Netresearch\HttpGuard\GuardedSocket
+        :returntype: Lufox\HttpGuard\GuardedSocket
 
         Verbindet zu einem Profil mit dem Schema :literal:`ssh` oder
         :literal:`sftp`. :php:`$keyExchange` erhält den verbundenen Stream,
@@ -65,10 +65,10 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
     namespace Vendor\SitePackage\Service;
 
     use InvalidArgumentException;
-    use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-    use Netresearch\HttpGuard\FileTransferClientInterface;
-    use Netresearch\HttpGuard\OutboundConnectionException;
-    use Netresearch\HttpGuard\TransferCredentials;
+    use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+    use Lufox\HttpGuard\FileTransferClientInterface;
+    use Lufox\HttpGuard\OutboundConnectionException;
+    use Lufox\HttpGuard\TransferCredentials;
     use Psr\Log\LoggerInterface;
 
     final readonly class ErpFileExchange
@@ -132,7 +132,7 @@ Profil nicht gibt. Dann schlägt jede Seite fehl, die den Service benötigt, auc
 wenn sie nichts überträgt. Wo das stört, den Client erst in den Methoden
 erzeugen und die Exception dort fangen.
 
-.. php:class:: Netresearch\HttpGuard\FileTransferClientInterface
+.. php:class:: Lufox\HttpGuard\FileTransferClientInterface
 
     .. php:method:: download(string $path, int $maxBytes)
         :returntype: string
@@ -292,7 +292,7 @@ unverschlüsselt über das Netz.
 Sockets
 =======
 
-:php:`openSocket()` liefert ein :php:`Netresearch\HttpGuard\GuardedSocket`.
+:php:`openSocket()` liefert ein :php:`Lufox\HttpGuard\GuardedSocket`.
 Der Guard hat die Gegenstelle gewählt und geprüft; alles, was über den
 Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
 
@@ -336,7 +336,7 @@ Alles Geschriebene kommt dann beim Server an, solange die Verbindung hält. Ob e
 die Nachricht verarbeitet hat, zeigt das nicht. Hält der Server die Verbindung
 offen, wartet der letzte Aufruf bis zum Zeitlimit für das Lesen.
 
-.. php:class:: Netresearch\HttpGuard\GuardedSocket
+.. php:class:: Lufox\HttpGuard\GuardedSocket
 
     .. php:method:: stream()
         :returntype: resource
@@ -396,12 +396,12 @@ Fehler
 
 Diese Clients werfen zwei Arten von Exceptions:
 
-*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`
+*   :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface`
     (:php:`PolicyException`): Der Guard hat abgelehnt. :php:`reasonCode()`
     liefert einen der festen Codes; :ref:`connections-operations-reasons`
     erklärt sie für Verbindungen. Eine Ablehnung darf nicht mit einem
     ungeschützten Client beantwortet werden.
-*   :php:`Netresearch\HttpGuard\OutboundConnectionException`: Die
+*   :php:`Lufox\HttpGuard\OutboundConnectionException`: Die
     Verbindung war erlaubt, ist aber gescheitert, oder die Gegenseite hat
     eine Prüfung nicht bestanden. :php:`category()` liefert einen festen
     Wert aus :ref:`connections-operations-failures`; :php:`nativeCode()`

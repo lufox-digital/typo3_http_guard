@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /** @internal Trusted DNS source, independent of search/NSS/HTTP transport. */
 final class WireDnsQuery implements DnsQueryInterface

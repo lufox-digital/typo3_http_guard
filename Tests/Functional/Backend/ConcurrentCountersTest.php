@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Statistics\StatisticsRepository;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Statistics\StatisticsRepository;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\Connection;
@@ -26,7 +26,7 @@ final class ConcurrentCountersTest extends FunctionalTestCase
 
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
 
     #[Test]
     public function processesThatAddToTheSameCountersLoseNoDecision(): void

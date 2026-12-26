@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, PolicyException, TargetNormalizer};
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, PolicyException, TargetNormalizer};
 use PHPUnit\Framework\TestCase;
 
 final class PolicyCorpusTest extends TestCase

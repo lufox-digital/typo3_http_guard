@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
-    <file source-language="en" datatype="plaintext" original="EXT:nr_http_guard/Resources/Private/Language/locallang_conf.xlf" date="2026-12-24T00:00:00Z" product-name="nr_http_guard">
+    <file source-language="en" datatype="plaintext" original="EXT:lf_http_guard/Resources/Private/Language/locallang_conf.xlf" date="2026-12-24T00:00:00Z" product-name="lf_http_guard">
         <header/>
         <body>
             <trans-unit id="category.statistics" resname="category.statistics">

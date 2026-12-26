@@ -7,32 +7,32 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Analysis\CounterReader;
-use Netresearch\NrHttpGuard\Analysis\Destination;
-use Netresearch\NrHttpGuard\Analysis\HealthInterface;
-use Netresearch\NrHttpGuard\Analysis\Period;
-use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
-use Netresearch\NrHttpGuard\Analysis\Profile;
-use Netresearch\NrHttpGuard\Analysis\ProfileReport;
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
-use Netresearch\NrHttpGuard\Analysis\RiskAssessor;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Analysis\TrendPoint;
-use Netresearch\NrHttpGuard\Analysis\UsageFacts;
-use Netresearch\NrHttpGuard\Analysis\ViewQuery;
-use Netresearch\NrHttpGuard\Analysis\ViolationReport;
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
-use Netresearch\NrHttpGuard\Backend\View\Manual;
-use Netresearch\NrHttpGuard\Backend\View\Presenter;
-use Netresearch\NrHttpGuard\Statistics\DestinationIdentifier;
-use Netresearch\NrHttpGuard\Statistics\StatisticsEntry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
-use Netresearch\NrHttpGuard\Tests\Fixtures\FileLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KeyLabels;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ModuleData;
+use Lufox\LfHttpGuard\Analysis\CounterReader;
+use Lufox\LfHttpGuard\Analysis\Destination;
+use Lufox\LfHttpGuard\Analysis\HealthInterface;
+use Lufox\LfHttpGuard\Analysis\Period;
+use Lufox\LfHttpGuard\Analysis\PeriodFacts;
+use Lufox\LfHttpGuard\Analysis\Profile;
+use Lufox\LfHttpGuard\Analysis\ProfileReport;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\RiskAssessor;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Analysis\TrendPoint;
+use Lufox\LfHttpGuard\Analysis\UsageFacts;
+use Lufox\LfHttpGuard\Analysis\ViewQuery;
+use Lufox\LfHttpGuard\Analysis\ViolationReport;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\Manual;
+use Lufox\LfHttpGuard\Backend\View\Presenter;
+use Lufox\LfHttpGuard\Statistics\DestinationIdentifier;
+use Lufox\LfHttpGuard\Statistics\StatisticsEntry;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
+use Lufox\LfHttpGuard\Tests\Fixtures\FileLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\KeyLabels;
+use Lufox\LfHttpGuard\Tests\Fixtures\ModuleData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

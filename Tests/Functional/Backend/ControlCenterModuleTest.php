@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\NrHttpGuard\Backend\View\Manual;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Statistics\FlushStatisticsListener;
-use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\LfHttpGuard\Backend\View\Manual;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Statistics\FlushStatisticsListener;
+use Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
@@ -42,14 +42,14 @@ final class ControlCenterModuleTest extends FunctionalTestCase
 {
     use ModuleRequests;
 
-    private const TABLE = 'tx_nrhttpguard_decision_stat';
+    private const TABLE = 'tx_lfhttpguard_decision_stat';
 
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
+        'EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']],
     ];
 
     protected function setUp(): void
@@ -89,7 +89,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         $row = $rows[0];
         self::assertSame(['deny', $reason, 'http', 9, 2], [$row['decision'], $row['reason_code'], $row['scheme'], (int) $row['port'], (int) $row['hits']]);
         // Both requests were started by this file, which belongs to the package of this extension.
-        self::assertSame('nr_http_guard', $row['caller']);
+        self::assertSame('lf_http_guard', $row['caller']);
         self::assertStringNotContainsString('must-not-be-stored', json_encode($row, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString('private', (string) $row['host']);
     }
@@ -111,8 +111,8 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         self::assertTrue($provider->accessGranted('system_httpguard', $admin));
         $module = $provider->getModule('system_httpguard', $admin);
         self::assertNotNull($module);
-        self::assertSame(['system', 'admin', 'module-nr-http-guard'], [$module->getParentIdentifier(), $module->getAccess(), $module->getIconIdentifier()]);
-        self::assertTrue($this->get(IconRegistry::class)->isRegistered('module-nr-http-guard'));
+        self::assertSame(['system', 'admin', 'module-lf-http-guard'], [$module->getParentIdentifier(), $module->getAccess(), $module->getIconIdentifier()]);
+        self::assertTrue($this->get(IconRegistry::class)->isRegistered('module-lf-http-guard'));
 
         $editor = $this->setUpBackendUser(2);
         self::assertFalse($editor->isAdmin());
@@ -203,7 +203,7 @@ final class ControlCenterModuleTest extends FunctionalTestCase
         }
         self::assertStringContainsString('<h2 id="hg-first">Check this first</h2>', $pages['system_httpguard']);
         // The help leads to the manual of the installed version.
-        self::assertStringContainsString('href="' . Manual::Scope->url('en', ExtensionManagementUtility::getExtensionVersion('nr_http_guard')) . '"', $pages['system_httpguard']);
+        self::assertStringContainsString('href="' . Manual::Scope->url('en', ExtensionManagementUtility::getExtensionVersion('lf_http_guard')) . '"', $pages['system_httpguard']);
         // The headings of the details follow the heading above their table.
         self::assertStringContainsString('<h3 class="hg-details__title">', $pages['system_httpguard']);
         self::assertStringContainsString('<h2 class="hg-details__title">', $pages['system_httpguard.violations']);

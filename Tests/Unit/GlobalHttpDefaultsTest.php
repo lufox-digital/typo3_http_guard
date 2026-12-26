@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Client;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\Transport\ObservedRequest;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

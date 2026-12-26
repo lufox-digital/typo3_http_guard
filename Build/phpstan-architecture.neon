@@ -15,6 +15,6 @@ parameters:
     ignore_doc_comments: false
     ignore_built_in_classes: false
 services:
-  - class: Netresearch\NrHttpGuard\Tests\Architecture\DependencyRules
+  - class: Lufox\LfHttpGuard\Tests\Architecture\DependencyRules
     tags:
       - phpat.test

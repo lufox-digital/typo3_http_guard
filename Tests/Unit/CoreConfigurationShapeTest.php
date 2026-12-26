@@ -7,25 +7,26 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Psr7\HttpFactory;
 use LogicException;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\Resolution;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\Resolution;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -145,7 +146,7 @@ final class CoreConfigurationShapeTest extends TestCase
 
         return new MiddlewareRegistry(
             new GuardedClientFactory($engine, $config, $policy),
-            $config,
+            new ConfigurationLoader(),
             new GlobalHttpDefaults(),
             $raw,
         );

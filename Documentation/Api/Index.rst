@@ -4,7 +4,7 @@
 Client API
 ==========
 
-The public interfaces use the :php:`Netresearch\HttpGuard` namespace and
+The public interfaces use the :php:`Lufox\HttpGuard` namespace and
 are provided through TYPO3 services. Applications should inject bound
 PSR-18 clients or Public Fetch. The Guzzle client behind them is internal and
 not a public API.
@@ -61,7 +61,7 @@ request.
 Bound integration clients
 =========================
 
-.. php:class:: Netresearch\HttpGuard\EndpointClientFactoryInterface
+.. php:class:: Lufox\HttpGuard\EndpointClientFactoryInterface
 
     .. php:method:: forEndpoint(string $configuredEndpointId)
         :returntype: Psr\Http\Client\ClientInterface
@@ -99,9 +99,9 @@ policy error with an unprotected replacement client.
 Public Fetch
 ============
 
-.. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
+.. php:class:: Lufox\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Lufox\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Accepts only GET or HEAD and creates its own public request
@@ -122,7 +122,7 @@ secrets of an original integration request.
     :caption: Validate the raw URL before constructing a PSR-7 object
 
     use GuzzleHttp\Psr7\Uri;
-    use Netresearch\HttpGuard\TargetNormalizer;
+    use Lufox\HttpGuard\TargetNormalizer;
 
     $url = TargetNormalizer::withoutFragment($rawUrl);
     (new TargetNormalizer())->assertRawUri($url);
@@ -192,7 +192,7 @@ Pass other limits with the call:
 .. code-block:: php
     :caption: Tighter limits for a link preview
 
-    use Netresearch\HttpGuard\PublicFetchLimits;
+    use Lufox\HttpGuard\PublicFetchLimits;
 
     $response = $publicFetchClient->fetch(
         new Uri($url),
@@ -439,19 +439,19 @@ What stays stable
 The public API consists of these types. The code marks them with
 :php:`@api`:
 
-*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
-*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
-    :php:`Netresearch\HttpGuard\PublicFetchLimits` and
-    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   :php:`Lufox\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Lufox\HttpGuard\PublicFetchClientInterface`,
+    :php:`Lufox\HttpGuard\PublicFetchLimits` and
+    :php:`Lufox\HttpGuard\PublicFetchLimitException`
 *   For :ref:`connections that are not HTTP <connections-usage>`:
-    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
-    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
-    :php:`Netresearch\HttpGuard\TransferCredentials`,
-    :php:`Netresearch\HttpGuard\GuardedSocket` and
-    :php:`Netresearch\HttpGuard\OutboundConnectionException`
-*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` and
-    :php:`Netresearch\HttpGuard\PolicyException`
-*   :php:`Netresearch\HttpGuard\TargetNormalizer`, but only its methods
+    :php:`Lufox\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Lufox\HttpGuard\FileTransferClientInterface`,
+    :php:`Lufox\HttpGuard\TransferCredentials`,
+    :php:`Lufox\HttpGuard\GuardedSocket` and
+    :php:`Lufox\HttpGuard\OutboundConnectionException`
+*   :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface` and
+    :php:`Lufox\HttpGuard\PolicyException`
+*   :php:`Lufox\HttpGuard\TargetNormalizer`, but only its methods
     :php:`assertRawUri()` and :php:`withoutFragment()`
 
 A change of these types that can break an extension is marked in the changelog
@@ -467,8 +467,8 @@ Optional nr-vault migration
 nr-vault is a separate TYPO3 extension that stores API keys, credentials and
 other secrets. HTTP Guard does not read them and does not check the requests
 of nr-vault automatically. The historical reference patch targets its recorded
-nr-vault source revision and requires deliberate integration in that project.
-It also targets the HTTP Guard of that time: it calls
+nr-vault source revision, uses the former namespaces of HTTP Guard and requires
+deliberate integration in that project. It also calls
 :php:`PolicyEngine::hostAllowed()`, which no longer exists. Resource and OAuth
 token origins require their own bound clients and, where needed, their own
 profiles. A private token origin does not inherit a public resource permission,

@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\PeriodFacts;
-use Netresearch\NrHttpGuard\Analysis\ResultPage;
+use Lufox\LfHttpGuard\Analysis\PeriodFacts;
+use Lufox\LfHttpGuard\Analysis\ResultPage;
 use PHPUnit\Framework\TestCase;
 
 final class ResultPageTest extends TestCase

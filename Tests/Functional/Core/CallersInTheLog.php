@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
 use TYPO3\CMS\Core\Core\Environment;
 
@@ -44,7 +44,7 @@ trait CallersInTheLog
             $file = is_array($frame) ? ($frame['file'] ?? null) : null;
             if (is_string($file)) {
                 // The filter knows the directory of the installed package, not the one of this repository.
-                $files[] = str_replace(dirname(__DIR__, 3) . '/Classes/', '/vendor/netresearch/nr-http-guard/Classes/', $file);
+                $files[] = str_replace(dirname(__DIR__, 3) . '/Classes/', '/vendor/lufox/lf-http-guard/Classes/', $file);
             }
         }
         $callers = [];

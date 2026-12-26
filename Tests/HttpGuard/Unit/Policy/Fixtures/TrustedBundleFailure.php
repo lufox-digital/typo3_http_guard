@@ -44,7 +44,7 @@ foreach ($classes as $class) {
 }
 spl_autoload_register(
     static function (string $class) use ($root, $classes): void {
-        $prefix = 'Netresearch\HttpGuard\\';
+        $prefix = 'Lufox\HttpGuard\\';
         if (!str_starts_with($class, $prefix)) {
             return;
         }
@@ -92,18 +92,18 @@ try {
         try {
             try {
                 if (str_starts_with($case, 'hash_')) {
-                    Netresearch\HttpGuard\GuardConfig::fromArray([]);
+                    Lufox\HttpGuard\GuardConfig::fromArray([]);
                 } else {
                     // A malformed trusted bundle must throw during construction. Returning is a failed acceptance check.
                     throw new LogicException(
-                        'Invalid trusted bundle unexpectedly accepted by ' . (new Netresearch\HttpGuard\AddressClassifier())::class,
+                        'Invalid trusted bundle unexpectedly accepted by ' . (new Lufox\HttpGuard\AddressClassifier())::class,
                     );
                 }
                 $result = ['accepted' => true];
             } catch (Throwable $failure) {
                 $result = [
                     'class'   => $failure::class,
-                    'reason'  => $failure instanceof Netresearch\HttpGuard\PolicyException ? $failure->reasonCode() : null,
+                    'reason'  => $failure instanceof Lufox\HttpGuard\PolicyException ? $failure->reasonCode() : null,
                     'message' => $failure->getMessage(),
                 ];
             }
@@ -112,7 +112,7 @@ try {
             $result['handlerRestored'] = $handler === $current;
             $result['sourceIsolated']  = str_starts_with(
                 (new ReflectionClass(
-                    str_starts_with($case, 'hash_') ? Netresearch\HttpGuard\GuardConfig::class : Netresearch\HttpGuard\AddressClassifier::class,
+                    str_starts_with($case, 'hash_') ? Lufox\HttpGuard\GuardConfig::class : Lufox\HttpGuard\AddressClassifier::class,
                 ))->getFileName(),
                 $root . '/Classes/HttpGuard/',
             );

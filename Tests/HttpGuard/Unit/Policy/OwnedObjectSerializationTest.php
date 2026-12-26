@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use LogicException;
-use Netresearch\HttpGuard\{ClientScope, EndpointGrant, GuardConfig, PolicyException, PolicyRegistry, SystemClock};
-use Netresearch\HttpGuard\Transport\{InvocationRegistry, InvocationToken, RequestEnvelope};
+use Lufox\HttpGuard\{ClientScope, EndpointGrant, GuardConfig, PolicyException, PolicyRegistry, SystemClock};
+use Lufox\HttpGuard\Transport\{InvocationRegistry, InvocationToken, RequestEnvelope};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Throwable;

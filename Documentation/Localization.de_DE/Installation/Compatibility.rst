@@ -50,7 +50,7 @@ dieser Seite beschreibt den aktuellen Quellstand.
 Deklarierte Versionsbedingungen
 ===============================
 
-.. list-table:: Composer-Anforderungen von netresearch/nr-http-guard
+.. list-table:: Composer-Anforderungen von lufox/lf-http-guard
     :header-rows: 1
     :widths: 30 30 40
 

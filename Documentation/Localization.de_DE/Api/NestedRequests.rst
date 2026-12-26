@@ -72,7 +72,7 @@ wenn niemand sie fängt. Deshalb sind die Exceptions beider Aufrufe zu fangen:
     namespace Vendor\SitePackage\Log;
 
     use GuzzleHttp\Psr7\Request;
-    use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+    use Lufox\HttpGuard\EndpointClientFactoryInterface;
     use Psr\Http\Client\ClientInterface;
     use Throwable;
     use TYPO3\CMS\Core\Log\LogRecord;

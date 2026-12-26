@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Backend\View;
+namespace Lufox\LfHttpGuard\Backend\View;
 
 /** @internal Sections of the manual that the control center links to. */
 enum Manual: string
@@ -25,7 +25,7 @@ enum Manual: string
     case Connections       = 'Connections/Configuration.html#connections-configuration';
     case Tls               = 'Configuration/Options.html#configuration-redirect-tls';
 
-    private const BASE = 'https://docs.typo3.org/p/netresearch/nr-http-guard/';
+    private const BASE = 'https://docs.typo3.org/p/lufox/lf-http-guard/';
 
     /**
      * The manual exists once for each minor version. Pages move between versions, so a release

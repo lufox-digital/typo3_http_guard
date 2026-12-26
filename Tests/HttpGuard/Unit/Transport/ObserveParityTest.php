@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Client;
@@ -18,11 +18,11 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Transport\ObservedRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
@@ -76,8 +76,8 @@ final class ObserveParityTest extends TestCase
         yield 'middleware changes the method of a Public Fetch request' => ['reason' => 'option_forbidden', 'between' => Middleware::mapRequest(static fn (RequestInterface $request): RequestInterface => $request->withMethod('DELETE')), 'publicFetch' => true];
         yield 'middleware replaces the options' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['timeout' => 3])];
         foreach (['grant', 'context', 'envelope', 'invocation'] as $reserved) {
-            yield 'middleware sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['nr_http_guard_' . $reserved => true] + $options)];
-            yield 'caller sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'options' => ['nr_http_guard_' . $reserved => 'fixture']];
+            yield 'middleware sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'between' => static fn (callable $next): callable => static fn (RequestInterface $request, array $options): mixed => $next($request, ['lf_http_guard_' . $reserved => true] + $options)];
+            yield 'caller sets the option ' . $reserved . ' of the guard' => ['reason' => 'grant_invalid', 'options' => ['lf_http_guard_' . $reserved => 'fixture']];
         }
         yield 'target that is not valid' => ['reason' => 'invalid_target', 'url' => 'https://user@public.example/path'];
         yield 'target that is not valid and a middleware that changes the host' => ['reason' => 'invalid_target', 'between' => $uri('https://gateway.example/path'), 'url' => 'https://user@public.example/path'];
@@ -164,11 +164,11 @@ final class ObserveParityTest extends TestCase
         }
         $mock  = new MockHandler($responses ?? [new Response(200, [], 'sent')]);
         $stack = HandlerStack::create($mock);
-        $stack->push($pair->boundary, 'nr/http-guard-boundary');
+        $stack->push($pair->boundary, 'lf/http-guard-boundary');
         if ($between instanceof Closure) {
             $stack->push($between, 'fixture');
         }
-        $stack->push($pair->terminal, 'nr/http-guard-terminal');
+        $stack->push($pair->terminal, 'lf/http-guard-terminal');
         $client = new Client(['handler' => $stack, 'http_errors' => false, 'allow_redirects' => false]);
         try {
             $response = $client->send(new Request('GET', $url, ['User-Agent' => 'fixture']), $options);

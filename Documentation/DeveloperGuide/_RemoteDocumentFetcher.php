@@ -6,11 +6,11 @@ namespace Vendor\SitePackage\Service;
 
 use GuzzleHttp\Psr7\Uri;
 use InvalidArgumentException;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
-use Netresearch\HttpGuard\PublicFetchLimitException;
-use Netresearch\HttpGuard\PublicFetchLimits;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\PublicFetchLimitException;
+use Lufox\HttpGuard\PublicFetchLimits;
+use Lufox\HttpGuard\TargetNormalizer;
 use Psr\Http\Client\ClientExceptionInterface;
 use RuntimeException;
 

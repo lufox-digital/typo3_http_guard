@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
 /**
  * One SSH server public key in the OpenSSH wire encoding (RFC 4253 section 6.6, RFC 5656, RFC 8709).

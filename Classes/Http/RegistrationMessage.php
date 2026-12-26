@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
 use Psr\Http\Message\RequestFactoryInterface;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -31,14 +31,10 @@ final class RegistrationMessage
     public const EARLY_CLIENT = 'HTTP Guard is not registered yet, because TYPO3 has not completed booting. Ask for this client when it has to send, not in an ext_localconf.php or in the constructor of a log writer.';
 
     /** Something created the services of the guard before the last ext_localconf.php had set the policy. */
-    public const EARLY_POLICY = "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] changed after an extension had used a service of HTTP Guard, for example a connection client in its ext_localconf.php."
+    public const EARLY_POLICY = "\$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] changed after an extension had used a service of HTTP Guard, for example a connection client in its ext_localconf.php."
         . ' Set the whole policy in config/system/additional.php, or use the service after TYPO3 has booted.';
 
     public const CHANGED_POLICY = 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.';
-
-    /** TYPO3 compiled its service container from files that lack the present configuration of the services. */
-    public const OUTDATED_CONTAINER = 'TYPO3 built its service container from the files of HTTP Guard 0.2.0 or earlier, so its HTTP client may send without the guard.'
-        . ' Reload PHP-FPM, flush all caches and, if OPcache does not check the files, reload PHP-FPM once more.';
 
     private const HANDLERS = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
 

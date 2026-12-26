@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\NrHttpGuard\Analysis\CallerCatalog;
-use Netresearch\NrHttpGuard\Analysis\SubjectReport;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Analysis\CallerCatalog;
+use Lufox\LfHttpGuard\Analysis\SubjectReport;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TYPO3\CMS\Core\Package\PackageManager;

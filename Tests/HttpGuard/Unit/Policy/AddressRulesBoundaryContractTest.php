@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\{AddressClassifier, PolicyException};
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\AddressRulesBoundaryState as State;
+use Lufox\HttpGuard\{AddressClassifier, PolicyException};
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\AddressRulesBoundaryState as State;
 use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunTestsInSeparateProcesses};
 use PHPUnit\Framework\TestCase;
 
@@ -149,9 +149,9 @@ final class AddressRulesBoundaryContractTest extends TestCase
     public function testTrustedRuleFingerprintChangesPolicyRevisionWithoutChangingOperatorData(): void
     {
         require_once __DIR__ . '/Fixtures/AddressRulesBoundaryShim.php';
-        $first            = \Netresearch\HttpGuard\GuardConfig::fromArray([]);
+        $first            = \Lufox\HttpGuard\GuardConfig::fromArray([]);
         State::$rulesHash = str_repeat('b', 64);
-        $second           = \Netresearch\HttpGuard\GuardConfig::fromArray([]);
+        $second           = \Lufox\HttpGuard\GuardConfig::fromArray([]);
         self::assertSame($first->data, $second->data);
         self::assertNotSame(
             $first->revision,
@@ -166,6 +166,6 @@ final class AddressRulesBoundaryContractTest extends TestCase
         State::$rulesHash = false;
         $this->expectException(PolicyException::class);
         $this->expectExceptionMessage('configuration_invalid');
-        \Netresearch\HttpGuard\GuardConfig::fromArray([]);
+        \Lufox\HttpGuard\GuardConfig::fromArray([]);
     }
 }

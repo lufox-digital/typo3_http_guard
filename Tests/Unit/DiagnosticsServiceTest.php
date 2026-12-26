@@ -7,18 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use DateTimeImmutable;
 use LogicException;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -83,7 +82,6 @@ final class DiagnosticsServiceTest extends TestCase
             static fn () => throw new LogicException('Forbidden raw syntax reached registry'),
             $clock,
             new GuzzleClientFactory(),
-            AdapterRuntimeFixture::currentContainer(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }
@@ -107,7 +105,7 @@ final class DiagnosticsServiceTest extends TestCase
 
     public function testOverdueReviewWarnsWithoutDisablingConfiguredProfile(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
             'endpoints' => [
                 'past-review' => [
                     'origin'       => 'https://erp.test',

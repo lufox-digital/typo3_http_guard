@@ -7,21 +7,18 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use Closure;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\Target;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
-use Netresearch\NrHttpGuard\Service\LibraryServiceFactory;
-use TYPO3\CMS\Core\Log\LogManager;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\Target;
+use Lufox\LfHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticBootState;
+use Lufox\LfHttpGuard\Service\LibraryServiceFactory;
 
 /**
  * The policy and the decision log for the HTTP clients of TYPO3, which code can use before the guard is registered.
@@ -43,30 +40,16 @@ final class ActivePolicy
      */
     public function __construct(
         private readonly DiagnosticBootState $boot,
+        private readonly ConfigurationLoader $configuration,
         private readonly LibraryServiceFactory $services,
         private readonly ClockInterface $clock,
         private readonly Closure $policyEngine,
         private readonly Closure $policyRegistry,
     ) {}
 
-    /** The container of a former release has created these services already, so no request comes too early for them. */
-    public static function ofFormerContainer(PolicyEngine $engine, PolicyRegistry $registry): self
-    {
-        $boot             = new DiagnosticBootState();
-        $boot->registered = true;
-
-        return new self(
-            $boot,
-            new LibraryServiceFactory(GeneralUtility::makeInstance(LogManager::class)),
-            new SystemClock(),
-            static fn (): PolicyEngine => $engine,
-            static fn (): PolicyRegistry => $registry,
-        );
-    }
-
     public function load(): GuardConfig
     {
-        return $this->boot->registered ? ($this->policyRegistry)()->configuration() : (new ConfigurationLoader())->load();
+        return ($this->boot->registered ? $this->configuration : new ConfigurationLoader())->load();
     }
 
     /**

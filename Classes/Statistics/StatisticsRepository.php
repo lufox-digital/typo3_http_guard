@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 use Closure;
 use Doctrine\DBAL\Exception\DeadlockException;
@@ -17,7 +17,6 @@ use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use PDO;
-use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Throwable;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -31,7 +30,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
  */
 final readonly class StatisticsRepository
 {
-    public const TABLE = 'tx_nrhttpguard_decision_stat';
+    public const TABLE = 'tx_lfhttpguard_decision_stat';
 
     /** Hour and decision pairs decisionsByHour() reads at most; 30 days hold up to 2880. */
     public const MAX_HOURLY_GROUPS = 10000;
@@ -70,12 +69,9 @@ final readonly class StatisticsRepository
      * loaded, but an extension may create a request factory there, and that creates this class.
      * The pool is therefore fetched when the table is used, not before.
      *
-     * The attribute stands for an argument in Services.yaml. When somebody copies an earlier version over this one and
-     * this file stays, TYPO3 could not build its container without the argument.
-     *
      * @param Closure():ConnectionPool $connections
      */
-    public function __construct(#[AutowireServiceClosure(ConnectionPool::class)] private Closure $connections) {}
+    public function __construct(private Closure $connections) {}
 
     /**
      * Adds counters to their hour buckets, with as few statements as their number allows.

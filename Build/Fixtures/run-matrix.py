@@ -2,7 +2,6 @@ import http.client
 import json
 from pathlib import Path
 import os
-import re
 import shutil
 import socket
 import sqlite3
@@ -68,12 +67,12 @@ def update(fixture):
     site = runtime / fixture
     environment = dict(os.environ, TYPO3_PATH_ROOT=str(site), TYPO3_PATH_APP=str(site), HTTP_GUARD_BOOT_TEST='normal')
 
-    def command(step, *words, expected=0):
+    def command(step, *words):
         process = subprocess.run(['php', str(site / 'typo3/sysext/core/bin/typo3'), *words],
                                  env=environment, text=True, capture_output=True, timeout=120)
         summary.append({'fixture': fixture, 'step': step, 'check': words[0], 'result': process.returncode})
-        if process.returncode != expected:
-            raise SystemExit(f'{fixture}/{step}: {words[0]} exit{process.returncode}, expected{expected}: {(process.stdout + process.stderr)[-600:]}')
+        if process.returncode != 0:
+            raise SystemExit(f'{fixture}/{step}: {words[0]} exit{process.returncode}: {(process.stdout + process.stderr)[-600:]}')
 
     def page(step, port, path, marker):
         connection = http.client.HTTPConnection('127.0.0.1', port, timeout=60)
@@ -85,7 +84,7 @@ def update(fixture):
         if status != 200 or marker not in body:
             raise SystemExit(f'{fixture}/{step}: {path} answered {status}, expected 200 with {marker}')
 
-    def probe(step, doctor=0):
+    def probe(step):
         with socket.socket() as free:
             free.bind(('127.0.0.1', 0))
             port = free.getsockname()[1]
@@ -103,13 +102,13 @@ def update(fixture):
             server.terminate()
             server.wait()
         command(step, 'site:list')
-        command(step, 'http-guard:doctor', expected=doctor)
+        command(step, 'http-guard:doctor')
         print(f'{fixture}/{step}: PASS', flush=True)
 
     def exchange(archive):
-        shutil.rmtree(site / 'typo3conf/ext/nr_http_guard')
+        shutil.rmtree(site / 'typo3conf/ext/lf_http_guard')
         with zipfile.ZipFile(archive) as extension:
-            extension.extractall(site / 'typo3conf/ext/nr_http_guard')
+            extension.extractall(site / 'typo3conf/ext/lf_http_guard')
 
     def containers():
         return {file.name: file.read_bytes() for file in
@@ -139,10 +138,7 @@ def update(fixture):
     probe('last-release')
     before = containers()
     exchange(arguments.update)
-    # The service container of a release up to 0.2.0 judges its HTTP client only as that release did, and the doctor says so.
-    with zipfile.ZipFile(arguments.previous) as release:
-        version = re.search(r"'version' => '(\d+)\.(\d+)\.(\d+)'", release.read('ext_emconf.php').decode())
-    probe('files-exchanged-without-flush', doctor=3 if tuple(map(int, version.groups())) <= (0, 2, 0) else 0)
+    probe('files-exchanged-without-flush')
     # Without this, a rebuilt container would let the step above pass and prove nothing.
     if not before or containers() != before:
         raise SystemExit(f'{fixture}: the service container of the last release was not the one in use')

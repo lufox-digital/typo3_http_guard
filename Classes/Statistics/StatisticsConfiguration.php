@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Statistics;
+namespace Lufox\LfHttpGuard\Statistics;
 
 /**
  * Reads the statistics settings from the extension configuration on first use.
@@ -20,7 +20,7 @@ namespace Netresearch\NrHttpGuard\Statistics;
  */
 final class StatisticsConfiguration
 {
-    public const EXTENSION_KEY = 'nr_http_guard';
+    public const EXTENSION_KEY = 'lf_http_guard';
 
     private ?StatisticsSettings $settings = null;
 

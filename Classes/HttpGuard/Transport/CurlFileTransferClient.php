@@ -7,21 +7,21 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use Closure;
 use CurlHandle;
-use Netresearch\HttpGuard\ConnectionPolicyContext;
-use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\FileTransferClientInterface;
-use Netresearch\HttpGuard\NativeOperation;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\PinnedConnectionPlan;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\RemotePath;
-use Netresearch\HttpGuard\TransferCredentials;
+use Lufox\HttpGuard\ConnectionPolicyContext;
+use Lufox\HttpGuard\ConnectionProfile;
+use Lufox\HttpGuard\FileTransferClientInterface;
+use Lufox\HttpGuard\NativeOperation;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\PinnedConnectionPlan;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\RemotePath;
+use Lufox\HttpGuard\TransferCredentials;
 use SensitiveParameter;
 use Throwable;
 

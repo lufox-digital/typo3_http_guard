@@ -4,7 +4,7 @@ services:
     autoconfigure: true
     public: false
 
-  Netresearch\NrHttpGuard\:
+  Lufox\LfHttpGuard\:
     resource: '../Classes/*'
     exclude:
       - '../Classes/HttpGuard/'
@@ -14,118 +14,119 @@ services:
       # the container drops private services that nothing uses.
       - '../Classes/Backend/'
 
-  Netresearch\HttpGuard\GuardConfig:
-    factory: ['@Netresearch\NrHttpGuard\Configuration\ConfigurationLoader', 'load']
+  Lufox\HttpGuard\GuardConfig:
+    factory: ['@Lufox\LfHttpGuard\Configuration\ConfigurationLoader', 'load']
 
-  Netresearch\HttpGuard\SystemClock: ~
-  Netresearch\HttpGuard\ClockInterface:
-    alias: Netresearch\HttpGuard\SystemClock
+  Lufox\HttpGuard\SystemClock: ~
+  Lufox\HttpGuard\ClockInterface:
+    alias: Lufox\HttpGuard\SystemClock
 
   # The decision log keeps its sampling and rate limits. The recording reporter passes every
   # event on to it unchanged and counts it for the control center statistics.
-  nr_http_guard.decision_log:
-    class: Netresearch\HttpGuard\DecisionReporter
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'reporter']
+  lf_http_guard.decision_log:
+    class: Lufox\HttpGuard\DecisionReporter
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'reporter']
 
-  Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter:
+  Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter:
     arguments:
-      $inner: '@nr_http_guard.decision_log'
+      $inner: '@lf_http_guard.decision_log'
 
-  Netresearch\HttpGuard\DecisionReporterInterface:
-    alias: Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter
+  Lufox\HttpGuard\DecisionReporterInterface:
+    alias: Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter
+
+  # TYPO3 creates no connection pool while ext_localconf.php files and TCA are loaded.
+  Lufox\LfHttpGuard\Statistics\StatisticsRepository:
+    arguments:
+      $connections: !service_closure '@TYPO3\CMS\Core\Database\ConnectionPool'
 
   # The recorder creates its logger with the first message.
-  Netresearch\NrHttpGuard\Statistics\DecisionRecorder:
+  Lufox\LfHttpGuard\Statistics\DecisionRecorder:
     arguments:
       $logs: '@TYPO3\CMS\Core\Log\LogManager'
 
-  Netresearch\NrHttpGuard\Statistics\CallerResolverInterface:
-    alias: Netresearch\NrHttpGuard\Statistics\CallerResolver
+  Lufox\LfHttpGuard\Statistics\CallerResolverInterface:
+    alias: Lufox\LfHttpGuard\Statistics\CallerResolver
 
-  Netresearch\NrHttpGuard\Analysis\HealthInterface:
-    alias: Netresearch\NrHttpGuard\Analysis\GuardHealth
+  Lufox\LfHttpGuard\Analysis\HealthInterface:
+    alias: Lufox\LfHttpGuard\Analysis\GuardHealth
 
-  Netresearch\HttpGuard\ResolverInterface:
-    class: Netresearch\HttpGuard\StaticThenDnsResolver
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'resolver']
+  Lufox\HttpGuard\ResolverInterface:
+    class: Lufox\HttpGuard\StaticThenDnsResolver
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'resolver']
 
-  Netresearch\HttpGuard\PolicyRegistry:
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'registry']
+  Lufox\HttpGuard\PolicyRegistry:
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'registry']
 
-  Netresearch\HttpGuard\PolicyEngine:
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'engine']
+  Lufox\HttpGuard\PolicyEngine:
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'engine']
 
-  nr_http_guard.global_factory:
-    class: Netresearch\HttpGuard\Client\GuardedClientFactory
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'globalFactory']
+  lf_http_guard.global_factory:
+    class: Lufox\HttpGuard\Client\GuardedClientFactory
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'globalFactory']
 
-  nr_http_guard.context_factory:
-    class: Netresearch\HttpGuard\Client\GuardedClientFactory
-    factory: ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'contextFactory']
+  lf_http_guard.context_factory:
+    class: Lufox\HttpGuard\Client\GuardedClientFactory
+    factory: ['@Lufox\LfHttpGuard\Service\LibraryServiceFactory', 'contextFactory']
 
-  nr_http_guard.connection_factory:
-    class: Netresearch\HttpGuard\Client\GuardedConnectionFactory
+  lf_http_guard.connection_factory:
+    class: Lufox\HttpGuard\Client\GuardedConnectionFactory
 
-  Netresearch\NrHttpGuard\Http\MiddlewareRegistry:
+  Lufox\LfHttpGuard\Http\MiddlewareRegistry:
     arguments:
-      $globalFactory: '@nr_http_guard.global_factory'
+      $globalFactory: '@lf_http_guard.global_factory'
 
-  Netresearch\NrHttpGuard\Http\ActivePolicy:
+  Lufox\LfHttpGuard\Http\ActivePolicy:
     arguments:
-      $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
-      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+      $policyEngine: !service_closure '@Lufox\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Lufox\HttpGuard\PolicyRegistry'
 
-  Netresearch\NrHttpGuard\Http\ContainerClientFactory:
-    arguments:
-      $policyEngine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
-      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
-
-  Netresearch\NrHttpGuard\Http\RawRequestFactoryRegistration:
+  Lufox\LfHttpGuard\Http\RawRequestFactoryRegistration:
     arguments:
       $factory: !service_closure '@TYPO3\CMS\Core\Http\RequestFactory'
       $psrFactory: !service_closure '@Psr\Http\Message\RequestFactoryInterface'
 
-  Netresearch\NrHttpGuard\EventListener\RegisterGuardListener:
+  Lufox\LfHttpGuard\EventListener\RegisterGuardListener:
     arguments:
-      $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
+      $registry: !service_closure '@Lufox\LfHttpGuard\Http\MiddlewareRegistry'
     tags:
       - name: event.listener
-        identifier: nr-http-guard/register
+        identifier: lf-http-guard/register
 
-  Netresearch\NrHttpGuard\EventListener\CacheFlushListener:
+  Lufox\LfHttpGuard\EventListener\CacheFlushListener:
     tags:
       - name: event.listener
-        identifier: nr-http-guard/cache-flush
+        identifier: lf-http-guard/cache-flush
 
-  Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService:
+  Lufox\LfHttpGuard\Diagnostics\DiagnosticsService:
     arguments:
-      $registry: !service_closure '@Netresearch\NrHttpGuard\Http\MiddlewareRegistry'
-      $engine: !service_closure '@Netresearch\HttpGuard\PolicyEngine'
-      $policyRegistry: !service_closure '@Netresearch\HttpGuard\PolicyRegistry'
+      $registry: !service_closure '@Lufox\LfHttpGuard\Http\MiddlewareRegistry'
+      $engine: !service_closure '@Lufox\HttpGuard\PolicyEngine'
+      $policyRegistry: !service_closure '@Lufox\HttpGuard\PolicyRegistry'
+      $statistics: !service_closure '@Lufox\LfHttpGuard\Statistics\StatisticsStatus'
 
-  Netresearch\NrHttpGuard\Client\EndpointClientFactory:
-    public: true
-    arguments:
-      $factory: !service_closure '@nr_http_guard.context_factory'
-
-  Netresearch\HttpGuard\EndpointClientFactoryInterface:
-    alias: Netresearch\NrHttpGuard\Client\EndpointClientFactory
-    public: true
-
-  Netresearch\NrHttpGuard\Client\PublicFetchClient:
+  Lufox\LfHttpGuard\Client\EndpointClientFactory:
     public: true
     arguments:
-      $factory: !service_closure '@nr_http_guard.context_factory'
+      $factory: !service_closure '@lf_http_guard.context_factory'
 
-  Netresearch\HttpGuard\PublicFetchClientInterface:
-    alias: Netresearch\NrHttpGuard\Client\PublicFetchClient
+  Lufox\HttpGuard\EndpointClientFactoryInterface:
+    alias: Lufox\LfHttpGuard\Client\EndpointClientFactory
     public: true
 
-  Netresearch\NrHttpGuard\Client\ConnectionClientFactory:
+  Lufox\LfHttpGuard\Client\PublicFetchClient:
     public: true
     arguments:
-      $factory: !service_closure '@nr_http_guard.connection_factory'
+      $factory: !service_closure '@lf_http_guard.context_factory'
 
-  Netresearch\HttpGuard\ConnectionClientFactoryInterface:
-    alias: Netresearch\NrHttpGuard\Client\ConnectionClientFactory
+  Lufox\HttpGuard\PublicFetchClientInterface:
+    alias: Lufox\LfHttpGuard\Client\PublicFetchClient
+    public: true
+
+  Lufox\LfHttpGuard\Client\ConnectionClientFactory:
+    public: true
+    arguments:
+      $factory: !service_closure '@lf_http_guard.connection_factory'
+
+  Lufox\HttpGuard\ConnectionClientFactoryInterface:
+    alias: Lufox\LfHttpGuard\Client\ConnectionClientFactory
     public: true

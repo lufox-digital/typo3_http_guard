@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -39,7 +39,7 @@ final class ManualReferenceTest extends TestCase
     {
         $commands = [];
         foreach ((array) glob(dirname(__DIR__, 2) . '/Classes/Command/*.php') as $file) {
-            $class = new ReflectionClass('Netresearch\NrHttpGuard\Command\\' . basename((string) $file, '.php'));
+            $class = new ReflectionClass('Lufox\LfHttpGuard\Command\\' . basename((string) $file, '.php'));
             foreach ($class->getAttributes(AsCommand::class) as $attribute) {
                 $commands[] = $attribute->newInstance()->name;
             }

@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
 use PhpToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +50,7 @@ final class DocumentedWiringTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        self::$package = sys_get_temp_dir() . '/nr-http-guard-' . bin2hex(random_bytes(8));
+        self::$package = sys_get_temp_dir() . '/lf-http-guard-' . bin2hex(random_bytes(8));
         foreach (self::FILES as $file => $source) {
             self::assertTrue(mkdir(dirname(self::$package . '/' . $file), 0o700, true));
             self::assertTrue(copy(self::MANUAL . $source, self::$package . '/' . $file));
@@ -137,7 +137,7 @@ final class DocumentedWiringTest extends TestCase
     {
         $answer          = static fn (callable $next): callable => static fn (): FulfilledPromise => new FulfilledPromise(new Response(201, [], '{"id":42}'));
         $this->container = (new ExtensionContainer(
-            ['EXTCONF' => ['nr_http_guard' => $policy], 'HTTP' => ['handler' => ['project/answer' => $answer]]],
+            ['EXTCONF' => ['lf_http_guard' => $policy], 'HTTP' => ['handler' => ['project/answer' => $answer]]],
             static function (ContainerBuilder $container): void {
                 $container->register(LoggerInterface::class, NullLogger::class);
                 (new YamlFileLoader($container, new FileLocator(self::$package . '/Configuration')))->load('Services.yaml');

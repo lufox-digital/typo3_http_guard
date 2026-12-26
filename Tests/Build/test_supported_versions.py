@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
-"""composer.json and ext_emconf.php have to name the same versions and namespaces.
+"""composer.json and ext_emconf.php have to name the same versions, namespaces and conflicts.
 
 RequestFactoryCompatibilityTest compares ext_emconf.php with the guard. It must not read composer.json, because CI
 requires one exact TYPO3 version there before it starts the unit suite.
@@ -53,6 +53,18 @@ class SupportedVersionsTest(unittest.TestCase):
             json.loads((ROOT / 'composer.json').read_text())['autoload']['psr-4'],
             {name.replace('\\\\', '\\'): path for name, path in entries},
         )
+
+    def test_both_exclude_the_extension_under_its_former_name(self):
+        """Packagist gives every branch the package name of the default branch.
+
+        While that one still has the former name, the entry is a conflict of the package with itself: Packagist skips
+        the branch and sends a mail after each push. The first release with the new name, 0.3.0, needs the entry.
+        """
+        manifest = json.loads((ROOT / 'composer.json').read_text())
+        released = tuple(map(int, manifest['extra']['typo3/cms']['version'].split('.'))) >= (0, 3, 0)
+        conflicts = {'netresearch/nr-http-guard': '*'} if released else {}  # the former name
+        self.assertEqual(conflicts, manifest.get('conflict', {}))
+        self.assertIn("'conflicts' => ['nr_http_guard' => '']", (ROOT / 'ext_emconf.php').read_text())  # the former name
 
 
 if __name__ == '__main__':

@@ -7,29 +7,29 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
 use GuzzleHttp\Psr7\Request;
 use LogicException;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\DnsAnswer;
-use Netresearch\HttpGuard\DnsQueryInterface;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\StaticThenDnsResolver;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\LegacyConfigurationInventory;
-use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
-use Netresearch\NrHttpGuard\Statistics\CallerResolver;
-use Netresearch\NrHttpGuard\Statistics\RecordingDecisionReporter;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
-use Netresearch\NrHttpGuard\Tests\Fixtures\KnownStatistics;
-use Netresearch\NrHttpGuard\Tests\Fixtures\PackageStubs;
-use Netresearch\NrHttpGuard\Tests\Fixtures\RecorderHarness;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\DnsAnswer;
+use Lufox\HttpGuard\DnsQueryInterface;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\StaticThenDnsResolver;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\LegacyConfigurationInventory;
+use Lufox\LfHttpGuard\Http\MiddlewareRegistry;
+use Lufox\LfHttpGuard\Statistics\CallerResolver;
+use Lufox\LfHttpGuard\Statistics\RecordingDecisionReporter;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\LfHttpGuard\Tests\Fixtures\KnownStatistics;
+use Lufox\LfHttpGuard\Tests\Fixtures\PackageStubs;
+use Lufox\LfHttpGuard\Tests\Fixtures\RecorderHarness;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -96,7 +96,7 @@ final class RecordingDecisionReporterTest extends TestCase
         self::assertInstanceOf(AdapterRuntimeFixture::class, $fixture);
         $logged   = 0;
         $reporter = new RecordingDecisionReporter(
-            new \Netresearch\HttpGuard\DecisionReporter(
+            new \Lufox\HttpGuard\DecisionReporter(
                 $fixture->config,
                 $fixture->clock,
                 static function () use (&$logged): void {
@@ -135,7 +135,7 @@ final class RecordingDecisionReporterTest extends TestCase
         self::assertCount(1, $rows);
         self::assertSame(
             [
-                'caller'        => 'nr_http_guard',
+                'caller'        => 'lf_http_guard',
                 'host'          => $expected['host'],
                 'host_mode'     => 'plain',
                 'scheme'        => $expected['scheme'],
@@ -276,8 +276,8 @@ final class RecordingDecisionReporterTest extends TestCase
         self::assertInstanceOf(AdapterRuntimeFixture::class, $fixture);
         $logged   = [];
         $reporter = new RecordingDecisionReporter(
-            new \Netresearch\HttpGuard\DecisionReporter(
-                \Netresearch\HttpGuard\GuardConfig::fromArray(['logging' => ['allowedSampleRate' => 1, 'hostMode' => 'plain']]),
+            new \Lufox\HttpGuard\DecisionReporter(
+                \Lufox\HttpGuard\GuardConfig::fromArray(['logging' => ['allowedSampleRate' => 1, 'hostMode' => 'plain']]),
                 $fixture->clock,
                 static function (array $row) use (&$logged): void {
                     $logged[] = $row['host'] ?? null;
@@ -299,7 +299,7 @@ final class RecordingDecisionReporterTest extends TestCase
         $this->fixture = new AdapterRuntimeFixture(array_replace_recursive(['logging' => ['hostMode' => 'plain']], $extension), [], false);
 
         return $this->harness = new RecorderHarness(
-            new CallerResolver($this->packageManager(['nr_http_guard' => ['path' => dirname(__DIR__, 3)]])),
+            new CallerResolver($this->packageManager(['lf_http_guard' => ['path' => dirname(__DIR__, 3)]])),
             $settings,
             $this->fixture->loader,
         );
@@ -316,7 +316,6 @@ final class RecordingDecisionReporterTest extends TestCase
             static fn (): PolicyRegistry => $fixture->policy,
             $fixture->clock,
             new GuzzleClientFactory(),
-            AdapterRuntimeFixture::currentContainer(),
             static fn (): KnownStatistics => new KnownStatistics(),
         );
     }

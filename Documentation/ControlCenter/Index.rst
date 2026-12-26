@@ -68,7 +68,7 @@ The module needs the Core packages :literal:`typo3/cms-backend` and
 :literal:`typo3/cms-fluid`. HTTP Guard does not require them: without them
 the guard and the recording work as before and only the module is absent.
 
-1.  Create the table :literal:`tx_nrhttpguard_decision_stat` after installing
+1.  Create the table :literal:`tx_lfhttpguard_decision_stat` after installing
     or updating the extension:
 
     .. code-block:: bash
@@ -185,13 +185,12 @@ Troubleshooting
           :literal:`typo3/cms-fluid` is not installed.
     *   - "HTTP Guard is not set up correctly"
         - An extension or the project has changed the request handlers of the
-          guard or replaced its RequestFactory or TYPO3's client factory, TYPO3
-          cannot create an HTTP client with its HTTP settings, or its service
-          container still comes from the files of 0.2.0 or earlier; see
-          :ref:`installation-update`. The box names the handler, the class, the
-          settings or the steps to take. The check runs in the web request of
-          the module. The command :literal:`http-guard:doctor` finds nothing if
-          an extension changes the handlers only in web requests.
+          guard or replaced its RequestFactory or TYPO3's client factory, or
+          TYPO3 cannot create an HTTP client with its HTTP settings. The box
+          names the handler, the class or the settings. The check runs in the
+          web request of the module. The command :literal:`http-guard:doctor`
+          finds nothing if an extension changes the handlers only in web
+          requests.
     *   - "Statistics table not available"
         - The table was not created, or an update added a column and
           :literal:`extension:setup` did not run after it. See

@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Backend;
+namespace Lufox\LfHttpGuard\Tests\Functional\Backend;
 
 use GuzzleHttp\Exception\ConnectException;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Statistics\DecisionRecorder;
-use Netresearch\NrHttpGuard\Tests\Functional\Core\CallersInTheLog;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Statistics\DecisionRecorder;
+use Lufox\LfHttpGuard\Tests\Functional\Core\CallersInTheLog;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LogLevel;
 use TYPO3\CMS\Core\Http\RequestFactory;
@@ -27,16 +27,16 @@ final class ObservedEarlyRequestTest extends FunctionalTestCase
 
     private const LOG = 'typo3temp/var/log/early.log';
 
-    private const TABLE = 'tx_nrhttpguard_decision_stat';
+    private const TABLE = 'tx_lfhttpguard_decision_stat';
 
     protected array $coreExtensionsToLoad = ['backend', 'fluid'];
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Core/Fixtures/Extensions/early_client'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'typo3conf/ext/lf_http_guard/Tests/Functional/Core/Fixtures/Extensions/early_client'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTCONF'    => ['nr_http_guard' => ['mode' => 'observe']],
-        'EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']],
-        'LOG'        => ['Netresearch' => ['HttpGuard' => [
+        'EXTCONF'    => ['lf_http_guard' => ['mode' => 'observe']],
+        'EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']],
+        'LOG'        => ['Lufox' => ['HttpGuard' => [
             'writerConfiguration'    => [LogLevel::WARNING => [FileWriter::class => ['logFile' => self::LOG]]],
             'processorConfiguration' => [LogLevel::WARNING => [IntrospectionProcessor::class => ['appendFullBackTrace' => true]]],
         ]]],

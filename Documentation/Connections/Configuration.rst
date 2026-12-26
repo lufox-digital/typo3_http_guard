@@ -8,7 +8,7 @@ A connection profile names one reviewed destination that is not HTTP: its
 protocol, host and port, the networks its addresses must lie in, and who is
 responsible for it. Without a profile there is no connection. Profiles live
 under the root key :literal:`connections` of
-:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`, next to the
+:php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`, next to the
 options described in :ref:`configuration-options`.
 
 .. confval:: connections

@@ -7,17 +7,17 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Diagnostics;
+namespace Lufox\LfHttpGuard\Diagnostics;
 
 use Closure;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
-use Netresearch\HttpGuard\Transport\OptionSanitizer;
-use Netresearch\NrHttpGuard\Configuration\GlobalHttpDefaults;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\ObservedRequest;
+use Lufox\HttpGuard\Transport\OptionSanitizer;
+use Lufox\LfHttpGuard\Configuration\GlobalHttpDefaults;
 use Psr\Http\Message\RequestInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -197,7 +197,7 @@ final readonly class HttpSettingsReview
     {
         $configuration = $GLOBALS['TYPO3_CONF_VARS'];
         try {
-            $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['handler' => ['nr/http-guard-review' => $this->check()]] + $http] + (is_array($configuration) ? $configuration : []);
+            $GLOBALS['TYPO3_CONF_VARS'] = ['HTTP' => ['handler' => ['lf/http-guard-review' => $this->check()]] + $http] + (is_array($configuration) ? $configuration : []);
             $client                     = (new GuzzleClientFactory())->getClient();
         } catch (Throwable) {
             return self::GUZZLE;

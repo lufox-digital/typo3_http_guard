@@ -299,12 +299,12 @@ class HarnessBindingTest(unittest.TestCase):
         self.scan(1)
 
     def test_documented_command_without_required_option_rejected(self):
-        self.assert_refused('AGENTS.md', 'build-extension.py --output .Build/nr_http_guard.zip', 'build-extension.py',
+        self.assert_refused('AGENTS.md', 'build-extension.py --output .Build/lf_http_guard.zip', 'build-extension.py',
                             'Documented command does not start: python3 Build/Scripts/build-extension.py: '
                             'build-extension.py: error: the following arguments are required: --output')
 
     def test_recipe_of_a_documented_make_target_is_followed(self):
-        self.assert_refused('Makefile', ' --output .Build/nr_http_guard.zip', '', 'arguments are required: --output')
+        self.assert_refused('Makefile', ' --output .Build/lf_http_guard.zip', '', 'arguments are required: --output')
 
     def test_documented_make_target_without_rule_rejected(self):
         self.assert_refused('AGENTS.md', '`make fuzz`', '`make fuzzing`', "No rule to make target 'fuzzing'")

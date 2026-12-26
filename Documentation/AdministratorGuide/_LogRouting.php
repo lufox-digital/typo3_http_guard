@@ -7,7 +7,7 @@ declare(strict_types=1);
 // INFO also captures sampled "allow" events; denials are logged as WARNING.
 // This component configuration replaces the global writers for this channel.
 // The class names are fully qualified, so the lines can be appended to a file with its own use lines.
-$GLOBALS['TYPO3_CONF_VARS']['LOG']['Netresearch']['HttpGuard']['writerConfiguration'] = [
+$GLOBALS['TYPO3_CONF_VARS']['LOG']['Lufox']['HttpGuard']['writerConfiguration'] = [
     \Psr\Log\LogLevel::INFO => [
         \TYPO3\CMS\Core\Log\Writer\FileWriter::class => ['logFileInfix' => 'http_guard'],
     ],

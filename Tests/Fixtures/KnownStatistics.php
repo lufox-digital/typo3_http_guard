@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
 /** Stands in for StatisticsStatus where a test of the diagnosis has no database. */
 final readonly class KnownStatistics

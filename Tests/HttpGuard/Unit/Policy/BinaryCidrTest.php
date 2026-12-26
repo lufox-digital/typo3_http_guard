@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\Cidr;
+use Lufox\HttpGuard\Cidr;
 use PHPUnit\Framework\TestCase;
 
 final class BinaryCidrTest extends TestCase
@@ -30,7 +30,7 @@ final class BinaryCidrTest extends TestCase
 
     public function testNonNetworkCanonicalCidrIsRejected(): void
     {
-        $this->expectException(\Netresearch\HttpGuard\PolicyException::class);
+        $this->expectException(\Lufox\HttpGuard\PolicyException::class);
         Cidr::parse('10.23.4.12/24');
     }
 }

@@ -108,16 +108,16 @@ automatically.
         :php:`RequestFactory`, or a request factory that code created with a
         client factory class of its own. Only from :literal:`doctor`: the client
         factory in the container creates clients without the handlers of the
-        guard, or none at all, or the service container still comes from the
-        files of 0.2.0 or earlier.
+        guard, or none at all.
       - Read the message: it names the cause; see
         :ref:`operations-invalid-configuration`. Send a request that comes too
         early after TYPO3 has booted; :ref:`security-coverage` names the entry
         that a listener for the :php:`BootCompletedEvent` needs. If only
         :literal:`typo3 setup` fails, the cause up to version 0.1.5 is HTTP
-        Guard itself; see :ref:`installation-composer`. In later versions,
-        check whether an :file:`ext_localconf.php` does not tolerate running
-        twice, for example because it assigns the whole array
+        Guard itself; see
+        :ref:`developer-troubleshooting-configuration-invalid`. In later
+        versions, check whether an :file:`ext_localconf.php` does not tolerate
+        running twice, for example because it assigns the whole array
         :literal:`HTTP.handler` instead of adding a key, or changes the policy
         on the second run with :php:`array_merge_recursive()`. If the code
         appears right after an extension was activated, either the new

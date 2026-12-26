@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
+use Lufox\HttpGuard\{AddressClassifier, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, SystemClock, TargetNormalizer};
 use PHPUnit\Framework\TestCase;
 
 final class PolicyStrictInputsTest extends TestCase
@@ -155,7 +155,7 @@ final class PolicyStrictInputsTest extends TestCase
         $clock    = new SystemClock();
         $registry = new PolicyRegistry($config, $clock);
         $owned    = $registry->newContext();
-        $forged   = new \Netresearch\HttpGuard\RequestPolicyContext(
+        $forged   = new \Lufox\HttpGuard\RequestPolicyContext(
             $owned->mode,
             $owned->policyRevision,
             $owned->clientScope,

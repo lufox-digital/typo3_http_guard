@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
 """Offline controls of the update route; the update itself needs genuine Core sites."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -29,9 +30,7 @@ class UpdateRouteTest(unittest.TestCase):
         self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', UPDATE_TRACE=str(self.trace),
                         PATH=f'{double.parent}{os.pathsep}{os.environ["PATH"]}')
         self.git('init', '--quiet')
-        self.commit()
-        self.git('tag', 'v0.1.5')
-        self.release = self.git('rev-parse', 'HEAD')
+        self.release = self.tag('v0.3.0', 'lf_http_guard')
 
     def git(self, *arguments):
         return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *arguments],
@@ -39,6 +38,14 @@ class UpdateRouteTest(unittest.TestCase):
 
     def commit(self):
         self.git('commit', '--quiet', '--allow-empty', '--message', 'state')
+
+    def tag(self, name, key):
+        package = {'extra': {'typo3/cms': {'extension-key': key}}}
+        (self.root / 'composer.json').write_text(json.dumps(package, indent=2))
+        self.git('add', 'composer.json')
+        self.commit()
+        self.git('tag', name)
+        return self.git('rev-parse', 'HEAD')
 
     def route(self, *arguments):
         return subprocess.run(['bash', 'Build/Scripts/runTests.sh', '-s', 'update', *arguments],
@@ -57,8 +64,18 @@ class UpdateRouteTest(unittest.TestCase):
     def test_a_release_is_not_updated_to_itself(self):
         result = self.route()
         self.assertEqual(2, result.returncode)
-        self.assertIn('HEAD is v0.1.5 itself', result.stderr)
+        self.assertIn('HEAD is v0.3.0 itself', result.stderr)
         self.assertFalse(self.trace.exists())
+
+    def test_a_release_with_the_former_extension_key_is_refused(self):
+        self.tag('v0.2.0', 'nr_http_guard')
+        self.commit()
+        for arguments in ([], ['--', 'v0.2.0']):
+            with self.subTest(arguments=arguments):
+                result = self.route(*arguments)
+                self.assertEqual(2, result.returncode)
+                self.assertIn('v0.2.0 has another extension key', result.stderr)
+                self.assertFalse(self.trace.exists())
 
     def test_a_failed_update_leaves_no_summary_of_an_earlier_run(self):
         evidence = self.root / 'evidence'
@@ -73,7 +90,7 @@ class UpdateRouteTest(unittest.TestCase):
 
     def test_unsupported_arguments_are_refused(self):
         self.commit()
-        for arguments in (['-p', '8.5'], ['-t', '14'], ['--', 'v9.9.9'], ['--', 'v0.1.5', 'more']):
+        for arguments in (['-p', '8.5'], ['-t', '14'], ['--', 'v9.9.9'], ['--', 'v0.3.0', 'more']):
             with self.subTest(arguments=arguments):
                 self.assertEqual(2, self.route(*arguments).returncode)
                 self.assertFalse(self.trace.exists())

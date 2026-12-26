@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Functional\Core;
+namespace Lufox\LfHttpGuard\Tests\Functional\Core;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
@@ -28,17 +28,17 @@ final class CallerOfADenialTest extends FunctionalTestCase
 
     private const LOG = 'typo3temp/var/log/denials.log';
 
-    protected array $testExtensionsToLoad = ['netresearch/nr-http-guard', 'typo3conf/ext/nr_http_guard/Tests/Functional/Core/Fixtures/Extensions/other_extension'];
+    protected array $testExtensionsToLoad = ['lufox/lf-http-guard', 'typo3conf/ext/lf_http_guard/Tests/Functional/Core/Fixtures/Extensions/other_extension'];
 
     protected array $configurationToUseInTestInstance = [
-        'EXTCONF' => ['nr_http_guard' => ['endpoints' => ['orders' => [
+        'EXTCONF' => ['lf_http_guard' => ['endpoints' => ['orders' => [
             'origin'       => 'https://erp.example.org',
             'allowedCidrs' => ['10.23.4.12/32'],
             'methods'      => ['GET'],
             'purpose'      => 'Test',
             'owner'        => 'Test',
         ]]]],
-        'LOG' => ['Netresearch' => ['HttpGuard' => [
+        'LOG' => ['Lufox' => ['HttpGuard' => [
             'writerConfiguration'    => [LogLevel::WARNING => [FileWriter::class => ['logFile' => self::LOG]]],
             'processorConfiguration' => [LogLevel::WARNING => [IntrospectionProcessor::class => ['appendFullBackTrace' => true]]],
         ]]],

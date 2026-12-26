@@ -4,22 +4,22 @@ services:
     autoconfigure: true
     public: false
 
-  Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory: ~
+  Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory: ~
 
   Psr\Http\Message\RequestFactoryInterface:
-    alias: Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory
+    alias: Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures\OwnRequestFactory
     public: true
 
-  Netresearch\NrHttpGuard\Tests\Functional\Core\Fixtures\RequestAfterTheBoot:
+  Lufox\LfHttpGuard\Tests\Functional\Core\Fixtures\RequestAfterTheBoot:
     tags:
       - name: event.listener
         identifier: other-extension/request-after-the-boot
-        after: 'nr-http-guard/register'
+        after: 'lf-http-guard/register'
 
   # A bound client as the manual defines it.
   other_extension.orders:
     class: Psr\Http\Client\ClientInterface
     lazy: Psr\Http\Client\ClientInterface
-    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
     arguments: ['orders']
     public: true

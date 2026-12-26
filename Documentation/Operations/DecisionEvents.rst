@@ -8,7 +8,7 @@ Decision event reference
 A decision event is the record that HTTP Guard writes when it evaluates
 an outbound request or a connection of a :ref:`connection profile
 <connections>`. Events are sent to TYPO3's logging framework with
-the component :literal:`Netresearch.HttpGuard` and the message
+the component :literal:`Lufox.HttpGuard` and the message
 :literal:`Outbound HTTP policy decision`. The fields below form the data
 of the log record. This page describes event version 1. How to route,
 analyze and retain the events is described in :ref:`admin-auditing`.
@@ -26,7 +26,7 @@ a placeholder.
 .. code-block:: text
     :caption: A denied request to a metadata address (one line)
 
-    Sun, 06 Dec 2026 00:27:36 +0000 [WARNING] request="a1b2c3d4e5f67" component="Netresearch.HttpGuard": Outbound HTTP policy decision - {"version":1,"time":"2026-12-06T00:27:36.442+00:00","mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"metadata_hard_deny","scheme":"http","port":80,"resolverSource":"literal","correlationId":"359d4f961607fdb56801950c","host":"771750c67029a57d87d07506f4beb75b47e375adc18acaf903aa8e317db070a1"}
+    Sun, 06 Dec 2026 00:27:36 +0000 [WARNING] request="a1b2c3d4e5f67" component="Lufox.HttpGuard": Outbound HTTP policy decision - {"version":1,"time":"2026-12-06T00:27:36.442+00:00","mode":"enforce","decision":"deny","reasonCode":"address_forbidden","profileId":null,"policyRevision":"0aee8c94190a539cb3abbaf2abd709df4fbe295982ccda656f6bb45b5b301cb2","addressClass":"metadata_hard_deny","scheme":"http","port":80,"resolverSource":"literal","correlationId":"359d4f961607fdb56801950c","host":"771750c67029a57d87d07506f4beb75b47e375adc18acaf903aa8e317db070a1"}
 
 .. code-block:: json
     :caption: Data of an allowed request of a bound client

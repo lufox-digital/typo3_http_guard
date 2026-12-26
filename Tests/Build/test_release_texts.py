@@ -16,14 +16,19 @@ class ReleaseTextsTest(unittest.TestCase):
         self.version = self.manifest['extra']['typo3/cms']['version']
         self.line = self.version.rpartition('.')[0]
 
-    def test_an_installed_project_learns_which_constraint_it_needs(self):
-        """A caret below 1.0 permits one minor version only: with ^0.1, Composer never installs 0.2.0."""
-        command = f"composer require {self.manifest['name']}:^{self.line}"
+    def test_every_command_for_composer_permits_the_releases_with_this_name(self):
+        """A caret below 1.0 permits one minor version only, and the releases before 0.3 have another package name."""
+        line = '.'.join(map(str, max((0, 3), tuple(map(int, self.line.split('.'))))))
+        command = f"composer require {self.manifest['name']}:^{line}"
         for manual in MANUALS:
             page = (manual / 'Installation/Index.rst').read_text()
             with self.subTest(manual=str(manual.relative_to(ROOT))):
                 self.assertIn(command, page.partition('.. _installation-composer:')[2].partition('\n.. _')[0])
-                self.assertIn(command, page.partition('.. _installation-update:')[2].partition('\n.. _')[0])
+                self.assertIn(f':literal:`^{line}`', page.partition('.. _installation-update:')[2].partition('\n.. _')[0])
+                self.assertIn(command, (manual / 'Installation/Renaming.rst').read_text())
+        for page in [*ROOT.glob('*.md'), *(ROOT / 'Documentation').rglob('*.rst')]:
+            with self.subTest(page=str(page.relative_to(ROOT))):
+                self.assertLessEqual(set(re.findall(rf"{self.manifest['name']}:\^([\d.]+)", page.read_text())), {line})
 
     def test_the_section_about_updates_names_the_option_that_blocks_the_way_back(self):
         """A version without connection profiles rejects the key, and then not even cache:flush works."""

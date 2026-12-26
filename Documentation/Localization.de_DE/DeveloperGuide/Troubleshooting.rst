@@ -106,17 +106,20 @@ die Meldung die Ursache; sie steht im TYPO3-Log. Die fünf Diagnosebefehle laufe
 weiterhin und geben sie aus, außer wenn Code eine Anfrage sendet, bevor TYPO3
 vollständig gestartet ist. Das sind die möglichen Ursachen:
 
-*   Die Policy in :literal:`EXTCONF.nr_http_guard` ist ungültig: ein
+*   Die Policy in :literal:`EXTCONF.lf_http_guard` ist ungültig: ein
     unbekannter Schlüssel, ein falscher Typ oder ein Wert außerhalb
     seines Bereichs. Die Meldung nennt die Option; wie die Website wieder läuft,
     beschreibt :ref:`configuration-recovery`.
+*   Der frühere Schlüssel :literal:`nr_http_guard` enthält Optionen, die in der
+    Policy fehlen oder dort einen anderen Wert haben; siehe
+    :ref:`rename-lufox-refusal`.
 *   Eine andere Extension ersetzt
     :php:`TYPO3\CMS\Core\Http\RequestFactory` über
     :php:`$GLOBALS['TYPO3_CONF_VARS']['SYS']['Objects']`. HTTP Guard
     überschreibt eine fremde Zuordnung nicht und läuft nicht neben ihr.
 *   :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']` enthält einen Eintrag,
     der nicht aufrufbar ist, oder einen Eintrag unter einem der Schlüssel
-    :literal:`nr/http-guard-boundary` und :literal:`nr/http-guard-terminal`. Ein
+    :literal:`lf/http-guard-boundary` und :literal:`lf/http-guard-terminal`. Ein
     Eintrag, den Code nach dem Start von TYPO3, zum Beispiel in
     :file:`ext_tables.php`, vor den ersten oder hinter den letzten Guard-Eintrag
     setzt, lässt jede geschützte Anfrage mit diesem Code scheitern; in den Modi
@@ -145,8 +148,11 @@ vollständig gestartet ist. Das sind die möglichen Ursachen:
 *   Ein Scheduler-Task führt :literal:`language:update` mit einer Version bis
     0.2.0 aus; siehe :ref:`security-versions`.
 *   Der Befehl war :literal:`typo3 setup` in einem neuen Projekt. Versionen
-    bis 0.1.5 brechen ihn ab, solange die Extension installiert ist; siehe
-    :ref:`installation-composer`.
+    bis 0.1.5 brechen ihn ab, solange die Extension installiert ist. Er hat dann
+    schon :file:`config/system/settings.php` geschrieben und Tabellen angelegt:
+    die Extension entfernen, die Datenbank leeren,
+    :literal:`typo3 setup --force` ausführen und die Extension wieder
+    installieren.
 
 .. _developer-troubleshooting-address-forbidden:
 
@@ -206,9 +212,9 @@ ist. Nach jeder Policyänderung PHP-FPM und alle langlebigen Worker neu
 starten.
 
 Im Modus :literal:`enforce` wird derselbe Code gemeldet, wenn eine Anfrage
-eine der Optionen :literal:`nr_http_guard_context`,
-:literal:`nr_http_guard_envelope`, :literal:`nr_http_guard_invocation` oder
-:literal:`nr_http_guard_grant` übergibt. Diese Namen sind der Extension
+eine der Optionen :literal:`lf_http_guard_context`,
+:literal:`lf_http_guard_envelope`, :literal:`lf_http_guard_invocation` oder
+:literal:`lf_http_guard_grant` übergibt. Diese Namen sind der Extension
 vorbehalten.
 
 .. _developer-troubleshooting-redirect-forbidden:
@@ -293,7 +299,7 @@ Im Log erscheinen keine Entscheidungsereignisse
     standardmäßig nach :file:`var/log/typo3_<hash>.log` (in einer
     klassischen Installation nach
     :file:`typo3temp/var/log/typo3_<hash>.log`), mit der
-    Komponente :literal:`Netresearch.HttpGuard`.
+    Komponente :literal:`Lufox.HttpGuard`.
 *   Eine Ablehnung, die vor der Guard-Middleware entsteht, zum Beispiel
     :literal:`grant_invalid` aus :php:`forEndpoint()` mit einer
     unbekannten ID, erzeugt kein Ereignis; siehe

@@ -13,10 +13,10 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/lufox-digital/typo3_http_guard/badge)](https://securityscorecards.dev/viewer/?uri=github.com/lufox-digital/typo3_http_guard)
 [![PHP ^8.2](https://img.shields.io/badge/PHP-%5E8.2-2563EB?style=flat&logo=php&logoColor=white)](Documentation/Installation/Compatibility.rst)
 [![TYPO3 13 | 14](https://img.shields.io/badge/TYPO3-13%20%7C%2014-2563EB?style=flat&logo=typo3&logoColor=white)](Documentation/Installation/Compatibility.rst)
-[![TER version](https://typo3-badges.dev/badge/nr_http_guard/version/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
-[![TER stability](https://typo3-badges.dev/badge/nr_http_guard/stability/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
-[![TER downloads](https://typo3-badges.dev/badge/nr_http_guard/downloads/shields.svg)](https://extensions.typo3.org/extension/nr_http_guard)
-[![Composer package](https://typo3-badges.dev/badge/nr_http_guard/composer/shields.svg)](https://packagist.org/packages/netresearch/nr-http-guard)
+[![TER version](https://typo3-badges.dev/badge/lf_http_guard/version/shields.svg)](https://extensions.typo3.org/extension/lf_http_guard)
+[![TER stability](https://typo3-badges.dev/badge/lf_http_guard/stability/shields.svg)](https://extensions.typo3.org/extension/lf_http_guard)
+[![TER downloads](https://typo3-badges.dev/badge/lf_http_guard/downloads/shields.svg)](https://extensions.typo3.org/extension/lf_http_guard)
+[![Composer package](https://typo3-badges.dev/badge/lf_http_guard/composer/shields.svg)](https://packagist.org/packages/lufox/lf-http-guard)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-2563EB?style=flat)](LICENSE.txt)
 
 HTTP Guard is a TYPO3 extension that protects TYPO3's HTTP client against
@@ -25,8 +25,8 @@ server-side request forgery (SSRF), by
 
 **English** · [Deutsch](https://github.com/lufox-digital/typo3_http_guard/blob/main/README.de.md)
 
-The extension (key `nr_http_guard`, Composer package
-`netresearch/nr-http-guard`) checks the requests that TYPO3's `RequestFactory`
+The extension (key `lf_http_guard`, Composer package
+`lufox/lf-http-guard`) checks the requests that TYPO3's `RequestFactory`
 sends through TYPO3's handler stack, including DNS results and redirects, and
 denies connections to private, loopback, cloud metadata and other non-public
 addresses before they are opened. Existing calls are protected without changes
@@ -85,16 +85,17 @@ Guard stops and describes how it checks a request.
 | Topic | Fact |
 | --- | --- |
 | Purpose | Egress control and SSRF protection for outbound HTTP and HTTPS requests of a TYPO3 installation; bound clients for FTP, SSH, TCP and TLS |
-| Extension key and package | `nr_http_guard`, Composer package `netresearch/nr-http-guard` |
+| Extension key and package | `lf_http_guard`, Composer package `lufox/lf-http-guard` |
+| Former name | `nr_http_guard`, Composer package `netresearch/nr-http-guard`, for the 0.1 and 0.2 releases; see [how to switch](Documentation/Installation/Renaming.rst) |
 | Release status | Version 0.2.0, an alpha for evaluation. This page describes the current state of the repository; the manual says [what is different up to 0.2.0](Documentation/Security/Index.rst#security-versions) |
 | Supported versions | TYPO3 13.4 LTS and 14.3 LTS, PHP 8.2 or newer, Guzzle 7 and 8; see [Requirements](#requirements) |
 | Protected paths | TYPO3's `RequestFactory` after registration, bound PSR-18 clients, Public Fetch and the clients of connection profiles |
 | Modes | `enforce` (default, blocks), `observe` (reports, sends denied requests anyway) and `disabled` |
-| Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`; optional for public requests, required for internal endpoints and for connections that are not HTTP |
-| Public PHP API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` and `OutboundPolicyExceptionInterface` in the namespace `Netresearch\HttpGuard`; for raw URLs `TargetNormalizer::assertRawUri()`. The code marks every public type with `@api`; [the manual lists them](Documentation/Api/Index.rst) |
+| Configuration | `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`; optional for public requests, required for internal endpoints and for connections that are not HTTP |
+| Public PHP API | `EndpointClientFactoryInterface`, `PublicFetchClientInterface`, `ConnectionClientFactoryInterface` and `OutboundPolicyExceptionInterface` in the namespace `Lufox\HttpGuard`; for raw URLs `TargetNormalizer::assertRawUri()`. The code marks every public type with `@api`; [the manual lists them](Documentation/Api/Index.rst) |
 | Command line | `http-guard:doctor`, `http-guard:config-check`, `http-guard:policy-check`, `http-guard:connection-check`, `http-guard:legacy-report`, `http-guard:statistics-prune` |
 | Backend module | System > HTTP Guard, for administrators; it records nothing until that is switched on, see [Control center](#control-center) |
-| Decision log | TYPO3 logging framework, component `Netresearch.HttpGuard`, with stable reason codes |
+| Decision log | TYPO3 logging framework, component `Lufox.HttpGuard`, with stable reason codes |
 | Not supported | HTTP proxies, the PHP stream handler and HTTP/3 |
 | License | GPL-2.0-or-later; the embedded security core is MIT licensed |
 
@@ -110,30 +111,30 @@ Guard stops and describes how it checks a request.
 
 ### Composer projects
 
-Install the published 0.2 series from
-[Packagist](https://packagist.org/packages/netresearch/nr-http-guard):
+Install the extension from
+[Packagist](https://packagist.org/packages/lufox/lf-http-guard):
 
 ```bash
-composer require netresearch/nr-http-guard:^0.2
+composer require lufox/lf-http-guard:^0.3
 ```
 
-Composer registers the extension automatically. In a new project, versions up to
-0.1.5 stop the command `typo3 setup`; the
-[installation guide](Documentation/Installation/Index.rst) describes how to
-continue.
+Composer registers the extension automatically. An installation of
+`nr_http_guard`, the former name of the 0.1 and 0.2 releases, is not updated to
+the new name: [Switch from nr_http_guard to
+lf_http_guard](Documentation/Installation/Renaming.rst).
 
 ### Classic TYPO3
 
-In TYPO3 13.4.34 or newer, or 14.3.6 or newer, install `nr_http_guard` from the
-[TYPO3 Extension Repository](https://extensions.typo3.org/extension/nr_http_guard),
+In TYPO3 13.4.34 or newer, or 14.3.6 or newer, install `lf_http_guard` from the
+[TYPO3 Extension Repository](https://extensions.typo3.org/extension/lf_http_guard),
 activate it in the Extension Manager and rebuild the system and dependency
 injection caches. Older TYPO3 packages contain a Guzzle version that HTTP Guard
 does not support.
 
 For a manual installation from
 [GitHub releases](https://github.com/lufox-digital/typo3_http_guard/releases),
-extract the source archive and copy the contents of its `nr-http-guard/`
-directory into `typo3conf/ext/nr_http_guard/`, then activate and rebuild caches.
+extract the source archive and copy the contents of its `lf-http-guard/`
+directory into `typo3conf/ext/lf_http_guard/`, then activate and rebuild caches.
 Keep the `composer.json` of the extension: TYPO3 needs it in classic mode too.
 No separate library is needed.
 
@@ -199,7 +200,7 @@ the setup, the views, the risk levels, the stored data and the limits.
 
 The [developer guide](Documentation/DeveloperGuide/Index.rst) and its
 [how-to recipes](Documentation/DeveloperGuide/HowTo.rst) explain these examples
-in full. They were last run on 2026-12-26 with the code of commit `a2c7cf3`, on
+in full. They were last run on 2026-12-26 with the code of commit `032554d`, on
 TYPO3 13.4 with Guzzle 7 and on TYPO3 14.3 with Guzzle 8. GitHub's preview of
 the manual shows only the file names of the complete classes:
 [`_PublicApiClient.php`](Documentation/DeveloperGuide/_PublicApiClient.php),
@@ -215,7 +216,7 @@ first.
 
 ```php
 use GuzzleHttp\Exception\GuzzleException;
-use Netresearch\HttpGuard\OutboundPolicyExceptionInterface;
+use Lufox\HttpGuard\OutboundPolicyExceptionInterface;
 use RuntimeException;
 
 try {
@@ -240,7 +241,7 @@ An internal destination needs an endpoint profile in the project configuration,
 for example in `config/system/additional.php`:
 
 ```php
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['erp-orders'] = [
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['erp-orders'] = [
     'origin' => 'https://erp.internal.example:8443',
     'allowedCidrs' => ['10.23.4.12/32'],
     'methods' => ['GET', 'POST'],
@@ -267,7 +268,7 @@ services:
     class: Psr\Http\Client\ClientInterface
     # Bind at the first request: a missing or expired profile then fails inside the service's try block.
     lazy: Psr\Http\Client\ClientInterface
-    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
     arguments: ['erp-orders']
 
   Vendor\SitePackage\Service\ErpOrderService:
@@ -283,7 +284,7 @@ calls: the same URL without the bound client is denied with
 ### Untrusted URLs: Public Fetch
 
 For a URL that a user, an editor or an import supplied, inject
-`Netresearch\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
+`Lufox\HttpGuard\PublicFetchClientInterface` and call `fetch()`. Public
 Fetch sends GET and HEAD requests only, without credentials, cookies or custom
 headers, and may follow redirects to other public origins. By default, a fetch
 ends at 10 MiB or after 30 seconds. Remove a fragment from the URL string and
@@ -296,7 +297,7 @@ shows the complete class.
 A connection that is not HTTP is guarded only when code obtains it for a
 configured connection profile, which names the scheme, host, port and allowed
 networks. Without such a profile nothing changes. Inject
-`Netresearch\HttpGuard\ConnectionClientFactoryInterface`:
+`Lufox\HttpGuard\ConnectionClientFactoryInterface`:
 
 - `fileTransfer()` returns a client for files over `ftp`, `ftpes` (explicit TLS)
   and `ftps` (implicit TLS). It checks paths, uses passive mode only and opens
@@ -314,8 +315,8 @@ configuration, complete classes and the limits.
 
 ## Documentation
 
-Read the [English manual](https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/)
-or the [German translation](https://docs.typo3.org/p/netresearch/nr-http-guard/main/de-de/)
+Read the [English manual](https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/)
+or the [German translation](https://docs.typo3.org/p/lufox/lf-http-guard/main/de-de/)
 on docs.typo3.org. English is the primary language.
 
 Both manuals are also included in [Documentation](Documentation/Index.rst)

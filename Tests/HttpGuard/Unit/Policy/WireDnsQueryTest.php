@@ -7,9 +7,9 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
-use Netresearch\HttpGuard\{PolicyException, WireDnsQuery};
+use Lufox\HttpGuard\{PolicyException, WireDnsQuery};
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -205,7 +205,7 @@ final class WireDnsQueryTest extends TestCase
     public function testDefaultNameserverConfigurationIsOnlyNeededAtActualDnsQuery(): void
     {
         $query = new WireDnsQuery(resolvConfPath: '/definitely-nonexistent-http-guard-resolv.conf');
-        self::assertInstanceOf(\Netresearch\HttpGuard\DnsQueryInterface::class, $query);
+        self::assertInstanceOf(\Lufox\HttpGuard\DnsQueryInterface::class, $query);
         try {
             $query->query('safe.example.', 1);
             self::fail('Missing resolver configuration accepted');

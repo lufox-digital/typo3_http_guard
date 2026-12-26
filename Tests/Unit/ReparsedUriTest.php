@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use Closure;
 use Composer\InstalledVersions;
@@ -15,11 +15,11 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Request;
 use InvalidArgumentException;
-use Netresearch\HttpGuard\DecisionEvent;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Http\ContainerClientFactory;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
+use Lufox\HttpGuard\DecisionEvent;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\ContainerClientFactory;
+use Lufox\LfHttpGuard\Tests\Fixtures\AdapterRuntimeFixture;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -176,8 +176,7 @@ final class ReparsedUriTest extends TestCase
     private function containerClient(array $options): Client
     {
         $GLOBALS['TYPO3_CONF_VARS']['HTTP'] = array_replace($GLOBALS['TYPO3_CONF_VARS']['HTTP'], $options);
-        $services                           = [fn (): PolicyEngine => $this->fixture->engine, fn (): PolicyRegistry => $this->fixture->policy];
-        $client                             = (new ContainerClientFactory($this->fixture->boot, $this->fixture->library, $this->fixture->clock, ...$services))->create(new GuzzleClientFactory());
+        $client                             = (new ContainerClientFactory($this->fixture->activePolicy()))->create(new GuzzleClientFactory());
         self::assertInstanceOf(ClientInterface::class, $client);
         self::assertInstanceOf(Client::class, $client);
 

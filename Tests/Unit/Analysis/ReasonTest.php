@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Analysis;
+namespace Lufox\LfHttpGuard\Tests\Unit\Analysis;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Analysis\Reason;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AddressClasses;
-use Netresearch\NrHttpGuard\Tests\Fixtures\Entries;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Analysis\Reason;
+use Lufox\LfHttpGuard\Tests\Fixtures\AddressClasses;
+use Lufox\LfHttpGuard\Tests\Fixtures\Entries;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

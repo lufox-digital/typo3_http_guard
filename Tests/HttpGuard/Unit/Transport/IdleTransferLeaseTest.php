@@ -7,20 +7,20 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\NullDecisionReporter;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\SystemClock;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\Transport\TransferDriver;
-use Netresearch\HttpGuard\Transport\TransferLease;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\NullDecisionReporter;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\SystemClock;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\Transport\TransferDriver;
+use Lufox\HttpGuard\Transport\TransferLease;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use WeakReference;

@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 /** Loaded only in isolated PHPUnit processes; simulates missing native capabilities without changing the PHP installation. */
 final class RuntimeCapabilityProbe

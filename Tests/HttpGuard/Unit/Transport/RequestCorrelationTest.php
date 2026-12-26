@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -17,12 +17,12 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Uri;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
-use Netresearch\HttpGuard\Transport\ObservedRequest;
-use Netresearch\HttpGuard\Transport\RequestEnvelope;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecyclePolicy;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
+use Lufox\HttpGuard\Transport\ObservedRequest;
+use Lufox\HttpGuard\Transport\RequestEnvelope;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -72,7 +72,7 @@ final class RequestCorrelationTest extends TestCase
         $seen    = null;
         $between = static function (callable $next) use (&$seen): callable {
             return static function (RequestInterface $request, array $options) use ($next, &$seen): mixed {
-                $seen = $options['nr_http_guard_envelope'];
+                $seen = $options['lf_http_guard_envelope'];
 
                 return $next($request->withUri(new Uri('https://other.example/')), $options);
             };
@@ -131,7 +131,7 @@ final class RequestCorrelationTest extends TestCase
         $client   = $this->client($policy, $exchange, new MockHandler([new Response(302, ['Location' => 'https://other.example/']), new Response(200), new Response(200)]));
         $client->request('GET', 'https://public.example/path');
         // The boundary refuses this one in enforce mode; the terminal still checks its options.
-        $client->request('GET', 'https://public.example/path', ['nr_http_guard_grant' => 'fixture']);
+        $client->request('GET', 'https://public.example/path', ['lf_http_guard_grant' => 'fixture']);
         self::assertSame(
             [
                 ['https://public.example:443', 'allow:-', 'unverifiable:option_forbidden', 'would_deny:redirect_forbidden'],

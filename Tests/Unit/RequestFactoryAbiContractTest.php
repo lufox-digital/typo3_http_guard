@@ -7,13 +7,13 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\NrHttpGuard\Http\GuardedRequestFactory13;
-use Netresearch\NrHttpGuard\Http\GuardedRequestFactory14;
-use Netresearch\NrHttpGuard\Http\RequestFactoryCompatibility;
-use Netresearch\NrHttpGuard\Tests\Fixtures\AbiShapeVersion;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\LfHttpGuard\Http\GuardedRequestFactory13;
+use Lufox\LfHttpGuard\Http\GuardedRequestFactory14;
+use Lufox\LfHttpGuard\Http\RequestFactoryCompatibility;
+use Lufox\LfHttpGuard\Tests\Fixtures\AbiShapeVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -37,7 +37,7 @@ final class RequestFactoryAbiContractTest extends TestCase
         require_once __DIR__ . '/../Fixtures/RequestFactoryAbiShapes.php';
         AbiShapeVersion::$version = $version;
         self::assertTrue(class_alias(AbiShapeVersion::class, Typo3Version::class));
-        self::assertTrue(class_alias('Netresearch\NrHttpGuard\Tests\Fixtures\AbiShape' . $shape, RequestFactory::class));
+        self::assertTrue(class_alias('Lufox\LfHttpGuard\Tests\Fixtures\AbiShape' . $shape, RequestFactory::class));
         if (!$supported) {
             try {
                 RequestFactoryCompatibility::replacementClass();

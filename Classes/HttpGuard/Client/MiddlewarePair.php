@@ -7,12 +7,12 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Client;
+namespace Lufox\HttpGuard\Client;
 
-use Netresearch\HttpGuard\RequestPolicyContext;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
-use Netresearch\HttpGuard\Transport\TransferDriverInterface;
+use Lufox\HttpGuard\RequestPolicyContext;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\TerminalGuardMiddleware;
+use Lufox\HttpGuard\Transport\TransferDriverInterface;
 
 /** @internal */
 final readonly class MiddlewarePair

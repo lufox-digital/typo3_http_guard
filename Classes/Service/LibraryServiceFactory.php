@@ -7,22 +7,22 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Service;
+namespace Lufox\LfHttpGuard\Service;
 
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Client\GuardedClientFactory;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\StaticThenDnsResolver;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\WireDnsQuery;
-use Netresearch\NrHttpGuard\Configuration\HostKey;
-use Netresearch\NrHttpGuard\Http\CoreStackProvider;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Client\GuardedClientFactory;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\StaticThenDnsResolver;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\WireDnsQuery;
+use Lufox\LfHttpGuard\Configuration\HostKey;
+use Lufox\LfHttpGuard\Http\CoreStackProvider;
 use TYPO3\CMS\Core\Log\LogManager;
 
 /** @internal */
@@ -46,7 +46,7 @@ final readonly class LibraryServiceFactory
             static function (array $event) use ($logs): void {
                 // TYPO3 creates the log writers with the logger, so the logger has to wait for the first event: the
                 // guard is not registered yet now, and a writer may take an HTTP client when it is created.
-                $logs->getLogger('Netresearch.HttpGuard')->log(
+                $logs->getLogger('Lufox.HttpGuard')->log(
                     ($event['decision'] ?? null) === 'allow' ? 'info' : 'warning',
                     'Outbound HTTP policy decision',
                     $event,

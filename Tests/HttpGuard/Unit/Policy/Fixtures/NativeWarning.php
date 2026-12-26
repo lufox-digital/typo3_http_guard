@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Policy\Fixtures;
 
 use LogicException;
 

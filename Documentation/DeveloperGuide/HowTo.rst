@@ -80,13 +80,13 @@ bound to two profiles, and a profile cannot cover two origins.
         class: Psr\Http\Client\ClientInterface
         # Bind at the first request: a missing or expired profile then fails inside the service's try block.
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['erp-orders']
 
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
 :php:`forEndpoint()` throws a :php:`PolicyException` with the reason code
@@ -145,7 +145,7 @@ HTTP, and every hop passes the address checks again. A method other than
 How do I handle a denied request?
 =================================
 
-Catch :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`. Its
+Catch :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface`. Its
 method :php:`reasonCode()` returns one of the stable codes from
 :ref:`operations-reasons`. The exception message begins with
 :literal:`Outbound HTTP policy: <reason code>`; a sentence with the cause can
@@ -237,7 +237,7 @@ loopback entry must be a single address (/32 or /128):
 .. code-block:: php
     :caption: Profile for a local service in a development context
 
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['endpoints']['local-mock'] = [
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['endpoints']['local-mock'] = [
         'origin' => 'http://localhost:8025',
         'allowedCidrs' => ['127.0.0.1/32'],
         'methods' => ['GET', 'POST'],
@@ -245,7 +245,7 @@ loopback entry must be a single address (/32 or /128):
         'purpose' => 'Local mock of the notification service',
         'owner' => 'Development team',
     ];
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['resolver']['staticHosts']['localhost'] = ['127.0.0.1'];
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['resolver']['staticHosts']['localhost'] = ['127.0.0.1'];
 
 The guard resolves host names with DNS queries to the name servers from
 :file:`/etc/resolv.conf`. It reads neither :file:`/etc/hosts` nor search
@@ -330,7 +330,7 @@ package and pass a bound client:
       vendor.site_package.search_client:
         class: Psr\Http\Client\ClientInterface
         lazy: Psr\Http\Client\ClientInterface
-        factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+        factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
         arguments: ['search-index']
 
       # Service of the third-party extension; its parameter is named $client.
@@ -390,7 +390,7 @@ the service definition of the previous recipe has no effect.
             class: Psr\Http\Client\ClientInterface
             lazy: Psr\Http\Client\ClientInterface
             public: true
-            factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+            factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
             arguments: ['solr']
 
 The recipe was run with EXT:solr 13.1.7 on TYPO3 13.4.42 and with EXT:solr
@@ -434,7 +434,7 @@ How do I transfer files over FTP or SFTP?
 =========================================
 
 HTTP clients do not cover these protocols. Inject
-:php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` and name a
+:php:`Lufox\HttpGuard\ConnectionClientFactoryInterface` and name a
 connection profile. FTP and FTPS need nothing else; SFTP and remote commands
 need an SSH library that works on the guarded stream. Complete classes are in
 :ref:`connections-usage` and :ref:`connections-ssh`.

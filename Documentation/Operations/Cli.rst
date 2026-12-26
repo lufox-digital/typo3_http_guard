@@ -17,7 +17,7 @@ connection to one or changes the policy. Only :literal:`policy-check` and
 :literal:`"httpSent":false` and :literal:`"connectionOpened":false` say this
 about the command, not about later requests of an application. The sample
 outputs on this page are real outputs, last compared on 2026-12-26 with the
-code of commit :literal:`a2c7cf3`; version numbers and revisions differ per
+code of commit :literal:`032554d`; version numbers and revisions differ per
 installation.
 
 A sixth command, :literal:`http-guard:statistics-prune`, belongs to the
@@ -144,7 +144,7 @@ commands of this page output it as :literal:`message`:
 
     The policy of HTTP Guard is invalid: mode must be enforce, observe or
     disabled. The policy is in
-    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in
+    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in
     config/system/additional.php.
 
 The message names up to three mistakes of a policy. All of these commands
@@ -162,9 +162,8 @@ of them:
 
 If the list is empty, the policy is valid. Then :literal:`message` names what
 else is wrong, for example a handler in :literal:`HTTP.handler` that is not
-callable, the class or service of another extension that takes the place of
-TYPO3's request factory, or a service container that TYPO3 built from the files
-of 0.2.0 or earlier; see :ref:`installation-update`.
+callable, or the class or service of another extension that takes the place of
+TYPO3's request factory.
 
 :literal:`allowedCidrs#2` is the second entry of the field
 :literal:`allowedCidrs`. Static hosts, profiles with an invalid ID and unknown
@@ -232,8 +231,7 @@ Its only option is :literal:`--fail-on-warning`; see
       - :literal:`true` only in :literal:`enforce` mode with a supported
         runtime, without a proxy and without an HTTP setting that makes every
         request fail. The clients of TYPO3's client factory must also contain
-        the handlers of the guard, and TYPO3 must have built its service
-        container from the present files; see :ref:`installation-update`.
+        the handlers of the guard.
     * - :literal:`reasonCode`
       - :literal:`null`, :literal:`proxy_unsupported`,
         :literal:`transport_unsupported`, :literal:`configuration_invalid` or,
@@ -271,8 +269,7 @@ Its only option is :literal:`--fail-on-warning`; see
       - :literal:`"registryValid":false,"protected":false,"reasonCode":"configuration_invalid"`
         and :literal:`message`
       - 3
-    * - Clients without the handlers of the guard, or a service container from
-        the files of 0.2.0 or earlier
+    * - Clients without the handlers of the guard
       - :literal:`"registryValid":true,"protected":false,"reasonCode":"configuration_invalid"`
         and :literal:`message`
       - 3
@@ -342,7 +339,7 @@ endpoint and connection profiles and warnings. Its only option is
 .. code-block:: json
     :caption: Output for a policy with a wrong mode, exit code 3
 
-    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
+    {"decision":"deny","reasonCode":"configuration_invalid","httpSent":false,"diagnosticOnly":true,"message":"The policy of HTTP Guard is invalid: mode must be enforce, observe or disabled. The policy is in $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'], usually in config/system/additional.php.","problems":["mode must be enforce, observe or disabled"]}
 
 :ref:`configuration-recovery` describes the way back from an invalid policy.
 An overdue review of an endpoint profile appears as
@@ -351,7 +348,7 @@ profile under :literal:`overdueConnectionReviews`. The exit code stays 0. A
 pipeline that should stop uses
 :literal:`--fail-on-warning=overdueEndpointReviews`.
 
-:literal:`policySource` is :literal:`EXTCONF.nr_http_guard`, or
+:literal:`policySource` is :literal:`EXTCONF.lf_http_guard`, or
 :literal:`default` without a policy in the right place.
 :literal:`hostKeyFingerprint` is :literal:`null` without a key. Exit code 0
 confirms a valid policy. It says nothing about the mode or the transport; use

@@ -20,9 +20,9 @@ One extension, two internal namespaces
     * - Path
       - Purpose
     * - :file:`Classes/`
-      - TYPO3 adapter under :php:`Netresearch\NrHttpGuard`.
+      - TYPO3 adapter under :php:`Lufox\LfHttpGuard`.
     * - :file:`Classes/HttpGuard/`
-      - Embedded security core under :php:`Netresearch\HttpGuard`.
+      - Embedded security core under :php:`Lufox\HttpGuard`.
     * - :file:`Configuration/`
       - TYPO3 services, aliases and RequestFactory registration.
     * - :file:`Resources/Private/HttpGuard/data/`

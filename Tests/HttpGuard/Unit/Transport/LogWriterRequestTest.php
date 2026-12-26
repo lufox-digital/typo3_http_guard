@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Transport;
+namespace Lufox\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
 use GuzzleHttp\Handler\CurlMultiHandler;
@@ -16,20 +16,20 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecycleClock;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\LifecycleResolver;
-use Netresearch\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
-use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
-use Netresearch\HttpGuard\Transport\GuardedTransferFactory;
-use Netresearch\HttpGuard\Transport\InvocationRegistry;
-use Netresearch\HttpGuard\Transport\RuntimeSupport;
-use Netresearch\HttpGuard\Transport\TransferDriver;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecycleClock;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\LifecycleResolver;
+use Lufox\HttpGuard\Tests\Unit\Transport\Fixtures\OfflineCurlMultiHandler;
+use Lufox\HttpGuard\Transport\BoundaryMiddleware;
+use Lufox\HttpGuard\Transport\GuardedTransferFactory;
+use Lufox\HttpGuard\Transport\InvocationRegistry;
+use Lufox\HttpGuard\Transport\RuntimeSupport;
+use Lufox\HttpGuard\Transport\TransferDriver;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;

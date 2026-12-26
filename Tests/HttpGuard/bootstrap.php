@@ -12,8 +12,8 @@ require_once $vendor;
 spl_autoload_register(
     static function (string $class) use ($extensionRoot): void {
         $roots = [
-            'Netresearch\HttpGuard\Tests\\' => __DIR__ . '/',
-            'Netresearch\HttpGuard\\'       => $extensionRoot . '/Classes/HttpGuard/',
+            'Lufox\HttpGuard\Tests\\' => __DIR__ . '/',
+            'Lufox\HttpGuard\\'       => $extensionRoot . '/Classes/HttpGuard/',
         ];
         foreach ($roots as $prefix => $root) {
             if (str_starts_with($class, $prefix)) {

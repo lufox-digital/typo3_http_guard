@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Policy\Fixtures;
 
 /** Valid alternative native text formats only; real inet_pton still verifies the address bytes. */
 final class CidrNativeFormatProbe
@@ -18,9 +18,9 @@ final class CidrNativeFormatProbe
     public static array $calls = [];
 }
 
-namespace Netresearch\HttpGuard;
+namespace Lufox\HttpGuard;
 
-use Netresearch\HttpGuard\Tests\Unit\Policy\Fixtures\CidrNativeFormatProbe as Probe;
+use Lufox\HttpGuard\Tests\Unit\Policy\Fixtures\CidrNativeFormatProbe as Probe;
 
 function inet_ntop(string $address): string|false
 {

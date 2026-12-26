@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Replace the synthetic hosts, addresses and host key with the approved production values.
 // Only the key "connections" is assigned: the other options of the guard stay as they are.
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']['connections'] = [
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']['connections'] = [
     'erp-files' => [
         'target' => 'ftpes://files.erp.internal.example',
         'allowedCidrs' => ['10.23.5.12/32'],

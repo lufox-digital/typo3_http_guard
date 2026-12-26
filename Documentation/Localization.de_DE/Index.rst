@@ -11,8 +11,8 @@ HTTP Guard: SSRF-Schutz für TYPO3
     :width: 200px
     :class: no-border
 
-HTTP Guard (Extension-Schlüssel :literal:`nr_http_guard`, Composer-Paket
-:literal:`netresearch/nr-http-guard`) ist eine TYPO3-Extension, die
+HTTP Guard (Extension-Schlüssel :literal:`lf_http_guard`, Composer-Paket
+:literal:`lufox/lf-http-guard`) ist eine TYPO3-Extension, die
 ausgehende HTTP-Anfragen vor Server-Side Request Forgery (SSRF) schützt.
 Nach Installation und Aktivierung sichert sie den Standard-HTTP-Client von
 TYPO3, :php:`RequestFactory`: Bestehende Aufrufe über die registrierte
@@ -30,7 +30,8 @@ Prüfung und Verbindungsaufbau.
 Die Version 0.2.0 ist eine Alpha-Version zur Evaluierung; siehe
 :ref:`security-alpha`. Dieses Handbuch beschreibt den aktuellen Stand des
 Repositorys; :ref:`security-versions` nennt, worin die veröffentlichten
-Versionen abweichen.
+Versionen abweichen. Sie tragen den früheren Namen :literal:`nr_http_guard`;
+siehe :ref:`rename-lufox`.
 
 .. important::
     Der Standardmodus nach der Aktivierung ist :literal:`enforce`.
@@ -45,19 +46,19 @@ Versionen abweichen.
 Installieren und aktivieren
 ===========================
 
-Im Composer-Projekt die veröffentlichte 0.2-Reihe installieren und die
-Caches neu aufbauen:
+Im Composer-Projekt die Extension installieren und die Caches neu
+aufbauen:
 
 .. code-block:: bash
     :caption: Installation im TYPO3-Projekt
 
-    composer require netresearch/nr-http-guard:^0.2
+    composer require lufox/lf-http-guard:^0.3
     vendor/bin/typo3 extension:setup
     vendor/bin/typo3 cache:flush
 
 Composer registriert die Extension automatisch. Bei einer klassischen
-Installation von TYPO3 ab 13.4.34 oder 14.3.6 :literal:`nr_http_guard` aus dem
-`TER <https://extensions.typo3.org/extension/nr_http_guard>`_ installieren,
+Installation von TYPO3 ab 13.4.34 oder 14.3.6 :literal:`lf_http_guard` aus dem
+`TER <https://extensions.typo3.org/extension/lf_http_guard>`_ installieren,
 anschließend im Extension Manager aktivieren und die Caches neu aufbauen; ein
 weiteres Paket ist nicht nötig. Der Schutz ist ohne Endpunktkonfiguration
 aktiv. Voraussetzungen, Diagnose und eine Prüfung mit zwei echten Anfragen
@@ -126,16 +127,16 @@ Auf einen Blick
       - :literal:`enforce` (Standard), :literal:`observe` und
         :literal:`disabled`; siehe :ref:`configuration-mode`.
     * - Konfiguration
-      - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard']`;
+      - :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard']`;
         für öffentliche Anfragen optional, für interne Endpunkte und für
         Verbindungen ohne HTTP erforderlich.
     * - Öffentliche PHP-API
-      - :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`,
-        :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
-        :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface` und
-        :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface`;
+      - :php:`Lufox\HttpGuard\EndpointClientFactoryInterface`,
+        :php:`Lufox\HttpGuard\PublicFetchClientInterface`,
+        :php:`Lufox\HttpGuard\ConnectionClientFactoryInterface` und
+        :php:`Lufox\HttpGuard\OutboundPolicyExceptionInterface`;
         für Roh-URLs
-        :php:`Netresearch\HttpGuard\TargetNormalizer::assertRawUri()`,
+        :php:`Lufox\HttpGuard\TargetNormalizer::assertRawUri()`,
         siehe :ref:`api-raw-uri`. Alle öffentlichen Typen nennt
         :ref:`api-stability`.
     * - Kommandozeile

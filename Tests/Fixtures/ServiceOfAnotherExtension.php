@@ -7,11 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Fixtures;
+namespace Lufox\LfHttpGuard\Tests\Fixtures;
 
-use Netresearch\HttpGuard\ConnectionClientFactoryInterface;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
-use Netresearch\HttpGuard\PublicFetchClientInterface;
+use Lufox\HttpGuard\ConnectionClientFactoryInterface;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\PublicFetchClientInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /** A service that needs everything HTTP Guard offers, such as a listener of the event that ends the boot. */

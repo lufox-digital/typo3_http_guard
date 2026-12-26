@@ -7,14 +7,11 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Http;
+namespace Lufox\LfHttpGuard\Http;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\TargetNormalizer;
-use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\TargetNormalizer;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
@@ -36,28 +33,15 @@ trait RawRequestGuardTrait
      * does. Such an object takes the guard from the service of the container and sends with the
      * client factory that it got.
      *
-     * The arguments and their order are those of release 0.1.5. Without Composer, TYPO3 creates the
-     * services with the container that it cached with the former release until somebody flushes the caches.
-     *
-     * Only such a container passes the engine and the registry. They are declared as objects, so that Symfony does not
-     * create them for the present one: an invalid policy refuses the requests of this object, not its construction. A
-     * service that needs it would otherwise keep the diagnostic commands from starting.
-     *
-     * @param PolicyEngine|null   $policyEngine
-     * @param PolicyRegistry|null $policyRegistry
+     * An invalid policy refuses the requests of this object, not its construction: a service that needs it
+     * would otherwise keep the diagnostic commands from starting.
      */
     public function __construct(
         GuzzleClientFactory $guzzleFactory,
-        ?ConfigurationLoader $configuration = null,
+        ?ActivePolicy $policy = null,
         ?RawRequestFactoryRegistration $registration = null,
-        ?object $policyEngine = null,
-        ?object $policyRegistry = null,
         ?RequestFactory $originalFactory = null,
     ) {
-        $policy = $registration->policy ?? null;
-        if (!$policy instanceof ActivePolicy && isset($configuration, $policyEngine, $policyRegistry)) {
-            $policy = ActivePolicy::ofFormerContainer($policyEngine, $policyRegistry);
-        }
         $foreign = false;
         if (!isset($policy, $registration, $originalFactory)) {
             $service = GeneralUtility::getContainer()->get(RequestFactory::class);

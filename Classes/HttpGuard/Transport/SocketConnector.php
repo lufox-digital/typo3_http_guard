@@ -7,19 +7,19 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Transport;
+namespace Lufox\HttpGuard\Transport;
 
 use Closure;
-use Netresearch\HttpGuard\ConnectionPolicyContext;
-use Netresearch\HttpGuard\ConnectionProfile;
-use Netresearch\HttpGuard\GuardedSocket;
-use Netresearch\HttpGuard\NativeOperation;
-use Netresearch\HttpGuard\OutboundConnectionException;
-use Netresearch\HttpGuard\PinnedConnectionPlan;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\SshHostKey;
+use Lufox\HttpGuard\ConnectionPolicyContext;
+use Lufox\HttpGuard\ConnectionProfile;
+use Lufox\HttpGuard\GuardedSocket;
+use Lufox\HttpGuard\NativeOperation;
+use Lufox\HttpGuard\OutboundConnectionException;
+use Lufox\HttpGuard\PinnedConnectionPlan;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\SshHostKey;
 use OpenSSLCertificate;
 use SensitiveParameter;
 use Throwable;

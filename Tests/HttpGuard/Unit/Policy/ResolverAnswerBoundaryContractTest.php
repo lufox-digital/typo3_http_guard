@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Policy;
+namespace Lufox\HttpGuard\Tests\Unit\Policy;
 
 use DateTimeImmutable;
-use Netresearch\HttpGuard\{ClockInterface, DnsAnswer, DnsQueryInterface, GuardConfig, PolicyException, StaticThenDnsResolver};
+use Lufox\HttpGuard\{ClockInterface, DnsAnswer, DnsQueryInterface, GuardConfig, PolicyException, StaticThenDnsResolver};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

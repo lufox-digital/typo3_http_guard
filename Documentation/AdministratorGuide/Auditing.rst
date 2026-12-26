@@ -24,7 +24,7 @@ Collecting the events
 =====================
 
 Events go to TYPO3's logging framework under the component
-:literal:`Netresearch.HttpGuard`. Denials have the level
+:literal:`Lufox.HttpGuard`. Denials have the level
 :literal:`warning`, allowed decisions the level :literal:`info`.
 
 With TYPO3's default log configuration, warnings are written to
@@ -218,7 +218,7 @@ Without :literal:`jq`, simple counts work on the log file directly:
 
     grep -o '"reasonCode":"[a-z_]*"' var/log/typo3_http_guard_*.log | sort | uniq -c | sort -rn
 
-    awk -F'[][]' '/Netresearch.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
+    awk -F'[][]' '/Lufox.HttpGuard/ { count[$2]++ } END { for (level in count) print count[level], level }' \
         var/log/typo3_http_guard_*.log
 
 For alerting, count events with :literal:`"decision":"deny"` per time

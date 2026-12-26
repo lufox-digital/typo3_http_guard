@@ -12,7 +12,7 @@ services:
     class: Psr\Http\Client\ClientInterface
     # Bind at the first request: a missing or expired profile then fails inside the service's try block.
     lazy: Psr\Http\Client\ClientInterface
-    factory: ['@Netresearch\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
+    factory: ['@Lufox\HttpGuard\EndpointClientFactoryInterface', 'forEndpoint']
     arguments: ['erp-orders']
 
   Vendor\SitePackage\Service\ErpOrderService:

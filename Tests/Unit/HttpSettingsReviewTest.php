@@ -7,16 +7,16 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit;
+namespace Lufox\LfHttpGuard\Tests\Unit;
 
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Psr7\HttpFactory;
-use Netresearch\HttpGuard\PolicyException;
-use Netresearch\HttpGuard\Transport\OptionSanitizer;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticResult;
-use Netresearch\NrHttpGuard\Diagnostics\DiagnosticsService;
-use Netresearch\NrHttpGuard\Diagnostics\HttpSettingsReview;
-use Netresearch\NrHttpGuard\Tests\Fixtures\ExtensionContainer;
+use Lufox\HttpGuard\PolicyException;
+use Lufox\HttpGuard\Transport\OptionSanitizer;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticResult;
+use Lufox\LfHttpGuard\Diagnostics\DiagnosticsService;
+use Lufox\LfHttpGuard\Diagnostics\HttpSettingsReview;
+use Lufox\LfHttpGuard\Tests\Fixtures\ExtensionContainer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -319,7 +319,7 @@ final class HttpSettingsReviewTest extends TestCase
             $_SERVER['HTTPS_PROXY'] = 'http://private.example:3128';
             try {
                 $this->container?->restore();
-                $this->container = new ExtensionContainer(['EXTCONF' => ['nr_http_guard' => ['mode' => $mode] + self::NETWORK]]);
+                $this->container = new ExtensionContainer(['EXTCONF' => ['lf_http_guard' => ['mode' => $mode] + self::NETWORK]]);
                 if (!$setting) {
                     unset($GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']);
                 }
@@ -339,7 +339,7 @@ final class HttpSettingsReviewTest extends TestCase
 
     public function testAMissingProxySettingIsNotToBlameWithoutAProxy(): void
     {
-        $this->container = new ExtensionContainer(['EXTCONF' => ['nr_http_guard' => self::NETWORK], 'HTTP' => ['debug' => true]]);
+        $this->container = new ExtensionContainer(['EXTCONF' => ['lf_http_guard' => self::NETWORK], 'HTTP' => ['debug' => true]]);
         unset($GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']);
         $payload = $this->container->boot('http-guard:doctor')->diagnostics()->doctor()->payload;
         self::assertSame(['HTTP.debug must be false'], $payload['warnings']['refusedHttpSettings']);
@@ -348,7 +348,7 @@ final class HttpSettingsReviewTest extends TestCase
     /** The Core turns off the verification of certificates without this setting, which the policy forbids here. */
     public function testAMissingSettingForCertificatesIsNamed(): void
     {
-        $this->container = new ExtensionContainer(['EXTCONF' => ['nr_http_guard' => ['tls' => ['requireVerification' => true]] + self::NETWORK]]);
+        $this->container = new ExtensionContainer(['EXTCONF' => ['lf_http_guard' => ['tls' => ['requireVerification' => true]] + self::NETWORK]]);
         unset($GLOBALS['TYPO3_CONF_VARS']['HTTP']['verify']);
         $payload = $this->container->boot('http-guard:doctor')->diagnostics()->doctor()->payload;
         self::assertSame(
@@ -411,7 +411,7 @@ final class HttpSettingsReviewTest extends TestCase
     private function diagnostics(array $http, array $policy = []): DiagnosticsService
     {
         $this->container?->restore();
-        $this->container = (new ExtensionContainer(['EXTCONF' => ['nr_http_guard' => $policy + self::NETWORK], 'HTTP' => $http]))->boot('http-guard:doctor');
+        $this->container = (new ExtensionContainer(['EXTCONF' => ['lf_http_guard' => $policy + self::NETWORK], 'HTTP' => $http]))->boot('http-guard:doctor');
 
         return $this->container->diagnostics();
     }

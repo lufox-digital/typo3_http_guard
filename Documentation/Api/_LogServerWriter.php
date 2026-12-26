@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vendor\SitePackage\Log;
 
 use GuzzleHttp\Psr7\Request;
-use Netresearch\HttpGuard\EndpointClientFactoryInterface;
+use Lufox\HttpGuard\EndpointClientFactoryInterface;
 use Psr\Http\Client\ClientInterface;
 use Throwable;
 use TYPO3\CMS\Core\Log\LogRecord;

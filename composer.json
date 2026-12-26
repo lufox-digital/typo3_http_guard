@@ -1,5 +1,5 @@
 {
-  "name": "netresearch/nr-http-guard",
+  "name": "lufox/lf-http-guard",
   "description": "HTTP Guard - SSRF protection for outbound HTTP requests of TYPO3 - by Lufox",
   "type": "typo3-cms-extension",
   "license": "GPL-2.0-or-later",
@@ -29,19 +29,19 @@
   },
   "autoload": {
     "psr-4": {
-      "Netresearch\\NrHttpGuard\\": "Classes/",
-      "Netresearch\\HttpGuard\\": "Classes/HttpGuard/"
+      "Lufox\\LfHttpGuard\\": "Classes/",
+      "Lufox\\HttpGuard\\": "Classes/HttpGuard/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Netresearch\\NrHttpGuard\\Tests\\": "Tests/",
-      "Netresearch\\HttpGuard\\Tests\\": "Tests/HttpGuard/"
+      "Lufox\\LfHttpGuard\\Tests\\": "Tests/",
+      "Lufox\\HttpGuard\\Tests\\": "Tests/HttpGuard/"
     }
   },
   "extra": {
     "typo3/cms": {
-      "extension-key": "nr_http_guard",
+      "extension-key": "lf_http_guard",
       "version": "0.2.0",
       "Package": {
         "providesPackages": {}
@@ -56,7 +56,7 @@
   "support": {
     "issues": "https://github.com/lufox-digital/typo3_http_guard/issues",
     "source": "https://github.com/lufox-digital/typo3_http_guard",
-    "docs": "https://docs.typo3.org/p/netresearch/nr-http-guard/main/en-us/"
+    "docs": "https://docs.typo3.org/p/lufox/lf-http-guard/main/en-us/"
   },
   "authors": [
     {

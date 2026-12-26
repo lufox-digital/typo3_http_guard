@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Statistics;
+namespace Lufox\LfHttpGuard\Tests\Unit\Statistics;
 
-use Netresearch\NrHttpGuard\Statistics\StatisticsConfiguration;
-use Netresearch\NrHttpGuard\Statistics\StatisticsSettings;
+use Lufox\LfHttpGuard\Statistics\StatisticsConfiguration;
+use Lufox\LfHttpGuard\Statistics\StatisticsSettings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -100,14 +100,14 @@ final class StatisticsSettingsTest extends TestCase
 
     public function testConfigurationReadsTheExtensionConfigurationOnceAndToleratesBrokenGlobals(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '14']]];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '0', 'statisticsRetentionDays' => '14']]];
         $configuration              = new StatisticsConfiguration();
         self::assertFalse($configuration->settings()->enabled);
         self::assertSame(14, $configuration->settings()->retentionDays);
-        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTENSIONS' => ['nr_http_guard' => ['statisticsEnabled' => '1']]];
+        $GLOBALS['TYPO3_CONF_VARS'] = ['EXTENSIONS' => ['lf_http_guard' => ['statisticsEnabled' => '1']]];
         self::assertFalse($configuration->settings()->enabled, 'settings are read once per process');
 
-        foreach ([null, 'broken', ['EXTENSIONS' => 'broken'], ['EXTENSIONS' => ['nr_http_guard' => 'broken']]] as $globals) {
+        foreach ([null, 'broken', ['EXTENSIONS' => 'broken'], ['EXTENSIONS' => ['lf_http_guard' => 'broken']]] as $globals) {
             $GLOBALS['TYPO3_CONF_VARS'] = $globals;
             self::assertEquals(new StatisticsSettings(), (new StatisticsConfiguration())->settings());
         }

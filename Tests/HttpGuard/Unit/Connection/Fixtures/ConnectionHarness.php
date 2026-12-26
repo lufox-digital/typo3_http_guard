@@ -7,24 +7,24 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\HttpGuard\Tests\Unit\Connection\Fixtures;
+namespace Lufox\HttpGuard\Tests\Unit\Connection\Fixtures;
 
 use Closure;
 use DateTimeImmutable;
 use LogicException;
-use Netresearch\HttpGuard\AddressClassifier;
-use Netresearch\HttpGuard\Client\GuardedConnectionFactory;
-use Netresearch\HttpGuard\ClockInterface;
-use Netresearch\HttpGuard\DecisionReporter;
-use Netresearch\HttpGuard\DecisionReporterInterface;
-use Netresearch\HttpGuard\DnsAnswer;
-use Netresearch\HttpGuard\DnsQueryInterface;
-use Netresearch\HttpGuard\GuardConfig;
-use Netresearch\HttpGuard\PolicyEngine;
-use Netresearch\HttpGuard\PolicyRegistry;
-use Netresearch\HttpGuard\ResolverInterface;
-use Netresearch\HttpGuard\StaticThenDnsResolver;
-use Netresearch\HttpGuard\TargetNormalizer;
+use Lufox\HttpGuard\AddressClassifier;
+use Lufox\HttpGuard\Client\GuardedConnectionFactory;
+use Lufox\HttpGuard\ClockInterface;
+use Lufox\HttpGuard\DecisionReporter;
+use Lufox\HttpGuard\DecisionReporterInterface;
+use Lufox\HttpGuard\DnsAnswer;
+use Lufox\HttpGuard\DnsQueryInterface;
+use Lufox\HttpGuard\GuardConfig;
+use Lufox\HttpGuard\PolicyEngine;
+use Lufox\HttpGuard\PolicyRegistry;
+use Lufox\HttpGuard\ResolverInterface;
+use Lufox\HttpGuard\StaticThenDnsResolver;
+use Lufox\HttpGuard\TargetNormalizer;
 use OpenSSLCertificateSigningRequest;
 use RuntimeException;
 
@@ -179,7 +179,7 @@ final class ConnectionHarness
      */
     public static function certificate(string $name, string $subject = '', ?string $alternativeNames = null): array
     {
-        $directory = sys_get_temp_dir() . '/nr-http-guard-tls-' . bin2hex(random_bytes(6));
+        $directory = sys_get_temp_dir() . '/lf-http-guard-tls-' . bin2hex(random_bytes(6));
         if (!mkdir($directory, 0700)) {
             throw new RuntimeException('Cannot create the certificate directory');
         }

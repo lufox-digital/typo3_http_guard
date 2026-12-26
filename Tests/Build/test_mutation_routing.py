@@ -203,6 +203,37 @@ exit "$RECORDING_EXIT"
         self.assertEqual(0, self.run_step().returncode)
         self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
 
+    def compare(self, before, after):
+        nested = self.root / 'Classes/Nested/Contract.php'
+        for code in (before, after):
+            self.env['MUTATION_DIFF_BASE'] = self.git('rev-parse', 'HEAD').stdout.strip()
+            nested.write_text(f'<?php\n{code}\n')
+            self.git('commit', '--quiet', '-am', 'fixture class')
+        result = self.run_step()
+        self.assertEqual(0, result.returncode, result.stderr)
+        return result
+
+    def test_a_class_that_only_lost_the_former_namespaces_is_not_measured(self):
+        after = 'namespace Lufox\\HttpGuard\\B;\nuse Lufox\\LfHttpGuard\\C;\nfinal class A { use \\Lufox\\HttpGuard\\D; }'
+        before = after.replace('Lufox\\HttpGuard', 'Netresearch\\HttpGuard').replace('Lufox\\LfHttpGuard', 'Netresearch\\NrHttpGuard')
+        self.assertEqual(3, before.count('Netresearch'))
+        self.assertIn('skipped', self.compare(before, after).stdout)
+        self.assertFalse(self.trace.exists())
+
+    def test_another_import_namespace_or_declaration_is_measured(self):
+        for before, after in (
+                # Another import can change the meaning of a name in the code below it.
+                ('namespace B;\nuse C\\D;\nfinal class A {}', 'namespace B;\nuse C\\E as D;\nfinal class A {}'),
+                ('namespace B;\nfinal class A {}', 'namespace C;\nfinal class A {}'),
+                ('namespace Lufox\\HttpGuard;\nfinal class A {}', 'namespace Netresearch\\HttpGuard;\nfinal class A {}'),
+                ('final class A { use First; }', 'final class A { use Second; }'),
+                ('final class A {}', 'abstract class A {}')):
+            with self.subTest(after=after):
+                self.compare(before, after)
+                self.assertTrue(self.trace.exists())
+                self.assertEqual(['Classes/Nested/Contract.php'], self.selected_paths())
+                self.trace.unlink()
+
     def test_a_failing_comparison_of_the_code_is_propagated_without_measurement(self):
         self.change('Classes/Direct.php')
         (self.root / 'Build/Scripts/changed-code.php').write_text('<?php exit(77);')

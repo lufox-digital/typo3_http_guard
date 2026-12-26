@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Example of a reviewed production policy. Replace every synthetic value.
-$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['nr_http_guard'] = [
+$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['lf_http_guard'] = [
     'schemaVersion' => 1,
     'mode' => 'enforce',
     // Never reachable, not even through an endpoint profile.

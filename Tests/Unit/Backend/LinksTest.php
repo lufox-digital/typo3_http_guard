@@ -7,10 +7,10 @@
 
 declare(strict_types=1);
 
-namespace Netresearch\NrHttpGuard\Tests\Unit\Backend;
+namespace Lufox\LfHttpGuard\Tests\Unit\Backend;
 
-use Netresearch\NrHttpGuard\Backend\View\Links;
-use Netresearch\NrHttpGuard\Backend\View\LinksInterface;
+use Lufox\LfHttpGuard\Backend\View\Links;
+use Lufox\LfHttpGuard\Backend\View\LinksInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
