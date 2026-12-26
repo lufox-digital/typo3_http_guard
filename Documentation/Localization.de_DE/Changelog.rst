@@ -458,9 +458,10 @@ Kette, wenn der Guard auch die erlaubten Requests loggte
 (:literal:`logging.allowedSampleRate` 1). Ein Request, den der Writer später
 sendet, etwa aus einem Promise-Callback oder am Ende des Web-Requests, zählt als
 Request der Anwendung. Während der Writer einen Eintrag sendet, fehlt eine
-Ablehnung im Log, wenn ein Promise-Callback der Anwendung einen Request an
-denselben Server startet und die Policy ihn aus demselben Grund ablehnt; der
-Request wird abgelehnt und gezählt. Siehe :ref:`api-sdk-options`.
+Ablehnung im Log, wenn ein Promise-Callback der Anwendung einen Request an den
+Server und Port startet, die der Eintrag nennt, und die Policy ihn aus demselben
+Grund ablehnt; der Request wird abgelehnt und gezählt. Siehe
+:ref:`api-sdk-options`.
 
 Eine Proxyvariable zählt nur, wenn die Umgebung des PHP-Prozesses selbst sie
 enthält. Unter PHP-FPM sah die Prüfung auch die Variablen des aktuellen
