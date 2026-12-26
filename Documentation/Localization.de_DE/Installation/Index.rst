@@ -265,8 +265,8 @@ aktualisieren, die Caches leeren und erst dann die andere Extension
 installieren.
 
 Der Weg zurück zu einer früheren Version braucht dieselben Schritte. Bis zum
-Leeren der Caches endet jede Seite und jeder Befehl mit einem Fehler, wenn sie
-den HTTP-Client im Container, einen gebundenen Client oder Public Fetch
+Leeren der Caches kann jede Seite und jeder Befehl mit einem Fehler enden, wenn
+sie den HTTP-Client im Container, einen gebundenen Client oder Public Fetch
 benötigen. Benötigt eine Extension einen davon bei jedem Start von TYPO3,
 betrifft das die gesamte Website. Der Befehl :literal:`cache:flush` funktioniert
 auch in diesem Zustand.

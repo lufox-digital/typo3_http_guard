@@ -251,8 +251,8 @@ the caches and then install the other extension.
 
 The way back to an earlier version needs the same steps. Until the flush every
 page and every command that needs the HTTP client in the container, a bound
-client or Public Fetch ends with an error. If an extension needs one of them at
-each start of TYPO3, that is the complete site. The command
+client or Public Fetch can end with an error. If an extension needs one of them
+at each start of TYPO3, that is the complete site. The command
 :literal:`cache:flush` works in this state as well.
 
 If the policy has :ref:`connection profiles <connections>`, remove the key
