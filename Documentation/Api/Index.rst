@@ -248,8 +248,9 @@ log server gets nothing, check the profile:
 command checks a GET request, so it answers :literal:`endpoint_mismatch` for a
 profile that permits only :literal:`POST`. This confirms that the profile
 exists and has not expired. A wrong scheme, host or port in the profile gives
-the same answer, and the command resolves no address then. Compare the three with
-the log server, and test the writer with a real log entry.
+the same answer, and the command resolves no address then. Compare the three and
+:literal:`allowedCidrs` with the log server, and test the writer with a real log
+entry.
 
 A transfer cannot progress while it is being prepared, which includes its
 resolver, decision reporter and log writer, or while one of its
