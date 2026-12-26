@@ -25,8 +25,12 @@ Runtime requirements
     libcurl is older than 8.9.0, for example on Ubuntu 22.04 and 24.04,
     Debian 11 and 12 and RHEL 8 and 9. Over TLS 1.3, such a libcurl closes
     the data connection too early, and a server such as vsftpd then keeps
-    only a part of the file. If the server accepts only TLS 1.3, the upload
-    ends with :literal:`tls_failed` before the login.
+    only a part of the file. A download or a directory list over
+    :literal:`ftps` uses TLS 1.2 when libcurl is older than 7.63.0, for
+    example on RHEL 8. Such a libcurl does not resume a session in TLS 1.3,
+    and by default vsftpd and ProFTPD refuse a data connection that does
+    not. If the server accepts only TLS 1.3, these operations end with
+    :literal:`tls_failed` before the login.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
