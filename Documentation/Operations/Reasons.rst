@@ -21,8 +21,9 @@ investigation; it does not permit an automatic replacement transport.
       - Scheme other than HTTP or HTTPS.
       - Correct the actual application path.
     * - :literal:`authority_mismatch`
-      - Host header does not match the canonical URI authority.
-      - Remove host or port overrides from the calling code.
+      - Host header does not match the canonical URI authority, or a
+        middleware changed the origin of a request after its check.
+      - Remove host or port overrides from the calling code or the middleware.
     * - :literal:`address_forbidden`
       - Forbidden address class, operator restriction or candidate outside
         a bound network.
@@ -67,7 +68,8 @@ investigation; it does not permit an automatic replacement transport.
         request of the RequestFactory or of the container's HTTP client before
         the guard is registered. Only from :literal:`doctor`: the client factory
         in the container creates clients without the handlers of the guard, or
-        none at all.
+        none at all, or the service container still comes from the files of
+        0.2.0 or earlier.
       - Read the message, which names the cause, see
         :ref:`operations-invalid-configuration`. If only
         :literal:`typo3 setup` fails, check whether an

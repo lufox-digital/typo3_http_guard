@@ -82,6 +82,7 @@ final class ExtensionContainer
         );
         $container = new ContainerBuilder();
         // What the Core provides, as far as HTTP Guard needs it.
+        $container->setAlias(ContainerInterface::class, 'service_container');
         $container->register(LogManager::class);
         $container->register(GuzzleClientFactory::class)->setPublic(true);
         $container->register(RequestFactory::class)->setAutowired(true)->setPublic(true);

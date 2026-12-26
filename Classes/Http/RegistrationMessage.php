@@ -34,6 +34,10 @@ final class RegistrationMessage
 
     public const CHANGED_POLICY = 'The policy of HTTP Guard changed while TYPO3 booted again in the same process.';
 
+    /** TYPO3 compiled its service container from files that lack the present configuration of the services. */
+    public const OUTDATED_CONTAINER = 'TYPO3 built its service container from the files of HTTP Guard 0.2.0 or earlier, so its HTTP client may send without the guard.'
+        . ' Reload PHP-FPM, flush all caches and, if OPcache does not check the files, reload PHP-FPM once more.';
+
     private const HANDLERS = "\$GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']";
 
     /** The first thing that is wrong with the handlers, before or after HTTP Guard has added its own. */

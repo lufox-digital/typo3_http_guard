@@ -323,14 +323,17 @@ check the permissions of the account before the certificate. An upload that such
 a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
 when the server also names another address in its reply to :literal:`PASV`. Over
 IPv6, an upload or a directory list that such a server refuses can be reported
-as :literal:`transfer_failed`.
+as :literal:`transfer_failed`. Over IPv4 the same applies to a directory list
+that ProFTPD refuses with the code 450, which can also mean a directory without
+files.
 
 If the TLS handshake of the data connection fails for another reason, two
 settings of a server can still make it look like a refused file. When the server
 refuses :literal:`SIZE` for every file, a download can be reported as
 :literal:`remote_not_found`. When it accepts :literal:`EPSV` but refuses
 :literal:`PASV`, an upload can be reported as :literal:`remote_denied` and a
-directory list as :literal:`remote_not_found`.
+directory list as :literal:`remote_not_found`. When a profile fails in this way
+with every file, check the certificate and the TLS settings of the server first.
 
 .. _connections-operations-modes:
 
@@ -455,8 +458,10 @@ Limits to plan for
     completes a reply; the timeout of the operation does not end that loop
     (CVE-2026-92387, fixed in 8.14.3, 8.16.2, 8.20.2 and 8.23.0). The client
     does not refuse these releases, because a fixed distribution package
-    cannot be told from an affected one. Keep libcurl patched, and give
-    command-line jobs that transfer files an outer run-time limit.
+    cannot be told from an affected one. With a libcurl before 8.6.0, a server
+    that sends one line without an end at several gigabits per second can also
+    outlast the timeout. Keep libcurl patched, and give command-line jobs that
+    transfer files an outer run-time limit.
 *   After :php:`openSocket()` or :php:`openSshSocket()` returns, the
     protocol on the stream is outside the guard. For SSH the guard compares
     the server key your callback returned; the verification of the server's

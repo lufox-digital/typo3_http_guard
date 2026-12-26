@@ -39,7 +39,9 @@ and :literal:`legacy-report` send neither target HTTP nor DNS requests.
         :ref:`HTTP settings of TYPO3 <operations-http-settings>`.
         :literal:`protected` applies only in supported enforce mode, and only if
         no proxy and no setting makes every request fail. The clients of TYPO3's
-        client factory must also contain the handlers of the guard.
+        client factory must also contain the handlers of the guard, and TYPO3
+        must have built its service container from the present files; see
+        :ref:`installation-update`.
     * - :literal:`legacy-report`
       - Inventory of existing HTTP contexts, host lists and options.
         Does not create profiles or automatic permissions.
