@@ -33,7 +33,10 @@ Laufzeitvoraussetzungen
     eine Session in TLS 1.3 nicht wieder auf, und vsftpd und ProFTPD lehnen
     eine Datenverbindung ohne Wiederaufnahme in der Voreinstellung ab.
     Nimmt der Server nur TLS 1.3 an, enden diese Operationen vor der
-    Anmeldung mit :literal:`tls_failed`.
+    Anmeldung mit :literal:`tls_failed`. Mit libcurl 8.6.0 kann ein Download
+    oder eine Verzeichnisliste über TLS 1.3 stehen bleiben und mit
+    :literal:`timeout` enden, zum Beispiel mit vsftpd. Das ist ein Fehler
+    allein dieser Version von libcurl.
 *   Ein Profil, zu dessen freigegebenen Adressen eine IPv6-Adresse gehört,
     braucht für Dateiübertragungen ein libcurl mit IPv6-Unterstützung.
     Versionen vor 7.78.0 überspringen einen Pin, den sie nicht verwenden
@@ -286,8 +289,11 @@ festen Werte. Die Meldung der Exception enthält nichts weiter.
       - Der TLS-Handshake ist gescheitert, das Zertifikat wurde für Host
         oder Adresse des Profils nicht akzeptiert, die CA-Datei war nicht
         verwendbar, oder der Server hat das verlangte TLS-Upgrade
-        verweigert. Nach einer erfolgreichen Anmeldung kann der Server auch
-        die Datei verweigert haben; siehe unter der Tabelle.
+        verweigert. Vor der Anmeldung kann es auch bedeuten, dass der Server
+        nur TLS 1.3 annimmt und libcurl dafür zu alt ist; siehe
+        :ref:`connections-operations-requirements`. Nach einer
+        erfolgreichen Anmeldung kann der Server auch die Datei verweigert
+        haben; siehe unter der Tabelle.
     * - :literal:`authentication_failed`
       - Der Server hat die Anmeldung abgelehnt.
     * - :literal:`host_key_rejected`
@@ -334,7 +340,13 @@ gemeldet. Überträgt dasselbe Profil andere Dateien, sind zuerst die Rechte des
 Kontos und erst danach das Zertifikat zu prüfen. Ein Upload, den ein solcher
 Server verweigert, kann mit der Policy-Ablehnung :literal:`endpoint_mismatch`
 enden, wenn der Server außerdem in seiner Antwort auf :literal:`PASV` eine
-andere Adresse nennt.
+andere Adresse nennt. Über IPv6 wird ein Upload oder eine Verzeichnisliste, die
+ein solcher Server verweigert, unter Umständen als :literal:`transfer_failed`
+gemeldet.
+
+Manche Server verweigern den Befehl :literal:`SIZE` für jede Datei. Scheitert
+dort der TLS-Handshake der Datenverbindung, wird ein Download unter Umständen
+als :literal:`remote_not_found` gemeldet, obwohl die Datei existiert.
 
 .. _connections-operations-modes:
 
