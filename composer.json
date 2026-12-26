@@ -46,9 +46,9 @@
       "config": "Build/captainhook.json"
     }
   },
-  "homepage": "https://github.com/lufox-digital/typo3_http_guard",
+  "homepage": "https://github.com/lufox-digital/t3x-lf-http-guard",
   "support": {
-    "issues": "https://github.com/lufox-digital/typo3_http_guard/issues",
+    "issues": "https://github.com/lufox-digital/t3x-lf-http-guard/issues",
     "source": "https://github.com/lufox-digital/typo3_http_guard",
     "docs": "https://github.com/lufox-digital/typo3_http_guard/tree/main/Documentation"
   },

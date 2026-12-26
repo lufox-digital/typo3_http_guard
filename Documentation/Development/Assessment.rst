@@ -59,7 +59,7 @@ model-review section are executed separately and all pass.
 The source repository records raw mechanical results, per-checkpoint agent
 reviews, applicability decisions and measurements under
 `Build/Reports/Assessment
-<https://github.com/lufox-digital/typo3_http_guard/tree/main/Build/Reports/Assessment>`_.
+<https://github.com/lufox-digital/t3x-lf-http-guard/tree/main/Build/Reports/Assessment>`_.
 These optional development records are excluded from the extension ZIP.
 
 A subsequent full conformance and enterprise checkpoint run records 109
@@ -231,7 +231,7 @@ its newly measured results are reconciled separately; syntax linting alone
 is not a style check, and targeted mutants are not a general MSI.
 The release workflow verifies artifact signatures, provenance and registry
 publication separately. Consult the
-`release status <https://github.com/lufox-digital/typo3_http_guard/releases>`_
+`release status <https://github.com/lufox-digital/t3x-lf-http-guard/releases>`_
 for the actual publication outcomes; registering a documentation webhook
 does not by itself prove that TYPO3 has approved and rendered the manual.
 The named GitHub policy reference measures 0.604912 ms p95 against 2 ms.

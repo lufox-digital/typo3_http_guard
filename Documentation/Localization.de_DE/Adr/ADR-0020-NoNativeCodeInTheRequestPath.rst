@@ -90,9 +90,9 @@ Quellen und Nachweis
 
 Prototyp, Messberichte, Methode und Auswertung liegen auf dem Branch
 `research/rust-ffi-2026-12
-<https://github.com/lufox-digital/typo3_http_guard/tree/research/rust-ffi-2026-12>`_,
+<https://github.com/lufox-digital/t3x-lf-http-guard/tree/research/rust-ffi-2026-12>`_,
 im Stand von Commit `f64bd50
-<https://github.com/lufox-digital/typo3_http_guard/blob/f64bd5055b36d9830d610014f985b862e4e6d1b5/Documentation/Localization.de_DE/Development/NativeCode.rst>`_.
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/f64bd5055b36d9830d610014f985b862e4e6d1b5/Documentation/Localization.de_DE/Development/NativeCode.rst>`_.
 Sie sind kein Teil der Extension, und deren CI baut sie nicht und führt sie nicht
 aus. PHP-FPM, threadsicheres PHP, aarch64 und musl wurden nicht gemessen, und
 kein echter Request wurde daraufhin untersucht, in wie viele Adressen sein Host

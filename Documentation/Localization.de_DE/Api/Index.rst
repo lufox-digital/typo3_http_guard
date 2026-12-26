@@ -371,7 +371,7 @@ gegebenenfalls eigene Profile. Eine private Token-Origin erbt weder eine
 Secret-Abruf, Audit, Maskierung, Größenlimits und Vaults bestehende
 Cancel-/Streaming-Semantik bleiben Aufgaben des Vault-Adapters. Dessen
 konkrete `Referenzmigration samt Nachweisen
-<https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/integrations/nr-vault/EVIDENCE.md>`_
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/integrations/nr-vault/EVIDENCE.md>`_
 bleibt an diesen historischen Stand gebunden. Die Extension liefert kein
 Vault-Overlay und übernimmt weder Deployment noch eine neue vollständige
 Vault-Prüfung. Der reguläre TYPO3-RequestFactory-Schutz benötigt keine

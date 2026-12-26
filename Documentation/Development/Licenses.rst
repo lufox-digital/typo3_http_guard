@@ -53,7 +53,7 @@ and the
 Additional metadata denials are justified in the same source metadata. The
 respective source licenses and rights to recorded third-party material
 remain in effect. `Original specifications and ADRs
-<https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/README.md>`_
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/specification/README.md>`_
 are preserved unchanged in Git history and the external source archive.
 This manual does not retrospectively alter their original statements.
 

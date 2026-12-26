@@ -25,7 +25,7 @@ for assessing production use alongside [the operations manual](Documentation/Ope
 ## Private reporting
 
 Report vulnerabilities through
-[GitHub private vulnerability reporting](https://github.com/lufox-digital/typo3_http_guard/security/advisories/new).
+[GitHub private vulnerability reporting](https://github.com/lufox-digital/t3x-lf-http-guard/security/advisories/new).
 Do not put exploit details, private endpoints, credentials or customer data in a
 public issue. Include the exact source commit, PHP/Core/SDK tuple, policy mode,
 a minimal redacted configuration and a reproducible request or test.
@@ -78,7 +78,7 @@ The release workflow can publish GitHub artifacts, TER and Packagist packages an
 request a TYPO3 documentation build. A successful signature check does not prove
 registry or manual publication. The signed v0.1.1 archives, payload signatures,
 checksums and archive provenance were independently verified by
-[run 37964411091](https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964411091).
+[run 37964411091](https://github.com/lufox-digital/t3x-lf-http-guard/actions/runs/37964411091).
 This verification-only run did not republish or replace the release assets.
 
 The release SBOMs are supplemental repository inventories; separate production

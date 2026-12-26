@@ -85,9 +85,9 @@ Sources and evidence
 
 The prototype, the measurement reports, the method and the evaluation are on
 the branch `research/rust-ffi-2026-12
-<https://github.com/lufox-digital/typo3_http_guard/tree/research/rust-ffi-2026-12>`_,
+<https://github.com/lufox-digital/t3x-lf-http-guard/tree/research/rust-ffi-2026-12>`_,
 in the state of commit `f64bd50
-<https://github.com/lufox-digital/typo3_http_guard/blob/f64bd5055b36d9830d610014f985b862e4e6d1b5/Documentation/Development/NativeCode.rst>`_.
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/f64bd5055b36d9830d610014f985b862e4e6d1b5/Documentation/Development/NativeCode.rst>`_.
 They are not part of the extension, and its CI does not build or run them.
 PHP-FPM, thread-safe PHP, aarch64 and musl were not measured, and no real
 request was profiled for the number of addresses its host resolves to.

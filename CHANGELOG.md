@@ -198,12 +198,12 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
-[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.1...HEAD
-[0.2.1]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.5...v0.2.0
-[0.1.5]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...v0.1.5
-[0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4
-[0.1.3]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/netresearch/typo3_http_guard/tree/v0.1.0
+[Unreleased]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.5...v0.2.0
+[0.1.5]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/lufox-digital/t3x-lf-http-guard/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/lufox-digital/t3x-lf-http-guard/tree/v0.1.0

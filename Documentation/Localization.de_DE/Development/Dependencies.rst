@@ -35,7 +35,7 @@ Exitcode 0. Wartungsstatus und bekannte Sicherheitslücken sind getrennte
 Aussagen.
 
 Der dokumentierte Main-Security-Lauf
-`37964357280 <https://github.com/lufox-digital/typo3_http_guard/actions/runs/37964357280>`_
+`37964357280 <https://github.com/lufox-digital/t3x-lf-http-guard/actions/runs/37964357280>`_
 besteht beide Produktionsgraphen am Commit :literal:`e2e125f`. Spätere
 Änderungen brauchen neue einschlägige Ergebnisse vor dem Merge.
 
@@ -46,13 +46,13 @@ Historische Graphen
 
 Der unveränderte
 `Abhängigkeitsbericht am Commit 7a3a39b
-<https://github.com/lufox-digital/typo3_http_guard/blob/7a3a39bbaa763eb876ff4c9cdc743b689c557590/docs/Abhaengigkeiten.md>`_
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/7a3a39bbaa763eb876ff4c9cdc743b689c557590/docs/Abhaengigkeiten.md>`_
 beschreibt Core 13.4.35 und 14.3.7 mit SVG-Sanitizer 0.22.0 und drei
 Sicherheitsbefunden. Die anfangs 36 GitHub-Meldungen wiederholen dieselben
 drei IDs in zwölf historischen Fixture-Locks. Manifeste und Locks bleiben
 mit unveränderten Bytes, Originalpfaden und SHA256-Zuordnung in drei
 gekennzeichneten ZIP-Archiven in der `Git-Historie
-<https://github.com/lufox-digital/typo3_http_guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/evidence/packaging/composer-locks/README.md>`_
+<https://github.com/lufox-digital/t3x-lf-http-guard/blob/3f929ae8794ca04ab3dd25627e94d601a2db23e0/evidence/packaging/composer-locks/README.md>`_
 und im externen Quellarchiv erhalten. Sie sind keine Installationsquellen
 und werden nicht als aktueller Produktionsaudit dargestellt.
 
