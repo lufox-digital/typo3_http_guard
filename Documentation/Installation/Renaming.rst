@@ -268,9 +268,16 @@ file for good, and the site then runs without it. If the entry
         'packagePath' => 'typo3conf/ext/lf_http_guard/',
     ],
 
-Without :file:`PackageStates.php`, the site can run without any guard after
-:literal:`cache:flush`. Without :file:`typo3conf/autoload`, every page ends with
-status 500 until the command :literal:`dumpautoload` has run.
+If another active extension requires the missing one in its
+:file:`ext_emconf.php`, TYPO3 keeps the entry and stops instead: every command
+and the Install Tool end with an error. Replace the entry by hand then, as in
+step 3.
+
+Without :file:`PackageStates.php`, every page ends with status 500 or leads to
+the Install Tool. Copy the file before you log in there. Otherwise the Install
+Tool writes a new one that names neither HTTP Guard nor your extensions, and the
+site then runs without them. Without :file:`typo3conf/autoload`, every page ends
+with status 500 until the command :literal:`dumpautoload` has run.
 
 If OPcache does not check the files (:literal:`opcache.validate_timestamps=0`)
 and you cannot reload PHP-FPM, do not copy the files: every page would end with
@@ -302,8 +309,13 @@ ends with an error.
     * - :literal:`extension:setup`
       - :guilabel:`Analyze Database Structure` in the Install Tool
     * - :literal:`dumpautoload`
-      - :guilabel:`Dump autoload` in the Install Tool. Wait a few seconds before
-        the next button, because OPcache does not notice changed files at once.
+      - :guilabel:`Dump autoload` in the Install Tool. OPcache does not notice
+        changed files at once. Wait as long as
+        :literal:`opcache.revalidate_freq` says, 2 seconds by default: before
+        this button if you have changed :file:`PackageStates.php`, and again
+        before the next one. If every page ends with status 500 after that,
+        wait, choose :guilabel:`Dump autoload` once more, wait again and then
+        choose :guilabel:`Flush cache` twice.
     * - :literal:`http-guard:config-check` with the old version
       - The field :literal:`policyRevision` of an event in the decision log.
         Without a log writer of your own, the log in :file:`typo3temp/var/log/`
@@ -324,7 +336,11 @@ Return to the old version
 
 Restore the extension, your code and the dependency lock together, as
 :ref:`operations-rollback` describes. Until step 8 the old settings are still
-there, and the old version reads them.
+there, and the old version reads them. After step 8, first store the policy
+under the old key again, beside the new one, and the settings of step 4 under
+their old names. This also holds for a live system that got its settings from a
+staging system after step 8. Without them, the old version uses its default
+policy in place of yours.
 
 In a classic installation, stop the cron job of the scheduler and go through
 step 6 backwards in the Extension Manager: deactivate your own extensions,
@@ -334,14 +350,12 @@ your code, reload PHP-FPM, activate your extensions again, run
 
 If you copy the files back instead, take them from a backup of the live system,
 because other extensions can be active on another system. Keep to the order of
-:ref:`rename-lufox-copy`: stop the cron job, copy :file:`typo3conf/ext` and
-:file:`typo3conf/autoload` without deleting the folder :file:`lf_http_guard`,
-and then copy :file:`typo3conf/PackageStates.php`. Reload PHP-FPM, run
-:literal:`cache:flush` and start the cron job again. If
-:file:`typo3conf/autoload` or :file:`typo3conf/PackageStates.php` is missing,
-every page ends with status 500. After :literal:`cache:flush`, a site without
-the former :file:`PackageStates.php` can then run without any guard. If only
-:file:`typo3conf/autoload` is missing, run the command :literal:`dumpautoload`.
+:ref:`rename-lufox-copy`: stop the cron job, copy :file:`typo3conf/ext`,
+:file:`typo3conf/autoload` and the settings of steps 3 and 4 without deleting
+the folder :file:`lf_http_guard`, and then copy
+:file:`typo3conf/PackageStates.php`. Reload PHP-FPM, run :literal:`cache:flush`
+and start the cron job again. The same section says what to do when one of these
+files is missing.
 
 At the end, restart PHP-FPM and all workers.
 :literal:`http-guard:config-check` must show the :literal:`policyRevision` from

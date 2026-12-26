@@ -283,9 +283,17 @@ ergänzen:
         'packagePath' => 'typo3conf/ext/lf_http_guard/',
     ],
 
-Ohne :file:`PackageStates.php` kann die Website nach :literal:`cache:flush` ganz
-ohne Guard laufen. Ohne :file:`typo3conf/autoload` endet jede Seite mit dem
-Status 500, bis der Befehl :literal:`dumpautoload` gelaufen ist.
+Verlangt eine andere aktive Extension die fehlende in ihrer
+:file:`ext_emconf.php`, behält TYPO3 den Eintrag und bricht stattdessen ab:
+Jeder Befehl und das Install Tool enden mit einem Fehler. Den Eintrag dann von
+Hand ersetzen, wie in Schritt 3.
+
+Ohne :file:`PackageStates.php` endet jede Seite mit dem Status 500 oder führt
+zum Install Tool. Die Datei kopieren, bevor sich dort jemand anmeldet. Sonst
+schreibt das Install Tool eine neue, die weder HTTP Guard noch die eigenen
+Extensions nennt, und die Website läuft dann ohne sie. Ohne
+:file:`typo3conf/autoload` endet jede Seite mit dem Status 500, bis der Befehl
+:literal:`dumpautoload` gelaufen ist.
 
 Prüft OPcache die Dateien nicht (:literal:`opcache.validate_timestamps=0`) und
 lässt sich PHP-FPM nicht neu laden, die Dateien nicht kopieren: Jede Seite würde
@@ -317,9 +325,13 @@ ist, wenn eine seiner Schaltflächen mit einem Fehler endet.
     * - :literal:`extension:setup`
       - :guilabel:`Analyze Database Structure` im Install Tool
     * - :literal:`dumpautoload`
-      - :guilabel:`Dump autoload` im Install Tool. Vor der nächsten Schaltfläche
-        einige Sekunden warten, denn OPcache bemerkt geänderte Dateien nicht
-        sofort.
+      - :guilabel:`Dump autoload` im Install Tool. OPcache bemerkt geänderte
+        Dateien nicht sofort. So lange warten, wie
+        :literal:`opcache.revalidate_freq` angibt, ohne eigene Einstellung 2
+        Sekunden: nach einer Änderung an :file:`PackageStates.php` vor dieser
+        Schaltfläche und danach vor der nächsten. Endet dann trotzdem jede Seite
+        mit dem Status 500, warten, noch einmal :guilabel:`Dump autoload`
+        wählen, wieder warten und danach zweimal :guilabel:`Flush cache` wählen.
     * - :literal:`http-guard:config-check` mit der alten Version
       - Das Feld :literal:`policyRevision` eines Ereignisses im
         Entscheidungsprotokoll. Ohne eigenen Log-Writer enthält das Log unter
@@ -340,7 +352,12 @@ Zur alten Version zurückkehren
 
 Die Extension, den eigenen Code und den Dependency-Lock gemeinsam
 wiederherstellen, wie :ref:`operations-rollback` beschreibt. Bis Schritt 8 sind
-die alten Einstellungen noch vorhanden, und die alte Version liest sie.
+die alten Einstellungen noch vorhanden, und die alte Version liest sie. Nach
+Schritt 8 zuerst die Policy wieder unter dem alten Schlüssel ablegen, neben dem
+neuen, und die Einstellungen aus Schritt 4 unter ihren alten Namen. Das gilt
+auch für ein Live-System, das seine Einstellungen von einem Staging-System nach
+Schritt 8 erhalten hat. Ohne sie verwendet die alte Version ihre Standard-Policy
+statt der des Projekts.
 
 In einer klassischen Installation den Cronjob des Schedulers anhalten und
 Schritt 6 im Extension Manager rückwärts durchführen: die eigenen Extensions
@@ -352,14 +369,12 @@ wieder starten.
 Werden stattdessen die Dateien zurückkopiert, sie aus einer Sicherung des
 Live-Systems nehmen, weil auf einem anderen System andere Extensions aktiv sein
 können. Die Reihenfolge aus :ref:`rename-lufox-copy` einhalten: den Cronjob
-anhalten, :file:`typo3conf/ext` und :file:`typo3conf/autoload` kopieren, ohne
-den Ordner :file:`lf_http_guard` zu löschen, und erst danach
+anhalten, :file:`typo3conf/ext`, :file:`typo3conf/autoload` und die
+Einstellungen aus den Schritten 3 und 4 kopieren, ohne den Ordner
+:file:`lf_http_guard` zu löschen, und erst danach
 :file:`typo3conf/PackageStates.php` kopieren. PHP-FPM neu laden,
-:literal:`cache:flush` ausführen und den Cronjob wieder starten. Fehlt
-:file:`typo3conf/autoload` oder :file:`typo3conf/PackageStates.php`, endet jede
-Seite mit dem Status 500. Nach :literal:`cache:flush` kann eine Website ohne die
-frühere :file:`PackageStates.php` dann ganz ohne Guard laufen. Fehlt nur
-:file:`typo3conf/autoload`, den Befehl :literal:`dumpautoload` ausführen.
+:literal:`cache:flush` ausführen und den Cronjob wieder starten. Derselbe
+Abschnitt sagt, was zu tun ist, wenn eine dieser Dateien fehlt.
 
 Am Ende PHP-FPM und alle Worker neu starten. :literal:`http-guard:config-check`
 muss die :literal:`policyRevision` aus Schritt 1 zeigen.
