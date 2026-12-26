@@ -37,6 +37,10 @@ declare(strict_types=1);
  *   acceptTimeout   seconds the server waits for a data connection; 5 unless given
  *   foreignService  the passive reply names the port of a second listener on 127.0.0.1 that is no
  *                   part of the FTP server. It records the first bytes a client sends to it.
+ *   refuse       command => reply: the server answers the command with this line and does not carry
+ *                it out. With RETR, STOR and NLST it also closes the data connection, without a TLS
+ *                handshake and a moment before the reply, or a moment after it when the reply opens
+ *                the transfer (1xx).
  *   user, password, files (path => contents), directories (list of paths)
  *
  * Every accepted connection on a passive listener is recorded as "data-contact" before anything
@@ -250,6 +254,32 @@ while (true) {
         }
         if (!$authorized) {
             $reply('530 not logged in');
+            continue;
+        }
+        $refusal = $config['refuse'][$verb] ?? null;
+        if (is_string($refusal)) {
+            $opens = str_starts_with($refusal, '1');
+            if ($opens) {
+                $reply($refusal);
+                usleep(200000);
+            }
+            if (in_array($verb, ['RETR', 'STOR', 'NLST'], true) && is_resource($listener)) {
+                $data = @stream_socket_accept($listener, $acceptTimeout);
+                if (is_resource($data)) {
+                    $record(['event' => 'data-contact']);
+                    if ($protected) {
+                        // Closed with an unread ClientHello, the connection ends with a reset, as with ProFTPD.
+                        $read  = [$data];
+                        $write = $except = null;
+                        stream_select($read, $write, $except, 2);
+                    }
+                    fclose($data);
+                }
+                fclose($listener);
+                $listener = null;
+                usleep(200000);
+            }
+            $reply($opens ? '425 no data connection' : $refusal);
             continue;
         }
         switch ($verb) {
