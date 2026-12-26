@@ -115,12 +115,15 @@ Public Fetch
         öffentlichen Request ohne geerbte Zugangsdaten oder Body auf.
 
 Public Fetch übernimmt keine Authentifizierung, Cookies, Clientzertifikate,
-SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines
-anderen Clients. Seine feste Headerliste besteht aus :literal:`Accept`,
-:literal:`Accept-Encoding` und :literal:`User-Agent`. Die Query einer
-zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht geloggt.
-Erlaubte öffentliche Redirects können eine andere Origin erreichen, ohne
-dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
+SSL-Keys, benutzerdefinierte Headers, Bodies oder Query-Defaults eines anderen
+Clients. In den Modi observe und disabled gelten die nativen Optionen in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` trotzdem auch hier wie für
+jeden Request von TYPO3, auch ein dort gesetztes Login. Der Modus enforce lehnt
+einen Request mit solchen Optionen ab. Seine feste Headerliste besteht aus
+:literal:`Accept`, :literal:`Accept-Encoding` und :literal:`User-Agent`. Die
+Query einer zulässigen Ziel-URI bleibt Bestandteil dieser URI; sie wird nicht
+geloggt. Erlaubte öffentliche Redirects können eine andere Origin erreichen,
+ohne dass Geheimnisse eines ursprünglichen Integrationsrequests mitwandern.
 
 .. literalinclude:: _PublicDocument.php
     :language: php

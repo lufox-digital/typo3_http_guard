@@ -40,7 +40,8 @@ Mit :literal:`--no-dns` bleibt auch dieser Befehl offline.
         :literal:`protected` gilt nur im unterstützten Enforce-Modus und nur,
         wenn kein Proxy und keine Einstellung jede Anfrage scheitern lässt. Die
         Clients der Client-Factory von TYPO3 müssen außerdem die Handler des
-        Guards enthalten.
+        Guards enthalten, und TYPO3 muss seinen Service-Container aus den
+        aktuellen Dateien gebaut haben; siehe :ref:`installation-update`.
     * - :literal:`legacy-report`
       - Bestandsaufnahme bisheriger HTTP-Kontexte, Hostlisten und Optionen.
         Erzeugt weder Profile noch automatische Freigaben.

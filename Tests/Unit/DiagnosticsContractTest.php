@@ -186,6 +186,7 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
+            AdapterRuntimeFixture::currentContainer(),
         );
         foreach ([$diagnostics->configCheck(), $diagnostics->doctor(), $diagnostics->policyCheck('https://api.example/', null, true)] as $result) {
             self::assertSame(3, $result->exitCode);
@@ -466,6 +467,7 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
+            AdapterRuntimeFixture::currentContainer(),
         );
         $result = $diagnostics->policyCheck('https://api.example/', null, true);
         self::assertSame($exit, $result->exitCode);
@@ -502,6 +504,7 @@ final class DiagnosticsContractTest extends TestCase
             fn () => $this->fixture->policy,
             $this->fixture->clock,
             new GuzzleClientFactory(),
+            AdapterRuntimeFixture::currentContainer(),
         );
         $result = $diagnostics->policyCheck('https://api.example/');
         self::assertSame(3, $result->exitCode);

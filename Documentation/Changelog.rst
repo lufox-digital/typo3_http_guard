@@ -9,17 +9,11 @@ Changelog
 Unreleased
 ==========
 
-After an update without Composer, for example in the Extension Manager, flush
-all caches at once. TYPO3 keeps its former service container, which does not fit
-the new files, so the website and the backend answer with HTTP 500 until the
-flush. The command :literal:`cache:flush` and the Install Tool still work. See
-:ref:`installation-update`.
-
-Another package may take over the service
-:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
-own. Until now TYPO3 did not start then: every page and almost every command
-ended with :literal:`configuration_invalid`, in all three modes, although such a
-factory only creates request objects. See :ref:`adr-0016-callers`.
+After an update without Composer, for example in the Extension Manager, reload
+PHP-FPM and flush all caches at once; :ref:`installation-update` names all
+steps. TYPO3 keeps its former service container, which does not fit the new
+files, so the website and the backend answer with HTTP 500 until the flush. The
+command :literal:`cache:flush` and the Install Tool still work.
 
 The command :literal:`language:update` runs as a scheduler task. On TYPO3 13.4,
 and on 14.3 before 14.3.8, it stopped with :literal:`configuration_invalid`,
@@ -53,10 +47,7 @@ request is resolved and judged when it is sent. The setting
 :literal:`allowed_hosts` in a client that an extension builds from the complete
 :literal:`HTTP` settings, the :literal:`sink` of the caller during a digest
 login with Guzzle 8 and :literal:`multiplex` with the value :literal:`none`
-cannot change the route of a request. When the TYPO3 setting
-:literal:`HTTP.allow_redirects` is :php:`null`, no redirect is followed, as
-without the guard; enforce mode replaced the value by a limit of five
-redirects. See :ref:`api-refused-options`.
+cannot change the route of a request. See :ref:`api-refused-options`.
 
 The package can be installed next to packages that still need
 :literal:`psr/http-message` 1.1, as TYPO3 13.4 and 14.3 permit. It insisted on
@@ -286,8 +277,32 @@ A file that the server refuses over :literal:`ftps` or :literal:`ftpes` is
 reported as :literal:`remote_not_found` or :literal:`remote_denied` also when
 the server closes the data connection together with its refusal, as ProFTPD
 does. With libcurl 7.87.0 or later, 0.2.0 reported the download of a missing
-file as :literal:`tls_failed` and a refused upload or directory list as
-:literal:`transfer_failed`. See :ref:`connections-operations-failures`.
+file as :literal:`tls_failed`, and a refused upload or a directory list refused
+with the code 550 as :literal:`transfer_failed`. See
+:ref:`connections-operations-failures`.
+
+The timeout of a file transfer holds when the server sends the lines of a reply
+without end. With libcurl before 8.6.0, such a server could hold the client in
+0.2.0 for as long as it sent, at full processor load.
+
+The command :literal:`http-guard:doctor` reports a service container that comes
+from the files of 0.2.0 or earlier, with :literal:`protected: false` and
+:literal:`configuration_invalid`. After an update from 0.1.5 without Composer,
+0.2.0 could answer :literal:`protected: true` until the flush although nothing
+judged the requests of the HTTP client in the container. This state also stayed
+after the flush when PHP-FPM built the new container from PHP files that OPcache
+still held. :ref:`installation-update` names the order of the steps after an
+update.
+
+Another package may take over the service
+:php:`Psr\Http\Message\RequestFactoryInterface` with a PSR-17 factory of its
+own. Until now TYPO3 did not start then: every page and almost every command
+ended with :literal:`configuration_invalid`, in all three modes, although such a
+factory only creates request objects. See :ref:`adr-0016-decision`.
+
+When the TYPO3 setting :literal:`HTTP.allow_redirects` is :php:`null`, no
+redirect is followed, as without the guard. Enforce mode replaced the value by a
+limit of five redirects.
 
 .. _changelog-020:
 

@@ -21,8 +21,10 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
       - Anderes Scheme als HTTP/HTTPS.
       - Tatsächlichen Anwendungspfad korrigieren.
     * - :literal:`authority_mismatch`
-      - Host-Header passt nicht zur kanonischen URI-Authority.
-      - Host-/Port-Overrides im aufrufenden Code entfernen.
+      - Host-Header passt nicht zur kanonischen URI-Authority, oder eine
+        Middleware hat den Origin eines Requests nach seiner Prüfung geändert.
+      - Host-/Port-Overrides im aufrufenden Code oder in der Middleware
+        entfernen.
     * - :literal:`address_forbidden`
       - Verbotene Adressklasse, Betreiber-Sperre oder Kandidat außerhalb
         eines gebundenen Netzes.
@@ -69,7 +71,8 @@ die Untersuchung; sie erlaubt keinen automatischen Ersatztransport.
         erzeugt hat, oder ein Request der RequestFactory oder des HTTP-Clients
         im Container, bevor der Guard registriert ist. Nur von
         :literal:`doctor`: Die Client-Factory im Container erzeugt Clients ohne
-        die Handler des Guards oder gar keine.
+        die Handler des Guards oder gar keine, oder der Service-Container stammt
+        noch aus den Dateien von 0.2.0 oder früher.
       - Die Meldung lesen, sie nennt die Ursache, siehe
         :ref:`operations-invalid-configuration`. Scheitert nur
         :literal:`typo3 setup`, ist zu prüfen, ob eine

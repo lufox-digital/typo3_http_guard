@@ -87,8 +87,10 @@ The following service uses the profile :literal:`erp-files` from
         Returns the entry names the server reports for a directory. The
         list can also be empty because the account may enter the directory
         but not read it: vsftpd and ProFTPD, for example, report no error
-        then. A directory that it may not enter ends with
-        :literal:`remote_denied`.
+        then. It is also empty when the server refuses it with the code 450,
+        as ProFTPD does when its configuration forbids the list; with TLS,
+        this can end with :literal:`transfer_failed` instead. A directory that
+        the account may not enter ends with :literal:`remote_denied`.
 
     .. php:method:: delete(string $path)
         :returntype: void

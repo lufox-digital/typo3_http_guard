@@ -112,13 +112,16 @@ Public Fetch
         Accepts only GET or HEAD and creates its own public request
         without inherited credentials or a body.
 
-Public Fetch does not inherit authentication, cookies, client certificates,
-SSL keys, custom headers, bodies or query defaults from another client.
-Its fixed header list consists of :literal:`Accept`,
-:literal:`Accept-Encoding` and :literal:`User-Agent`. The query of an
-accepted target URI remains part of that URI and is not logged.
-Permitted public redirects can reach another origin without forwarding
-the secrets of an original integration request.
+Public Fetch does not inherit authentication, cookies, client certificates, SSL
+keys, custom headers, bodies or query defaults from another client. In observe
+and disabled mode, the native options in
+:php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['curl']` apply to it all the same, as
+to every request of TYPO3, including a login that is set there. Enforce mode
+refuses a request with such options. Its fixed header list consists of
+:literal:`Accept`, :literal:`Accept-Encoding` and :literal:`User-Agent`. The
+query of an accepted target URI remains part of that URI and is not logged.
+Permitted public redirects can reach another origin without forwarding the
+secrets of an original integration request.
 
 .. literalinclude:: _PublicDocument.php
     :language: php
