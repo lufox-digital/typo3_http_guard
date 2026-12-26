@@ -137,7 +137,7 @@ final class ContainerClientFactory
         } catch (PolicyException $error) {
             $policy  = $this->boot->registered ? ($this->policyRegistry)()->configuration() : (new ConfigurationLoader())->load();
             $enforce = $policy->mode === 'enforce';
-            if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !$this->boot->registered)) {
+            if (!$enforce && ($policy->mode !== 'observe' || $position !== 0 || !DiagnosticBootState::$registeredInProcess)) {
                 return null;
             }
             [$engine, $registry] = $this->boot->registered

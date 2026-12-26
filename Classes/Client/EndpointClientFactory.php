@@ -17,13 +17,17 @@ use Psr\Http\Client\ClientInterface;
 
 final readonly class EndpointClientFactory implements EndpointClientFactoryInterface
 {
-    /** @param Closure(): GuardedClientFactory $factory */
-    public function __construct(private Closure $factory, private DiagnosticBootState $boot) {}
+    /**
+     * @param GuardedClientFactory|(Closure(): GuardedClientFactory) $factory the object itself comes only from a container that TYPO3
+     *                                                                        cached with release 0.1.5, see RawRequestGuardTrait
+     */
+    public function __construct(private Closure|GuardedClientFactory $factory, private ?DiagnosticBootState $boot = null) {}
 
     public function forEndpoint(string $configuredEndpointId): ClientInterface
     {
-        $this->boot->assertRegistered();
+        $this->boot?->assertRegistered();
+        $factory = $this->factory instanceof Closure ? ($this->factory)() : $this->factory;
 
-        return ($this->factory)()->forEndpoint($configuredEndpointId);
+        return $factory->forEndpoint($configuredEndpointId);
     }
 }

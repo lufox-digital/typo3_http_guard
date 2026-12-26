@@ -123,7 +123,6 @@ final class ConnectionAdapterContractTest extends TestCase
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
             [
-                'factory'   => ['@Netresearch\NrHttpGuard\Service\LibraryServiceFactory', 'connectionFactory'],
                 'arguments' => [
                     '$engine'   => '@Netresearch\HttpGuard\PolicyEngine',
                     '$config'   => '@Netresearch\HttpGuard\GuardConfig',
@@ -145,7 +144,7 @@ final class ConnectionAdapterContractTest extends TestCase
         require_once dirname(__DIR__) . '/HttpGuard/Unit/Connection/Fixtures/NativeProbe.php';
         NativeProbe::$offline = true;
         $fixture              = $this->fixture(['connections' => ['erp-literal' => self::profile('tcp://10.23.5.12:6379', ['10.23.5.12/32'])]]);
-        $factory              = new ConnectionClientFactory($fixture->library->connectionFactory($fixture->engine, $fixture->config, $fixture->policy));
+        $factory              = new ConnectionClientFactory(new GuardedConnectionFactory($fixture->engine, $fixture->config, $fixture->policy));
         self::assertInstanceOf(ConnectionClientFactoryInterface::class, $factory);
         $credentials = new TransferCredentials('transfer', 'fixture pass 9');
         $exchanges   = 0;
@@ -184,7 +183,7 @@ final class ConnectionAdapterContractTest extends TestCase
         self::assertSame(0, $exchanges);
 
         $foreign = GuardConfig::fromArray(['connections' => ['erp-files' => self::profile('ftps://erp.test', ['10.23.5.0/24'])]]);
-        self::assertSame('configuration_invalid', self::reason(static fn () => $fixture->library->connectionFactory($fixture->engine, $foreign, $fixture->policy)));
+        self::assertSame('configuration_invalid', self::reason(static fn () => new GuardedConnectionFactory($fixture->engine, $foreign, $fixture->policy)));
     }
 
     public function testTheInventoryListsEveryProfileWithoutSecretsAndWithoutAConnection(): void

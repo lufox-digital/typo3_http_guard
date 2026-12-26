@@ -21,14 +21,16 @@ use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\ConnectionRuntime;
 use Netresearch\HttpGuard\Transport\FtpReplyCheck;
 use Netresearch\NrHttpGuard\Configuration\ConfigurationLoader;
+use Netresearch\NrHttpGuard\Http\MiddlewareRegistry;
 use Throwable;
+use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
 final readonly class DiagnosticsService
 {
     /**
-     * @param Closure(): \Netresearch\NrHttpGuard\Http\MiddlewareRegistry $registry
-     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine              $engine
-     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry            $policyRegistry
+     * @param Closure(): MiddlewareRegistry                    $registry
+     * @param Closure(): \Netresearch\HttpGuard\PolicyEngine   $engine
+     * @param Closure(): \Netresearch\HttpGuard\PolicyRegistry $policyRegistry
      */
     public function __construct(
         private ConfigurationLoader $loader,
@@ -38,6 +40,7 @@ final readonly class DiagnosticsService
         private Closure $engine,
         private Closure $policyRegistry,
         private \Netresearch\HttpGuard\ClockInterface $clock,
+        private ?GuzzleClientFactory $clientFactory = null,
     ) {}
 
     public function doctor(): DiagnosticResult
@@ -82,7 +85,9 @@ final readonly class DiagnosticsService
             } catch (PolicyException) {
                 $supported = false;
             }
-            $code = !$supported || $hasProxy ? 3 : ($protected ? 0 : 2);
+            // The request factory and the container take their clients from this service, so nothing judges those requests.
+            $bypassed = $this->clientFactory instanceof GuzzleClientFactory && !MiddlewareRegistry::guardsClientsOf($this->clientFactory);
+            $code     = !$supported || $hasProxy || $bypassed ? 3 : ($protected ? 0 : 2);
 
             return new DiagnosticResult(
                 $base + [
@@ -90,8 +95,13 @@ final readonly class DiagnosticsService
                     'policyRevision' => $config->revision,
                     'registryValid'  => true,
                     'warnings'       => $this->warnings($config),
-                    'protected'      => $protected && $supported && !$hasProxy,
-                    'reasonCode'     => !$supported ? 'transport_unsupported' : ($hasProxy ? 'proxy_unsupported' : null),
+                    'protected'      => $protected && $supported && !$hasProxy && !$bypassed,
+                    'reasonCode'     => match (true) {
+                        !$supported => 'transport_unsupported',
+                        $hasProxy   => 'proxy_unsupported',
+                        $bypassed   => 'configuration_invalid',
+                        default     => null,
+                    },
                 ],
                 $code,
             );

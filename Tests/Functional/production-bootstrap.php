@@ -286,7 +286,7 @@ try {
     $response                                                       = $publicFetch->fetch(new Uri('http://guard.test:8080/a'));
     $body                                                           = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
     record(
-        $body['headers']['Authorization'] === null && $body['headers']['Cookie'] === null && $body['headers']['User-Agent'] === 'HTTP-Guard-PublicFetch/0.1',
+        $body['headers']['Authorization'] === null && $body['headers']['Cookie'] === null && $body['headers']['User-Agent'] === 'HTTP-Guard-PublicFetch/0.2',
         'public_fetch_strips_global_auth_cookies_mtls_and_headers',
     );
     record(
