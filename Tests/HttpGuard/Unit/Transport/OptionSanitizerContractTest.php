@@ -154,6 +154,31 @@ final class OptionSanitizerContractTest extends TestCase
         }
     }
 
+    #[DataProvider('pathsThatLookLikeAUrl')]
+    public function testAPathThatOnlyLooksLikeAUrlStaysAFile(string $folder, bool $absolute): void
+    {
+        $previous = (string) getcwd();
+        $root     = sys_get_temp_dir() . '/http-guard-path-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($root . '/' . $folder, 0o700, true));
+        self::assertTrue(touch($root . '/' . $folder . '/ca.pem'));
+        try {
+            self::assertTrue(chdir($root));
+            $path = ($absolute ? $root . '/' : '') . $folder . '//ca.pem';
+            self::assertSame($path, (new OptionSanitizer())->sanitize(new Request('GET', 'https://guard.test'), ['verify' => $path])['verify']);
+        } finally {
+            chdir($previous);
+            unlink($root . '/' . $folder . '/ca.pem');
+            rmdir($root . '/' . $folder);
+            rmdir($root);
+        }
+    }
+
+    public static function pathsThatLookLikeAUrl(): iterable
+    {
+        yield 'drive of Windows' => ['C:', false];
+        yield 'folder with the name of a scheme' => ['ftp:', true];
+    }
+
     public static function invalidOptions(): iterable
     {
         foreach (['timeout', 'connect_timeout', 'expect'] as $name) {
@@ -181,6 +206,8 @@ final class OptionSanitizerContractTest extends TestCase
                 [__FILE__, 0],
                 [1 => __FILE__, 2 => 'x'],
                 '/nonexistent/guard-fixture',
+                __FILE__ . "\0",
+                [__FILE__ . "\0", 'x'],
             ] as $i => $value) {
                 yield $name . ':bad:' . $i => [[$name => $value], 'option_forbidden'];
             }
@@ -199,7 +226,7 @@ final class OptionSanitizerContractTest extends TestCase
         ] as $name) {
             yield $name . ':object' => [[$name => new stdClass()], 'option_forbidden'];
         }
-        foreach ([null, 0, [], new stdClass(), '/nonexistent/guard-fixture'] as $i => $value) {
+        foreach ([null, 0, [], new stdClass(), '/nonexistent/guard-fixture', __FILE__ . "\0"] as $i => $value) {
             yield 'verify:bad:' . $i => [['verify' => $value], 'option_forbidden'];
         }
         foreach ([true, 0, [], new stdClass()] as $i => $value) {
