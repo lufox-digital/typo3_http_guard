@@ -79,6 +79,7 @@ See `Build/Scripts/check-synthetic-fixtures.py` for exact synthetic TLS fixture 
 Preserve semantic dependency ranges and supported security floors. A successful solver does not prove native behavior.
 Use source comparison and real Core/native qualification for new API shapes, supported majors or transport changes.
 Keep English project metadata; extend both manual languages when changing documented behavior.
+A sentence about a refusal, a pinned address or a report names the mode it holds in (enforce, observe, disabled); check each new sentence against all three.
 
 ## Workflow
 
