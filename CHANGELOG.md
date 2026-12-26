@@ -4,6 +4,14 @@ All notable changes to HTTP Guard for TYPO3 are recorded here.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+Last release under the names `nr_http_guard` and `netresearch/nr-http-guard`. The extension continues as `lf_http_guard` and `lufox/lf-http-guard` from version 0.3.0 on. The former names get no further versions, also no security fixes, so plan the switch. Its steps will be in the manual of version 0.3.0.
+
+This release fixes faults of 0.2.0. Among them is a way in which a request option that names a file could make PHP contact an FTP server that the policy had not judged. The extension remains an alpha for evaluation.
+
+After an update without Composer, flush all caches at once. The manual names the order of the steps.
+
 ### Security
 
 - Require Guzzle `^8.5.5` on the 8.x line in Composer projects. Guzzle 8.0.0 to 8.5.4 can send a request to another host or port than an application has read from the URI of another PSR-7 library ([GHSA-2g6w-c7gx-fxj8](https://github.com/advisories/GHSA-2g6w-c7gx-fxj8)). The guard is not bypassed, because it judges the host and port of the finished request. A check that an application makes itself is exposed. Without Composer, TYPO3 supplies Guzzle, and the runtime still accepts it from 8.2.0 on, because the archives of TYPO3 13.4.36 and 14.3.8 contain that version. An update of TYPO3 to 13.4.42 or 14.3.14 brings Guzzle 8.6.0.
@@ -190,7 +198,8 @@ Initial alpha for evaluation, distributed as one complete TYPO3 extension.
 
 Independent human security review and a representative operator pilot remain outstanding for production acceptance. This alpha publication does not establish enterprise certification or SLSA level 3. The release workflow verifies artifacts and publication separately; registering the documentation webhook does not by itself confirm that an online manual has been approved and rendered.
 
-[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/lufox-digital/typo3_http_guard/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/netresearch/typo3_http_guard/compare/v0.1.3...v0.1.4

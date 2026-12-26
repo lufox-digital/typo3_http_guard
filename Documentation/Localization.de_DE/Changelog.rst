@@ -4,10 +4,20 @@
 Changelog
 =========
 
-.. _changelog-unreleased:
+.. _changelog-021:
 
-Unveröffentlicht
-================
+Version 0.2.1 (2026-12-26)
+==========================
+
+Dies ist das letzte Release mit dem Extension-Key :literal:`nr_http_guard` und
+dem Composer-Namen :literal:`netresearch/nr-http-guard`. Ab Version 0.3.0 heißt
+die Extension :literal:`lf_http_guard` und :literal:`lufox/lf-http-guard`. Unter
+den bisherigen Namen erscheinen keine weiteren Versionen, auch keine
+Sicherheitskorrekturen. Das Handbuch von Version 0.3.0 wird den Wechsel
+beschreiben.
+
+Dieses Release behebt Fehler von 0.2.0. Nach einem Update ohne Composer sind
+sofort alle Caches zu leeren. Siehe :ref:`installation-update`.
 
 In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
 bis 8.5.4 kann einen Request an einen anderen Host oder Port senden, als eine
