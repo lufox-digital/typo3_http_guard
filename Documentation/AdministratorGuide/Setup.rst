@@ -411,7 +411,9 @@ itself.
 
 To return to the last working state, restore the previous policy, the extension
 and the dependency lock together. A version before 0.2.0 rejects a policy with
-:literal:`connections`. Rebuild the caches, restart PHP-FPM and all long-running
+:literal:`connections` and does not have
+:php:`ConnectionClientFactoryInterface`; :ref:`installation-update` names what
+to change first. Rebuild the caches, restart PHP-FPM and all long-running
 workers and repeat the three test requests from step 5. In an installation
 without Composer, the website can answer with HTTP 500 until the caches are
 flushed; see :ref:`installation-update`. The way back to the former name of the

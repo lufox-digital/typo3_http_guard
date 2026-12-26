@@ -84,7 +84,9 @@ PSR-Komponenten und Symfony bereit.
    mit demselben Code ab, und TYPO3 startet erst wieder, wenn der Eintrag
    :literal:`lf_http_guard` aus :file:`typo3conf/PackageStates.php` entfernt
    ist. Getestet ist der Guard mit den offiziellen Paketen von 13.4.42 und
-   14.3.14, beide mit Guzzle 8.6.0, Promises 3.2.0 und PSR-7 3.6.0.
+   14.3.14, beide mit Guzzle 8.6.0, Promises 3.2.0 und PSR-7 3.6.0. Die Pakete
+   von 13.4.36 bis 13.4.40 und 14.3.8 bis 14.3.12 enthalten eine Guzzle-Version
+   mit einer Schwachstelle; siehe :ref:`compatibility-guzzle`.
 2. Die Extension aus dem TER installieren oder das dort heruntergeladene
    ZIP im Extension Manager importieren. Für eine manuelle Installation
    aus einem GitHub-Release das Quellarchiv entpacken und den **Inhalt**
@@ -124,8 +126,9 @@ Voraussetzungen
     oder 14.3.6, siehe :ref:`installation-classic`. Versionen bis 0.1.4
     benötigen TYPO3 13.4.36 oder 14.3.8.
 *   PHP 8.2 oder neuer. Die eingesetzte TYPO3-Version kann mehr verlangen.
-*   Guzzle 7 ab 7.15.2 oder Guzzle 8 ab 8.2. Composer wählt eine passende
-    Version.
+*   Guzzle 7 ab 7.15.2 oder Guzzle 8 ab 8.5.5. Composer wählt eine passende
+    Version. Ohne Composer nimmt HTTP Guard das Guzzle des TYPO3-Pakets ab 8.2.0
+    an; siehe :ref:`compatibility-guzzle`.
 *   Die PHP-Extension :literal:`curl` mit der Funktion
     :literal:`curl_multi_exec` und libcurl 7.59.0 oder neuer.
 *   DNS-Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge;
@@ -329,7 +332,11 @@ Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückke
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
 mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede
 Seite und fast jeder Befehl endet dann mit :literal:`configuration_invalid`,
-auch :literal:`cache:flush`.
+auch :literal:`cache:flush`. Vor dem Entfernen des Schlüssels ist jeder Service
+zu ändern oder abzuschalten, der :php:`ConnectionClientFactoryInterface`
+verwendet, wie das Beispiel unter :ref:`connections-usage`. Ohne sein Profil
+erhält ein Service keinen Client, und eine Version vor 0.2.0 kennt dieses
+Interface nicht.
 
 Ohne Kommandozeile oder ohne Zugriff auf PHP-FPM hilft das Install Tool. Es
 öffnet sich auch, während die Website mit HTTP 500 antwortet. Die Datei

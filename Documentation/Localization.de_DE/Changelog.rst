@@ -20,6 +20,14 @@ Optionen, Ursachencodes und Policyrevisionen bleiben gleich. Diese Änderung ist
 für jede Installation nicht abwärtskompatibel: :ref:`rename-lufox` beschreibt
 den Umstieg, :ref:`adr-0022` die Gründe.
 
+In der Reihe 8.x von Guzzle installiert Composer 8.5.5 oder später. Guzzle 8.0.0
+bis 8.5.4 kann eine Anfrage an einen anderen Host oder Port senden, als eine
+Anwendung aus der URI einer anderen PSR-7-Bibliothek gelesen hat
+(`GHSA-2g6w-c7gx-fxj8 <https://github.com/advisories/GHSA-2g6w-c7gx-fxj8>`_).
+Der Guard wird dabei nicht umgangen, denn er beurteilt die fertige Anfrage,
+wohl aber eine eigene Prüfung der Anwendung. Ohne Composer bringt ein Update von
+TYPO3 auf 13.4.42 oder 14.3.14 ein korrigiertes Guzzle mit. Siehe
+:ref:`installation-requirements`.
 
 Der Befehl :literal:`language:update` läuft als Scheduler-Task. Unter TYPO3
 13.4 und unter 14.3 vor 14.3.8 brach er mit :literal:`configuration_invalid`

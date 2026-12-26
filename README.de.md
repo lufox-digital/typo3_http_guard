@@ -410,7 +410,7 @@ Die vollständige Liste steht im
 | --- | --- |
 | TYPO3 | 13.4 ab 13.4.12 oder 14 ab 14.3.0; ohne Composer ab 13.4.34 oder 14.3.6 |
 | PHP | 8.2 oder neuer; die eingesetzte TYPO3-Version kann mehr verlangen |
-| Guzzle | 7 ab 7.15.2 oder 8 ab 8.2 |
+| Guzzle | 7 ab 7.15.2 oder 8 ab 8.5.5; ohne Composer liefert TYPO3 es mit, 8 ab 8.2.0 |
 | PHP-Extension `curl` | mit `curl_multi_exec` und libcurl 7.59.0 oder neuer; für Dateiübertragungen 7.60.0 mit FTP-Unterstützung, für `ftpes` 7.79.0 |
 | PHP-Extension `openssl` | nur für `tls`-Sockets |
 | DNS | Server, die die PHP-Prozesse erreichen, oder statische Hosteinträge in der Policy |

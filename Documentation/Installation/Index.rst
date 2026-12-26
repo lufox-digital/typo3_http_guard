@@ -81,7 +81,9 @@ components and Symfony.
    after the entry :literal:`lf_http_guard` was removed from
    :file:`typo3conf/PackageStates.php`. The guard was
    tested with the official packages of 13.4.42 and 14.3.14, both with Guzzle
-   8.6.0, Promises 3.2.0 and PSR-7 3.6.0.
+   8.6.0, Promises 3.2.0 and PSR-7 3.6.0. The packages of 13.4.36 to 13.4.40
+   and 14.3.8 to 14.3.12 contain a Guzzle version with a weakness; see
+   :ref:`compatibility-guzzle`.
 2. Install from TER or import its extension ZIP using the Extension
    Manager's upload function. For a manual installation from a GitHub
    release, extract the source archive and copy the **contents** of its
@@ -120,8 +122,9 @@ Requirements
     13.4.34 or 14.3.6, see :ref:`installation-classic`. Versions up to 0.1.4
     need TYPO3 13.4.36 or 14.3.8.
 *   PHP 8.2 or newer. The TYPO3 version in use may require more.
-*   Guzzle 7 from 7.15.2 or Guzzle 8 from 8.2. Composer selects a matching
-    version.
+*   Guzzle 7 from 7.15.2 or Guzzle 8 from 8.5.5. Composer selects a matching
+    version. Without Composer, the Guzzle of the TYPO3 package is accepted from
+    8.2.0 on; see :ref:`compatibility-guzzle`.
 *   The PHP extension :literal:`curl` with the function
     :literal:`curl_multi_exec` and libcurl 7.59.0 or newer.
 *   DNS servers that the PHP processes can reach, or static host entries; see
@@ -315,7 +318,10 @@ If the policy has :ref:`connection profiles <connections>`, remove the key
 :literal:`connections` before you return to a version before 0.2.0, with and
 without Composer. Such a version rejects the key: every page and almost every
 command then ends with :literal:`configuration_invalid`, :literal:`cache:flush`
-included.
+included. Before you remove the key, change or disable each service that uses
+:php:`ConnectionClientFactoryInterface`, such as the example in
+:ref:`connections-usage`. Without its profile a service gets no client, and a
+version before 0.2.0 does not have this interface.
 
 Without a command line or access to PHP-FPM, use the Install Tool. It also opens
 while the website answers with HTTP 500. Create the file

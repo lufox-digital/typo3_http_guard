@@ -116,7 +116,7 @@ At a glance
         also :ref:`security-coverage`.
     * - Supported versions
       - TYPO3 :literal:`^13.4.12 || ^14.3`, PHP :literal:`^8.2`, Guzzle
-        :literal:`^7.15.2 || ^8.2`, :literal:`ext-curl`; without Composer,
+        :literal:`^7.15.2 || ^8.5.5`, :literal:`ext-curl`; without Composer,
         TYPO3 from 13.4.34 or 14.3.6. Details: :ref:`compatibility`.
     * - Modes
       - :literal:`enforce` (default), :literal:`observe` and

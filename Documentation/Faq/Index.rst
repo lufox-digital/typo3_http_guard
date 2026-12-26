@@ -143,8 +143,9 @@ Which TYPO3 and PHP versions are supported?
 TYPO3 13.4.12 or a later 13.4 release, and TYPO3 14.3.0 or a later 14 release.
 Without Composer, at least TYPO3 13.4.34 or 14.3.6 is needed, because older
 packages contain an unsupported Guzzle version. Versions up to 0.1.4 need
-TYPO3 13.4.36 or 14.3.8. All versions need PHP 8.2 or later, the PHP cURL
-extension and Guzzle 7 (from 7.15.2) or Guzzle 8 (from 8.2). TYPO3 itself
+TYPO3 13.4.36 or 14.3.8. HTTP Guard also needs PHP 8.2 or later, the PHP cURL
+extension and Guzzle 7 (from 7.15.2) or Guzzle 8 (from 8.5.5 with Composer, from
+8.2.0 in the TYPO3 package; see :ref:`compatibility-guzzle`). TYPO3 itself
 permits Guzzle 8 only from 13.4.35 and 14.3.7; with older releases Composer
 installs Guzzle 7. The exact constraints and the combinations that the
 continuous integration runs are listed in :ref:`compatibility`.
