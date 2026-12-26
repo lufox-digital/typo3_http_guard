@@ -13,6 +13,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/** @internal */
 #[AsCommand('http-guard:legacy-report', 'Inventories legacy allowlist shapes without creating policy.')]
 final class LegacyReportCommand extends AbstractGuardCommand
 {

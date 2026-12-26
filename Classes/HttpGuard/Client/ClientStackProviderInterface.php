@@ -12,6 +12,7 @@ namespace Netresearch\HttpGuard\Client;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 
+/** @internal */
 interface ClientStackProviderInterface
 {
     public function create(BoundaryMiddleware $boundary, TerminalGuardMiddleware $terminal): ClientStackConfiguration;

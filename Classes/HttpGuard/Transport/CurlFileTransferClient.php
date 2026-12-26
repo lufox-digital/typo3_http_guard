@@ -37,6 +37,8 @@ use Throwable;
  *
  * Paths, contents and the closures that carry them are marked sensitive in every signature here,
  * so that the trace of a failure holds placeholders for them.
+ *
+ * @internal
  */
 final readonly class CurlFileTransferClient implements FileTransferClientInterface
 {

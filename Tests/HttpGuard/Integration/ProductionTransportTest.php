@@ -10,9 +10,10 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Integration;
 
 use Closure;
+use Composer\InstalledVersions;
 use DateTimeImmutable;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\{ConnectException, GuzzleException, TooManyRedirectsException};
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
@@ -23,11 +24,12 @@ use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use LogicException;
-use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, NullDecisionReporter, PolicyEngine, PolicyException, PolicyRegistry, Resolution, ResolverInterface, TargetNormalizer};
+use Netresearch\HttpGuard\{AddressClassifier, ClockInterface, DecisionEvent, DecisionReporterInterface, GuardConfig, NullDecisionReporter, OutboundPolicyExceptionInterface, PolicyEngine, PolicyException, PolicyRegistry, PublicFetchLimitException, PublicFetchLimits, Resolution, ResolverInterface, TargetNormalizer};
 use Netresearch\HttpGuard\Client\{ClientStackConfiguration, ClientStackProviderInterface, GuardedClientFactory, Psr18Client};
 use Netresearch\HttpGuard\Transport\{BoundaryMiddleware, TerminalGuardMiddleware};
-use PHPUnit\Framework\Attributes\{PreserveGlobalState, RunInSeparateProcess};
+use PHPUnit\Framework\Attributes\{DataProvider, PreserveGlobalState, RunInSeparateProcess};
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\{RequestInterface, ResponseInterface, StreamInterface};
 use ReflectionMethod;
 use ReflectionProperty;
@@ -561,6 +563,106 @@ final class ProductionTransportTest extends TestCase
         self::assertArrayNotHasKey('Cookie', $echo['headers']);
     }
 
+    #[DataProvider('modes')]
+    public function testPublicFetchKeepsItsLimits(string $mode): void
+    {
+        [$factory] = $this->fixture(['mode' => $mode]);
+        $client    = $factory->publicFetch();
+        /**
+         * The address belongs to the private test network.
+         *
+         * @SuppressWarnings("php:S5332")
+         */
+        $fetch   = static fn (string $path, PublicFetchLimits $limits): ResponseInterface => $client->fetch(new Uri('http://203.0.115.100:8090' . $path), limits: $limits);
+        $refusal = static function (string $path, PublicFetchLimits $limits) use ($fetch): string {
+            try {
+                return 'answer with ' . $fetch($path, $limits)->getBody()->getSize() . ' bytes';
+            } catch (PublicFetchLimitException $exceeded) {
+                return $exceeded->getMessage();
+            }
+        };
+        // The answer behind a redirect replaces the longer text of the redirect.
+        $echo = json_decode((string) $fetch('/redirect-body', new PublicFetchLimits())->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('/echo', $echo['path']);
+        self::assertSame('Public Fetch: the answer is larger than 1000 bytes', $refusal('/redirect-body', new PublicFetchLimits(1000)));
+        // About 20 KiB arrive and become 20 MiB.
+        self::assertSame('answer with 20971520 bytes', $refusal('/compressed', new PublicFetchLimits(20_971_520)));
+        self::assertSame('Public Fetch: the answer is larger than 20971519 bytes', $refusal('/compressed', new PublicFetchLimits(20_971_519)));
+        self::assertSame('Public Fetch: the answer is larger than 10485760 bytes', $refusal('/compressed', new PublicFetchLimits()));
+        // This answer needs 0.6 seconds.
+        self::assertSame('answer with 17 bytes', $refusal('/slow', new PublicFetchLimits()));
+        self::assertSame('Public Fetch takes longer than 0.4 seconds', $refusal('/slow', new PublicFetchLimits(seconds: 0.4)));
+        $packed = 'Public Fetch: the answer is compressed more than once';
+        self::assertSame($packed, $refusal('/nested', new PublicFetchLimits()));
+        // The transport of enforce mode reads each header line itself. The other modes have only what Guzzle makes of them:
+        // it lost the lines before 7.17.4 and 8.6.4, and refuses such an answer since then.
+        try {
+            $hidden = $refusal('/hidden-codings', new PublicFetchLimits());
+        } catch (GuzzleException) {
+            $hidden = 'refused by Guzzle';
+        }
+        $guzzle = (string) InstalledVersions::getVersion('guzzlehttp/guzzle');
+        $loses  = version_compare($guzzle, version_compare($guzzle, '8', '<') ? '7.17.4' : '8.6.4', '<');
+        self::assertSame($mode === 'enforce' ? $packed : ($loses ? 'answer with 4 bytes' : 'refused by Guzzle'), $hidden);
+        self::assertSame($mode === 'enforce' ? 'answer with 4 bytes' : $packed, $refusal('/forwarded-coding', new PublicFetchLimits()));
+        foreach (['/trailers/5', '/names/1900'] as $path) {
+            self::assertSame('answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
+        }
+        // Only the transport of enforce mode counts the header lines. The other modes leave the request to Guzzle and libcurl.
+        foreach (['/long-headers', '/trailers/270'] as $path) {
+            self::assertSame($mode === 'enforce' ? 'Public Fetch: the headers of the answer are larger than 262144 bytes' : 'answer with 4 bytes', $refusal($path, new PublicFetchLimits()), $path);
+        }
+        if ($mode === 'enforce') {
+            self::assertSame('Public Fetch: the answer has more than 2000 header lines', $refusal('/names/20000', new PublicFetchLimits()));
+        }
+    }
+
+    /** Guzzle before 7.17.3 and 8.6.3 repeats a request on its own when the server broke off its answer within a header line. */
+    #[DataProvider('modes')]
+    public function testAnAnswerThatBreaksOffDoesNotRepeatAPublicFetch(string $mode): void
+    {
+        [$factory] = $this->fixture(['mode' => $mode]);
+        $requests  = fn (): int => $this->counters()['public-a']['paths']['/cut'] ?? 0;
+        $before    = $requests();
+        try {
+            $factory->publicFetch()->fetch(new Uri('http://203.0.115.100:8090/cut'));
+            self::fail('An answer without its headers was accepted');
+        } catch (ClientExceptionInterface $failure) {
+            self::assertNotInstanceOf(PublicFetchLimitException::class, $failure);
+            self::assertNotInstanceOf(OutboundPolicyExceptionInterface::class, $failure);
+        }
+        self::assertSame(1, $requests() - $before);
+    }
+
+    /** The documented example relies on this: one catch for the policy, one for everything else. */
+    public function testFailuresOfAPublicFetchAreClientExceptionsButNoRefusals(): void
+    {
+        [$factory] = $this->fixture();
+        foreach ([
+            ':9/'         => ConnectException::class,
+            ':8090/loop'  => TooManyRedirectsException::class,
+            ':8090/reset' => GuzzleException::class,
+            ':8090/cut'   => GuzzleException::class,
+        ] as $target => $class) {
+            try {
+                $factory->publicFetch()->fetch(new Uri('http://203.0.115.100' . $target));
+                self::fail($target . ' has to fail');
+            } catch (ClientExceptionInterface $failure) {
+                self::assertInstanceOf($class, $failure, $target);
+                self::assertNotInstanceOf(OutboundPolicyExceptionInterface::class, $failure, $target);
+                self::assertNotInstanceOf(PublicFetchLimitException::class, $failure, $target);
+            }
+        }
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function modes(): iterable
+    {
+        yield 'enforce' => ['enforce'];
+        yield 'observe' => ['observe'];
+        yield 'disabled' => ['disabled'];
+    }
+
     public function testTlsHostSniCustomCaAndMutualTls(): void
     {
         [$factory] = $this->fixture();
@@ -990,7 +1092,7 @@ final class ProductionTransportTest extends TestCase
         try {
             $binding->client->request('GET', 'http://guard.test:8090/echo');
             self::fail('Failed pin fell back');
-        } catch (\GuzzleHttp\Exception\ConnectException) {
+        } catch (ConnectException) {
         }
         self::assertSame(1, $resolver->calls);
         $this->assertNoContact($before, $this->counters());
@@ -1167,7 +1269,7 @@ final class ProductionTransportTest extends TestCase
         try {
             $binding->client->request('GET', 'http://guard.test:8090/loop', ['allow_redirects' => ['max' => 1]]);
             self::fail('Loop accepted');
-        } catch (\GuzzleHttp\Exception\TooManyRedirectsException) {
+        } catch (TooManyRedirectsException) {
         }
         $after = $this->counters();
         self::assertSame($before['public-a']['requests'] + 2, $after['public-a']['requests']);

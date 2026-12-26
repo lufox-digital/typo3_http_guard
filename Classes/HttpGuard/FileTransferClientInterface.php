@@ -20,6 +20,8 @@ use SensitiveParameter;
  *
  * Paths and contents are marked sensitive: the trace of an error holds a placeholder for them.
  * PHP reads the attribute from the called method, so an implementation repeats it.
+ *
+ * @api
  */
 interface FileTransferClientInterface
 {

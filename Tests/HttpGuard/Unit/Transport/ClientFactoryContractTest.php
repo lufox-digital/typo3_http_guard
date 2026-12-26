@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Netresearch\HttpGuard\Tests\Unit\Transport;
 
 use Closure;
+use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Cookie\SetCookie;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
@@ -29,6 +31,7 @@ use Netresearch\HttpGuard\ResolverInterface;
 use Netresearch\HttpGuard\SystemClock;
 use Netresearch\HttpGuard\TargetNormalizer;
 use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
+use Netresearch\HttpGuard\Transport\LimitedBody;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -126,7 +129,7 @@ final class ClientFactoryContractTest extends TestCase
                     $stack,
                     [
                         'auth'          => ['synthetic', 'synthetic'],
-                        'cookies'       => false,
+                        'cookies'       => new CookieJar(false, [new SetCookie(['Name' => 'session', 'Value' => 'synthetic', 'Domain' => 'public.example'])]),
                         'cert'          => 'synthetic.pem',
                         'ssl_key'       => 'synthetic.key',
                         'cert_type'     => 'PEM',
@@ -154,6 +157,7 @@ final class ClientFactoryContractTest extends TestCase
         self::assertSame('', (string) $history[0]['request']->getBody());
         self::assertFalse($history[0]['request']->hasHeader('Authorization'));
         self::assertFalse($history[0]['request']->hasHeader('X-Inherited'));
+        self::assertFalse($history[0]['request']->hasHeader('Cookie'));
         foreach ([
             'auth',
             'cert',
@@ -166,11 +170,11 @@ final class ClientFactoryContractTest extends TestCase
             'multipart',
             'query',
             'base_uri',
-            'sink',
             'allowed_hosts',
         ] as $name) {
             self::assertArrayNotHasKey($name, $history[0]['options']);
         }
+        self::assertInstanceOf(LimitedBody::class, $history[0]['options']['sink']);
         self::assertFalse($history[0]['options']['cookies']);
     }
 

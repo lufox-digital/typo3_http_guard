@@ -1,0 +1,30 @@
+<?php
+
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * SPDX-FileCopyrightText: 2026 Lufox Digital GmbH
+ */
+
+declare(strict_types=1);
+
+/*
+ * Reads file names, each followed by a NUL byte, and prints those whose code differs from the given commit. Comments and
+ * layout do not count: they change no mutant, so the mutation measurement of such a class would only repeat itself.
+ *
+ * Usage: git diff --name-only -z <commit> HEAD -- Classes | php Build/Scripts/changed-code.php <commit>
+ */
+$code = static fn (string $source): array => array_values(array_map(
+    static fn (array|string $token): array|string => is_array($token) ? [$token[0], $token[1]] : $token,
+    array_filter(
+        token_get_all($source),
+        static fn (array|string $token): bool => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true),
+    ),
+));
+foreach (array_filter(explode("\0", (string) stream_get_contents(STDIN))) as $file) {
+    // The commit and the name are one quoted argument. A new or renamed file gives no output and counts as changed.
+    // nosemgrep: php.lang.security.exec-use.exec-use
+    $earlier = shell_exec('git show ' . escapeshellarg($argv[1] . ':' . $file) . ' 2>/dev/null');
+    if (!is_string($earlier) || $code($earlier) !== $code((string) file_get_contents($file))) {
+        echo $file, "\0";
+    }
+}

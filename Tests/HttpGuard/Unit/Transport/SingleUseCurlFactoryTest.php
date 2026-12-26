@@ -19,12 +19,16 @@ use GuzzleHttp\Handler\EasyHandle;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Request;
 use Netresearch\HttpGuard\PolicyException;
+use Netresearch\HttpGuard\PublicFetchLimits;
 use Netresearch\HttpGuard\Transport\CurlOptionProbe;
+use Netresearch\HttpGuard\Transport\LimitedBody;
 use Netresearch\HttpGuard\Transport\SingleUseCurlFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 /** Counts calls before the delegate can allocate a native handle. */
@@ -191,6 +195,88 @@ final class SingleUseCurlFactoryTest extends TestCase
     public function testRealNativeHiddenRetryIsRejectedBeforeAnotherHandleWithoutPrivateCounters(): void
     {
         $this->nativeHiddenRetry(true);
+    }
+
+    /** The lines after the body are no part of any size that libcurl reports. */
+    #[DataProvider('linesAfterTheBody')]
+    public function testAPublicFetchLimitsTheHeaderLinesBeforeAndAfterTheBodyTogether(int $lines, ?string $exceeded): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($server);
+        $limited = new LimitedBody(new PublicFetchLimits());
+        $handler = new CurlMultiHandler(['handle_factory' => new SingleUseCurlFactory(new CurlFactory(0), $limited), 'transport_sharing' => 'none', 'select_timeout' => 0.01]);
+        $promise = $handler(new Request('GET', 'http://' . stream_socket_get_name($server, false) . '/'), ['proxy' => '']);
+        $line    = 'X-Filler: ' . str_repeat('x', 1000) . "\r\n";
+        $wire    = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n" . $line . "\r\n4\r\nbody\r\n0\r\n" . str_repeat($line, $lines) . "\r\n";
+        $peer    = false;
+        for ($i = 0; $i < 1000 && $promise->getState() === PromiseInterface::PENDING; ++$i) {
+            $handler->tick();
+            $waiting = [$server];
+            $none    = null;
+            if ($peer === false && stream_select($waiting, $none, $none, 0) === 1) {
+                $peer = stream_socket_accept($server);
+                self::assertIsResource($peer);
+                stream_set_blocking($peer, false);
+            }
+            if ($peer !== false && $wire !== '') {
+                $wire = substr($wire, (int) @fwrite($peer, $wire));
+            }
+        }
+        try {
+            $answer = $promise->wait();
+            self::assertInstanceOf(ResponseInterface::class, $answer);
+            self::assertSame(['chunked', 1000, 'body'], [$answer->getHeaderLine('Transfer-Encoding'), strlen($answer->getHeaderLine('X-Filler')), (string) $answer->getBody()]);
+        } catch (GuzzleException $failure) {
+            self::assertNotNull($exceeded, $failure->getMessage());
+        }
+        self::assertSame($exceeded, $limited->violation()?->getMessage());
+    }
+
+    /** @return iterable<string,array{int,?string}> */
+    public static function linesAfterTheBody(): iterable
+    {
+        // The lines before the body have 1059 bytes, each of the others 1012.
+        yield 'below the limit' => [257, null];
+        yield 'above it only together' => [259, 'Public Fetch: the headers of the answer are larger than 262144 bytes'];
+    }
+
+    /** Only a Public Fetch needs the function with which Guzzle takes the header lines. */
+    public function testAGuzzleThatDoesNotHandOutItsHeaderFunctionSendsNoPublicFetch(): void
+    {
+        $request = new Request('GET', 'http://127.0.0.1:1/no-header-function');
+        $limited = new LimitedBody(new PublicFetchLimits());
+        foreach ([new CountingCurlFactory(), new class implements CurlFactoryInterface {
+            public int $releases = 0;
+
+            public function create(RequestInterface $request, array $options): EasyHandle
+            {
+                $easy         = new EasyHandle();
+                $easy->handle = \curl_init();
+
+                return $easy;
+            }
+
+            public function release(EasyHandle $easy): void
+            {
+                ++$this->releases;
+            }
+
+            /** Another version could give this name to something else. */
+            private function createHeaderFn(): string
+            {
+                return 'no function';
+            }
+        }] as $delegate) {
+            try {
+                (new SingleUseCurlFactory($delegate, $limited))->create($request, []);
+                self::fail('A Public Fetch without a limit for its headers was prepared');
+            } catch (PolicyException $error) {
+                self::assertSame('transport_unsupported', $error->reasonCode());
+                self::assertSame('Public Fetch cannot limit the headers of an answer with this version of Guzzle.', $error->explanation);
+            }
+            self::assertSame(1, $delegate->releases);
+            self::assertInstanceOf(CurlHandle::class, (new SingleUseCurlFactory($delegate))->create($request, [])->handle);
+        }
     }
 
     /** With this option of its own, which the lease sets, Guzzle reports the failure of the server instead of asking for a second handle. */

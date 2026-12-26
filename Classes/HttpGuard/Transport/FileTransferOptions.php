@@ -24,6 +24,8 @@ use SensitiveParameter;
  * so that a changed libcurl default cannot change it. The trust store is the exception: a caFile
  * of the profile replaces the CA bundle file of the libcurl build, and the CA directory of that
  * build stays in use beside it, because PHP offers no way to switch it off.
+ *
+ * @internal
  */
 final class FileTransferOptions
 {

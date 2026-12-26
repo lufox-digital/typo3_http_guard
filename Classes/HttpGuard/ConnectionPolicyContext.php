@@ -14,6 +14,8 @@ namespace Netresearch\HttpGuard;
  *
  * It is a type of its own: an HTTP request context cannot be passed where a connection context is
  * expected, and the registry never validates one kind as the other.
+ *
+ * @internal
  */
 final readonly class ConnectionPolicyContext
 {

@@ -398,6 +398,10 @@ Diese Clients werfen zwei Arten von Exceptions:
     liefert die libcurl-Fehlernummer einer gescheiterten Übertragung oder
     0.
 
+Beide Klassen haben für jeden ihrer Werte eine Konstante, zum Beispiel
+:php:`PolicyException::GRANT_INVALID` und
+:php:`OutboundConnectionException::TIMEOUT`.
+
 Eine Exception, die der Callback von :php:`openSshSocket()` beim
 Schlüsselaustausch wirft, erreicht den aufrufenden Code unverändert, nachdem der
 Guard die Verbindung geschlossen hat. Auf ihre Meldung hat der Guard keinen

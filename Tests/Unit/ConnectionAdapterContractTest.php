@@ -121,22 +121,23 @@ final class ConnectionAdapterContractTest extends TestCase
     {
         $services = Yaml::parseFile(dirname(__DIR__, 2) . '/Configuration/Services.yaml', Yaml::PARSE_CUSTOM_TAGS)['services'];
         self::assertEquals(
-            ['public' => true, 'arguments' => ['$factory' => new TaggedValue('service_closure', '@' . GuardedConnectionFactory::class)]],
+            ['public' => true, 'arguments' => ['$factory' => new TaggedValue('service_closure', '@nr_http_guard.connection_factory')]],
             $services[ConnectionClientFactory::class],
         );
         self::assertSame(['alias' => ConnectionClientFactory::class, 'public' => true], $services[ConnectionClientFactoryInterface::class]);
         self::assertSame(
             [
+                'class'     => GuardedConnectionFactory::class,
                 'arguments' => [
                     '$engine'   => '@Netresearch\HttpGuard\PolicyEngine',
                     '$config'   => '@Netresearch\HttpGuard\GuardConfig',
                     '$registry' => '@Netresearch\HttpGuard\PolicyRegistry',
                 ],
             ],
-            $services[GuardedConnectionFactory::class],
+            $services['nr_http_guard.connection_factory'],
         );
         // The kernel factory stays private: extensions receive the adapter service or the interface.
-        self::assertArrayNotHasKey('public', $services[GuardedConnectionFactory::class]);
+        self::assertArrayNotHasKey('public', $services['nr_http_guard.connection_factory']);
         self::assertFalse($services['_defaults']['public']);
     }
 

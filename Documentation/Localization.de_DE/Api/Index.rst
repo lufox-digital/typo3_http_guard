@@ -86,6 +86,15 @@ nur die Anfrage, und der Code, der sie sendet, kann die Exception abfangen. Ihre
 Meldung nennt das Profil. Ein Service, der :php:`forEndpoint()` selbst aufruft,
 sollte das erst kurz vor dem Senden tun, nicht im Konstruktor.
 
+.. warning::
+    Der Eintrag unter :literal:`arguments` darf nicht fehlen. Der allgemeine Client
+    von TYPO3 hat denselben Typ, deshalb injiziert TYPO3 sonst ihn, und zwar ohne
+    Meldung. Der Guard prüft die Anfragen dann gegen die öffentliche
+    Standardpolicy: Interne Systeme bleiben gesperrt, aber die Methoden, die
+    Origin und das Ablaufdatum des Profils gelten nicht. Senden Sie in einem Test
+    eine Anfrage an eine andere öffentliche Origin. Ein gebundener Client lehnt
+    sie mit :literal:`endpoint_mismatch` ab.
+
 Der Client prüft Origin, Methode und alle aufgelösten Adressen bei jedem
 Versand. PSR-18 :php:`sendRequest()` folgt keinem Redirect und gibt auch
 HTTP-Fehlerantworten wie 404 oder 500 als Response zurück. Netzwerkfehler
@@ -99,7 +108,7 @@ Public Fetch
 
 .. php:class:: Netresearch\HttpGuard\PublicFetchClientInterface
 
-    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET')
+    .. php:method:: fetch(Psr\Http\Message\UriInterface $uri, string $method = 'GET', Netresearch\HttpGuard\PublicFetchLimits $limits = new PublicFetchLimits())
         :returntype: Psr\Http\Message\ResponseInterface
 
         Akzeptiert ausschließlich GET oder HEAD und baut einen eigenen
@@ -124,6 +133,101 @@ Für einen Benutzerabruf wird keine Endpoint-ID akzeptiert. Private Ziele
 bleiben auch dann gesperrt, wenn das Projekt ein gleichnamiges internes
 Endpoint-Profil besitzt.
 
+.. _api-public-fetch-limits:
+
+Grenzen für Größe und Zeit
+--------------------------
+
+Der Server hinter der URL bestimmt, wie viel er sendet und wie lange das dauert.
+Aus einer kleinen komprimierten Antwort kann eine sehr große werden, und eine
+Antwort kann ohne Ende weiterlaufen. Jeder Abruf hat deshalb Grenzen, in jedem
+Modus des Guards:
+
+.. list-table:: Argumente von :php:`PublicFetchLimits`
+    :header-rows: 1
+
+    * - Argument
+      - Standard
+      - Was es begrenzt
+    * - :php:`maxBytes`
+      - 10485760 (10 MiB)
+      - Den Body, gezählt nach dem Entpacken
+    * - :php:`seconds`
+      - 30
+      - Den ganzen Abruf mit seinen Namensauflösungen, Redirects und
+        wiederholten Anfragen
+    * - :php:`connectSeconds`
+      - 10
+      - Den Aufbau einer Verbindung
+
+Ein kürzerer :literal:`timeout` oder :literal:`connect_timeout` in den
+HTTP-Einstellungen von TYPO3 gilt weiterhin. Die Übertragung endet an der Grenze,
+und nichts darüber wird gespeichert. Nur eine Namensauflösung wird nicht
+unterbrochen: Läuft die Zeit währenddessen ab, endet der Abruf nach ihr. Wie
+lange eine Auflösung des Guards dauern kann, steht unter :ref:`security-dns`. In
+den Modi :literal:`observe` und :literal:`disabled` löst auch libcurl den Namen
+auf, mit dem Resolver des Systems.
+
+Eine mehrfach komprimierte Antwort wird abgelehnt. Schon wenige Kilobyte davon
+zu entpacken kann Minuten dauern, und nichts kann libcurl dabei unterbrechen. Im
+Modus :literal:`enforce` prüft der Guard dafür jede Headerzeile. In den anderen
+Modi hat er nur die Response, die Guzzle daraus erzeugt. Guzzle vor 7.17.4 und
+8.6.4 kann dabei Zeilen verlieren, sodass ein Server dort verbergen kann, wie
+oft seine Antwort komprimiert ist: Eine neuere Version von Guzzle verwenden.
+Diese Modi lehnen auch eine einfach komprimierte Antwort ab, wenn der Server
+selbst den Header :literal:`X-Encoded-Content-Encoding` sendet, mit dem Guzzle
+eine Komprimierung nennt, die es entfernt hat.
+
+Für die Headerzeilen einer Antwort gelten eigene Grenzen, einschließlich der
+Zeilen nach dem Body und derer vorläufiger Antworten. Im Modus
+:literal:`enforce` sind es 256 KiB und 2000 Zeilen. In den anderen Modi sendet
+Guzzle die Anfrage, und nur libcurl setzt Grenzen: 300 KiB vor dem Body ab
+Version 8.3.0 und 5000 Zeilen ab Version 8.14.0. Mit einem älteren libcurl
+beschäftigen viele tausend kurze Zeilen Guzzle 8 länger, als die Zeit erlaubt.
+
+Die Grenzen hängen von den Guzzle-Optionen :literal:`sink` und
+:literal:`on_headers` ab. Ein eigener Handler darf sie nicht ersetzen.
+
+Andere Grenzen übergeben Sie beim Aufruf:
+
+.. code-block:: php
+    :caption: Engere Grenzen für eine Linkvorschau
+
+    $response = $client->fetch(
+        new Uri($url),
+        limits: new PublicFetchLimits(maxBytes: 2_097_152, seconds: 5),
+    );
+
+.. _api-public-fetch-errors:
+
+Exceptions eines Abrufs
+-----------------------
+
+Ein Fehlerstatus wie 404 ist eine Response. Jeder andere Fehler ist eine
+Exception, die :php:`Psr\Http\Client\ClientExceptionInterface` implementiert:
+
+*   :php:`OutboundPolicyExceptionInterface`: Die Policy lehnt die URL, eine ihrer
+    Adressen, einen Redirect oder die Methode ab. Im Modus :literal:`enforce`
+    lehnt sie auch einen Redirect auf eine ungültige URL ab und einen Hostnamen,
+    den der Guard nicht auflösen kann, dann mit dem Ursachencode
+    :literal:`resolution_unverified`. Ein Tippfehler im Hostnamen führt dazu,
+    aber auch ein DNS-Server, der kurz ausfällt; ein späterer Versuch kann also
+    gelingen.
+*   :php:`PublicFetchLimitException`: Die Antwort ist zu groß oder mehrfach
+    komprimiert, oder der Abruf dauert zu lange.
+*   Eine Exception von Guzzle: Der Server bricht seine Antwort ab oder leitet zu
+    oft weiter, oder er ist nicht oder nicht innerhalb von
+    :php:`connectSeconds` erreichbar. Dasselbe gilt, wenn sich die Antwort nicht
+    speichern lässt, zum Beispiel weil die Festplatte voll ist, und in den Modi
+    :literal:`observe` und :literal:`disabled` für einen Redirect auf eine
+    ungültige URL und für einen Hostnamen ohne Adresse. Kam keine Verbindung
+    zustande, implementiert die Exception auch
+    :php:`Psr\Http\Client\NetworkExceptionInterface`. Ihre Meldung kann die URL
+    enthalten; zeigen Sie sie deshalb nicht den Besuchern.
+
+Fangen Sie die erste vor :php:`ClientExceptionInterface` ab, denn sie
+implementiert auch dieses Interface.
+
 .. _api-raw-uri:
 
 Roh-URLs und PSR-7
@@ -131,8 +235,9 @@ Roh-URLs und PSR-7
 
 :php:`TargetNormalizer::assertRawUri(string $uri)` prüft verbotene Syntax,
 solange die unveränderte Zeichenkette vorhanden ist. Backslashes,
-Steuerzeichen und ungültige rohe Schreibweisen sind vor der URI-Erstellung
-abzulehnen.
+Steuerzeichen, Bytes, die kein gültiges UTF-8 sind, und ungültige rohe
+Schreibweisen sind vor der URI-Erstellung abzulehnen. Aus jeder URL, die diese
+Prüfung besteht, lässt sich ein URI-Objekt erzeugen.
 
 Ein Fragment wie :literal:`#preise` ist für den Browser bestimmt, der die Seite
 anzeigt. Kein Client sendet es, deshalb gehört es nicht zum Ziel. Der Guard
@@ -157,13 +262,20 @@ Policyfehler behandeln
 
 :php:`PolicyException` implementiert
 :php:`OutboundPolicyExceptionInterface`. Die Methode :php:`reasonCode()`
-liefert einen stabilen Code aus :ref:`operations-reasons`. Nach dem Code kann
-die Meldung die Ursache erklären, zum Beispiel, welche Option der Policy
-falsch ist. Der Wortlaut kann sich ändern; auszuwerten ist der Code.
-Exceptiontexte enthalten keine URL, Zugangsdaten oder Request-Bodies.
-Anwendungen können den Code für eine verständliche Fehlermeldung verwenden;
-Geheimnisse oder vollständige Requests gehören nicht in einen ergänzenden
-Fehlerlog.
+liefert einen stabilen Code aus :ref:`operations-reasons`. Die Klasse hat für
+jeden Code eine Konstante, zum Beispiel
+:php:`PolicyException::ADDRESS_FORBIDDEN`. Nach dem Code kann die Meldung die
+Ursache erklären, zum Beispiel, welche Option der Policy falsch ist. Der
+Wortlaut kann sich ändern; auszuwerten ist der Code. Exceptiontexte enthalten
+keine URL, Zugangsdaten oder Request-Bodies. Anwendungen können den Code für
+eine verständliche Fehlermeldung verwenden; Geheimnisse oder vollständige
+Requests gehören nicht in einen ergänzenden Fehlerlog.
+
+Meist kommt eine Ablehnung, bevor etwas gesendet wurde. Der Server kann die
+Anfrage aber verarbeitet haben, wenn seine Antwort ein Redirect war, den die
+Policy nicht erlaubt, oder wenn die letzte Prüfung hinter der Verbindung eine
+andere Adresse gefunden hat als die freigegebenen. Eine Anfrage, die nicht
+zweimal ankommen darf, ist deshalb nicht zu wiederholen.
 
 Die Exception erweitert :php:`GuzzleHttp\Exception\TransferException`. Code,
 der auf einen nicht erreichbaren Server vorbereitet ist und diese Klasse oder
@@ -468,6 +580,35 @@ Abbruch und inkrementelles Streaming benötigen einen Adapter, der den
 zugehörigen internen Fortschrittstreiber verwendet. Der aufgezeichnete
 nr-vault-Referenzadapter tut dies für seine bestehenden APIs; ein beliebiger zurückgegebener
 Guzzle-Client allein garantiert diese Lebensdauerbindung nicht.
+
+.. _api-stability:
+
+Was stabil bleibt
+=================
+
+Die öffentliche API besteht aus diesen Typen. Der Code kennzeichnet sie mit
+:php:`@api`:
+
+*   :php:`Netresearch\HttpGuard\EndpointClientFactoryInterface`
+*   :php:`Netresearch\HttpGuard\PublicFetchClientInterface`,
+    :php:`Netresearch\HttpGuard\PublicFetchLimits` und
+    :php:`Netresearch\HttpGuard\PublicFetchLimitException`
+*   Für :ref:`Verbindungen, die kein HTTP sprechen <connections-usage>`:
+    :php:`Netresearch\HttpGuard\ConnectionClientFactoryInterface`,
+    :php:`Netresearch\HttpGuard\FileTransferClientInterface`,
+    :php:`Netresearch\HttpGuard\TransferCredentials`,
+    :php:`Netresearch\HttpGuard\GuardedSocket` und
+    :php:`Netresearch\HttpGuard\OutboundConnectionException`
+*   :php:`Netresearch\HttpGuard\OutboundPolicyExceptionInterface` und
+    :php:`Netresearch\HttpGuard\PolicyException`
+*   :php:`Netresearch\HttpGuard\TargetNormalizer`, aber nur dessen Methoden
+    :php:`assertRawUri()` und :php:`withoutFragment()`
+
+Eine Änderung dieser Typen, an der eine Extension scheitern kann, ist im
+Changelog als nicht abwärtskompatibel gekennzeichnet. Alles andere trägt die
+Kennzeichnung :php:`@internal`, auch die übrigen Klassen im selben Namespace. Es
+kann sich mit jeder Version ändern oder verschwinden: Erzeugen, erweitern und
+injizieren Sie es nicht.
 
 .. _api-vault:
 

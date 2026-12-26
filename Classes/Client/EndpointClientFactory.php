@@ -15,6 +15,7 @@ use Netresearch\HttpGuard\EndpointClientFactoryInterface;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Psr\Http\Client\ClientInterface;
 
+/** @internal */
 final readonly class EndpointClientFactory implements EndpointClientFactoryInterface
 {
     /**

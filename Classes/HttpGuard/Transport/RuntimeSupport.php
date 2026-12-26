@@ -17,6 +17,7 @@ use ReflectionNamedType;
 use ReflectionProperty;
 use Throwable;
 
+/** @internal */
 final class RuntimeSupport
 {
     public static function assertSupported(): void

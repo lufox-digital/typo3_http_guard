@@ -17,7 +17,7 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
-/** Supported Core branches with structural parent ABI validation. */
+/** @internal Supported Core branches with structural parent ABI validation. */
 final class RequestFactoryCompatibility
 {
     public static function replacementClass(): string

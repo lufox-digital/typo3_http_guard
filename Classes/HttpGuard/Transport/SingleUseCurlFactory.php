@@ -14,14 +14,17 @@ use GuzzleHttp\Handler\CurlFactoryInterface;
 use GuzzleHttp\Handler\EasyHandle;
 use Netresearch\HttpGuard\PolicyException;
 use Psr\Http\Message\RequestInterface;
+use ReflectionException;
+use ReflectionMethod;
 
-/** A lease can allocate one native handle, including during SDK retry or preparation callbacks. */
+/** @internal A lease can allocate one native handle, including during SDK retry or preparation callbacks. */
 final class SingleUseCurlFactory implements CurlFactoryInterface
 {
     private bool $created             = false;
     private ?PolicyException $refusal = null;
 
-    public function __construct(private readonly CurlFactoryInterface $factory) {}
+    /** @param LimitedBody|null $limited the body of a Public Fetch, which counts the header lines */
+    public function __construct(private readonly CurlFactoryInterface $factory, private readonly ?LimitedBody $limited = null) {}
 
     /** @param array<array-key,mixed> $options */
     public function create(RequestInterface $request, array $options): EasyHandle
@@ -42,14 +45,34 @@ final class SingleUseCurlFactory implements CurlFactoryInterface
 
             throw $this->refuse();
         }
+        if ($this->limited instanceof LimitedBody && !$this->countHeaders($easy, $easy->handle, $this->limited)) {
+            $this->factory->release($easy);
+
+            throw $this->refuse('Public Fetch cannot limit the headers of an answer with this version of Guzzle.');
+        }
 
         return $easy;
     }
 
-    /** The refusal with which the guard ends the native attempt: of a handle here, or of the connected address. */
-    public function refuse(): PolicyException
+    /**
+     * Puts the limits of a Public Fetch before the function with which Guzzle takes the header lines. Guzzle does not hand
+     * this function out, so the guard asks its private method for it. A Guzzle without the method sends no Public Fetch.
+     */
+    private function countHeaders(EasyHandle $easy, CurlHandle $handle, LimitedBody $limited): bool
     {
-        return $this->refusal = new PolicyException('transport_unsupported');
+        try {
+            $guzzle = (new ReflectionMethod($this->factory, 'createHeaderFn'))->invoke($this->factory, $easy);
+        } catch (ReflectionException) {
+            return false;
+        }
+
+        return is_callable($guzzle) && curl_setopt($handle, CURLOPT_HEADERFUNCTION, $limited->countHeaders($guzzle));
+    }
+
+    /** The refusal with which the guard ends the native attempt: of a handle here, or of the connected address. */
+    public function refuse(string $explanation = ''): PolicyException
+    {
+        return $this->refusal = new PolicyException('transport_unsupported', $explanation);
     }
 
     /** Whether the guard raised the refusal, rather than code of the caller that Guzzle runs. */

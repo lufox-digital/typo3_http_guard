@@ -20,6 +20,8 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
  *
  * The pass has to run when decorations and aliases are resolved. The factory decides and not the class that the
  * definition names, because a project may name an interface there. A service that another factory creates stays as it is.
+ *
+ * @internal
  */
 final class ContainerClientPass extends AbstractRecursivePass
 {

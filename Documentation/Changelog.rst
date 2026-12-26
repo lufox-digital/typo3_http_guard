@@ -242,6 +242,48 @@ example, if another extension decorates the service
 :literal:`GuzzleClientFactory` of TYPO3 and adds a handler at the end. The
 message only had the reason code.
 
+Every Public Fetch has limits for size and time, in all three modes. The server
+of a URL that somebody else supplied decided alone how much it sent: 300 KB of
+compressed data became 300 MB on disk, and an answer could go on without end. By
+default, the body may have 10 MiB after it was decompressed, the fetch with its
+name lookups and redirects may take 30 seconds, and establishing a connection
+may take 10 seconds. In :literal:`enforce` mode, an answer may have 2000 header
+lines with 256 KiB. An answer that is compressed more than once is refused,
+because unpacking a few kilobytes of it could take minutes; in the other modes,
+that needs Guzzle 7.17.4 or 8.6.4, because a server can hide it from an older
+version. A fetch that exceeds a limit ends with
+:php:`PublicFetchLimitException`; a server that does not accept a connection in
+time causes an exception of Guzzle that implements
+:php:`Psr\Http\Client\NetworkExceptionInterface`, as an unreachable one does.
+**This is a breaking change:** code that retrieves larger documents or waits
+longer has to pass :php:`PublicFetchLimits` to :php:`fetch()`, and a class of
+your own that implements :php:`PublicFetchClientInterface`, such as a test
+double, needs the new third parameter. See :ref:`api-public-fetch-limits`.
+
+The setting :literal:`HTTP.stream` of TYPO3 no longer applies to a Public Fetch.
+In :literal:`enforce` mode it made the guard refuse every fetch.
+
+In :literal:`observe` and :literal:`disabled` mode, a redirect to an invalid URL
+ends a Public Fetch with an exception of Guzzle, and in every mode an answer
+does that cannot be stored, for example because the disk is full. With Guzzle 7,
+it was an :php:`InvalidArgumentException` or a :php:`RuntimeException`, which
+code for :php:`ClientExceptionInterface` does not catch.
+
+The code marks the types of the public API with :php:`@api` and all other
+classes with :php:`@internal`. Nothing said which classes an extension may use.
+:php:`PolicyException` has a constant for each reason code, and
+:php:`OutboundConnectionException` one for each category. The service
+container no longer injects the internal classes :php:`GuardedClientFactory` and
+:php:`GuardedConnectionFactory` into other extensions. Instead of the first, ask
+for :php:`EndpointClientFactoryInterface` or
+:php:`PublicFetchClientInterface`, and instead of the second for
+:php:`ConnectionClientFactoryInterface`. See :ref:`api-stability`.
+
+:php:`TargetNormalizer::assertRawUri()` refuses a URL with bytes that are not
+valid UTF-8. It accepted such a URL, and creating the URI object from it then
+failed with an exception of Guzzle whose message contains the URL. See
+:ref:`api-raw-uri`.
+
 Downloads and directory lists over :literal:`ftps` work with libcurl before
 7.63.0, for example on RHEL 8. In 0.2.0, each of them ended with
 :literal:`transfer_failed` when the server was vsftpd or ProFTPD in its default

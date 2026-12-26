@@ -66,6 +66,17 @@ later changes. An incompatible inventory fails closed before protected
 transport. This qualified coupling remains even though the factory fence
 uses a public interface.
 
+Public Fetch depends on one more internal of Guzzle, and only Public Fetch does.
+Its limits cover the header lines of an answer, including those after the body
+and those that Guzzle leaves out of its response. Only the function that Guzzle
+gives to libcurl sees all of them, so :literal:`SingleUseCurlFactory` asks the
+private method :literal:`CurlFactory::createHeaderFn()` for it and puts the
+limits before it. If a version of Guzzle has no such method, Public Fetch is
+refused with :literal:`transport_unsupported`, and every other request works as
+before. In :literal:`observe` and :literal:`disabled` mode, where Guzzle sends
+the request without a lease, Public Fetch sets :literal:`_curl_retries` as well:
+Guzzle then does not repeat a request on its own with the whole time again.
+
 .. _adr-0018-alternatives:
 
 Alternatives considered

@@ -14,6 +14,7 @@ use Netresearch\HttpGuard\Transport\BoundaryMiddleware;
 use Netresearch\HttpGuard\Transport\TerminalGuardMiddleware;
 use Netresearch\HttpGuard\Transport\TransferDriverInterface;
 
+/** @internal */
 final readonly class MiddlewarePair
 {
     public function __construct(

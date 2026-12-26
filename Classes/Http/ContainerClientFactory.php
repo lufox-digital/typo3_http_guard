@@ -35,6 +35,8 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
  * service needs it before the guard is registered, for example in an ext_localconf.php, every later user
  * in the same process would send without the guard. A client from this factory therefore looks up the
  * layers of the guard with each request. All other handlers are the ones that TYPO3 gives the client.
+ *
+ * @internal
  */
 final readonly class ContainerClientFactory
 {

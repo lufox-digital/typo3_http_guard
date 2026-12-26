@@ -3,6 +3,7 @@
 import argparse
 import base64
 import collections
+import gzip
 import http.server
 import json
 import socket
@@ -127,6 +128,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path.startswith('/redirect-downgrade'):
             self.redirect('http://guard.test:8090/echo')
             return
+        if self.path.startswith('/redirect-body'):
+            self.redirect('/echo', body=b'moved ' * 1000)
+            return
         if self.path.startswith('/redirect-post-get'):
             self.redirect('/echo')
             return
@@ -159,11 +163,59 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(b'x' * 65536)
             self.wfile.flush()
             return
+        if self.path.startswith('/compressed'):
+            # 20 MiB that need about 20 KiB on the wire.
+            packed = gzip.compress(bytes(20 * 1024 * 1024), mtime=0)
+            self.send_response(200)
+            self.send_header('Content-Encoding', 'gzip')
+            self.send_header('Content-Length', str(len(packed)))
+            self.end_headers()
+            self.wfile.write(packed)
+            return
+        if self.path.startswith('/nested'):
+            packed = gzip.compress(gzip.compress(b'body', mtime=0), mtime=0)
+            self.send_response(200)
+            self.send_header('Content-Encoding', 'gzip, gzip')
+            self.send_header('Content-Length', str(len(packed)))
+            self.end_headers()
+            self.write(packed)
+            return
+        if self.path.startswith('/hidden-codings'):
+            # Guzzle before 7.17.4 and 8.6.4 forgets every line before the second one that looks like a status line.
+            packed = gzip.compress(gzip.compress(b'body', mtime=0), mtime=0)
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Encoding: gzip, gzip\r\nHTTP/1.1 200 a:b\r\nContent-Length: %d\r\n\r\n' % len(packed) + packed)
+            return
+        if self.path.startswith('/forwarded-coding'):
+            # The header with which Guzzle names the coding of an answer that it has unpacked, as a proxy may pass it on.
+            packed = gzip.compress(b'body', mtime=0)
+            self.write(b'HTTP/1.1 200 OK\r\nX-Encoded-Content-Encoding: gzip\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n' % len(packed) + packed)
+            return
+        if self.path.startswith('/trailers/'):
+            # /trailers/<number>: lines of 1 KB after the body, which no size that libcurl reports includes.
+            self.send_response(200)
+            self.send_header('Transfer-Encoding', 'chunked')
+            self.end_headers()
+            self.write(b'4\r\nbody\r\n0\r\n' + (b'X-Filler: ' + b'x' * 1000 + b'\r\n') * int(self.path.split('/')[2]) + b'\r\n')
+            return
+        if self.path.startswith('/names/'):
+            # /names/<number>: header lines that have nothing but a name of their own.
+            names = b''.join(b'X%d:\r\n' % number for number in range(int(self.path.split('/')[2])))
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Length: 4\r\n' + names + b'\r\nbody')
+            return
         if self.path.startswith('/cut'):
             # The connection ends within a header line: libcurl reports no error, and Guzzle repeats such a request itself.
-            self.wfile.write(b'HTTP/1.1 200 OK\r\nContent-Le')
+            self.write(b'HTTP/1.1 200 OK\r\nContent-Le')
             self.connection.shutdown(socket.SHUT_RDWR)
             self.close_connection = True
+            return
+        if self.path.startswith('/long-headers'):
+            # About 270 KiB. Every libcurl accepts that: releases before 8.3.0 have no limit, the others one of 300 KiB.
+            self.send_response(200)
+            for number in range(270):
+                self.send_header('X-Filler-%d' % number, 'x' * 1000)
+            self.send_header('Content-Length', '4')
+            self.end_headers()
+            self.write(b'body')
             return
         if self.path.startswith('/timeout'):
             time.sleep(2)
@@ -183,16 +235,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(payload)))
         self.end_headers()
         if self.command != 'HEAD':
-            try:
-                self.wfile.write(payload)
-            except (BrokenPipeError, ConnectionResetError):
-                with lock:
-                    state['aborted'] += 1
-    def redirect(self, location, status=302):
+            self.write(payload)
+    def write(self, data):
+        """Counts a client that has gone away instead of failing."""
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            with lock:
+                state['aborted'] += 1
+    def redirect(self, location, status=302, body=b''):
         self.send_response(status)
         self.send_header('Location', location)
-        self.send_header('Content-Length', '0')
+        self.send_header('Content-Length', str(len(body)))
         self.end_headers()
+        self.wfile.write(body)
 
 class Admin(http.server.BaseHTTPRequestHandler):
     def log_message(self, *unused):

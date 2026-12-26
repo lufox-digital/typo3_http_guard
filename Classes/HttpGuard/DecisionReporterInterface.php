@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/** @internal */
 interface DecisionReporterInterface
 {
     public function report(DecisionEvent $event): void;

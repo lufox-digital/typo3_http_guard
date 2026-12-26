@@ -13,7 +13,7 @@ use Netresearch\HttpGuard\Cidr;
 use Netresearch\HttpGuard\NativeOperation;
 use Netresearch\HttpGuard\PolicyException;
 
-/** Capability and environment checks of the non-HTTP transports. Every doubt is a refusal. */
+/** @internal Capability and environment checks of the non-HTTP transports. Every doubt is a refusal. */
 final class ConnectionRuntime
 {
     /**

@@ -33,6 +33,8 @@ use Throwable;
 /**
  * A lazy, single-attempt owner. No multi handle is shared with another lease.
  *
+ * @internal
+ *
  * @phpstan-type NativeOptions array{curl:array<array-key,mixed>, on_headers:(callable(mixed...):mixed)|null, on_stats:(callable(TransferStats):mixed)|null, ...}
  */
 final class TransferLease
@@ -211,6 +213,14 @@ final class TransferLease
         }
     }
 
+    /** The body of a Public Fetch, which knows the limits of the fetch. */
+    private function limited(): ?LimitedBody
+    {
+        $sink = $this->options['sink'] ?? null;
+
+        return $sink instanceof LimitedBody ? $sink : null;
+    }
+
     /**
      * Marks the frames of a caller callback that the native handler invokes for this attempt.
      *
@@ -237,15 +247,16 @@ final class TransferLease
         if (!$request instanceof RequestInterface) {
             throw new PolicyException('transport_unsupported');
         }
-        $plan       = $this->planRequest($request);
-        $this->plan = $plan;
+        $plan          = $this->planRequest($request);
+        $this->plan    = $plan;
+        $this->options = self::nativeOptions($this->limited()?->shorten($this->options) ?? $this->options);
         $this->engine->assertCurrent($plan, $this->context);
         if ($this->stopCancelled()) {
             return;
         }
         self::assertReachable($plan->addresses);
         $this->request = $plan->target->canonicalRequest;
-        $factory       = new SingleUseCurlFactory(new CurlFactory(0));
+        $factory       = new SingleUseCurlFactory(new CurlFactory(0), $this->limited());
         $this->factory = $factory;
         $handler       = new CurlMultiHandler(
             [
@@ -482,7 +493,7 @@ final class TransferLease
     private array $options;
 
     /**
-     * @param array<string,mixed> $options
+     * @param array<array-key,mixed> $options
      *
      * @return NativeOptions
      */

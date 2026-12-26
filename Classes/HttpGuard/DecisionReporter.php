@@ -14,6 +14,7 @@ use DateTimeInterface;
 use SensitiveParameter;
 use Throwable;
 
+/** @internal */
 final class DecisionReporter implements DecisionReporterInterface
 {
     /**

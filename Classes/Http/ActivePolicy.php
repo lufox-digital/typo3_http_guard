@@ -29,6 +29,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * The services of the guard keep their policy and their log writers until the process ends. A request that an
  * extension sends in its ext_localconf.php must not create them, because TYPO3 may still load a file that sets
  * one or the other.
+ *
+ * @internal
  */
 final class ActivePolicy
 {

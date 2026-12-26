@@ -17,6 +17,8 @@ use ReflectionClass;
  * terminal compares it, as enforce mode does with its envelope. Whoever of the two finds that enforce
  * mode would not have sent the request reports that and records it here. The boundary then does not
  * judge the response of the request.
+ *
+ * @internal
  */
 final class ObservedRequest
 {

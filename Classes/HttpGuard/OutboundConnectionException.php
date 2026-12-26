@@ -16,19 +16,32 @@ use RuntimeException;
  *
  * This is not a policy decision. The message holds a stable category only: no native error text,
  * no server reply, no path and no credential ever enters it.
+ *
+ * @api
  */
 final class OutboundConnectionException extends RuntimeException
 {
+    public const CONNECT_FAILED        = 'connect_failed';
+    public const TIMEOUT               = 'timeout';
+    public const TLS_FAILED            = 'tls_failed';
+    public const AUTHENTICATION_FAILED = 'authentication_failed';
+    public const HOST_KEY_REJECTED     = 'host_key_rejected';
+    public const REMOTE_NOT_FOUND      = 'remote_not_found';
+    public const REMOTE_DENIED         = 'remote_denied';
+    public const SIZE_LIMIT_EXCEEDED   = 'size_limit_exceeded';
+    public const TRANSFER_FAILED       = 'transfer_failed';
+
+    /** Every category. A new version can add one, but gives none of them another meaning. */
     public const CATEGORIES = [
-        'connect_failed',
-        'timeout',
-        'tls_failed',
-        'authentication_failed',
-        'host_key_rejected',
-        'remote_not_found',
-        'remote_denied',
-        'size_limit_exceeded',
-        'transfer_failed',
+        self::CONNECT_FAILED,
+        self::TIMEOUT,
+        self::TLS_FAILED,
+        self::AUTHENTICATION_FAILED,
+        self::HOST_KEY_REJECTED,
+        self::REMOTE_NOT_FOUND,
+        self::REMOTE_DENIED,
+        self::SIZE_LIMIT_EXCEEDED,
+        self::TRANSFER_FAILED,
     ];
 
     private readonly string $category;

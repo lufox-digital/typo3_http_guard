@@ -12,10 +12,12 @@ namespace Netresearch\NrHttpGuard\Client;
 use Closure;
 use Netresearch\HttpGuard\Client\GuardedClientFactory;
 use Netresearch\HttpGuard\PublicFetchClientInterface;
+use Netresearch\HttpGuard\PublicFetchLimits;
 use Netresearch\NrHttpGuard\Diagnostics\DiagnosticBootState;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
 
+/** @internal */
 final class PublicFetchClient implements PublicFetchClientInterface
 {
     private ?PublicFetchClientInterface $client = null;
@@ -28,11 +30,14 @@ final class PublicFetchClient implements PublicFetchClientInterface
      */
     public function __construct(private readonly Closure|GuardedClientFactory $factory, private readonly ?DiagnosticBootState $boot = null) {}
 
-    public function fetch(UriInterface $uri, string $method = 'GET'): ResponseInterface
-    {
+    public function fetch(
+        UriInterface $uri,
+        string $method = 'GET',
+        PublicFetchLimits $limits = new PublicFetchLimits(),
+    ): ResponseInterface {
         $this->boot?->assertRegistered();
         $this->client ??= ($this->factory instanceof Closure ? ($this->factory)() : $this->factory)->publicFetch();
 
-        return $this->client->fetch($uri, $method);
+        return $this->client->fetch($uri, $method, $limits);
     }
 }

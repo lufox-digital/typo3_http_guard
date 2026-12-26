@@ -168,7 +168,8 @@ about an option, such as redirects that the caller sets with
 and can be reported in addition.
 
 Public Fetch creates its own requests without integration secrets
-and can permit public origin changes under the same address policy.
+and can permit public origin changes under the same address policy. It limits
+the size and the time of the answer, see :ref:`api-public-fetch-limits`.
 PSR-18 does not follow redirects.
 
 TLS verification, CA bundles and mTLS remain transport options subject

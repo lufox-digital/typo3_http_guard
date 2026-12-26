@@ -30,6 +30,7 @@ use Psr\Container\ContainerInterface;
 use Throwable;
 use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 
+/** @internal */
 final readonly class DiagnosticsService
 {
     /**

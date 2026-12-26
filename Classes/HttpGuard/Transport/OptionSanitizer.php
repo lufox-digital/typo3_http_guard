@@ -15,7 +15,7 @@ use Netresearch\HttpGuard\PolicyException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
 
-/** Reconstructs the controlled leaf's options; no caller routing state survives. */
+/** @internal Reconstructs the controlled leaf's options; no caller routing state survives. */
 final readonly class OptionSanitizer
 {
     private const KNOWN = [

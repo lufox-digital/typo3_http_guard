@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/** @internal */
 final readonly class DnsAnswer
 {
     /** Backend record data is untrusted until the resolver validates it.

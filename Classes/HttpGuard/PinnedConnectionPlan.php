@@ -13,6 +13,8 @@ use DateTimeImmutable;
 
 /**
  * The approved addresses of one bound connection. A transport connects to these literals only.
+ *
+ * @internal
  */
 final readonly class PinnedConnectionPlan
 {

@@ -23,6 +23,8 @@ use WeakMap;
  * The reporter may send requests while it handles an event, for example with a log writer that sends its records to a
  * central log system. If each decision about such a request were logged as well, the records would never end. Waiting
  * for this request also drives the requests of the application, whose refusals must not be missing in the log.
+ *
+ * @internal
  */
 final class DecisionEventQueue
 {

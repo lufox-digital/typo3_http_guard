@@ -258,6 +258,51 @@ auf. Das geschieht zum Beispiel, wenn eine andere Extension den Service
 :literal:`GuzzleClientFactory` von TYPO3 dekoriert und am Ende einen Handler
 anfügt. Bisher enthielt die Meldung nur den Ursachencode.
 
+Jeder Public Fetch hat Grenzen für Größe und Zeit, in allen drei Modi. Der
+Server einer URL, die jemand anderes angibt, bestimmte bisher allein, wie viel
+er sendet: Aus 300 KB komprimierter Daten wurden 300 MB auf der Festplatte, und
+eine Antwort konnte ohne Ende weiterlaufen. Standardmäßig darf der Body nach dem
+Entpacken 10 MiB groß sein, der Abruf mit seinen Namensauflösungen und Redirects
+darf 30 Sekunden dauern und der Aufbau einer Verbindung 10 Sekunden. Im Modus
+:literal:`enforce` darf eine Antwort 2000 Headerzeilen mit 256 KiB haben. Eine
+mehrfach komprimierte Antwort wird abgelehnt, weil es Minuten dauern konnte,
+wenige Kilobyte davon zu entpacken; in den anderen Modi braucht das Guzzle
+7.17.4 oder 8.6.4, denn vor einer älteren Version kann ein Server es verbergen.
+Ein Abruf, der eine Grenze überschreitet, endet mit
+:php:`PublicFetchLimitException`; ein Server, der eine Verbindung nicht
+rechtzeitig annimmt, führt wie ein nicht erreichbarer zu einer Exception von
+Guzzle, die :php:`Psr\Http\Client\NetworkExceptionInterface` implementiert.
+**Diese Änderung ist nicht abwärtskompatibel:** Code, der größere Dokumente
+abruft oder länger wartet, muss :php:`PublicFetchLimits` an :php:`fetch()`
+übergeben, und eine eigene Klasse, die :php:`PublicFetchClientInterface`
+implementiert, etwa ein Test-Double, braucht den neuen dritten Parameter. Siehe
+:ref:`api-public-fetch-limits`.
+
+Die Einstellung :literal:`HTTP.stream` von TYPO3 gilt nicht mehr für Public
+Fetch. Im Modus :literal:`enforce` lehnte der Guard damit jeden Abruf ab.
+
+In den Modi :literal:`observe` und :literal:`disabled` beendet ein Redirect auf
+eine ungültige URL einen Public Fetch mit einer Exception von Guzzle, in jedem
+Modus auch eine Antwort, die sich nicht speichern lässt, zum Beispiel weil die
+Festplatte voll ist. Mit Guzzle 7 war es eine :php:`InvalidArgumentException`
+oder eine :php:`RuntimeException`, die Code für :php:`ClientExceptionInterface`
+nicht fängt.
+
+Der Code kennzeichnet die Typen der öffentlichen API mit :php:`@api` und alle
+anderen Klassen mit :php:`@internal`. Bisher stand nirgends, welche Klassen eine
+Extension verwenden darf. :php:`PolicyException` hat für jeden Ursachencode eine
+Konstante, :php:`OutboundConnectionException` für jede Fehlerkategorie. Der
+Service-Container injiziert die internen Klassen :php:`GuardedClientFactory` und
+:php:`GuardedConnectionFactory` nicht mehr in andere Extensions. Statt der
+ersten :php:`EndpointClientFactoryInterface` oder
+:php:`PublicFetchClientInterface` verwenden, statt der zweiten
+:php:`ConnectionClientFactoryInterface`. Siehe :ref:`api-stability`.
+
+:php:`TargetNormalizer::assertRawUri()` lehnt eine URL mit Bytes ab, die kein
+gültiges UTF-8 sind. Die Methode ließ eine solche URL zu, und das Erzeugen des
+URI-Objekts scheiterte dann mit einer Exception von Guzzle, deren Meldung die URL
+enthält. Siehe :ref:`api-raw-uri`.
+
 Downloads und Verzeichnislisten über :literal:`ftps` funktionieren auch mit
 libcurl vor 7.63.0, zum Beispiel unter RHEL 8. In 0.2.0 endete jede dieser
 Operationen mit :literal:`transfer_failed`, wenn der Server vsftpd oder ProFTPD

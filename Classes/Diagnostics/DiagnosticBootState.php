@@ -15,6 +15,7 @@ use Netresearch\NrHttpGuard\Http\RegistrationMessage;
 use Psr\Http\Message\RequestInterface;
 use Symfony\Component\Console\Input\ArgvInput;
 
+/** @internal */
 final class DiagnosticBootState
 {
     /**

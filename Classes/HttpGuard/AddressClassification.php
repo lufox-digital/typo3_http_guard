@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Netresearch\HttpGuard;
 
+/** @internal */
 final readonly class AddressClassification
 {
     public function __construct(

@@ -21,7 +21,7 @@ use TYPO3\CMS\Core\Http\Client\GuzzleClientFactory;
 use TYPO3\CMS\Core\Http\RequestFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-/** Preserve the Core send signature and validate strings before PSR-7 parsing. */
+/** @internal Preserve the Core send signature and validate strings before PSR-7 parsing. */
 trait RawRequestGuardTrait
 {
     private readonly ActivePolicy $policy;

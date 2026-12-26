@@ -28,6 +28,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
+/** @internal */
 final class BoundaryMiddleware
 {
     /** The name of this handler in a stack. Middleware of a project may stand between it and the terminal. */

@@ -12,6 +12,7 @@ namespace Netresearch\HttpGuard;
 use DateTimeInterface;
 use WeakMap;
 
+/** @internal */
 final class PolicyEngine
 {
     /**

@@ -50,10 +50,8 @@ services:
       $registry: '@Netresearch\HttpGuard\PolicyRegistry'
       $provider: '@Netresearch\NrHttpGuard\Http\CoreStackProvider'
 
-  Netresearch\HttpGuard\Client\GuardedClientFactory:
-    alias: nr_http_guard.context_factory
-
-  Netresearch\HttpGuard\Client\GuardedConnectionFactory:
+  nr_http_guard.connection_factory:
+    class: Netresearch\HttpGuard\Client\GuardedConnectionFactory
     arguments:
       $engine: '@Netresearch\HttpGuard\PolicyEngine'
       $config: '@Netresearch\HttpGuard\GuardConfig'
@@ -121,7 +119,7 @@ services:
   Netresearch\NrHttpGuard\Client\ConnectionClientFactory:
     public: true
     arguments:
-      $factory: !service_closure '@Netresearch\HttpGuard\Client\GuardedConnectionFactory'
+      $factory: !service_closure '@nr_http_guard.connection_factory'
 
   Netresearch\HttpGuard\ConnectionClientFactoryInterface:
     alias: Netresearch\NrHttpGuard\Client\ConnectionClientFactory

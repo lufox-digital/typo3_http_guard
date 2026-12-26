@@ -168,7 +168,8 @@ Redirects, die der Aufrufer bei :literal:`redirects.max` 0 setzt, hat diese
 Wirkung nicht: Der Redirect wird beurteilt und kann zusätzlich gemeldet werden.
 
 Public Fetch verwendet eigene Requests ohne Integrationsgeheimnisse und kann
-öffentliche Originwechsel unter derselben Adresspolicy gestatten. PSR-18
+öffentliche Originwechsel unter derselben Adresspolicy gestatten. Größe und
+Dauer der Antwort sind begrenzt, siehe :ref:`api-public-fetch-limits`. PSR-18
 bleibt ohne Redirect-Folgen.
 
 TLS-Verifikation, CA-Bundles und mTLS bleiben Transportoptionen unter der
