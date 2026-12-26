@@ -315,12 +315,14 @@ laufen:
     :ref:`control-center` um das, was eine neue Version braucht.
 
 Wird der Ordner :file:`typo3conf/ext/lf_http_guard` von Hand ersetzt, zuerst den
-Cronjob des TYPO3-Schedulers anhalten. Bis der neue Ordner vollständig ist,
-keinen Befehl ausführen und das Install Tool nicht verwenden. Sonst kann TYPO3
-die Extension dauerhaft aus :file:`typo3conf/PackageStates.php` entfernen, und
-die Website läuft dann ohne den Guard. Schritt 4 zeigt das, weil es den Befehl
-:literal:`http-guard:doctor` dann nicht gibt. Der Extension Manager führt die
-Extension in diesem Zustand als inaktiv.
+Cronjob des TYPO3-Schedulers anhalten. Sind die Caches gerade erst geleert
+worden, eine Seite aufrufen, bevor der alte Ordner entfernt wird. Bis der neue
+Ordner vollständig ist, keinen Befehl ausführen und das Install Tool nicht
+verwenden. Sonst kann TYPO3 die Extension dauerhaft aus
+:file:`typo3conf/PackageStates.php` entfernen, und die Website läuft dann ohne
+den Guard. Schritt 4 zeigt das, weil es den Befehl :literal:`http-guard:doctor`
+dann nicht gibt. Der Extension Manager führt die Extension in diesem Zustand als
+inaktiv.
 
 Der Weg zurück zu einer früheren Version braucht die Schritte 1 bis 4. Ohne
 Composer ist dabei der ganze Ordner :file:`typo3conf/ext/lf_http_guard` zu
