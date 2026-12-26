@@ -156,7 +156,9 @@ Der folgende Service nutzt das Profil :literal:`erp-files` aus
         :returntype: list<string>
 
         Liefert die Eintragsnamen, die der Server für ein Verzeichnis
-        meldet.
+        meldet. Die Liste kann auch leer sein, weil das Konto das
+        Verzeichnis nicht lesen darf: vsftpd und ProFTPD zum Beispiel
+        melden dann keinen Fehler.
 
     .. php:method:: delete(string $path)
         :returntype: void
@@ -281,7 +283,7 @@ Der Guard hat die Gegenstelle gewählt und geprüft; alles, was über den
 Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
 
 .. code-block:: php
-    :caption: Eine Zeile über einen geprüften TLS-Stream senden
+    :caption: Eine Zeile über einen geprüften TLS-Stream senden und die Bestätigung lesen
 
     $socket = $connections->openSocket('erp-events', 5000);
     try {
@@ -295,6 +297,10 @@ Stream gesprochen wird, ist das Protokoll des aufrufenden Codes.
                 throw new \RuntimeException('The event could not be written.');
             }
             $pending = substr($pending, $written);
+        }
+        // Erst die Antwort des Servers zeigt, dass die ganze Zeile angekommen ist.
+        if (fgets($stream, 1024) !== "OK\n") {
+            throw new \RuntimeException('The server did not confirm the event.');
         }
     } finally {
         $socket->close();
@@ -343,6 +349,12 @@ Zu beachten:
     :literal:`ssh` und :literal:`sftp` ist der Stream unverschlüsseltes TCP;
     Verschlüsselung und Serverauthentifizierung sind Aufgabe des Protokolls
     darauf. :ref:`connections-ssh` zeigt die nötigen Schritte für SSH.
+*   :php:`fwrite()` übergibt die Bytes nur an das Betriebssystem. Der Server
+    sollte eine Nachricht bestätigen, und die Bestätigung ist zu lesen, bevor
+    der Stream geschlossen wird. Sonst kann das Ende einer längeren Nachricht
+    ohne Fehler verloren gehen. Das geschieht vor allem in TLS 1.3: Der Server
+    sendet nach dem Handshake Session-Tickets, und eine Verbindung, die
+    geschlossen wird, bevor sie gelesen sind, wird zurückgesetzt.
 *   Nicht vertrauenswürdige Eingaben nie ohne die vom Protokoll verlangte
     Maskierung in ein Zeilenprotokoll schreiben.
 

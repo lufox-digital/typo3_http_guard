@@ -21,6 +21,12 @@ Runtime requirements
 *   :literal:`ftps` and :literal:`ftpes` to a profile whose host is an IP
     address are refused on libcurl 8.5.0 to 8.6.x built with mbedTLS: those
     releases do not check the certificate of such a host (CVE-2024-2466).
+*   An upload over :literal:`ftps` or :literal:`ftpes` uses TLS 1.2 when
+    libcurl is older than 8.9.0, for example on Ubuntu 22.04 and 24.04,
+    Debian 11 and 12 and RHEL 8 and 9. Over TLS 1.3, such a libcurl closes
+    the data connection too early, and a server such as vsftpd then keeps
+    only a part of the file. If the server accepts only TLS 1.3, the upload
+    ends with :literal:`tls_failed` before the login.
 *   A profile whose approved addresses include an IPv6 address needs a
     libcurl with IPv6 support for file transfers. Releases before 7.78.0
     skip a pin they cannot use and resolve the name themselves, so the
@@ -208,10 +214,12 @@ table lists what triggers them for connection profiles.
         :ref:`connections-usage-paths`.
       - Correct the calling code; do not relax the path.
     * - :literal:`option_forbidden`
-      - A timeout or size limit outside its range, credentials with
-        control characters or excess length, or a sink or source that is
-        not a stream.
-      - Correct the calling code.
+      - A timeout or size limit outside its range, an empty user name,
+        credentials with control characters or excess length, or a sink or
+        source that is not a stream.
+      - Correct the calling code. For an account from the environment, check
+        that its variables are set for the web or worker process: a missing
+        variable leaves the user name empty.
     * - :literal:`transport_unsupported`
       - A runtime requirement is missing, the transfer could not be
         configured, or the connected peer was not an approved address.
@@ -257,7 +265,8 @@ fixed values. The message of the exception contains nothing else.
     * - :literal:`tls_failed`
       - The TLS handshake failed, the certificate was not accepted for the
         host or address of the profile, the CA file could not be used, or
-        the server refused the required TLS upgrade.
+        the server refused the required TLS upgrade. After a successful login
+        the server may also have refused the file; see below the table.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`
@@ -289,6 +298,15 @@ the client refuses on the data connection of :literal:`ftps` or
 timing, as :literal:`transfer_failed`: libcurl may first ask the server for
 another data connection and then reports an unexpected reply to that
 request. The refused connection carries no file data in either case.
+
+Some servers, for example ProFTPD, also close the data connection of
+:literal:`ftps` and :literal:`ftpes` when they refuse a file. libcurl can then
+end with the broken handshake before it reads the refusal. A download of a file
+that exists but that the account may not read is reported as
+:literal:`tls_failed` in this case. If the same profile transfers other files,
+check the permissions of the account before the certificate. An upload that such
+a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
+when the server also names another address in its reply to :literal:`PASV`.
 
 .. _connections-operations-modes:
 

@@ -196,6 +196,16 @@ zu den neuen Dateien: Website und Backend antworten mit HTTP 500, bis alle
 Caches geleert sind. :literal:`cache:flush` ist direkt nach dem Austausch der
 Dateien auszuführen, auch auf dem Weg zurück zu einer früheren Version.
 
+Der Extension Manager kann HTTP Guard zusammen mit einer anderen Extension
+aktualisieren, die die neue Version benötigt. Sendet diese Extension während
+ihrer eigenen Einrichtung einen Request mit dem HTTP-Client im Container, endet
+die Installation mit dem Fehler :literal:`Call to undefined method`. Der Request
+wird nicht gesendet und die Website läuft weiter, aber die Einrichtung der
+anderen Extension ist unvollständig. Dann alle Caches leeren und danach
+:literal:`extension:setup` ausführen. Der Fehler lässt sich vermeiden: HTTP
+Guard zuerst allein aktualisieren, die Caches leeren und erst dann die andere
+Extension installieren.
+
 Enthält die Policy :ref:`Verbindungsprofile <connections>`, ist vor der Rückkehr
 zu einer Version vor 0.2.0 der Schlüssel :literal:`connections` zu entfernen,
 mit und ohne Composer. Eine solche Version weist den Schlüssel zurück: Jede

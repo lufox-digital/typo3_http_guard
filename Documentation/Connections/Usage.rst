@@ -84,7 +84,9 @@ The following service uses the profile :literal:`erp-files` from
     .. php:method:: listDirectory(string $path, int $maxBytes = 1048576)
         :returntype: list<string>
 
-        Returns the entry names the server reports for a directory.
+        Returns the entry names the server reports for a directory. The
+        list can also be empty because the account may not read the
+        directory: vsftpd and ProFTPD, for example, report no error then.
 
     .. php:method:: delete(string $path)
         :returntype: void
@@ -198,7 +200,7 @@ The guard has chosen and verified the peer address; everything spoken over
 the stream is your protocol.
 
 .. code-block:: php
-    :caption: Sending one line over a verified TLS stream
+    :caption: Sending one line over a verified TLS stream and reading the confirmation
 
     $socket = $connections->openSocket('erp-events', 5000);
     try {
@@ -212,6 +214,10 @@ the stream is your protocol.
                 throw new \RuntimeException('The event could not be written.');
             }
             $pending = substr($pending, $written);
+        }
+        // Only the answer of the server shows that the whole line has arrived.
+        if (fgets($stream, 1024) !== "OK\n") {
+            throw new \RuntimeException('The server did not confirm the event.');
         }
     } finally {
         $socket->close();
@@ -256,6 +262,12 @@ Keep these points in mind:
     :literal:`ssh` and :literal:`sftp` the stream is unencrypted TCP;
     encryption and server authentication are the job of the protocol you
     run on it. :ref:`connections-ssh` shows the required steps for SSH.
+*   :php:`fwrite()` only hands the bytes to the operating system. Let the
+    server confirm a message, and read the confirmation before you close the
+    stream. Otherwise the end of a longer message can be lost without an
+    error. This happens above all over TLS 1.3: the server sends session
+    tickets after the handshake, and a connection that is closed before they
+    are read is reset.
 *   Never write untrusted input into a line protocol without the escaping
     that protocol requires.
 
