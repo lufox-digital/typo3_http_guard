@@ -206,10 +206,12 @@ table lists what triggers them for connection profiles.
         :ref:`connections-usage-paths`.
       - Correct the calling code; do not relax the path.
     * - :literal:`option_forbidden`
-      - A timeout or size limit outside its range, credentials with
-        control characters or excess length, or a sink or source that is
-        not a stream.
-      - Correct the calling code.
+      - A timeout or size limit outside its range, an empty user name,
+        credentials with control characters or excess length, or a sink or
+        source that is not a stream.
+      - Correct the calling code. For an account from the environment, check
+        that its variables are set for the web or worker process: a missing
+        variable leaves the user name empty.
     * - :literal:`transport_unsupported`
       - A runtime requirement is missing, the transfer could not be
         configured, or the connected peer was not an approved address.
@@ -255,7 +257,8 @@ fixed values. The message of the exception contains nothing else.
     * - :literal:`tls_failed`
       - The TLS handshake failed, the certificate was not accepted for the
         host or address of the profile, the CA file could not be used, or
-        the server refused the required TLS upgrade.
+        the server refused the required TLS upgrade. After a successful login
+        the server may also have refused the file; see below the table.
     * - :literal:`authentication_failed`
       - The server refused the login.
     * - :literal:`host_key_rejected`
@@ -287,6 +290,15 @@ the client refuses on the data connection of :literal:`ftps` or
 timing, as :literal:`transfer_failed`: libcurl may first ask the server for
 another data connection and then reports an unexpected reply to that
 request. The refused connection carries no file data in either case.
+
+Some servers, for example ProFTPD, also close the data connection of
+:literal:`ftps` and :literal:`ftpes` when they refuse a file. libcurl can then
+end with the broken handshake before it reads the refusal. A download of a file
+that exists but that the account may not read is reported as
+:literal:`tls_failed` in this case. If the same profile transfers other files,
+check the permissions of the account before the certificate. An upload that such
+a server refuses can end with the policy refusal :literal:`endpoint_mismatch`
+when the server also names another address in its reply to :literal:`PASV`.
 
 .. _connections-operations-modes:
 

@@ -79,6 +79,22 @@ final class FileTransferWireTest extends TestCase
     }
 
     /**
+     * @param array<string,mixed> $options
+     *
+     * @return array{0:FakeFtpProcess,1:array<string,mixed>} The server, and what the profile needs to trust it
+     */
+    private function tlsServer(string $tls, string $name, array $options): array
+    {
+        if ($tls === 'none') {
+            return [$this->server($options), []];
+        }
+        $certificate          = ConnectionHarness::certificate($name);
+        $this->certificates[] = $certificate['directory'];
+
+        return [$this->server($options + ['tls' => $tls, 'certificate' => $certificate['server']]), ['caFile' => $certificate['authority']]];
+    }
+
+    /**
      * @param array<string,mixed>             $profile
      * @param array<string,mixed>             $extra
      * @param array<string,list<string>>|null $hosts   Replaces the static host table
@@ -572,6 +588,65 @@ final class FileTransferWireTest extends TestCase
         }
         // The transfer was permitted: the decision is "allow", the failure is not a policy decision.
         self::assertSame([['allow', null]], $this->harness()->outcomes());
+    }
+
+    /**
+     * ProFTPD closes the data connection together with the refusal. With TLS, libcurl meets the broken
+     * handshake first: a download ends there, and an upload or a listing asks for another passive
+     * reply and reads the refusal instead. The category is the same as without TLS.
+     */
+    #[DataProvider('refusals')]
+    public function testARefusedFileHasItsCategoryAlsoWhenTheDataConnectionBreaks(string $scheme, string $tls, string $mode): void
+    {
+        // Outside enforcing mode the operating system resolves the name.
+        [$server, $profile] = $this->tlsServer($tls, 'localhost', ['refuse' => [
+            'SIZE' => '550 no such file',
+            'RETR' => '550 no such file',
+            'STOR' => '550 permission denied',
+            'NLST' => '550 permission denied',
+        ]]);
+        $profile['target'] = $scheme . '://localhost:' . $server->port;
+        $client            = $this->client($server, $scheme, $profile, ['mode' => $mode], 'fixture pass 9', ['localhost' => ['127.0.0.1']]);
+        self::assertSame(['remote_not_found', 78], self::outcome(static fn () => $client->download('/export/missing.csv', 10)));
+        self::assertSame(['remote_denied', 25], self::outcome(static fn () => $client->upload('/export/report.csv', 'x')));
+        self::assertSame(['remote_not_found', 19], self::outcome(static fn () => $client->listDirectory('/export')));
+        // Each operation got as far as its data connection.
+        self::assertCount(3, array_keys($server->names(), 'data-contact', true), self::transcript($server->events()));
+        // The transfers were permitted: the refusal of the server is no decision of the policy.
+        self::assertSame($mode === 'disabled' ? [] : array_fill(0, 3, ['allow', null]), $this->harness()->outcomes());
+    }
+
+    public static function refusals(): iterable
+    {
+        yield 'without TLS' => ['ftp', 'none', 'enforce'];
+        yield 'explicit TLS' => ['ftpes', 'explicit', 'enforce'];
+        foreach (['enforce', 'observe', 'disabled'] as $mode) {
+            yield 'implicit TLS, ' . $mode => ['ftps', 'implicit', $mode];
+        }
+    }
+
+    /**
+     * The handshake of the data connection breaks, and libcurl has read no refusal of the file: the
+     * server opened the transfer, or its reply to RETR comes too late.
+     *
+     * @param array<string,mixed> $options
+     */
+    #[DataProvider('brokenHandshakes')]
+    public function testABrokenHandshakeWithoutARefusalStaysAFailureOfTls(array $options, bool $refused = false): void
+    {
+        [$server, $profile] = $this->tlsServer('implicit', 'files.fixture.test', $options);
+        $client             = $this->client($server, 'ftps', $profile);
+        // libcurl before 7.87.0 starts the handshake after the reply to RETR, so it reads the refusal.
+        $expected = $refused && version_compare(self::libcurlVersion(), '7.87.0', '<') ? ['remote_not_found', 78] : ['tls_failed', 35];
+        self::assertSame($expected, self::outcome(static fn () => $client->download('/export/report.csv', 100)), self::transcript($server->events()));
+    }
+
+    public static function brokenHandshakes(): iterable
+    {
+        yield 'an opened transfer' => [['refuse' => ['RETR' => '150 opening data connection']]];
+        yield 'an opened transfer after a refused SIZE' => [['refuse' => ['SIZE' => '550 not allowed', 'RETR' => '150 opening data connection']]];
+        yield 'a late refusal after a stated size' => [['refuse' => ['RETR' => '550 permission denied']], true];
+        yield 'a late refusal by a server without SIZE' => [['size' => false, 'refuse' => ['RETR' => '550 permission denied']], true];
     }
 
     public function testAnUnreachableServerIsAConnectFailure(): void
